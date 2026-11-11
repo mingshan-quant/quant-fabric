@@ -308,6 +308,34 @@ class PaperSignalWiring(unittest.TestCase):
         pd.testing.assert_frame_equal(value[self.frame.columns],self.frame)
         self.assertEqual(int(value.enter_long.sum()+value.enter_short.sum()),0)
 
+    def test_rule_baseline_same_minute_features_costs_window_and_horizon(self):
+        self.config["qf_freqai"].update(rule_baseline=True, trade_horizon=60,
+            entry_start=self.now.isoformat(), entry_end=(self.now+pd.Timedelta(days=1)).isoformat())
+        self.strategy.freqai=SimpleNamespace(start=lambda *args: self.fail("baseline must not train or infer"))
+        bars=pd.DataFrame(dict(date=pd.date_range(end=self.now.floor("min")-pd.Timedelta(minutes=1),
+            periods=70,freq="min"),close=[100.+i*.1 for i in range(70)],
+            open=100.,high=110.,low=99.,volume=10.))
+        before=bars.copy();value=self.strategy.populate_indicators(bars.copy(),dict(pair=self.pair))
+        expected=before.close.iloc[-1]/before.close.iloc[-6]-1
+        self.assertAlmostEqual(value.iloc[-1]["&-return_60m"],expected)
+        pd.testing.assert_frame_equal(value[before.columns],before)
+        self.assertNotIn("&-return_240m",value)
+        result=self.strategy.populate_entry_trend(value.copy(),dict(pair=self.pair))
+        self.assertEqual(result.enter_long.sum(),1)
+        self.assertEqual(result.iloc[-1].enter_tag,"baseline_60m")
+        trade=SimpleNamespace(enter_tag="baseline_60m",open_date_utc=self.now.to_pydatetime())
+        self.assertIsNone(self.strategy.custom_exit(self.pair,trade,self.now.to_pydatetime(),1,0))
+        self.assertEqual(self.strategy.custom_exit(self.pair,trade,
+            (self.now+pd.Timedelta(minutes=60)).to_pydatetime(),1,0),"freqai_horizon_due")
+        self.config["qf_freqai"]["entry_end"]=self.now.isoformat()
+        self.assertEqual(self.strategy.populate_entry_trend(value.copy(),dict(pair=self.pair)).enter_long.sum(),0)
+        self.config["qf_freqai"]["entry_end"]=(self.now+pd.Timedelta(days=1)).isoformat()
+        self.config["qf_freqai"].pop("signal_costs")
+        self.assertEqual(self.strategy.populate_entry_trend(value.copy(),dict(pair=self.pair)).enter_long.sum(),0)
+        self.config["dry_run"]=False
+        with self.assertRaisesRegex(ValueError,"dryrun_required"):
+            self.strategy.populate_indicators(bars.copy(),dict(pair=self.pair))
+
 
 if __name__ == "__main__":
     unittest.main()

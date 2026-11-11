@@ -25,6 +25,18 @@ class QFMinuteMultiTarget(IStrategy):
         return targets(dataframe, horizons(self.config))
 
     def populate_indicators(self, dataframe, metadata):
+        setting = self.config.get("qf_freqai", {})
+        if setting.get("rule_baseline") is True:
+            if self.config.get("dry_run") is not True:
+                raise ValueError("minute_rule_baseline_dryrun_required")
+            dataframe = features(dataframe)
+            # Same completed 1m input and 60m hold; no model or future labels.
+            horizon = setting.get("trade_horizon", 60)
+            dataframe[f"&-return_{horizon}m"] = dataframe["%-return_5m"]
+            dataframe["do_predict"] = dataframe["%-return_5m"].notna().astype(int)
+            dataframe["qf_model_version"] = "PAST_5M_RETURN_SIGN_V1"
+            dataframe["qf_recorded_at"] = datetime.now(timezone.utc).timestamp()
+            return dataframe
         self.freqai_info = self.config["freqai"]
         dataframe = self.freqai.start(dataframe, metadata, self)
         if self.freqai.live:
@@ -51,16 +63,19 @@ class QFMinuteMultiTarget(IStrategy):
             if not recorded or not isinstance(version, str) or version in ("", "UNKNOWN", "UNTRAINED"):
                 return dataframe
             at = pd.Timestamp(recorded, unit="s", tz="UTC")
+            baseline = setting.get("rule_baseline") is True
+            if baseline and not (pd.Timestamp(setting["entry_start"]) <= at < pd.Timestamp(setting["entry_end"])):
+                return dataframe
             costs = self._paper_signal_costs(metadata["pair"], horizon, at)
             if costs is not None:
                 decision_at = pd.Timestamp(costs["funding_observed_at"])
                 side = signal_direction(row.get(f"&-return_{horizon}m"), row.get("do_predict"), costs, decision_at)
                 if side:
-                    logger.info("FreqAI signal pair=%s model=%s recorded=%s horizon=%sm side=%s fee_source=%s funding_read=%s next_settlement=%s",
-                        metadata["pair"], version, at, horizon, side, costs["source_ref"],
+                    logger.info("Paper %s signal pair=%s model=%s recorded=%s horizon=%sm side=%s fee_source=%s funding_read=%s next_settlement=%s",
+                        "baseline" if baseline else "FreqAI", metadata["pair"], version, at, horizon, side, costs["source_ref"],
                         costs["funding_observed_at"], costs["funding_timestamp"])
                     dataframe.loc[index, "enter_long" if side > 0 else "enter_short"] = 1
-                    dataframe.loc[index, "enter_tag"] = f"freqai_{horizon}m"
+                    dataframe.loc[index, "enter_tag"] = f"{'baseline' if baseline else 'freqai'}_{horizon}m"
         return dataframe
 
     def _paper_signal_costs(self, pair, horizon, predicted_at):
@@ -98,7 +113,7 @@ class QFMinuteMultiTarget(IStrategy):
 
     def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
         tag = trade.enter_tag or ""
-        if tag.startswith("freqai_") and tag.endswith("m"):
-            minutes = int(tag[7:-1])
+        if tag.startswith(("freqai_", "baseline_")) and tag.endswith("m"):
+            minutes = int(tag.rsplit("_", 1)[1][:-1])
             if current_time >= trade.open_date_utc + timedelta(minutes=minutes):
                 return "freqai_horizon_due"
