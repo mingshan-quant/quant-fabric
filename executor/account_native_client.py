@@ -179,7 +179,14 @@ class WorkerPermit:
             if plan is not None:
                 need(kwargs['ordertype']==plan['ordertype'] and dec(kwargs['amount'])==dec(plan['amount'])
                      and (dec(kwargs['rate'])==dec(plan['price']) if plan['ordertype']=='limit' else
-                          0<dec(kwargs['rate'])<=dec(plan['price'])), 'account_final_frozen_plan_changed')
+                          0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(plan['notional'])), 'account_final_frozen_plan_changed')
+                if is_dynamic(self.cfg):
+                    position=row['body']['position_plan'];current=dec(kwargs['amount'])*dec(kwargs['rate'])
+                    need(dec(kwargs['amount'])==dec(position['amount'])
+                         and dec(kwargs['leverage'])==dec(position['leverage'])
+                         and current<=dec(position['notional'])
+                         and current/dec(kwargs['leverage'])<=dec(position['margin']),
+                         'account_final_frozen_position_changed')
             c.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED',reason='BEFORE_ORIGINAL_CREATE' WHERE client_id=?",(client_id,))
     def returned(self,client_id,order,*,recovered=False):
         from executor.execution_environment import order_id_valid

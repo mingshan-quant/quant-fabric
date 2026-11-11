@@ -56,6 +56,32 @@ def plan(bot, binding, control, side="long"):
 
 
 class AllocationContract(unittest.TestCase):
+    def test_late_original_order_requires_balance_after_its_lookup(self):
+        from executor.live_venue_v1 import BinanceReads
+        class Reads(BinanceReads):
+            def __init__(self):self.sources=[];self.available='653'
+            def read(self,path,params=None):
+                self.sources.append({'endpoint':path,'received_at':'2026-11-11T00:00:00Z'})
+                if path in ('/fapi/v3/positionRisk','/fapi/v1/openOrders'):return []
+                if path=='/fapi/v1/positionSide/dual':return {'dualSidePosition':False}
+                if path=='/fapi/v1/multiAssetsMargin':return {'multiAssetsMargin':False}
+                if path=='/fapi/v1/order':
+                    self.available='453';return {'clientOrderId':'late','status':'NEW'}
+                if path=='/fapi/v3/account':return {'totalMarginBalance':'653',
+                    'totalPositionInitialMargin':'0','availableBalance':self.available}
+                raise AssertionError(path)
+        reader=Reads();before=reader.snapshot()
+        reader.read('/fapi/v1/order')  # It became visible after the account response.
+        stale=allocate(equity='653',available=before['available_balance'],weights={PAIR:'9'},
+                       exchange_max_leverage='1')
+        self.assertGreater(Decimal(stale['margin']),Decimal(reader.available))
+        after=reader.account_balance()
+        fresh=allocate(equity='653',available=after['available_balance'],weights={PAIR:'9'},
+                       exchange_max_leverage='1')
+        self.assertLessEqual(Decimal(fresh['margin']),Decimal(reader.available))
+        self.assertEqual([s['endpoint']for s in reader.sources[-3:]],
+            ['/fapi/v3/account','/fapi/v1/order','/fapi/v3/account'])
+
     def test_available_already_excludes_exchange_held_margin(self):
         # Equity1000, live available400: the held600 must not be subtracted again.
         self.assertEqual(Decimal(allocate()["margin"]), Decimal("200"))
@@ -148,9 +174,11 @@ class StakeAndStopContract(unittest.TestCase):
                 for value in (stop, inside):
                     self.assertFalse(P.liquidation_outside_stop(price="100", stop=stop, liquidation=value, side=side))
 
-    def test_stake_returns_frozen_positive_margin_only(self):
+    def test_stake_caps_proposal_and_preserves_reduced_stake(self):
         context = SimpleNamespace(get=lambda: {"position_plan": {"margin": "12.5"}})
-        self.assertEqual(P.frozen_stake(context), 12.5)
+        self.assertEqual(P.frozen_stake(context, 20), 12.5)
+        self.assertEqual(P.frozen_stake(context, 10), 10)
+        self.assertEqual(P.frozen_stake(context), 0)
 
     def test_missing_invalid_or_failed_stake_context_returns_zero(self):
         failed = Mock()
@@ -160,12 +188,12 @@ class StakeAndStopContract(unittest.TestCase):
              ("NaN", "Infinity", "-1", "0", True, "not-a-number")))]
         for context in cases:
             with self.subTest(context=context):
-                self.assertEqual(P.frozen_stake(context), 0.0)
+                self.assertEqual(P.frozen_stake(context, 20), 0.0)
 
     def test_decimal_finite_but_float_overflow_stake_returns_zero(self):
         # Decimal('1e309') is finite, but the SDK callback would receive float inf.
         context = SimpleNamespace(get=lambda: {"position_plan": {"margin": "1e309"}})
-        result = P.frozen_stake(context)
+        result = P.frozen_stake(context, 20)
         self.assertTrue(math.isfinite(result), "custom stake must not expose float infinity")
         self.assertEqual(result, 0.0)
 

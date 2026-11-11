@@ -144,6 +144,12 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(record["loaded_runtime"], "UNKNOWN")
         self.assertEqual(record["isolation"], "NOT_RUN")
 
+    def test_exchange_leverage_needs_dynamic_execution_profile(self):
+        fragment=dict(pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],timeframe='1h',
+                      trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE')
+        with self.assertRaisesRegex(ContractError,'exchange_leverage_dynamic_profile_required'):
+            mod.config_for(fragment)
+
     def test_official_parameters_preserve_exact_bytes(self):
         raw = b'{ "strategy_name": "DiagnosticStrategy", "params": {"buy":{"threshold": 1.25}} }\n'
         record, _, _ = self.prepare(params=raw)

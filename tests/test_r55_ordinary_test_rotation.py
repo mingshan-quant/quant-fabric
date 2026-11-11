@@ -426,6 +426,57 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(event['reason'],'FIRST_MULTI_COIN_PACKAGE')
         self.assertEqual(event['phase'],'SELECTED')
         command.assert_called_once()
+
+    def live_rotation_fixture(self):
+        from contextlib import nullcontext
+        from executor import freqtrade_supervisor as F,live_account_v1 as L
+        actual_risk=F.risk_control
+        values=self.rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        record.update(mode='LIVE',expires_at='2026-11-05T00:00:00Z')
+        following.update(mode='LIVE',pairs=['ETH/USDT:USDT','SOL/USDT:USDT'])
+        observed['native_snapshot'].update(completed_rounds=0,snapshot_sha256='a'*64)
+        self.live_deployment()
+        with self.c.connect()as c:c.execute('CREATE TABLE account_gate_intents(scope TEXT,state TEXT)')
+        root=NS(gate=NS(scope='fixture',tx=self.c.connect))
+        def venue_update(snapshot,control,*args,**kwargs):
+            self.assertEqual(control['reconciliation'],'WAIT_LIVE_ACCOUNT_SOURCE')
+            control.update(reconciliation='PASS',new_entries_allowed=False)
+            return {'live_enabled':True,'equity':'653','peak_equity':'653'}
+        root.update=Mock(side_effect=venue_update)
+        stack=__import__('contextlib').ExitStack();self.addCleanup(stack.close)
+        stack.enter_context(patch.object(N,'ROOT',self.root))
+        stack.enter_context(patch('executor.live_selection_v1.selection_lock',return_value=nullcontext()))
+        stack.enter_context(patch.object(F,'risk_control',side_effect=actual_risk))
+        stack.enter_context(patch.object(L,'LiveAccountRoot',return_value=root))
+        sync=stack.enter_context(patch.object(self.T,'sync_live_selection'))
+        return values,root,sync
+
+    def test_live_first_multi_reconciles_venue_before_committing_selection(self):
+        values,root,sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        self.assertEqual(self.T.consider(supervisor,record,observed,now=self.now)[0],following)
+        root.update.assert_called_once();sync.assert_called_once_with(self.c,following['package_sha256'])
+        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
+        self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
+        with self.c.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+
+    def test_live_intent_appearing_during_stop_keeps_original_selection(self):
+        values,root,sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        def stop(argv,**kwargs):
+            gate=json.loads((self.root/record['package_sha256']/'control/entry_gate.json').read_bytes())
+            self.assertFalse(gate['new_entries_allowed'])
+            with self.c.connect()as c:c.execute("INSERT INTO account_gate_intents VALUES('fixture','SUBMITTING')")
+        command.side_effect=stop
+        with self.assertRaisesRegex(ContractError,'live_unsettled_intent_blocks_rotation'):
+            self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(self.cfg.read_bytes(),before);sync.assert_not_called();feedback.assert_not_called()
+        with self.c.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('RUNNING',))
+            self.assertEqual(c.execute('SELECT state FROM account_gate_intents').fetchall(),[('SUBMITTING',)])
+
     def test_fill_during_stop_preserves_old_selection_for_same_run_management(self):
         supervisor,record,following,observed,before,command,feedback=self.rotation_fixture(racing_fill=True)
         with self.assertRaisesRegex(ContractError,'racing_fill_resume_same_run'):

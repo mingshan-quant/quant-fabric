@@ -167,12 +167,13 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
     return order, plan
 
 
-def frozen_stake(context):
+def frozen_stake(context, proposed_stake=None):
     """Installed custom_stake_amount must never expose Freqtrade's fallback."""
     try:
         plan = context.get()['position_plan']
-        value = decimal(plan['margin'])
+        frozen = decimal(plan['margin'])
+        value = min(decimal(proposed_stake), frozen)
         result = float(value)
-        return result if value > 0 and math.isfinite(result) else 0.0
+        return result if frozen > 0 and value > 0 and math.isfinite(float(frozen)) and math.isfinite(result) else 0.0
     except Exception:
         return 0.0
