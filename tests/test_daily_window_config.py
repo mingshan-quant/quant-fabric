@@ -49,7 +49,13 @@ class DailyWindow(unittest.TestCase):
   self.assertEqual(first['command_id'],again['command_id']);self.assertEqual(first['next_slot'],again['next_slot'])
  def test_configuring_future_dates_does_not_claim_live_binding(self):
   c=self.config();c['mode']='LIVE'
-  with self.assertRaisesRegex(Blocked,'LIVE_original_account_writer'):command(c,True,utc('2026-11-10T00:00:00Z'))
+  value=command(c,True,utc('2026-11-10T00:00:00Z'))
+  self.assertEqual(validate_command(value,c,utc('2026-11-10T00:00:00Z'))['mode'],'LIVE')
+  t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup)
+  path=Path(t.name).resolve();path.chmod(0o700)
+  ctl=Controller(path/'live.sqlite3',c)
+  with self.assertRaisesRegex(Blocked,'LIVE_account_writer_binding'):
+   self.enable(ctl,'2026-11-10T00:00:00Z')
  def test_final_native_intent_gate_uses_same_future_window_and_dispatches_only_once(self):
   c=self.config();c['slot_jst']='02:00';c['window'].update(slot_jst='02:00',slot_utc='17:00',
    valid_from='2026-11-09T17:00:00Z',valid_until='2026-11-16T17:00:00Z')

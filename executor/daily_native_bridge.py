@@ -1,8 +1,7 @@
-"""Opt-in TEST bridge in the original Freqtrade worker, never a second bot.
+"""Opt-in diagnostic bridge in the original Freqtrade worker.
 
-The bootstrap owns the existing worker.lock. Orders still run through the
-original bot, EntryGuard, exchange and ORM. No LIVE support, credentials, timer,
-private HTTP client, direct trading-SQL writes, or synthetic exchange order IDs.
+The bootstrap owns worker.lock. TEST and LIVE orders use that bot, EntryGuard,
+account permit, exchange and ORM. LIVE can share the existing strategy worker.
 """
 from contextlib import closing
 from datetime import datetime, timezone
@@ -60,7 +59,7 @@ def validate_command(value, config, now):
          and value['schema_version'] == 1 and type(value['enabled']) is bool
          and type(value['command_id']) is str and re.fullmatch('[0-9a-f]{32}', value['command_id']),
          'daily_command_fields')
-    need(config['mode'] == value['mode'] == 'TEST'
+    need(config['mode'] == value['mode']
          and value['config_sha256'] == hashlib.sha256(encoded(config).encode()).hexdigest()
          and all(value[k] == config[k] for k in ('account_id','writer_id','native_run_id')),
          'daily_command_identity')
@@ -128,9 +127,10 @@ class NativeWriter:
 
     def _cycle(self, request):
         with closing(sqlite3.connect(self.runtime.guard.db)) as c:
-            rows = c.execute('SELECT body FROM daily_probe_cycles LIMIT 9').fetchall()
-        need(len(rows) <= 8, 'fixed_seven_day_cycle_bound')
-        found = [json.loads(r[0]) for r in rows if request in (json.loads(r[0])['entry_id'],json.loads(r[0])['exit_id'])]
+            rows = c.execute("SELECT body FROM daily_probe_cycles WHERE "
+                             "json_extract(body,'$.entry_id')=? OR json_extract(body,'$.exit_id')=?",
+                             (request, request)).fetchall()
+        found = [json.loads(r[0]) for r in rows]
         need(len(found) == 1, 'existing_daily_cycle_required')
         return found[0]
 
@@ -204,7 +204,7 @@ class NativeWriter:
         now = utc(self.runtime.clock())
         risk = gate.get('account_gate',{}) if self.runtime.account is not None else gate
         risk_day = risk.get('risk_day_utc') if self.runtime.account is not None else risk.get('risk_date')
-        result = dict(execution_path='FREQTRADE_NATIVE',mode='TEST',pair=pair,
+        result = dict(execution_path='FREQTRADE_NATIVE',mode=self.runtime.config['mode'],pair=pair,
             run_id=self.runtime.binding['run_id'],writer_id=self.runtime.config['writer_id'],
             account_id=self.runtime.config['account_id'],observed_at=stamp(now),orders=orders,
             position_amount=str(position),position_entry_client_id=client_ids[0] if position else None,
@@ -347,6 +347,9 @@ class NativeWriter:
             rid = root if seq == 0 else root + '-' + str(seq)
             prior = self.runtime.journal.lookup(rid)
             if prior is None: break
+            if prior['state'] == 'NO_CREATE' and prior['original_order_id'] is None:
+                seq += 1
+                continue
             oid = prior['original_order_id']; order = oidmap.get(oid)
             if order is None or prior['state'] != 'BOUND' or order['ft_is_open']:
                 return {**prior,'resubmission':False}
@@ -368,6 +371,8 @@ class DailyNativeRuntime:
         from executor.execution_environment import environment
         need(config['mode'] == environment(binding)
              and config['native_run_id'] == binding['run_id'], 'native_daily_environment_binding')
+        need(binding.get('mode') != 'LIVE' or 'account_gate_scope' in binding,
+             'native_live_daily_shared_account_required')
         need(binding.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC','explicit_daily_diagnostic_role_required')
         need(binding.get('daily_config_sha256') == hashlib.sha256(encoded(config).encode()).hexdigest(), 'daily_binding_hash_before_write')
         self.config,self.binding,self.guard = config,dict(binding),guard
@@ -405,7 +410,7 @@ class DailyNativeRuntime:
         if self.command_id == cmd['command_id']: return
         if cmd['enabled']:
             self.controller.enable(owner_confirm=True,now=utc(cmd['issued_at']),readiness={
-                'mode':'TEST','execution_path':'freqtrade_native','config_sha256':cmd['config_sha256'],
+                'mode':self.config['mode'],'execution_path':'freqtrade_native','config_sha256':cmd['config_sha256'],
                 'native_run_id':cmd['native_run_id'],'receipt_id':cmd['command_id'],'valid_until':self.config['window']['valid_until']})
         else:
             self.controller.disable(now=self.clock())
@@ -433,11 +438,15 @@ class DailyNativeRuntime:
                 need(not busy,'daily_shared_reservation_blocks_other_exposure')
         if self.account is not None and kwargs.get('reduceOnly') is not True:
             request = self.journal.context.get()
-            need(request is not None,'shared_account_non_daily_entry_closed')
-            try:self.account.before_create(request,kwargs)
-            except Blocked:
-                self.prove_no_create(request,'FINAL_SHARED_ACCOUNT_BEFORE_CREATE')
-                raise
+            if request is None:
+                need(self.binding.get('mode') == 'LIVE'
+                     and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
+                     'shared_account_non_daily_entry_closed')
+            else:
+                try:self.account.before_create(request,kwargs)
+                except Blocked:
+                    self.prove_no_create(request,'FINAL_SHARED_ACCOUNT_BEFORE_CREATE')
+                    raise
         try: return self._original_before(kwargs)
         except Blocked:
             if kwargs.get('reduceOnly') is not True and self.journal.context.get() is not None:
@@ -461,9 +470,9 @@ class DailyNativeRuntime:
             prior=c.execute('SELECT state,original_order_id FROM daily_native_intents WHERE request_id=?',(request,)).fetchone()
             if prior is not None and prior != ('DISPATCHED',None): return False
             if prior is None and phase != 'BEFORE_NATIVE_AUTHORIZATION': return False
-            rows=c.execute('SELECT body FROM daily_probe_cycles LIMIT 9').fetchall()
-            cycles=[json.loads(r[0]) for r in rows if json.loads(r[0])['entry_id']==request]
-            need(len(rows)<=8 and len(cycles)==1,'no_create_exact_cycle_required')
+            rows=c.execute("SELECT body FROM daily_probe_cycles WHERE json_extract(body,'$.entry_id')=?", (request,)).fetchall()
+            cycles=[json.loads(r[0]) for r in rows]
+            need(len(cycles)==1,'no_create_exact_cycle_required')
             cycle=cycles[0]
             need(cycle.get('status')=='ENTRY_INTENT' and cycle.get('entry_dispatched') is True
                  and cycle.get('config_sha256')==self.journal.config_sha256,'no_create_original_dispatch_required')
@@ -493,11 +502,15 @@ class DailyNativeRuntime:
             if row is None: return result
             cycle=json.loads(row[0])
             intent=c.execute('SELECT state,original_order_id FROM daily_native_intents WHERE request_id=?',(request,)).fetchone()
-            if intent not in (None,('NO_CREATE',None)): return result
+            terminal_zero_fill = (proof['phase'] == 'LIVE_VENUE_TERMINAL_ZERO_FILL'
+                                  and intent == ('NO_FILL', proof['original_order_id']))
+            if intent not in (None,('NO_CREATE',None)) and not terminal_zero_fill: return result
             if cycle['status']!='ENTRY_INTENT': return result
             need(cycle['entry_id']==request and proof['config_sha256']==cycle['config_sha256']==self.journal.config_sha256
                  and proof['run_id']==self.binding['run_id'],'no_create_identity_changed')
             cycle.update(status='REJECTED',reason='CONFIRMED_NO_CREATE:'+proof['phase'],diagnostic_cycles=0)
+            if terminal_zero_fill:
+                cycle.update(reason='LIVE_VENUE_TERMINAL_ZERO_FILL', entry_order_id=proof['original_order_id'])
             c.execute('DELETE FROM executor_reservations WHERE cycle=? AND account=? AND writer=?',
                       (cycle['cycle'],self.config['account_id'],self.config['writer_id']))
             state=self.controller.state(c)

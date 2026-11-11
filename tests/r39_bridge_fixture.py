@@ -209,7 +209,8 @@ class BridgeTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as c:
             self.assertNotIn('paper_state',{r[0] for r in c.execute('SELECT name FROM sqlite_schema')})
         altered=deepcopy(self.cfg);altered['mode']='LIVE'
-        with self.assertRaisesRegex(Blocked,'LIVE_original_account_writer'):publish(altered,self.control/'live.json',enabled=True,owner_confirm=True)
+        live_command=publish(altered,self.control/'live.json',enabled=True,owner_confirm=True,now=NOW)
+        self.assertEqual(live_command['mode'],'LIVE');self.assertFalse(live_command['order_sent'])
     def test_enable_exact_slot_only_next_future_day_and_no_catchup(self):
         x=command(self.cfg,True,NOW);self.assertEqual(x['next_slot'],'2026-10-25T00:00:00Z')
         publish(self.cfg,self.control/'daily_enable.json',enabled=True,owner_confirm=True,now=NOW)
@@ -290,7 +291,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(path.with_suffix('.lock').stat().st_mode),0o444)
     def test_wrong_native_credential_field_is_rejected_without_reading_value(self):
         self.bot.exchange._config['exchange']={'key':'SYNTHETIC_NOT_A_REAL_KEY'}
-        with self.assertRaisesRegex(Blocked,'single_keyless'):self.attach()
+        with self.assertRaisesRegex(Blocked,'single_environment_bound_bot'):self.attach()
     def test_repeated_enable_preserves_original_command_slot(self):
         self.enable()
         path=self.control/'daily_enable.json';first=read_protected(path,owner=os.getuid())
@@ -349,14 +350,16 @@ finally:
     def test_input_builder_explicit_low_UID_modes_under_umask0077_and_no_overwrite(self):
         from tools import build_input_support as builder
         src=self.root/'SYNTHETIC_SOURCE';src.mkdir()
-        pins={}
         for relative,names in builder.SELECT.items():
             p=src/relative;p.parent.mkdir(parents=True,exist_ok=True)
             raw=''.join('def '+name+'(*a):\n    return None\n\n' for name in names).encode()
-            p.write_bytes(raw);pins[relative]=hashlib.sha256(raw).hexdigest()
+            p.write_bytes(raw)
+        for name in ('__init__.py','daily_probe_ctl.py','daily_native_intents.py','daily_native_bridge.py',
+                     'account_native_client.py','account_native_ordinary.py','execution_environment.py'):
+            (src/'executor'/name).write_bytes((HERE/'executor'/name).read_bytes())
         out=self.root/'input_support';previous=os.umask(0o077)
         try:
-            with patch.object(builder,'PIN',pins):builder.build(src,out)
+            builder.build(src,out)
         finally:os.umask(previous)
         self.assertEqual(stat.S_IMODE(out.stat().st_mode),0o755)
         self.assertEqual(stat.S_IMODE((out/'executor').stat().st_mode),0o755)

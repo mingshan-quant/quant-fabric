@@ -10,9 +10,10 @@ import os
 from pathlib import Path
 import re
 import stat
+from datetime import timedelta, timezone
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
-from executor.daily_probe_ctl import WINDOW, validate_config
+from executor.daily_probe_ctl import WINDOW, JST, next_slot, validate_config
 
 LEGACY_SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
     'executor/daily_native_intents.py', 'executor/daily_native_bridge.py',
@@ -131,7 +132,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
         scope['terminal_model_delete_v2']=cfg['terminal_model_delete_v2']
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
         max_order_notional='50',leverage='1',adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,
-        entry_mode='DAILY' if cfg['daily_diagnostic'] else 'STRATEGY')
+        entry_mode='DAILY' if cfg['daily_diagnostic'] and not live else 'STRATEGY')
     if live:
         need(version=='2026.10' and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
         for key in ('credentials_file','live_switch_file'):
@@ -149,7 +150,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
     files['account_gate_config.json']=canonical(scope)
     fields={'native_profile_sha256':sha256(raw),'account_gate_config_sha256':sha256(files['account_gate_config.json']),
             'account_gate_scope':scope,'native_account_adapter_status':LIVE_ADAPTER if live else ADAPTER,
-            'account_execution_role':'OWNER_DAILY_DIAGNOSTIC' if cfg['daily_diagnostic'] else 'ORIGINAL_STRATEGY'}
+            'account_execution_role':'OWNER_DAILY_DIAGNOSTIC' if cfg['daily_diagnostic'] and not live else 'ORIGINAL_STRATEGY'}
     if engine is not None:
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
     support=LIVE_SUPPORT if live else SUPPORT
@@ -167,19 +168,33 @@ def prepare_profile(path, *, owner, record, manifest, now):
     if cfg['daily_diagnostic']:
         need('ETH/USDT:USDT' in record['pairs'], 'daily_signed_ETH_pair_required')
         window=cfg.get('daily_window',WINDOW)
+        if live and 'daily_window' not in cfg:
+            hour, minute = map(int, WINDOW['slot_jst'].split(':'))
+            start = now.astimezone(JST).replace(hour=hour, minute=minute, second=0, microsecond=0)
+            end = utc(record['expires_at']).astimezone(JST).replace(
+                hour=hour, minute=minute, second=0, microsecond=0)
+            if end > utc(record['expires_at']):
+                end -= timedelta(days=1)
+            window = dict(WINDOW, first_date_jst=start.date().isoformat(),
+                          last_date_jst=(end-timedelta(days=1)).date().isoformat(),
+                          valid_from=start.astimezone(timezone.utc).isoformat().replace('+00:00','Z'),
+                          valid_until=end.astimezone(timezone.utc).isoformat().replace('+00:00','Z'))
         need(type(window) is dict and set(window)==set(WINDOW),'daily_window_fields')
-        daily={'schema_version':1,'pair':'ETH/USDT:USDT','direction':'long',
-            'slot_jst':window['slot_jst'],'entry_window_s':window['entry_window_s'],
-            'max_hold_s':window['max_hold_s'],'capital_usdt':'500','leverage':1,
-            'account_id':cfg['account_id'],'writer_id':'original-native-worker',
-            'native_run_id':record['run_id'],'mode':cfg['environment'],'window':dict(window),'default_enabled':False}
-        try:validate_config(daily)
-        except (TypeError,ValueError) as error:raise ContractError('daily_window_config') from error
-        need(now<utc(window['valid_until']) and utc(record['expires_at'])>=utc(window['valid_until']),
-             'daily_signed_package_does_not_cover_frozen_window')
-        files['daily_config.json']=canonical(daily)
-        fields.update(daily_config_sha256=sha256(files['daily_config.json']),
-            daily_support_sha256=cfg['support_sha256'],daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
+        if live and 'daily_window' not in cfg and next_slot(now) >= utc(window['valid_until']):
+            fields['daily_diagnostic_status'] = 'NO_NEXT_SLOT_IN_SIGNED_VALIDITY'
+        else:
+            daily={'schema_version':1,'pair':'ETH/USDT:USDT','direction':'long',
+                'slot_jst':window['slot_jst'],'entry_window_s':window['entry_window_s'],
+                'max_hold_s':window['max_hold_s'],'capital_usdt':'500','leverage':1,
+                'account_id':cfg['account_id'],'writer_id':'original-native-worker',
+                'native_run_id':record['run_id'],'mode':cfg['environment'],'window':dict(window),'default_enabled':False}
+            try:validate_config(daily)
+            except (TypeError,ValueError) as error:raise ContractError('daily_window_config') from error
+            need(now<utc(window['valid_until']) and utc(record['expires_at'])>=utc(window['valid_until']),
+                 'daily_signed_package_does_not_cover_frozen_window')
+            files['daily_config.json']=canonical(daily)
+            fields.update(daily_config_sha256=sha256(files['daily_config.json']),
+                daily_support_sha256=cfg['support_sha256'],daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
     fields['native_prepared_files']={k:sha256(v) for k,v in files.items()}
     return fields,files
 
@@ -210,7 +225,8 @@ def require_runtime_adapter(record):
         role_ok=(mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             and record.get('account_execution_role')=='OWNER_DAILY_DIAGNOSTIC' and 'daily_config_sha256' in record
             or mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
-            and 'daily_config_sha256' not in record)
+            and ('daily_config_sha256' not in record or record.get('mode') == 'LIVE'
+                 and record.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC'))
         from executor.execution_environment import environment
         env=environment(record);adapter=LIVE_ADAPTER if env=='LIVE' else ADAPTER
         need(record.get('native_account_adapter_status')==adapter

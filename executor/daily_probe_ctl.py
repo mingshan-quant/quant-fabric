@@ -1,7 +1,7 @@
 """Private control-plane candidate; delegates all order work to the native writer.
 
 R39 uses an explicit USER_RUN or FREQTRADE_NATIVE observation backend.
-LIVE enable remains blocked until the actual shared account writer is bound.
+LIVE uses the native shared account writer and its protected readiness record.
 No exchange keys are read by this CLI; TEST is never native strategy proof.
 """
 from __future__ import annotations
@@ -253,13 +253,13 @@ class Controller:
         if owner_confirm is not True:
             raise Blocked("owner_confirmation_required")
         now = utc(now or datetime.now(timezone.utc))
-        if self.cfg["mode"] == "LIVE":
+        if self.cfg["mode"] == "LIVE" and self.execution_path != "FREQTRADE_NATIVE":
             raise Blocked("LIVE_account_writer_binding_NOT_ESTABLISHED")
         candidate = max(next_slot(now, self.cfg["slot_jst"]), utc(self.cfg["window"]["valid_from"]))
         if candidate >= utc(self.cfg["window"]["valid_until"]):
             raise Blocked("frozen_daily_window_expired")
         r = readiness or {}
-        if (r.get("mode") != "TEST" or r.get("execution_path") != ("freqtrade_native" if self.execution_path == "FREQTRADE_NATIVE" else "paper_bot")
+        if (r.get("mode") != self.cfg["mode"] or r.get("execution_path") != ("freqtrade_native" if self.execution_path == "FREQTRADE_NATIVE" else "paper_bot")
                 or r.get("config_sha256") != self.fingerprint
                 or r.get("native_run_id") != self.cfg["native_run_id"]
                 or not r.get("receipt_id") or utc(r.get("valid_until", "1970-01-01T00:00:00Z")) <= now):
@@ -286,7 +286,7 @@ class Controller:
             return {"state": self.state(c), "cycles": [json.loads(x[0]) for x in
                     c.execute("SELECT body FROM daily_probe_cycles ORDER BY cycle")],
                     "reservations": c.execute("SELECT cycle,notional,margin FROM executor_reservations").fetchall(),
-                    "runtime_binding": self.execution_path + "_TEST_ONLY_LIVE_ACCOUNT_WRITER_NOT_ESTABLISHED",
+                    "runtime_binding": self.execution_path + "_" + self.cfg["mode"],
                     "mode": self.cfg["mode"], "window": self.cfg["window"], "deployment_eligible": False}
 
     def _snapshot(self, snapshot, now):
@@ -337,7 +337,7 @@ class Controller:
                     return {"status": "WINDOW_EXPIRED_NO_ENTRY", "order_sent": False}
                 if not state["enabled"]:
                     return {"status": self.cfg["mode"] + "_DISABLED", "order_sent": False}
-                if self.cfg["mode"] == "LIVE":
+                if self.cfg["mode"] == "LIVE" and self.execution_path != "FREQTRADE_NATIVE":
                     return {"status": "LIVE_account_writer_binding_NOT_ESTABLISHED", "order_sent": False}
                 slot = utc(state["next_slot"])
                 if now < slot:

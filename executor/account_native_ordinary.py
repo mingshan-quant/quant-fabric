@@ -31,7 +31,9 @@ class OrdinaryAccount:
         self.binding,self.guard=dict(binding),guard;self.clock=clock or (lambda:datetime.now(timezone.utc))
         need(binding.get('account_execution_role')=='ORIGINAL_STRATEGY'
              and binding['account_gate_scope'].get('entry_mode')=='STRATEGY'
-             and 'daily_config_sha256' not in binding,'ordinary_explicit_role_required')
+             and ('daily_config_sha256' not in binding or binding.get('mode') == 'LIVE'
+                  and binding.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC'),
+             'ordinary_explicit_role_required')
         self._fixed_incident_target=fixed_incident_target(self.binding) if binding['mode']=='DRYRUN' else False
         self.lease=WorkerLease(worker_lock,Path(guard.state)/'worker.lock')
         self.account=WorkerPermit(binding,guard,control_owner=control_owner,clock=self.clock)

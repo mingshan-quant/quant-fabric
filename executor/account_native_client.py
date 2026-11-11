@@ -1,7 +1,7 @@
 """Bounded permit client inside the existing native worker and EntryGuard DB.
 
 No Root DB access, socket, scheduler, credential, new order client or second
-writer. Request/permit files carry intent metadata only. LIVE is hard denied.
+writer. Request/permit files carry intent metadata for the prepared environment.
 """
 from contextlib import closing
 from datetime import datetime, timedelta, timezone

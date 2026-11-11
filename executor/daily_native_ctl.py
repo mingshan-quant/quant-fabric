@@ -1,4 +1,4 @@
-"""Owner's nonsecret TEST control file; never starts an engine or reads keys."""
+"""Protected diagnostic control for the existing TEST or LIVE native worker."""
 import argparse
 from datetime import datetime, timezone
 import fcntl
@@ -15,12 +15,11 @@ from executor.daily_native_bridge import need, read_protected, validate_command
 
 def command(config, enabled, now):
     validate_config(config)
-    need(config['mode'] == 'TEST','LIVE_original_account_writer_NOT_ESTABLISHED')
     now = utc(now)
     slot = max(next_slot(now,config['slot_jst']),utc(config['window']['valid_from'])) if enabled else None
     if enabled: need(slot < utc(config['window']['valid_until']),'frozen_window_expired')
     return dict(schema_version=1,command_id=uuid.uuid4().hex,
-        config_sha256=hashlib.sha256(encoded(config).encode()).hexdigest(),mode='TEST',
+        config_sha256=hashlib.sha256(encoded(config).encode()).hexdigest(),mode=config['mode'],
         account_id=config['account_id'],writer_id=config['writer_id'],native_run_id=config['native_run_id'],
         enabled=enabled,issued_at=stamp(now),next_slot=stamp(slot) if slot else None)
 

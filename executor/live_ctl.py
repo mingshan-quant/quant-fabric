@@ -175,7 +175,7 @@ class Controller:
             hashes={name:sha256((support/name).read_bytes())for name in LIVE_SUPPORT}
             profile=release/'live-profile.json'
             body={'schema_version':1,'environment':'LIVE','exchange':'binance','account_id':'owner-binance-usdm',
-                  'source_commit':d['source_commit'],'signal_ttl_seconds':60,'daily_diagnostic':False,'legacy_run_ids':[],
+                  'source_commit':d['source_commit'],'signal_ttl_seconds':60,'daily_diagnostic':True,'legacy_run_ids':[],
                   'support_directory':str(support),'support_sha256':hashes,'execution_profile':old['execution_profile'],
                   'credentials_file':d['credentials_file'],'credentials_identity':d['credentials_identity'],
                   'live_switch_file':str(self.switch)}
