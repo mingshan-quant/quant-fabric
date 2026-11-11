@@ -125,7 +125,7 @@ class Forecast(unittest.TestCase):
         with tempfile.TemporaryDirectory()as tmp:
             root=Path(tmp);pred=root/"historic_predictions.pkl"
             pd.to_pickle({"ETH/USDT:USDT":self.pred},pred)
-            bars=self.bars.copy();bars["date"]=bars["date"].astype("int64")//1_000_000
+            bars=self.bars.copy();bars["date"]=bars["date"].dt.as_unit("ns").astype("int64")//1_000_000
             data=root/"candles.json";data.write_text(json.dumps(bars.values.tolist()))
             source=Path(__file__).resolve().parents[1]
             code="import sys;sys.path.insert(0,"+repr(str(source))+");from producer.freqai_research import main;main()"
