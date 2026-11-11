@@ -33,12 +33,8 @@ MAINT_PY=/root/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/pytho
 run_step v6_model_cost_router "$MAINT_PY" "$ROOT/10_scripts/v6_model_cost_router.py"
 run_step model_actual_usage_reconciler "$MAINT_PY" "$ROOT/10_scripts/model_actual_usage_reconciler.py" --days 7
 run_step durable_worker_autonomy_monitor "$MAINT_PY" "$ROOT/10_scripts/durable_worker_autonomy_monitor.py"
-run_step worker_capability_reconciler "$MAINT_PY" "$ROOT/10_scripts/worker_capability_reconciler.py"
 run_step v7_root_bilingual_sync "$MAINT_PY" "$ROOT/10_scripts/v7_root_bilingual_sync.py" --check
 run_step research_identity_v7 "$MAINT_PY" "$ROOT/10_scripts/research_identity_v7.py" --refresh
 run_step v7_market_opportunity_engine "$MAINT_PY" "$ROOT/10_scripts/v7_market_opportunity_engine.py"
-run_step hermes_qq_patch_guard "$MAINT_PY" "$ROOT/10_scripts/hermes_qq_patch_guard.py"
-# tmp_db_copy_sweep v2: reattached 2026-09-25 after clean-shape legal-passage runs + protection suite (round_log R69D). Remove this line to revoke.
-run_step tmp_db_copy_sweep /bin/bash "$ROOT/10_scripts/tmp_db_copy_sweep.sh"
 run_step v6_evolution_shadow "$MAINT_PY" "$ROOT/10_scripts/v6_evolution_shadow.py"
 exit "$GEN_RC"
