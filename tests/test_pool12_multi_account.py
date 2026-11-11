@@ -156,6 +156,27 @@ class MultiAccount(unittest.TestCase):
             self.assertEqual(set(c.execute('SELECT state,order_id FROM account_gate_intents WHERE scope=?',
                 (gate.scope,))), {('ORDER_KNOWN','ETHUSDT:123456'), ('ORDER_KNOWN','SOLUSDT:123456')})
 
+    def test_temporary_slot_and_source_wait_preserve_original_signal(self):
+        first=self.intent('first');second=self.intent('second',SOL)
+        self.gate.reserve_intent(first)
+        self.assertTrue(self.gate.begin_submit('first')['submit_once'])
+        waiting=self.gate.reserve_intent(second)
+        self.assertEqual((waiting['state'],waiting['reason']),('WAIT','EXECUTION_SLOT_FULL'))
+        with self.gate.tx() as c:self.assertIsNone(self.gate._row(c,'second'))
+        self.gate.order_returned('first','dry_run_first')
+        obs=self.observation('20',{ETH:'20'});self.accounted('first','0',obs)
+        self.assertEqual(self.gate.reserve_intent(second)['state'],'RESERVED')
+        # A source can briefly change after reserve and before submission.
+        self.now+=timedelta(seconds=1)
+        obs=dict(obs,reconciled=False,unknown_orders=1,observed_at=stamp(self.now),
+                 source_sha256=digest([obs,'TEMPORARY_UNKNOWN']))
+        self.gate.observe_account(obs)
+        self.assertFalse(self.gate.begin_submit('second')['submit_once'])
+        with self.gate.tx() as c:self.assertEqual(self.gate._row(c,'second')['state'],'RESERVED')
+        self.observation('20',{ETH:'20'})
+        self.assertTrue(self.gate.begin_submit('second')['submit_once'])
+        self.assertFalse(self.gate.begin_submit('second')['submit_once'])
+
     def test_existing_rows_serialize_handoff_without_overwrite_or_position_slot(self):
         state=self.root/'state';state.mkdir();control=self.root/'control';control.mkdir()
         workerdb=state/'entry_attempts.sqlite3'

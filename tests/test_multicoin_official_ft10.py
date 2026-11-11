@@ -173,11 +173,14 @@ class OfficialMultiCoin(unittest.TestCase):
         self.hooks = platform.machine() in ('x86_64', 'amd64')
         self.bot_init = False
         self.init_receipt = None
+        self.allocated_capital = 60
+        self.official_hooks = []
         if self.hooks:
             for cls, names in ((FreqtradeBot, ('__init__', 'process', 'execute_entry',
                 'get_valid_enter_price_and_stake', 'execute_trade_exit')),
                 (Exchange, ('create_order', 'fetch_dry_run_order', 'cancel_order'))):
                 for name in names:
+                    self.official_hooks.append((cls, name, getattr(cls, name)))
                     self.addCleanup(setattr, cls, name, getattr(cls, name))
             # Real atomic writes, redirected only from the fixed /state test paths.
             original_atomic = boot.atomic
@@ -207,7 +210,7 @@ class OfficialMultiCoin(unittest.TestCase):
         print(json.dumps(dict(environment='TEST', dry_run=self.bot.config['dry_run'],
             engine=freqtrade.__version__, phase='verified-hooks' if self.hooks else 'ARM-components-only',
             bot_init=self.bot_init, initialization_receipt=self.init_receipt,
-            market_data='MOCK_PUBLIC_DATA', simulator_wallet=500, allocated_capital=60,
+            market_data='MOCK_PUBLIC_DATA', simulator_wallet=500, allocated_capital=self.allocated_capital,
             available=self.bot.wallets.get_available_stake_amount(), trades=trades,
             root_gate_states=root_states, worker_states=worker_states, before_create=self.order_evidence,
             writer=dict(pid=os.getpid(), lease_thread=self.ordinary.lease.thread, check=self.writer_check)),
@@ -347,11 +350,19 @@ class OfficialMultiCoin(unittest.TestCase):
         with self.consumer.connect() as c:
             c.execute('UPDATE runs SET record=? WHERE run_id=?',
                 (json.dumps(self.record), self.record['run_id']))
-        config = Configuration({'config': [str(config_path)]}, RunMode.DRY_RUN).get_config()
+        self.run_verified_init(config_path, source_path, params_path, sidecar)
+
+    def run_verified_init(self, config_path, source_path, params_path, sidecar, *, loader_options=None):
+        receipt_path = Path('/state/loaded_runtime.json')
+        self.assertFalse(receipt_path.exists())
+        config = Configuration({'config': [str(config_path)], **(loader_options or {})},
+            RunMode.DRY_RUN).get_config()
         markets, tiers = self.exchange.markets, self.exchange._leverage_tiers
         def public_markets(exchange, *args, **kwargs):
             exchange._api.set_markets(markets)
             exchange._api_async.set_markets(markets)
+            if exchange._ws_async is not None:
+                exchange._ws_async.set_markets(markets)
             exchange._markets = markets
             exchange._api.options['timeDifference'] = 0
             exchange._api.fetch_time = lambda *a, **kw: int(self.now.timestamp()*1000)
@@ -380,9 +391,12 @@ class OfficialMultiCoin(unittest.TestCase):
         self.assertEqual(bot.strategy.stoploss, -.031)
         self.assertIs(bot.strategy.dp, bot.dataprovider)
         self.assertIs(bot.strategy.wallets, bot.wallets)
-        self.assertEqual(bot.active_pair_whitelist, [ETH, SOL, BNB])
+        self.assertEqual(bot.active_pair_whitelist, self.record['pairs'])
         self.assertEqual(bot.config['max_open_trades'], float('inf'))
+        self.assertEqual(bot.config['stake_amount'], 20)
         self.assertEqual(receipt['engine_image'], OFFICIAL_FT10_ENGINE['image'])
+        self.assertEqual(receipt['package_sha256'], self.record['package_sha256'])
+        self.assertEqual(receipt['run_id'], self.record['run_id'])
         for name in ('config_sha256', 'strategy_sha256', 'params_sha256'):
             # config is checked by the hook; its receipt pins the prepared strategy and params.
             path = {'config_sha256': config_path, 'strategy_sha256': source_path,
@@ -391,12 +405,117 @@ class OfficialMultiCoin(unittest.TestCase):
         self.assertEqual(receipt['strategy_sha256'], self.record['strategy_sha256'])
         self.assertEqual(receipt['params_sha256'], self.record['params_sha256'])
         self.assertEqual(receipt['params_mode'], 'OFFICIAL_SIDECAR')
-        self.assertEqual(Decimal(receipt['capital_usdt']), Decimal('60'))
+        self.assertEqual(Decimal(receipt['capital_usdt']), Decimal(self.allocated_capital))
         self.assertTrue(receipt['dry_run'])
         self.assertFalse(receipt['exchange_credentials_present'])
         print(json.dumps(dict(phase='verified-full-init', bot_init=True, config_files=config['config_files'],
             strategy_file=bot.strategy.__file__, sidecar_loaded=bot.strategy._ft_params_from_file,
             initialization_receipt=receipt), sort_keys=True, default=str), flush=True)
+
+    def prepare_signed_two_coin(self, source, sidecar):
+        import cryptography
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        from executor.freqtrade_consumer import config_for
+        from executor.intake_v1 import Intake, unpack
+        from producer.contract_v1 import canonical, sha256
+        from producer.package_v1 import build as build_package
+        from tools.build_input_support import build as build_support
+        print(json.dumps(dict(phase='TEST-crypto-ready', version=cryptography.__version__)), flush=True)
+        fragment = dict(pairs=[ETH, SOL], timeframe='1m', trading_mode='futures',
+            margin_mode='isolated', leverage_max=1)
+        evidence = dict(data_interval='SYNTHETIC_TEST_ONLY', data_sha256='0'*64,
+            freqtrade_version='2026.10', fee_basis='MOCK_PUBLIC_METADATA', funding_basis='MOCK_PUBLIC_DATA',
+            trade_count='UNKNOWN', profit=0, max_drawdown=0, walk_forward='UNKNOWN', double_cost='UNKNOWN',
+            lookahead='UNKNOWN', recursive='UNKNOWN', decision='TEST', generated_at=stamp(self.now))
+        files = {'strategy.py': source, 'params.json': json.dumps(sidecar, sort_keys=True).encode(),
+            'config_fragment.json': canonical(fragment), 'evidence.json': canonical(evidence)}
+        src = self.root/'signed-source'
+        src.mkdir()
+        for name, raw in files.items():
+            (src/name).write_bytes(raw)
+        key = Ed25519PrivateKey.generate()  # Ephemeral TEST key; never serialized or printed.
+        raw = build_package(src, dict(schema_version=1, producer_id='R141-synthetic-TEST-only',
+            package_version='two-coin-1', test=True, strategy_class='EntryStrategy',
+            generated_at=stamp(self.now), expires_at=stamp(self.now+timedelta(hours=1))), key)
+        manifest, received_files = unpack(raw)
+        self.assertEqual(received_files, files)
+        intake = Intake(self.root/'signed-intake')
+        public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        intake.register(manifest['producer_id'], public, manifest,
+            trusted_receipt_sha256=sha256(b'R141 isolated synthetic TEST registration'), receiver='Main')
+        first, retransmit = intake.package(raw), intake.package(raw)
+        self.assertEqual(first['status'], 'VERIFIED')
+        self.assertFalse(first['duplicate'])
+        self.assertTrue(retransmit['duplicate'])
+        self.assertEqual(first['receipt_id'], retransmit['receipt_id'])
+        support = self.root/'signed-support'
+        support_hashes = build_support(ROOT, support)
+        profile = self.root/'signed-native-profile.json'
+        profile.write_bytes(canonical(dict(schema_version=1, environment='TEST', exchange='binance',
+            account_id='OFFLINE_FT10_SIGNED', source_commit='b'*40, signal_ttl_seconds=120,
+            daily_diagnostic=False, legacy_run_ids=[], support_directory=str(support),
+            support_sha256=support_hashes, execution_profile=self.record['execution_profile'])))
+        profile.chmod(0o444)
+        consumer = Consumer(intake, self.root/'signed-consumer')
+        prepared = consumer.prepare(first['manifest_sha256'], now=self.now, native_profile=profile)
+        run = consumer.directory/prepared['package_sha256']
+        inp = run/'input'
+        for prepared_name, signed_name in (('strategies/strategy.py', 'strategy.py'),
+                ('strategies/strategy.json', 'params.json')):
+            self.assertEqual((inp/prepared_name).read_bytes(), files[signed_name])
+        self.assertEqual(json.loads((inp/'config.json').read_bytes()), config_for(fragment))
+        self.assertEqual(prepared['pairs'], fragment['pairs'])
+        self.assertEqual(prepared['package_sha256'], first['manifest_sha256'])
+        self.assertEqual(prepared['config_sha256'], sha256((inp/'config.json').read_bytes()))
+        resumed = consumer.prepare(first['manifest_sha256'], now=self.now, native_profile=profile)
+        self.assertTrue(resumed['resumed'])
+        self.assertEqual(resumed['run_id'], prepared['run_id'])
+        with intake.connect() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM packages').fetchone()[0], 1)
+        with consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM runs').fetchone()[0], 1)
+        record = json.loads((inp/'binding.json').read_bytes())
+        print(json.dumps(dict(phase='TEST-signed-two-coin-prepared', receipt=first,
+            retransmit_receipt=retransmit['receipt_id'], signed_pairs=fragment['pairs'],
+            prepared_binding=record, prepare_resumed=resumed['resumed'],
+            market_data='MOCK_PUBLIC_DATA', profitability='UNPROVEN')), flush=True)
+        return consumer, record, inp, run/'state'
+
+    @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'),
+        'Signed-package real init requires the verified official amd64 runtime.')
+    def test_signed_two_coin_package_prepares_then_loads_same_input(self):
+        sidecar = dict(strategy_name='EntryStrategy', params=dict(roi={'0': .07},
+            stoploss={'stoploss': -.031}), ft_stratparam_v=1, export_time=stamp(self.now))
+        source = ('from freqtrade.strategy import IStrategy\n\n'+inspect.getsource(EntryStrategy)).encode()
+        consumer, record, prepared_input, state = self.prepare_signed_two_coin(source, sidecar)
+        self.assertTrue(Path('/input').is_dir() and Path('/state').is_dir())
+        for path in prepared_input.iterdir():
+            dest = Path('/input')/path.name
+            self.assertFalse(dest.exists(), 'Refuse to replace existing fixture: '+str(dest))
+            if path.is_dir():
+                self.addCleanup(shutil.rmtree, dest)
+                shutil.copytree(path, dest)
+            else:
+                self.addCleanup(dest.unlink, missing_ok=True)
+                shutil.copy2(path, dest)
+        for cls, name, original in self.official_hooks:
+            setattr(cls, name, original)  # Rebind once to the real prepared package, not stacked hooks.
+        self.consumer, self.record, self.state = consumer, record, state
+        self.control = state.parent/'control'
+        self.control.mkdir()
+        self.guard = boot.EntryGuard(record, self.control/'entry_gate.json', state)
+        self.lock = self.enterContext(open(state/'worker.lock', 'a'))
+        fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.ordinary = OrdinaryAccount(record, self.guard, self.lock,
+            control_owner=os.getuid(), clock=lambda: self.now)
+        self.peer = NativeAccountRoot(consumer, record, worker_uid=os.getuid(), clock=lambda: self.now)
+        self.allocated_capital = 500  # Exact config_for budget; distinct from the 60-USDT entry test.
+        boot.install_hooks(record, self.guard, ordinary=self.ordinary)
+        self.run_verified_init(Path('/input/config.json'), Path('/input/strategies/strategy.py'),
+            Path('/input/strategies/strategy.json'), sidecar, loader_options=dict(
+                strategy=record['strategy_class'], strategy_path='/input/strategies',
+                user_data_dir=str(self.root), db_url='sqlite:///'+str(state/'trades.dryrun.sqlite')))
 
 
 if __name__ == '__main__':

@@ -265,7 +265,6 @@ class WorkerPermit:
                 'sdk_sha256':sdk_pins,'delete_route':'FreqtradeBot.handle_cancel_enter/Trade.delete',
                 'phase':'BEFORE_ORIGINAL_DELETE'}
             raw=encoded(proof);need(len(raw.encode())<=14000,'account_model_proof_bound')
-            need(c.execute('SELECT COUNT(*) FROM account_native_cancel_terminal').fetchone()[0]<128,'account_model_history_bound')
             c.execute('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',(oid,client,raw))
         return True
 

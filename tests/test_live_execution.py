@@ -208,6 +208,21 @@ class ActualVendorContract(unittest.TestCase):
 
 
 class Venue(unittest.TestCase):
+    def test_local_closed_but_venue_still_open_keeps_reconciliation_closed(self):
+        native={'trades':[], 'orders':[{'order_id':'7','ft_pair':PAIR,
+            'ft_is_open':False,'filled':'0'}]}
+        venue={'quantities':{},'open_orders':[{'orderId':7,'symbol':'ETHUSDT',
+            'executedQty':'0','status':'NEW'}],'modes_ok':True}
+        checked=reconcile(native,venue)
+        self.assertFalse(checked['reconciled'])
+        self.assertEqual(checked['unknown_orders'],1)
+        from executor.live_account_v1 import LiveAccountRoot
+        from executor.account_native_root import NativeAccountRoot
+        root=LiveAccountRoot.__new__(LiveAccountRoot)
+        root.reconciled=checked['reconciled']
+        with patch.object(NativeAccountRoot,'reconcile',side_effect=AssertionError('must retain reservations')):
+            self.assertIsNone(root.reconcile({}))
+
     def test_unknown_exposure_and_wrong_modes_close_new_entries(self):
         native={'trades':[],'orders':[]};venue={'quantities':{},'open_orders':[],'modes_ok':True}
         self.assertTrue(reconcile(native,venue)['reconciled'])

@@ -5,7 +5,7 @@ from decimal import Decimal
 import json,os,re,sqlite3,stat
 from pathlib import Path
 from producer.contract_v1 import ContractError, sha256
-from executor.account_gate_v1 import AccountGate,POLICY,HELD,encoded,digest,stamp,utc,number
+from executor.account_gate_v1 import AccountGate,POLICY,HELD,WAIT_REASONS,encoded,digest,stamp,utc,number
 from executor.account_native_client import (read_fixed,atomic,h,cancel_pair,
     cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files)
 from executor.freqtrade_supervisor import collect_native,risk_control
@@ -468,8 +468,9 @@ class NativeAccountRoot:
                 if row['state']=='RESERVED':row=self.gate.begin_submit(body['intent_id'])
                 if row['state']=='SUBMITTING':
                     fresh=self.gate.revalidate_unconsumed_permit(body['intent_id'])
-                    permit.update(state='AUTHORIZED' if fresh['allowed'] else 'REJECTED',
+                    permit.update(state='AUTHORIZED' if fresh['allowed'] else 'WAIT' if fresh['reason'] in WAIT_REASONS else 'REJECTED',
                         reason='DURABLE_RESERVED_ORIGINAL_WRITER_ONLY' if fresh['allowed'] else fresh['reason'])
+                elif row['state'] in ('WAIT','RESERVED'):permit.update(reason=row['reason'])
                 elif row['state'] in ('REJECTED','EXPIRED','NO_CREATE','SETTLED'):permit.update(state='REJECTED',reason=row['reason'])
             else:permit['reason']='ORIGINAL_ENTRY_GATE_CLOSED'
         elif self.record['mode']=='LIVE'and local['phase']=='REJECTED_NO_ORDER':

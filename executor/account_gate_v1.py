@@ -48,6 +48,8 @@ POLICY={'schema_version':1,'capital_usdt':'500','max_total_margin':'500',
     'daily_loss_fraction':'0.05','drawdown_fraction':'0.20','risk_day':'UTC',
     'signal_ttl_seconds':60,'max_pending_intents':1,'max_execution_concurrency':1}
 HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
+WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
+                        'ACCOUNT_SOURCE_STALE_OR_UNKNOWN'))
 
 
 class AccountGate:
@@ -208,6 +210,8 @@ class AccountGate:
             (self.scope,intent['client_order_id'],intent['strategy_id'],intent['signal_id'])).fetchone()
         need(duplicate is None,'signal_or_client_id_already_attempted')
         reason=self._entry_reason(c,body,amount,leverage)
+        if reason in WAIT_REASONS and self.incident is None:
+            return dict(body=body,state='WAIT',reason=reason,order_id=None,receipt=None)
         c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
                   (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
         return self._row(c,intent['intent_id'])
@@ -264,6 +268,10 @@ class AccountGate:
         row=self._row(c,intent_id);need(row is not None,'intent_not_reserved')
         if row['state']!='RESERVED':return {**row,'submit_once':False}
         reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='begin_submit')
+        if reason in WAIT_REASONS and self.incident is None:
+            c.execute("UPDATE account_gate_intents SET reason=? WHERE scope=? AND intent_id=?",
+                      (reason,self.scope,intent_id))
+            return {**self._row(c,intent_id),'submit_once':False}
         c.execute('UPDATE account_gate_intents SET state=?,reason=? WHERE scope=? AND intent_id=?',
                   ('EXPIRED' if reason=='SIGNAL_EXPIRED' else 'REJECTED' if reason else 'SUBMITTING',reason or 'AWAITING_ORIGINAL_ORDER_RECEIPT',self.scope,intent_id))
         return {**self._row(c,intent_id),'submit_once':reason is None}
