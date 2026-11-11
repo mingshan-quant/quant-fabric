@@ -1,7 +1,11 @@
 """FreqAI 1m forecasts; optional cost-covered signals are dryrun-only."""
 from freqtrade.strategy import IStrategy
 from datetime import timedelta
-from producer.freqai_research import features, horizons, signal_direction, targets
+from datetime import datetime, timezone
+import logging
+from producer.freqai_research import features, horizons, signal_direction, targets, write_scorecards
+
+logger = logging.getLogger(__name__)
 
 
 class QFMinuteMultiTarget(IStrategy):
@@ -25,6 +29,11 @@ class QFMinuteMultiTarget(IStrategy):
         if self.freqai.live:
             # Persist the native prediction record before any future answer exists.
             self.freqai.dd.save_historic_predictions_to_disk()
+            try:
+                write_scorecards(self.freqai.dd, dataframe, metadata["pair"], self.config,
+                    datetime.now(timezone.utc))
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                logger.warning("FreqAI scorecard %s: %s", metadata["pair"], error)
         return dataframe
 
     def populate_entry_trend(self, dataframe, metadata):

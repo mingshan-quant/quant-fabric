@@ -66,7 +66,7 @@ def render(selected=HORIZONS, train_days=14, retrain_hours=1):
             label_period_candles=max(selected), buffer_train_data_candles=0),
         data_split_parameters=dict(test_size=0, shuffle=False),
         model_training_parameters=dict(alpha=1.0, fit_intercept=True, solver="lsqr", tol=.0001),
-        extra_returns_per_train=dict(qf_model_version="UNTRAINED", qf_recorded_at=0,
+        extra_returns_per_train=dict(qf_model_version="UNTRAINED", qf_trained_timestamp=0, qf_recorded_at=0,
             qf_algorithm="sklearn.Ridge"))
     sources = {p.name: digest(p.read_bytes()) for p in (
         Path(__file__), root / "freqai_multi_target_strategy.py", root / "freqai/QFMultiTargetRegressor.py")}
@@ -100,6 +100,13 @@ def actual_net(receipt, side, now):
         return None
 
 
+def record_prediction_metadata(model, dk, recorded_at):
+    """Bind this inference to the native loaded pair model, never an empty fit-time DK."""
+    version, trained = model.dd.get_pair_dict_info(dk.pair)
+    dk.data["extra_returns_per_train"].update(qf_model_version=version or "UNKNOWN",
+        qf_trained_timestamp=int(trained or 0), qf_recorded_at=recorded_at)
+
+
 def evaluate(predictions, candles, pair, now, *, mode="live", selected=HORIZONS, costs=None):
     """Read FreqAI standard predictions; answer only at the exact maturity time."""
     import pandas as pd
@@ -107,7 +114,8 @@ def evaluate(predictions, candles, pair, now, *, mode="live", selected=HORIZONS,
     if now.tzinfo is None or mode not in ("live", "backtest"):
         raise ValueError("freqai_score_clock_or_mode")
     prices = indexed(candles); close = prices["close"].astype(float)
-    causal = indexed(features(candles.copy())); costs = costs or {}
+    past = close.reindex(close.index - pd.Timedelta(minutes=5)).to_numpy()
+    baseline_returns = close / past - 1; costs = costs or {}
     sign = lambda x: int(x > 0) - int(x < 0)
     report = dict(pair=pair, as_of=now.isoformat(), mode=mode,
         scope="DIRECTION_AND_MATCHED_ACTUAL_ROUNDS_NOT_ADDITIVE_PORTFOLIO_PNL", targets={})
@@ -122,7 +130,10 @@ def evaluate(predictions, candles, pair, now, *, mode="live", selected=HORIZONS,
                 at = origin + pd.Timedelta(minutes=1)  # Freqtrade date is candle OPEN.
                 due = at + pd.Timedelta(minutes=minutes)
                 version = str(row["qf_model_version"])
-                trained = pd.Timestamp(int(version.rsplit("_", 1)[1]), unit="s", tz="UTC")
+                trained_epoch = int(row["qf_trained_timestamp"]) if "qf_trained_timestamp" in row else int(version.rsplit("_", 1)[-1])
+                if version in ("", "UNKNOWN", "UNTRAINED") or trained_epoch <= 0:
+                    raise ValueError("unbound_model")
+                trained = pd.Timestamp(trained_epoch, unit="s", tz="UTC")
                 recorded = float(row["qf_recorded_at"])
                 forecast = float(row[f"&-return_{minutes}m"])
                 if (int(row["do_predict"]) != 1 or trained > at or not math.isfinite(forecast)
@@ -141,11 +152,12 @@ def evaluate(predictions, candles, pair, now, *, mode="live", selected=HORIZONS,
             if origin not in close.index or target_time not in close.index:
                 counters["missing_price"] += 1
                 continue
-            realized = close.loc[target_time] / close.loc[origin] - 1
-            baseline = causal.loc[origin, "%-return_5m"]
-            if not math.isfinite(baseline):
+            entry, exit_ = close.loc[origin], close.loc[target_time]
+            baseline = baseline_returns.loc[origin]
+            if not all(math.isfinite(v) for v in (entry, exit_, baseline)) or min(entry, exit_) <= 0:
                 counters["missing_price"] += 1
                 continue
+            realized = exit_ / entry - 1
             key = digest([pair, at.isoformat(), version, minutes])
             nets = {}
             for name, direction in (("model", sign(forecast)), ("baseline", sign(baseline))):
@@ -169,8 +181,83 @@ def evaluate(predictions, candles, pair, now, *, mode="live", selected=HORIZONS,
         result["paired_net_advantage"] = sum(advantages) / len(advantages) if advantages else "UNKNOWN"
         result["paired_actual_rounds"] = len(advantages)
         result["net_gain_decision"] = "UNKNOWN" if not advantages else "GAIN" if sum(advantages) > 0 else "NO_GAIN_RETIRE_CANDIDATE"
+        result["score_status"] = "KNOWN" if data["model"]["calls"] else "UNKNOWN"
         report["targets"][str(minutes)] = result
     return report
+
+
+def paper_account(config, pair, start, end, now):
+    """Read the configured existing dryrun DB; native net already includes fees/funding."""
+    from contextlib import closing
+    import pandas as pd
+    import sqlite3
+    result = dict(scope="FREQTRADE_DRYRUN_SIMULATION_NOT_ACTUAL_CASH",
+        status="UNKNOWN", actual_cash_net="UNKNOWN", simulated_net_usdt="UNKNOWN")
+    try:
+        url = config.get("db_url", "")
+        if config.get("dry_run") is not True or not url.startswith("sqlite:///"):
+            raise ValueError("freqai_existing_paper_sqlite_required")
+        path = Path(url[len("sqlite:///"):]).resolve()
+        with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True, timeout=.05)) as db:
+            db.execute("PRAGMA query_only=ON")
+            rows = db.execute("SELECT is_open,close_date,close_profit_abs,fee_open_cost,fee_close_cost,funding_fees "
+                "FROM trades WHERE pair=? AND (is_open=1 OR (julianday(close_date)>=julianday(?) "
+                "AND julianday(close_date)<julianday(?)))", (pair, start.isoformat(), end.isoformat())).fetchall()
+        closed = [r for r in rows if not r[0] and pd.to_datetime(r[1], utc=True) <= now]
+        def total(column):
+            try:
+                values = [float(r[column]) for r in closed]
+                return sum(values) if all(math.isfinite(v) for v in values) else "UNKNOWN"
+            except (TypeError, ValueError):
+                return "UNKNOWN"
+        result.update(status="READ", closed_trades=len(closed), open_trades_now=sum(bool(r[0]) for r in rows),
+            simulated_net_usdt=total(2), simulated_entry_fees_usdt=total(3),
+            simulated_exit_fees_usdt=total(4), simulated_funding_cash_usdt=total(5),
+            net_source="NATIVE_close_profit_abs_ALREADY_NET_NO_SECOND_FEE_SUBTRACTION")
+    except (OSError, ValueError, TypeError, sqlite3.Error) as error:
+        result["error"] = str(error)
+    return result
+
+
+def write_scorecards(drawer, candles, pair, config, now, *, costs=None):
+    """Called after native pickle persistence on an existing new-candle callback only."""
+    import os
+    import tempfile
+    import pandas as pd
+    now = pd.Timestamp(now).tz_convert("UTC")
+    history = drawer.historic_predictions.get(pair)
+    if history is None or history.empty:
+        return []
+    native_prices = history[["date_pred", "close_price"]].rename(columns={"date_pred":"date", "close_price":"close"})
+    prices = pd.concat([native_prices, candles[["date", "close"]]], ignore_index=True)
+    prices["date"] = pd.to_datetime(prices["date"], utc=True)
+    prices = prices.drop_duplicates("date", keep="last").sort_values("date")
+    prices = prices.loc[prices["date"] + pd.Timedelta(minutes=1) <= now]
+    dates = pd.to_datetime(history["date_pred"], utc=True) + pd.Timedelta(minutes=1)
+    folder = Path(drawer.historic_predictions_path).parent
+    safe_pair = "".join(c if c.isalnum() else "_" for c in pair)
+    written = []
+    # Yesterday remains live for the last day's 4h forecasts crossing midnight.
+    for start in (now.normalize()-pd.Timedelta(days=1), now.normalize()):
+        end = start + pd.Timedelta(days=1)
+        predictions = history.loc[(dates >= start) & (dates < end)]
+        report = dict(identifier=config["freqai"]["identifier"], pair=pair, utc_day=start.date().isoformat(),
+            generated_at=now.isoformat(), native_predictions=str(drawer.historic_predictions_path),
+            forecast=evaluate(predictions, prices, pair, now, selected=horizons(config), costs=costs),
+            paper_account=paper_account(config, pair, start, end, now))
+        target = folder / f"qf_scorecard_{safe_pair}_{start.date().isoformat()}.json"
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", dir=folder, prefix=target.name+".", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+                json.dump(report, stream, sort_keys=True, allow_nan=False)
+                stream.write("\n")
+            os.replace(temporary, target)
+            written.append(target)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+    return written
 
 
 def append_trial(root, experiment_id, value, *, correction_of=None):
