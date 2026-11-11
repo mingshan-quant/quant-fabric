@@ -422,9 +422,14 @@ def consider(supervisor, record, observed, *, now=None):
             raise ContractError('native_rotation_racing_fill_resume_same_run')
         quotes = public_quotes(record['pairs'])
         control = risk_control(final, quotes, record, observed['control'])
-        need(control['reconciliation'] == 'PASS', 'final_reconciliation_failed')
-        if not live:account = NativeAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
+        if not live:
+            need(control['reconciliation'] == 'PASS', 'final_reconciliation_failed')
+            account = NativeAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
         control['account_gate'] = account.update(final, control, public_quotes, quotes=quotes)
+        need(control['reconciliation'] == 'PASS', 'final_reconciliation_failed')
+        if live:
+            with account.gate.tx()as c:
+                need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
         control['new_entries_allowed'] = False
         _atomic(base/'control/entry_gate.json', control)
         # Persist the final same-run feedback before retiring its observer.
