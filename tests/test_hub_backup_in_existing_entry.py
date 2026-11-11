@@ -69,6 +69,33 @@ class HubBackupTests(unittest.TestCase):
   values=iter([self.observe(),dict(run_id='different')]);out=io.BytesIO()
   with self.assertRaisesRegex(B.Refusal,'HUB_SELECTION_CHANGED'):B.hub_capture(out,self.root,self.ledger,lambda:next(values))
   self.assertEqual(out.getvalue(),b'');self.assertEqual(list((self.root/'08_backups').iterdir()),[])
+ def advance_ledger_revision(self):
+  original=self.ledger.read_bytes();value=B.decode(original)
+  value.update(revision=value['revision']+1,history=value['history']+['legal concurrent append'])
+  B.cas(self.ledger,B.wire(value),B.sha(original));return value['revision']
+ def test_same_run_tail_status_can_append_ledger_without_changing_frozen_backup(self):
+  original=self.ledger.read_bytes();calls=[]
+  def observe():
+   calls.append(True)
+   if len(calls)==2:self.advance_ledger_revision()
+   return self.observe()
+  proof=B.hub_restore(self.archive(observe),self.directory)
+  self.assertEqual(len(calls),2);self.assertEqual(B.decode(self.ledger.read_bytes())['revision'],487)
+  self.assertEqual(proof['ledger_revision'],486)
+  self.assertEqual(proof['files']['OPERATING_LEDGER.json']['sha256'],B.sha(original))
+  self.assertEqual(proof['run_id'],self.run);self.assertFalse(proof['global_atomic_snapshot'])
+ def test_same_run_ledger_append_during_sqlite_snapshot_keeps_original_revision(self):
+  original=self.ledger.read_bytes();summary=B.hub_sql_summary;advanced=[]
+  def summarize(path,deadline):
+   result=summary(path,deadline)  # Real snapshot/integrity, then a real atomic ledger append.
+   if path.name=='hermes.sqlite3'and not advanced:advanced.append(self.advance_ledger_revision())
+   return result
+  with patch.object(B,'hub_sql_summary',side_effect=summarize):raw=self.archive()
+  proof=B.hub_restore(raw,self.directory)
+  self.assertEqual(advanced,[487]);self.assertEqual(B.decode(self.ledger.read_bytes())['revision'],487)
+  self.assertEqual(proof['ledger_revision'],486)
+  self.assertEqual(proof['files']['OPERATING_LEDGER.json']['sha256'],B.sha(original))
+  self.assertEqual(proof['run_id'],self.run);self.assertFalse(proof['global_atomic_snapshot'])
  def test_archive_escape_and_corruption_never_verify(self):
   raw=self.archive()
   with self.assertRaises(B.Refusal):B.hub_restore(self.rewrite(raw,lambda d:d.update({'../escape':b'bad'})),self.directory)
