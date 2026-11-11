@@ -62,7 +62,6 @@ def trade_counts(base):
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.25))as c:
         c.execute('PRAGMA query_only=ON')
         c.execute('PRAGMA trusted_schema=OFF')
-        c.set_progress_handler(lambda:1,2_000_000)
         for table in ('trades','orders'):
             row=c.execute('SELECT type,rootpage FROM sqlite_schema WHERE name=?',(table,)).fetchone()
             need(row is not None and row[0]=='table' and row[1]>0,'count_schema')
