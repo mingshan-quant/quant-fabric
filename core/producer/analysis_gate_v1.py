@@ -26,6 +26,9 @@ NATIVE_H9_PROFILE = 'R55_NATIVE_H9_ETH_TEST_V1'
 CONFIGURED_TEST_PROFILE = 'R55_CONFIGURED_STUDY_TEST_V1'
 CONFIGURED_ANALYSIS_POLICY = 'FT10_CONFIGURED_NO_AVAILABLE_CAPITAL_V1'
 TEST_POOL_ORDER = 'DOUBLE_COST_POSITIVE_THEN_POSITIVE_FOLDS'
+# Self-contained in the existing Mini source closure; receiver parity is tested.
+CONFIGURED_AUTHORIZED_PAIRS = frozenset(symbol+'/USDT:USDT' for symbol in
+    ('BTC','ETH','BNB','SOL','ZEC','XRP','HYPE','DOGE','1000PEPE','ENA','SUI','PUMP'))
 
 
 def configured_pool_rank(original):
@@ -80,6 +83,9 @@ def select_pending_configured_test(root):
     policy = R.native_policy(root)
     if 'configured_test' not in policy:
         return
+    configured = configured_test_policy(policy['configured_test'])
+    pool = configured.get('pairs')
+    pairs = pool if pool is not None else [configured['pair']]
     state = S.state_locked(root)
     before = state.get('native_test',{}).get('configured_candidate')
     if before and before.get('state') not in ('PACKAGED','ANALYSIS_FAIL','ANALYSIS_UNKNOWN'):
@@ -113,7 +119,7 @@ def select_pending_configured_test(root):
     best = None
     for job in S.jobs(root):
         if (job.get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
-                or job.get('research_pair') != policy['configured_test']['pair'] or job.get('research_panel')):
+                or job.get('research_pair') not in pairs or job.get('research_panel')):
             continue
         if current_questions is None:
             if job.get('research_config_sha256') not in current_configs:continue
@@ -121,6 +127,8 @@ def select_pending_configured_test(root):
             question = job.get('research_question_sha256')
             if question not in current_questions:continue
         package = policy['producer_id']+'-item'+job['item']+'-'+job['param_id']+'-r55cfgv1'
+        if pool is not None and (root/'outbox'/(package+'.queued')).exists():
+            continue  # An explicitly adopted pool advances without renewing old packages.
         path = root/'items'/job['item']/'result.json'
         held = path.with_name('native_package_hold.json')
         try:
@@ -153,7 +161,7 @@ def select_pending_configured_test(root):
     rank, job, original = best
     package = policy['producer_id']+'-item'+job['item']+'-'+job['param_id']+'-r55cfgv1'
     if (root/'outbox'/(package+'.queued')).exists():
-        return  # The best original already has its package; do not sign runners-up.
+        return  # Preserve the legacy winner and never re-sign a racing publication.
     # Validate the winner's real logs/ZIPs/config before a decision or signature.
     # A broken original is isolated; another pool member can win next tick.
     try:
@@ -198,10 +206,18 @@ def frozen_job_family(root,plan):
 
 
 def configured_test_policy(value):
-    """One explicitly adopted TEST lane, separate from research qualification."""
+    """Keep the legacy ETH lane; an explicit pool ranks unsigned single targets."""
     expected = {'profile':CONFIGURED_TEST_PROFILE, 'pair':'ETH/USDT:USDT',
         'selection':'FIRST_SAMPLE_SUFFICIENT_IN_FROZEN_ORDER',
         'minimum_comparable_rounds':30, 'mode':'TEST', 'live':False}
+    if type(value) is dict and 'pairs' in value:
+        pairs = value['pairs']
+        if (type(pairs) is not list or not 1 <= len(pairs) <= len(CONFIGURED_AUTHORIZED_PAIRS)
+                or any(type(pair) is not str for pair in pairs)
+                or len(set(pairs)) != len(pairs) or not set(pairs) <= CONFIGURED_AUTHORIZED_PAIRS):
+            raise ValueError('configured_TEST_policy')
+        expected.pop('pair')
+        expected.update(pairs=pairs,selection=TEST_POOL_ORDER)
     if (type(value) is not dict or set(value) != set(expected)
             or any(type(value.get(k)) is not type(v) or value[k] != v for k,v in expected.items())):
         raise ValueError('configured_TEST_policy')
@@ -210,6 +226,8 @@ def configured_test_policy(value):
 
 def select_configured_test(root, job, family, policy):
     policy = configured_test_policy(policy)
+    if 'pairs' in policy:
+        return False  # Pool selection consumes committed originals in the existing ranked step.
     if job.get('research_panel') or job.get('research_pair') != policy['pair']:
         return False
     with S.lock(Path(root)/'state/.core-write.lock'):

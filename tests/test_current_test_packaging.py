@@ -43,17 +43,17 @@ class CurrentTestPackaging(unittest.TestCase):
         self.raw = self.path.read_bytes()
         self.assertNotIn('configured_test_profile',json.loads(self.raw))
 
-    def reserve(self,version):
+    def reserve(self,version,pair='ETH/USDT:USDT'):
         for _ in range(3):
             F.R.preregister_fresh(self.root,version)
             job=F.L._local_reserve(self.root,F.R)
-            if job['research_pair']=='ETH/USDT:USDT':break
+            if job['research_pair']==pair:break
             F.S.update_job(self.root,job['candidate_hash'],status='FAILED')
-        self.assertEqual(job['research_pair'],'ETH/USDT:USDT')
+        self.assertEqual(job['research_pair'],pair)
         F.S.update_job(self.root,job['candidate_hash'],status='RESEARCHING')
         self.f.job=next(j for j in F.S.jobs(self.root)if j['item']==job['item'])
         self.f.plan=F.R.frozen_job_plan(self.root,F.S.state_locked(self.root),self.f.job)
-        self.f.context=F.R.C.research_pair(self.f.market_context(self.root,version),'ETH/USDT:USDT')
+        self.f.context=F.R.C.research_pair(self.f.market_context(self.root,version),pair)
         self.f.execution=dict(self.f.execution,context=self.f.context,plan=self.f.plan)
         self.f.item=self.root/'items'/self.f.job['item'];self.f.item.mkdir(exist_ok=True)
 
@@ -146,6 +146,93 @@ class CurrentTestPackaging(unittest.TestCase):
             F.L.finish_research(self.root,self.f.job,0)
             self.assertIsNone(F.Gate.select_pending_configured_test(self.root))
         self.assertEqual(self.f.signer.calls,1);self.assertEqual(self.path.read_bytes(),self.raw)
+
+    def pool_policy(self):
+        value=copy.deepcopy(self.f.policy);value.pop('pair')
+        return dict(value,pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],selection=F.Gate.TEST_POOL_ORDER)
+
+    def test_explicit_pool_advances_to_real_signed_SOL_subset_without_renewing_ETH(self):
+        # Only the engine/data are synthetic: existing selector, signer, uploader
+        # and Intake execute unchanged. This is not a Mini business-package receipt.
+        import refresh_hub_status as IO
+        from test_r55_feedback_native_mini import Response
+        self.f.policy=self.pool_policy()
+        hub=F.Intake((self.root/'inert-pool-intake').resolve())
+        with hub.connect()as c:c.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.f.pub,'inert'))
+        class Endpoint:
+            def open(inner,request,timeout=20):
+                return Response(F.P.C.canonical_bytes(hub.package(request.data)))
+        def deliver():
+            with self.f.scope():
+                ready=IO.native_prepare_h9_package(self.root,signer=self.f.signer)
+                self.assertEqual(ready['state'],'CONFIGURED_FULL_TEST_PACKAGE_QUEUED')
+                self.assertEqual(IO.native_upload_h9_package(self.root,opener_factory=Endpoint)['state'],'VERIFIED')
+            return F.S.load(self.root/'outbox'/(ready['package_id']+'.queued'))
+        old=deliver();oldzip=Path(old['zip']).read_bytes()
+        oldselection=self.path.with_name('configured_test_package_selection.json')
+        oldselectionraw=oldselection.read_bytes()
+        original_engine=self.f.engine
+        def target_engine(argv,tag,item_dir,**kwargs):
+            result=original_engine(argv,tag,item_dir,**kwargs)
+            if tag not in ('lookahead','recursive'):
+                cfg=F.S.load(Path(argv[argv.index('--config')+1]));pairs=cfg['exchange']['pair_whitelist']
+                artifact=result['artifacts'][0];path=Path(artifact['path'])
+                with zipfile.ZipFile(path)as z:files={name:z.read(name)for name in z.namelist()}
+                report=json.loads(files['report.json'])
+                for row in report['strategy'].values():
+                    row['pairlist']=pairs
+                    for trade in row['trades']:trade['pair']=pairs[0]
+                files['report.json']=F.S.canonical(report)
+                with zipfile.ZipFile(path,'w')as z:
+                    for name,raw in files.items():z.writestr(name,raw)
+                artifact.update(bytes=path.stat().st_size,sha256=F.S.file_hash(path))
+                receipt=Path(item_dir)/(tag+'.execution.json');body=F.S.load(receipt)
+                body['result']=result;F.S.atomic(receipt,body)
+            return result
+        self.f.engine=target_engine
+        config=copy.deepcopy(self.f.config);config['pairs']=['ETH/USDT:USDT','SOL/USDT:USDT']
+        with self.f.scope():
+            self.f.version=self.publish(config);self.f.config=config
+            self.reserve(self.f.version,'SOL/USDT:USDT')
+        self.f.trade_count=19
+        with self.f.scope():
+            self.assertEqual(F.Node._inside_worker(self.root,self.f.job['item']),0)
+            F.L.finish_research(self.root,self.f.job,0)
+        newpath=self.f.item/'result.json';newraw=newpath.read_bytes();new=deliver()
+        self.assertNotEqual(new['package_id'],old['package_id']);self.assertEqual(self.f.signer.calls,2)
+        with zipfile.ZipFile(new['zip'])as z:
+            self.assertEqual(json.loads(z.read('config_fragment.json'))['pairs'],['SOL/USDT:USDT'])
+            F.verify(json.loads(z.read('manifest.json')),self.f.pub)
+        received=hub.package(Path(new['zip']).read_bytes());again=hub.package(Path(new['zip']).read_bytes())
+        self.assertEqual(received['status'],'VERIFIED');self.assertEqual(received['receipt_id'],again['receipt_id'])
+        self.assertTrue(again['duplicate'])
+        with self.f.scope():
+            self.assertEqual(IO.native_prepare_h9_package(self.root,signer=self.f.signer)['state'],
+                'CONFIGURED_FULL_TEST_PACKAGE_VERIFIED')
+        self.assertEqual(self.f.signer.calls,2);self.assertEqual(Path(old['zip']).read_bytes(),oldzip)
+        self.assertEqual(oldselection.read_bytes(),oldselectionraw)
+        self.assertEqual(self.path.read_bytes(),self.raw);self.assertEqual(newpath.read_bytes(),newraw)
+
+    def test_explicit_pool_waits_for_unknown_previous_package(self):
+        self.f.policy=self.pool_policy();F.S.atomic(self.root/'outbox/old.queued',{'status':'UNKNOWN'})
+        with self.f.scope():self.assertIsNone(F.Gate.select_pending_configured_test(self.root))
+        self.assertEqual(self.f.signer.calls,0);self.assertEqual(self.path.read_bytes(),self.raw)
+
+
+class ConfiguredPoolPolicy(unittest.TestCase):
+    def test_declared_subsets_match_receiver_authority_and_legacy_is_unchanged(self):
+        from producer.contract_v1 import AUTHORIZED_USDM_PAIRS
+        self.assertEqual(F.Gate.CONFIGURED_AUTHORIZED_PAIRS,AUTHORIZED_USDM_PAIRS)
+        legacy=dict(profile=F.Gate.CONFIGURED_TEST_PROFILE,pair='ETH/USDT:USDT',
+            selection='FIRST_SAMPLE_SUFFICIENT_IN_FROZEN_ORDER',minimum_comparable_rounds=30,mode='TEST',live=False)
+        before=copy.deepcopy(legacy);self.assertIs(F.Gate.configured_test_policy(legacy),legacy)
+        self.assertEqual(legacy,before)
+        pool={k:v for k,v in legacy.items()if k!='pair'};pool['selection']=F.Gate.TEST_POOL_ORDER
+        for pairs in (['SOL/USDT:USDT'],sorted(AUTHORIZED_USDM_PAIRS)):
+            value=dict(pool,pairs=pairs);self.assertIs(F.Gate.configured_test_policy(value),value)
+        for pairs in ([],['SOL/USDT:USDT']*2,['LTC/USDT:USDT'],[1],'SOL/USDT:USDT'):
+            with self.subTest(pairs=pairs),self.assertRaisesRegex(ValueError,'configured_TEST_policy'):
+                F.Gate.configured_test_policy(dict(pool,pairs=pairs))
 
 
 if __name__=='__main__':unittest.main()
