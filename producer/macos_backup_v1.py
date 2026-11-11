@@ -162,26 +162,36 @@ def verify_source(root,pin,commit,image):
 
 def paper_path(name):
  parts=PurePosixPath(name).parts
- return (len(parts)>=3 and parts[0]=='papers' and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',parts[1])
+ return (len(parts)==4 and parts[:2]==('papers','rules') and parts[2]in('fade','follow')
+  and parts[3]=='trades.dryrun.sqlite' or len(parts)>=3 and parts[0]=='papers' and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',parts[1])
   and (len(parts)==3 and parts[2]in('trades.dryrun.sqlite','scorecard.json')
        or len(parts)>4 and parts[2:4]==('user_data','models')))
 
 def paper_inventory(root):
  """Only model/prediction originals, scorecards and paper databases; no config/keys."""
  root=physical(root);paths,dirs,ids,databases={}, {'papers':0o700}, {},set()
- for group in sorted(root.iterdir()):
+ groups=sorted(root.iterdir());rules=root/'rules'
+ if os.path.lexists(rules):
+  need(not rules.is_symlink()and rules.is_dir(),'PAPER_DIRECTORY')
+  for arm in('fade','follow'):
+   child=rules/arm
+   if os.path.lexists(child):
+    need(not child.is_symlink()and child.is_dir(),'PAPER_DIRECTORY');groups.append(child)
+ for group in groups:
   if not group.is_dir():continue
   need(not group.is_symlink()and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',group.name),'PAPER_DIRECTORY')
-  db=group/'trades.dryrun.sqlite';models=group/'user_data/models'
-  if not db.exists()and not models.exists():continue
-  need(db.is_file()and not db.is_symlink(),'PAPER_DATABASE_REQUIRED')
-  dirs['papers/'+group.name]=stat.S_IMODE(group.lstat().st_mode)
-  if models.exists():dirs['papers/'+group.name+'/user_data']=stat.S_IMODE((group/'user_data').lstat().st_mode)
+  nested=group.parent!=root;db=group/'trades.dryrun.sqlite';models=group/'user_data/models'
+  has_models=not nested and models.exists()
+  if not nested and not db.exists()and not has_models:continue
+  need(not db.is_symlink()and db.is_file(),'PAPER_DATABASE_REQUIRED')
+  for parent in(group.parent,group):
+   if parent!=root:dirs['papers/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
+  if has_models:dirs['papers/'+str(group.relative_to(root))+'/user_data']=stat.S_IMODE((group/'user_data').lstat().st_mode)
   selected=[db]
-  if models.exists():
+  if has_models:
    need(models.is_dir()and not models.is_symlink(),'PAPER_MODELS_DIRECTORY')
    selected += [models,*sorted(models.rglob('*'))]
-  if(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
+  if not nested and(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
   for path in selected:
    name='papers/'+str(path.relative_to(root));safe_name(name);st=path.lstat()
    need(not stat.S_ISLNK(st.st_mode),'DATA_SYMLINK')
