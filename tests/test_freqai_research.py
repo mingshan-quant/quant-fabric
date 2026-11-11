@@ -115,7 +115,7 @@ class Forecast(unittest.TestCase):
             base=Path(tmp)/"base.json";base.write_text(json.dumps(dict(dry_run=True,stake_amount=123,exchange={"name":"binance"})))
             root=Path(__file__).resolve().parents[1]
             code="import sys;sys.path.insert(0,"+repr(str(root))+");from producer.freqai_research import main;main()"
-            result=subprocess.run([sys.executable,"-I","-B","-c",code,"render","--base",str(base),"--trade-horizon","15"],
+            result=subprocess.run([sys.executable,"-B","-c",code,"render","--base",str(base),"--trade-horizon","15"],
                 capture_output=True,text=True,check=True)
             value=json.loads(result.stdout)
             self.assertEqual(value["stake_amount"],123);self.assertTrue(value["dry_run"])
@@ -129,7 +129,7 @@ class Forecast(unittest.TestCase):
             data=root/"candles.json";data.write_text(json.dumps(bars.values.tolist()))
             source=Path(__file__).resolve().parents[1]
             code="import sys;sys.path.insert(0,"+repr(str(source))+");from producer.freqai_research import main;main()"
-            r=subprocess.run([sys.executable,"-I","-B","-c",code,"evaluate","--predictions",str(pred),
+            r=subprocess.run([sys.executable,"-B","-c",code,"evaluate","--predictions",str(pred),
                 "--candles",str(data),"--pair","ETH/USDT:USDT","--as-of",(self.at+pd.Timedelta(minutes=300)).isoformat()],
                 capture_output=True,text=True,check=True)
             result=json.loads(r.stdout);self.assertEqual(result["targets"]["240"]["model"]["calls"],1)
