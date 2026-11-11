@@ -461,8 +461,8 @@ class RetiredReportSources(unittest.TestCase):
 class OwnerDailyScale(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
-        ns={'Path':Path,'sqlite3':sqlite3,'re':re,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
-        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_daily_money','_owner_scale_markdown')]
+        ns={'Path':Path,'sqlite3':sqlite3,'re':re,'os':os,'stat':stat,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
+        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_test_archive','_owner_daily_money','_owner_scale_markdown')]
         exec(compile(ast.Module(body=nodes,type_ignores=[]),'<owner-scale>','exec'),ns)
         self.read=ns['_owner_daily_money'];self.render=ns['_owner_scale_markdown']
         self.start,self.end='2026-11-08T00:00:00Z','2026-11-09T00:00:00Z'
@@ -493,6 +493,38 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertEqual(v['status'],'UNKNOWN');self.assertIsNone(v['filled_orders'])
         self.run_database('LIVE',missing=True,status='PREPARED')
         self.assertIsNone(self.read(self.root,'LIVE',self.start,self.end)['net_profit'])
+
+    def test_unmounted_test_archive_includes_fills_in_wal(self):
+        from subprocess import CompletedProcess
+
+        database = self.run_database()
+        wal = database.with_name(database.name+'-wal')
+        with sqlite3.connect(database) as connection:
+            self.assertEqual(connection.execute('PRAGMA journal_mode=WAL').fetchone()[0], 'wal')
+            connection.execute('INSERT INTO orders VALUES(1,?)', ('2026-11-08T02:00:00Z',))
+            connection.commit()
+            originals = {p.name:p.read_bytes() for p in (database, wal)}
+        connection.close()
+        database.unlink()
+        image = database.parent.parent/'state.ext4'
+        image.write_bytes(b'synthetic unmounted image')
+
+        def debugfs(args, *, stdout, **kwargs):
+            if args[0].endswith('/losetup'):
+                return CompletedProcess(args, 0, b'', b'')
+            request, filename = args[2].split(' /')
+            data = originals[filename]
+            if request == 'stat':
+                info = f'Inode: 12  Type: regular\nSize: {len(data)}'.encode()
+                return CompletedProcess(args, 0, info, b'')
+            self.assertEqual(request, 'cat')
+            stdout.write(data)
+            return CompletedProcess(args, 0, None, b'')
+
+        with patch('subprocess.run', side_effect=debugfs):
+            result = self.read(self.root, 'TEST', self.start, self.end)
+        self.assertEqual((result['status'], result['filled_orders'], result['closed_rounds']), ('READ', 2, 1))
+        self.assertEqual(result['databases'], [str(image)])
 
     def test_native_live_estimates_and_missing_fee_cannot_be_real_cash_cost(self):
         self.run_database('LIVE');p=self.run_database()
