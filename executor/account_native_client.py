@@ -77,14 +77,21 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-    def expected(self,client_id,slot,pair):
+    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
         utc(slot)
-        return {'intent_id':client_id,'client_order_id':client_id,'signal_id':'sig-'+h([client_id,slot]),
+        result={'intent_id':client_id,'client_order_id':client_id,'signal_id':'sig-'+h([client_id,slot]),
             'signal_at':slot,'run_id':self.binding['run_id'],'package_sha256':self.binding['package_sha256'],
             'execution_version':self.cfg['source_commit'],'strategy_id':self.binding['strategy_class'],
             'pair':pair,'notional':self.cfg.get('order_notional','50'),'leverage':'1'}
+        if notional is not None:
+            need(0<dec(notional)<=dec(self.cfg['max_order_notional']),'account_planned_notional')
+            result['notional']=str(notional)
+        if fee_rate is not None:
+            need(0<=dec(fee_rate)<=1,'account_entry_fee_rate')
+            result['fee_rate']=str(fee_rate)
+        return result
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner);now=utc(self.clock())
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope
@@ -99,13 +106,14 @@ class WorkerPermit:
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
-        body=self.expected(client_id,slot,pair);row=self.row(c,client_id)
-        if self.environment=='LIVE' and 'daily_config_sha256' in self.binding:
-            busy=c.execute("SELECT 1 FROM account_native_requests WHERE client_id<>? "
-                "AND phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN') LIMIT 1",(client_id,)).fetchone()
-            if busy:return False
+        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate);row=self.row(c,client_id)
+        if row is not None:
+            # Price/fee changes never mutate an already requested order identity.
+            need(all(row['body'][k]==body[k] for k in body if k not in ('notional','fee_rate')),
+                 'account_frozen_intent_changed')
+            body=row['body']
         if row is None:
             need(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]<128,'account_local_pending_bound')
             c.execute("INSERT INTO account_native_requests VALUES(?,?,'REQUESTED',NULL,'WAIT_ROOT')",(client_id,encoded(body)))
@@ -115,6 +123,12 @@ class WorkerPermit:
         now=utc(self.clock())
         if now>=utc(slot)+timedelta(seconds=self.cfg['signal_ttl_seconds']):
             self.abort(c,client_id,'SIGNAL_EXPIRED_BEFORE_DISPATCH');raise Blocked('account_signal_expired')
+        # Existing SQLite rows are the waiting requests. The one file is only
+        # the current handoff; another symbol cannot overwrite or starve it.
+        busy=c.execute("SELECT 1 FROM account_native_requests WHERE client_id<>? "
+            "AND phase IN ('ARMED','CREATE_ATTEMPTED','UNKNOWN') LIMIT 1",(client_id,)).fetchone()
+        first=c.execute("SELECT client_id FROM account_native_requests WHERE phase='REQUESTED' ORDER BY rowid LIMIT 1").fetchone()
+        if busy or first!=(client_id,):return False
         atomic(self.request,{'schema_version':1,'intent':body})
         try:self._permit(body)
         except FileNotFoundError:return False
@@ -181,7 +195,7 @@ class WorkerPermit:
         if not cancel_pair(before,after,order_id,pair):return False
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
-            rows=c.execute('SELECT client_id,body,phase FROM account_native_requests WHERE order_id=?',(order_id,)).fetchall()
+            rows=c.execute("SELECT client_id,body,phase FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=?",(order_id,pair)).fetchall()
             if not rows:return False  # Exits and unrelated orders keep their original path.
             need(len(rows)==1,'account_cancel_client_ambiguous')
             client,raw,phase=rows[0];body=json.loads(raw)
@@ -196,7 +210,7 @@ class WorkerPermit:
                 'pair':pair,'side':'buy','observed_at':stamp(self.clock()),
                 'before':before,'after':after,'before_sha256':h(before),'after_sha256':h(after)}
             receipt=encoded(proof);need(len(receipt.encode())<=14000,'account_cancel_receipt_bound')
-            old=c.execute('SELECT client_id,body FROM account_native_cancel_terminal WHERE order_id=?',(order_id,)).fetchone()
+            old=c.execute('SELECT client_id,body FROM account_native_cancel_terminal WHERE client_id=?',(client,)).fetchone()
             if old:
                 previous=json.loads(old[1])
                 need(old[0]==client and all(previous[k]==proof[k] for k in (
@@ -205,9 +219,8 @@ class WorkerPermit:
                     and cancel_pair(previous['before'],previous['after'],order_id,pair),
                     'account_cancel_receipt_conflict')
                 return True  # Preserve original bytes and fact time on replay.
-            need(c.execute('SELECT COUNT(*) FROM account_native_cancel_terminal').fetchone()[0]<128,
-                 'account_cancel_history_bound')
-            c.execute('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',(order_id,client,receipt))
+            key=pair.split('/')[0]+'USDT:'+order_id if self.environment=='LIVE' else order_id
+            c.execute('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',(key,client,receipt))
         return True
 
     def model_delete_terminal(self,context,current,sdk_pins):
@@ -228,7 +241,7 @@ class WorkerPermit:
             rows=c.execute('SELECT client_id,body,phase FROM account_native_requests WHERE order_id=?',(oid,)).fetchall()
             need(len(rows)==1,'account_model_original_client_required')
             client,raw,phase=rows[0];body=json.loads(raw)
-            bindings=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 3",(body['pair'],body['signal_at'])).fetchall()
+            bindings=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 2",(body['pair'],body['signal_at'])).fetchall()
             need(phase in ('ORDER_RETURNED','UNKNOWN') and bindings==[(oid,)]
                  and body['pair']==context['pair'] and body['run_id']==self.binding['run_id']
                  and body['package_sha256']==self.binding['package_sha256'], 'account_model_original_binding')

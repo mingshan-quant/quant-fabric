@@ -50,6 +50,7 @@ class OrdinaryBridge(unittest.TestCase):
         owner=self
         class Exchange:
             def __init__(self):self._config={'dry_run':True};self.calls=[];self.fault=False;self.fill=1;self.pending=False;self.cache={}
+            def amount_to_precision(self,pair,amount):return float(Decimal(str(amount)).quantize(Decimal('.001'),rounding='ROUND_DOWN'))
             def create_order(self,*,pair,ordertype,side,amount,rate,leverage,time_in_force='GTC',reduceOnly=False,initial_order=True):
                 self.calls.append(dict(pair=pair,side=side,amount=amount,rate=rate,reduceOnly=reduceOnly))
                 if self.fault and not reduceOnly:raise TimeoutError('SYNTHETIC_UNKNOWN_AFTER_ATTEMPT')

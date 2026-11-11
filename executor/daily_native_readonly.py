@@ -5,10 +5,12 @@ from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
+import re
 import sqlite3
 import ssl
 import stat
 import urllib.request
+from producer.contract_v1 import AUTHORIZED_USDM_PAIRS
 class ContractError(ValueError): pass
 def _decimal(value):
     d = Decimal(str(value if value is not None else 0))
@@ -99,7 +101,7 @@ def public_quotes(pairs):
                                     urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     result = {}
     for pair in pairs:
-        if pair not in ("BNB/USDT:USDT", "BTC/USDT:USDT", "ETH/USDT:USDT"):
+        if pair not in AUTHORIZED_USDM_PAIRS:
             raise ContractError("quote_pair")
         symbol = pair.split("/")[0] + "USDT"
         url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=" + symbol

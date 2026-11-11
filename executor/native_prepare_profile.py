@@ -131,15 +131,15 @@ def prepare_profile(path, *, owner, record, manifest, now):
     if 'terminal_model_delete_v2' in cfg:
         scope['terminal_model_delete_v2']=cfg['terminal_model_delete_v2']
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
-        max_order_notional='50',leverage='1',adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,
-        entry_mode='DAILY' if cfg['daily_diagnostic'] and not live else 'STRATEGY')
+        max_order_notional='50',order_notional='20',target_order_notional='20',
+        leverage='1',adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,
+        entry_mode='STRATEGY')
     if live:
         need(version=='2026.10' and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
         for key in ('credentials_file','live_switch_file'):
             value=Path(cfg[key])
             need(value.is_absolute() and '..'not in value.parts and str(value).startswith('/opt/quant-fabric/09_configs/'),'native_live_protected_reference')
-        scope.update(order_notional='50',target_order_notional='20',
-                     credentials_file=cfg['credentials_file'],credentials_identity=cfg['credentials_identity'],live_switch_file=cfg['live_switch_file'])
+        scope.update(credentials_file=cfg['credentials_file'],credentials_identity=cfg['credentials_identity'],live_switch_file=cfg['live_switch_file'])
         need(type(cfg['credentials_identity'])is dict and set(cfg['credentials_identity'])=={'dev','ino','size','mtime_ns','ctime_ns'}
              and all(type(cfg['credentials_identity'][k])is int and 0<=cfg['credentials_identity'][k]<=2**53-1
                      for k in('dev','ino','size'))
@@ -150,7 +150,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
     files['account_gate_config.json']=canonical(scope)
     fields={'native_profile_sha256':sha256(raw),'account_gate_config_sha256':sha256(files['account_gate_config.json']),
             'account_gate_scope':scope,'native_account_adapter_status':LIVE_ADAPTER if live else ADAPTER,
-            'account_execution_role':'OWNER_DAILY_DIAGNOSTIC' if cfg['daily_diagnostic'] and not live else 'ORIGINAL_STRATEGY'}
+            'account_execution_role':'ORIGINAL_STRATEGY'}
     if engine is not None:
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
     support=LIVE_SUPPORT if live else SUPPORT
@@ -227,8 +227,8 @@ def require_runtime_adapter(record):
         role_ok=(mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             and record.get('account_execution_role')=='OWNER_DAILY_DIAGNOSTIC' and 'daily_config_sha256' in record
             or mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
-            and ('daily_config_sha256' not in record or record.get('mode') == 'LIVE'
-                 and record.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC'))
+            and ('daily_config_sha256' not in record
+                 or record.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC'))
         from executor.execution_environment import environment
         env=environment(record);adapter=LIVE_ADAPTER if env=='LIVE' else ADAPTER
         need(record.get('native_account_adapter_status')==adapter

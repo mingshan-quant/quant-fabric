@@ -94,7 +94,7 @@ def config_for(fragment, execution_mode='DRYRUN'):
         raise ContractError('consumer_execution_mode')
     result = {
         "dry_run": execution_mode=='DRYRUN', "dry_run_wallet": 500, "stake_currency": "USDT",
-        "stake_amount": 20, "max_open_trades": 1, "tradable_balance_ratio": 1,
+        "stake_amount": 20, "max_open_trades": -1, "tradable_balance_ratio": 1,
         "position_adjustment_enable": False,
         "trading_mode": "futures", "margin_mode": "isolated",
         "timeframe": fragment["timeframe"], "initial_state": "running",
@@ -106,12 +106,12 @@ def config_for(fragment, execution_mode='DRYRUN'):
                           "order_book_top": 1},
         "exit_pricing": {"price_side": "same", "use_order_book": True,
                          "order_book_top": 1},
-        # Config overrides strategy defaults in 2026.9; keep all orders keyless.
+        # Official configuration overrides strategy defaults; no keys here.
         "order_types": {"entry": "limit", "exit": "limit", "stoploss": "limit",
                         "stoploss_on_exchange": False,
                         "stoploss_on_exchange_interval": 60},
         "unfilledtimeout": {"entry": 1, "exit": 1, "unit": "minutes"},
-        # Omit disabled optional services: 2026.9 requires their credential/
+        # Omit disabled optional services: the official schema requires credential/
         # listen fields whenever a partial block is present, even when disabled.
         "internals": {"process_throttle_secs": 5},
     }

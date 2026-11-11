@@ -77,7 +77,7 @@ def next_slot(now, slot="09:00"):
     return candidate.astimezone(timezone.utc)
 
 
-def minimum_order(price, filters, capital, leverage, available):
+def minimum_order(price, filters, capital, leverage, available, *, target_notional=0):
     """Smallest quantity satisfying both current LOT/MARKET_LOT filters.
 
     This is a requested maximum stake for the native engine, not a fill. The
@@ -93,7 +93,7 @@ def minimum_order(price, filters, capital, leverage, available):
     precision = max(max(0, -s.as_tuple().exponent) for s in steps)
     scale = 10 ** precision
     step = D(math.lcm(*(int(s * scale) for s in steps))) / scale
-    minimum = max([dec(x["minQty"]) for x in lots] + [step])
+    minimum = max([dec(x["minQty"]) for x in lots] + [step,dec(target_notional)/price])
     ceilings = []
     for f in filters:
         if f["filterType"] in ("MIN_NOTIONAL", "NOTIONAL"):
@@ -104,8 +104,7 @@ def minimum_order(price, filters, capital, leverage, available):
     notional = amount * price
     if any(not dec(f["minQty"]) <= amount <= dec(f["maxQty"]) for f in lots):
         raise Blocked("minimum_quantity_exceeds_filter")
-    if (notional > D("50") or notional > capital * D("0.10") or notional > capital * D("0.40")
-            or notional / leverage > min(capital * D("0.20"), available)
+    if (notional > D("50") or notional / leverage > min(capital, available)
             or any(notional > cap for cap in ceilings)):
         raise Blocked("minimum_exceeds_owner_or_balance_cap")
     return {"amount": str(amount), "notional": str(notional), "margin": str(notional / leverage)}
@@ -309,7 +308,7 @@ class Controller:
         rows = c.execute("SELECT pair,notional,margin FROM executor_reservations WHERE account=?", (a,)).fetchall()
         margin = sum((dec(r[2]) for r in rows), D(0)) + dec(request["margin"])
         same = sum((dec(r[1]) for r in rows if r[0] == pair), D(0)) + dec(request["notional"])
-        if margin > min(dec(snapshot["available_usdt"]), dec(self.cfg["capital_usdt"]) * D("0.20")) or same > dec(self.cfg["capital_usdt"]) * D("0.40"):
+        if margin > min(dec(snapshot["available_usdt"]), dec(self.cfg["capital_usdt"])) or same > D("50"):
             raise Blocked("shared_funds_or_pair_cap")
         c.execute("INSERT INTO executor_reservations VALUES(?,?,?,?,?,?)", (run["cycle"], a, pair, w,
                   request["notional"], request["margin"]))

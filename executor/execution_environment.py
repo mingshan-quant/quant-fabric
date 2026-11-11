@@ -2,6 +2,12 @@
 import re
 
 
+def unlimited_open_trades(value):
+    """Official -1 is converted to positive infinity by Freqtrade's loader."""
+    return (type(value) is int and value == -1
+            or type(value) is float and value == float('inf'))
+
+
 def environment(binding):
     """Resolve trusted prepared execution metadata, never an observed order ID."""
     mode = binding.get('mode')

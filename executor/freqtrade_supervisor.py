@@ -20,7 +20,7 @@ import subprocess
 import threading
 import urllib.request
 
-from producer.contract_v1 import ContractError, canonical, sha256, utc
+from producer.contract_v1 import ContractError, canonical, sha256, utc, AUTHORIZED_USDM_PAIRS
 from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _write
 
 PUBLIC_OBSERVATION_REASONS = {
@@ -78,7 +78,7 @@ def public_quotes(pairs, *, observation_sink=None):
                                     urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     result = {}
     for pair in pairs:
-        if pair not in ("BNB/USDT:USDT", "BTC/USDT:USDT", "ETH/USDT:USDT"):
+        if pair not in AUTHORIZED_USDM_PAIRS:
             raise ContractError("quote_pair")
         symbol = pair.split("/")[0] + "USDT"
         url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=" + symbol

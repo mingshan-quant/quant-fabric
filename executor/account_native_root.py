@@ -105,7 +105,8 @@ class NativeAccountRoot:
             if self.incident is None and not ordinary_test_record(record) else None)
         self.entry_mode=self.cfg.get('entry_mode','DAILY')
         role_ok=(self.entry_mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
-            or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY' and 'daily_config_sha256' not in record)
+            or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
+                and ('daily_config_sha256' not in record or record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'))
         need(role_ok
              and record['mode']=='DRYRUN' and self.cfg['environment']=='TEST'
              and self.cfg['adapter_status'] in ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'),'account_original_TEST_daily_only')
@@ -201,7 +202,11 @@ class NativeAccountRoot:
                     margin+=Decimal(str(t['stake_amount']))
                     value=Decimal(str(t['amount']))*Decimal(str(quotes[t['pair']]['mark']))
                     notionals[t['pair']]=notionals.get(t['pair'],Decimal(0))+abs(value)
-            unknown+=sum(bool(o['ft_is_open']) for o in snap['orders'])
+            opened=[o for o in snap['orders'] if o['ft_is_open']]
+            if opened:
+                with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid)) as local:
+                    unknown+=sum(not local.execute('SELECT 1 FROM order_bindings WHERE pair=? AND order_id=?',
+                        (o['ft_pair'],str(o['order_id']))).fetchone() for o in opened)
             evidence.append({'run_id':rid,'record_sha256':digest(r),'snapshot_sha256':snap['snapshot_sha256'],
                              'retained_risk_basis':prior,'equity':str(eq)})
         quote_evidence={p:{k:str(v) if isinstance(v,Decimal) else v for k,v in q.items()} for p,q in quotes.items()}
@@ -226,7 +231,7 @@ class NativeAccountRoot:
             if mode=='DAILY':native=c.execute('SELECT state,original_order_id FROM daily_native_intents WHERE request_id=?',(client_id,)).fetchone()
             elif row:
                 body=json.loads(row[0])
-                bound=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 3",(body['pair'],body['signal_at'])).fetchall()
+                bound=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 2",(body['pair'],body['signal_at'])).fetchall()
                 need(len(bound)<=1,'account_original_signal_order_ambiguous')
                 native=('ORDINARY_BOUND',str(bound[0][0])) if bound else None
             else:native=None
@@ -307,9 +312,6 @@ class NativeAccountRoot:
         with self.gate.tx() as c:
             held=[json.loads(r[0]) for r in c.execute("SELECT body FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.gate.scope,))]
         if self.incident is not None:held=self.incident.reconcile_targets(self,held,bundle)
-        scope_flat=all(not any(bool(t['is_open']) for t in item['snapshot']['trades'])
-                       and not any(bool(o['ft_is_open']) for o in item['snapshot']['orders'])
-                       for item in bundle.values())
         for body in held:
             item=bundle.get(body['run_id'])
             if item is None:continue
@@ -318,10 +320,13 @@ class NativeAccountRoot:
             expected={k:body[k] for k in local['body']}
             need(local['body']==expected,'account_local_intent_conflict')
             snap=item['snapshot']
+            pair_flat=all(not any(bool(t['is_open']) and t['pair']==body['pair'] for t in x['snapshot']['trades'])
+                and not any(bool(o['ft_is_open']) and o['ft_pair']==body['pair'] for o in x['snapshot']['orders'])
+                for x in bundle.values())
             if item['record'].get('account_gate_scope',{}).get('entry_mode','DAILY')=='STRATEGY':
                 ids={v for v in (local['order_id'],native[1] if native else None) if v is not None}
                 need(len(ids)<=1,'account_ordinary_return_UUID_conflict')
-                matched=[o for o in snap['orders'] if str(o['order_id']) in ids]
+                matched=[o for o in snap['orders'] if o['ft_pair']==body['pair'] and str(o['order_id']) in ids]
                 need(len(matched)<=1,'account_original_order_UUID_ambiguous')
                 trades=[t for t in snap['trades'] if matched and t['id']==matched[0]['ft_trade_id']]
             else:trades=[t for t in snap['trades'] if t.get('enter_tag')==client]
@@ -335,11 +340,11 @@ class NativeAccountRoot:
                 continue
             if not trades:
                 proof=self.terminal_cancel(item,local,native)
-                if proof is not None and scope_flat:
+                if proof is not None and pair_flat:
                     if proof['schema_version']==2:
                         need(not any(t['id']==proof['model_delete']['trade_id'] for t in snap['trades']),
                              'account_model_original_trade_still_present')
-                    need(not any(str(o['order_id'])==proof['order_id'] for o in snap['orders']),
+                    need(not any(o['ft_pair']==body['pair'] and str(o['order_id'])==proof['order_id'] for o in snap['orders']),
                          'account_cancel_order_still_present')
                     scope_source={rid:x['snapshot']['snapshot_sha256'] for rid,x in bundle.items()}
                     self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',
@@ -359,6 +364,15 @@ class NativeAccountRoot:
             oid=str(entries[0]['order_id'])
             need(local['order_id'] in (None,oid) and (native is None or native[1] in (None,oid)), 'account_original_UUID_conflict')
             self.gate.order_returned(body['intent_id'],self.scoped_order_id(oid,body['pair']))
+            entry=entries[0]
+            amount,filled=Decimal(str(entry['amount'])),Decimal(str(entry['filled']))
+            need(amount>0 and 0<=filled<=amount,'account_entry_fill_quantity')
+            unfilled=(number(body['notional'])*(amount-filled)/amount if entry['ft_is_open'] else Decimal(0))
+            obs=self.gate.snapshot()['account']['observation']
+            self.gate.observe_entry(body['intent_id'],dict(source='ORIGINAL_ENTRY_EXPOSURE',
+                source_sha256=obs['source_sha256'],intent_id=body['intent_id'],
+                order_id=self.scoped_order_id(oid,body['pair']),pair=body['pair'],
+                observed_at=obs['observed_at'],unfilled_notional=str(unfilled)))
             if not t['is_open'] and not any(o['ft_is_open'] for o in orders):
                 self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',source_sha256=source,
                     scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,order_id=self.scoped_order_id(oid,body['pair']),
@@ -431,7 +445,7 @@ class NativeAccountRoot:
         if not request_path.exists():return state
         req=read_fixed(request_path,self.uid);need(set(req)=={'schema_version','intent'} and type(req['schema_version']) is int and req['schema_version']==1,'account_request_schema')
         body=req['intent'];need(type(body) is dict and body.get('run_id')==self.record['run_id']
-            and body.get('package_sha256')==self.record['package_sha256'] and body.get('execution_version')==self.cfg['source_commit'],
+            and body.get('package_sha256')==self.record['package_sha256'],
             'account_request_runtime_binding')
         if self.incident is not None:need(body==self.incident.target,'incident_one_frozen_signal_only')
         local,native=self.worker_row(bundle[self.record['run_id']],body['client_order_id'])
@@ -441,6 +455,8 @@ class NativeAccountRoot:
             # healthy run UNVERIFIED because of this expected atomic boundary.
             return {**state,'permit_state':'WAIT_LOCAL_COMMIT','reason':'ORIGINAL_REQUEST_JOURNAL_NOT_COMMITTED'}
         need(local['body']==body,'account_request_original_journal_required')
+        if body.get('execution_version')!=self.cfg['source_commit']:
+            return {**state,'permit_state':'OLD_EXECUTION_RECONCILING_ONLY'}
         now=self.clock();deadline=utc(body['signal_at'])+timedelta(seconds=self.cfg['signal_ttl_seconds'])
         permit={'schema_version':1,'scope':self.gate.scope,'intent_sha256':h(body),'intent_id':body['intent_id'],
             'run_id':body['run_id'],'package_sha256':body['package_sha256'],'execution_version':body['execution_version'],

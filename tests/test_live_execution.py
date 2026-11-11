@@ -293,7 +293,7 @@ class LivePreparation(unittest.TestCase):
         self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],1)
         config=json.loads((self.c.directory/d/'input/config.json').read_bytes())
         self.assertIs(config['dry_run'],False);self.assertNotIn('dry_run_wallet',config)
-        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,1))
+        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,-1))
         self.assertEqual(config['exchange']['key'],'');self.assertEqual(config['exchange']['secret'],'')
         with self.store.connect()as c:self.assertEqual(c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone(),before)
         again=self.c.prepare(d,now=NOW,execution_mode='LIVE');self.assertTrue(again['resumed'])
@@ -503,14 +503,14 @@ class SwitchAndCashRisk(unittest.TestCase):
 
     def test_root_negative_query_requires_fresh_flat_same_intent_and_expired_signature(self):
         from executor.account_gate_v1 import GateError
-        gate=self.gate();body={'client_order_id':'qf-original','run_id':BIND['run_id'],'package_sha256':'b'*64}
+        gate=self.gate();body={'client_order_id':'qf-original','run_id':BIND['run_id'],'package_sha256':'b'*64,'pair':PAIR}
         with gate.tx()as c:
             c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
                 (gate.scope,'original',encoded(body),'UNKNOWN','LOST_RESPONSE','qf-original','strategy','signal'))
         proof={'scope':gate.scope,'intent_id':'original',**body,'observed_at':NOW.isoformat().replace('+00:00','Z'),
             'source_sha256':'a'*64,'request_timestamp':int(NOW.timestamp()*1000)-15000,'recvWindow':5000,
-            'venue_code':-2013,'account_flat':True,'native_order_absent':True}
-        for change in({'account_flat':False},{'client_order_id':'qf-other'},
+            'venue_code':-2013,'pair_flat':True,'native_order_absent':True}
+        for change in({'pair_flat':False},{'client_order_id':'qf-other'},{'pair':'BNB/USDT:USDT'},
                        {'request_timestamp':int(NOW.timestamp()*1000)-9999},
                        {'request_timestamp':int(NOW.timestamp()*1000)-3*86400000},
                        {'observed_at':(NOW-timedelta(seconds=21)).isoformat().replace('+00:00','Z')}):

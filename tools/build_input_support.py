@@ -45,6 +45,10 @@ def build(source, output, *, live=False):
         'import hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport sqlite3\nimport ssl\nimport stat\nimport urllib.request\n',
         'class ContractError(ValueError): pass\n']
     methods={};consumer_selection={}
+    contract=_physical_bytes(source/'producer/contract_v1.py').decode()
+    pool=next(n for n in ast.parse(contract).body if isinstance(n,ast.Assign)
+              and any(isinstance(t,ast.Name) and t.id=='AUTHORIZED_USDM_PAIRS' for t in n.targets))
+    parts.append(ast.get_source_segment(contract,pool)+'\n\n')
     for relative in SELECT:
         raw=_physical_bytes(source/relative)
         if relative==CONSUMER:

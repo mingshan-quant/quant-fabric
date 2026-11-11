@@ -105,7 +105,7 @@ class LiveAccountRoot(NativeAccountRoot):
         worker=self.base/'state/entry_attempts.sqlite3'
         from executor.account_native_root import connect_ro
         with self.gate.tx()as c:
-            held=[r[0]for r in c.execute("SELECT client_order_id FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN') LIMIT 3",(self.gate.scope,))]
+            held=[r[0]for r in c.execute("SELECT client_order_id FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.gate.scope,))]
         with connect_ro(worker,self.uid)as c:
             pending=[r for client in held for r in c.execute('SELECT body,order_id FROM account_native_requests WHERE client_id=? AND order_id IS NOT NULL',(client,))]
             requesting=False
@@ -123,14 +123,15 @@ class LiveAccountRoot(NativeAccountRoot):
             elapsed=int(self.clock().timestamp()*1000)-wire['params']['timestamp']
             if not(proof.get('terminal')is True and wire['params']['recvWindow']==5000
                    and 10000<=elapsed<3*86400000 and checked['reconciled']
-                   and not venue['positions']and not venue['open_orders']):continue
+                   and not any(pair(p['symbol'])==intent['pair'] for p in venue['positions'])
+                   and not any(pair(o['symbol'])==intent['pair'] for o in venue['open_orders'])):continue
             try:reader.read('/fapi/v1/order',{'symbol':intent['pair'].split('/')[0]+'USDT','origClientOrderId':client})
             except ReadError as error:
                 if error.venue_code==-2013:
                     self.no_order_proofs.append({'scope':self.gate.scope,'intent_id':intent['intent_id'],
                         'client_order_id':client,'run_id':intent['run_id'],'package_sha256':intent['package_sha256'],
                         'request_timestamp':wire['params']['timestamp'],'recvWindow':5000,'venue_code':-2013,
-                        'account_flat':True,'native_order_absent':True,'observed_at':stamp(self.clock())})
+                        'pair_flat':True,'pair':intent['pair'],'native_order_absent':True,'observed_at':stamp(self.clock())})
         for body,oid in pending:
             body=json.loads(body);key=(body['pair'],str(oid))
             if key not in self.venue_orders:self.venue_orders[key]=self._order(reader,{'ft_pair':body['pair'],'order_id':str(oid)})

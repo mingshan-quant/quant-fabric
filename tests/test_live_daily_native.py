@@ -213,7 +213,7 @@ class DailyWireRecovery(unittest.TestCase):
         original=ordinary.account.request.read_bytes()
         with closing(sqlite3.connect(self.db)) as c,c:
             self.assertFalse(runtime.account.predispatch(c,client_id='qf-second',slot=NOW.isoformat(),pair=PAIR))
-            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],1)
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],2)
         self.assertEqual(ordinary.account.request.read_bytes(),original)
 
     def test_recovery_gate_blocks_daily_and_terminal_no_fill_unblocks_ordinary(self):
@@ -233,7 +233,7 @@ class DailyWireRecovery(unittest.TestCase):
         from freqtrade.freqtradebot import FreqtradeBot
         from executor.daily_probe_ctl import Blocked
         runtime, ordinary = self.shared_runtime()
-        config=dict(dry_run=False,max_open_trades=1,position_adjustment_enable=False,
+        config=dict(dry_run=False,max_open_trades=float('inf'),position_adjustment_enable=False,
                     exchange={'key':'SYNTHETIC_KEY_ONLY','secret':'SYNTHETIC_SECRET_ONLY'})
         FreqtradeBot.__init__.__globals__['remove_exchange_credentials'](config['exchange'],True)
         self.assertFalse(config['exchange'].get('key'))

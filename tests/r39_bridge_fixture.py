@@ -86,7 +86,8 @@ class BridgeTests(unittest.TestCase):
             trade_get=self.trade_get,commit=lambda:None,exit_check=lambda:'SYNTHETIC_FORCE_EXIT')
         self.create=self.runtime.journal.wrap_create_order(SyntheticExchange.create_order)
     def make_bot(self):
-        return NS(config=dict(dry_run=True,max_open_trades=1,position_adjustment_enable=False),exchange=self.exchange,
+        self.exchange.get_fee=lambda **kwargs:.0005
+        return NS(config=dict(dry_run=True,max_open_trades=-1,position_adjustment_enable=False),exchange=self.exchange,fee=.0005,
             strategy=NS(stoploss=-.004,order_types={'stoploss_on_exchange':False}),
             wallets=NS(get_available_stake_amount=lambda:self.exchange.available),_exit_lock=__import__('threading').Lock(),
             execute_entry=self.entry,execute_trade_exit=self.exit,handle_cancel_enter=self.cancel)

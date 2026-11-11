@@ -14,6 +14,10 @@ SAFE_INT = 2**53 - 1
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\Z")
 FILES = frozenset(("strategy.py", "params.json", "config_fragment.json", "evidence.json"))
+# Owner's current USD-M validation pool. A signed package may select any subset;
+# its original whitelist remains the authority for that run.
+AUTHORIZED_USDM_PAIRS = frozenset(symbol + "/USDT:USDT" for symbol in
+    ("BTC", "ETH", "BNB", "SOL", "ZEC", "XRP", "HYPE", "DOGE", "1000PEPE", "ENA", "SUI", "PUMP"))
 MANIFEST_KEYS = frozenset(("schema_version", "producer_id", "package_version", "test",
                            "strategy_class", "generated_at", "expires_at", "files", "signature"))
 
