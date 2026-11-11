@@ -229,6 +229,25 @@ class DailyWireRecovery(unittest.TestCase):
             c.execute("UPDATE daily_native_intents SET state='NO_FILL'")
         self.assertTrue(runtime.ordinary_entry_allowed())
 
+    def test_live_attachment_uses_loaded_client_after_official_credential_redaction(self):
+        from freqtrade.freqtradebot import FreqtradeBot
+        from executor.daily_probe_ctl import Blocked
+        runtime, ordinary = self.shared_runtime()
+        config=dict(dry_run=False,max_open_trades=1,position_adjustment_enable=False,
+                    exchange={'key':'SYNTHETIC_KEY_ONLY','secret':'SYNTHETIC_SECRET_ONLY'})
+        FreqtradeBot.__init__.__globals__['remove_exchange_credentials'](config['exchange'],True)
+        self.assertFalse(config['exchange'].get('key'))
+        api=NS(apiKey=object(),secret=object())
+        bot=NS(config=config,exchange=NS(_config=config,_api=api),
+               strategy=NS(order_types={'stoploss_on_exchange':False}))
+        args=dict(collect=lambda *a:None,quotes=lambda *a:None,trade_get=lambda *a:None,
+                  commit=lambda:None,exit_check=lambda:None)
+        runtime.attach_bot(bot,**args)
+        self.assertIs(runtime.writer.bot,bot)
+        api.apiKey=None
+        with self.assertRaisesRegex(Blocked,'single_environment_bound_bot'):
+            runtime.attach_bot(bot,**args)
+
     def dispatch(self):
         def original():
             self.callbacks += 1
