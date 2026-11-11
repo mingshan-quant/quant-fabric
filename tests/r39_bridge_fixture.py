@@ -25,8 +25,12 @@ from executor.daily_native_bridge import (DailyNativeRuntime,WorkerLease,prepare
 from executor.daily_native_ctl import publish,command
 
 HERE=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('original_readonly',HERE/'executor/daily_native_readonly.py')
-SUPPORT=importlib.util.module_from_spec(spec);spec.loader.exec_module(SUPPORT)
+from tools.build_input_support import build as build_input_support
+with tempfile.TemporaryDirectory(prefix='qf-r39-input-support-') as folder:
+    staged=Path(folder)/'input_support'
+    build_input_support(HERE,staged)
+    spec=importlib.util.spec_from_file_location('original_readonly',staged/'qf_daily_readonly_support.py')
+    SUPPORT=importlib.util.module_from_spec(spec);spec.loader.exec_module(SUPPORT)
 NOW=datetime(2026,10,24,tzinfo=timezone.utc)
 PAIR='ETH/USDT:USDT';BNB='BNB/USDT:USDT'
 FILTERS=[dict(filterType='LOT_SIZE',stepSize='.001',minQty='.001',maxQty='1000'),
@@ -350,24 +354,16 @@ finally:
             self.exchange.markets[PAIR][field]=original
     def test_input_builder_explicit_low_UID_modes_under_umask0077_and_no_overwrite(self):
         from tools import build_input_support as builder
-        src=self.root/'SYNTHETIC_SOURCE';src.mkdir()
-        for relative,names in builder.SELECT.items():
-            p=src/relative;p.parent.mkdir(parents=True,exist_ok=True)
-            raw=''.join('def '+name+'(*a):\n    return None\n\n' for name in names).encode()
-            p.write_bytes(raw)
-        for name in ('__init__.py','daily_probe_ctl.py','daily_native_intents.py','daily_native_bridge.py',
-                     'account_native_client.py','account_native_ordinary.py','execution_environment.py'):
-            (src/'executor'/name).write_bytes((HERE/'executor'/name).read_bytes())
         out=self.root/'input_support';previous=os.umask(0o077)
         try:
-            builder.build(src,out)
+            builder.build(HERE,out)
         finally:os.umask(previous)
         self.assertEqual(stat.S_IMODE(out.stat().st_mode),0o755)
         self.assertEqual(stat.S_IMODE((out/'executor').stat().st_mode),0o755)
         for p in out.rglob('*'):
             if p.is_file():self.assertEqual(stat.S_IMODE(p.stat().st_mode),0o444)
         before={str(p):p.read_bytes() for p in out.rglob('*') if p.is_file()}
-        with self.assertRaisesRegex(ValueError,'new_staging'):builder.build(src,out)
+        with self.assertRaisesRegex(ValueError,'new_staging'):builder.build(HERE,out)
         self.assertEqual({str(p):p.read_bytes() for p in out.rglob('*') if p.is_file()},before)
     def test_real_collector_rejects_inconsistent_filled_position(self):
         self.complete_entry()
