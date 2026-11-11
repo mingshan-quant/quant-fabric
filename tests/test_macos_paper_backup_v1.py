@@ -105,6 +105,59 @@ class Papers(unittest.TestCase):
         with patch.dict(B.LIMITS, file=8), self.assertRaises(B.Refusal):
             self.capture()
 
+    def test_nested_rule_arms_and_top_minute_wal_restore_with_all_parents(self):
+        expected = {"papers/freqai/trades.dryrun.sqlite"}
+        for scope in ("rules/fade", "rules/follow", "minute-baseline"):
+            folder = self.papers / scope; folder.mkdir(parents=True)
+            conn = sqlite3.connect(folder / "trades.dryrun.sqlite"); self.addCleanup(conn.close)
+            conn.execute("PRAGMA journal_mode=WAL"); conn.execute("PRAGMA wal_autocheckpoint=0")
+            conn.execute("CREATE TABLE trials(label TEXT)"); conn.commit()
+            conn.execute("INSERT INTO trials VALUES(?)", (scope,)); conn.commit()
+            self.assertTrue((folder / "trades.dryrun.sqlite-wal").exists())
+            expected.add("papers/" + scope + "/trades.dryrun.sqlite")
+        raw, meta = self.capture()
+        self.assertEqual(set(meta["paper_databases"]), expected)
+        self.assertTrue({"papers/rules", "papers/rules/fade", "papers/rules/follow", "papers/minute-baseline"} <= set(meta["directories"]))
+        self.assertFalse(any(n.endswith(("-wal", "-shm")) for n in meta["files"]))
+        restored = self.root / "nested-restored"; restored.mkdir()
+        proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        self.assertEqual(set(proof["paper_databases"]), expected)
+        for scope in ("rules/fade", "rules/follow", "minute-baseline"):
+            name = "papers/" + scope + "/trades.dryrun.sqlite"
+            self.assertEqual(meta["paper_databases"][name]["trials"], 1)
+            with sqlite3.connect(restored / name) as conn:
+                self.assertEqual(conn.execute("SELECT label FROM trials").fetchall(), [(scope,)])
+                self.assertEqual(conn.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+
+    def test_nested_scope_does_not_include_config_keys_other_arms_or_deeper_databases(self):
+        for scope in ("rules/fade", "rules/follow", "rules/other", "rules/fade/deeper", "other/fade"):
+            folder = self.papers / scope; folder.mkdir(parents=True, exist_ok=True)
+            with sqlite3.connect(folder / "trades.dryrun.sqlite") as conn:
+                conn.execute("CREATE TABLE trials(id INTEGER)")
+        (self.papers / "rules/fade/config.json").write_text("SYNTHETIC_CONFIG_EXCLUDED")
+        (self.papers / "rules/follow/private.key").write_text("SYNTHETIC_KEY_EXCLUDED")
+        (self.papers / "rules/fade/scorecard.json").write_text("SYNTHETIC_UNSELECTED")
+        raw, meta = self.capture()
+        nested = {n for n in meta["files"] if n.startswith("papers/rules/")}
+        self.assertEqual(nested, {"papers/rules/fade/trades.dryrun.sqlite", "papers/rules/follow/trades.dryrun.sqlite"})
+        self.assertFalse(any(n.startswith("papers/other/") for n in meta["files"]))
+        for name in ("papers/rules/other/trades.dryrun.sqlite", "papers/rules/fade/deeper/trades.dryrun.sqlite",
+                     "papers/rules/fade/config.json", "papers/rules/follow/private.key", "papers/rules/fade/scorecard.json"):
+            self.assertFalse(B.paper_path(name), name)
+        self.assertEqual(set(B.validate_archive(raw)["paper_databases"]), set(meta["paper_databases"]))
+
+    def test_named_rule_scope_refuses_links_and_missing_database(self):
+        rules = self.papers / "rules"; outside = self.root / "unselected"; outside.mkdir()
+        rules.symlink_to(outside, target_is_directory=True)
+        with patch.object(B.sqlite3, "connect", side_effect=AssertionError("link target not readable")), self.assertRaisesRegex(B.Refusal, "PAPER_DIRECTORY"):
+            self.capture()
+        rules.unlink(); rules.mkdir(); fade = rules / "fade"; fade.symlink_to(outside, target_is_directory=True)
+        with patch.object(B.sqlite3, "connect", side_effect=AssertionError("link target not readable")), self.assertRaisesRegex(B.Refusal, "PAPER_DIRECTORY"):
+            self.capture()
+        fade.unlink(); fade.mkdir()
+        with self.assertRaisesRegex(B.Refusal, "PAPER_DATABASE_REQUIRED"):
+            self.capture()
+
     def test_explicit_volume_lookup_and_same_existing_capture_helper(self):
         calls = []
         def runner(argv, **kwargs):
