@@ -242,7 +242,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -257,6 +257,13 @@ def research_configuration(value):
             or any(type(pair) is not str or re.fullmatch(r"[A-Z0-9]{1,30}/USDT:USDT", pair) is None for pair in pairs)
             or len(pairs) != len(set(pairs))):
         raise ValueError("research_configuration_pairs")
+    if "execution_pairs" in value:
+        selected = value["execution_pairs"]
+        if (value["schema_version"] != 2 or type(selected) is not list or not 2 <= len(selected) <= 12
+                or any(type(pair) is not str for pair in selected)
+                or len(set(selected)) != len(selected) or not set(selected) <= set(pairs)
+                or type(value["coordinates"]) is not list or len(value["coordinates"]) != 1):
+            raise ValueError("research_configuration_joint")
     def interval(text):
         if type(text) is not str or not re.fullmatch(r"\d{8}-\d{8}", text):
             raise ValueError("research_configuration_interval")
@@ -311,7 +318,7 @@ def research_configuration(value):
                 "funding_required", "lookahead_required", "recursive_required"))):
         raise ValueError("research_configuration_criteria")
     rows = value["coordinates"]
-    if type(rows) is not list or not 3 <= len(rows) <= 512:
+    if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
     feedback_only = value.get("feedback_only_coordinates", [])
     if (type(feedback_only) is not list
@@ -365,7 +372,7 @@ def research_configuration(value):
         key = H.mechanism_semantic_hash(source)
         if key in seen:raise ValueError("research_configuration_duplicate_mechanism")
         seen.add(key);families.add(row[0])
-    if families != {"trend", "breakout", "mean_reversion"}:
+    if "execution_pairs" not in value and families != {"trend", "breakout", "mean_reversion"}:
         raise ValueError("research_configuration_mechanisms")
     if "family_priority" in value:
         priority = value["family_priority"]
@@ -554,6 +561,18 @@ def research_folds(configuration):
 def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     result = deepcopy(context);configuration = result["research_configuration"]
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
+    if "execution_pairs" in configuration:
+        selected = configuration["execution_pairs"];legacy = configuration["coordinates"][0][1]
+        if pair != selected[0]:raise ValueError("research_joint_anchor")
+        prefixes = tuple(p.replace("/", "_").replace(":", "_")+"-1h-" for p in selected)
+        kind = "funding_rate" if legacy.startswith("CSMF") else "futures" if legacy.startswith("CSM") else None
+        result["config"]["exchange"]["pair_whitelist"] = list(selected)
+        result["config"].update(dry_run_wallet=500,available_capital=500,stake_amount=20,max_open_trades=-1)
+        result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items()
+            if name.startswith(prefixes) or kind is not None and name.endswith("-1h-"+kind+".json")}
+        expected = 3*len(selected) if kind is None else 2*len(selected)+len(configuration["pairs"])
+        if len(result["data_sha256"]) != expected:raise ValueError("research_joint_data")
+        return result
     result["config"]["exchange"]["pair_whitelist"] = [pair]
     prefix = pair.replace("/", "_").replace(":", "_")+"-1h-"
     if panel_kind not in ("futures", "funding_rate", "leader_following", "leader_fade"):raise ValueError("research_panel_kind")
@@ -599,16 +618,18 @@ def research_catalogue(root, context):
                 dict(configuration, omit_unused_breakout_atr=False))
                 if configuration.get("omit_unused_breakout_atr") else source)
             mechanism_sha = H.mechanism_semantic_hash(identity_source)
-            for pair in configuration["pairs"]:
+            for pair in (configuration["execution_pairs"][:1] if "execution_pairs" in configuration else configuration["pairs"]):
                 member = dict(coordinate=coordinate, row=row, legacy_param_id=legacy, family=family, pair=pair,
                     mechanism_semantic_sha256=mechanism_sha, eligible=True,
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
-                if legacy.startswith("CSM"):member["research_panel"] = True
-                if legacy.startswith("CSMF"):member["research_panel_kind"] = "funding_rate"
+                joint = configuration.get("execution_pairs")
+                if joint:member["execution_pairs"] = list(joint)
+                if legacy.startswith("CSM") and not joint:member["research_panel"] = True
+                if legacy.startswith("CSMF") and not joint:member["research_panel_kind"] = "funding_rate"
                 if legacy.startswith("CSML"):
-                    member["research_panel_kind"] = ("leader_fade"
+                    if not joint:member["research_panel_kind"] = ("leader_fade"
                         if configuration["leader_following"].get("direction", "follow")=="fade" else "leader_following")
-                    if pair == LEADER_PAIRS[legacy]:
+                    if LEADER_PAIRS[legacy] in (joint or [pair]):
                         member.update(eligible=False, reason="LEADER_IS_NOT_A_FOLLOWER")
                 if coordinate in configuration.get("feedback_only_coordinates", []):
                     member["feedback_only"] = True
@@ -642,6 +663,9 @@ def research_result_fields(record, job):
         economic_candidate_criteria_passed=bool(profits), funding_raw_sha256=funding,
         formal_qualification="NOT_EVALUATED")
     if "research_decision" in job:fields["research_decision"] = job["research_decision"]
+    if "execution_pairs" in job:
+        fields.update(execution_pairs=job["execution_pairs"],research_scope="JOINT_EXECUTION_DEVELOPMENT",
+            execution_account={"dry_run_wallet":500,"available_capital":500,"stake_amount":20,"max_open_trades":-1})
     if job.get("research_panel"):
         fields.update(research_scope="SINGLE_TARGET_CROSS_SECTION_SHADOW",
             research_method=("LEADER_FADE" if job.get("research_panel_kind")=="leader_fade"

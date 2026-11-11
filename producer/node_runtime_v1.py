@@ -602,7 +602,7 @@ def _inside_worker(root,item):
   if h9 and analysis_policy is not None:
    analysis_cfg,normalization=_native_h9_analysis_config(execution['context'])
    S.exclusive(directory/'config_analysis.json',S.canonical(analysis_cfg)+b'\n')
-  if configured_policy is not None:
+  if configured_policy is not None or job.get('execution_pairs'):
    from analysis_gate_v1 import configured_analysis_config
    analysis_cfg,normalization=configured_analysis_config(
     local_backtest_config(execution['context']),strategy='QFThin'+job['param_id'])
@@ -661,6 +661,11 @@ def _inside_worker(root,item):
   else:
    record.update(research_status='LOCAL_UNSIGNED_COMPLETE',completed_at=S.now(),
     lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
+   if job.get('execution_pairs'):
+    for tag in ('lookahead','recursive'):
+     record[tag]=_original_api_stage(root,job,execution,core,tag,job['timerange'])
+    record['analysis_cpu_seconds']=sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive'))
+    record['completed_at']=S.now()
    if configured_policy is not None:
     from analysis_gate_v1 import select_configured_test
     fields=R.C.research_result_fields(record,job)
@@ -767,6 +772,11 @@ def validate_local_result(root,job):
   expected=R.C.research_result_fields(record,job)
   _need(all(record.get(k)==v for k,v in expected.items()),'research_result_assessment_changed')
   economic=expected['economic_evidence']
+ if job.get('execution_pairs'):
+  for tag in ('lookahead','recursive'):
+   _validate_native_h9_stage(root,job,execution,core,record[tag],tag,job['timerange'])
+  _need(record.get('analysis_cpu_seconds')==sum(record[tag]['cpu_seconds']for tag in ('lookahead','recursive')),
+   'joint_analysis_CPU_changed')
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
  if 'configured_test_profile' in record:
   from analysis_gate_v1 import CONFIGURED_TEST_PROFILE,configured_analysis_config,frozen_job_family

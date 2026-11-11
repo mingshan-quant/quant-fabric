@@ -25,6 +25,16 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_joint_declaration_is_one_new_schema2_coordinate(self):
+        value=configuration();value.update(schema_version=2,training_clock='FIXED_CLOSED_UTC_WINDOW',
+            pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],execution_pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],
+            coordinates=[value['coordinates'][0]])
+        self.assertEqual(C.research_configuration(value),value)
+        for changes in ({'schema_version':1},{'execution_pairs':['ETH/USDT:USDT']*2},
+                {'coordinates':value['coordinates']*2}):
+            with self.subTest(changes=changes),self.assertRaisesRegex(ValueError,'research_configuration_joint'):
+                C.research_configuration(dict(value,**changes))
+
     def test_usdm_pairs_are_frozen_configuration_not_three_coin_constants(self):
         value=configuration();value['pairs']=['SOL/USDT:USDT','1000PEPE/USDT:USDT']
         self.assertEqual(C.research_configuration(value)['pairs'],value['pairs'])

@@ -1539,6 +1539,15 @@ def _bar_replay_rule(root, package):
             or rule.get('entry_bar_tolerance')!=1 or rule.get('minimum_replays_before_pause')!=3
             or Decimal(rule.get('profit_stake_tolerance','0'))<=0):
         raise ValueError('feedback_replay_rule')
+    if 'execution_pairs' in rule:
+        pairs=rule['execution_pairs'];cfg=rule.get('execution_config',{})
+        if (type(pairs)is not list or len(pairs)<2 or any(type(p)is not str for p in pairs)
+                or len(set(pairs))!=len(pairs)or rule.get('pair')!=pairs[0]or type(cfg)is not dict
+                or cfg.get('exchange',{}).get('pair_whitelist')!=pairs
+                or any(cfg.get(k)!=v for k,v in
+                    {'dry_run_wallet':500,'available_capital':500,'stake_amount':20,'max_open_trades':-1}.items())
+                or rule.get('execution_config_sha256')!=S.digest(cfg)):
+            raise ValueError('feedback_joint_replay_frozen_config')
     return rule
 
 
@@ -1552,10 +1561,12 @@ def freeze_package_replay(root, result, package, context):
     cfg=context.get('config') or S.load(context['config_path'])
     source=plan['strategy_source'];constants={}
     pairs=cfg['exchange']['pair_whitelist']
-    if len(pairs)!=1:raise ValueError('feedback_replay_pair')
+    joint=result.get('execution_pairs')
+    if len(pairs)!=1 and pairs!=joint:raise ValueError('feedback_replay_pair')
     if path.exists():
         prior=_bar_replay_rule(root,package)
         if (prior['strategy_sha256']!=S.digest(source.encode())or prior['pair']!=pairs[0]
+                or prior.get('execution_pairs')!=joint
                 or prior['reference_result_sha256']!=S.file_hash(Path(root)/'items'/result['item']/'result.json')):
             raise ValueError('feedback_replay_frozen_conflict')
         return prior
@@ -1596,6 +1607,11 @@ def freeze_package_replay(root, result, package, context):
         'Hub_action':False,'qualification':'NOT_GRANTED',
         'neighbor_rule':'ONE_NUMERIC_PERIOD_FIELD_SAME_ROI_STOPLOSS_NEAREST_UNTRIED_IN_REGISTERED_CATALOGUE',
         'base_row':base,'declared_at':S.now(),'after_cursor':transport_cursor(root)['fetch_cursor']}
+    if joint:
+        from producer.runtime_context_v1 import execution_config
+        frozen=execution_config(cfg,input_manifest=context.get('manifest'))
+        rule.update(execution_pairs=list(pairs),execution_config=frozen,
+            execution_config_sha256=S.digest(frozen))
     S.exclusive(path,S.canonical(rule)+b'\n');return _bar_replay_rule(root,package)
 
 
@@ -1605,11 +1621,17 @@ def _bar_replay_disposition(root, payload, sequence):
     execution=_round_execution(payload)
     if (sequence<=rule['after_cursor'] or datetime.fromisoformat(row['closed_at'].replace('Z','+00:00'))<datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))
             or payload['owner_producer_id']!=rule['producer_id']
-            or row['pair']!=rule['pair'] or row['strategy_class']!=rule['strategy_class']):
+            or row['pair']not in rule.get('execution_pairs',[rule['pair']])
+            or row['strategy_class']!=rule['strategy_class']):
         return {'reason':'BEFORE_PROSPECTIVE_REPLAY_REGISTRATION','G2_improvement':False}
     if execution is None:return {'reason':'REPLAY_EXECUTION_DETAILS_PENDING','G2_improvement':False}
     if execution['engine']!=rule['engine'] or execution['timeframe_minutes']!=rule['timeframe_minutes'] or rule['direction']not in('BOTH',execution['direction']):
         return {'reason':'REPLAY_EXECUTION_CONFIGURATION_DIFFERS','G2_improvement':False}
+    if rule.get('execution_pairs'):
+        # ROUND_CLOSED carries one trade, not the portfolio's initial/open state.
+        return {'status':'NO_CHANGE','application':'NO_RESEARCH_CHANGE',
+            'reason':'JOINT_PORTFOLIO_STATE_UNKNOWN','joint_state':'UNKNOWN','pair':row['pair'],
+            'comparable_rounds':0,'G2_improvement':False}
     return {'status':'REPLAY_PENDING','application':'REPLAY_BEFORE_FOLLOWUP',
         'reason':'FROZEN_PER_ROUND_REPLAY_QUEUED','G2_improvement':False,
         'replay_rule_ref':{'package_sha256':row['package_sha256'],
@@ -1836,6 +1858,8 @@ def _replay_followup_requests(root, *, errors=None):
 
 def compare_bar_replay(rule, execution, trades):
     """Compare native paper fills with the frozen replay, never with old profits."""
+    if rule.get('execution_pairs'):
+        return {'status':'INCOMPLETE','reason':'JOINT_PORTFOLIO_STATE_UNKNOWN'}
     seconds=rule['timeframe_minutes']*60
     def at(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
     if any(execution.get(k)=='UNKNOWN'for k in('opened_at','net_profit','stake_amount','funding_fees')):
@@ -1916,6 +1940,9 @@ def _replay_data_coverage(data, rule, start, end):
 
 def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None):
     """Use the original Core invocation journal and public download command."""
+    if rule.get('execution_pairs'):
+        return {'status':'INCOMPLETE','reason':'JOINT_PORTFOLIO_STATE_UNKNOWN',
+            'execution_pairs':rule['execution_pairs'],'execution_config_sha256':rule['execution_config_sha256']}
     import copy,json,os,math
     core=_replay_runner()
     import input_versions as I
