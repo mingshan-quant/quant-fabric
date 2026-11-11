@@ -403,6 +403,125 @@ def build_files(root, result, param):
             "config_fragment.json": encode(config), "evidence.json": encode(e)}
 
 
+def publish_frozen(root, package_id, *, producer_id, package_version, strategy_class,
+                   files, signer, outbox_metadata=None, prepare=None,
+                   before_outbox=None, recorded=None, legacy=False):
+    """Publish four frozen files through the original pack/capacity transaction.
+
+    No research qualification or transport occurs here. Callbacks keep the old
+    cost/light decision, replay and research accounting under the same pack lock.
+    Only the old package caller uses legacy disk-key/unchecked-source recovery.
+    All other callers require their original registered RAM signer and files.
+    """
+    root=Path(root)
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',package_id):
+        raise ValueError('frozen_package_id')
+    if not legacy:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        if (not isinstance(signer,Ed25519PrivateKey)
+                or C.public_key_hex(signer.public_key())!=S.load(root/'handoff/HANDOFF.json').get('public_key')):
+            raise ValueError('native_h9_RAM_registered_signer_required')
+    pdir=root/'packages'/package_id;outpath=root/'outbox'/(package_id+'.queued')
+    with S.lock(root/'state/.core-pack.lock'):
+        if any(p.is_symlink()for p in(pdir.parent,pdir,outpath.parent,outpath,pdir.with_suffix('.zip'))):
+            raise ValueError('existing_package_changed')
+        if not pdir.exists() and (outpath.exists() or pdir.with_suffix('.zip').exists()):
+            raise ValueError('existing_package_original_requires_reconciliation')
+        if prepare is not None:
+            handled,value=prepare(pdir,outpath)
+            if handled:return value
+        with ExitStack() as capacity_lock:
+            import result_delivery as D
+            capacity=False;prepared_archive=None
+            if not pdir.exists():
+                capacity=D._capacity(root)
+                if capacity is not False:
+                    capacity_lock.enter_context(S.lock(root/'state/.core-result-queue.lock'))
+                    D._budget(root,capacity)
+            payload=files() if callable(files) and (not pdir.exists() or not legacy) else files
+            if not pdir.exists() or not legacy:
+                if (type(payload)is not dict or set(payload)!=set(FILES)
+                        or any(type(v)is not bytes or not 0<len(v)<=1_000_000 for v in payload.values())):
+                    raise ValueError('package_file_size')
+            frozen={}
+            if pdir.exists():
+                manifest=S.load(pdir/'manifest.json')
+                manifest_raw=(pdir/'manifest.json').read_bytes()
+                if json.loads(manifest_raw)!=manifest:raise ValueError('existing_package_changed')
+                for name in FILES:
+                    raw=(pdir/name).read_bytes();frozen[name]=raw
+                    if manifest['files'][name]!={'bytes':len(raw),'sha256':S.digest(raw)}:
+                        raise ValueError('existing_package_changed')
+                if not legacy and (manifest.get('producer_id')!=producer_id or manifest.get('test')is not True
+                        or manifest.get('package_version')!=package_version
+                        or manifest.get('strategy_class')!=strategy_class
+                        or any((pdir/name).read_bytes()!=raw for name,raw in payload.items())
+                        or not C.verify_hex(signer.public_key(),manifest.get('signature'),
+                            C.canonical_bytes({k:v for k,v in manifest.items()if k!='signature'}))):
+                    raise ValueError('native_h9_existing_package_inspect_required')
+            else:
+                if signer is None:
+                    from cryptography.hazmat.primitives import serialization
+                    signer=serialization.load_pem_private_key((root/'handoff/keys/producer_ed25519.pem').read_bytes(),password=None)
+                generated=datetime.now(timezone.utc)
+                manifest={'schema_version':1,'producer_id':producer_id,'package_version':package_version,
+                    'test':True,'strategy_class':strategy_class,'generated_at':C.rfc3339_z(generated),
+                    'expires_at':C.rfc3339_z(generated+timedelta(days=30)),
+                    'files':{name:{'bytes':len(raw),'sha256':S.digest(raw)}for name,raw in payload.items()}}
+                manifest['signature']=signer.sign(C.canonical_bytes(manifest)).hex()
+                if capacity is not False:
+                    memory=io.BytesIO()
+                    with zipfile.ZipFile(memory,'w',zipfile.ZIP_DEFLATED)as z:
+                        for name in FILES+('manifest.json',):
+                            info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+                            z.writestr(info,encode(manifest)if name=='manifest.json'else payload[name])
+                    prepared_archive=memory.getvalue()
+                    D._budget(root,capacity,add_bytes=sum(map(len,payload.values()))+
+                        len(encode(manifest))+len(prepared_archive)+S.MAX_STATE)
+                pdir.parent.mkdir(parents=True,exist_ok=True)
+                stage=Path(tempfile.mkdtemp(prefix=package_id+'.',dir=pdir.parent))
+                for name,raw in payload.items():(stage/name).write_bytes(raw)
+                manifest_raw=encode(manifest)
+                (stage/'manifest.json').write_bytes(manifest_raw)
+                os.rename(stage,pdir)
+                frozen=dict(payload)
+            # Re-establish durability on recovery too; never queue visible-only bytes.
+            frozen['manifest.json']=manifest_raw
+            for name,raw in frozen.items():S.sync_file(pdir/name,raw)
+            mh=S.digest(C.canonical_bytes({k:v for k,v in manifest.items()if k!='signature'}))
+            archive=pdir.with_suffix('.zip')
+            if not archive.exists():
+                tmp=archive.with_suffix('.zip.part')
+                if prepared_archive is not None:tmp.write_bytes(prepared_archive)
+                else:
+                    with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED)as z:
+                        for name in FILES+('manifest.json',):
+                            info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+                            z.writestr(info,(pdir/name).read_bytes())
+                os.replace(tmp,archive)
+            with zipfile.ZipFile(archive)as z:
+                if sorted(z.namelist())!=sorted(FILES+('manifest.json',)):
+                    raise ValueError('existing_archive_members')
+                if any(z.read(name)!=(pdir/name).read_bytes()for name in FILES+('manifest.json',)):
+                    raise ValueError('existing_archive_changed')
+            S.sync_file(archive)
+            if before_outbox is not None:before_outbox(pdir,manifest,mh)
+            metadata=outbox_metadata()if callable(outbox_metadata)else dict(outbox_metadata or {})
+            identity={'schema_version':1,'package_id':package_id,'zip':str(archive),
+                'archive_sha256':S.file_hash(archive),'manifest_sha256':mh}
+            if set(metadata)&(set(identity)|{'status','attempts','next_attempt_epoch','created_at'}):
+                raise ValueError('frozen_outbox_metadata_reserved')
+            identity.update(metadata)
+            if not outpath.exists():
+                S.atomic(outpath,dict(identity,status='QUEUED',attempts=0,next_attempt_epoch=0,created_at=S.now()))
+            row=S.load(outpath)
+            if any(row.get(k)!=v for k,v in identity.items()):
+                raise ValueError('native_h9_original_outbox_inspect_required')
+            S.sync_file(outpath)
+            if recorded is not None:recorded(row,pdir)
+            return S.load(outpath)
+
+
 def package(root, item, param, signer=None):
     root = Path(root)
     if not item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", param):
@@ -440,10 +559,9 @@ def package(root, item, param, signer=None):
             raise ValueError('native_candidate_downgraded_by_frozen_comparison')
     else:producer = S.load(root / "handoff/HANDOFF.json")["producer_id"]
     pid = producer + "-item" + item + "-" + param + ('-r55cfgv1'if _native_configured(result)else'-r55h9v1'if native else'-r40v1')
-    pdir, outpath = root / "packages" / pid, root / "outbox" / (pid + ".queued")
-    with S.lock(root / "state/.core-pack.lock"):
-        if not pdir.exists() and (outpath.exists() or pdir.with_suffix(".zip").exists()):
-            raise ValueError("existing_package_original_requires_reconciliation")
+    keep = False
+    def prepare(pdir, outpath):
+        nonlocal keep
         metrics = result["main"].get("metrics", {})
         rule = context["rules"]["keep_rules"]
         keep = (isinstance(metrics.get("trades"), int) and metrics["trades"] >= rule.get("min_trades", 20)
@@ -461,135 +579,67 @@ def package(root, item, param, signer=None):
                 raise ValueError("cost_result_comparison_changed")
             if pdir.exists() or outpath.exists() or not D.use_light(root,result["candidate_hash"]):
                 raise BlockingIOError("cost_only_original_result_delivery_required_no_trading_package")
-            return D.queue(root,item,param,result,"KEEP" if keep else "TEST")
+            return True, D.queue(root,item,param,result,"KEEP" if keep else "TEST")
         # Old signed packages/outboxes always take their original recovery path.
         if not native and not pdir.exists() and not outpath.exists() and D.use_light(root, result.get("candidate_hash")):
-            return D.queue(root, item, param, result, "KEEP" if keep else "TEST")
-        with ExitStack() as capacity_lock:
-            capacity=False;prepared_archive=None
-            if not pdir.exists():
-                capacity=D._capacity(root)
-                if capacity is not False:
-                    capacity_lock.enter_context(S.lock(root/"state/.core-result-queue.lock"))
-                    D._budget(root,capacity)
-            # The archive, manifest and outbox survive crashes; never re-sign an existing package.
-            if pdir.exists():
-                manifest = S.load(pdir / "manifest.json")
-                for name in FILES:
-                    raw = (pdir / name).read_bytes()
-                    if manifest["files"][name] != {"bytes": len(raw), "sha256": S.digest(raw)}:
-                        raise ValueError("existing_package_changed")
-                if native:
-                    expected=build_files(root,result,param)
-                    if (manifest.get('producer_id')!=producer or manifest.get('test')is not True
-                            or manifest.get('strategy_class')!=result['strategy_class']
-                            or any((pdir/name).read_bytes()!=b for name,b in expected.items())
-                            or not C.verify_hex(signer.public_key(),manifest.get('signature'),
-                                C.canonical_bytes({k:v for k,v in manifest.items()if k!='signature'}))):
-                        raise ValueError('native_h9_existing_package_inspect_required')
-            else:
-                from analysis_gate_v1 import require_pass
-                require_pass(root, result)
-                files = build_files(root, result, param)
-                if any(not 0 < len(v) <= 1_000_000 for v in files.values()):
-                    raise ValueError("package_file_size")
-                if signer is None:
-                    from cryptography.hazmat.primitives import serialization
-                    signer = serialization.load_pem_private_key((root / "handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
-                generated = datetime.now(timezone.utc)
-                manifest = {"schema_version": 1, "producer_id": producer, "package_version": ("r55-configured-item-"if _native_configured(result)else"r55-h9-item-"if native else"r40-item-") + item,
-                            "test": True, "strategy_class": result["strategy_class"],
-                            "generated_at": C.rfc3339_z(generated), "expires_at": C.rfc3339_z(generated + timedelta(days=30)),
-                            "files": {name: {"bytes": len(raw), "sha256": S.digest(raw)} for name, raw in files.items()}}
-                manifest["signature"] = signer.sign(C.canonical_bytes(manifest)).hex()
-                if capacity is not False:
-                    memory = io.BytesIO()
-                    with zipfile.ZipFile(memory, 'w', zipfile.ZIP_DEFLATED) as z:
-                        for name in FILES + ('manifest.json',):
-                            info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
-                            z.writestr(info,encode(manifest) if name=='manifest.json' else files[name])
-                    prepared_archive=memory.getvalue()
-                    D._budget(root,capacity,add_bytes=sum(map(len,files.values()))+
-                              len(encode(manifest))+len(prepared_archive)+S.MAX_STATE)
-                pdir.parent.mkdir(parents=True, exist_ok=True)
-                stage = Path(tempfile.mkdtemp(prefix=pid + ".", dir=pdir.parent))
-                for name, raw in files.items():
-                    (stage / name).write_bytes(raw)
-                (stage / "manifest.json").write_bytes(encode(manifest))
-                os.rename(stage, pdir)
-            unsigned = {k: v for k, v in manifest.items() if k != "signature"}
-            mh = S.digest(C.canonical_bytes(unsigned))
-            archive = pdir.with_suffix(".zip")
-            if not archive.exists():
-                tmp = archive.with_suffix(".zip.part")
-                if prepared_archive is not None:
-                    tmp.write_bytes(prepared_archive)
-                else:
-                    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-                        for name in FILES + ("manifest.json",):
-                            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
-                            info.compress_type = zipfile.ZIP_DEFLATED
-                            z.writestr(info, (pdir / name).read_bytes())
-                os.replace(tmp, archive)
-            with zipfile.ZipFile(archive) as z:
-                if sorted(z.namelist()) != sorted(FILES + ("manifest.json",)):
-                    raise ValueError("existing_archive_members")
-                if any(z.read(name) != (pdir/name).read_bytes() for name in FILES + ("manifest.json",)):
-                    raise ValueError("existing_archive_changed")
-            if native:
-                from consume_feedback import freeze_package_replay
-                freeze_package_replay(root,result,mh,dict(context,package_directory=str(pdir)))
-            if not outpath.exists():
-                row={"schema_version": 1, "package_id": pid, "zip": str(archive),
-                         "archive_sha256": S.file_hash(archive), "manifest_sha256": mh,
-                         "status": "QUEUED", "attempts": 0, "next_attempt_epoch": 0, "created_at": S.now()}
-                if native:row.update(_native_outbox_metadata(root,result),producer_id=producer,item=item,param_id=param,
-                    attempt_id=result['attempt_id'])
-                S.atomic(outpath,row)
-            if native:
-                row=S.load(outpath)
-                if any(row.get(k)!=v for k,v in {**_native_outbox_metadata(root,result),'producer_id':producer,
-                    'attempt_id':result['attempt_id'],'manifest_sha256':mh,'archive_sha256':S.file_hash(archive),
-                    'zip':str(archive),'item':item,'param_id':param}.items()):
-                    raise ValueError('native_h9_original_outbox_inspect_required')
-            # Research record is published only after immutable outbox exists.
-            metrics, costs = result["main"].get("metrics", {}), result["cost2x"].get("metrics", {})
-            analysis = S.load(pdir / "evidence.json")
-            record = {"classification": "RESEARCH_ITEM", "package_id": pid, "item": item,
-                      "param_id": param, "stage": result["stage"], "timerange": result["timerange"],
-                      "candidate_hash": result.get("candidate_hash"), "package_sha256": mh,
-                      "test": True, "economic_qualification": "UNKNOWN", "at": S.now(),
-                      "recorded_at_utc": S.now(), "verdict": "KEEP" if keep else "TEST",
-                      "metrics": {"trades": metrics.get("trades", "UNKNOWN"),
-                                  "absolute_profit_usdt": metrics.get("Absolute profit", "UNKNOWN"),
-                                  "profit_factor": metrics.get("Profit factor", "UNKNOWN"),
-                                  "max_drawdown_usdt": metrics.get("Absolute drawdown", "UNKNOWN")},
-                      "cost_2x": costs, "walk_forward_folds": result["walk_forward"],
-                      "lookahead": analysis.get("lookahead", "UNKNOWN"),
-                      "recursive": analysis.get("recursive", "UNKNOWN"), "engine_exit": result["main"]["exit_code"],
-                      "wall_seconds_main": result["main"].get("wall_seconds"),
-                      "manifest_idempotency_hash": mh, "package_zip": str(archive),
-                      "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
-            if native:
-                digest_field='configured_result_sha256'if _native_configured(result)else'native_h9_result_sha256'
-                record.update(classification='RESEARCH_PACKAGE',source_attempt_id=result['attempt_id'],
-                    **{digest_field:_native_result_sha(result)},first_discovery_countable=False)
-            if context["input_version"]:
-                record["input_version"] = context["input_version"]
-            if context.get("pair_context_id"):
-                record.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
-            S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
-            if _native_configured(result):
-                with S.lock(root/'state/.core-write.lock'):
-                    state=S.state_locked(root);selected=state['native_test']['configured_candidate']
-                    if (selected.get('state') not in ('ANALYSIS_PASS','TEST_SELECTED','PACKAGED')
-                            or any(selected.get(k)!=result[k]for k in('item','attempt_id','candidate_hash'))
-                            or selected.get('result_sha256')!=_native_result_sha(result)
-                            or selected.get('state')=='PACKAGED'and selected.get('package_sha256')!=mh):
-                        raise ValueError('configured_TEST_package_selection_changed')
-                    selected.update(state='PACKAGED',package_sha256=mh,package_id=pid)
-                    S.save_state(root,state)
-            return S.load(outpath)
+            return True, D.queue(root, item, param, result, "KEEP" if keep else "TEST")
+        return False, None
+
+    def files():
+        from analysis_gate_v1 import require_pass
+        require_pass(root, result)
+        return build_files(root, result, param)
+
+    def before_outbox(pdir, manifest, mh):
+        if native:
+            from consume_feedback import freeze_package_replay
+            freeze_package_replay(root,result,mh,dict(context,package_directory=str(pdir)))
+
+    def recorded(row, pdir):
+        mh, archive = row['manifest_sha256'], Path(row['zip'])
+        metrics, costs = result["main"].get("metrics", {}), result["cost2x"].get("metrics", {})
+        analysis = S.load(pdir / "evidence.json")
+        record = {"classification": "RESEARCH_ITEM", "package_id": pid, "item": item,
+                  "param_id": param, "stage": result["stage"], "timerange": result["timerange"],
+                  "candidate_hash": result.get("candidate_hash"), "package_sha256": mh,
+                  "test": True, "economic_qualification": "UNKNOWN", "at": S.now(),
+                  "recorded_at_utc": S.now(), "verdict": "KEEP" if keep else "TEST",
+                  "metrics": {"trades": metrics.get("trades", "UNKNOWN"),
+                              "absolute_profit_usdt": metrics.get("Absolute profit", "UNKNOWN"),
+                              "profit_factor": metrics.get("Profit factor", "UNKNOWN"),
+                              "max_drawdown_usdt": metrics.get("Absolute drawdown", "UNKNOWN")},
+                  "cost_2x": costs, "walk_forward_folds": result["walk_forward"],
+                  "lookahead": analysis.get("lookahead", "UNKNOWN"),
+                  "recursive": analysis.get("recursive", "UNKNOWN"), "engine_exit": result["main"]["exit_code"],
+                  "wall_seconds_main": result["main"].get("wall_seconds"),
+                  "manifest_idempotency_hash": mh, "package_zip": str(archive),
+                  "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
+        if native:
+            digest_field='configured_result_sha256'if _native_configured(result)else'native_h9_result_sha256'
+            record.update(classification='RESEARCH_PACKAGE',source_attempt_id=result['attempt_id'],
+                **{digest_field:_native_result_sha(result)},first_discovery_countable=False)
+        if context["input_version"]:
+            record["input_version"] = context["input_version"]
+        if context.get("pair_context_id"):
+            record.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
+        S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
+        if _native_configured(result):
+            with S.lock(root/'state/.core-write.lock'):
+                state=S.state_locked(root);selected=state['native_test']['configured_candidate']
+                if (selected.get('state') not in ('ANALYSIS_PASS','TEST_SELECTED','PACKAGED')
+                        or any(selected.get(k)!=result[k]for k in('item','attempt_id','candidate_hash'))
+                        or selected.get('result_sha256')!=_native_result_sha(result)
+                        or selected.get('state')=='PACKAGED'and selected.get('package_sha256')!=mh):
+                    raise ValueError('configured_TEST_package_selection_changed')
+                selected.update(state='PACKAGED',package_sha256=mh,package_id=pid)
+                S.save_state(root,state)
+
+    metadata = lambda: dict(_native_outbox_metadata(root,result),producer_id=producer,item=item,
+                           param_id=param,attempt_id=result['attempt_id']) if native else {}
+    version = ("r55-configured-item-" if _native_configured(result) else "r55-h9-item-" if native else "r40-item-") + item
+    return publish_frozen(root,pid,producer_id=producer,package_version=version,
+        strategy_class=result['strategy_class'],files=files,signer=signer,outbox_metadata=metadata,
+        prepare=prepare,before_outbox=before_outbox,recorded=recorded,legacy=not native)
 
 
 def upload_once(root=ROOT):
