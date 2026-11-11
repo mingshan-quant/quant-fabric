@@ -273,7 +273,10 @@ def seed_for(bot,kw,signal):
         with bot._qf_live_wire.tx()as c:
             failed=c.execute("SELECT COUNT(*) FROM live_wire_no_orders_v1 n JOIN live_wire_v1 w USING(client_id) WHERE json_extract(n.proof,'$.terminal')=1 AND json_extract(w.seed,'$.kind')='EXIT' AND json_extract(w.seed,'$.trade_id')=?",(trade.id,)).fetchone()[0]
         client='qf-x-'+hashlib.sha256((str(bot._qf_binding['run_id'])+'|'+str(trade.id)+'|'+str(sequence)+'|'+str(failed)).encode()).hexdigest()[:24]
-        return client,{'kind':'EXIT','trade_id':trade.id,'pair':pair,'rate':rate,'signal_at':signal['signal_at']if signal else datetime.now(timezone.utc).isoformat().replace('+00:00','Z')}
+        seed={'kind':'EXIT','trade_id':trade.id,'pair':pair,'rate':rate,'signal_at':signal['signal_at']if signal else datetime.now(timezone.utc).isoformat().replace('+00:00','Z')}
+        if signal and signal.get('daily_request_id'):
+            seed['daily_request_id'] = signal['daily_request_id']
+        return client,seed
     if not signal or not signal.get('client_id'):raise WireError('live_entry_original_signal')
     fee=bot.exchange.get_fee(symbol=pair)
     values={'pair':pair,'base_currency':pair.split('/')[0],'stake_currency':'USDT',
@@ -285,4 +288,7 @@ def seed_for(bot,kw,signal):
         'amount_precision':bot.exchange.get_precision_amount(pair),'price_precision':bot.exchange.get_precision_price(pair),
         'precision_mode':bot.exchange.precisionMode,'precision_mode_price':bot.exchange.precision_mode_price,
         'contract_size':bot.exchange.get_contract_size(pair)}
-    return signal['client_id'],{'kind':'ENTRY','pair':pair,'rate':rate,'signal_at':signal['signal_at'],'trade':values}
+    seed={'kind':'ENTRY','pair':pair,'rate':rate,'signal_at':signal['signal_at'],'trade':values}
+    if signal.get('daily_request_id'):
+        seed['daily_request_id'] = signal['daily_request_id']
+    return signal['client_id'],seed

@@ -54,7 +54,7 @@ class Support(unittest.TestCase):
         names = {'executor/__init__.py','executor/daily_probe_ctl.py','executor/daily_native_intents.py',
             'executor/daily_native_bridge.py','qf_daily_readonly_support.py',
             'executor/account_native_client.py','executor/account_native_ordinary.py'}
-        binding = {'daily_support_sha256':{n:hashlib.sha256(b'fixed').hexdigest() for n in names},
+        binding = {'mode':'DRYRUN','daily_support_sha256':{n:hashlib.sha256(b'fixed').hexdigest() for n in names},
                    'account_gate_scope':{'adapter_status':'TEST_NATIVE_SHARED_BRIDGE_V2'}}
         attrs = dict(st_uid=65534,st_mode=stat.S_IFREG|0o444,st_nlink=1,st_size=5)
         attrs.update(change)

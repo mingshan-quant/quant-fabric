@@ -1,8 +1,8 @@
-"""TEST-only association in the existing EntryGuard control DB; no new engine.
+"""Diagnostic association in the existing EntryGuard control DB.
 
 No default installation, keys, network client, service, timer, trading SQLite
-writes or invented dry order IDs. Main must connect the process callback and
-existing account/risk gate before calling this a usable NativeWriter.
+writes or invented order IDs. The process callback and existing account/risk
+gate authorize entry. LIVE recovery joins adopted original wire receipts.
 """
 from contextlib import closing
 from contextvars import ContextVar
@@ -16,7 +16,7 @@ import re
 import sqlite3
 import stat
 
-from executor.daily_probe_ctl import Blocked, PAIRS, WINDOW, JST, dec, encoded, utc, validate_config
+from executor.daily_probe_ctl import Blocked, PAIRS, WINDOW, JST, business_day, dec, encoded, utc, validate_config
 from executor.execution_environment import environment, exchange_mode_matches, order_id_valid
 
 INSTALLED_SOURCE_SHA256 = {
@@ -63,13 +63,16 @@ class DailyNativeIntents:
                   request_id TEXT PRIMARY KEY, cycle_id TEXT NOT NULL, run_id TEXT NOT NULL,
                   package_sha256 TEXT NOT NULL, config_sha256 TEXT NOT NULL, kind TEXT NOT NULL,
                   pair TEXT NOT NULL, order_id TEXT NOT NULL UNIQUE, trade_id INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS daily_native_no_create (request_id TEXT PRIMARY KEY, body TEXT NOT NULL);
             ''')
             c.execute('INSERT OR IGNORE INTO daily_native_identity VALUES(1,?)', (identity,))
 
     def entry_window(self):
         now = utc(self.clock())
-        slot = now.astimezone(JST).replace(hour=9, minute=0, second=0, microsecond=0)
-        return utc(WINDOW['valid_from']) <= now < utc(WINDOW['valid_until']) and slot <= now < slot + timedelta(seconds=120)
+        hour,minute=map(int,self.config['slot_jst'].split(':'))
+        slot = now.astimezone(JST).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        window=self.config['window']
+        return utc(window['valid_from']) <= now < utc(window['valid_until']) and slot <= now < slot + timedelta(seconds=self.config['entry_window_s'])
 
     def lookup(self, request_id):
         with closing(sqlite3.connect(self.db)) as c:
@@ -99,8 +102,8 @@ class DailyNativeIntents:
                 return self.lookup(request_id)
             if kind == 'ENTRY':
                 need(entry_authorized is True and self.entry_window(), 'native_daily_entry_disabled_or_window_closed')
-                day = utc(self.clock()).astimezone(JST).date().isoformat()
-                expected_cycle = 'TEST:' + self.config['account_id'] + ':' + day + ':1'
+                day = business_day(self.clock())
+                expected_cycle = self.config['mode'] + ':' + self.config['account_id'] + ':' + day + ':1'
                 need(cycle_id == expected_cycle, 'native_daily_cycle_identity_changed')
             else:
                 entry = c.execute("SELECT original_order_id FROM daily_native_intents WHERE cycle_id=? AND kind='ENTRY'", (cycle_id,)).fetchone()
@@ -130,7 +133,7 @@ class DailyNativeIntents:
             if request is None:
                 if kwargs.get('reduceOnly') is True:
                     return  # existing stock management never loses authority
-                unresolved = c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE') LIMIT 1").fetchone()
+                unresolved = c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL') LIMIT 1").fetchone()
                 need(not unresolved, 'native_unresolved_daily_intent_blocks_new_exposure')
                 return
             row = c.execute('SELECT body,state,original_order_id FROM daily_native_intents WHERE request_id=?', (request,)).fetchone()
@@ -184,6 +187,8 @@ class DailyNativeIntents:
         need(len(orders) == len(snapshot['orders']) and len(trades) == len(snapshot['trades']), 'native_original_ids_ambiguous')
         with closing(sqlite3.connect(self.db, timeout=2)) as c, c:
             c.execute('BEGIN IMMEDIATE')
+            if self.binding['mode'] == 'LIVE':
+                self.recover_live_receipts(c, orders)
             rows = c.execute('SELECT request_id,cycle_id,kind,body,original_order_id FROM daily_native_intents LIMIT 4097').fetchall()
             need(len(rows) <= 4096, 'native_intent_history_bound')
             for request, cycle, kind, raw, oid in rows:
@@ -203,19 +208,78 @@ class DailyNativeIntents:
             c.row_factory = sqlite3.Row
             return [dict(r) for r in c.execute('SELECT * FROM daily_native_bindings ORDER BY request_id')]
 
+    def recover_live_receipts(self, c, orders):
+        """Join only adopted wire originals; an unresolved send stays reserved."""
+        after = ''
+        while True:
+            rows = c.execute("SELECT request_id,cycle_id,kind,body,original_order_id FROM daily_native_intents "
+                "WHERE state IN ('DISPATCHED','CREATE_ATTEMPTED','ORDER_RETURNED') AND request_id>? "
+                "ORDER BY request_id LIMIT 64", (after,)).fetchall()
+            if not rows: return
+            after = rows[-1][0]
+            for request, cycle, kind, raw, captured_oid in rows:
+                intent = json.loads(raw)
+                wire = c.execute("SELECT w.client_id,w.body,w.seed,w.state,w.returned,n.proof "
+                                 "FROM live_wire_v1 w LEFT JOIN live_wire_no_orders_v1 n USING(client_id) "
+                                 "WHERE json_extract(w.seed,'$.daily_request_id')=? LIMIT 2", (request,)).fetchall()
+                need(len(wire) <= 1, 'daily_wire_original_ambiguous')
+                if not wire:
+                    continue
+                client, body, seed, state, returned, proof = wire[0]
+                body, seed = json.loads(body), json.loads(seed)
+                expected_kind = 'ENTRY' if kind == 'ENTRY' else 'EXIT'
+                need(seed['daily_request_id'] == request and seed['kind'] == expected_kind
+                     and seed['pair'] == intent['pair'] == body['symbol']
+                     and body['run_id'] == self.binding['run_id'],
+                     'daily_wire_intent_binding')
+                phase = None
+                oid = None
+                if state == 'ADOPTED' and returned is not None:
+                    order = json.loads(returned)
+                    oid = str(order['id'])
+                    need(order_id_valid(oid, self.binding['mode']) and captured_oid in (None, oid),
+                         'daily_recovered_order_environment')
+                    if oid in orders:
+                        c.execute("UPDATE daily_native_intents SET original_order_id=?,state='ORDER_RETURNED' "
+                                  "WHERE request_id=? AND original_order_id IS NULL", (oid, request))
+                        continue
+                    if (kind == 'ENTRY' and order['status'] in ('canceled', 'expired', 'rejected')
+                            and dec(order.get('filled') or 0) == 0):
+                        phase = 'LIVE_VENUE_TERMINAL_ZERO_FILL'
+                elif state == 'ADOPTED_NO_ORDER' and returned is None:
+                    evidence = json.loads(proof) if proof is not None else {}
+                    need(evidence.get('terminal') is True
+                         and evidence.get('request_timestamp') == body['params']['timestamp']
+                         and evidence.get('recvWindow') == body['params']['recvWindow'],
+                         'daily_wire_terminal_no_order_proof')
+                    phase = 'LIVE_WIRE_CONFIRMED_NO_ORDER'
+                if phase is None:
+                    continue
+                evidence = encoded(dict(request_id=request, cycle_id=cycle, phase=phase,
+                    config_sha256=self.config_sha256, run_id=self.binding['run_id'],
+                    wire_client_id=client, original_order_id=oid, at=self.clock().isoformat()))
+                c.execute('INSERT OR IGNORE INTO daily_native_no_create VALUES(?,?)', (request, evidence))
+                c.execute("UPDATE daily_native_intents SET original_order_id=?,state=? WHERE request_id=?",
+                          (oid, 'NO_FILL' if oid is not None else 'NO_CREATE', request))
+
 
 def install_association(exchange_class, bot_class, journal, *, activate=False):
     if activate is not True:
         return {'installed': False, 'reason': 'DISABLED_DEFAULT'}
     need(isinstance(journal, DailyNativeIntents), 'native_test_journal_required')
     original = exchange_class.create_order
+    hashes = INSTALLED_SOURCE_SHA256
+    if journal.binding.get('freqtrade_version_required') == '2026.10':
+        from executor.account_native_client import OFFICIAL_FT10_ENGINE
+        sdk = OFFICIAL_FT10_ENGINE['sdk_sha256']
+        hashes = {'exchange': sdk['exchange/exchange.py'], 'bot': sdk['freqtradebot.py']}
     for kind, function in (('exchange', original), ('bot', bot_class.execute_entry)):
         path = Path(inspect.getsourcefile(function)).absolute()
         need(path.resolve() == path and path.is_file()
-             and hashlib.sha256(path.read_bytes()).hexdigest() == INSTALLED_SOURCE_SHA256[kind],
+             and hashlib.sha256(path.read_bytes()).hexdigest() == hashes[kind],
              'native_installed_source_mismatch')
     need(list(inspect.signature(original).parameters) == ['self','pair','ordertype','side','amount','rate',
          'leverage','time_in_force','reduceOnly','initial_order'], 'native_create_order_prototype_changed')
     from freqtrade.exceptions import DependencyException
     exchange_class.create_order = journal.wrap_create_order(original, blocked_error=DependencyException)
-    return {'installed': True, 'mode': 'TEST_ONLY', 'source_sha256': dict(INSTALLED_SOURCE_SHA256)}
+    return {'installed': True, 'mode': journal.config['mode'], 'source_sha256': dict(hashes)}

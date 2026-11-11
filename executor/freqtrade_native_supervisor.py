@@ -29,7 +29,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-from producer.contract_v1 import ContractError, sha256, utc
+from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, _json, _write
 from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _host_memory
 
@@ -507,6 +507,14 @@ class NativeSupervisor:
         if record['mode']!='LIVE' or not ordinary_test_record(record):
             self._firewall()
         base = self.consumer.directory / record["package_sha256"]
+        if record['mode'] == 'LIVE' and 'daily_config_sha256' in record:
+            from executor.daily_native_ctl import publish
+            config = json.loads(_read(base/'input/daily_config.json'))
+            _need(sha256(canonical(config)) == record['daily_config_sha256'], 'native_daily_config_changed')
+            command = base/'control/daily_enable.json'
+            if not os.path.lexists(command):
+                publish(config, command, enabled=True,
+                        owner_confirm=True, now=datetime.now(timezone.utc))
         self._quota(base/"state")
         total, available = _host_memory()
         _need(available-self.limits.memory_bytes >= total//4, "native_host_memory_reserve_below_25_percent")

@@ -416,7 +416,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     from freqtrade.enums import State
     from freqtrade.exceptions import DependencyException
     if daily is not None and ordinary is not None:
-        raise RuntimeError('single_original_entry_mode_required')
+        if (binding['mode'] != 'LIVE' or daily.account.cfg != ordinary.account.cfg):
+            raise RuntimeError('single_original_entry_mode_required')
 
     original_init = FreqtradeBot.__init__
     original_entry = FreqtradeBot.execute_entry
@@ -517,8 +518,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             try:ordinary.expire_precreate()
             except Exception:
                 allowed,reason=False,'account_precreate_recovery_unavailable'
+        if daily is not None:
+            daily.entry_block_reason = None if allowed else reason
         # PAUSED continues order management/exits in official 2026.9 process().
-        bot.state = State.RUNNING if allowed and daily is None else State.PAUSED
+        bot.state = State.RUNNING if allowed and (daily is None or ordinary is not None) else State.PAUSED
         cursor = {"state": "PROCESS_FAILED"}
         try:
             result = original_process(bot)
@@ -530,13 +533,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 try:
                     value = daily.step()
                     atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
-                           'daily_config_sha256':daily.journal.config_sha256,'result':value,'live':False})
+                           'daily_config_sha256':daily.journal.config_sha256,'result':value,'live':binding['mode']=='LIVE'})
                 except Exception as e:
                     # Existing native management already ran. A daily fault is
                     # a closed entry path, never permission to replay an intent.
                     daily.controller.disable()
                     atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
-                           'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':False})
+                           'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':binding['mode']=='LIVE'})
             return result
         finally:
             atomic("/state/guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
@@ -545,29 +548,39 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "analysis_cursor": cursor})
 
     def enter(bot, pair, stake_amount, price=None, **kw):
-        frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
-        if frame is None or frame.empty:
+        daily_request = daily.journal.context.get() if daily is not None else None
+        if daily_request is None and ordinary is not None and daily is not None and not daily.ordinary_entry_allowed():
             return False
-        last = frame.iloc[-1]["date"]
-        signal_at = (last.to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
+        if daily_request is not None:
+            signal_at = daily.writer._cycle(daily_request)['slot']
+        else:
+            frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+            if frame is None or frame.empty:
+                return False
+            last = frame.iloc[-1]["date"]
+            signal_at = (last.to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
         direction="short" if kw.get("is_short") else "long"
         client=None
-        if ordinary is not None:
+        if ordinary is not None and daily_request is None:
             try:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction)
             except Exception:return False  # new entries close; original exits continue
-        else:allowed,key=guard.reserve_signal(pair,signal_at,direction)
+        else:
+            allowed,key=guard.reserve_signal(pair,signal_at,direction)
+            client=daily_request
         if not allowed:
             return False
         atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
                "signal_at": signal_at, "signal_key": key, "at": stamp()})
         context={"signal_at":signal_at,"kind":"ENTRY","client_id":client}
+        if daily_request is not None:
+            context['daily_request_id'] = daily_request
         if binding['mode']=='LIVE':context['enter_tag']=kw.get('enter_tag')
         token = guard.context.set(context)
         try:
             return original_entry(bot, pair, stake_amount, price, **kw)
         finally:
             try:
-                if ordinary is not None:ordinary.finish_entry(client)
+                if ordinary is not None and daily_request is None:ordinary.finish_entry(client)
             finally:guard.context.reset(token)
 
     def exit_trade(bot, trade, limit, exit_check, **kw):
@@ -575,7 +588,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         signal_at = ((frame.iloc[-1]["date"].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
                      if frame is not None and not frame.empty else "UNKNOWN")
         token = guard.context.set({"signal_at": signal_at, "kind": "EXIT", "trade": trade,
-            "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange})
+            "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange,
+            "daily_request_id": daily.journal.context.get() if daily is not None else None})
         try:
             return original_exit(bot, trade, limit, exit_check, **kw)
         finally:
@@ -589,12 +603,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         return rate, min(float(stake), 50.0 / leverage, 100.0), leverage
 
     def order(exchange, **kw):
+        daily_request = daily.journal.context.get() if daily is not None else None
         if not exchange_mode_matches(binding,exchange._config):
             raise DependencyException("live_path_forbidden")
         allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)
-        if binding['mode']=='LIVE' and ordinary is not None and kw.get('reduceOnly')is not True:
+        if binding['mode']=='LIVE' and ordinary is not None and daily_request is None and kw.get('reduceOnly')is not True:
             market=exchange._api.market(kw['pair'])
             minimum=market.get('limits',{}).get('cost',{}).get('min')
             if minimum is None or Decimal(str(minimum))>20:
@@ -608,7 +623,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             if margin + proposed / Decimal(str(kw["leverage"])) > 100 or same + proposed > 200:
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
-        if ordinary is not None and kw.get('reduceOnly') is not True:
+        if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:
             try:client=ordinary.before_create(kw)
             except Exception as exc:raise DependencyException('qf_account:'+type(exc).__name__) from None
         try:
@@ -695,7 +710,7 @@ def main():
         if 'daily_config_sha256' in binding:
             daily = prepare_test_bridge(binding,guard,lock,control_owner=control_owner)
             install_before_original_hooks(daily,Exchange,FreqtradeBot)
-        else:
+        if binding.get('account_gate_scope',{}).get('entry_mode') == 'STRATEGY':
             from executor.account_native_ordinary import prepare_ordinary_bridge
             ordinary=prepare_ordinary_bridge(binding,guard,lock,control_owner=control_owner)
     install_hooks(binding, guard, daily=daily, ordinary=ordinary)

@@ -1,7 +1,7 @@
 """Bounded permit client inside the existing native worker and EntryGuard DB.
 
 No Root DB access, socket, scheduler, credential, new order client or second
-writer. Request/permit files carry intent metadata only. LIVE is hard denied.
+writer. Request/permit files carry intent metadata for the prepared environment.
 """
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -102,6 +102,10 @@ class WorkerPermit:
     def predispatch(self,c,*,client_id,slot,pair):
         """Called in Controller's SAME transaction before any daily dispatch."""
         body=self.expected(client_id,slot,pair);row=self.row(c,client_id)
+        if self.environment=='LIVE' and 'daily_config_sha256' in self.binding:
+            busy=c.execute("SELECT 1 FROM account_native_requests WHERE client_id<>? "
+                "AND phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN') LIMIT 1",(client_id,)).fetchone()
+            if busy:return False
         if row is None:
             need(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]<128,'account_local_pending_bound')
             c.execute("INSERT INTO account_native_requests VALUES(?,?,'REQUESTED',NULL,'WAIT_ROOT')",(client_id,encoded(body)))

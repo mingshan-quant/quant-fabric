@@ -1,4 +1,4 @@
-"""Owner's nonsecret TEST control file; never starts an engine or reads keys."""
+"""Protected diagnostic control for the existing TEST or LIVE native worker."""
 import argparse
 from datetime import datetime, timezone
 import fcntl
@@ -15,12 +15,11 @@ from executor.daily_native_bridge import need, read_protected, validate_command
 
 def command(config, enabled, now):
     validate_config(config)
-    need(config['mode'] == 'TEST','LIVE_original_account_writer_NOT_ESTABLISHED')
     now = utc(now)
-    slot = max(next_slot(now),utc(WINDOW['valid_from'])) if enabled else None
-    if enabled: need(slot < utc(WINDOW['valid_until']),'frozen_window_expired')
+    slot = max(next_slot(now,config['slot_jst']),utc(config['window']['valid_from'])) if enabled else None
+    if enabled: need(slot < utc(config['window']['valid_until']),'frozen_window_expired')
     return dict(schema_version=1,command_id=uuid.uuid4().hex,
-        config_sha256=hashlib.sha256(encoded(config).encode()).hexdigest(),mode='TEST',
+        config_sha256=hashlib.sha256(encoded(config).encode()).hexdigest(),mode=config['mode'],
         account_id=config['account_id'],writer_id=config['writer_id'],native_run_id=config['native_run_id'],
         enabled=enabled,issued_at=stamp(now),next_slot=stamp(slot) if slot else None)
 
@@ -80,7 +79,7 @@ def main():
         cfg=read_protected(a.config,owner=os.getuid());validate_config(cfg)
         if a.action=='config-dryrun':
             out={'config_sha256':hashlib.sha256(encoded(cfg).encode()).hexdigest(),'mode':cfg['mode'],
-                 'default_enabled':False,'window':WINDOW,'live_executed':False,
+                 'default_enabled':False,'window':cfg['window'],'live_executed':False,
                  'native_activation':'NOT_PROVEN','deployment_eligible':False}
         elif a.action=='status':
             need(a.control is not None,'absolute_control_path_required')
