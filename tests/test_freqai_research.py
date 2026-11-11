@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unittest
 import sqlite3
+import ast
 from types import SimpleNamespace
 import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -225,6 +226,87 @@ class Forecast(unittest.TestCase):
             broken=F.paper_account(dict(dry_run=True,db_url="sqlite:///"+str(path)),"ETH/USDT:USDT",
                 self.at.normalize(),self.at.normalize()+pd.Timedelta(days=1),self.at)
             self.assertEqual(broken["status"],"UNKNOWN");self.assertIn("no such table",broken["error"])
+
+
+class PaperSignalWiring(unittest.TestCase):
+    """Actual strategy methods/Pandas with public-data stubs; no engine startup claim."""
+    def setUp(self):
+        self.now=pd.Timestamp("2026-11-11T19:00:01Z");self.pair="ETH/USDT:USDT";self.calls=[]
+        cost=dict(complete=True,source_ref="TEST_ACCOUNT_COMMISSION_READ_ONLY",
+            observed_at=(self.now-pd.Timedelta(minutes=1)).isoformat(),valid_until=(self.now+pd.Timedelta(days=1)).isoformat(),
+            long=dict(entry_fee_rate=.0005,exit_fee_rate=.0005),short=dict(entry_fee_rate=.0005,exit_fee_rate=.0005))
+        self.config=dict(dry_run=True,fee=.0005,qf_freqai=dict(signal_costs={self.pair:{"60":cost}}))
+        tree=ast.parse((Path(__file__).resolve().parents[1]/"producer/freqai_multi_target_strategy.py").read_text())
+        tree.body=[n for n in tree.body if not isinstance(n,ast.ImportFrom) or n.module!="freqtrade.strategy"]
+        next(n for n in tree.body if isinstance(n,ast.ClassDef)).bases=[]
+        self.ns={"__name__":"test_freqai_strategy_methods"}
+        exec(compile(tree,"<freqai-strategy-methods-only>","exec"),self.ns)
+        self.ns["datetime"]=SimpleNamespace(now=lambda tz:self.now.to_pydatetime())
+        self.strategy=self.ns["QFMinuteMultiTarget"]();self.strategy.config=self.config
+        self.funding=dict(fundingTimestamp=int((self.now+pd.Timedelta(hours=2)).timestamp()*1000),nextFundingTimestamp=None)
+        def funding_rate(pair):self.calls.append(pair);return self.funding
+        self.strategy.dp=SimpleNamespace(funding_rate=funding_rate)
+        self.frame=pd.DataFrame(dict(date=[self.now.floor("min")-pd.Timedelta(minutes=2),self.now.floor("min")-pd.Timedelta(minutes=1)],
+            qf_recorded_at=[self.now.timestamp()-60,self.now.timestamp()],qf_model_version=["cb_eth_1794400000"]*2,
+            do_predict=1,**{f"&-return_{h}m":[.1,.002] for h in F.HORIZONS}))
+
+    def enter(self):
+        return self.strategy.populate_entry_trend(self.frame.copy(),dict(pair=self.pair))
+
+    def test_default_60m_latest_only_known_bilateral_fees_and_no_settlement(self):
+        before=copy.deepcopy(self.config);original=self.frame.copy()
+        result=self.enter()
+        self.assertEqual(result.enter_long.tolist(),[0,1]);self.assertEqual(result.enter_short.tolist(),[0,0])
+        self.assertEqual(result.iloc[-1].enter_tag,"freqai_60m");self.assertEqual(self.calls,[self.pair])
+        pd.testing.assert_frame_equal(result[original.columns],original);self.assertEqual(self.config,before)
+        self.frame["&-return_60m"]=-.002
+        self.assertEqual(self.enter().enter_short.tolist(),[0,1])
+        self.config["fee"]=0.;self.frame["&-return_60m"]=.0009
+        self.assertEqual(int(self.enter().enter_long.sum()),0)  # actual frozen commission, not bare simulator fee.
+
+    def test_missing_crossing_or_equal_funding_boundary_never_assumed_zero(self):
+        for quote in ({},None,{"nextFundingTimestamp":self.funding["fundingTimestamp"]},
+                {"fundingTimestamp":None},
+                {"fundingTimestamp":int((self.now+pd.Timedelta(minutes=60)).timestamp()*1000)},
+                {"fundingTimestamp":int((self.now+pd.Timedelta(minutes=30)).timestamp()*1000),
+                 "nextFundingTimestamp":self.funding["fundingTimestamp"]}):
+            with self.subTest(quote=quote):
+                self.funding=quote;result=self.enter()
+                self.assertEqual(int(result.enter_long.sum()+result.enter_short.sum()),0)
+
+    def test_commission_receipt_missing_incomplete_or_expired_stays_no_signal(self):
+        original=copy.deepcopy(self.config)
+        for change in (dict(complete=False),dict(source_ref=""),
+                dict(valid_until=(self.now-pd.Timedelta(seconds=1)).isoformat()),
+                dict(observed_at=(self.now+pd.Timedelta(seconds=1)).isoformat())):
+            self.config=copy.deepcopy(original);self.strategy.config=self.config
+            self.config["qf_freqai"]["signal_costs"][self.pair]["60"].update(change)
+            self.frame.loc[self.frame.index[-1],"qf_recorded_at"]=self.now.timestamp()-2
+            self.assertEqual(int(self.enter().enter_long.sum()),0)
+        self.config["qf_freqai"].pop("signal_costs")
+        self.assertEqual(int(self.enter().enter_long.sum()),0)
+
+    def test_only_paper_and_new_recorded_bound_predictions_can_emit(self):
+        self.config["dry_run"]=False;self.assertEqual(int(self.enter().enter_long.sum()),0);self.assertEqual(self.calls,[])
+        self.config["dry_run"]=True
+        for version,recorded in (("",self.now.timestamp()),(None,self.now.timestamp()),("cb_eth_1794400000",0)):
+            self.frame["qf_model_version"]=version;self.frame["qf_recorded_at"]=recorded
+            self.assertEqual(int(self.enter().enter_long.sum()),0)
+        self.assertEqual(self.calls,[])
+
+    def test_funding_read_failure_keeps_prediction_persistence_and_scoring(self):
+        events=[]
+        self.strategy.freqai=SimpleNamespace(live=True,start=lambda frame,meta,strategy:frame,
+            dd=SimpleNamespace(save_historic_predictions_to_disk=lambda:events.append("native_saved")))
+        self.config["freqai"]={};self.ns["write_scorecards"]=lambda *args:events.append("scored")
+        def failed(pair):raise RuntimeError("TEST_PUBLIC_FUNDING_UNAVAILABLE")
+        self.strategy.dp.funding_rate=failed
+        value=self.strategy.populate_indicators(self.frame.copy(),dict(pair=self.pair))
+        with self.assertLogs(self.ns["logger"],level="WARNING")as logged:
+            value=self.strategy.populate_entry_trend(value,dict(pair=self.pair))
+        self.assertEqual(events,["native_saved","scored"]);self.assertIn("TEST_PUBLIC_FUNDING_UNAVAILABLE",logged.output[0])
+        pd.testing.assert_frame_equal(value[self.frame.columns],self.frame)
+        self.assertEqual(int(value.enter_long.sum()+value.enter_short.sum()),0)
 
 
 if __name__ == "__main__":

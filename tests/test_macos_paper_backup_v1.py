@@ -1,0 +1,163 @@
+"""Existing helper/restore path plus live WAL and opaque paper artifacts; no Docker."""
+from pathlib import Path
+import io, json, sqlite3, subprocess, sys, tarfile, tempfile, unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+import test_macos_backup_v1 as existing
+B = existing.B
+VOLUME = "qf-r160-forward-data-20261112"
+
+
+class Papers(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.data, self.papers = self.root / "data", self.root / "paper-data"
+        self.data.mkdir(); self.papers.mkdir()
+        existing.data_fixture(self.data, count=2, sharded=True, pending=True)
+        models = self.papers / "freqai/user_data/models/native-id/subtrain-pair"
+        models.mkdir(parents=True)
+        self.model, self.prediction = models / "model.bin", models.parent / "historic_predictions.pkl"
+        self.model.write_bytes(b"opaque native model\x00\xff")
+        self.prediction.write_bytes(b"opaque prediction pickle; never deserialize")
+        (models.parent / "scorecard.json").write_bytes(b'{"synthetic":true}')
+        (self.papers / "freqai/config.json").write_bytes(b'{"synthetic_full_config":true}')
+        (self.papers / "freqai/config.r160.json").write_bytes(b'{"synthetic_old_config":true}')
+        self.database = self.papers / "freqai/trades.dryrun.sqlite"
+        self.writer = sqlite3.connect(self.database)
+        self.addCleanup(self.writer.close)
+        self.writer.execute("PRAGMA journal_mode=WAL")
+        self.writer.execute("PRAGMA wal_autocheckpoint=0")
+        self.writer.execute("CREATE TABLE trades(id INTEGER PRIMARY KEY, outcome TEXT)")
+        self.writer.execute("INSERT INTO trades VALUES(1,'original')"); self.writer.commit()
+        self.writer.execute("INSERT INTO trades VALUES(2,'committed-in-WAL')"); self.writer.commit()
+        self.assertTrue(Path(str(self.database) + "-wal").exists())
+
+    def capture(self, **kwargs):
+        out = io.BytesIO()
+        with patch.object(B, "core_modules", return_value=(existing.S, existing.F)):
+            meta = B.capture_consistent(self.data, out, paper_root=self.papers, paper_volume=VOLUME, **kwargs)
+        return out.getvalue(), meta
+
+    def test_wal_backup_and_opaque_models_restore_while_writer_commits(self):
+        original = B.sqlite3.connect
+        owner = self
+        class ReadConnection:
+            def __init__(self, conn): self.conn = conn
+            def __getattr__(self, name): return getattr(self.conn, name)
+            def backup(self, destination, **kwargs):
+                progress = kwargs["progress"]
+                committed = False
+                def while_reader_is_open(*args):
+                    nonlocal committed
+                    if not committed:
+                        owner.writer.execute("INSERT INTO trades VALUES(3,'writer-continues')")
+                        owner.writer.commit(); committed = True
+                    return progress(*args)
+                kwargs["progress"] = while_reader_is_open
+                return self.conn.backup(destination, **kwargs)
+        def connect(path, *args, **kwargs):
+            conn = original(path, *args, **kwargs)
+            return ReadConnection(conn) if str(path) == self.database.as_uri() + "?mode=ro" else conn
+        with patch.object(B.sqlite3, "connect", side_effect=connect):
+            raw, meta = self.capture()
+        self.assertEqual(meta["paper_databases"]["papers/freqai/trades.dryrun.sqlite"]["trades"], 2)
+        self.assertEqual(self.writer.execute("SELECT COUNT(*) FROM trades").fetchone()[0], 3)
+        self.assertFalse(any(n.endswith(("-wal", "-shm")) for n in meta["files"]))
+        self.assertFalse(any(n.endswith(("/config.json", "/config.r160.json")) for n in meta["files"]))
+        restored = self.root / "restored"; restored.mkdir()
+        proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        self.assertEqual(proof["paper_volume"], VOLUME)
+        self.assertEqual((restored / "papers/freqai/user_data/models/native-id/subtrain-pair/model.bin").read_bytes(), self.model.read_bytes())
+        self.assertEqual((restored / "papers/freqai/user_data/models/native-id/historic_predictions.pkl").read_bytes(), self.prediction.read_bytes())
+        with sqlite3.connect(restored / "papers/freqai/trades.dryrun.sqlite") as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM trades").fetchone()[0], 2)
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+
+    def test_native_artifact_mutation_refuses_instead_of_publishing_partial_model(self):
+        original = tarfile.TarFile.addfile
+        def mutate(archive, info, fileobj=None):
+            value = original(archive, info, fileobj)
+            if info.name.endswith("model.bin"):
+                self.model.write_bytes(b"changed during capture")
+            return value
+        with patch.object(tarfile.TarFile, "addfile", mutate), self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED"):
+            self.capture()
+
+    def test_later_pipeline_db_in_same_volume_has_its_own_namespace(self):
+        fade = self.papers / "fade"; fade.mkdir()
+        with sqlite3.connect(fade / "trades.dryrun.sqlite") as conn:
+            conn.execute("CREATE TABLE trials(id INTEGER)"); conn.execute("INSERT INTO trials VALUES(1)")
+        raw, meta = self.capture()
+        self.assertEqual(meta["paper_databases"]["papers/fade/trades.dryrun.sqlite"]["trials"], 1)
+        self.assertNotIn("papers/fade/user_data/models", meta["directories"])
+        self.assertEqual(B.validate_archive(raw)["paper_volume"], VOLUME)
+
+    def test_missing_model_and_existing_file_limit_are_not_silent_omissions(self):
+        saved = self.model.read_bytes(); self.model.unlink(); self.prediction.unlink()
+        (self.papers / "freqai/user_data/models/native-id/scorecard.json").unlink()
+        with self.assertRaisesRegex(B.Refusal, "PAPER_NATIVE_MODELS_REQUIRED"):
+            self.capture()
+        self.model.write_bytes(saved)
+        with patch.dict(B.LIMITS, file=8), self.assertRaises(B.Refusal):
+            self.capture()
+
+    def test_explicit_volume_lookup_and_same_existing_capture_helper(self):
+        calls = []
+        def runner(argv, **kwargs):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, B.wire(dict(Name=VOLUME, Driver="local", CreatedAt="fixed")), b"")
+        docker = B.Docker({"docker": "/inert/docker"}, runner)
+        instance = {"mounts": {"/qf/runtime/state": ["node-volume", True]}}
+        with self.assertRaisesRegex(B.Refusal, "PAPER_SEPARATE_VOLUME_REQUIRED"):
+            docker.paper_source("node-volume", instance)
+        self.assertEqual(calls, [])
+        self.assertEqual(docker.paper_source(VOLUME, instance)["Name"], VOLUME)
+        mounts = ["type=volume,src=node-volume,dst=/backup,readonly",
+                  "type=volume,src=" + VOLUME + ",dst=/paper-source,readonly"]
+        docker.helper("a" * 32, "capture", B.ENGINE_DIGEST, mounts,
+            B.helper_source("capture", paper_volume=VOLUME), stdout=io.BytesIO(), paper=True)
+        capture = calls[-1]
+        self.assertIn("--read-only", capture)
+        self.assertIn("/tmp:rw,nosuid,nodev,noexec,size=" + str(2 * B.LIMITS["file"]), capture)
+        self.assertTrue(all(x.endswith(",readonly") for x in mounts))
+        self.assertEqual(sum("run" in x for x in calls), 1)
+        self.assertNotIn("volume create", " ".join(" ".join(x) for x in calls))
+        compile(B.helper_source("capture", paper_volume=VOLUME), "paper-capture", "exec")
+        compile(B.helper_source("restore"), "paper-restore", "exec")
+
+    def test_once_uses_existing_three_helpers_and_restores_both_scopes(self):
+        plist, cfg, value = existing.selector_fixture(self.root)
+        paper_root = self.papers
+        class Fake(existing.FakeDocker):
+            def __call__(fake, argv, **kwargs):
+                a = argv[3:]
+                if a[:3] == ["volume", "inspect", "--format"]:
+                    fake.calls.append((argv, kwargs))
+                    return subprocess.CompletedProcess(argv, 0, B.wire(dict(Name=VOLUME, Driver="local", CreatedAt="fixed")), b"")
+                if a[0] == "run":
+                    labels = {a[i + 1].split("=", 1)[0]: a[i + 1].split("=", 1)[1]
+                              for i, x in enumerate(a) if x == "--label"}
+                    if labels["qf.backup.purpose"] == "capture":
+                        fake.calls.append((argv, kwargs))
+                        with patch.object(B, "core_modules", return_value=(existing.S, existing.F)):
+                            B.capture_consistent(fake.data, kwargs["stdout"], paper_root=paper_root, paper_volume=VOLUME)
+                        return subprocess.CompletedProcess(argv, 0, b"", b"")
+                return super().__call__(argv, **kwargs)
+        fake = Fake(self.data, value); self.addCleanup(fake.close)
+        backup = self.root / "backups"
+        result = B.once(plist, backup, runner=fake, paper_volume=VOLUME)
+        self.assertEqual(result["state"], "VERIFIED", result)
+        receipt = B.decode((backup / (result["run_id"] + ".verified.json")).read_bytes())
+        self.assertEqual(receipt["restore"]["paper_volume"], VOLUME)
+        helpers = [a for a, k in fake.calls if a[3] == "run"]
+        self.assertEqual(len(helpers), 3)
+        self.assertFalse(any(x in ("pause", "stop", "kill") for a, k in fake.calls for x in a))
+        self.assertEqual(result["instance"]["data"], "data-vol")
+
+
+if __name__ == "__main__":
+    unittest.main()

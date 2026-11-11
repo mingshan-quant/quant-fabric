@@ -2,6 +2,7 @@
 from freqtrade.strategy import IStrategy
 from datetime import timedelta
 from datetime import datetime, timezone
+from copy import deepcopy
 import logging
 from producer.freqai_research import features, horizons, signal_direction, targets, write_scorecards
 
@@ -40,18 +41,55 @@ class QFMinuteMultiTarget(IStrategy):
         dataframe["enter_long"] = 0
         dataframe["enter_short"] = 0
         setting = self.config.get("qf_freqai", {})
-        horizon = setting.get("trade_horizon")
-        if self.config.get("dry_run") is True and horizon in horizons(self.config):
+        horizon = setting.get("trade_horizon", 60)
+        if self.config.get("dry_run") is True and horizon in horizons(self.config) and not dataframe.empty:
             import pandas as pd
-            costs = setting.get("signal_costs", {}).get(metadata["pair"], {}).get(str(horizon))
-            for index, row in dataframe.iterrows():
-                recorded = row.get("qf_recorded_at", 0)
-                at = pd.Timestamp(recorded, unit="s", tz="UTC") if recorded else row["date"] + timedelta(minutes=1)
-                side = signal_direction(row.get(f"&-return_{horizon}m"), row.get("do_predict"), costs, at)
+            # Current funding evidence must never backfill earlier prediction rows.
+            index, row = dataframe.index[-1], dataframe.iloc[-1]
+            recorded = row.get("qf_recorded_at", 0)
+            version = row.get("qf_model_version")
+            if not recorded or not isinstance(version, str) or version in ("", "UNKNOWN", "UNTRAINED"):
+                return dataframe
+            at = pd.Timestamp(recorded, unit="s", tz="UTC")
+            costs = self._paper_signal_costs(metadata["pair"], horizon, at)
+            if costs is not None:
+                decision_at = pd.Timestamp(costs["funding_observed_at"])
+                side = signal_direction(row.get(f"&-return_{horizon}m"), row.get("do_predict"), costs, decision_at)
                 if side:
+                    logger.info("FreqAI signal pair=%s model=%s recorded=%s horizon=%sm side=%s fee_source=%s funding_read=%s next_settlement=%s",
+                        metadata["pair"], version, at, horizon, side, costs["source_ref"],
+                        costs["funding_observed_at"], costs["funding_timestamp"])
                     dataframe.loc[index, "enter_long" if side > 0 else "enter_short"] = 1
                     dataframe.loc[index, "enter_tag"] = f"freqai_{horizon}m"
         return dataframe
+
+    def _paper_signal_costs(self, pair, horizon, predicted_at):
+        """Frozen account commission plus a freshly observed settlement-free interval."""
+        import pandas as pd
+        configured = self.config.get("qf_freqai", {}).get("signal_costs", {}).get(pair, {}).get(str(horizon))
+        if configured is None:
+            return None  # config.fee alone is a simulator setting, not commission evidence.
+        try:
+            funding = self.dp.funding_rate(pair)
+        except Exception as error:
+            logger.warning("FreqAI funding observation %s: %s", pair, error)
+            return None
+        try:
+            observed_at = pd.Timestamp(datetime.now(timezone.utc))
+            next_at = pd.to_datetime(funding["fundingTimestamp"], unit="ms", utc=True)
+            # fundingTimestamp is the next settlement; nextFundingTimestamp can be later.
+            if (predicted_at > observed_at or not next_at > observed_at + pd.Timedelta(minutes=horizon)
+                    or not next_at > predicted_at + pd.Timedelta(minutes=horizon)):
+                return None
+            costs = deepcopy(configured)
+            for side in ("long", "short"):
+                if side in costs:
+                    costs[side]["funding_cost_rate"] = 0.0
+            costs.update(funding_observed_at=observed_at.isoformat(), funding_timestamp=next_at.isoformat(),
+                funding_source_ref=f"Freqtrade.DataProvider.funding_rate:{pair}:fundingTimestamp")
+            return costs
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return None
 
     def populate_exit_trend(self, dataframe, metadata):
         dataframe["exit_long"] = 0
