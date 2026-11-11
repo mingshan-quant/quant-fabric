@@ -354,7 +354,55 @@ class OfficialMultiCoin(unittest.TestCase):
         with sqlite3.connect(self.guard.db) as c:
             self.assertEqual(c.execute('SELECT body,phase FROM account_native_requests').fetchone(),(before,'ABORTED_BEFORE_CREATE'))
             self.assertEqual(c.execute('SELECT COUNT(*) FROM signals').fetchone()[0],0)
-        self.save_evidence('frozen_market_wait.json',dict(environment='TEST',network='FORBIDDEN',market_data='MOCK_PUBLIC_DATA',plan=json.loads(before)['order_plan'],order_created=False,expired=True))
+        self.poll()  # Root reads the original ABORTED/no-order journals; TTL alone is no release proof.
+        with self.consumer.connect() as c:
+            root_state,root_order,root_receipt=c.execute('SELECT state,order_id,receipt FROM account_gate_intents').fetchone()
+            held=c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')").fetchone()[0]
+        self.assertEqual((root_state,root_order,held),('NO_CREATE',None,0))
+        self.assertEqual(json.loads(root_receipt)['source'],'ORIGINAL_NATIVE_CONFIRMED_NO_CREATE')
+        self.save_evidence('frozen_market_wait.json',dict(environment='TEST',network='FORBIDDEN',market_data='MOCK_PUBLIC_DATA',plan=json.loads(before)['order_plan'],order_created=False,expired=True,root_state=root_state,held=held,release_proof=json.loads(root_receipt)))
+
+    @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified official SDK/hooks.')
+    def test_frozen_market_waits_below_official_minimum_then_uses_same_plan(self):
+        self.bot.strategy.stoploss = -.20
+        self.bot.config['amount_reserve_percent'] = .05
+        self.exchange._config['amount_reserve_percent'] = .05
+        market = self.exchange.markets[ETH]
+        market['limits']['cost']['min'] = 20
+        next(f for f in market['info']['filters'] if f['filterType']=='MIN_NOTIONAL')['notional'] = '20'
+        self.exchange._api.set_markets(self.exchange.markets)  # Public metadata only, not a min-stake stub.
+        minimum = Decimal(str(self.exchange.get_min_pair_stake_amount(ETH, self.rates[ETH], -.20, 1.0)))
+        self.assertGreater(minimum, 20)
+        self.assertFalse(self.enter(ETH))
+        with sqlite3.connect(self.guard.db) as c:
+            before = c.execute('SELECT body FROM account_native_requests').fetchone()[0]
+        plan = json.loads(before)['order_plan']
+        amount = Decimal(plan['amount'])
+        low = (minimum/amount).quantize(Decimal('.01'), rounding='ROUND_DOWN')-Decimal('.01')
+        self.rates[ETH] = float(low)
+        current = amount*Decimal(str(self.rates[ETH]))
+        low_min = Decimal(str(self.exchange.get_min_pair_stake_amount(ETH, self.rates[ETH], -.20, 1.0)))
+        self.assertGreaterEqual(current, 20)  # Old target20/upper-budget check alone would allow this.
+        self.assertLess(current, low_min)
+        self.assertLessEqual(current, Decimal(plan['notional']))
+        self.poll()
+        self.assertFalse(self.enter(ETH))
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT body,phase FROM account_native_requests').fetchone(), (before,'REQUESTED'))
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM signals').fetchone()[0], 0)
+        self.assertEqual(self.exchange._dry_run_open_orders, {})
+        self.rates[ETH] = 2400.
+        self.poll()
+        self.assertTrue(self.enter(ETH))
+        order = next(iter(self.exchange._dry_run_open_orders.values()))
+        self.assertEqual(Decimal(str(order['amount'])), amount)
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT body,phase FROM account_native_requests').fetchone(), (before,'ORDER_RETURNED'))
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM signals').fetchone()[0], 1)
+        self.save_evidence('frozen_market_native_min.json', dict(environment='TEST',network='FORBIDDEN',
+            market_data='MOCK_PUBLIC_DATA',stoploss=-.20,amount_reserve_percent=.05,metadata_min_cost=20,
+            official_minimum=str(minimum),low_price=str(low),low_minimum=str(low_min),low_notional=str(current),
+            frozen_plan=plan,order=order,min_stake_method='REAL_OFFICIAL_NOT_STUBBED'))
 
     @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
     def test_partial_cancel_recovers_original_id_without_zero_fill_release(self):
@@ -465,7 +513,8 @@ class OfficialMultiCoin(unittest.TestCase):
         source_path, params_path = strategy_dir/'strategy.py', strategy_dir/'strategy.json'
         source_path.write_text('from freqtrade.strategy import IStrategy\n\n'+inspect.getsource(EntryStrategy))
         sidecar = dict(strategy_name='EntryStrategy', params=dict(roi={'0': .07},
-            stoploss={'stoploss': -.031}), ft_stratparam_v=1, export_time=stamp(self.now))
+            stoploss={'stoploss': -.031}, max_open_trades={'max_open_trades': -1}),
+            ft_stratparam_v=1, export_time=stamp(self.now))
         params_path.write_text(json.dumps(sidecar, sort_keys=True))
         raw = dict(self.bot.config)
         raw.pop('runmode')
@@ -533,6 +582,8 @@ class OfficialMultiCoin(unittest.TestCase):
         self.assertIs(bot.strategy.wallets, bot.wallets)
         self.assertEqual(bot.active_pair_whitelist, self.record['pairs'])
         self.assertEqual(bot.config['max_open_trades'], float('inf'))
+        if 'max_open_trades' in sidecar['params']:
+            self.assertEqual(bot.strategy.max_open_trades, float('inf'))
         self.assertEqual(bot.config['stake_amount'], 20)
         self.assertEqual(receipt['engine_image'], OFFICIAL_FT10_ENGINE['image'])
         self.assertEqual(receipt['package_sha256'], self.record['package_sha256'])

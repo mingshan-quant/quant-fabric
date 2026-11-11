@@ -359,6 +359,7 @@ def verify_engine_runtime(binding):
 
 def verify_parameter_values(strategy, values):
     """10's loader can ignore unknown names or load=False; metadata is not application."""
+    from executor.execution_environment import unlimited_open_trades
     supplied={name:param for name,param in strategy.enumerate_parameters()}
     special={'roi','stoploss','trailing','max_open_trades'}
     for space,group in values.items():
@@ -369,7 +370,7 @@ def verify_parameter_values(strategy, values):
                     or getattr(strategy,name,None) is not param or param.value!=expected):
                 raise RuntimeError('loaded_strategy_parameter_value_mismatch')
     for space,attr in (('stoploss','stoploss'),('max_open_trades','max_open_trades')):
-        if space in values and any(k!=attr or getattr(strategy,k,None)!=v for k,v in values[space].items()):
+        if space in values and any(k!=attr or (getattr(strategy,k,None)!=v and not (attr=='max_open_trades' and unlimited_open_trades(getattr(strategy,k,None)) and unlimited_open_trades(v))) for k,v in values[space].items()):
             raise RuntimeError('loaded_strategy_special_parameter_mismatch')
     if 'trailing' in values:
         allowed={'trailing_stop','trailing_stop_positive','trailing_stop_positive_offset','trailing_only_offset_is_reached'}
@@ -585,10 +586,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     if order_plan is not None:
                         if order_plan['ordertype']!=ordertype:raise ValueError('frozen_order_type_changed')
                         current=Decimal(order_plan['amount'])*Decimal(str(rate))
+                        minimum=bot.exchange.get_min_pair_stake_amount(pair,float(rate),bot.strategy.stoploss,1.0) if ordertype=='market' else None
                         if (fee>Decimal(order_plan['fee_rate']) or ordertype=='market' and
-                            not Decimal(binding['account_gate_scope']['target_order_notional'])<=current<=Decimal(order_plan['notional'])):
+                            (minimum is None or current<Decimal(str(minimum)) or
+                             not Decimal(binding['account_gate_scope']['target_order_notional'])<=current<=Decimal(order_plan['notional']))):
                             atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
-                                signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_EXCEEDS_ORIGINAL_PLAN'))
+                                signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_OUTSIDE_FROZEN_OR_NATIVE_MIN'))
                             return False  # Same REQUESTED identity; no signals/CREATE consumption.
                         if ordertype=='limit':rate=Decimal(order_plan['price'])
                         plan=dict(amount=order_plan['amount'],notional=order_plan['notional'])
