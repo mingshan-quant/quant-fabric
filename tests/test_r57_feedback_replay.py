@@ -691,6 +691,13 @@ else:
             self.assertEqual(seeded['files'],pins)
             for name in names:self.assertEqual((I.stage_path(self.root,shadow)/'futures'/name).read_bytes(),
                 (source/'futures'/name).read_bytes())
+            leader=copy.deepcopy(shadow);leader['execution_id']='f'*64+'-0001'
+            value=leader['identity']['research_configuration']['value']
+            value.update(leader_following={'minimum_move':.005,'holding_hours':1},
+                         training_clock='FIXED_CLOSED_UTC_WINDOW',reserved_intervals=['20261110-20261124'])
+            seeded=I.seed_stage(self.root,leader)
+            self.assertEqual(seeded['phases'],[])
+            self.assertEqual(seeded['files'],pins)
             changed=copy.deepcopy(plan);changed['identity']['research_configuration']['value']['training_interval']='20230101-20240101'
             self.assertEqual(I.seed_stage(self.root,changed)['phases'],['append'])
             changed=copy.deepcopy(plan);changed['identity']['research_configuration']['value']['fee_per_side']=.001

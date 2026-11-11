@@ -699,9 +699,11 @@ def seed_stage(root, plan):
         if current is not None and previous is not None:
             prior=resolve(root,{'input_version':previous})
             original=prior['manifest']['identity'].get('research_configuration')
+            mechanism_fields=('coordinates','cross_sectional_momentum','cross_sectional_funding',
+                              'leader_following','training_clock','reserved_intervals')
             if (original is not None and current!=original
-                    and {k:v for k,v in current['value'].items()if k not in ('coordinates','cross_sectional_momentum','cross_sectional_funding')}
-                        =={k:v for k,v in original['value'].items()if k not in ('coordinates','cross_sectional_momentum','cross_sectional_funding')}):
+                    and {k:v for k,v in current['value'].items()if k not in mechanism_fields}
+                        =={k:v for k,v in original['value'].items()if k not in mechanism_fields}):
                 source=prior['config_path'].parent/'futures';stage=stage_path(root,plan)
                 files={}
                 for name in input_names(plan):
