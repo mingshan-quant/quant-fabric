@@ -342,6 +342,69 @@ class RealFillFeedback(unittest.TestCase):
         self.assertEqual(F._round_execution(payload)['net_profit'],'1.965')
 
 
+class StatusCounts(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name).resolve()
+        self.value=dict(schema_version=1,enabled=True,manage_existing=True,phase='ON',
+            run_id='live-'+'a'*32,package_sha256='b'*64,source_commit='c'*40)
+        self.base=self.root/'14_ledgers/research_live_consumer_v1'/self.value['package_sha256']
+        (self.base/'state').mkdir(parents=True);self.db=self.base/'state/trades.live.sqlite'
+        self.gate={k:self.value[k]for k in ('run_id','package_sha256')}
+        self.gate.update(valid_until=(NOW+timedelta(seconds=30)).isoformat(),
+            observed_at=NOW.isoformat(),new_entries_allowed=True,reconciliation='RECONCILED')
+        self.loaded=dict(self.gate,dry_run=False,exchange_credentials_present=True,freqtrade_version='2026.10')
+        self.controller=Controller(self.root,clock=lambda:NOW,
+            run=lambda *_:self.fail('status must not call systemd'),
+            reader_factory=lambda *_:self.fail('status must not contact a venue'))
+
+    def status(self):
+        def read(path,*_):return self.gate if path.name=='entry_gate.json'else self.loaded
+        with patch.object(self.controller,'state',return_value=self.value),patch('executor.live_ctl.read_fixed',side_effect=read):
+            return self.controller.status()
+
+    def assert_counts(self,result,expected):
+        self.assertEqual([result[k]for k in ('trade_count','order_count','open_trade_count','open_order_count')],expected)
+
+    def populate(self,c):
+        c.executescript('CREATE TABLE trades(id INTEGER PRIMARY KEY,is_open BOOLEAN NOT NULL);'
+            'CREATE TABLE orders(id INTEGER PRIMARY KEY,ft_is_open BOOLEAN NOT NULL);')
+        c.executemany('INSERT INTO trades(is_open)VALUES(?)',[(1,),(1,),(0,)])
+        c.executemany('INSERT INTO orders(ft_is_open)VALUES(?)',[(0,),(0,),(1,),(0,)])
+        c.commit()
+
+    def test_live_counts_read_committed_wal_without_changing_database_or_status(self):
+        c=sqlite3.connect(self.db);self.addCleanup(c.close)
+        c.execute('PRAGMA journal_mode=WAL');c.execute('PRAGMA wal_autocheckpoint=0');self.populate(c)
+        c.execute('BEGIN IMMEDIATE');c.execute('INSERT INTO orders(ft_is_open)VALUES(1)')
+        wal=Path(str(self.db)+'-wal');before=[p.read_bytes()for p in (self.db,wal)]
+        result=self.status();self.assert_counts(result,[3,4,2,1])
+        self.assertTrue(result['actual_loaded_live']);self.assertTrue(result['new_entries_allowed'])
+        self.assertEqual(result['reconciliation'],'RECONCILED')
+        self.assertEqual([p.read_bytes()for p in (self.db,wal)],before);c.rollback()
+        c.execute('DELETE FROM orders');c.execute('DELETE FROM trades');c.commit()
+        self.assert_counts(self.status(),[0,0,0,0])
+
+    def test_missing_corrupt_or_bad_schema_is_unknown_and_preserves_status(self):
+        for ddl in (None,'corrupt','CREATE TABLE trades(id INTEGER);CREATE TABLE orders(ft_is_open BOOLEAN);',
+                'CREATE VIEW trades AS SELECT 1 AS is_open;CREATE TABLE orders(ft_is_open BOOLEAN);'):
+            with self.subTest(schema=ddl):
+                self.db.unlink(missing_ok=True)
+                if ddl=='corrupt':self.db.write_bytes(b'not a sqlite database')
+                elif ddl is not None:
+                    with sqlite3.connect(self.db)as c:c.executescript(ddl)
+                result=self.status();self.assert_counts(result,['UNKNOWN']*4)
+                self.assertTrue(result['actual_loaded_live']);self.assertTrue(result['new_entries_allowed'])
+                self.assertEqual(result['reconciliation'],'RECONCILED')
+                if ddl is None:self.assertFalse(self.db.exists())
+
+    def test_mismatched_run_never_queries_database(self):
+        self.loaded['run_id']='live-'+'d'*32
+        with patch('executor.live_ctl.sqlite3.connect',side_effect=AssertionError('unbound database read')):
+            result=self.status()
+        self.assert_counts(result,['UNKNOWN']*4);self.assertFalse(result['actual_loaded_live'])
+
+
 class OwnerTransition(unittest.TestCase):
     def test_transition_dependencies_are_loaded_before_status_dispatch(self):
         required={'cryptography.hazmat.primitives.asymmetric.ed25519',

@@ -4,7 +4,7 @@ Only `on` hands the existing systemd supervisor to the LIVE environment.
 `off` closes new entries and leaves the sole Freqtrade writer managing stock.
 An interrupted on is inspected from its durable phase before any new start.
 """
-from contextlib import contextmanager
+from contextlib import closing,contextmanager
 from dataclasses import asdict,replace
 from datetime import datetime,timezone,timedelta
 import fcntl
@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 
 # on() verifies signed candidates; a missing verifier must also fail status.
@@ -52,6 +53,23 @@ def command(argv):
                           env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8'})
     need(result.returncode==0,'command_unknown_inspect')
     return result
+
+
+def trade_counts(base):
+    """One local LIVE database snapshot; no venue calls or ledger writes."""
+    db=base/'state/trades.live.sqlite'
+    need(db.resolve()==db and db.is_file() and not db.is_symlink(),'count_database_unavailable')
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.25))as c:
+        c.execute('PRAGMA query_only=ON')
+        c.execute('PRAGMA trusted_schema=OFF')
+        c.set_progress_handler(lambda:1,2_000_000)
+        for table in ('trades','orders'):
+            row=c.execute('SELECT type,rootpage FROM sqlite_schema WHERE name=?',(table,)).fetchone()
+            need(row is not None and row[0]=='table' and row[1]>0,'count_schema')
+        row=c.execute('SELECT (SELECT count(*) FROM trades),(SELECT count(*) FROM orders),'
+            '(SELECT count(*) FROM trades WHERE is_open=1),'
+            '(SELECT count(*) FROM orders WHERE ft_is_open=1)').fetchone()
+    return dict(zip(('trade_count','order_count','open_trade_count','open_order_count'),row))
 
 
 class Controller:
@@ -110,7 +128,9 @@ class Controller:
         value=self.state()
         result={'requested_enabled':value['enabled'],'manage_existing':value['manage_existing'],
                 'phase':value['phase'],'source_commit':value.get('source_commit'),'actual_loaded_live':False,
-                'new_entries_allowed':False,'reconciliation':'UNKNOWN','run_id':value.get('run_id')}
+                'new_entries_allowed':False,'reconciliation':'UNKNOWN','run_id':value.get('run_id'),
+                'trade_count':'UNKNOWN','order_count':'UNKNOWN',
+                'open_trade_count':'UNKNOWN','open_order_count':'UNKNOWN'}
         if value.get('package_sha256'):
             base=self.root/'14_ledgers/research_live_consumer_v1'/value['package_sha256']
             try:
@@ -123,7 +143,10 @@ class Controller:
                     engine=loaded.get('freqtrade_version'),source_at=gate.get('observed_at'),
                     new_entries_allowed=bound and fresh and gate.get('new_entries_allowed')is True,
                     reconciliation=gate.get('reconciliation')if bound and fresh else'UNKNOWN')
-            except(OSError,ValueError,KeyError):pass
+                if (bound and value.get('run_id') and loaded.get('dry_run')is False
+                        and re.fullmatch('[0-9a-f]{64}',value['package_sha256'])):
+                    result.update(trade_counts(base))
+            except(OSError,ValueError,KeyError,sqlite3.Error):pass
         return result
 
     def worker_switch(self,value):
