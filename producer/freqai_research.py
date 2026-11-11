@@ -302,6 +302,190 @@ def signal_direction(forecast, do_predict, costs, predicted_at):
         return 0
 
 
+# A frozen numerical checkpoint, not a new trial or a portable pickle contract.
+AFFINE_FEATURES = tuple(f"%-return_{m}m" for m in (1, 5, 15, 60)) + (
+    "%-range", "%-body", "%-relative_volume")
+AFFINE_LABELS = tuple(f"&-return_{m}m" for m in HORIZONS)
+
+
+def affine_predict(export, feature_matrix):
+    """Finite float64 features only; native candle filtering/do_predict stays external."""
+    import numpy as np
+    body = {k: v for k, v in export.items() if k != "export_sha256"}
+    if export.get("export_sha256") != digest(body) or export.get("schema") != "QF_RIDGE_AFFINE_V1":
+        raise ValueError("affine_export_digest")
+    if hasattr(feature_matrix, "columns") and list(feature_matrix.columns) != export["features"]:
+        raise ValueError("affine_feature_order")
+    x = np.asarray(feature_matrix)
+    if (x.dtype != np.dtype(export["input_dtype"]) or x.ndim != 2
+            or x.shape[1] != len(export["features"]) or not np.isfinite(x).all()):
+        raise ValueError("affine_finite_float64_features_required")
+    # Match MinMax.transform, Ridge.predict and MinMax.inverse_transform order.
+    x = x.copy()
+    fs, ls = export["feature_scaler"], export["label_scaler"]
+    x *= np.asarray(fs["scale"], dtype="float64")
+    x += np.asarray(fs["min"], dtype="float64")
+    if fs["clip"]:
+        np.clip(x, *fs["feature_range"], out=x)
+    y = x @ np.asarray(export["coefficients"], dtype="float64").T
+    y += np.asarray(export["intercept"], dtype="float64")
+    # MinMax inverse_transform does not clip, including when its clip flag is True.
+    y -= np.asarray(ls["min"], dtype="float64")
+    y /= np.asarray(ls["scale"], dtype="float64")
+    return y
+
+
+def _affine_parameters(model, dk):
+    import numpy as np
+    from sklearn.linear_model import Ridge
+    from sklearn.preprocessing import MinMaxScaler
+    from datasieve.pipeline import Pipeline
+    from datasieve.transforms import VarianceThreshold, SKLearnWrapper
+    if type(model.model) is not Ridge or model.model.fit_intercept is not True:
+        raise ValueError("affine_ridge_with_intercept_only")
+    fp, lp = dk.feature_pipeline, dk.label_pipeline
+    if (type(fp) is not Pipeline or type(lp) is not Pipeline
+            or [n for n, _ in fp.steps] != ["const", "scaler"]
+            or [n for n, _ in lp.steps] != ["scaler"]
+            or any(fp.fitparams.values()) or any(lp.fitparams.values())):
+        raise ValueError("affine_pipeline_unsupported")
+    const, fw, lw = fp.steps[0][1], fp.steps[1][1], lp.steps[0][1]
+    if (type(const) is not VarianceThreshold or type(fw) is not SKLearnWrapper
+            or type(lw) is not SKLearnWrapper or const._skl.threshold != 0):
+        raise ValueError("affine_pipeline_transform_unsupported")
+    features_, labels = list(dk.training_features_list), list(dk.label_list)
+    support = np.asarray(const.mask)
+    if (features_ != list(AFFINE_FEATURES) or labels != list(AFFINE_LABELS)
+            or list(fp.feature_list) != features_ or list(lp.feature_list) != labels
+            or support.dtype != np.dtype(bool) or support.shape != (len(features_),)
+            or not support.all() or not np.array_equal(support, const._skl.get_support())):
+        raise ValueError("affine_feature_label_or_dropped_columns")
+
+    def values(value, shape):
+        a = np.asarray(value)
+        if a.dtype != np.dtype("float64") or a.shape != shape or not np.isfinite(a).all():
+            raise ValueError("affine_shape_or_float64_unsupported")
+        return a.tolist()
+
+    def scaler(wrapper, count):
+        s = wrapper._skl
+        if type(s) is not MinMaxScaler or s.n_features_in_ != count or s.copy is not True:
+            raise ValueError("affine_minmax_unsupported")
+        scale = values(s.scale_, (count,))
+        if min(scale) <= 0 or len(s.feature_range) != 2 or not all(math.isfinite(v) for v in s.feature_range):
+            raise ValueError("affine_minmax_scale_or_range")
+        return dict(scale=scale, min=values(s.min_, (count,)), clip=bool(s.clip),
+            feature_range=list(s.feature_range), inverse_clips=False)
+
+    if (model.model.n_features_in_ != len(features_)
+            or np.asarray(dk.data_dictionary["prediction_features"]).dtype != np.dtype("float64")):
+        raise ValueError("affine_prediction_dtype_or_features")
+    return dict(features=features_, targets=labels, input_dtype="float64", output_dtype="float64",
+        support=support.tolist(), coefficients=values(model.model.coef_, (len(labels), len(features_))),
+        intercept=values(model.model.intercept_, (len(labels),)),
+        feature_scaler=scaler(fw, len(features_)), label_scaler=scaler(lw, len(labels)),
+        parity_tolerance=dict(rtol=1e-12, atol=1e-12),
+        input_scope="FINITE_RAW_FEATURE_MATRIX_NATIVE_FILTER_AND_DO_PREDICT_NOT_REPLACED")
+
+
+def _publish_affine(folder, version, body, unchanged):
+    """Never replace a conflicting same-version checkpoint; publish complete JSON only."""
+    import os
+    import tempfile
+    target = folder / f"{version}_qf_affine_export.json"
+    export = dict(body, export_sha256=digest(body))
+    if target.exists():
+        if json.loads(target.read_bytes()) != export:
+            raise ValueError("affine_existing_version_changed")
+        if not unchanged():
+            raise ValueError("affine_native_or_source_changed")
+        return dict(status="UNCHANGED", path=str(target), export_sha256=export["export_sha256"])
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=folder, prefix=target.name+".", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(export, stream, sort_keys=True, allow_nan=False)
+            stream.write("\n")
+        if not unchanged():
+            raise ValueError("affine_native_or_source_changed")
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return dict(status="WRITTEN", path=str(target), export_sha256=export["export_sha256"])
+
+
+def export_loaded_affine(model, dk):
+    """Side effect only: bind the actual live loaded model; never call append_trial/render."""
+    try:
+        parameters = _affine_parameters(model, dk)
+        version = dk.model_filename
+        folder = Path(dk.data_path).resolve()
+        trained = int(version.rsplit("_", 1)[-1])
+        if Path(version).name != version or trained <= 0 or not model.live:
+            raise ValueError("affine_live_native_version_required")
+
+        def binding():
+            current, timestamp = model.dd.get_pair_dict_info(dk.pair)
+            cached = model.dd.meta_data_dictionary[dk.pair]
+            if (current != version or int(timestamp) != trained
+                    or Path(model.dd.pair_dict[dk.pair]["data_path"]).resolve() != folder
+                    or dk.data["model_filename"] != version or Path(dk.data["data_path"]).resolve() != folder
+                    or model.dd.model_dictionary[dk.pair] is not model.model
+                    or cached["feature_pipeline"] is not dk.feature_pipeline
+                    or cached["label_pipeline"] is not dk.label_pipeline):
+                raise ValueError("affine_loaded_binding_changed")
+            root = Path(__file__).parent
+            sources = {str(p.relative_to(root)): digest(p.read_bytes()) for p in (
+                Path(__file__), root / "freqai/QFMultiTargetRegressor.py", root / "freqai_multi_target_strategy.py")}
+            native = {}
+            for role, suffix in (("model", "model.joblib"), ("features", "feature_pipeline.pkl"),
+                    ("labels", "label_pipeline.pkl"), ("metadata", "metadata.json")):
+                path = folder / f"{version}_{suffix}"
+                raw = path.read_bytes()
+                native[role] = dict(filename=path.name, bytes=len(raw), sha256=digest(raw))
+            # Public, relevant config only. Never traverse exchange/account credentials.
+            from copy import deepcopy
+            config = {k: deepcopy(model.config[k]) for k in
+                ("freqai", "qf_freqai", "strategy", "timeframe", "freqaimodel") if k in model.config}
+            # Native DK aliases these inference outputs into config and updates
+            # recorded_at every candle; they are not model configuration.
+            config.get("freqai", {}).pop("extra_returns_per_train", None)
+            if not config.get("freqai", {}).get("identifier") or config.get("timeframe") != "1m":
+                raise ValueError("affine_configuration_binding_required")
+            return dict(native_files=native, sources=sources, configuration_sha256=digest(config),
+                identifier=config["freqai"]["identifier"])
+
+        bound = binding()
+        # Trusted own native artifacts only. Compare loaded numeric state to their bytes;
+        # a stale in-memory model must not acquire the hash of a different on-disk model.
+        import cloudpickle
+        from types import SimpleNamespace
+        loaded = {}
+        for role in ("model", "features", "labels"):
+            raw = (folder / bound["native_files"][role]["filename"]).read_bytes()
+            if digest(raw) != bound["native_files"][role]["sha256"]:
+                raise ValueError("affine_native_or_source_changed")
+            loaded[role] = cloudpickle.loads(raw)
+        disk_dk = SimpleNamespace(training_features_list=dk.training_features_list, label_list=dk.label_list,
+            feature_pipeline=loaded["features"], label_pipeline=loaded["labels"], data_dictionary=dk.data_dictionary)
+        if _affine_parameters(SimpleNamespace(model=loaded["model"]), disk_dk) != parameters:
+            raise ValueError("affine_loaded_numeric_state_mismatch")
+        metadata = json.loads((folder / f"{version}_metadata.json").read_bytes())
+        if (metadata["model_filename"] != version or Path(metadata["data_path"]).resolve() != folder
+                or metadata["training_features_list"] != parameters["features"]
+                or metadata["label_list"] != parameters["targets"]):
+            raise ValueError("affine_native_metadata_mismatch")
+        body = dict(schema="QF_RIDGE_AFFINE_V1", scope="FROZEN_NATIVE_FREQAI_NOT_HUB_RETRAINING_NOT_QUALIFICATION",
+            algorithm="sklearn.Ridge", pair=dk.pair, model_version=version, trained_timestamp=trained,
+            source_binding_scope="CURRENT_INFERENCE_SOURCE_AND_CONFIG_ORIGINAL_TRAINING_SOURCE_NOT_RECORDED",
+            **bound, **parameters)
+        return _publish_affine(folder, version, body, lambda: binding() == bound)
+    except Exception as error:
+        # Unsupported export must not suppress a successful native prediction/persistence.
+        return dict(status="UNSUPPORTED", model_version=str(getattr(dk, "model_filename", "")),
+            reason=f"{type(error).__name__}:{error}")
+
 def main():
     import argparse
     import pandas as pd
