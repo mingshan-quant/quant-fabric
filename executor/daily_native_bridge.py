@@ -116,12 +116,31 @@ class NativeWriter:
         return self.runtime.account is not None
 
     def prepare_account(self, connection, run, request, snapshot):
-        # Same Controller transaction: permission consumption and its ENTRY_INTENT
-        # commit are atomic locally. Reserve this actual plan, not the 50 cap.
-        return self.runtime.account.predispatch(connection, client_id=run['entry_id'],
-            slot=run['slot'], pair=snapshot['pair'],notional=request['notional'],
-            fee_rate=str(max(Decimal(0),dec(self.bot.exchange.get_fee(
-                symbol=snapshot['pair'],taker_or_maker='taker')))))
+        account = self.runtime.account
+        rate = dec(snapshot['ask'])
+        fee = max(Decimal(0), dec(self.bot.exchange.get_fee(
+            symbol=snapshot['pair'], taker_or_maker='taker')))
+        row = account.row(connection, run['entry_id'])
+        prior = row['body'] if row else None
+        plan = prior.get('order_plan') if prior else None
+        if plan is not None:
+            need(plan['ordertype'] == 'market', 'daily_original_market_plan_required')
+            current = dec(plan['amount']) * rate
+            if (current > dec(plan['notional']) or fee > dec(plan['fee_rate'])
+                    or dec(request['amount']) > dec(plan['amount'])):
+                return False  # Same REQUESTED client; no journal dispatch/signal consumption.
+            request.clear()
+            request.update(amount=plan['amount'], notional=str(current), margin=str(current))
+        elif prior:
+            if (dec(request['notional']) > dec(prior['notional'])
+                    or 'fee_rate' in prior and fee > dec(prior['fee_rate'])):
+                return False
+        else:
+            plan = dict(amount=request['amount'], price=str(rate), notional=request['notional'],
+                        fee_rate=str(fee), ordertype='market')
+        return account.predispatch(connection, client_id=run['entry_id'], slot=run['slot'],
+            pair=snapshot['pair'], notional=plan['notional'] if plan else request['notional'],
+            fee_rate=plan['fee_rate'] if plan else str(fee), order_plan=plan)
 
     def abort_account(self, connection, run, reason):
         if self.runtime.account is not None:
@@ -245,6 +264,8 @@ class NativeWriter:
         return result
 
     def _choose_pair(self, *, exclude=frozenset()):
+        signed = set(PAIRS).intersection(self.runtime.binding['pairs'])
+        need(not signed or not signed.issubset(exclude), 'daily_pairs_temporarily_occupied')
         failures = []
         for pair in PAIRS:
             if pair in exclude:
@@ -304,7 +325,16 @@ class NativeWriter:
             raise
         need(leverage == 1 and direction == 'long' and self.last and self.last['pair'] == pair,
              'native_entry_binding')
-        request = self.minimum_order(self.last)
+        fresh = self.minimum_order(self.last)
+        with closing(sqlite3.connect(self.runtime.guard.db)) as connection:
+            row = self.runtime.account.row(connection, client_id) if self.runtime.account else None
+        plan = row['body'].get('order_plan') if row else None
+        request = fresh
+        if plan is not None:
+            current = dec(plan['amount']) * dec(self.last['ask'])
+            need(plan['ordertype'] == 'market' and dec(fresh['amount']) <= dec(plan['amount'])
+                 and current <= dec(plan['notional']), 'daily_frozen_market_cost_changed')
+            request = dict(amount=plan['amount'], notional=str(current), margin=str(current))
         need(dec(request['amount']) == dec(amount) and dec(request['notional']) == dec(max_notional),
              'native_minimum_changed')
         cycle = self._cycle(client_id)
@@ -455,15 +485,11 @@ class DailyNativeRuntime:
                 except Exception:
                     self.prove_no_create(self.journal.context.get(),'FINAL_ENTRY_GATE_BEFORE_CREATE')
                     raise
-            else:
-                with closing(sqlite3.connect(self.guard.db)) as c:
-                    busy = c.execute('SELECT 1 FROM executor_reservations LIMIT 1').fetchone()
-                need(not busy,'daily_shared_reservation_blocks_other_exposure')
         if self.account is not None and kwargs.get('reduceOnly') is not True:
             request = self.journal.context.get()
             if request is None:
-                need(self.binding.get('mode') == 'LIVE'
-                     and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
+                need(self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+                     and self.binding.get('account_gate_scope',{}).get('entry_mode') == 'STRATEGY',
                      'shared_account_non_daily_entry_closed')
             else:
                 try:self.account.before_create(request,kwargs)

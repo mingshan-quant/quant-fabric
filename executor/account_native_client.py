@@ -77,7 +77,7 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None):
+    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
         utc(slot)
@@ -91,6 +91,14 @@ class WorkerPermit:
         if fee_rate is not None:
             need(0<=dec(fee_rate)<=1,'account_entry_fee_rate')
             result['fee_rate']=str(fee_rate)
+        if order_plan is not None:
+            need(type(order_plan) is dict and set(order_plan)=={'amount','price','notional','fee_rate','ordertype'}
+                 and order_plan['ordertype'] in ('limit','market')
+                 and all(type(order_plan[k]) is str for k in ('amount','price','notional','fee_rate'))
+                 and dec(order_plan['amount'])>0 and dec(order_plan['price'])>0
+                 and dec(order_plan['amount'])*dec(order_plan['price'])==dec(order_plan['notional'])==dec(result['notional'])
+                 and dec(order_plan['fee_rate'])==dec(result.get('fee_rate','0')), 'account_frozen_order_plan')
+            result['order_plan']=dict(order_plan)
         return result
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner);now=utc(self.clock())
@@ -106,12 +114,12 @@ class WorkerPermit:
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
-        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate);row=self.row(c,client_id)
+        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan);row=self.row(c,client_id)
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
-            need(all(row['body'][k]==body[k] for k in body if k not in ('notional','fee_rate')),
+            need(all(row['body'][k]==body[k] for k in body if k not in ('notional','fee_rate','order_plan')),
                  'account_frozen_intent_changed')
             body=row['body']
         if row is None:
@@ -161,6 +169,11 @@ class WorkerPermit:
             need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')in (('buy','sell') if self.environment=='LIVE' else ('buy',))
                  and dec(kwargs['leverage'])==1 and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
                  and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
+            plan=row['body'].get('order_plan')
+            if plan is not None:
+                need(kwargs['ordertype']==plan['ordertype'] and dec(kwargs['amount'])==dec(plan['amount'])
+                     and (dec(kwargs['rate'])==dec(plan['price']) if plan['ordertype']=='limit' else
+                          0<dec(kwargs['rate'])<=dec(plan['price'])), 'account_final_frozen_plan_changed')
             c.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED',reason='BEFORE_ORIGINAL_CREATE' WHERE client_id=?",(client_id,))
     def returned(self,client_id,order,*,recovered=False):
         from executor.execution_environment import order_id_valid

@@ -199,8 +199,9 @@ class NativeAccountRoot:
             dd_halt=dd_halt or bool(prior and prior.get('drawdown_halt'))
             for t in snap['trades']:
                 if bool(t['is_open']):
-                    margin+=Decimal(str(t['stake_amount']))
-                    value=Decimal(str(t['amount']))*Decimal(str(quotes[t['pair']]['mark']))
+                    position=snap.get('filled_positions',{}).get(str(t['id']))
+                    margin+=number(position['margin'] if position else t['stake_amount'])
+                    value=number(position['amount'] if position else t['amount'])*number(quotes[t['pair']]['mark'])
                     notionals[t['pair']]=notionals.get(t['pair'],Decimal(0))+abs(value)
             opened=[o for o in snap['orders'] if o['ft_is_open']]
             if opened:
@@ -208,7 +209,8 @@ class NativeAccountRoot:
                     unknown+=sum(not local.execute('SELECT 1 FROM order_bindings WHERE pair=? AND order_id=?',
                         (o['ft_pair'],str(o['order_id']))).fetchone() for o in opened)
             evidence.append({'run_id':rid,'record_sha256':digest(r),'snapshot_sha256':snap['snapshot_sha256'],
-                             'retained_risk_basis':prior,'equity':str(eq)})
+                             'retained_risk_basis':prior,'equity':str(eq),
+                             'filled_positions_sha256':snap.get('filled_positions_sha256')})
         quote_evidence={p:{k:str(v) if isinstance(v,Decimal) else v for k,v in q.items()} for p,q in quotes.items()}
         source=digest({'scope':self.gate.scope,'runs':evidence,'quotes':quote_evidence})
         observation={'environment':'TEST','exchange':self.cfg['exchange'],'account_id':self.cfg['account_id'],

@@ -319,6 +319,44 @@ class OfficialMultiCoin(unittest.TestCase):
         self.writer_check = 'SECOND_FLOCK_BLOCKED'
 
     @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
+    def test_frozen_limit_plan_survives_point_one_percent_price_rise(self):
+        self.bot.strategy.order_types = {**self.bot.strategy.order_types, 'entry': 'limit'}
+        self.assertFalse(self.enter(ETH))
+        with sqlite3.connect(self.guard.db) as c:
+            before=c.execute('SELECT body FROM account_native_requests').fetchone()[0]
+        plan=json.loads(before)['order_plan']
+        self.rates[ETH] *= 1.001
+        self.poll()
+        self.assertTrue(self.enter(ETH))
+        order=next(iter(self.exchange._dry_run_open_orders.values()))
+        self.assertEqual(Decimal(str(order['price'])),Decimal(plan['price']))
+        self.assertEqual(Decimal(str(order['amount'])),Decimal(plan['amount']))
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT body,phase FROM account_native_requests').fetchone(),(before,'ORDER_RETURNED'))
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM signals').fetchone()[0],1)
+        self.assertEqual(Decimal(plan['notional']),Decimal('21.6'))
+        self.save_evidence('frozen_limit_plan.json',dict(environment='TEST',network='FORBIDDEN',market_data='MOCK_PUBLIC_DATA',plan=plan,order=order))
+
+    @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
+    def test_frozen_market_plan_waits_without_consuming_signal_then_expires(self):
+        self.assertFalse(self.enter(ETH))
+        with sqlite3.connect(self.guard.db) as c:
+            before=c.execute('SELECT body FROM account_native_requests').fetchone()[0]
+        self.rates[ETH] *= 1.001
+        self.poll()
+        self.assertFalse(self.enter(ETH))
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT body,phase FROM account_native_requests').fetchone(),(before,'REQUESTED'))
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM signals').fetchone()[0],0)
+        self.assertEqual(self.exchange._dry_run_open_orders,{})
+        self.now+=timedelta(seconds=121)
+        self.assertFalse(self.enter(ETH))
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT body,phase FROM account_native_requests').fetchone(),(before,'ABORTED_BEFORE_CREATE'))
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM signals').fetchone()[0],0)
+        self.save_evidence('frozen_market_wait.json',dict(environment='TEST',network='FORBIDDEN',market_data='MOCK_PUBLIC_DATA',plan=json.loads(before)['order_plan'],order_created=False,expired=True))
+
+    @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
     def test_partial_cancel_recovers_original_id_without_zero_fill_release(self):
         self.bot.strategy.order_types = {**self.bot.strategy.order_types, 'entry': 'limit'}
         self.exchange.fetch_l2_order_book = lambda pair, limit: {

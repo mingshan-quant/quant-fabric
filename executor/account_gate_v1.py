@@ -180,8 +180,17 @@ class AccountGate:
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
+        plan=intent.get('order_plan')
+        if plan is not None:
+            need(type(plan) is dict and set(plan)=={'amount','price','notional','fee_rate','ordertype'}
+                 and plan['ordertype'] in ('limit','market')
+                 and all(type(plan[k]) is str for k in ('amount','price','notional','fee_rate'))
+                 and number(plan['amount'])>0 and number(plan['price'])>0
+                 and number(plan['amount'])*number(plan['price'])==number(plan['notional'])==number(intent['notional'])
+                 and number(plan['notional'])<=50 and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
+                 'frozen_order_plan_required')
         need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
              and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
              and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
@@ -193,8 +202,17 @@ class AccountGate:
 
     def _reserve_intent_in(self,c,intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
+        plan=intent.get('order_plan')
+        if plan is not None:
+            need(type(plan) is dict and set(plan)=={'amount','price','notional','fee_rate','ordertype'}
+                 and plan['ordertype'] in ('limit','market')
+                 and all(type(plan[k]) is str for k in ('amount','price','notional','fee_rate'))
+                 and number(plan['amount'])>0 and number(plan['price'])>0
+                 and number(plan['amount'])*number(plan['price'])==number(plan['notional'])==number(intent['notional'])
+                 and number(plan['notional'])<=50 and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
+                 'frozen_order_plan_required')
         need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
              and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
              and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
