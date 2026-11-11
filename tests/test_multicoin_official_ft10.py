@@ -207,14 +207,23 @@ class OfficialMultiCoin(unittest.TestCase):
             stake=str(t.stake_amount), rate=str(t.open_rate), orders=[dict(order_id=o.order_id,
                 status=o.status, amount=str(o.amount), filled=str(o.filled)) for o in t.orders])
             for t in Trade.get_open_trades()]
-        print(json.dumps(dict(environment='TEST', dry_run=self.bot.config['dry_run'],
+        evidence = dict(environment='TEST', dry_run=self.bot.config['dry_run'],
             engine=freqtrade.__version__, phase='verified-hooks' if self.hooks else 'ARM-components-only',
             bot_init=self.bot_init, initialization_receipt=self.init_receipt,
             market_data='MOCK_PUBLIC_DATA', simulator_wallet=500, allocated_capital=self.allocated_capital,
             available=self.bot.wallets.get_available_stake_amount(), trades=trades,
             root_gate_states=root_states, worker_states=worker_states, before_create=self.order_evidence,
-            writer=dict(pid=os.getpid(), lease_thread=self.ordinary.lease.thread, check=self.writer_check)),
-            sort_keys=True), flush=True)
+            writer=dict(pid=os.getpid(), lease_thread=self.ordinary.lease.thread, check=self.writer_check))
+        self.save_evidence('case.json', evidence)
+        print(json.dumps(evidence, sort_keys=True), flush=True)
+
+    def save_evidence(self, name, value):
+        directory = os.environ.get('QF_FT10_EVIDENCE_DIR')
+        if directory:
+            out = Path(directory).resolve()/self._testMethodName
+            out.mkdir(parents=True, exist_ok=True, mode=0o700)
+            (out/name).write_bytes(value if isinstance(value, bytes) else
+                (json.dumps(value, sort_keys=True, default=str, indent=2)+'\n').encode())
 
     def quotes(self, pairs):
         return {p: dict(mark=str(self.rates[p]), observed_at=stamp(self.now), raw_sha256='f'*64) for p in pairs}
@@ -309,6 +318,98 @@ class OfficialMultiCoin(unittest.TestCase):
                 fcntl.flock(second, fcntl.LOCK_EX | fcntl.LOCK_NB)
         self.writer_check = 'SECOND_FLOCK_BLOCKED'
 
+    @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
+    def test_partial_cancel_recovers_original_id_without_zero_fill_release(self):
+        self.bot.strategy.order_types = {**self.bot.strategy.order_types, 'entry': 'limit'}
+        self.exchange.fetch_l2_order_book = lambda pair, limit: {
+            'bids': [[self.rates[pair]*.99, 1000.]], 'asks': [[self.rates[pair]*1.05, 1000.]]}
+        self.assertFalse(self.enter(ETH))
+        self.poll()
+        self.assertTrue(self.enter(ETH))
+        trade = Trade.get_open_trades()[0]
+        oid = trade.orders[0].order_id
+        order = self.exchange.fetch_dry_run_order(oid)
+        self.assertEqual(order['status'], 'open')
+        # Official dry limit fills are all-or-none. Inject one explicitly synthetic fill event;
+        # create/fetch/cancel, fee calculation, ORM update and recovery remain the real SDK.
+        order.update(filled=.004, remaining=order['amount']-.004, cost=.004*order['price'])
+        self.exchange.add_dry_order_fee(ETH, order, 'maker')
+        before = dict(order)
+        self.bot.update_trade_state(trade, oid, action_order=dict(order), send_msg=False)
+        self.assertEqual(trade.orders[0].filled, .004)
+        self.poll()
+        canceled = dict(self.exchange.cancel_order(oid, ETH))
+        self.assertEqual(canceled['status'], 'canceled')
+        self.assertEqual(canceled['filled'], 0)  # Actual official dry-run information loss.
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_cancel_terminal').fetchone()[0], 0)
+        self.exchange._dry_run_open_orders.clear()  # Simulate losing only the in-memory SDK cache.
+        recovered = dict(self.exchange.fetch_dry_run_order(oid))
+        self.assertEqual(recovered['id'], oid)
+        self.assertEqual(recovered['filled'], .004)
+        self.peer = NativeAccountRoot(self.consumer, self.record, worker_uid=os.getuid(), clock=lambda: self.now)
+        self.poll()
+        with self.consumer.connect() as c:
+            states = c.execute('SELECT state,order_id FROM account_gate_intents').fetchall()
+        self.assertTrue(states)
+        self.assertTrue(all(state != 'SETTLED' and order_id == oid for state, order_id in states))
+        self.assertFalse(self.enter(ETH))
+        self.assertEqual({o.order_id for t in Trade.get_open_trades() for o in t.orders}, {oid})
+        evidence = dict(environment='TEST', network='FORBIDDEN', market_data='MOCK_PUBLIC_DATA',
+            partial_fill='SYNTHETIC_EVENT_IN_REAL_DRY_CACHE', before=before, canceled=canceled,
+            recovered_from='REAL_ORM_AFTER_CACHE_CLEAR', recovered=recovered, root_states=states,
+            full_process_restart=False, zero_fill_release=False)
+        self.save_evidence('partial_cancel_recovery.json', evidence)
+        print(json.dumps(evidence, sort_keys=True), flush=True)
+
+    @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
+    def test_diagnostic_avoids_ordinary_pair_and_unknown_intent_blocks_new_entry(self):
+        from executor.daily_native_bridge import DailyNativeRuntime
+        from executor.daily_probe_ctl import business_day, encoded
+        self.assertFalse(self.enter(ETH))
+        self.poll()
+        self.assertTrue(self.enter(ETH))
+        self.poll()
+        ids = {o.order_id for t in Trade.get_open_trades() for o in t.orders}
+        config = json.loads((ROOT/'tests/fixtures/r40_native_daily.TEST.json').read_bytes())
+        slot = self.now.replace(second=0, microsecond=0)
+        day = (slot+timedelta(hours=9)).date().isoformat()
+        config.update(account_id=self.record['account_gate_scope']['account_id'], native_run_id=self.record['run_id'],
+            slot_jst=(slot+timedelta(hours=9)).strftime('%H:%M'))
+        config['window'].update(first_date_jst=day, last_date_jst=day, slot_jst=config['slot_jst'],
+            slot_utc=slot.strftime('%H:%M'), valid_from=stamp(slot), valid_until=stamp(slot+timedelta(days=1)))
+        self.record.update(daily_execution_role='OWNER_DAILY_DIAGNOSTIC',
+            daily_config_sha256=hashlib.sha256(encoded(config).encode()).hexdigest())
+        self.state.chmod(0o700)
+        daily = DailyNativeRuntime(config, self.record, self.guard, self.lock,
+            clock=lambda: self.now, control_owner=os.getuid())
+        self.bot.config['position_adjustment_enable'] = False
+        daily.attach_bot(self.bot, collect=collect_native, quotes=self.quotes,
+            trade_get=lambda tid: Trade.session.get(Trade, tid), commit=Trade.commit, exit_check=lambda: None)
+        observed = daily.writer.observe(pair='AUTO', client_ids=['qf-dp-test', 'qf-dx-test'])
+        self.assertEqual(observed['pair'], BNB)
+        self.assertTrue(observed['reconciled'])  # Same bot's ordinary ETH is not a foreign position.
+        self.assertTrue(daily.ordinary_entry_allowed())
+        plan = daily.writer.minimum_order(observed)
+        def unknown_callback():
+            raise RuntimeError('TEST_CALLBACK_UNKNOWN_BEFORE_ANY_DIAGNOSTIC_SDK_CREATE')
+        intent = daily.journal.dispatch_once(request_id='qf-dp-test',
+            cycle_id='TEST:'+config['account_id']+':'+business_day(self.now)+':1', kind='ENTRY', pair=BNB,
+            params={'amount': plan['amount'], 'max_notional': plan['notional']},
+            call_native=unknown_callback, entry_authorized=True)
+        self.assertEqual(intent['native_callback'], 'UNKNOWN_NO_RESUBMIT')
+        self.assertFalse(daily.ordinary_entry_allowed())
+        for cls, name, original in self.official_hooks:
+            setattr(cls, name, original)
+        boot.install_hooks(self.record, self.guard, daily=daily, ordinary=self.ordinary)
+        self.assertFalse(self.enter(SOL))  # Real boot hook refuses before an ordinary signal/order write.
+        self.assertEqual({o.order_id for t in Trade.get_open_trades() for o in t.orders}, ids)
+        evidence = dict(environment='TEST', network='FORBIDDEN', market_data='MOCK_PUBLIC_DATA',
+            ordinary_open=ETH, diagnostic_selected=observed['pair'], ordinary_coexists=observed['reconciled'],
+            diagnostic_dispatch=intent, new_ordinary_blocked=True, diagnostic_order_created=False)
+        self.save_evidence('diagnostic_arbitration.json', evidence)
+        print(json.dumps(evidence, sort_keys=True), flush=True)
+
     @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'),
         'Real init requires the verified official amd64 interpreter; ARM components are separate.')
     def test_verified_full_init_loads_config_strategy_and_sidecar(self):
@@ -383,6 +484,7 @@ class OfficialMultiCoin(unittest.TestCase):
         self.bot, self.exchange, self.bot_init = bot, bot.exchange, True
         self.addCleanup(bot.cleanup)
         receipt = self.init_receipt = json.loads(receipt_path.read_bytes())
+        self.save_evidence('loaded_runtime.json', receipt)
         self.assertIsInstance(bot.exchange, Binance)
         self.assertIs(bot._qf_binding, self.record)
         self.assertEqual(bot.strategy.__file__, str(source_path))
@@ -442,9 +544,14 @@ class OfficialMultiCoin(unittest.TestCase):
         self.assertEqual(received_files, files)
         intake = Intake(self.root/'signed-intake')
         public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        self.save_evidence('package.zip', raw)
+        self.save_evidence('public_key.hex', (public+'\n').encode())
+        self.save_evidence('signed_manifest.json', manifest)
         intake.register(manifest['producer_id'], public, manifest,
             trusted_receipt_sha256=sha256(b'R141 isolated synthetic TEST registration'), receiver='Main')
         first, retransmit = intake.package(raw), intake.package(raw)
+        self.save_evidence('intake_first.json', first)
+        self.save_evidence('intake_retransmit.json', retransmit)
         self.assertEqual(first['status'], 'VERIFIED')
         self.assertFalse(first['duplicate'])
         self.assertTrue(retransmit['duplicate'])
@@ -476,6 +583,9 @@ class OfficialMultiCoin(unittest.TestCase):
         with consumer.connect() as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM runs').fetchone()[0], 1)
         record = json.loads((inp/'binding.json').read_bytes())
+        self.save_evidence('prepared_binding.json', record)
+        self.save_evidence('prepared_config.json', (inp/'config.json').read_bytes())
+        self.save_evidence('prepare_resume.json', resumed)
         print(json.dumps(dict(phase='TEST-signed-two-coin-prepared', receipt=first,
             retransmit_receipt=retransmit['receipt_id'], signed_pairs=fragment['pairs'],
             prepared_binding=record, prepare_resumed=resumed['resumed'],

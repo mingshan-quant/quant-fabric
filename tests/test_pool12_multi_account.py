@@ -198,6 +198,32 @@ class MultiAccount(unittest.TestCase):
             c.execute("UPDATE account_native_requests SET phase='ORDER_RETURNED',order_id='dry_run_a' WHERE client_id='qf-a'")
             self.assertFalse(permit.predispatch(c,client_id='qf-b',slot=stamp(NOW),pair=SOL))
             self.assertEqual(json.loads((state/'account_request.json').read_bytes())['intent']['client_order_id'],'qf-b')
+            body=permit.row(c,'qf-b')['body']
+            value=dict(schema_version=1,scope=permit.scope,intent_sha256=h(body),
+                intent_id='qf-b',run_id=body['run_id'],package_sha256=body['package_sha256'],
+                execution_version=body['execution_version'],state='WAIT',
+                reason='ACCOUNT_SOURCE_STALE_OR_UNKNOWN')
+            atomic(permit.permit,value)
+            self.assertFalse(permit.predispatch(c,client_id='qf-b',slot=stamp(NOW),pair=SOL))
+            self.assertEqual(permit.row(c,'qf-b')['phase'],'REQUESTED')
+            atomic(permit.permit,dict(value,state='AUTHORIZED',observed_at=stamp(NOW),
+                valid_until=stamp(NOW+timedelta(seconds=15)),
+                expires_at=stamp(NOW+timedelta(seconds=60)),risk_day=NOW.date().isoformat()))
+            self.assertTrue(permit.predispatch(c,client_id='qf-b',slot=stamp(NOW),pair=SOL))
+
+    def test_reserved_source_wait_expires_without_holding_next_coin(self):
+        first=self.intent('stale')
+        self.assertEqual(self.gate.reserve_intent(first)['state'],'RESERVED')
+        self.now+=timedelta(seconds=21)
+        waiting=self.gate.begin_submit('stale')
+        self.assertEqual((waiting['state'],waiting['reason']),
+                         ('RESERVED','ACCOUNT_SOURCE_STALE_OR_UNKNOWN'))
+        self.now+=timedelta(seconds=40)
+        self.observation()
+        self.assertEqual(self.gate.reserve_intent(self.intent('next',SOL))['state'],'RESERVED')
+        with self.gate.tx() as c:
+            row=self.gate._row(c,'stale')
+            self.assertEqual((row['state'],row['reason']),('EXPIRED','SIGNAL_EXPIRED'))
 
 
 if __name__=='__main__':unittest.main()
