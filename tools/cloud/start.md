@@ -54,19 +54,17 @@ for this offline workflow. GitHub read access uses existing platform auth.
 
 ## Relevant validation
 
-Select affected named tests from `.github/workflows/`; never run repository-wide
-test discovery or bulk-import business modules. The full onboarding baseline below
-was executed on this checkout. All commands use the repository root as cwd and
+Select affected named tests from `tests/`; never run repository-wide
+test discovery or bulk-import business modules. The commands below use current
+named suites; run only those affected by the change. All commands use the repository root as cwd and
 leave tracked files unchanged. Do not rerun unrelated suites after relevant checks
-pass. There is no separate application build for this workflow; the native12 and
-worker214 tests reconstruct and verify the source/compiler artifacts in temporary
-directories.
+pass. There is no separate application build for this workflow.
 
 ```sh
 set -e
 cd /workspace/quant-fabric
 .work/source-venv/bin/python -I -B tools/validate_current_entry.py
-for name in test_entry_contract test_repository_budget test_native12_source_contract test_native12_author_stop test_worker214_source_contract; do
+for name in test_r55_entry_docs test_repository_budget; do
     .work/source-venv/bin/python -I -B -S "tests/$name.py" -v || exit "$?"
 done
 export QF_REQUIRE_ASGI=1
@@ -79,9 +77,7 @@ git status --short --untracked-files=all
 ```
 
 QF_REQUIRE_ASGI=1 makes required HTTP tests fail instead of silently skipping
-missing FastAPI/crypto. Expected baseline: 201 passing unittest cases, two skipped
-optional historical projection comparisons (no fixed QF_PROJECTION_BASELINE file),
-26 separately passing native12 author STOP controls, and 106 local links checked.
+missing FastAPI/crypto. Record the selected suites, actual pass/failure/skip counts and source commit.
 Never use the current candidate as its own historical baseline. Investigate any
 new failure or dependency-related skip before claiming readiness. This baseline
 does not demonstrate production deployment, actual research yield, live trading,
