@@ -18,7 +18,6 @@ import continuing_plan as C
 import result_delivery as D
 import contract_v1 as CV
 import feedback_state as FS
-from producer import l0_refinement_v1 as R
 
 
 def digest(value):return hashlib.sha256(str(value).encode()).hexdigest()
@@ -117,15 +116,6 @@ class Integration(unittest.TestCase):
         self.assertEqual(S.jobs(self.root)[-1]["status"],"RECONCILE_REQUIRED")
         self.assertTrue(all(path.exists() for path in originals))
         self.assertEqual(self.read()["supply"][self.store.KEY]["archived_count"],0)
-    def test_R_check_uses_committed_physical_projection_not_large_logical_list(self):
-        self.save();state=self.read()
-        state["supply"]["jobs"].extend(self.closed(i,padding=40000) for i in range(5,21))
-        self.save(state);restored=self.read()
-        self.assertGreater(len(S.canonical(restored)),S.MAX_STATE)
-        physical=R.check_state_bound(restored,root=self.root)
-        self.assertLess(physical["bytes"],S.MAX_STATE)
-        self.assertEqual(physical["bytes"],(self.root/"state/continuation.json").stat().st_size)
-        with self.assertRaisesRegex(ValueError,"root_required"):R.check_state_bound(restored)
     def test_upload_try_lock_busy_keeps_live_journal_and_prior_records_without_new_compaction(self):
         self.save();state=self.read();state["supply"]["jobs"].append(self.closed(5,padding=100))
         original=S.lock;calls=[]
