@@ -244,8 +244,65 @@ def _current_engine(root, observed):
     return result
 
 
+def _owner_test_archive(path, scratch, status):
+    """Read an unmounted TEST ledger and its WAL from its original state image."""
+    import subprocess
+
+    image = path.parent.parent/'state.ext4'
+    if (status == 'PREPARED' and not (path.parent/'loaded_runtime.json').exists()
+            and (not image.exists() or os.path.ismount(path.parent))):
+        return None
+
+    def command(args, stdout=subprocess.PIPE):
+        try:
+            return subprocess.run(args, stdout=stdout, stderr=subprocess.PIPE,
+                                  check=True, timeout=5, env={'LC_ALL': 'C'})
+        except subprocess.SubprocessError as exc:
+            raise ValueError('TEST_ARCHIVE_READ') from exc
+
+    def signature():
+        st = image.lstat()
+        if (image.resolve() != image or not stat.S_ISREG(st.st_mode) or st.st_nlink != 1
+                or st.st_uid != os.geteuid() or st.st_mode & 0o022 or not 0 < st.st_size <= 134217728
+                or os.path.ismount(path.parent) or command(['/usr/sbin/losetup', '-j', str(image)]).stdout):
+            raise ValueError('TEST_ARCHIVE_SOURCE_OR_MOUNT')
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    def file_size(name):
+        probe = command(['/usr/sbin/debugfs', '-R', 'stat /'+name, str(image)])
+        if b'File not found' in probe.stderr and not probe.stdout:
+            return None
+        if not re.search(rb'(?m)^Inode: +\d+ +Type: regular', probe.stdout):
+            raise ValueError('TEST_ARCHIVE_FILE_TYPE')
+        size = re.search(rb'\bSize: (\d+)', probe.stdout)
+        if size is None or int(size[1]) > 134217728:
+            raise ValueError('TEST_ARCHIVE_FILE_SIZE')
+        return int(size[1])
+
+    before = signature()
+    size = file_size(path.name)
+    if size is None:
+        if status == 'PREPARED' and file_size('loaded_runtime.json') is None and signature() == before:
+            return None
+        raise ValueError('TEST_ARCHIVE_TRADE_LEDGER_MISSING')
+    for name, expected in ((path.name, size), (path.name+'-wal', file_size(path.name+'-wal'))):
+        if expected is None or expected == 0:
+            continue
+        target = scratch/name
+        with target.open('xb') as stream:
+            command(['/usr/sbin/debugfs', '-R', 'cat /'+name, str(image)], stdout=stream)
+        if target.stat().st_size != expected:
+            raise ValueError('TEST_ARCHIVE_FILE_CHANGED')
+    if signature() != before:
+        raise ValueError('TEST_ARCHIVE_IMAGE_CHANGED')
+    return image
+
+
 def _owner_daily_money(root, mode, start, end):
     """Recorded fills and closed-round costs, streamed across actual native runs."""
+    from contextlib import ExitStack, closing
+    from tempfile import TemporaryDirectory
+
     consumer=root/'14_ledgers'/('research_consumer_v1'if mode=='TEST'else'research_live_consumer_v1')
     result={'status':'UNKNOWN','filled_orders':None,'closed_rounds':None,'fees':None,
         'funding':None,'net_profit':None,'source':str(consumer), 'databases':[],
@@ -258,9 +315,16 @@ def _owner_daily_money(root, mode, start, end):
             if record.get('mode')!=('DRYRUN'if mode=='TEST'else'LIVE'):continue
             if re.fullmatch('[0-9a-f]{64}',digest)is None or record.get('package_sha256')!=digest:raise ValueError('MONEY_RUN_BINDING')
             path=consumer/digest/'state'/('trades.dryrun.sqlite'if mode=='TEST'else'trades.live.sqlite')
-            if not path.exists()and status_=='PREPARED':continue
-            db=_ri_readonly(path)
-            try:
+            source=path
+            with ExitStack() as stack:
+                if not path.exists():
+                    if mode=='TEST':
+                        scratch=Path(stack.enter_context(TemporaryDirectory(prefix='qf-report-test-')))
+                        source=_owner_test_archive(path,scratch,status_)
+                        if source is None:continue
+                        path=scratch/path.name
+                    elif status_=='PREPARED':continue
+                db=stack.enter_context(closing(_ri_readonly(path)))
                 if db.execute('SELECT 1 FROM orders WHERE filled>0 AND julianday(order_filled_date) IS NULL LIMIT 1').fetchone():raise ValueError('MONEY_UNDATED_FILL')
                 count=db.execute('SELECT COUNT(*) FROM orders WHERE filled>0 AND julianday(order_filled_date)>=julianday(?) AND julianday(order_filled_date)<julianday(?)',(start,end)).fetchone()[0]
                 rows=db.execute('SELECT fee_open_cost,fee_open_currency,fee_close_cost,fee_close_currency,funding_fees,close_profit_abs FROM trades WHERE is_open=0 AND julianday(close_date)>=julianday(?) AND julianday(close_date)<julianday(?)',(start,end))
@@ -271,8 +335,7 @@ def _owner_daily_money(root, mode, start, end):
                     for i,value in enumerate(values,2):
                         if mode=='LIVE' or type(value)not in(int,float)or not(-1e100<value<1e100):totals[i]=None
                         elif totals[i]is not None:totals[i]+=value
-                seen=True;result['databases'].append(str(path))
-            finally:db.close()
+                seen=True;result['databases'].append(str(source))
         if not seen:raise ValueError('MONEY_NO_EXECUTED_LEDGER')
         result.update(status='READ',**dict(zip(('filled_orders','closed_rounds','fees','funding','net_profit'),totals)))
         if mode=='LIVE':result.update(fees=None,funding=None,net_profit=None,cost_reason='VENUE_COST_RECEIPTS_NOT_JOINED')
@@ -333,7 +396,9 @@ def _owner_scale_markdown(report,current,view,test_draft):
         m=scale[mode];reconcile=engine.get('reconciliation')if engine.get('execution_mode')==mode else None
         lines.append(mode+'：成交单 '+text(m['filled_orders'])+'，平仓 '+text(m['closed_rounds'])+'，费用 '+text(m['fees'])+'，资金费 '+text(m['funding'])+'，扣费净盈亏 '+text(m['net_profit'])+'，对账 '+text(reconcile)+'。源 '+mode+'。')
         suffix='/state/'+('trades.live.sqlite'if mode=='LIVE'else'trades.dryrun.sqlite')
-        lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
+        archived=sum(path.endswith('/state.ext4') for path in m.get('databases', []))
+        image_info='（另读状态镜像 '+str(archived)+'）' if archived else ''
+        lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+image_info+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
     gp=engine.get('sources',{}).get('gate',{}).get('path')
     lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
     lines.append('G2｜研究→Hub→成交反馈→Mini决定→后继实跑轮数 UNKNOWN；MATCH/MISMATCH UNKNOWN/UNKNOWN；已采用改进数 UNKNOWN。')

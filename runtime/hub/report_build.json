@@ -1,13 +1,14 @@
 {
+  "current_source_scopes": true,
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "cc9b04d7022f58994fc28838d59f4812d4fd5ede8d97c066824af06a9c54dd62"
+    "sha256": "ff8c01f765ed10c61c0f12bb92495c8668d1454b138b9a568cf48a804459889a"
   },
   "external_five": {
     "operating_report.py": {
-      "bytes": 119612,
-      "sha256": "bebf800fd6e27181d662b7f865be486c88a785efbc71a8140c058a82efb2ec2d"
+      "bytes": 119561,
+      "sha256": "11e0b06bdee5113c433f8f39a6e95a60b4c3f5ccbfe66bb48697c3f072c9f318"
     },
     "reporting_dimensions.py": {
       "bytes": 42065,
@@ -26,51 +27,44 @@
       "sha256": "7bb36e80d0d7c6a23961aeecab9f69bd13a83d7b06b20b652f1a18274b490f8c"
     }
   },
-  "external_spec_id": "06353eabf40710c45c604e4bee2adef53375f5c582fb1e9347d2b69f68b1529a",
+  "external_spec_id": "6250f39b6392507d3ea07001bf18bd3d2fc1e764db9aee51998d0bda1f9583db",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 31834,
-        "sha256": "a81da7b299e0fa1e68cad5e1b178f33a0aee3c8d3998d0396c958ae52b3a4d2a"
-      }
-    },
-    "sender": {
-      "path": "tools/report_sources/r82_service_sender.Source.py",
-      "pin": {
-        "bytes": 2195,
-        "sha256": "9d438a6181a0e53d23340f58a9663ae6ab27abad139659e502d53e58b707126a"
+        "bytes": 35009,
+        "sha256": "c74d4308273e806c0dbd064fcff620ecd28244d35bcb81976243542a75b1ac8d"
       }
     }
   },
   "limits": {
     "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
     "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
-    "source_delta": "Bind the existing reserved delivery job to the active Hermes 0.23.1 managed SDK and interpreter. Preserve job, destination, payload, durable intent, and reporting calculations."
+    "source_delta": "Read the original TEST SQLite ledger and WAL from an unmounted state image when the mounted path is absent. Preserve all prior sealed windows, LIVE accounting, delivery intent and the active sender."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "42f97b9b66b0693c73f23106a13a94424e4e4aa5cb83f928b419e6f5e4dd0068"
+      "sha256": "155344ef11c5a0ad6acc155362edc89df7851e7782113db6e71db82f8e35f4ce"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "ff8c01f765ed10c61c0f12bb92495c8668d1454b138b9a568cf48a804459889a"
+      "sha256": "0551d78f7ee48ce9b0838c06abdbce9b4fddf7dd78f96802dc335c2d4be18dd1"
     },
     "operating_report": {
       "bytes": 119561,
       "sha256": "11e0b06bdee5113c433f8f39a6e95a60b4c3f5ccbfe66bb48697c3f072c9f318"
     },
     "snapshot": {
-      "bytes": 190035,
-      "sha256": "7bb36e80d0d7c6a23961aeecab9f69bd13a83d7b06b20b652f1a18274b490f8c"
+      "bytes": 193210,
+      "sha256": "5b0930411bfd60f0a5d55f4997e8d14fbc53f37dcf8c4d73b802db145b7c527b"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "6250f39b6392507d3ea07001bf18bd3d2fc1e764db9aee51998d0bda1f9583db"
+      "sha256": "a6729efa49240b8c112ea6e8deaa7d10de88075a1a1cbddd145d29f956619715"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",
-  "source_update": "service_sender",
+  "source_update": "current_view",
   "state": "FIXED_SOURCE_RECIPE_NOT_RUNTIME_ADOPTION_PROOF"
 }
