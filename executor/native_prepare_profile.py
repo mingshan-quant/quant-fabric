@@ -10,25 +10,28 @@ import os
 from pathlib import Path
 import re
 import stat
+from decimal import Decimal
 from datetime import timedelta, timezone
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 from executor.daily_probe_ctl import WINDOW, JST, next_slot, validate_config
+from executor.position_policy import is_dynamic,validate_policy,LEGACY_POLICY
 
 LEGACY_SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
     'executor/daily_native_intents.py', 'executor/daily_native_bridge.py',
     'qf_daily_readonly_support.py','executor/account_native_client.py','executor/account_native_ordinary.py'))
-SUPPORT = LEGACY_SUPPORT | {'executor/execution_environment.py'}
+SUPPORT = LEGACY_SUPPORT | {'executor/execution_environment.py','executor/position_policy.py'}
 LIVE_SUPPORT = SUPPORT | {'executor/live_credentials_v1.py','executor/live_orders_v1.py'}
 ADAPTER = 'TEST_NATIVE_SHARED_BRIDGE_V2'
 LIVE_ADAPTER = 'LIVE_NATIVE_SHARED_BRIDGE_V1'
 
 
 def expected_support(record):
-    if record.get('mode')=='LIVE':return LIVE_SUPPORT
-    if record.get('mode')=='DRYRUN' and set(record.get('daily_support_sha256',{}))==LEGACY_SUPPORT:
-        return LEGACY_SUPPORT
-    return SUPPORT
+    actual=set(record.get('daily_support_sha256',{}))
+    old=LEGACY_SUPPORT|{'executor/execution_environment.py'}
+    if not is_dynamic(record) and actual in (LEGACY_SUPPORT,old,old|{'executor/live_credentials_v1.py','executor/live_orders_v1.py'}):
+        return actual  # immutable historical package support, not a new admission
+    return LIVE_SUPPORT if record.get('mode')=='LIVE' else SUPPORT
 
 
 def need(ok, reason):
@@ -103,7 +106,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
     live=record.get('mode')=='LIVE'
     if live:extra|={'credentials_file','credentials_identity','live_switch_file'}
     need(type(cfg) is dict and required|extra <= set(cfg)
-         and set(cfg) <= required|extra|{'terminal_model_delete_v2','daily_window'},
+         and set(cfg) <= required|extra|{'terminal_model_delete_v2','daily_window','account_policy','simulation_wallet'},
          'native_profile_exact_fields')
     need('daily_window' not in cfg or cfg.get('daily_diagnostic') is True,
          'daily_window_requires_diagnostic_profile')
@@ -125,15 +128,24 @@ def prepare_profile(path, *, owner, record, manifest, now):
     need(manifest.get('test') is True and record['mode']in('DRYRUN','LIVE')
          and version in ('2026.9','2026.10'), 'native_profile_TEST_package_required')
     engine=validate_execution_profile(cfg['execution_profile']) if version=='2026.10' else None
+    dynamic=is_dynamic(cfg)
+    if dynamic:validate_policy(cfg['account_policy'])
     files={}
     scope={k:cfg[k] for k in ('environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','legacy_run_ids')}
     if 'terminal_model_delete_v2' in cfg:
         scope['terminal_model_delete_v2']=cfg['terminal_model_delete_v2']
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
-        max_order_notional='50',order_notional='20',target_order_notional='20',
-        leverage='1',adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,
-        entry_mode='STRATEGY')
+        adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,entry_mode='STRATEGY')
+    if dynamic:
+        scope['account_policy']=cfg['account_policy']
+        if not live:
+            wallet=cfg.get('simulation_wallet')
+            need(wallet is not None and Decimal(str(wallet)).is_finite() and Decimal(str(wallet))>0,'native_simulation_wallet_required')
+            scope['simulation_wallet']=str(wallet)
+    else:
+        scope.update(max_order_notional=LEGACY_POLICY['max_order_notional'],order_notional='20',
+            target_order_notional='20',leverage=LEGACY_POLICY['max_leverage'])
     if live:
         need(version=='2026.10' and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
         for key in ('credentials_file','live_switch_file'):
@@ -153,7 +165,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
             'account_execution_role':'ORIGINAL_STRATEGY'}
     if engine is not None:
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
-    support=LIVE_SUPPORT if live else SUPPORT
+    support=(LIVE_SUPPORT if live else SUPPORT)|({'executor/position_policy.py'} if dynamic else set())
     need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==support,
          'daily_fixed_support_manifest_required')
     root=Path(cfg['support_directory'])
@@ -165,10 +177,10 @@ def prepare_profile(path, *, owner, record, manifest, now):
         need(sha256(data)==expected, 'daily_support_hash_mismatch')
         files['qf_daily_support/'+relative]=data
     fields['daily_support_sha256']=cfg['support_sha256']
-    if cfg['daily_diagnostic'] and live and 'ETH/USDT:USDT' not in record['pairs']:
+    if cfg['daily_diagnostic'] and not dynamic and live and 'ETH/USDT:USDT' not in record['pairs']:
         fields['daily_diagnostic_status'] = 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE'
     elif cfg['daily_diagnostic']:
-        need('ETH/USDT:USDT' in record['pairs'], 'daily_signed_ETH_pair_required')
+        need(dynamic or 'ETH/USDT:USDT' in record['pairs'], 'daily_signed_ETH_pair_required')
         window=cfg.get('daily_window',WINDOW)
         if live and 'daily_window' not in cfg:
             hour, minute = map(int, WINDOW['slot_jst'].split(':'))
@@ -185,11 +197,13 @@ def prepare_profile(path, *, owner, record, manifest, now):
         if live and 'daily_window' not in cfg and next_slot(now) >= utc(window['valid_until']):
             fields['daily_diagnostic_status'] = 'NO_NEXT_SLOT_IN_SIGNED_VALIDITY'
         else:
-            daily={'schema_version':1,'pair':'ETH/USDT:USDT','direction':'long',
+            daily={'schema_version':1,'pair':record['pairs'][0] if dynamic else 'ETH/USDT:USDT','direction':'long',
                 'slot_jst':window['slot_jst'],'entry_window_s':window['entry_window_s'],
-                'max_hold_s':window['max_hold_s'],'capital_usdt':'500','leverage':1,
+                'max_hold_s':window['max_hold_s'],'capital_usdt':'ACCOUNT' if dynamic else LEGACY_POLICY['capital_usdt'],
+                'leverage':'DYNAMIC' if dynamic else int(LEGACY_POLICY['max_leverage']),
                 'account_id':cfg['account_id'],'writer_id':'original-native-worker',
                 'native_run_id':record['run_id'],'mode':cfg['environment'],'window':dict(window),'default_enabled':False}
+            if dynamic:daily['account_policy']=cfg['account_policy']
             try:validate_config(daily)
             except (TypeError,ValueError) as error:raise ContractError('daily_window_config') from error
             need(now<utc(window['valid_until']) and utc(record['expires_at'])>=utc(window['valid_until']),

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
+from executor.position_policy import policy_for,is_dynamic
 from executor.account_native_client import read_fixed
 from executor.account_native_root import NativeAccountRoot
 from executor.execution_environment import environment
@@ -27,7 +28,7 @@ class LiveAccountRoot(NativeAccountRoot):
         self.clock=clock or(lambda:datetime.now(timezone.utc));self.incident=None;self.retired_history=None
         self.entry_mode=self.cfg.get('entry_mode','STRATEGY')
         self.gate=AccountGate(consumer.db,environment='LIVE',exchange=self.cfg['exchange'],
-            account_id=self.cfg['account_id'],policy={**POLICY,'signal_ttl_seconds':self.cfg['signal_ttl_seconds']},clock=self.clock)
+            account_id=self.cfg['account_id'],policy=policy_for(self.cfg),clock=self.clock)
         self.reader_factory=reader_factory;self.venue_orders={};self.venue=None;self.no_order_proofs=[]
         with consumer.connect()as c:
             c.execute('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT NOT NULL,PRIMARY KEY(pair,order_id))')
@@ -163,6 +164,11 @@ class LiveAccountRoot(NativeAccountRoot):
             'source_kind':'OWNER_ACCOUNT_ALL_WRITERS','source_sha256':source_sha,'observed_at':at,
             'equity':venue['equity'],'position_margin':venue['position_margin'],'pair_notionals':venue['pair_notionals'],
             'unknown_orders':checked['unknown_orders'],'reconciled':checked['reconciled'],'execution_version':self.cfg['source_commit']}
+        if is_dynamic(self.cfg):
+            observation.update(available_balance=venue['available_balance'],
+                reflected_client_order_ids=sorted({str(v['order'].get('clientOrderId'))
+                    for v in self.venue_orders.values() if v['order'].get('clientOrderId')
+                    and v['order']['status']in('NEW','PARTIALLY_FILLED','FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')}))
         self.gate.set_live_enabled(self.enabled())
         account=self.gate.observe_account(observation)
         current_control.update(equity=venue['equity'],day_start_equity=account['day_start_equity'],
@@ -171,7 +177,7 @@ class LiveAccountRoot(NativeAccountRoot):
             live_venue={'rounds':rounds,'permissions':permissions,'source_sha256':source_sha,
                         'observed_at':at,'reconciliation':checked},
             new_entries_allowed=bool(current_control.get('live_candidate_entry_eligible'))and self.enabled()and checked['reconciled']
-                and not account['day_halt']and not account['drawdown_halt'])
+                and (is_dynamic(self.cfg) or not account['day_halt'])and not account['drawdown_halt'])
         bundle={self.record['run_id']:{'record':self.record,'snapshot':current_snapshot,'control':current_control,'state_path':self.base/'state'}}
         return observation,account,bundle
 

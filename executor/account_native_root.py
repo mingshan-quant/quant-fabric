@@ -9,6 +9,7 @@ from executor.account_gate_v1 import AccountGate,POLICY,HELD,WAIT_REASONS,encode
 from executor.account_native_client import (read_fixed,atomic,h,cancel_pair,
     cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files)
 from executor.freqtrade_supervisor import collect_native,risk_control
+from executor.position_policy import policy_for,is_dynamic
 
 
 def need(ok,why):
@@ -110,7 +111,7 @@ class NativeAccountRoot:
         need(role_ok
              and record['mode']=='DRYRUN' and self.cfg['environment']=='TEST'
              and self.cfg['adapter_status'] in ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'),'account_original_TEST_daily_only')
-        policy={**POLICY,'signal_ttl_seconds':self.cfg['signal_ttl_seconds']}
+        policy=policy_for(self.cfg)
         self.gate=AccountGate(consumer.db,environment='TEST',exchange=self.cfg['exchange'],
                               account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident)
         self.owner=Path(consumer.db).stat().st_uid
@@ -179,22 +180,24 @@ class NativeAccountRoot:
         quotes=dict(quotes or {})
         missing=required_pairs-set(quotes)
         if missing:quotes.update(quote_source(sorted(missing)))
-        equity=Decimal(500);day_base=Decimal(500);peak=Decimal(500);margin=Decimal(0)
+        seed=number(self.cfg.get('simulation_wallet',POLICY['capital_usdt']))
+        equity=seed;day_base=seed;peak=seed;margin=Decimal(0)
         notionals={};unknown=0;halt=False;dd_halt=False
         for rid,item in bundle.items():
             r,snap,prior=item['record'],item['snapshot'],item['prior']
             view=risk_control(snap,quotes,r,prior,now=now)
             need(view['reconciliation']=='PASS','account_native_reconciliation_failed')
-            eq=number(view['equity']);equity+=eq-500
+            run_seed=number(r.get('account_gate_scope',{}).get('simulation_wallet',POLICY['capital_usdt']))
+            eq=number(view['equity']);equity+=eq-run_seed
             if prior and prior.get('risk_date')==day:
-                day_base+=number(prior['day_start_equity'])-500
+                day_base+=number(prior['day_start_equity'])-run_seed
             elif not snap['trades']:
                 pass
             else:
                 need(all(not bool(t['is_open']) and native_time(t.get('close_date'))<now.replace(hour=0,minute=0,second=0,microsecond=0)
                          for t in snap['trades']),'account_day_basis_unknown')
-                day_base+=eq-500
-            peak+=max(Decimal(500),eq,number((prior or {}).get('peak_equity','500')))-500
+                day_base+=eq-run_seed
+            peak+=max(run_seed,eq,number((prior or {}).get('peak_equity',str(run_seed))))-run_seed
             halt=halt or bool(prior and prior.get('risk_date')==day and prior.get('day_halt'))
             dd_halt=dd_halt or bool(prior and prior.get('drawdown_halt'))
             for t in snap['trades']:
@@ -217,6 +220,14 @@ class NativeAccountRoot:
             'source_kind':'SIMULATOR_ALL_RUNS','source_sha256':source,'observed_at':stamp(now),
             'equity':str(equity),'position_margin':str(margin),'pair_notionals':{p:str(v) for p,v in notionals.items()},
             'unknown_orders':unknown,'reconciled':True,'execution_version':self.cfg['source_commit']}
+        if self.gate.dynamic:
+            reflected=[]
+            for item in bundle.values():
+                ids={(o['ft_pair'],str(o['order_id'])) for o in item['snapshot']['orders']}
+                with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid))as local:
+                    for cid,raw,oid in local.execute('SELECT client_id,body,order_id FROM account_native_requests WHERE order_id IS NOT NULL'):
+                        if (json.loads(raw)['pair'],str(oid))in ids:reflected.append(cid)
+            observation.update(available_balance=str(max(Decimal(0),equity-margin)),reflected_client_order_ids=sorted(set(reflected)))
         basis={'source_sha256':source,'risk_day':day,'day_start_equity':str(day_base),'peak_equity':str(max(peak,equity)),
                'day_halt':halt,'drawdown_halt':dd_halt}
         self.gate.initialize_observed_basis(observation,basis)
@@ -359,9 +370,9 @@ class NativeAccountRoot:
                     self.gate.unknown(body['intent_id'])
                 continue
             t=trades[0];orders=[o for o in snap['orders'] if o['ft_trade_id']==t['id']]
-            entry_side='sell' if self.record['mode']=='LIVE' and t['is_short'] else 'buy'
+            entry_side='sell' if t['is_short'] else 'buy'
             entries=[o for o in orders if o['ft_order_side']==entry_side]
-            need(t['pair']==body['pair'] and t['strategy']==body['strategy_id'] and (self.record['mode']=='LIVE' or not t['is_short'])
+            need(t['pair']==body['pair'] and t['strategy']==body['strategy_id'] and (self.gate.dynamic or self.record['mode']=='LIVE' or not t['is_short'])
                  and len(entries)==1,'account_original_trade_order_identity')
             oid=str(entries[0]['order_id'])
             need(local['order_id'] in (None,oid) and (native is None or native[1] in (None,oid)), 'account_original_UUID_conflict')
@@ -438,6 +449,9 @@ class NativeAccountRoot:
             'scope_run_ids':(sorted(self.incident.hids|{self.record['run_id']}) if self.incident is not None else list(bundle)),'equity':observation['equity'],'day_start_equity':account['day_start_equity'],
             'peak_equity':account['peak_equity'],'risk_day_utc':account['risk_day'],
             'day_halt':account['day_halt'],'drawdown_halt':account['drawdown_halt'],'live_enabled':False}
+        if is_dynamic(self.cfg):
+            state.update(available_balance=observation['available_balance'],
+                unreflected_reservations=str(self.gate.unreflected_reservations()))
         if self.incident is not None:
             required={'risk_kind','historical_reconciliation','native_history_reconciled','incident_held_notional',
               'base_policy_source_commit','effective_source_commit','target_dispatch_state','incident_new_entries_allowed','incident_request_offer'}

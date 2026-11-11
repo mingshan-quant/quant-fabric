@@ -120,7 +120,7 @@ def ranked_packages(consumer,*,live=False):
     return[digest for _,_,digest in sorted(choices,reverse=True)]
 
 
-def _candidate(consumer, profile, now, rejected,*,execution_mode='DRYRUN'):
+def _candidate(consumer, profile, now, rejected,*,execution_mode='DRYRUN', minimum_pairs=1):
     """Active intake slots are bounded; history is not loaded or truncated."""
     candidates=ranked_packages(consumer,live=execution_mode=='LIVE')
     active = set(candidates)
@@ -142,7 +142,10 @@ def _candidate(consumer, profile, now, rejected,*,execution_mode='DRYRUN'):
                 continue
             manifest, files = unpack(row[0])
             need(manifest.get('test') is True, 'only_TEST')
-            _market_possible({'pairs': json.loads(files['config_fragment.json'])['pairs']})
+            pairs = json.loads(files['config_fragment.json'])['pairs']
+            if len(pairs) < minimum_pairs:
+                continue
+            _market_possible({'pairs': pairs})
             prepared = consumer.prepare(digest, now=now, native_profile=profile,execution_mode=execution_mode)
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
             return prepared
@@ -152,23 +155,16 @@ def _candidate(consumer, profile, now, rejected,*,execution_mode='DRYRUN'):
 
 
 def _market_possible(record):
-    """Keep an impossible minimum quantity from replacing a healthy run."""
-    from executor.daily_probe_ctl import minimum_order, Blocked
-    from executor.freqtrade_supervisor import public_quotes
+    """Market eligibility only; the order planner checks actual funds/filters."""
     url = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
     with urllib.request.urlopen(url, timeout=5) as response:
         raw = response.read(8_000_001)
     need(len(raw) <= 8_000_000, 'public_metadata_size')
     info = json.loads(raw)
-    quotes = public_quotes(record['pairs'])
     for pair in record['pairs']:
         symbol = pair.split('/')[0] + pair.split('/')[1].split(':')[0]
         markets = [s for s in info['symbols'] if s['symbol'] == symbol]
         need(len(markets) == 1 and markets[0]['status'] == 'TRADING', 'market_not_trading')
-        try:
-            minimum_order(quotes[pair]['mark'], markets[0]['filters'], 500, 1, 500)
-        except Blocked as error:
-            raise ContractError('native_rotation_' + str(error)) from error
 
 
 def _prepare_state(supervisor, record):
@@ -330,8 +326,14 @@ def consider(supervisor, record, observed, *, now=None):
     clock = json.loads(N._read(anchor))
     need(clock['run_id'] == record['run_id'], 'clock_run_changed')
     reason = due(observed['native_snapshot'], clock['started_at'], now)
-    if reason is None:
+    snapshot = observed['native_snapshot']
+    first_multi = (reason is None and len(record.get('pairs', [])) == 1
+        and not any(t['is_open'] for t in snapshot['trades'])
+        and not any(o['ft_is_open'] for o in snapshot['orders']))
+    if reason is None and not first_multi:
         return None
+    if first_multi:
+        reason = 'FIRST_MULTI_COIN_PACKAGE'
     local = now.astimezone(timezone(timedelta(hours=9)))
     if (local.hour, local.minute) >= (6, 30) and (local.hour, local.minute) < (7, 30):
         return None
@@ -353,7 +355,8 @@ def consider(supervisor, record, observed, *, now=None):
     fs = os.statvfs(supervisor.consumer.directory)
     if observed['control'].get('capacity_blocker') or fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:
         return None
-    prepared = _candidate(supervisor.consumer, profile, now, rejected,execution_mode=record['mode'])
+    prepared = _candidate(supervisor.consumer, profile, now, rejected,
+        execution_mode=record['mode'], minimum_pairs=2 if first_multi else 1)
     if prepared is None:
         waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
                    'rejected': rejected}
@@ -362,6 +365,8 @@ def consider(supervisor, record, observed, *, now=None):
         supervisor._rotation_retry_at = now.timestamp()+5
         return None
     following = supervisor.consumer._authoritative(prepared)
+    if first_multi:
+        need(len(following['pairs']) >= 2, 'first_multi_candidate')
     try:
         limits = replace(supervisor.limits, release_root=str(source_root),
                          collector_source_sha256=sha256((source_root/'executor/freqtrade_supervisor.py').read_bytes()))
@@ -388,7 +393,9 @@ def consider(supervisor, record, observed, *, now=None):
             old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
         need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
         fresh = collect_native(base/'state', record)
-        if due(fresh, clock['started_at'], now) is None:
+        if ((not first_multi and due(fresh, clock['started_at'], now) is None)
+                or any(t['is_open'] for t in fresh['trades'])
+                or any(o['ft_is_open'] for o in fresh['orders'])):
             return None
         if not live:need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
         else:

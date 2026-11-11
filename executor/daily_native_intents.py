@@ -17,6 +17,7 @@ import sqlite3
 import stat
 
 from executor.daily_probe_ctl import Blocked, PAIRS, WINDOW, JST, business_day, dec, encoded, utc, validate_config
+from executor.position_policy import is_dynamic
 from executor.execution_environment import environment, exchange_mode_matches, order_id_valid
 
 INSTALLED_SOURCE_SHA256 = {
@@ -83,7 +84,7 @@ class DailyNativeIntents:
     def dispatch_once(self, *, request_id, cycle_id, kind, pair, params, call_native, entry_authorized=False):
         need(type(request_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}', request_id)
              and type(cycle_id) is str and 0 < len(cycle_id) <= 160 and (kind == 'ENTRY' or kind == 'EXIT' or re.fullmatch(r'EXIT:[1-9][0-9]{0,1}', kind))
-             and pair in PAIRS and pair in self.binding['pairs'], 'native_frozen_daily_intent_fields')
+             and (is_dynamic(self.binding) or pair in PAIRS) and pair in self.binding['pairs'], 'native_frozen_daily_intent_fields')
         expected_params = {'amount', 'max_notional'} if kind == 'ENTRY' else {'amount'}
         need(type(params) is dict and set(params) == expected_params
              and all(type(v) is str and 0 < len(v) <= 80 and dec(v) > 0 for v in params.values()),
@@ -142,9 +143,9 @@ class DailyNativeIntents:
             need(kwargs['pair'] == body['pair'], 'native_create_pair_binding')
             if body['kind'] == 'ENTRY':
                 need(self.entry_window() and kwargs.get('reduceOnly') is not True and kwargs['side'] == 'buy'
-                     and kwargs.get('initial_order') is not False and kwargs['ordertype'] == 'market' and dec(kwargs['leverage']) == 1
+                     and kwargs.get('initial_order') is not False and kwargs['ordertype'] == 'market' and (is_dynamic(self.binding) or dec(kwargs['leverage']) == 1)
                      and dec(kwargs['amount']) == dec(body['params']['amount'])
-                     and 0 < dec(kwargs['amount']) * dec(kwargs['rate']) <= min(dec(body['params']['max_notional']), dec(50), dec(self.config['capital_usdt']) * dec('.10')),
+                     and 0 < dec(kwargs['amount']) * dec(kwargs['rate']) <= (dec(body['params']['max_notional']) if is_dynamic(self.binding) else min(dec(body['params']['max_notional']), dec(50), dec(self.config['capital_usdt']) * dec('.10'))),
                      'native_entry_one_times_fifty_cap')
             else:
                 need(kwargs.get('reduceOnly') is True and kwargs['side'] == 'sell'

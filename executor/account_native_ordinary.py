@@ -62,9 +62,9 @@ class OrdinaryAccount:
         self.lease.verify();self.expire_precreate()
         _,client=self.entry_identity(pair,signal_at,direction)
         with sqlite3.connect(self.guard.db) as c:return self.account.row(c,client)
-    def begin_entry(self,pair,signal_at,direction,*,notional=None,fee_rate=None,order_plan=None):
+    def begin_entry(self,pair,signal_at,direction,*,notional=None,fee_rate=None,order_plan=None,position_plan=None):
         self.lease.verify();self.expire_precreate()
-        if direction not in (('long','short') if self.binding['mode']=='LIVE' else ('long',)):
+        if direction not in ('long','short'):
             return False,'ordinary_direction_not_authorized',None
         allowed,reason=self.guard.allow()
         if not allowed:return False,reason,None
@@ -77,7 +77,7 @@ class OrdinaryAccount:
             if c.execute('SELECT 1 FROM signals WHERE key=?',(key,)).fetchone():
                 self.account.abort(c,client,'ORIGINAL_SIGNAL_ALREADY_ATTEMPTED');return False,'signal_already_attempted',client
             try:ready=self.account.predispatch(c,client_id=client,slot=signal_at,pair=pair,
-                notional=notional,fee_rate=fee_rate,order_plan=order_plan)
+                notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan)
             except Blocked as exc:
                 self.account.abort(c,client,'PREDISPATCH_REJECTED:'+str(exc));return False,str(exc),client
             if not ready:return False,'WAIT_ROOT_ACCOUNT_PERMIT',client

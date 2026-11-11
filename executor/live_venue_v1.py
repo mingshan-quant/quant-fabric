@@ -111,16 +111,13 @@ class BinanceReads:
 
     def snapshot(self):
         self.sources=[]
-        account=self.read('/fapi/v3/account')
         positions=self.read('/fapi/v3/positionRisk')
         orders=self.read('/fapi/v1/openOrders')
         mode=self.read('/fapi/v1/positionSide/dual')
         assets=self.read('/fapi/v1/multiAssetsMargin')
-        if (type(account)is not dict or type(positions)is not list or type(orders)is not list
+        if (type(positions)is not list or type(orders)is not list
                 or len(positions)>1000 or len(orders)>1000 or type(mode)is not dict or type(assets)is not dict):
             raise ReadError('live_read_account_schema')
-        equity=number(account['totalMarginBalance']);margin=number(account['totalPositionInitialMargin'])
-        if equity<=0 or margin<0:raise ReadError('live_read_account_amount')
         active=[p for p in positions if number(p['positionAmt'])!=0]
         quantities={};notionals={};position_modes_ok=True
         for p in active:
@@ -130,11 +127,18 @@ class BinanceReads:
             configuration=self.read('/fapi/v1/symbolConfig',{'symbol':p['symbol']})
             if type(configuration)is not list or len(configuration)!=1:raise ReadError('live_read_symbol_config')
             c=configuration[0]
-            position_modes_ok &= c.get('symbol')==p['symbol'] and str(c.get('leverage'))=='1' and c.get('marginType')=='ISOLATED' and p.get('positionSide')=='BOTH'
-        return {'equity':str(equity),'position_margin':str(margin),'pair_notionals':notionals,
+            position_modes_ok &= c.get('symbol')==p['symbol'] and number(str(c.get('leverage')))>=1 and c.get('marginType')=='ISOLATED' and p.get('positionSide')=='BOTH'
+        # Read available balance AFTER position/order observations. Exchange-held
+        # margin is already deducted here; never subtract it a second time.
+        account=self.read('/fapi/v3/account')
+        if type(account)is not dict:raise ReadError('live_read_account_schema')
+        equity=number(account['totalMarginBalance']);margin=number(account['totalPositionInitialMargin'])
+        available=number(account['availableBalance'])
+        if equity<=0 or margin<0 or available<0:raise ReadError('live_read_account_amount')
+        return {'available_balance':str(available),'equity':str(equity),'position_margin':str(margin),'pair_notionals':notionals,
             'quantities':quantities,'open_orders':orders,'positions':active,'account':account,
             'modes_ok':mode.get('dualSidePosition')is False and assets.get('multiAssetsMargin')is False and position_modes_ok,
-            'observed_at':self.sources[0]['received_at'],
+            'observed_at':self.sources[-1]['received_at'],
             'sources':list(self.sources)}
 
     def permissions(self):

@@ -36,7 +36,7 @@ def consumer_source(source):
         selected_path=str(current),selected_sha256=digest,selection='current_frozen_release')
 
 
-def build(source, output, *, live=False):
+def build(source, output, *, live=False, dynamic=False):
     source,output = Path(source),Path(output)
     if not source.is_absolute() or not output.is_absolute() or output.exists():
         raise ValueError('absolute_source_and_new_staging_directory_required')
@@ -45,10 +45,6 @@ def build(source, output, *, live=False):
         'import hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport sqlite3\nimport ssl\nimport stat\nimport urllib.request\n',
         'class ContractError(ValueError): pass\n']
     methods={};consumer_selection={}
-    contract=_physical_bytes(source/'producer/contract_v1.py').decode()
-    pool=next(n for n in ast.parse(contract).body if isinstance(n,ast.Assign)
-              and any(isinstance(t,ast.Name) and t.id=='AUTHORIZED_USDM_PAIRS' for t in n.targets))
-    parts.append(ast.get_source_segment(contract,pool)+'\n\n')
     for relative in SELECT:
         raw=_physical_bytes(source/relative)
         if relative==CONSUMER:
@@ -62,6 +58,8 @@ def build(source, output, *, live=False):
     names=['__init__.py','daily_probe_ctl.py','daily_native_intents.py','daily_native_bridge.py',
            'account_native_client.py','account_native_ordinary.py','execution_environment.py']
     if live:names+=['live_credentials_v1.py','live_orders_v1.py']
+    # WorkerPermit imports the shared source even for historical policy reads.
+    names+=['position_policy.py']
     artifacts={name:_physical_bytes(source/'executor'/name)for name in names}
     output.mkdir(mode=0o755);output.chmod(0o755)
     (output/'executor').mkdir(mode=0o755);(output/'executor').chmod(0o755)

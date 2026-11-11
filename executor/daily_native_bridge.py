@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from executor.position_policy import is_dynamic,native_plan
 import re
 import sqlite3
 import stat
@@ -122,6 +123,8 @@ class NativeWriter:
             symbol=snapshot['pair'], taker_or_maker='taker')))
         row = account.row(connection, run['entry_id'])
         prior = row['body'] if row else None
+        if prior and prior.get('position_plan') is not None:
+            request.update(position_plan=prior['position_plan'],leverage=prior['leverage'])
         plan = prior.get('order_plan') if prior else None
         if plan is not None:
             need(plan['ordertype'] == 'market', 'daily_original_market_plan_required')
@@ -129,8 +132,8 @@ class NativeWriter:
             if (current > dec(plan['notional']) or fee > dec(plan['fee_rate'])
                     or dec(request['amount']) > dec(plan['amount'])):
                 return False  # Same REQUESTED client; no journal dispatch/signal consumption.
-            request.clear()
-            request.update(amount=plan['amount'], notional=str(current), margin=str(current))
+            request.update(amount=plan['amount'], notional=str(current),
+                margin=str(current/dec(prior['leverage'])))
         elif prior:
             if (dec(request['notional']) > dec(prior['notional'])
                     or 'fee_rate' in prior and fee > dec(prior['fee_rate'])):
@@ -140,7 +143,8 @@ class NativeWriter:
                         fee_rate=str(fee), ordertype='market')
         return account.predispatch(connection, client_id=run['entry_id'], slot=run['slot'],
             pair=snapshot['pair'], notional=plan['notional'] if plan else request['notional'],
-            fee_rate=plan['fee_rate'] if plan else str(fee), order_plan=plan)
+            fee_rate=plan['fee_rate'] if plan else str(fee), order_plan=plan,
+            position_plan=request.get('position_plan'))
 
     def abort_account(self, connection, run, reason):
         if self.runtime.account is not None:
@@ -169,6 +173,7 @@ class NativeWriter:
         return s, rows
 
     def observe(self, *, pair, client_ids):
+        self.entry_client_id=client_ids[0]
         s, rows = self._snapshot(attach=False)
         need(len(client_ids) == 2 and len(set(client_ids)) == 2, 'daily_two_intent_ids')
         by_id = {str(o['order_id']):o for o in s['orders']}
@@ -177,7 +182,7 @@ class NativeWriter:
         if pair == 'AUTO':
             pair = entry_row['pair'] if entry_row else self._choose_pair(
                 exclude={t['pair'] for t in s['trades'] if t['is_open']})
-        need(pair in PAIRS and pair in self.runtime.binding['pairs'], 'signed_pair_binding')
+        need((is_dynamic(self.runtime.binding) or pair in PAIRS) and pair in self.runtime.binding['pairs'], 'signed_pair_binding')
         orders = {}
         entry_trade = None
         for request in client_ids:
@@ -264,10 +269,15 @@ class NativeWriter:
         return result
 
     def _choose_pair(self, *, exclude=frozenset()):
-        signed = set(PAIRS).intersection(self.runtime.binding['pairs'])
+        if is_dynamic(self.runtime.binding) and getattr(self,'entry_client_id',None):
+            with closing(sqlite3.connect(self.runtime.guard.db))as c:
+                prior=self.runtime.account.row(c,self.entry_client_id)
+            if prior is not None:return prior['body']['pair']
+        choices=self.runtime.binding['pairs'] if is_dynamic(self.runtime.binding) else PAIRS
+        signed = set(choices).intersection(self.runtime.binding['pairs'])
         need(not signed or not signed.issubset(exclude), 'daily_pairs_temporarily_occupied')
         failures = []
-        for pair in PAIRS:
+        for pair in choices:
             if pair in exclude:
                 failures.append(pair+':ORDINARY_POSITION_PRESENT');continue
             if pair not in self.runtime.binding['pairs']:
@@ -278,13 +288,27 @@ class NativeWriter:
             need(0 <= (utc(self.runtime.clock())-utc(q['observed_at'])).total_seconds() <= 15
                  and dec(q['mark'])*dec('.99') <= rate <= dec(q['mark'])*dec('1.01'), 'native_quote_stale_or_divergent')
             try:
-                self._minimum(pair,rate,dec(self.runtime.config['capital_usdt']))
+                self._minimum(pair,rate,self.bot.wallets.get_available_stake_amount())
                 return pair
             except Incompatible as error:
                 failures.append(pair + ':' + str(error))
         raise Incompatible('no_signed_compatible_pair:' + ';'.join(failures))
 
     def _minimum(self, pair, rate, available):
+        if is_dynamic(self.runtime.binding):
+            if getattr(self,'entry_client_id',None):
+                with closing(sqlite3.connect(self.runtime.guard.db))as c:
+                    prior=self.runtime.account.row(c,self.entry_client_id)
+                if prior is not None:
+                    body=prior['body'];order=body['order_plan'];position=body['position_plan']
+                    need(body['pair']==pair,'daily_frozen_pair_changed')
+                    current=dec(order['amount'])*rate
+                    if current>dec(order['notional']):raise Incompatible('daily_frozen_market_cost_increased')
+                    return dict(amount=order['amount'],notional=str(current),
+                        margin=str(current/dec(body['leverage'])),leverage=body['leverage'],position_plan=position)
+            order,position=native_plan(self.bot,self.runtime.binding,self.runtime.read_entry_gate(),pair,rate,'long','market')
+            return dict(amount=order['amount'],notional=order['notional'],margin=position['margin'],
+                leverage=position['leverage'],position_plan=position)
         market = self.bot.exchange.markets.get(pair)
         need(type(market) is dict and type(market.get('active')) is bool
              and type(market.get('linear')) is bool, 'native_market_metadata_unknown')
@@ -323,7 +347,7 @@ class NativeWriter:
         except Exception:
             self.runtime.prove_no_create(client_id,'BEFORE_NATIVE_AUTHORIZATION')
             raise
-        need(leverage == 1 and direction == 'long' and self.last and self.last['pair'] == pair,
+        need((is_dynamic(self.runtime.binding) or leverage == 1) and direction == 'long' and self.last and self.last['pair'] == pair,
              'native_entry_binding')
         fresh = self.minimum_order(self.last)
         with closing(sqlite3.connect(self.runtime.guard.db)) as connection:
@@ -334,13 +358,13 @@ class NativeWriter:
             current = dec(plan['amount']) * dec(self.last['ask'])
             need(plan['ordertype'] == 'market' and dec(fresh['amount']) <= dec(plan['amount'])
                  and current <= dec(plan['notional']), 'daily_frozen_market_cost_changed')
-            request = dict(amount=plan['amount'], notional=str(current), margin=str(current))
+            request = dict(fresh,amount=plan['amount'], notional=str(current),margin=str(current/dec(leverage)))
         need(dec(request['amount']) == dec(amount) and dec(request['notional']) == dec(max_notional),
              'native_minimum_changed')
         cycle = self._cycle(client_id)
         def original_entry():
-            result=self.bot.execute_entry(pair,float(max_notional),float(self.last['ask']),
-                is_short=False,ordertype='market',enter_tag=client_id,leverage_=1.0)
+            result=self.bot.execute_entry(pair,float(dec(max_notional)/dec(leverage)),float(self.last['ask']),
+                is_short=False,ordertype='market',enter_tag=client_id,leverage_=float(leverage))
             if result is False:
                 prior=self.runtime.journal.lookup(client_id)
                 if prior and prior['state']=='DISPATCHED' and prior['original_order_id'] is None:
@@ -480,7 +504,7 @@ class DailyNativeRuntime:
             if self.journal.context.get() is not None:
                 try:
                     self.authorize_entry()
-                    need(dec(kwargs['amount'])*dec(kwargs['rate'])*dec('1.05') <=
+                    need(is_dynamic(self.binding) or dec(kwargs['amount'])*dec(kwargs['rate'])*dec('1.05') <=
                          min(dec(50),dec(self.config['capital_usdt'])*dec('.10')), 'native_dry_worst_fill_cap')
                 except Exception:
                     self.prove_no_create(self.journal.context.get(),'FINAL_ENTRY_GATE_BEFORE_CREATE')

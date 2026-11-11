@@ -87,7 +87,7 @@ def parameter_mode(raw, strategy_class, strategy_source=None):
     return "OFFICIAL_SIDECAR"
 
 
-def config_for(fragment, execution_mode='DRYRUN'):
+def config_for(fragment, execution_mode='DRYRUN', *, account_policy=None, simulation_wallet=None):
     """Authoritative keyless configuration, never an arbitrary producer config."""
     # validate_contents() has already checked exact fragment keys and values.
     if execution_mode not in ('DRYRUN','LIVE'):
@@ -115,9 +115,17 @@ def config_for(fragment, execution_mode='DRYRUN'):
         # listen fields whenever a partial block is present, even when disabled.
         "internals": {"process_throttle_secs": 5},
     }
+    from executor.position_policy import is_dynamic,validate_policy
+    dynamic=is_dynamic(account_policy)
+    if dynamic:
+        validate_policy(account_policy)
+        result.update(stake_amount=float(account_policy['engine_stake_seed']),amount_reserve_percent=0,liquidation_buffer=0)
+        if execution_mode=='DRYRUN':
+            if simulation_wallet is None:raise ContractError('simulation_wallet_source_required')
+            result['dry_run_wallet']=float(simulation_wallet)
     if execution_mode=='LIVE':
         result.pop('dry_run_wallet')
-        result.update(available_capital=500)
+        if not dynamic:result.update(available_capital=500)
         result['exchange'].update(enable_ws=False,ccxt_config={'maxRetriesOnFailure':0,
             'options':{'defaultType':'future','adjustForTimeDifference':True,'recvWindow':5000,'maxRetriesOnFailure':0}})
     return result
@@ -262,7 +270,11 @@ class Consumer:
                 helper = Path(__file__).with_name("source_frozen_parameters.py").read_bytes()
                 validator_hash = sha256(helper)
                 _write(inp / "qf_source_frozen_params.py", helper)
-            conf = _json(config_for(fragment,execution_mode))
+            scope=profile_extra.get('account_gate_scope',{})
+            if scope.get('account_policy',{}).get('schema_version')==2 and fragment['leverage_max']!='EXCHANGE':
+                raise ContractError('new_dynamic_signed_package_required')
+            conf = _json(config_for(fragment,execution_mode,account_policy=scope.get('account_policy'),
+                                   simulation_wallet=scope.get('simulation_wallet')))
             _write(inp / "config.json", conf)
             _write(inp / "manifest.json", canonical(manifest))
             record = {
@@ -272,7 +284,7 @@ class Consumer:
                 "freqtrade_version_required": version, "expires_at": manifest["expires_at"],
                 "strategy_sha256": sha256(files["strategy.py"]),
                 "params_sha256": sha256(files["params.json"]), "params_mode": mode,
-                "config_sha256": sha256(conf), "leverage_max": 1 if execution_mode=='LIVE' else fragment["leverage_max"],
+                "config_sha256": sha256(conf), "leverage_max": "EXCHANGE" if scope.get("account_policy",{}).get("schema_version")==2 else (1 if execution_mode=='LIVE' else fragment["leverage_max"]),
                 "pairs": fragment["pairs"], "isolation": "NOT_RUN",
                 "loaded_runtime": "UNKNOWN", "risk_guardian": "NOT_IMPLEMENTED",
             }

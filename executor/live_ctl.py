@@ -30,6 +30,7 @@ from executor.native_recovery_v1 import _quiet
 from tools.build_input_support import build
 from producer.contract_v1 import canonical,sha256
 from executor.live_venue_v1 import BinanceReads
+from executor.position_policy import is_dynamic,validate_policy
 import executor.execution_environment
 import executor.account_native_root
 import executor.keyless_test_incident_root_source_v1
@@ -201,7 +202,12 @@ class Controller:
                   'support_directory':str(support),'support_sha256':hashes,'execution_profile':old['execution_profile'],
                   'credentials_file':d['credentials_file'],'credentials_identity':d['credentials_identity'],
                   'live_switch_file':str(self.switch)}
-            if profile.exists():need(read_fixed(profile,0)==body,'prepared_profile_changed')
+            if profile.exists():
+                saved=read_fixed(profile,0)
+                if is_dynamic(saved):
+                    validate_policy(saved['account_policy'])
+                    body['account_policy']=saved['account_policy']
+                need(saved==body,'prepared_profile_changed')
             else:atomic(profile,body)
             live=Consumer(test.intake,self.root/'14_ledgers/research_live_consumer_v1')
             selected=_candidate(live,profile,self.clock(),{},execution_mode='LIVE')

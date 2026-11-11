@@ -20,7 +20,7 @@ import subprocess
 import threading
 import urllib.request
 
-from producer.contract_v1 import ContractError, canonical, sha256, utc, AUTHORIZED_USDM_PAIRS
+from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _write
 
 PUBLIC_OBSERVATION_REASONS = {
@@ -78,7 +78,7 @@ def public_quotes(pairs, *, observation_sink=None):
                                     urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     result = {}
     for pair in pairs:
-        if pair not in AUTHORIZED_USDM_PAIRS:
+        if not re.fullmatch(r"[A-Z0-9]{1,32}/USDT:USDT",pair):
             raise ContractError("quote_pair")
         symbol = pair.split("/")[0] + "USDT"
         url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=" + symbol
@@ -245,9 +245,12 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
             'day_halt':False,'drawdown_halt':False,'reconciliation':'WAIT_LIVE_ACCOUNT_SOURCE',
             'new_entries_allowed':False,'live_candidate_entry_eligible':utc(binding['expires_at'])>now,'snapshot_sha256':snapshot['snapshot_sha256'],
             'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()}))}
-    equity = Decimal("500")
+    from executor.position_policy import is_dynamic,LEGACY_POLICY
+    dynamic=is_dynamic(binding)
+    seed=Decimal(binding.get('account_gate_scope',{}).get('simulation_wallet',LEGACY_POLICY['capital_usdt']))
+    equity = seed
     for t in snapshot["trades"]:
-        if not 1 <= _decimal(t.get("leverage", 1)) <= min(Decimal(3), Decimal(binding["leverage_max"])):
+        if not (1 <= _decimal(t.get("leverage", 1)) and (dynamic or _decimal(t.get("leverage", 1)) <= Decimal(binding["leverage_max"]))):
             raise ContractError("native_position_leverage")
         if not t["is_open"]:
             equity += _decimal(t.get("close_profit_abs"))
@@ -283,9 +286,9 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
     day = now.date().isoformat()
     prior = previous or {}
     day_base = _decimal(prior["day_start_equity"]) if prior.get("risk_date") == day else equity
-    peak = max(equity, _decimal(prior.get("peak_equity", 500)))
-    day_halt = (prior.get("day_halt") is True and prior.get("risk_date") == day) or equity <= day_base * Decimal("0.95")
-    dd_halt = prior.get("drawdown_halt") is True or equity <= peak * Decimal("0.80")
+    peak = max(equity, _decimal(prior.get("peak_equity", seed)))
+    day_halt = False if dynamic else (prior.get("day_halt") is True and prior.get("risk_date") == day) or equity <= day_base * Decimal("0.95")
+    dd_halt = prior.get("drawdown_halt") is True or equity <= peak * (1-Decimal(binding.get('account_gate_scope',{}).get('account_policy',LEGACY_POLICY)['drawdown_fraction']))
     allowed = not day_halt and not dd_halt and utc(binding["expires_at"]) > now
     return {"schema_version": 1, "package_sha256": binding["package_sha256"], "run_id": binding["run_id"],
             "observed_at": now.isoformat().replace("+00:00", "Z"),
