@@ -1028,24 +1028,6 @@ def options(root, state):
             pointer.update(state="EXHAUSTED", closed_plan_count=closed,
                            closure="ALL_PLAN_ATTEMPTS_TERMINAL; FINITE_DECLARED_GRID_EXHAUSTED")
         _wait(state, "CONTINUING_DECLARED_GRID_EXHAUSTED")
-        # Optional forward component is called only at the original terminal
-        # boundary. Old installations keep the exact finite-grid wait.
-        component = _safe(root, "producer/continuing_l0.py")
-        if not component.is_file():
-            return [], rules, sources
-        try:
-            import continuing_l0
-        except ModuleNotFoundError as exc:
-            if exc.name != "continuing_l0":
-                _wait(state, "L0_COMPONENT_DEPENDENCY_MISSING:" + str(exc.name))
-        else:
-            if Path(continuing_l0.__file__).resolve() != component.resolve():
-                raise ValueError("l0_installed_component_origin")
-            try:
-                return continuing_l0.options(root, state, basis=basis, rules=rules,
-                                             sources=sources, seen=seen)
-            except ImportError as exc:
-                _wait(state, "L0_COMPONENT_DEPENDENCY_MISSING:" + str(exc.name))
         return [], rules, sources
     parent = previous["plan_id"] if previous else state.get("historical_research", {}).get("version")
     identity = {"version": VERSION, "authority": {"kind": "R41_CONTINUING_OWNER", "source_sha256": OWNER_SOURCE_SHA256},

@@ -5,13 +5,10 @@ from pathlib import Path
 import argparse,hashlib,json,math,os,re,subprocess,sys
 FIELDS={'schema_version','node_id','platform','root','python','data_dir'}
 LOCAL_FIELDS=FIELDS|{'runtime_root','input_version'}
-LEGACY_SOURCE_DIRS=('producer/windows_runtime/producer/',)
-LEGACY_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2.py', 'producer/cost_quote_window_v2.py', 'producer/l0_downstream_selector_v2.py', 'producer/l0_pair_selector_v1.py', 'producer/l0_refinement_v1.py', 'producer/l0_run_files_v1.py', 'producer/l0_vectorized_v1.py', 'producer/node_installation_v1.json', 'producer/node_runtime_v1.py', 'producer/windows_runtime/runner/research_item.py')
-SOURCE_DIRS=('core/producer/','core/dashboard/')
-SHARED_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2.py', 'producer/cost_quote_window_v2.py', 'producer/l0_downstream_selector_v2.py', 'producer/l0_pair_selector_v1.py', 'producer/l0_refinement_v1.py', 'producer/l0_run_files_v1.py', 'producer/l0_vectorized_v1.py', 'producer/node_installation_v1.json', 'producer/node_runtime_v1.py')
-SOURCE_FILES=SHARED_SOURCE_FILES+('core/producer/consume_cost_observation.py', 'core/producer/consume_cost_quote_v2.py', 'core/producer/consume_feedback.py', 'core/producer/continuing_l0.py', 'core/producer/continuing_plan.py', 'core/producer/contract_v1.py', 'core/producer/cost_application_preparer_v1.py', 'core/producer/cost_application_proposal_v1.py', 'core/producer/cost_application_runtime_v1.py', 'core/producer/cost_application_target_v1.py', 'core/producer/cost_feedback_v1.py', 'core/producer/feedback_state.py', 'core/producer/historical_research_v1.py', 'core/producer/history_runtime.py', 'core/producer/input_versions.py', 'core/producer/loop.py', 'core/producer/pack_new.py', 'core/producer/pair_context_v1.py', 'core/producer/refresh_hub_status.py', 'core/producer/result_delivery.py', 'core/producer/supply_core.py', 'core/producer/throughput.py', 'core/runner/research_item.py', 'core/dashboard/board.py', 'core/dashboard/view_contract.py', 'PIPELINE.md')
-PORTABLE_SOURCE_FILES=SOURCE_FILES
-SOURCE_FILES=PORTABLE_SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/analysis_gate_v1.py')
+SOURCE_DIRS=('core/producer/',)
+SHARED_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2.py', 'producer/cost_quote_window_v2.py', 'producer/node_installation_v1.json', 'producer/node_runtime_v1.py')
+SOURCE_FILES=SHARED_SOURCE_FILES+('core/producer/consume_cost_observation.py', 'core/producer/consume_cost_quote_v2.py', 'core/producer/consume_feedback.py', 'core/producer/continuing_plan.py', 'core/producer/contract_v1.py', 'core/producer/cost_application_preparer_v1.py', 'core/producer/cost_application_proposal_v1.py', 'core/producer/cost_application_runtime_v1.py', 'core/producer/cost_application_target_v1.py', 'core/producer/cost_feedback_v1.py', 'core/producer/feedback_state.py', 'core/producer/historical_research_v1.py', 'core/producer/history_runtime.py', 'core/producer/input_versions.py', 'core/producer/loop.py', 'core/producer/pack_new.py', 'core/producer/pair_context_v1.py', 'core/producer/refresh_hub_status.py', 'core/producer/result_delivery.py', 'core/producer/supply_core.py', 'core/producer/throughput.py', 'core/runner/research_item.py')
+SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/analysis_gate_v1.py')
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -52,7 +49,7 @@ def execution_plan(value):
  return {'node_id':value['node_id'],'argv':[value['python'],'-B',loop,'--root',root,'--resident'],
   'environment':{'QF_THIN_ROOT':root,'QF_THIN_PYTHON':value['python']},'data_dir_required_in_frozen_config':value['data_dir'],
    'execution':'NOT_STARTED','pairing':'RESEARCH_01_REQUIRED','producer_id':'UNKNOWN','required_producer_id':'research-01','source_version':'FIXED_TAG_REQUIRED',
-   'runtime_acceptance':'ARM64_L0_CONFIGURATION_AND_FEEDBACK_RECOVERY_NOT_VERIFIED',
+   'runtime_acceptance':'ARM64_CONFIGURATION_AND_FEEDBACK_RECOVERY_NOT_VERIFIED',
    'old_R41_history':'SOURCE_CHANGED_MANIFESTS_REQUIRE_REVIEW_NO_AUTOMATIC_REBIND',
    'research_01_registration_receipt':'UNKNOWN','old_producer_new_writes_frozen_receipt':'UNKNOWN',
   'old_worker214_migrated':False,'accounts_or_private_keys_copied':False}
@@ -64,22 +61,21 @@ def installation_plan(repo,commit):
  _need(git('cat-file','-t',commit).strip()==b'commit','node_commit_object')
  _need(0<int(git('cat-file','-s',commit+':producer/node_installation_v1.json'))<=8192,'node_installation_policy_bound')
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
- legacy=policy.get('schema_version')==1
- directories,required=(LEGACY_SOURCE_DIRS,LEGACY_SOURCE_FILES)if legacy else(SOURCE_DIRS,PORTABLE_SOURCE_FILES if policy.get('schema_version')==2 else SOURCE_FILES)
- _need(type(policy.get('schema_version'))is int and policy['schema_version']in(1,2,3)and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories)and policy.get('source_files')==list(required),'node_installation_allowlist')
+ directories,required=SOURCE_DIRS,SOURCE_FILES
+ _need(type(policy.get('schema_version'))is int and policy['schema_version']==3 and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories)and policy.get('source_files')==list(required),'node_installation_allowlist')
  names=[p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
- selected=sorted(n for n in names if n in required or legacy and any(n.startswith(p)and n.endswith('.py')for p in directories))
+ selected=sorted(n for n in names if n in required)
  _need(set(required)<=set(selected)and 1<=len(selected)<=128,'node_source_set')
  rows={}
  for n in selected:
   row=git('ls-tree','-z',commit,'--',n).split(b'\0');_need(len(row)==2 and row[0].startswith((b'100644 blob ',b'100755 blob ')),'node_regular_source_blob')
   raw=git('show',commit+':'+n);_need(0<len(raw)<=262144,'node_source_bound')
-  prefix='producer/windows_runtime/'if legacy else'core/'
-  target=n.removeprefix(prefix)if n.startswith(prefix)else'dashboard/PIPELINE.md'if n=='PIPELINE.md'else n
+  prefix='core/'
+  target=n.removeprefix(prefix)if n.startswith(prefix)else n
   _need(target not in rows and not target.endswith(('.cmd','.vbs','.ps1')),'node_target_boundary')
   rows[target]={'git_path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  result={'schema_version':policy['schema_version'],'source_commit':commit,'files':rows,'installation':'NOT_PERFORMED','windows_startup_adapters_included':False,'worker214_or_secrets_included':False}
- if not legacy:result['source_layout']='R51_CORE_CANDIDATE' if policy['schema_version']==2 else 'R53_CORE_SOURCE_CANDIDATE'
+ result['source_layout']='R53_CORE_SOURCE_CANDIDATE'
  return result
 
 LOCAL_IMAGE="freqtradeorg/freqtrade@sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
@@ -123,7 +119,7 @@ def _local_source_contract(root):
    r'(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}'if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
    else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',value.get('source_tag',''))
   and value.get('engine_image')==LOCAL_IMAGE and value.get('engine_profile')==LOCAL_ENGINE,'local_fixed_source_or_engine')
- targets={n.removeprefix('core/')if n.startswith('core/')else'dashboard/PIPELINE.md'if n=='PIPELINE.md'else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
+ targets={n.removeprefix('core/')if n.startswith('core/')else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
  _need(set(value.get('files',{}))==targets,'local_exact_source_set')
  for folder in('producer','runner','dashboard'):
   actual={p.relative_to(root).as_posix()for p in(root/folder).rglob('*')if p.is_file()or p.is_symlink()}

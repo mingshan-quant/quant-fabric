@@ -17,9 +17,7 @@ for target in \
     test_projection_byte_budget \
     test_readonly_board_delivery \
     test_r41_feedback_gzip_bridge \
-    test_r41_cost_http \
-    test_r41_l0_vectorized \
-    test_r41_l0_downstream_selector_v2
+    test_r41_cost_http
 do
     logfile="/workspace/.quant-fabric-cloud/logs/dev/${target}.log"
     if .work/dev-venv/bin/python -I -B "tests/${target}.py" -v >"$logfile" 2>&1; then

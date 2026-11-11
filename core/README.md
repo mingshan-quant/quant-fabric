@@ -1,6 +1,6 @@
 # 共享研究核心
 
-研究算法、任务状态、runner和看板逻辑分别放在`core/producer`、`core/runner`、`core/dashboard`；节点路径与启动方式沿[节点配置](../producer/node_runtime_v1.py)。Mini生产发布只装固定清单中的Core、macOS适配和合同，不含Windows启动脚本或旧Worker执行工具。
+现役研究算法、任务与共用runner放在`core/producer`和`core/runner`，沿[节点适配](../producer/node_runtime_v1.py)运行。Mini安装白名单不再携带旧L0旁路或看板；view_contract仍供Git状态投影共用。
 
 源码、固定发布、安装、实际加载及业务后效分别取证。续接沿[AGENTS](../AGENTS.md)与根[SOP](../SOP.md)，现役绑定核原账、02及实际采用回执；[发布索引](../docs/RELEASES/index.json)仅保历史引用。早期三件交付、A0前像及STARTUP_ADOPTION按各自固定Git版本解释，不作为Mini当前安装或复活旧Windows程序的依据。
 
