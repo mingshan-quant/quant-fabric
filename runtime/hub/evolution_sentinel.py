@@ -273,7 +273,7 @@ def operating_production_view(report, monitor):
             'authority': 'SCOPED_DEVELOPMENT_OBSERVATION_NOT_ECONOMIC_ACCEPTANCE',
             'fee_positive_drought_days': None,
             'drought_reason': 'LEGACY_PROMOTION_SNAPSHOT_IS_NOT_CONTINUOUS_ECONOMIC_EVIDENCE',
-            'consumer': 'hub_cognitive_observer -> third_eye_breathing_cycle',
+            'consumer': 'evolution_sentinel',
             'next_action': 'EXISTING_REPORT_PRODUCER_AND_GOVERNANCE_RECHECK',
             'next_report_window_end': iso(window_end(stamp(monitor['observed_at'])) + timedelta(days=1))}
     source_issues = [i for i in monitor['issues'] if i['subject'] in ('canonical_report', 'operating_daily')]

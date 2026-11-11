@@ -7,7 +7,6 @@ observer_candidate_bridge.py — 中枢自生器官 V1
 注入 tasks.jsonl → 入账 self_audit_actions
 
 进化链: bridge_v2 → canary_v1 → canary_v2 → organ V1
-触发: 由 hub_cognitive_observer 每 30min 调用
 模式: 最大 3 task/周期, canary 模式 (失败不扩散)
 """
 # LEDGER_READER_MODE: bounded_tail
