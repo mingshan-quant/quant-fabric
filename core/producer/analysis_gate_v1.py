@@ -121,6 +121,8 @@ def select_pending_configured_test(root):
         if (job.get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
                 or job.get('research_pair') not in pairs or job.get('research_panel')):
             continue
+        if job.get('execution_pairs') and (pool is None or not set(job['execution_pairs']) <= set(pairs)):
+            continue
         if current_questions is None:
             if job.get('research_config_sha256') not in current_configs:continue
         else:
@@ -226,8 +228,8 @@ def configured_test_policy(value):
 
 def select_configured_test(root, job, family, policy):
     policy = configured_test_policy(policy)
-    if 'pairs' in policy:
-        return False  # Pool selection consumes committed originals in the existing ranked step.
+    if 'pairs' in policy or 'execution_pairs' in job:
+        return False  # Pool/joint selection consumes originals in the existing ranked step.
     if job.get('research_panel') or job.get('research_pair') != policy['pair']:
         return False
     with S.lock(Path(root)/'state/.core-write.lock'):

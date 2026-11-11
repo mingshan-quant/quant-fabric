@@ -218,6 +218,129 @@ class CurrentTestPackaging(unittest.TestCase):
         with self.f.scope():self.assertIsNone(F.Gate.select_pending_configured_test(self.root))
         self.assertEqual(self.f.signer.calls,0);self.assertEqual(self.path.read_bytes(),self.raw)
 
+    def joint_original(self,*,recursive_unknown=False):
+        # Inert engine boundary only; all nine original stage/ZIP parsers run.
+        self.f.policy=self.pool_policy();self.f.recursive_unknown=recursive_unknown
+        before=copy.deepcopy(F.S.jobs(self.root));original_engine=self.f.engine
+        def engine(argv,tag,item_dir,**kwargs):
+            result=original_engine(argv,tag,item_dir,**kwargs)
+            if tag not in ('lookahead','recursive'):
+                cfg=F.S.load(Path(argv[argv.index('--config')+1]));artifact=result['artifacts'][0];path=Path(artifact['path'])
+                with zipfile.ZipFile(path)as z:files={n:z.read(n)for n in z.namelist()}
+                report=json.loads(files['report.json']);pairs=cfg['exchange']['pair_whitelist']
+                for row in report['strategy'].values():
+                    row.update(pairlist=pairs,starting_balance=cfg['dry_run_wallet'],
+                        final_balance=cfg['dry_run_wallet']+row['profit_total_abs'])
+                    for i,trade in enumerate(row['trades']):
+                        trade.update(pair=pairs[i%len(pairs)],stake_amount=cfg['stake_amount'])
+                files['report.json']=F.S.canonical(report)
+                with zipfile.ZipFile(path,'w')as z:
+                    for name,raw in files.items():z.writestr(name,raw)
+                artifact.update(bytes=path.stat().st_size,sha256=F.S.file_hash(path))
+                receipt=Path(item_dir)/(tag+'.execution.json');body=F.S.load(receipt)
+                body['result']=result;F.S.atomic(receipt,body)
+            return result
+        self.f.engine=engine
+        config=copy.deepcopy(self.f.config);config.update(pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],
+            execution_pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],coordinates=[config['coordinates'][0]],
+            training_clock='FIXED_CLOSED_UTC_WINDOW')
+        with self.f.scope():
+            self.f.version=self.publish(config);self.f.config=config
+            self.assertEqual(len(F.R._fresh_catalogue(self.root,self.f.market_context(self.root,self.f.version))['identity']['members']),1)
+            self.reserve(self.f.version)
+        with self.f.scope():
+            self.assertEqual(F.Node._inside_worker(self.root,self.f.job['item']),0)
+            F.L.finish_research(self.root,self.f.job,0)
+            self.assertFalse(F.R.preregister_fresh(self.root,self.f.version)['reserved'])
+        self.assertEqual(len(F.S.jobs(self.root)),len(before)+1)
+        self.assertEqual(F.S.jobs(self.root)[:-1],before)
+        return F.S.load(self.f.item/'result.json')
+
+    def test_joint_one_attempt_nine_stages_real_signature_and_frozen_feedback(self):
+        record=self.joint_original();pairs=['ETH/USDT:USDT','SOL/USDT:USDT']
+        self.assertEqual(record['execution_pairs'],pairs)
+        self.assertEqual(record['research_scope'],'JOINT_EXECUTION_DEVELOPMENT')
+        self.assertEqual([r['tag']for r in record['runs']],['main','cost2x','wf1','wf2','wf3','wf4','wf5'])
+        for tag in ('lookahead','recursive'):self.assertEqual(record[tag]['analysis_status'],'PASS')
+        for row in record['runs']:
+            spec=F.S.load(self.f.item/(row['tag']+'.local_intent.json'))
+            self.assertEqual(spec['attempt_id'],record['attempt_id'])
+            cfg=F.S.load(Path(spec['core_invocation']['argv'][4]))
+            self.assertEqual(cfg['exchange']['pair_whitelist'],pairs)
+            self.assertEqual([cfg[k]for k in ('dry_run_wallet','available_capital','stake_amount','max_open_trades')],[500,500,20,-1])
+        import refresh_hub_status as IO
+        import consume_feedback as Feedback
+        with self.f.scope():
+            self.f.policy['pairs']=['ETH/USDT:USDT']
+            self.assertIsNone(F.Gate.select_pending_configured_test(self.root))
+            self.f.policy['pairs']=pairs
+            ready=IO.native_prepare_h9_package(self.root,signer=self.f.signer)
+            self.assertEqual(ready['state'],'CONFIGURED_FULL_TEST_PACKAGE_QUEUED')
+            row=F.S.load(self.root/'outbox'/(ready['package_id']+'.queued'))
+            self.assertEqual(F.P.package(self.root,self.f.job['item'],self.f.job['param_id'],signer=self.f.signer),row)
+        with zipfile.ZipFile(row['zip'])as z:
+            self.assertEqual(json.loads(z.read('config_fragment.json'))['pairs'],pairs)
+            F.verify(json.loads(z.read('manifest.json')),self.f.pub)
+        hub=F.Intake((self.root/'inert-joint-intake').resolve())
+        with hub.connect()as c:c.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.f.pub,'inert'))
+        raw=Path(row['zip']).read_bytes();first=hub.package(raw);again=hub.package(raw)
+        self.assertEqual(first['status'],'VERIFIED');self.assertEqual(first['receipt_id'],again['receipt_id'])
+        self.assertTrue(again['duplicate']);self.assertEqual(self.f.signer.calls,1)
+        replay=Feedback._bar_replay_rule(self.root,row['manifest_sha256'])
+        self.assertEqual(replay['execution_pairs'],pairs)
+        self.assertEqual(replay['execution_config']['max_open_trades'],-1)
+        self.assertEqual(replay['execution_config']['dry_run_wallet'],500)
+        self.assertEqual(self.path.read_bytes(),self.raw)
+
+    def test_joint_unknown_diagnostic_is_preserved_in_technical_TEST_package(self):
+        record=self.joint_original(recursive_unknown=True)
+        self.assertEqual(record['recursive']['analysis_status'],'UNKNOWN')
+        path=self.f.item/'result.json';before=path.read_bytes()
+        with self.f.scope():
+            selected=F.Gate.select_pending_configured_test(self.root)
+            self.assertIsNotNone(selected)
+            self.assertEqual(selected['economic_qualification'],'NOT_GRANTED')
+            row=F.P.package(self.root,self.f.job['item'],self.f.job['param_id'],signer=self.f.signer)
+            self.assertEqual(F.P.package(self.root,self.f.job['item'],self.f.job['param_id'],
+                signer=self.f.signer),row)
+        with zipfile.ZipFile(row['zip'])as z:
+            manifest=json.loads(z.read('manifest.json'));evidence=json.loads(z.read('evidence.json'))
+            F.verify(manifest,self.f.pub)
+            self.assertEqual(json.loads(z.read('config_fragment.json'))['pairs'],record['execution_pairs'])
+        self.assertTrue(manifest['test']);self.assertEqual(evidence['decision'],'TEST')
+        self.assertEqual(evidence['recursive'],'UNKNOWN')
+        self.assertEqual(evidence['formal_qualification'],'NOT_EVALUATED')
+        self.assertEqual(evidence['qualification'],'NOT_FORMALLY_EVALUATED_DEVELOPMENT_TEST')
+        hub=F.Intake((self.root/'inert-joint-unknown-intake').resolve())
+        with hub.connect()as c:c.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.f.pub,'inert'))
+        raw=Path(row['zip']).read_bytes();first=hub.package(raw);again=hub.package(raw)
+        self.assertEqual(first['status'],'VERIFIED');self.assertEqual(first['receipt_id'],again['receipt_id'])
+        self.assertTrue(again['duplicate']);self.assertEqual(self.f.signer.calls,1)
+        self.assertEqual(path.read_bytes(),before);self.assertEqual(self.path.read_bytes(),self.raw)
+        print(json.dumps(dict(case='JOINT_UNKNOWN_TECHNICAL_TEST',diagnostic=evidence['recursive'],
+            test=manifest['test'],economic_qualification=selected['economic_qualification'],
+            formal_qualification=evidence['formal_qualification'],receipt_id=first['receipt_id'],
+            duplicate=again['duplicate'],original_unchanged=path.read_bytes()==before)))
+
+    def test_legacy_ETH_entry_rejects_joint_job_without_touching_continuation(self):
+        legacy=copy.deepcopy(self.f.policy)
+        config=copy.deepcopy(self.f.config);config.update(pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],
+            execution_pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],coordinates=[config['coordinates'][0]],
+            training_clock='FIXED_CLOSED_UTC_WINDOW')
+        with self.f.scope():
+            self.f.version=self.publish(config);self.f.config=config
+            self.reserve(self.f.version)
+        self.assertEqual(self.f.job['research_pair'],'ETH/USDT:USDT')
+        self.assertEqual(self.f.job['execution_pairs'],config['execution_pairs'])
+        state=F.S.state_locked(self.root);state['native_test'].pop('configured_candidate',None)
+        F.S.save_state(self.root,state);path=self.root/'state/continuation.json';before=path.read_bytes()
+        selected=F.Gate.select_configured_test(self.root,self.f.job,config['coordinates'][0][0],legacy)
+        after=path.read_bytes()
+        print(json.dumps(dict(case='LEGACY_ETH_JOINT_ENTRY',selected=selected,
+            continuation_unchanged=before==after,job_item=self.f.job['item'],
+            execution_pairs=self.f.job['execution_pairs'],before_sha256=F.S.digest(before),after_sha256=F.S.digest(after))))
+        self.assertEqual((selected,before==after),(False,True))
+
 
 class ConfiguredPoolPolicy(unittest.TestCase):
     def test_declared_subsets_match_receiver_authority_and_legacy_is_unchanged(self):

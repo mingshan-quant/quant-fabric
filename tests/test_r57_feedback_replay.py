@@ -27,6 +27,25 @@ def rule(root,after=0):
 
 
 class Replay(unittest.TestCase):
+    def test_joint_round_matches_its_pair_but_has_no_comparable_portfolio_state(self):
+        r=rule(self.root);pairs=['ETH/USDT:USDT','SOL/USDT:USDT']
+        cfg=dict(dry_run_wallet=500,available_capital=500,stake_amount=20,max_open_trades=-1,
+            exchange={'pair_whitelist':pairs})
+        r.update(pair=pairs[0],execution_pairs=pairs,execution_config=cfg,execution_config_sha256=S.digest(cfg))
+        S.atomic(F._bar_rule_path(self.root,'a'*64),r)
+        payload=events(1,pair=pairs[1])[0]['payload']
+        decision=F._bar_replay_disposition(self.root,payload,1)
+        self.assertEqual((decision['status'],decision['pair'],decision['joint_state']),('NO_CHANGE',pairs[1],'UNKNOWN'))
+        self.assertEqual(decision['comparable_rounds'],0)
+        self.assertEqual(F.compare_bar_replay(r,payload['round_execution'],[])['status'],'INCOMPLETE')
+        with patch.object(F,'_replay_runner',side_effect=AssertionError('no single-pair replay')):
+            self.assertEqual(F._perform_bar_replay(self.root,{'payload':payload},r,self.root,'unused')['status'],'INCOMPLETE')
+        original=events(1,pair=pairs[1]);cycle(self.root,self.key,Hub(self.key,original))
+        self.assertEqual(F.replay_sample_counts(self.root,'a'*64)['completed'],0)
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'],original[-1]['sequence'])
+        payload['event']['pair']='ZEC/USDT:USDT'
+        self.assertEqual(F._bar_replay_disposition(self.root,payload,1)['reason'],'BEFORE_PROSPECTIVE_REPLAY_REGISTRATION')
+
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name);self.key=Ed25519PrivateKey.generate()

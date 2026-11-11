@@ -993,6 +993,7 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
     if context.get('public_market_metadata_sha256'):identity['public_market_metadata_sha256']=context['public_market_metadata_sha256']
     if configured:
         identity.update(version=C.NODE_RESEARCH_VERSION,pair=member['pair'])
+        if 'execution_pairs' in member:identity['execution_pairs']=member['execution_pairs']
         identity.pop('catalogue_id');identity.pop('member_id')
     plan_id=S.digest(identity);param=('NR'if configured else'N16')+plan_id[:16]
     source=(C.research_strategy(member['row'],param,context['research_configuration'])
@@ -1022,6 +1023,7 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
           'independent_supply_not_feedback_application':True}
     if configured:
         plan['research_configuration']=context['manifest']['identity']['research_configuration']
+        if 'execution_pairs' in member:plan['execution_pairs']=member['execution_pairs']
         plan['research_question_sha256']=S.digest(dict(economic, pair=member['pair'],
             mechanism_semantic_sha256=member['mechanism_semantic_sha256']))
         if member.get('research_panel'):plan['research_panel']=True
@@ -1466,6 +1468,7 @@ def _local_fields(root,state,*,plan=None):
         expected.update(research_pair=plan['identity']['pair'],research_config_sha256=plan['research_configuration']['sha256'],
             research_question_sha256=plan['research_question_sha256'],
             research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
+        if 'execution_pairs' in plan:expected['execution_pairs']=plan['execution_pairs']
         if plan.get('research_panel'):
             expected.update(research_panel=True,research_panel_pairs=plan['research_configuration']['value']['pairs'])
         if 'research_panel_kind' in plan:expected['research_panel_kind']=plan['research_panel_kind']
