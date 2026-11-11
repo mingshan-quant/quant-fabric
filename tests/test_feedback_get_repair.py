@@ -212,6 +212,39 @@ class Repair(unittest.TestCase):
         self.assertFalse(self.record.exists())
         self.assertFalse(self.calls)
 
+    def test_metadata_hold_retries_original_receipts_only_after_real_pin_restored(self):
+        original=b'{"symbols":[]}'
+        expected=S.digest(original)
+        data=self.root/'data';(data/'public_metadata').mkdir(parents=True)
+        source=data/'public_metadata/exchangeInfo.json'
+        S.atomic(self.root/'freeze/public_egress.json',{'metadata_sha256':expected})
+        hold=dict(self.hold,error='ValueError',error_signature='None:public_metadata_original_changed')
+        S.atomic(self.control,hold)
+        before=self.feedback.read_bytes()
+        with patch.dict(os.environ,QF_PUBLIC_METADATA_SHA256=expected,QF_THIN_DATA_DIR=str(data)):
+            with patch.object(IO,'native_reconcile_results',side_effect=RuntimeError('receipt-path-reached')) as receipts:
+                for body in (None,b'changed'):
+                    if body is not None:source.write_bytes(body)
+                    self.assertEqual(self.cycle(),hold['state'])
+                    self.assertEqual(S.load(self.control),hold)
+                receipts.assert_not_called()
+                source.write_bytes(original)
+                with self.assertRaisesRegex(RuntimeError,'receipt-path-reached'):self.cycle()
+                receipts.assert_called_once()
+        self.assertEqual(self.feedback.read_bytes(),before)
+        self.assertFalse(self.record.exists())
+
+    def test_restored_metadata_keeps_existing_backoff_and_all_other_holds(self):
+        from producer import runtime_context_v1 as R
+        import time
+        hold=dict(self.hold,error='ValueError',error_signature='None:public_metadata_original_changed',
+                  next_attempt_epoch=int(time.time())+60)
+        S.atomic(self.control,hold)
+        with patch.object(R,'public_input_pin',return_value='a'*64),patch.object(IO,'native_reconcile_results') as receipts:
+            self.assertEqual(self.cycle(),'NATIVE_TRANSPORT_BACKOFF')
+            receipts.assert_not_called()
+        self.assertEqual(S.load(self.control),hold)
+
     def test_pending_ack_changed_count_or_cursor_before_claim(self):
         for n,pending in [(7,{}),(8,None)]:
             self.set_cursor(n,pending)
