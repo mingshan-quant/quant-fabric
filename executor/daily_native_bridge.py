@@ -303,7 +303,9 @@ class NativeWriter:
                     body=prior['body'];order=body['order_plan'];position=body['position_plan']
                     need(body['pair']==pair,'daily_frozen_pair_changed')
                     current=dec(order['amount'])*rate
-                    if current>dec(order['notional']):raise Incompatible('daily_frozen_market_cost_increased')
+                    # prepare_account checks the frozen budget before consuming
+                    # the permit. A higher quote waits on the same REQUESTED
+                    # row; it must not turn into an incompatible/aborted cycle.
                     return dict(amount=order['amount'],notional=str(current),
                         margin=str(current/dec(body['leverage'])),leverage=body['leverage'],position_plan=position)
             order,position=native_plan(self.bot,self.runtime.binding,self.runtime.read_entry_gate(),pair,rate,'long','market')
@@ -355,6 +357,7 @@ class NativeWriter:
         plan = row['body'].get('order_plan') if row else None
         request = fresh
         if plan is not None:
+            need(dec(leverage)==dec(row['body']['leverage']),'daily_frozen_leverage_changed')
             current = dec(plan['amount']) * dec(self.last['ask'])
             need(plan['ordertype'] == 'market' and dec(fresh['amount']) <= dec(plan['amount'])
                  and current <= dec(plan['notional']), 'daily_frozen_market_cost_changed')

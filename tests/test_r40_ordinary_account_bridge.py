@@ -94,6 +94,14 @@ class OrdinaryBridge(unittest.TestCase):
         boot.install_hooks(self.record,self.guard,ordinary=self.ordinary)
         self.poll()
     def tearDown(self):self.ticks.stop();self.atomic.stop();self.mods.stop();self.lock.close();self.tmp.cleanup()
+    def test_legacy_short_is_refused_before_request_or_order(self):
+        with sqlite3.connect(self.guard.db) as c:
+            before=c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0]
+        allowed,reason,_=self.ordinary.begin_entry(PAIR,self.signal_at.isoformat(),'short')
+        self.assertFalse(allowed);self.assertEqual(reason,'ordinary_direction_not_authorized')
+        with sqlite3.connect(self.guard.db) as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],before)
+        self.assertEqual(self.exchange.calls,[])
     def trades(self,open_only=False):
         with closing(sqlite3.connect(self.db)) as c:
             c.row_factory=sqlite3.Row

@@ -117,6 +117,8 @@ def config_for(fragment, execution_mode='DRYRUN', *, account_policy=None, simula
     }
     from executor.position_policy import is_dynamic,validate_policy
     dynamic=is_dynamic(account_policy)
+    if fragment['leverage_max']=='EXCHANGE' and not dynamic:
+        raise ContractError('exchange_leverage_dynamic_profile_required')
     if dynamic:
         validate_policy(account_policy)
         result.update(stake_amount=float(account_policy['engine_stake_seed']),amount_reserve_percent=0,liquidation_buffer=0)

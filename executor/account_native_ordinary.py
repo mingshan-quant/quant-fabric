@@ -11,6 +11,7 @@ from pathlib import Path
 from executor.account_native_client import WorkerPermit,need,h,read_fixed
 from executor.daily_probe_ctl import Blocked,utc,stamp
 from executor.daily_native_bridge import WorkerLease,read_protected
+from executor.position_policy import is_dynamic
 
 # Filled only in Main's fixed, reviewed release after the real signed TEST
 # package arrives. Not a request/control/config flag. None enables no incident.
@@ -64,7 +65,8 @@ class OrdinaryAccount:
         with sqlite3.connect(self.guard.db) as c:return self.account.row(c,client)
     def begin_entry(self,pair,signal_at,direction,*,notional=None,fee_rate=None,order_plan=None,position_plan=None):
         self.lease.verify();self.expire_precreate()
-        if direction not in ('long','short'):
+        if direction not in ('long','short') or (direction=='short'
+                and self.binding['mode']!='LIVE' and not is_dynamic(self.binding)):
             return False,'ordinary_direction_not_authorized',None
         allowed,reason=self.guard.allow()
         if not allowed:return False,reason,None

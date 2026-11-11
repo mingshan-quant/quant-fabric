@@ -147,9 +147,16 @@ class LiveAccountRoot(NativeAccountRoot):
                     'order':r['order'],'fills':r['fills'],'receipt_sha256':digest(r),
                     'original_ref':{'database':'consumer.sqlite3','table':'live_venue_orders_v1','pair':trade['pair'],'order_id':str(r['order']['orderId'])}}
                     for r in receipts},'funding':funding,'complete':True}
+        queries=reader.sources[len(venue['sources'])+len(permission_sources):]
+        if is_dynamic(self.cfg) and any(s['endpoint']=='/fapi/v1/order' for s in queries):
+            # A late lookup may discover an order created after snapshot's balance.
+            # Read balance last; only then may that order skip its local reserve.
+            latest=reader.account_balance()
+            latest['sources']=venue['sources']+latest['sources']
+            venue.update(latest)
         self.venue=venue;self.reconciled=checked['reconciled']
         source={'venue':venue,'permissions':permissions,'permission_sources':permission_sources,'reconciliation':checked,
-                'no_order_queries':reader.sources[len(venue['sources'])+len(permission_sources):],
+                'no_order_queries':queries,
                 'no_order_proofs':self.no_order_proofs}
         source_sha=digest(source)
         source_dir=Path(self.consumer.directory)/'live_sources';source_dir.mkdir(mode=0o700,exist_ok=True)

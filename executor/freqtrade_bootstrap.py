@@ -465,7 +465,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             policy=binding['account_gate_scope']['account_policy']
             if ('available_capital'in config or config.get('stake_amount')!=float(policy['engine_stake_seed'])
                     or config.get('tradable_balance_ratio')!=1):raise RuntimeError('dynamic_loaded_policy_mismatch')
-            bot.strategy.custom_stake_amount=lambda **kwargs:frozen_stake(guard.context)
+            bot.strategy.custom_stake_amount=lambda **kwargs:frozen_stake(guard.context,kwargs.get('proposed_stake'))
             bot.strategy.leverage=lambda **kwargs:float((guard.context.get()or {}).get('position_plan',{}).get('leverage',1))
         if getattr(bot.exchange.create_order, "__func__", None) is not order:
             raise RuntimeError("uncovered_exchange_order_override")
@@ -594,10 +594,15 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                         order_plan,position_plan=native_plan(bot,binding,read_json(guard.control),
                             pair,rate,direction,kw.get('ordertype')or bot.strategy.order_types['entry'])
                     if order_plan['ordertype']=='limit':rate=Decimal(order_plan['price'])
+                    current=Decimal(order_plan['amount'])*Decimal(str(rate))
+                    if current>Decimal(order_plan['notional']):
+                        atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
+                            signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_ABOVE_FROZEN'))
+                        return False  # Keep REQUESTED/body/permit/signal untouched.
                     allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,
                         notional=order_plan['notional'],fee_rate=order_plan['fee_rate'],
                         order_plan=order_plan,position_plan=position_plan)
-                    stake_amount=float(position_plan['margin']);price=float(rate)
+                    stake_amount=float(current/Decimal(position_plan['leverage']));price=float(rate)
                     kw['leverage_']=float(position_plan['leverage'])
                 elif 'target_order_notional' in binding['account_gate_scope']:
                     from executor.daily_probe_ctl import minimum_order

@@ -130,16 +130,21 @@ class BinanceReads:
             position_modes_ok &= c.get('symbol')==p['symbol'] and number(str(c.get('leverage')))>=1 and c.get('marginType')=='ISOLATED' and p.get('positionSide')=='BOTH'
         # Read available balance AFTER position/order observations. Exchange-held
         # margin is already deducted here; never subtract it a second time.
+        balance=self.account_balance()
+        return {**balance,'pair_notionals':notionals,
+            'quantities':quantities,'open_orders':orders,'positions':active,
+            'modes_ok':mode.get('dualSidePosition')is False and assets.get('multiAssetsMargin')is False and position_modes_ok,
+            'sources':list(self.sources)}
+
+    def account_balance(self):
+        """Account read can follow late original-order queries without new writes."""
         account=self.read('/fapi/v3/account')
         if type(account)is not dict:raise ReadError('live_read_account_schema')
         equity=number(account['totalMarginBalance']);margin=number(account['totalPositionInitialMargin'])
         available=number(account['availableBalance'])
         if equity<=0 or margin<0 or available<0:raise ReadError('live_read_account_amount')
-        return {'available_balance':str(available),'equity':str(equity),'position_margin':str(margin),'pair_notionals':notionals,
-            'quantities':quantities,'open_orders':orders,'positions':active,'account':account,
-            'modes_ok':mode.get('dualSidePosition')is False and assets.get('multiAssetsMargin')is False and position_modes_ok,
-            'observed_at':self.sources[-1]['received_at'],
-            'sources':list(self.sources)}
+        return {'available_balance':str(available),'equity':str(equity),'position_margin':str(margin),
+            'account':account,'observed_at':self.sources[-1]['received_at'],'sources':[self.sources[-1]]}
 
     def permissions(self):
         p=self.read('/sapi/v1/account/apiRestrictions')
