@@ -21,6 +21,7 @@ PLAN_SIZE = 12
 LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_sha256")
 NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
+LEADER_PAIRS = {"CSMLBTC": "BTC/USDT:USDT", "CSMLETH": "ETH/USDT:USDT"}
 
 CROSS_SECTIONAL_FUNDING = '''"""Settled-rate global selector; one target per shadow arm, no spot leg."""
 from freqtrade.strategy import IStrategy
@@ -121,6 +122,67 @@ class {cls}(IStrategy):
         return dataframe
 '''
 
+LEADER_FOLLOWING = '''"""Closed-hour leader shock and follower underreaction; fixed horizon."""
+from datetime import timedelta
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = {preheat}
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = {stop}
+
+    def informative_pairs(self):
+        return [({leader}, "1h")]
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.DatetimeIndex(pd.to_datetime(dataframe["date"], utc=True))
+        candles = self.dp.get_pair_dataframe(pair={leader}, timeframe=self.timeframe)
+        candles = candles.reindex(columns=["date", "close", "volume"])
+        closes = pd.Series(candles["close"].where(candles["volume"] > 0).to_numpy(),
+            index=pd.DatetimeIndex(pd.to_datetime(candles["date"], utc=True))).reindex(dates)
+        closes = closes.where((closes > 0) & np.isfinite(closes))
+        complete = closes.rolling({state_hours}+{lag}+1).count().eq({state_hours}+{lag}+1)
+        hourly = dates.to_series().diff().eq(pd.Timedelta(hours=1))
+        complete = complete & hourly.rolling({state_hours}+{lag}).sum().eq({state_hours}+{lag})
+        # At candle close, lag=0 uses that closed hour; lag=1 uses its predecessor.
+        shock = (closes / closes.shift(1) - 1).shift({lag})
+        target = dataframe["close"].where((dataframe["close"] > 0)
+            & np.isfinite(dataframe["close"]) & dataframe["volume"].gt(0))
+        own = target / target.shift(1) - 1
+        usable = (complete.to_numpy() & np.isfinite(own) & dataframe["volume"].gt(0)
+                  & (metadata["pair"] != {leader}))
+        dataframe["leader_long"] = (usable & (shock.to_numpy() >= {move})
+                                     & own.lt(shock.to_numpy())).astype(int)
+        dataframe["leader_short"] = (usable & (shock.to_numpy() <= -{move})
+                                      & own.gt(shock.to_numpy())).astype(int)
+        # Regime is visible now and only labels trades, never selects a winner.
+        dataframe["leader_market_up"] = (closes >= closes.shift({state_hours})).to_numpy()
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["leader_long"]
+        dataframe["enter_short"] = dataframe["leader_short"]
+        active = dataframe["enter_long"].eq(1) | dataframe["enter_short"].eq(1)
+        dataframe.loc[active, "enter_tag"] = np.where(
+            dataframe.loc[active, "leader_market_up"], "leader_market_up", "leader_market_down")
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        dataframe["exit_short"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        expired = current_time - trade.open_date_utc >= timedelta(hours={hold})
+        return expired and "leader_fixed_horizon" or None
+'''
+
 # All four phases are causal; parameters are frozen in node_research.json.
 CRASH_REBOUND_SHORT = '''"""Preregistered crash -> reclaim -> failed advance -> renewed decline."""
 from freqtrade.strategy import IStrategy
@@ -180,7 +242,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -210,15 +272,19 @@ def research_configuration(value):
     if value["schema_version"] == 1:
         if H.OLD_OOS not in holdouts or "training_clock" in value:
             raise ValueError("research_configuration_training_or_holdout")
-    elif (value.get("training_clock") != "EXPANDING_CLOSED_UTC_DAY"
+    elif (value.get("training_clock") not in ("EXPANDING_CLOSED_UTC_DAY", "FIXED_CLOSED_UTC_WINDOW")
             or "training_intervals" in value
-            or holdouts != [(right+timedelta(days=1)).strftime("%Y%m%d")+"-"+(right+timedelta(days=15)).strftime("%Y%m%d")]):
+            or value["training_clock"] == "EXPANDING_CLOSED_UTC_DAY" and holdouts != [
+                (right+timedelta(days=1)).strftime("%Y%m%d")+"-"+(right+timedelta(days=15)).strftime("%Y%m%d")]):
         # A new development experiment has its own prospective holdout. Old
         # version-1 frozen experiments keep their original holdout unchanged.
         raise ValueError("research_configuration_forward_holdout")
     for reserved in holdouts:
         a, b = interval(reserved)
-        if left-timedelta(hours=value["preheat_hours"]) < b and right > a:
+        # Fixed development may reuse released data; retain its historical
+        # reserved marker without declaring another independent holdout.
+        if (value.get("training_clock") != "FIXED_CLOSED_UTC_WINDOW"
+                and left-timedelta(hours=value["preheat_hours"]) < b and right > a):
             raise ValueError("research_configuration_holdout_overlap")
     if "training_intervals" in value:
         windows = value["training_intervals"]
@@ -262,6 +328,13 @@ def research_configuration(value):
                 or not 1 <= variant["weak_bars"] < variant["failure_bars"] <= value["preheat_hours"]):
             raise ValueError("research_crash_rebound_parameters")
     seen, families = set(), set()
+    leader = value.get("leader_following")
+    if leader is not None and (type(leader) is not dict
+            or set(leader) != {"minimum_move", "holding_hours"}
+            or type(leader["minimum_move"]) not in (int, float)
+            or not math.isfinite(leader["minimum_move"]) or not 0 < leader["minimum_move"] < 1
+            or type(leader["holding_hours"]) is not int or not 1 <= leader["holding_hours"] <= 24):
+        raise ValueError("research_leader_configuration")
     funding = value.get("cross_sectional_funding")
     if funding is not None and (type(funding) is not dict
             or set(funding) != {"settlement_hours", "signal_delay_hours"}
@@ -303,6 +376,18 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"].startswith("CSML"):
+        leader = LEADER_PAIRS.get(row["param_id"])
+        parameters = configuration.get("leader_following")
+        if (leader not in configuration["pairs"] or type(parameters) is not dict
+                or row["ema_fast"] not in (0, 1) or row["ema_slow"] != 24
+                or str(row["minimal_roi"]) != "0"
+                or not re.fullmatch(r"-0\.\d+", str(row["stoploss"]))
+                or not -1 < float(row["stoploss"]) < 0):
+            raise ValueError("research_leader_coordinate")
+        return LEADER_FOLLOWING.format(cls="QFThin"+name, leader=repr(leader),
+            preheat=configuration["preheat_hours"], lag=row["ema_fast"], state_hours=row["ema_slow"],
+            move=parameters["minimum_move"], hold=parameters["holding_hours"], stop=row["stoploss"])
     if row["param_id"].startswith("CSMF"):
         funding = configuration.get("cross_sectional_funding")
         if (type(funding) is not dict or row["ema_fast"] != funding["signal_delay_hours"]
@@ -380,11 +465,13 @@ def node_research(root, *, interval=None):
         selected = value["training_interval"] if interval is None else interval
         a, b = value["training_interval"].split("-")
         if (type(selected) is not str or not re.fullmatch(r"\d{8}-\d{8}", selected)
-                or selected.split("-")[0] != a or selected.split("-")[1] < b):
+                or selected.split("-")[0] != a or selected.split("-")[1] < b
+                or value["training_clock"] == "FIXED_CLOSED_UTC_WINDOW" and selected != value["training_interval"]):
             raise ValueError("research_configuration_undeclared_window")
-        end = datetime.strptime(selected.split("-")[1], "%Y%m%d")
-        value = research_configuration(dict(value, training_interval=selected,
-            reserved_intervals=[(end+timedelta(days=1)).strftime("%Y%m%d")+"-"+(end+timedelta(days=15)).strftime("%Y%m%d")]))
+        if value["training_clock"] == "EXPANDING_CLOSED_UTC_DAY":
+            end = datetime.strptime(selected.split("-")[1], "%Y%m%d")
+            value = research_configuration(dict(value, training_interval=selected,
+                reserved_intervals=[(end+timedelta(days=1)).strftime("%Y%m%d")+"-"+(end+timedelta(days=15)).strftime("%Y%m%d")]))
         raw = S.canonical(value)+b"\n"
     elif "training_intervals" in value:
         selected = value["training_interval"] if interval is None else interval
@@ -407,10 +494,12 @@ def matches_node_research(root, reference):
 def next_node_research(root, previous):
     current = node_research(root)
     if current is None:return None
-    if current["value"].get("training_clock"):
+    if current["value"].get("training_clock") == "EXPANDING_CLOSED_UTC_DAY":
         start = current["value"]["training_interval"].split("-")[0]
         end = datetime.now(timezone.utc).strftime("%Y%m%d")
         return node_research(root, interval=start+"-"+end)
+    if current["value"].get("training_clock") == "FIXED_CLOSED_UTC_WINDOW":
+        return None if previous == current else current
     windows = current["value"].get("training_intervals")
     if windows is None:return current
     if matches_node_research(root, previous):
@@ -462,7 +551,8 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
     result["config"]["exchange"]["pair_whitelist"] = [pair]
     prefix = pair.replace("/", "_").replace(":", "_")+"-1h-"
-    if panel_kind not in ("futures", "funding_rate"):raise ValueError("research_panel_kind")
+    if panel_kind not in ("futures", "funding_rate", "leader_following"):raise ValueError("research_panel_kind")
+    if panel_kind == "leader_following":panel_kind = "futures"
     result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items()
         if name.startswith(prefix) or panel and name.endswith("-1h-"+panel_kind+".json")}
     expected = len(configuration["pairs"])+2 if panel else 3
@@ -510,6 +600,10 @@ def research_catalogue(root, context):
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
                 if legacy.startswith("CSM"):member["research_panel"] = True
                 if legacy.startswith("CSMF"):member["research_panel_kind"] = "funding_rate"
+                if legacy.startswith("CSML"):
+                    member["research_panel_kind"] = "leader_following"
+                    if pair == LEADER_PAIRS[legacy]:
+                        member.update(eligible=False, reason="LEADER_IS_NOT_A_FOLLOWER")
                 if coordinate in configuration.get("feedback_only_coordinates", []):
                     member["feedback_only"] = True
                 member["member_id"] = S.digest(member);members.append(member)
@@ -544,7 +638,8 @@ def research_result_fields(record, job):
     if "research_decision" in job:fields["research_decision"] = job["research_decision"]
     if job.get("research_panel"):
         fields.update(research_scope="SINGLE_TARGET_CROSS_SECTION_SHADOW",
-            research_method=("CROSS_SECTIONAL_FUNDING" if job.get("research_panel_kind")=="funding_rate"
+            research_method=("LEADER_FOLLOWING" if job.get("research_panel_kind")=="leader_following"
+                             else "CROSS_SECTIONAL_FUNDING" if job.get("research_panel_kind")=="funding_rate"
                              else "CROSS_SECTIONAL_MOMENTUM"),
             research_panel_pairs=job["research_panel_pairs"])
     return fields
