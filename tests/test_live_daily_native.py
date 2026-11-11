@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 from types import ModuleType, SimpleNamespace as NS
 import unittest
 from datetime import datetime as RealDatetime
