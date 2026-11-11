@@ -797,7 +797,9 @@ def _round_execution(payload):
         'fills','fees','net_profit','funding_fees','stake_amount','net_profit_basis','fee_basis'}
     row=payload['event']
     live=row.get('mode')=='LIVE'
-    if (type(value)is not dict or set(value)!=fields or type(value['schema_version'])is not int
+    if (type(value)is not dict or set(value)not in(fields,fields|{'diagnostic_entry_id'}) or type(value['schema_version'])is not int
+            or 'diagnostic_entry_id'in value and (type(value['diagnostic_entry_id'])is not str
+                or re.fullmatch(r'qf-dp-[0-9a-f]{24}',value['diagnostic_entry_id'])is None)
             or value['schema_version']!=1 or value['kind']!=('NATIVE_LIVE_ROUND_EXECUTION_V1'if live else'NATIVE_DRYRUN_ROUND_EXECUTION_V1')
             or any(value[k]!=row[k]for k in('run_id','trade_id','event_id','package_sha256','closed_at'))
             or value['source_sha256']!=payload['source_ref']['sha256']
@@ -993,6 +995,12 @@ def _comparison(root, package):
 
 
 def _economic_disposition(root, payload, sequence, state):
+    execution=_round_execution(payload)
+    if execution.get('diagnostic_entry_id'):
+        return {'status':'NO_ACTION_DIAGNOSTIC','application':'NO_RESEARCH_CHANGE',
+            'reason':'DAILY_DIAGNOSTIC_COST_ONLY','G2_improvement':False,'comparable_rounds':0,
+            'native_net_profit':execution['net_profit'],'holding_seconds':execution['holding_seconds'],
+            'execution_sha256':S.digest(execution)}
     replay = _bar_replay_disposition(root, payload, sequence)
     if replay is not None:return replay
     execution=_round_execution(payload);row=payload['event']
@@ -1005,7 +1013,8 @@ def _economic_disposition(root, payload, sequence, state):
         # absence of a prospective declaration still forbids any decision.
         def observed(p):
             x=p.get('round_execution');e=p.get('event',{})
-            return (type(x)is dict and p.get('owner_producer_id')==payload['owner_producer_id']
+            return (type(x)is dict and not x.get('diagnostic_entry_id')
+                and p.get('owner_producer_id')==payload['owner_producer_id']
                 and p.get('source')in NATIVE_ROUND_SOURCES
                 and all(e.get(k)==row[k]for k in('package_sha256','strategy_class','pair'))
                 and all(x.get(k)==execution[k]for k in('engine','timeframe_minutes','direction'))
@@ -1021,7 +1030,7 @@ def _economic_disposition(root, payload, sequence, state):
     base.update(comparison_ref=ref,baseline_economic_qualification='REFERENCE_READY'if rule['baseline_economic_sufficient']else'INSUFFICIENT')
     def comparable(p,seq):
         x=_round_execution(p) if 'round_execution'in p else None;e=p.get('event',{})
-        return (x is not None and seq>rule['after_cursor']
+        return (x is not None and not x.get('diagnostic_entry_id') and seq>rule['after_cursor']
             and p.get('owner_producer_id')==rule['producer_id'] and p.get('source')in NATIVE_ROUND_SOURCES
             and all(e.get(k)==rule[k]for k in('package_sha256','strategy_class','pair'))
             and all(x.get(k)==rule[k]for k in('engine','timeframe_minutes','direction'))

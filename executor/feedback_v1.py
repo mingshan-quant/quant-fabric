@@ -167,6 +167,12 @@ def round_execution(payload, raw):
         'funding_fees':value('funding_fees'),'stake_amount':value('stake_amount',nonnegative=True),
         'net_profit_basis':'NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING',
         'fee_basis':'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE' if record['mode']=='DRYRUN' else 'NATIVE_LIVE_LEDGER_REQUIRES_VENUE_FEE_RECEIPT'}
+    # The mixed bot retains the strategy class for both paths. Only its frozen
+    # daily binding plus the controller's reserved native tag identifies a probe.
+    tag=trade.get('enter_tag')
+    if (HEX.fullmatch(record.get('daily_config_sha256',''))
+            and type(tag)is str and re.fullmatch(r'qf-dp-[0-9a-f]{24}',tag)):
+        result['diagnostic_entry_id']=tag
     if record['mode']=='LIVE':
         proof=control['live_venue']['rounds'][str(event['trade_id'])]
         need(proof.get('complete')is True,'feedback_live_venue_cost_not_ready')
