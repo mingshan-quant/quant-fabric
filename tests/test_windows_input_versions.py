@@ -12,6 +12,7 @@ import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 HERE = (Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime"))
 sys.path.insert(0, str(HERE / "producer"))
@@ -99,9 +100,11 @@ class InputTests(unittest.TestCase):
             query=parse_qs(urlparse(url).query);start=int(query['startTime'][0]);calls.append(start)
             self.assertEqual(int(query['endTime'][0]),right-1)
             return S.canonical([x for x in events if x['fundingTime']>=start][:50])
-        completed=I.complete_public_funding(self.root,plan,deadline=time.monotonic()+10,read=read)
+        with patch.object(I, "FUNDING_PAGE_LIMIT", 50):
+            completed = I.complete_public_funding(self.root, plan, deadline=time.monotonic()+10, read=read)
         self.assertEqual(json.loads(path.read_bytes()),[[x['fundingTime']//3600000*3600000,-.0001]for x in events])
-        self.assertGreater(len(calls),1);self.assertEqual(calls[1],events[49]['fundingTime']+1)
+        self.assertEqual(calls, [left] + [event["fundingTime"]+1 for event in events[49::50]])
+        self.assertLess(completed[path.name]["pages"][-1]["rows"], 50)
         self.assertEqual(completed[path.name]['rows'],len(events))
         original=path.read_bytes();I.freeze_closed_snapshot(self.root,plan)
         self.assertEqual((stage/'raw/futures'/path.name).read_bytes(),original)
@@ -307,6 +310,30 @@ class InputTests(unittest.TestCase):
         receipt=S.load(self.root/"state/input_download"/(plan["execution_id"]+".receipt.json"))
         self.assertEqual((receipt["status"],receipt["exit_code"],receipt["engine_version"]),("EXITED",7,"2026.9"))
         self.assertEqual(S.jobs(self.root),[])
+
+    def test_public_funding_http_failure_records_bounded_details(self):
+        plan = self.plan()
+        fake = SimpleNamespace(Process=lambda: SimpleNamespace(pid=os.getpid(), create_time=lambda: 1.0))
+        seed = {"state": "REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD", "phases": []}
+        error = HTTPError("https://example.invalid/should-not-record", 429, "should-not-record", {}, None)
+        self.addCleanup(error.close)
+        with (
+            patch.dict(sys.modules, {"psutil": fake}),
+            patch.object(I, "native_plan", return_value=True),
+            patch.object(I, "resolve", return_value={"config": {"exchange": {}}}),
+            patch.object(I, "seed_stage", return_value=seed),
+            patch.object(I.subprocess, "run", return_value=SimpleNamespace(stdout="2026.10", returncode=0)),
+            patch("urllib.request.urlopen", side_effect=error),
+        ):
+            self.assertEqual(I.child(self.root, plan, sys.executable), 1)
+        path = self.root / "state/input_download" / (plan["execution_id"] + ".receipt.json")
+        receipt = S.load(path)
+        self.assertEqual(receipt["status"], "EXITED")
+        self.assertEqual(receipt["failure_detail"], {
+            "exception_class": "HTTPError", "http_status": 429, "funding_symbol": "BTCUSDT",
+            "funding_start_utc_ms": int(I.day(plan["download_timerange"].split("-")[0]).timestamp()*1000),
+        })
+        self.assertNotIn("should-not-record", path.read_text())
 
     def test_download_wrong_engine_never_calls_market_cli(self):
         plan=self.plan()

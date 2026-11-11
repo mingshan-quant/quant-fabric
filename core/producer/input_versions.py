@@ -19,6 +19,7 @@ SCOPE = "R40-new-closed-input-v1"
 ANCHOR = "20260901"
 DOWNLOAD_LIMIT = 2_000_000_000
 FILE_LIMIT = 64 * 1024**2
+FUNDING_PAGE_LIMIT = 1000
 PAIR_NAMES = ("BTC_USDT_USDT", "ETH_USDT_USDT", "BNB_USDT_USDT")
 KINDS = ("futures", "mark", "funding_rate")
 NAMES = tuple(p + "-1h-" + k + ".json" for p in PAIR_NAMES for k in KINDS)
@@ -792,13 +793,16 @@ def public_download_argv(python, config, stage, userdir, pairs, timeframe, timer
             "--data-format-ohlcv", "json", "--no-parallel-download"]
 
 
-def complete_public_funding(root, plan, *, deadline, read=None, verify_existing=False):
+def complete_public_funding(
+    root, plan, *, deadline, read=None, verify_existing=False, failure_detail=None,
+):
     """Fill missing public files, never missing events, via the same official API.
 
     FT can exit zero after a per-pair HTTP error. Page by the last real event,
     retain each response, and apply FT2026.10's hourly timestamp flooring only.
     The existing closed-snapshot check still rejects gaps or changed intervals.
     """
+    from urllib.error import HTTPError
     import urllib.request
     import urllib.parse
     def public_read(url):
@@ -813,11 +817,18 @@ def complete_public_funding(root, plan, *, deadline, read=None, verify_existing=
         while cursor<right:
             if time.monotonic()>deadline:raise ValueError('input_funding_timeout')
             url='https://fapi.binance.com/fapi/v1/fundingRate?'+urllib.parse.urlencode(
-                dict(symbol=symbol,startTime=cursor,endTime=right-1,limit=1000))
-            raw=read(url)
+                dict(symbol=symbol,startTime=cursor,endTime=right-1,limit=FUNDING_PAGE_LIMIT))
+            try:
+                raw = read(url)
+            except Exception as exc:
+                if failure_detail is not None:
+                    failure_detail.update(funding_symbol=symbol, funding_start_utc_ms=cursor)
+                    if isinstance(exc, HTTPError):
+                        failure_detail['http_status'] = exc.code
+                raise
             if not 0<len(raw)<=FILE_LIMIT:raise ValueError('input_file_bound')
             doc=json.loads(raw);previous=cursor-1
-            if type(doc)is not list:raise ValueError('input_funding_schema')
+            if type(doc)is not list or len(doc)>FUNDING_PAGE_LIMIT:raise ValueError('input_funding_schema')
             for row in doc:
                 if (type(row)is not dict or row.get('symbol')!=symbol
                         or type(row.get('fundingTime'))is not int
@@ -831,9 +842,11 @@ def complete_public_funding(root, plan, *, deadline, read=None, verify_existing=
             if managed_bytes(root)+len(raw)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
             S.exclusive(stage/relative,raw)
             pages.append({'url':url,'path':relative,'bytes':len(raw),'sha256':S.digest(raw),'rows':len(doc)})
-            if not doc:break
-            cursor=previous+1
             if len(rows)>500000:raise ValueError('input_rows')
+            # Binance truncates the bounded interval only when it exceeds the limit.
+            if len(doc) < FUNDING_PAGE_LIMIT:
+                break
+            cursor=previous+1
             if cursor<right:time.sleep(1)
         body=S.canonical(rows)+b'\n'
         if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
@@ -970,6 +983,7 @@ def child(root, plan, python):
     S.atomic(receipt_path, receipt)
     wall, proc, target, code, settled = time.monotonic(), None, None, 1, True
     native_logs=[]
+    failure_detail = {}
     try:
         check = subprocess.run([python, "-c", "import freqtrade; print(freqtrade.__version__)"],
                                capture_output=True, text=True, timeout=20, check=False)
@@ -983,7 +997,8 @@ def child(root, plan, python):
             seed = seed_stage(root, plan)
             receipt.update(seed=seed, phases=[])
             if native_plan(plan) and seed.get('state')=='REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD':
-                receipt['funding_completion']=complete_public_funding(root,plan,deadline=wall+600,verify_existing=True)
+                receipt['funding_completion']=complete_public_funding(
+                    root, plan, deadline=wall+600, verify_existing=True, failure_detail=failure_detail)
             S.atomic(receipt_path, receipt)
             code = 0
             for phase in seed["phases"]:
@@ -1029,7 +1044,8 @@ def child(root, plan, python):
             if code == 0 and not receipt["resource_stop"]:
                 if native_plan(plan) and not receipt.get('funding_completion'):
                     receipt.setdefault('funding_completion',{}).update(
-                        complete_public_funding(root,plan,deadline=wall+600,verify_existing=True))
+                        complete_public_funding(
+                            root, plan, deadline=wall+600, verify_existing=True, failure_detail=failure_detail))
                 receipt["closed_snapshot"] = freeze_closed_snapshot(root,plan)
     except BaseException as exc:
         # Preserve classification, never exception text/argv/URLs or reflected output.
@@ -1040,6 +1056,7 @@ def child(root, plan, python):
                   "download_subprocess_timeout" if isinstance(exc,subprocess.TimeoutExpired) else
                   "download_file_not_found" if isinstance(exc,FileNotFoundError) else "download_wrapper_error")
         receipt["failure_reason"] = reason
+        receipt["failure_detail"] = dict(failure_detail, exception_class=type(exc).__name__)
         code = 1
         settled = False
         settled = _settle_download(proc,target,psutil)
