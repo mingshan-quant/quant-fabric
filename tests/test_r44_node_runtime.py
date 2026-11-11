@@ -47,11 +47,17 @@ class Node(unittest.TestCase):
  def test_moving_ref_or_missing_fixed_source_rejected(self):
   self.source_fixture()
   with self.assertRaisesRegex(ValueError,'fixed_node_commit'):N.installation_plan(self.r,'main')
-  self.git('rm','producer/l0_vectorized_v1.py');self.git('commit','-qm','synthetic missing source')
+  self.git('rm','core/producer/loop.py');self.git('commit','-qm','synthetic missing source')
   with self.assertRaisesRegex(ValueError,'node_source_set'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
  def test_expanded_installation_allowlist_rejected(self):
   self.source_fixture();p=self.r/'producer/node_installation_v1.json';v=json.loads(p.read_text());v['source_directories'].append('runtime/worker/');p.write_text(json.dumps(v));self.git('add','.');self.git('commit','-qm','synthetic forbidden expansion')
   with self.assertRaisesRegex(ValueError,'node_installation_allowlist'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
+ def test_retired_installation_schemas_rejected_before_source_mapping(self):
+  self.source_fixture();p=self.r/'producer/node_installation_v1.json'
+  for version in (1,2):
+   with self.subTest(schema_version=version):
+    v=json.loads(p.read_text());v['schema_version']=version;p.write_text(json.dumps(v));self.git('add','.');self.git('commit','-qm','synthetic retired installation schema')
+    with self.assertRaisesRegex(ValueError,'node_installation_allowlist'):N.installation_plan(self.r,self.git('rev-parse','HEAD'))
  def test_original_loop_consumes_node_environment_and_keeps_default(self):
   # Execute only constant assignments from the real loop AST, never its main.
   import ast

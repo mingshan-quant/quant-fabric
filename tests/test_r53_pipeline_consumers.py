@@ -28,8 +28,6 @@ def module(name, path):
 
 
 view = module("e4_view_contract", DASHBOARD / "view_contract.py")
-with patch.dict(sys.modules, {"view_contract": view}):
-    board = module("e4_board", DASHBOARD / "board.py")
 status = module("e4_status", ROOT / "producer/status_v1.py")
 SCHEMA = json.loads((ROOT / "producer/status_v1.schema.json").read_bytes())
 
@@ -62,8 +60,6 @@ class CurrentPipelineConsumers(unittest.TestCase):
         self.assertIn("Mini", owners["reconciliation_feedback"])
         self.assertIn("Hub", owners["reconciliation_feedback"])
         self.assertNotIn("research-01", owners)  # naming metadata is never an extra machine station.
-        with patch.object(board, "PIPE", str(PIPELINE)):
-            self.assertEqual(board.stations(), definition["views"])
         self.assertEqual(definition["sha256"], hashlib.sha256(PIPELINE.read_bytes()).hexdigest())
 
     def test_status_projection_uses_same_definition_and_preserves_station_schema(self):
@@ -83,41 +79,11 @@ class CurrentPipelineConsumers(unittest.TestCase):
         value['resources']={}
         self.assertTrue(list(validator.iter_errors(value)))
 
-    def test_board_build_and_html_parse_naming_table_without_business_observations(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            for name in ("dashboard", "items", "records", "inbox", "state", "handoff", "producer"):
-                (root / name).mkdir()
-            (root / "dashboard/PIPELINE.md").write_bytes(PIPELINE.read_bytes())
-            fake = SimpleNamespace(cpu_percent=lambda **_: 10,
-                virtual_memory=lambda: SimpleNamespace(available=8, total=10),
-                disk_usage=lambda _: SimpleNamespace(free=100 * 1024**3))
-            patchers = [patch.object(board, key, str(root / relative)) for key, relative in (
-                ("ROOT", ""), ("DASH", "dashboard"), ("STATUS", "dashboard/status.json"),
-                ("PAGE", "dashboard/index.html"), ("PIPE", "dashboard/PIPELINE.md"),
-                ("STATE", "dashboard/board_state.json"), ("LOCK", "dashboard/board.lock"),
-                ("CFG", "dashboard/board_config.json"), ("ITEMS", "items"))]
-            patchers.append(patch.dict(sys.modules, {"psutil": fake}))
-            for item in patchers: item.start()
-            try:
-                value = board.build()
-            finally:
-                for item in reversed(patchers): item.stop()
-            self.assertEqual(len(value["stations"]), 13)
-            self.assertEqual(len(value["display_stations"]), 12)
-            self.assertIsNone(value["pairing"]["registered"])
-            self.assertEqual(value["current"]["execution"]["color"], "gray")
-            expected = {row["station_id"]: row["owner"] for row in view.pipeline_definition(PIPELINE)["machines"]}
-            self.assertEqual({row["station_id"]: row["owner"] for row in value["stations"]}, expected)
-            html = (root / "dashboard/index.html").read_text()
-            self.assertIn("Mini", html)
-            self.assertIn("Hub", html)
-            self.assertFalse((root / "dashboard/board.lock").exists())
 
 
 if __name__ == "__main__":
     raw = PIPELINE.read_bytes()
     print(json.dumps({"pipeline": str(PIPELINE), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                      "consumer_sources": ["core/dashboard/view_contract.py", "core/dashboard/board.py", "producer/status_v1.py"],
+                      "consumer_sources": ["core/dashboard/view_contract.py", "producer/status_v1.py"],
                       "business_execution": False, "board_observations": "SYNTHETIC_TEMP_ONLY"}, sort_keys=True), flush=True)
     unittest.main(verbosity=2)

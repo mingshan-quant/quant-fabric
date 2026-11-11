@@ -28,7 +28,6 @@ import history_runtime as HR
 # Pin it before the repo-only L0 adapter prepends its own source directory.
 import contract_v1
 import continuing_plan as C
-import continuing_l0 as CL
 import pair_context_v1 as PC
 import pack_new as P
 import result_delivery as D
@@ -325,51 +324,7 @@ class RuntimePairContext(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"result_pair_context"):P.build_files(self.root,bad,job["param_id"])
 
 
-    def test_cl0_new_specs_terminal_keys_and_legacy_btc_unchanged_shape(self):
-        spec=self.spec(H.PAIRS[1]);row=spec["row"];semantic=spec["mechanism_semantic_sha256"]
-        item={"param_id":spec["legacy_param_id"],"family":"trend","frozen_row":row,
-            "native_mechanism_semantic_sha256":semantic,"native_mechanism_pair_key":H.candidate_identity_key(H.PAIRS[1],semantic),
-            **{k:spec[k] for k in ("pair","pair_context_id","pair_context_manifest_sha256","source_sha256")}}
-        value={"proposal_sha256":"f"*64,"proposal":{"kind":"SEPARATE_SELECTOR_CANDIDATE","candidates":[item]}}
-        result=CL._specs(value,set())[0]
-        for key in ("pair","pair_context_id","pair_context_manifest_sha256","source_sha256"):self.assertEqual(result[key],spec[key])
-        self.assertEqual(CL._terminal_pair_key(result),item["native_mechanism_pair_key"])
-        broken=deepcopy(value);broken["proposal"]["candidates"][0].pop("pair_context_id")
-        with self.assertRaises(ValueError):CL._specs(broken,set())
-        old=deepcopy(item)
-        for key in ("pair_context_id","pair_context_manifest_sha256"):old.pop(key)
-        old["pair"]=H.PAIRS[0];old["native_mechanism_pair_key"]=H.candidate_identity_key(H.PAIRS[0],semantic)
-        old_result=CL._specs({"proposal_sha256":"f"*64,"proposal":{"kind":"L0_INFORMED_BTC_DEVELOPMENT_PROPOSAL","candidates":[old]}},set())[0]
-        self.assertNotIn("pair",old_result);self.assertNotIn("source_sha256",old_result)
-        self.assertEqual(CL._terminal_pair_key(old_result),old["native_mechanism_pair_key"])
 
-    def test_current_and_fixed_legacy_science_pins_are_distinct_and_unknown_rejected(self):
-        import l0_run_files_v1 as F
-        raw=((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py').read_bytes()
-        self.assertEqual(F._science_ast(raw,F._S_FUNCTIONS,F._S_CONSTANTS),F._CURRENT_SCIENCE_S)
-        self.assertNotEqual(F._CURRENT_SCIENCE_S,F._SCIENCE_S)
-        installed=self.root/"producer";installed.mkdir(exist_ok=True)
-        (installed/"supply_core.py").write_bytes(raw)
-        import throughput as T
-        for name,mod in (("historical_research_v1.py",H),("throughput.py",T)):
-            (installed/name).write_bytes(Path(mod.__file__).read_bytes())
-        self.assertEqual(F.PINS["supply_core.py"],S.digest(raw))
-        with self.assertRaisesRegex(ValueError,"legacy_native_mapping_changed"):
-            F._legacy_science(self.root)
-        sys.path.insert(0,str(ROOT/'tests'))
-        import r53_fixed_science_fixture as fixed_science
-        frozen=fixed_science.modules();oldF=frozen['l0_run_files_v1']
-        frozen_raw=(fixed_science.root()/'core/producer/supply_core.py').read_bytes()
-        self.assertEqual(oldF._science_ast(frozen_raw,oldF._S_FUNCTIONS,oldF._S_CONSTANTS),oldF._SCIENCE_S)
-        for name in oldF.PINS:
-            (installed/name).write_bytes((fixed_science.root()/'core/producer'/name).read_bytes())
-        self.assertEqual(oldF.PINS['supply_core.py'],S.digest(frozen_raw))
-        oldF._legacy_science(self.root)
-        # Only this reviewed implementation is recognized, not arbitrary later
-        # code with unchanged semantics or a broad accepted-hash exemption.
-        (installed/"supply_core.py").write_bytes(frozen_raw+b"\n# UNKNOWN_FUTURE_SOURCE\n")
-        with self.assertRaisesRegex(ValueError,"legacy_native_mapping_changed"):
-            oldF._legacy_science(self.root)
 
 
 class R51FrozenPairPackaging(unittest.TestCase):

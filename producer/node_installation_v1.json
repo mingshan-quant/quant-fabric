@@ -2,24 +2,17 @@
   "schema_version": 3,
   "consumer": "producer/node_runtime_v1.py",
   "source_directories": [
-    "core/producer/",
-    "core/dashboard/"
+    "core/producer/"
   ],
   "source_files": [
     "producer/closed_jobs_v1.py",
     "producer/cost_quote_units_v2.py",
     "producer/cost_quote_window_v2.py",
-    "producer/l0_downstream_selector_v2.py",
-    "producer/l0_pair_selector_v1.py",
-    "producer/l0_refinement_v1.py",
-    "producer/l0_run_files_v1.py",
-    "producer/l0_vectorized_v1.py",
     "producer/node_installation_v1.json",
     "producer/node_runtime_v1.py",
     "core/producer/consume_cost_observation.py",
     "core/producer/consume_cost_quote_v2.py",
     "core/producer/consume_feedback.py",
-    "core/producer/continuing_l0.py",
     "core/producer/continuing_plan.py",
     "core/producer/contract_v1.py",
     "core/producer/cost_application_preparer_v1.py",
@@ -39,9 +32,6 @@
     "core/producer/supply_core.py",
     "core/producer/throughput.py",
     "core/runner/research_item.py",
-    "core/dashboard/board.py",
-    "core/dashboard/view_contract.py",
-    "PIPELINE.md",
     "core/producer/semantic_ast_v1.py",
     "core/producer/analysis_gate_v1.py"
   ],
@@ -67,7 +57,7 @@
     "minimal_research_ledger_and_dedup_state",
     "new_research01_identity_registration_and_old_producer_new_writes_frozen_receipt"
   ],
-  "adoption": "SOURCE_ONLY_CORE38; NO_RUNTIME_ADOPTION_OR_PRODUCTION_SIGNING; NATIVE42_HOST43_AND_REAL_FIELD_ACCEPTANCE_REQUIRED",
+  "adoption": "SOURCE_ONLY_CORE; NO_RUNTIME_ADOPTION_OR_PRODUCTION_SIGNING; NATIVE42_HOST43_AND_REAL_FIELD_ACCEPTANCE_REQUIRED",
   "arm64_engine_choice": "NOT_INTRODUCED_IN_CORE38; CORE42_AND_HOST43_REQUIRE_ACTUAL_REBINDING_AND_REVIEW",
   "migration_completed": false
 }
