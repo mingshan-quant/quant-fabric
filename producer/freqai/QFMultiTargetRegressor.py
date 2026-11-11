@@ -1,12 +1,16 @@
-"""Native XGBoost multi-output; add audit metadata to native FreqAI storage."""
+"""Sklearn Ridge native multi-target; official FreqAI train/predict pipelines."""
 import time
-from freqtrade.freqai.prediction_models.XGBoostRegressorMultiTarget import XGBoostRegressorMultiTarget
+from sklearn.linear_model import Ridge
+from freqtrade.freqai.base_models.BaseRegressionModel import BaseRegressionModel
 
 
-class QFMultiTargetRegressor(XGBoostRegressorMultiTarget):
+class QFMultiTargetRegressor(BaseRegressionModel):
     def fit(self, data_dictionary, dk, **kwargs):
-        model = super().fit(data_dictionary, dk, **kwargs)
+        model = Ridge(**self.model_training_parameters)
+        model.fit(data_dictionary["train_features"], data_dictionary["train_labels"],
+            sample_weight=data_dictionary["train_weights"])
         dk.data["extra_returns_per_train"]["qf_model_version"] = dk.model_filename
+        dk.data["extra_returns_per_train"]["qf_algorithm"] = "sklearn.Ridge"
         return model
 
     def predict(self, unfiltered_df, dk, **kwargs):

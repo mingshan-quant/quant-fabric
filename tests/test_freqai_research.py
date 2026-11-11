@@ -94,7 +94,9 @@ class Forecast(unittest.TestCase):
         self.assertEqual(config["qf_freqai"]["horizons"],[5,15,60,240])
         self.assertEqual(config["freqai"]["data_split_parameters"],dict(test_size=0,shuffle=False))
         self.assertNotEqual(config["freqai"]["identifier"],F.render([5,15])["freqai"]["identifier"])
-        self.assertEqual(config["freqai"]["model_training_parameters"]["n_jobs"],1)
+        self.assertEqual(config["freqai"]["model_training_parameters"],
+            dict(alpha=1.0,fit_intercept=True,solver="lsqr",tol=.0001))
+        self.assertEqual(config["qf_freqai"]["algorithm"],"sklearn.Ridge")
 
     def test_existing_trial_journal_is_idempotent_and_corrections_append(self):
         with tempfile.TemporaryDirectory()as tmp:

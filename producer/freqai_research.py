@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 HORIZONS = (5, 15, 60, 240)
-VERSION = "QF_MINUTE_MULTI_V1"
+VERSION = "QF_MINUTE_MULTI_RIDGE_V1"
 
 
 def digest(value):
@@ -65,16 +65,15 @@ def render(selected=HORIZONS, train_days=14, retrain_hours=1):
             include_shifted_candles=0, indicator_periods_candles=[5],
             label_period_candles=max(selected), buffer_train_data_candles=0),
         data_split_parameters=dict(test_size=0, shuffle=False),
-        model_training_parameters=dict(n_estimators=64, max_depth=3, learning_rate=.1,
-            n_jobs=1, tree_method="hist", device="cpu", random_state=17,
-            multi_strategy="one_output_per_tree"),
-        extra_returns_per_train=dict(qf_model_version="UNTRAINED", qf_recorded_at=0))
+        model_training_parameters=dict(alpha=1.0, fit_intercept=True, solver="lsqr", tol=.0001),
+        extra_returns_per_train=dict(qf_model_version="UNTRAINED", qf_recorded_at=0,
+            qf_algorithm="sklearn.Ridge"))
     sources = {p.name: digest(p.read_bytes()) for p in (
         Path(__file__), root / "freqai_multi_target_strategy.py", root / "freqai/QFMultiTargetRegressor.py")}
     freqai["identifier"] = "qf_1m_" + digest(dict(version=VERSION, horizons=selected, freqai=freqai, sources=sources))[:16]
     return dict(strategy="QFMinuteMultiTarget", strategy_path=str(root), timeframe="1m",
         freqaimodel="QFMultiTargetRegressor", freqaimodel_path=str(root / "freqai"),
-        freqai=freqai, qf_freqai=dict(horizons=selected, baseline="PAST_5M_RETURN_SIGN",
+        freqai=freqai, qf_freqai=dict(horizons=selected, algorithm="sklearn.Ridge", baseline="PAST_5M_RETURN_SIGN",
             score_scope="UNIT_NOTIONAL_FORECASTS_NOT_PORTFOLIO_PNL"))
 
 
