@@ -447,7 +447,13 @@ def native_cycle(root, *, signer, opener_factory):
     import result_delivery as D
     root=Path(root);control=root/'state/native_transport_io.json';prior=S.load(control,{})
     if prior.get('state')=='WAIT_NATIVE_TRANSPORT_REPAIR':
-        return _repair_feedback_get(root,control,prior,signer,opener_factory)
+        restored=False
+        if prior.get('error_signature')=='None:public_metadata_original_changed':
+            # Restored pinned bytes are new evidence, not a blind retry or ACK edit.
+            from producer.runtime_context_v1 import public_input_pin
+            try:restored=public_input_pin(root)is not None
+            except (OSError,ValueError):pass
+        if not restored:return _repair_feedback_get(root,control,prior,signer,opener_factory)
     if prior.get('next_attempt_epoch',0)>time.time():return {'state':'NATIVE_TRANSPORT_BACKOFF'}
     try:
         receipts=native_reconcile_results(root,signer=signer,opener_factory=opener_factory)

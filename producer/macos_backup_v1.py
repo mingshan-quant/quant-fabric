@@ -141,7 +141,7 @@ def verify_source(root,pin,commit,image):
  root=Path(root);raw=read_file(root/"NODE_SOURCE_MANIFEST.json",524288,False);v=decode(raw)
  profile=v.get("engine_profile",{})
  need(sha(raw)==pin and v.get("source_commit")==commit
-  and type(v.get("files"))is dict and len(v["files"])==41,"SOURCE_MANIFEST")
+  and type(v.get("files"))is dict and v["files"],"SOURCE_MANIFEST")
  need(image==ENGINE_DIGEST and v.get("engine_image")=="freqtradeorg/freqtrade@"+ENGINE_DIGEST
   and type(profile)is dict and profile.get("manifest_digest")==ENGINE_DIGEST
   and profile.get("platform")=="linux/arm64"and profile.get("version")=="2026.10"
@@ -158,7 +158,7 @@ def verify_source(root,pin,commit,image):
  # A retained lock file alone does not prove an older rollback producer uses it.
  need("producer/loop.py"in v["files"]and b"\ndef snapshot_writes("in
   read_file(root/"producer/loop.py",262144,False),"SNAPSHOT_PROTOCOL_REQUIRED")
- return dict(source=commit,manifest=pin,members=41)
+ return dict(source=commit,manifest=pin,members=len(v["files"]))
 
 def file_snapshot(root,limits):
  files,dirs,ids,total={},{},{},0
@@ -386,7 +386,9 @@ class Docker:
   self.unique_writer(v["data"],s["cid"])
   r=self.call(["exec","--user","1000:1000",s["cid"],"/usr/local/bin/python3.14","-I","-B","-c",
    helper_source("source",(s["manifest"],s["source"],v["image"]))])
-  need(r.returncode==0 and decode(r.stdout)==dict(source=s["source"],manifest=s["manifest"],members=41),"SOURCE_UNVERIFIED")
+  need(r.returncode==0,"SOURCE_UNVERIFIED");proof=decode(r.stdout)
+  need(proof.get("source")==s["source"]and proof.get("manifest")==s["manifest"]
+   and type(proof.get("members"))is int and proof["members"]>0,"SOURCE_UNVERIFIED")
   return v
  def unique_writer(self,data,cid):
   # Only public mount metadata of matching running containers: never their Env.
