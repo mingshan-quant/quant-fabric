@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 from types import ModuleType, SimpleNamespace as NS
 import unittest
 from datetime import datetime as RealDatetime
@@ -213,7 +214,7 @@ class DailyWireRecovery(unittest.TestCase):
         original=ordinary.account.request.read_bytes()
         with closing(sqlite3.connect(self.db)) as c,c:
             self.assertFalse(runtime.account.predispatch(c,client_id='qf-second',slot=NOW.isoformat(),pair=PAIR))
-            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],1)
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],2)
         self.assertEqual(ordinary.account.request.read_bytes(),original)
 
     def test_recovery_gate_blocks_daily_and_terminal_no_fill_unblocks_ordinary(self):
@@ -233,7 +234,7 @@ class DailyWireRecovery(unittest.TestCase):
         from freqtrade.freqtradebot import FreqtradeBot
         from executor.daily_probe_ctl import Blocked
         runtime, ordinary = self.shared_runtime()
-        config=dict(dry_run=False,max_open_trades=1,position_adjustment_enable=False,
+        config=dict(dry_run=False,max_open_trades=float('inf'),position_adjustment_enable=False,
                     exchange={'key':'SYNTHETIC_KEY_ONLY','secret':'SYNTHETIC_SECRET_ONLY'})
         FreqtradeBot.__init__.__globals__['remove_exchange_credentials'](config['exchange'],True)
         self.assertFalse(config['exchange'].get('key'))
@@ -333,7 +334,11 @@ class SharedBootstrap(unittest.TestCase):
         modules['freqtrade.exceptions'].DependencyException = RuntimeError
         guard = NS(allow=lambda: (True, 'PASS'), context=ContextVar('ordinary_signal', default=None),
             reserve_signal=lambda *a: (True, 'daily-signal'))
-        account = NS(cfg={})
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        guard.db = Path(temporary.name).resolve()/'entry_attempts.sqlite3'
+        with closing(sqlite3.connect(guard.db)): pass
+        account = NS(cfg={}, row=lambda connection, client: None)
         request = ContextVar('daily_request', default=None)
         daily = NS(account=account, journal=NS(context=request, config_sha256='f'*64),
             writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'},

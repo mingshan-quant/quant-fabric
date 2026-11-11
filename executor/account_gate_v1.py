@@ -43,11 +43,13 @@ def stamp(v):return v.astimezone(timezone.utc).isoformat().replace('+00:00','Z')
 def ident(v):return type(v) is str and bool(re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}',v))
 def sha(v):return type(v) is str and bool(re.fullmatch(r'[0-9a-f]{64}',v))
 
-POLICY={'schema_version':1,'capital_usdt':'500','max_total_margin':'100',
-    'max_pair_notional':'200','max_order_notional':'50','max_leverage':'1',
+POLICY={'schema_version':1,'capital_usdt':'500','max_total_margin':'500',
+    'max_pair_notional':'50','max_order_notional':'50','max_leverage':'1',
     'daily_loss_fraction':'0.05','drawdown_fraction':'0.20','risk_day':'UTC',
     'signal_ttl_seconds':60,'max_pending_intents':1,'max_execution_concurrency':1}
 HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
+WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
+                        'ACCOUNT_SOURCE_STALE_OR_UNKNOWN'))
 
 
 class AccountGate:
@@ -63,9 +65,9 @@ class AccountGate:
              and policy['risk_day']=='UTC','frozen_risk_day_required')
         caps={k:number(policy[k]) for k in ('capital_usdt','max_total_margin','max_pair_notional','max_order_notional','max_leverage','daily_loss_fraction','drawdown_fraction')}
         need(all(x>0 for x in caps.values()) and caps['capital_usdt']<=500
-             and caps['max_total_margin']<=caps['capital_usdt']*Decimal('.20')
-             and caps['max_pair_notional']<=caps['capital_usdt']*Decimal('.40')
-             and caps['max_order_notional']<=min(Decimal(50),caps['capital_usdt']*Decimal('.10'))
+             and caps['max_total_margin']<=caps['capital_usdt']
+             and caps['max_pair_notional']<=caps['max_order_notional']
+             and caps['max_order_notional']<=min(Decimal(50),caps['capital_usdt'])
              and caps['max_leverage']==1 and caps['daily_loss_fraction']<=Decimal('.05')
              and caps['drawdown_fraction']<=Decimal('.20'),'existing_financial_boundary_required')
         need(type(policy['signal_ttl_seconds']) is int and 1<=policy['signal_ttl_seconds']<=120
@@ -178,7 +180,17 @@ class AccountGate:
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and set(intent)==req,'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan'},'complete_intent_required')
+        need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
+        plan=intent.get('order_plan')
+        if plan is not None:
+            need(type(plan) is dict and set(plan)=={'amount','price','notional','fee_rate','ordertype'}
+                 and plan['ordertype'] in ('limit','market')
+                 and all(type(plan[k]) is str for k in ('amount','price','notional','fee_rate'))
+                 and number(plan['amount'])>0 and number(plan['price'])>0
+                 and number(plan['amount'])*number(plan['price'])==number(plan['notional'])==number(intent['notional'])
+                 and number(plan['notional'])<=50 and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
+                 'frozen_order_plan_required')
         need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
              and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
              and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
@@ -190,7 +202,17 @@ class AccountGate:
 
     def _reserve_intent_in(self,c,intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and set(intent)==req,'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan'},'complete_intent_required')
+        need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
+        plan=intent.get('order_plan')
+        if plan is not None:
+            need(type(plan) is dict and set(plan)=={'amount','price','notional','fee_rate','ordertype'}
+                 and plan['ordertype'] in ('limit','market')
+                 and all(type(plan[k]) is str for k in ('amount','price','notional','fee_rate'))
+                 and number(plan['amount'])>0 and number(plan['price'])>0
+                 and number(plan['amount'])*number(plan['price'])==number(plan['notional'])==number(intent['notional'])
+                 and number(plan['notional'])<=50 and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
+                 'frozen_order_plan_required')
         need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
              and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
              and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
@@ -206,6 +228,8 @@ class AccountGate:
             (self.scope,intent['client_order_id'],intent['strategy_id'],intent['signal_id'])).fetchone()
         need(duplicate is None,'signal_or_client_id_already_attempted')
         reason=self._entry_reason(c,body,amount,leverage)
+        if reason in WAIT_REASONS and self.incident is None:
+            return dict(body=body,state='WAIT',reason=reason,order_id=None,receipt=None)
         c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
                   (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
         return self._row(c,intent['intent_id'])
@@ -228,13 +252,25 @@ class AccountGate:
         if not obs['reconciled'] or obs['unknown_orders']>0:return 'UNRECONCILED_OR_UNKNOWN_ORDER'
         if state['day_halt']:return 'DAILY_LOSS_HALT'
         if state['drawdown_halt']:return 'DRAWDOWN_HALT'
-        held=[json.loads(r[0]) for r in c.execute("SELECT body FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)) if json.loads(r[0])['intent_id']!=body['intent_id']]
-        if len(held)>=self.policy['max_pending_intents']:return 'EXECUTION_SLOT_FULL'
-        # Conservative: unknown/unsettled reservations stay in addition to
-        # independently observed positions. No apparent timeout refunds them.
-        margin=number(obs['position_margin'])+sum((number(r['notional'])/number(r['leverage']) for r in held),Decimal(0))+notional/leverage
-        same=number(obs['pair_notionals'].get(body['pair'],'0'))+sum((number(r['notional']) for r in held if r['pair']==body['pair']),Decimal(0))+notional
-        if margin>min(self.caps['max_total_margin'],number(obs['equity'])) or same>self.caps['max_pair_notional']:return 'ACCOUNT_OR_PAIR_CAP'
+        held=[]
+        for raw,status,receipt in c.execute("SELECT body,state,receipt FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)):
+            item=json.loads(raw)
+            if item['intent_id']==body['intent_id']:continue
+            held.append((item,status,None if receipt is None else json.loads(receipt)))
+        # The single slot belongs to submission, not to an accepted position.
+        if sum(status!='ORDER_KNOWN' for _,status,_ in held)>=self.policy['max_pending_intents']:
+            return 'EXECUTION_SLOT_FULL'
+        if number(obs['pair_notionals'].get(body['pair'],'0'))>0 or any(r['pair']==body['pair'] for r,_,_ in held):
+            return 'SAME_PAIR_ALREADY_OWNED'
+        reserved=Decimal(0)
+        for item,status,receipt in held:
+            remaining=number(item['notional'])
+            if (status=='ORDER_KNOWN' and receipt and receipt.get('source')=='ORIGINAL_ENTRY_EXPOSURE'
+                    and receipt.get('source_sha256')==obs['source_sha256']):
+                remaining=number(receipt['unfilled_notional'])
+            reserved+=remaining/number(item['leverage'])+remaining*number(item.get('fee_rate','0'))
+        margin=number(obs['position_margin'])+reserved+notional/leverage+notional*number(body.get('fee_rate','0'))
+        if margin>min(self.caps['max_total_margin'],number(obs['equity'])):return 'ACCOUNT_OR_PAIR_CAP'
         return None
 
     def begin_submit(self, intent_id):
@@ -250,6 +286,10 @@ class AccountGate:
         row=self._row(c,intent_id);need(row is not None,'intent_not_reserved')
         if row['state']!='RESERVED':return {**row,'submit_once':False}
         reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='begin_submit')
+        if reason in WAIT_REASONS and self.incident is None:
+            c.execute("UPDATE account_gate_intents SET reason=? WHERE scope=? AND intent_id=?",
+                      (reason,self.scope,intent_id))
+            return {**self._row(c,intent_id),'submit_once':False}
         c.execute('UPDATE account_gate_intents SET state=?,reason=? WHERE scope=? AND intent_id=?',
                   ('EXPIRED' if reason=='SIGNAL_EXPIRED' else 'REJECTED' if reason else 'SUBMITTING',reason or 'AWAITING_ORIGINAL_ORDER_RECEIPT',self.scope,intent_id))
         return {**self._row(c,intent_id),'submit_once':reason is None}
@@ -309,6 +349,22 @@ class AccountGate:
             row=self._row(c,intent_id);need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN'),'unknown_without_dispatch')
             c.execute("UPDATE account_gate_intents SET state='UNKNOWN',reason='UNKNOWN_ORDER_RESERVATION_HELD' WHERE scope=? AND intent_id=?",(self.scope,intent_id))
 
+    def observe_entry(self,intent_id,receipt):
+        """Move only proven fills to observed exposure; unknowns stay reserved."""
+        fields={'source','source_sha256','intent_id','order_id','pair','observed_at','unfilled_notional'}
+        need(type(receipt)is dict and set(receipt)==fields and receipt['source']=='ORIGINAL_ENTRY_EXPOSURE'
+             and receipt['intent_id']==intent_id and sha(receipt['source_sha256'])
+             and 0<=(self.clock()-utc(receipt['observed_at'])).total_seconds()<=20,'original_entry_exposure_required')
+        with self.tx()as c:
+            row=self._row(c,intent_id);obs=self._state(c)['observation']
+            need(row and row['state']=='ORDER_KNOWN' and row['order_id']==receipt['order_id']
+                 and row['body']['pair']==receipt['pair'] and obs and obs['reconciled']
+                 and obs['source_sha256']==receipt['source_sha256']
+                 and 0<=number(receipt['unfilled_notional'])<=number(row['body']['notional']),
+                 'entry_exposure_original_binding')
+            c.execute('UPDATE account_gate_intents SET receipt=? WHERE scope=? AND intent_id=?',
+                (encoded(receipt),self.scope,intent_id))
+
     def settle(self,intent_id,receipt):
         if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         """Trusted original order/reconciliation adapter only; no timeout release."""
@@ -360,10 +416,10 @@ class AccountGate:
         """Root independent signed query, after the frozen request has expired."""
         need(self.mode=='LIVE'and type(proof)is dict,'live_no_order_scope')
         fields={'scope','intent_id','client_order_id','run_id','package_sha256','observed_at','source_sha256',
-                'request_timestamp','recvWindow','venue_code','account_flat','native_order_absent'}
+                'request_timestamp','recvWindow','venue_code','pair_flat','pair','native_order_absent'}
         need(set(proof)==fields and proof['scope']==self.scope and proof['intent_id']==intent_id
              and sha(proof['source_sha256'])and proof['venue_code']==-2013
-             and proof['account_flat']is True and proof['native_order_absent']is True,'independent_venue_no_order_required')
+             and proof['pair_flat']is True and proof['native_order_absent']is True,'independent_venue_no_order_required')
         need(type(proof['request_timestamp'])is int and proof['recvWindow']==5000,'frozen_request_window_required')
         now=self.clock();age=int(now.timestamp()*1000)-proof['request_timestamp']
         need(2*proof['recvWindow']<=age<3*86400000
@@ -371,7 +427,7 @@ class AccountGate:
         with self.tx()as c:
             row=self._row(c,intent_id)
             need(row and row['order_id']is None and row['state']in('SUBMITTING','UNKNOWN','NO_CREATE')
-                 and all(row['body'][k]==proof[k]for k in('client_order_id','run_id','package_sha256')),'original_no_order_intent')
+                 and all(row['body'][k]==proof[k]for k in('client_order_id','run_id','package_sha256','pair')),'original_no_order_intent')
             if row['state']=='NO_CREATE':return row
             c.execute("UPDATE account_gate_intents SET state='NO_CREATE',reason='VENUE_CONFIRMED_NO_ORDER_AFTER_REQUEST_WINDOW',receipt=? WHERE scope=? AND intent_id=?",(encoded(proof),self.scope,intent_id))
             return self._row(c,intent_id)

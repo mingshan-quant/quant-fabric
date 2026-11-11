@@ -31,8 +31,8 @@ class OrdinaryAccount:
         self.binding,self.guard=dict(binding),guard;self.clock=clock or (lambda:datetime.now(timezone.utc))
         need(binding.get('account_execution_role')=='ORIGINAL_STRATEGY'
              and binding['account_gate_scope'].get('entry_mode')=='STRATEGY'
-             and ('daily_config_sha256' not in binding or binding.get('mode') == 'LIVE'
-                  and binding.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC'),
+             and ('daily_config_sha256' not in binding
+                  or binding.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC'),
              'ordinary_explicit_role_required')
         self._fixed_incident_target=fixed_incident_target(self.binding) if binding['mode']=='DRYRUN' else False
         self.lease=WorkerLease(worker_lock,Path(guard.state)/'worker.lock')
@@ -55,7 +55,14 @@ class OrdinaryAccount:
                 body=json.loads(raw)
                 if utc(self.clock())>=utc(body['signal_at'])+timedelta(seconds=self.account.cfg['signal_ttl_seconds']):
                     self.account.abort(c,key,'SIGNAL_EXPIRED_WITHOUT_ORIGINAL_CREATE')
-    def begin_entry(self,pair,signal_at,direction):
+    def entry_identity(self,pair,signal_at,direction):
+        key=hashlib.sha256(f'{self.binding["run_id"]}|{pair}|{signal_at}|{direction}'.encode()).hexdigest()
+        return key,'qf-'+key[:28]
+    def frozen_request(self,pair,signal_at,direction):
+        self.lease.verify();self.expire_precreate()
+        _,client=self.entry_identity(pair,signal_at,direction)
+        with sqlite3.connect(self.guard.db) as c:return self.account.row(c,client)
+    def begin_entry(self,pair,signal_at,direction,*,notional=None,fee_rate=None,order_plan=None):
         self.lease.verify();self.expire_precreate()
         if direction not in (('long','short') if self.binding['mode']=='LIVE' else ('long',)):
             return False,'ordinary_direction_not_authorized',None
@@ -63,14 +70,14 @@ class OrdinaryAccount:
         if not allowed:return False,reason,None
         try:self._incident_request_filter(pair,signal_at)
         except (Blocked,KeyError,TypeError,ValueError,AttributeError,OverflowError,InvalidOperation,OSError) as exc:return False,'ordinary_incident_request_rejected:'+str(exc),None
-        key=hashlib.sha256(f'{self.binding["run_id"]}|{pair}|{signal_at}|{direction}'.encode()).hexdigest()
-        client='qf-'+key[:28]
+        key,client=self.entry_identity(pair,signal_at,direction)
         with self.tx() as c:
             row=self.account.row(c,client)
             if row and row['phase']!='REQUESTED':return False,'original_signal_already_attempted_or_closed',client
             if c.execute('SELECT 1 FROM signals WHERE key=?',(key,)).fetchone():
                 self.account.abort(c,client,'ORIGINAL_SIGNAL_ALREADY_ATTEMPTED');return False,'signal_already_attempted',client
-            try:ready=self.account.predispatch(c,client_id=client,slot=signal_at,pair=pair)
+            try:ready=self.account.predispatch(c,client_id=client,slot=signal_at,pair=pair,
+                notional=notional,fee_rate=fee_rate,order_plan=order_plan)
             except Blocked as exc:
                 self.account.abort(c,client,'PREDISPATCH_REJECTED:'+str(exc));return False,str(exc),client
             if not ready:return False,'WAIT_ROOT_ACCOUNT_PERMIT',client

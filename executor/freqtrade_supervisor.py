@@ -20,7 +20,7 @@ import subprocess
 import threading
 import urllib.request
 
-from producer.contract_v1 import ContractError, canonical, sha256, utc
+from producer.contract_v1 import ContractError, canonical, sha256, utc, AUTHORIZED_USDM_PAIRS
 from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _write
 
 PUBLIC_OBSERVATION_REASONS = {
@@ -78,7 +78,7 @@ def public_quotes(pairs, *, observation_sink=None):
                                     urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     result = {}
     for pair in pairs:
-        if pair not in ("BNB/USDT:USDT", "BTC/USDT:USDT", "ETH/USDT:USDT"):
+        if pair not in AUTHORIZED_USDM_PAIRS:
             raise ContractError("quote_pair")
         symbol = pair.split("/")[0] + "USDT"
         url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=" + symbol
@@ -151,6 +151,7 @@ def collect_native(state, binding, *, limit=5000):
                        "filled": str(_decimal(order.get("filled"))),
                        "order_at": str(order.get("order_date", "UNKNOWN"))})
     completed_rounds = 0
+    filled_positions = {}
     for trade in trades:
         relevant = [o for o in orders if o["ft_trade_id"] == trade["id"]]
         entry_side = "sell" if trade.get("is_short") else "buy"
@@ -160,9 +161,50 @@ def collect_native(state, binding, *, limit=5000):
         tolerance = max(Decimal("0.00000001"), entered * Decimal("0.000001"))
         if remaining < -tolerance or (not trade["is_open"] and abs(remaining) > tolerance):
             raise ContractError("native_filled_position_mismatch")
-        # Native pending entry may store requested amount before first fill.
-        if trade["is_open"] and entered > 0 and abs(remaining - _decimal(trade["amount"])) > tolerance:
-            raise ContractError("native_filled_position_mismatch")
+        # FT deliberately excludes open orders from Trade.amount/recalc. Derive
+        # pending fills without rewriting its ORM rows or the raw snapshot hash.
+        pending_filled = any(o['ft_is_open'] and _decimal(o.get('filled')) > 0 for o in relevant)
+        finalized = sum((_decimal(o.get('filled')) * (1 if o.get('ft_order_side') == entry_side else -1)
+                         for o in relevant if not o['ft_is_open']), Decimal(0))
+        if trade['is_open'] and _decimal(trade['amount']) < 0:
+            raise ContractError('native_filled_position_mismatch')
+        if trade['is_open'] and entered > 0 and abs(remaining - _decimal(trade['amount'])) > tolerance:
+            if not pending_filled or abs(finalized - _decimal(trade['amount'])) > tolerance:
+                raise ContractError('native_filled_position_mismatch')
+        quantity = cost = realized = entry_value = exit_value = Decimal(0)
+        ordered = sorted(enumerate(relevant), key=lambda item: (str(item[1].get('order_date') or ''), item[1].get('id', item[0])))
+        for _, order in ordered:
+            fill, requested = _decimal(order.get('filled')), _decimal(order.get('amount'))
+            if not 0 <= fill <= requested or bool(order['ft_is_open']) != (order['status'] == 'open'):
+                raise ContractError('native_order_binding')
+            if not fill:
+                continue
+            fill_price = order.get('average') if order.get('average') is not None else order.get('price')
+            if fill_price is None and not pending_filled:
+                fill_price = trade.get('open_rate')  # Preserve strict terminal aggregate compatibility.
+            price = _decimal(fill_price)
+            side = order.get('ft_order_side')
+            if price <= 0 or side not in (entry_side, 'buy' if entry_side == 'sell' else 'sell', 'stoploss'):
+                raise ContractError('native_order_binding')
+            if side == entry_side:
+                quantity += fill
+                cost += fill * price
+                entry_value += fill * price
+            else:
+                if quantity <= 0 or fill > quantity + tolerance:
+                    raise ContractError('native_filled_position_mismatch')
+                average = cost / quantity
+                realized += (average - price if trade.get('is_short') else price - average) * fill
+                cost -= average * fill
+                quantity -= fill
+                exit_value += fill * price
+        leverage = _decimal(trade.get('leverage', 1))
+        if leverage <= 0:
+            raise ContractError('native_position_leverage')
+        filled_positions[str(trade['id'])] = dict(amount=str(max(Decimal(0), quantity)),
+            open_rate=str(cost / quantity if quantity > tolerance else 0),
+            margin=str(max(Decimal(0), cost) / leverage), pending_filled=bool(pending_filled),
+            realized_gross=str(realized), entry_value=str(entry_value), exit_value=str(exit_value))
         if not trade["is_open"] and entered > 0 and exited > 0 and abs(remaining) <= tolerance:
             completed_rounds += 1
     snapshot = {"trades": trades, "orders": orders}
@@ -184,6 +226,7 @@ def collect_native(state, binding, *, limit=5000):
         event.update({"package_sha256": binding["package_sha256"], "run_id": binding["run_id"],
                       "strategy_class": binding["strategy_class"], "snapshot_sha256": snapshot_sha})
     return {"trades": trades, "orders": orders, "events": events, "snapshot_sha256": snapshot_sha,
+            "filled_positions": filled_positions, "filled_positions_sha256": sha256(_json(filled_positions)),
             "closed_trades": sum(not bool(t["is_open"]) for t in trades), "completed_rounds": completed_rounds,
             "canceled_orders": sum(str(o["status"]) == "canceled" for o in orders),
             "source": "native_freqtrade_sqlite_readonly", "qualification": "NOT_EVALUATED"}
@@ -213,14 +256,27 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
         if not any(o["ft_trade_id"] == t["id"] and o.get("ft_order_side") == entry_side
                    and _decimal(o.get("filled")) > 0 for o in snapshot["orders"]):
             continue  # Unfilled request is not an owned position or profit.
-        amount, opened = _decimal(t["amount"]), _decimal(t["open_rate"])
+        position = snapshot.get('filled_positions', {}).get(str(t['id']))
+        if position is None and any(o['ft_trade_id'] == t['id'] and o['ft_is_open']
+                and _decimal(o.get('filled')) > 0 for o in snapshot['orders']):
+            raise ContractError('native_filled_position_mismatch')
+        amount, opened = (_decimal(position['amount']), _decimal(position['open_rate'])) if position else (
+            _decimal(t['amount']), _decimal(t['open_rate']))
         q = quotes[t["pair"]]
         if abs((now - utc(q["observed_at"])).total_seconds()) > 20:
             raise ContractError("independent_market_stale")
         mark = _decimal(q["mark"])
         gross = (opened - mark if t.get("is_short") else mark - opened) * amount
-        equity += gross - opened * amount * _decimal(t.get("fee_open")) - mark * amount * _decimal(t.get("fee_close"))
-        equity += _decimal(t.get("funding_fees")) + _decimal(t.get("realized_profit"))
+        if position and position['pending_filled']:
+            # The ORM also defers partial-exit realized profit; account for all
+            # filled cashflows once, plus the remaining position's exit fee.
+            equity += gross + _decimal(position['realized_gross'])
+            equity -= _decimal(position['entry_value']) * _decimal(t.get('fee_open'))
+            equity -= (_decimal(position['exit_value']) + mark * amount) * _decimal(t.get('fee_close'))
+            equity += _decimal(t.get('funding_fees'))
+        else:
+            equity += gross - opened * amount * _decimal(t.get("fee_open")) - mark * amount * _decimal(t.get("fee_close"))
+            equity += _decimal(t.get("funding_fees")) + _decimal(t.get("realized_profit"))
     for pair in binding["pairs"]:
         if pair not in quotes or abs((now - utc(quotes[pair]["observed_at"])).total_seconds()) > 20:
             raise ContractError("independent_market_unavailable")

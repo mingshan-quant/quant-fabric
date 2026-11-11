@@ -89,6 +89,20 @@ class ModelDelete(OrdinaryBridge):
         self.now+=timedelta(minutes=1);self.poll();self.assertEqual(self.roots()[0],('SETTLED',oid))
         self.assertEqual(self.proofs(),[raw]);self.assertEqual(len(self.exchange.calls),1)
 
+    def test_retained_v1_history_does_not_block_current_model_delete(self):
+        with sqlite3.connect(self.guard.db) as c:
+            c.executemany('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',
+                [('retained-'+str(i),'qf-retained-'+str(i),json.dumps({'schema_version':1,
+                  'source':'SYNTHETIC_RETAINED_UNRELATED_HISTORY'})) for i in range(130)])
+        oid,trade,order=self.pending()
+        self.assertTrue(self.cancel(trade,order))
+        with sqlite3.connect(self.guard.db) as c:
+            current=json.loads(c.execute('SELECT body FROM account_native_cancel_terminal WHERE order_id=?',
+                                        (oid,)).fetchone()[0])
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_cancel_terminal').fetchone()[0],131)
+        self.assertEqual(current['schema_version'],2)
+        self.assertTrue(trade.deleted)
+
     def test_proof_written_but_delete_crash_does_not_release_reservation(self):
         oid,t,o=self.pending();self.delete_failure=True
         with self.assertRaisesRegex(RuntimeError,'DELETE_CRASH'):self.cancel(t,o)

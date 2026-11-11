@@ -208,6 +208,21 @@ class ActualVendorContract(unittest.TestCase):
 
 
 class Venue(unittest.TestCase):
+    def test_local_closed_but_venue_still_open_keeps_reconciliation_closed(self):
+        native={'trades':[], 'orders':[{'order_id':'7','ft_pair':PAIR,
+            'ft_is_open':False,'filled':'0'}]}
+        venue={'quantities':{},'open_orders':[{'orderId':7,'symbol':'ETHUSDT',
+            'executedQty':'0','status':'NEW'}],'modes_ok':True}
+        checked=reconcile(native,venue)
+        self.assertFalse(checked['reconciled'])
+        self.assertEqual(checked['unknown_orders'],1)
+        from executor.live_account_v1 import LiveAccountRoot
+        from executor.account_native_root import NativeAccountRoot
+        root=LiveAccountRoot.__new__(LiveAccountRoot)
+        root.reconciled=checked['reconciled']
+        with patch.object(NativeAccountRoot,'reconcile',side_effect=AssertionError('must retain reservations')):
+            self.assertIsNone(root.reconcile({}))
+
     def test_unknown_exposure_and_wrong_modes_close_new_entries(self):
         native={'trades':[],'orders':[]};venue={'quantities':{},'open_orders':[],'modes_ok':True}
         self.assertTrue(reconcile(native,venue)['reconciled'])
@@ -293,7 +308,7 @@ class LivePreparation(unittest.TestCase):
         self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],1)
         config=json.loads((self.c.directory/d/'input/config.json').read_bytes())
         self.assertIs(config['dry_run'],False);self.assertNotIn('dry_run_wallet',config)
-        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,1))
+        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,-1))
         self.assertEqual(config['exchange']['key'],'');self.assertEqual(config['exchange']['secret'],'')
         with self.store.connect()as c:self.assertEqual(c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone(),before)
         again=self.c.prepare(d,now=NOW,execution_mode='LIVE');self.assertTrue(again['resumed'])
@@ -325,6 +340,69 @@ class RealFillFeedback(unittest.TestCase):
         payload['round_execution']=result
         self.assertIsNone(F.current_result_error(events[0]))
         self.assertEqual(F._round_execution(payload)['net_profit'],'1.965')
+
+
+class StatusCounts(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name).resolve()
+        self.value=dict(schema_version=1,enabled=True,manage_existing=True,phase='ON',
+            run_id='live-'+'a'*32,package_sha256='b'*64,source_commit='c'*40)
+        self.base=self.root/'14_ledgers/research_live_consumer_v1'/self.value['package_sha256']
+        (self.base/'state').mkdir(parents=True);self.db=self.base/'state/trades.live.sqlite'
+        self.gate={k:self.value[k]for k in ('run_id','package_sha256')}
+        self.gate.update(valid_until=(NOW+timedelta(seconds=30)).isoformat(),
+            observed_at=NOW.isoformat(),new_entries_allowed=True,reconciliation='RECONCILED')
+        self.loaded=dict(self.gate,dry_run=False,exchange_credentials_present=True,freqtrade_version='2026.10')
+        self.controller=Controller(self.root,clock=lambda:NOW,
+            run=lambda *_:self.fail('status must not call systemd'),
+            reader_factory=lambda *_:self.fail('status must not contact a venue'))
+
+    def status(self):
+        def read(path,*_):return self.gate if path.name=='entry_gate.json'else self.loaded
+        with patch.object(self.controller,'state',return_value=self.value),patch('executor.live_ctl.read_fixed',side_effect=read):
+            return self.controller.status()
+
+    def assert_counts(self,result,expected):
+        self.assertEqual([result[k]for k in ('trade_count','order_count','open_trade_count','open_order_count')],expected)
+
+    def populate(self,c):
+        c.executescript('CREATE TABLE trades(id INTEGER PRIMARY KEY,is_open BOOLEAN NOT NULL);'
+            'CREATE TABLE orders(id INTEGER PRIMARY KEY,ft_is_open BOOLEAN NOT NULL);')
+        c.executemany('INSERT INTO trades(is_open)VALUES(?)',[(1,),(1,),(0,)])
+        c.executemany('INSERT INTO orders(ft_is_open)VALUES(?)',[(0,),(0,),(1,),(0,)])
+        c.commit()
+
+    def test_live_counts_read_committed_wal_without_changing_database_or_status(self):
+        c=sqlite3.connect(self.db);self.addCleanup(c.close)
+        c.execute('PRAGMA journal_mode=WAL');c.execute('PRAGMA wal_autocheckpoint=0');self.populate(c)
+        c.execute('BEGIN IMMEDIATE');c.execute('INSERT INTO orders(ft_is_open)VALUES(1)')
+        wal=Path(str(self.db)+'-wal');before=[p.read_bytes()for p in (self.db,wal)]
+        result=self.status();self.assert_counts(result,[3,4,2,1])
+        self.assertTrue(result['actual_loaded_live']);self.assertTrue(result['new_entries_allowed'])
+        self.assertEqual(result['reconciliation'],'RECONCILED')
+        self.assertEqual([p.read_bytes()for p in (self.db,wal)],before);c.rollback()
+        c.execute('DELETE FROM orders');c.execute('DELETE FROM trades');c.commit()
+        self.assert_counts(self.status(),[0,0,0,0])
+
+    def test_missing_corrupt_or_bad_schema_is_unknown_and_preserves_status(self):
+        for ddl in (None,'corrupt','CREATE TABLE trades(id INTEGER);CREATE TABLE orders(ft_is_open BOOLEAN);',
+                'CREATE VIEW trades AS SELECT 1 AS is_open;CREATE TABLE orders(ft_is_open BOOLEAN);'):
+            with self.subTest(schema=ddl):
+                self.db.unlink(missing_ok=True)
+                if ddl=='corrupt':self.db.write_bytes(b'not a sqlite database')
+                elif ddl is not None:
+                    with sqlite3.connect(self.db)as c:c.executescript(ddl)
+                result=self.status();self.assert_counts(result,['UNKNOWN']*4)
+                self.assertTrue(result['actual_loaded_live']);self.assertTrue(result['new_entries_allowed'])
+                self.assertEqual(result['reconciliation'],'RECONCILED')
+                if ddl is None:self.assertFalse(self.db.exists())
+
+    def test_mismatched_run_never_queries_database(self):
+        self.loaded['run_id']='live-'+'d'*32
+        with patch('executor.live_ctl.sqlite3.connect',side_effect=AssertionError('unbound database read')):
+            result=self.status()
+        self.assert_counts(result,['UNKNOWN']*4);self.assertFalse(result['actual_loaded_live'])
 
 
 class OwnerTransition(unittest.TestCase):
@@ -503,14 +581,14 @@ class SwitchAndCashRisk(unittest.TestCase):
 
     def test_root_negative_query_requires_fresh_flat_same_intent_and_expired_signature(self):
         from executor.account_gate_v1 import GateError
-        gate=self.gate();body={'client_order_id':'qf-original','run_id':BIND['run_id'],'package_sha256':'b'*64}
+        gate=self.gate();body={'client_order_id':'qf-original','run_id':BIND['run_id'],'package_sha256':'b'*64,'pair':PAIR}
         with gate.tx()as c:
             c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
                 (gate.scope,'original',encoded(body),'UNKNOWN','LOST_RESPONSE','qf-original','strategy','signal'))
         proof={'scope':gate.scope,'intent_id':'original',**body,'observed_at':NOW.isoformat().replace('+00:00','Z'),
             'source_sha256':'a'*64,'request_timestamp':int(NOW.timestamp()*1000)-15000,'recvWindow':5000,
-            'venue_code':-2013,'account_flat':True,'native_order_absent':True}
-        for change in({'account_flat':False},{'client_order_id':'qf-other'},
+            'venue_code':-2013,'pair_flat':True,'native_order_absent':True}
+        for change in({'pair_flat':False},{'client_order_id':'qf-other'},{'pair':'BNB/USDT:USDT'},
                        {'request_timestamp':int(NOW.timestamp()*1000)-9999},
                        {'request_timestamp':int(NOW.timestamp()*1000)-3*86400000},
                        {'observed_at':(NOW-timedelta(seconds=21)).isoformat().replace('+00:00','Z')}):

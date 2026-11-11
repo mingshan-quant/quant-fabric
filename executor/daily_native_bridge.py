@@ -116,10 +116,31 @@ class NativeWriter:
         return self.runtime.account is not None
 
     def prepare_account(self, connection, run, request, snapshot):
-        # Same Controller transaction: permission consumption and its ENTRY_INTENT
-        # commit are atomic locally. Root has already reserved the maximum 50.
-        return self.runtime.account.predispatch(connection, client_id=run['entry_id'],
-            slot=run['slot'], pair=snapshot['pair'])
+        account = self.runtime.account
+        rate = dec(snapshot['ask'])
+        fee = max(Decimal(0), dec(self.bot.exchange.get_fee(
+            symbol=snapshot['pair'], taker_or_maker='taker')))
+        row = account.row(connection, run['entry_id'])
+        prior = row['body'] if row else None
+        plan = prior.get('order_plan') if prior else None
+        if plan is not None:
+            need(plan['ordertype'] == 'market', 'daily_original_market_plan_required')
+            current = dec(plan['amount']) * rate
+            if (current > dec(plan['notional']) or fee > dec(plan['fee_rate'])
+                    or dec(request['amount']) > dec(plan['amount'])):
+                return False  # Same REQUESTED client; no journal dispatch/signal consumption.
+            request.clear()
+            request.update(amount=plan['amount'], notional=str(current), margin=str(current))
+        elif prior:
+            if (dec(request['notional']) > dec(prior['notional'])
+                    or 'fee_rate' in prior and fee > dec(prior['fee_rate'])):
+                return False
+        else:
+            plan = dict(amount=request['amount'], price=str(rate), notional=request['notional'],
+                        fee_rate=str(fee), ordertype='market')
+        return account.predispatch(connection, client_id=run['entry_id'], slot=run['slot'],
+            pair=snapshot['pair'], notional=plan['notional'] if plan else request['notional'],
+            fee_rate=plan['fee_rate'] if plan else str(fee), order_plan=plan)
 
     def abort_account(self, connection, run, reason):
         if self.runtime.account is not None:
@@ -154,7 +175,8 @@ class NativeWriter:
         trades = {t['id']:t for t in s['trades']}
         entry_row = next((r for r in rows if r['request_id'] == client_ids[0]), None)
         if pair == 'AUTO':
-            pair = entry_row['pair'] if entry_row else self._choose_pair()
+            pair = entry_row['pair'] if entry_row else self._choose_pair(
+                exclude={t['pair'] for t in s['trades'] if t['is_open']})
         need(pair in PAIRS and pair in self.runtime.binding['pairs'], 'signed_pair_binding')
         orders = {}
         entry_trade = None
@@ -195,10 +217,22 @@ class NativeWriter:
             orders[request] = dict(order_id=raw['order_id'],order_ids=[a[1]['order_id'] for a in actual],
                                    trade_id=actual[-1][2]['id'], status=normalized,filled=str(filled))
         opened = [t for t in s['trades'] if t['is_open']]
-        pending_entry = any(o['ft_order_side'] == 'buy' and o['ft_is_open'] for o in s['orders'])
+        pending_entry = any(o['ft_pair']==pair and o['ft_order_side'] == 'buy' and o['ft_is_open'] for o in s['orders'])
         known_orders = {r['order_id'] for r in rows}
+        if self.runtime.binding.get('account_execution_role')=='ORIGINAL_STRATEGY':
+            # Normal positions belong to this same bot. They are not foreign
+            # and cannot prevent the diagnostic's own exits/reconciliation.
+            with closing(sqlite3.connect(self.runtime.guard.db)) as c:
+                for order in s['orders']:
+                    if c.execute('SELECT 1 FROM order_bindings WHERE pair=? AND order_id=?',
+                            (order['ft_pair'],str(order['order_id']))).fetchone():
+                        known_orders.add(str(order['order_id']))
         unknown_open = any(o['ft_is_open'] and str(o['order_id']) not in known_orders for o in s['orders'])
-        foreign = unknown_open or any(not entry_trade or t['id'] != entry_trade['id'] for t in opened)
+        foreign = unknown_open or any((not entry_trade or t['id'] != entry_trade['id'])
+            and (self.runtime.binding.get('account_execution_role')!='ORIGINAL_STRATEGY'
+                 or t['strategy']!=self.runtime.binding['strategy_class'] or t['pair']not in self.runtime.binding['pairs'])
+            for t in opened)
+        pending_entry |= any(t['pair']==pair and (not entry_trade or t['id']!=entry_trade['id']) for t in opened)
         position = dec(entry_trade['amount']) if entry_trade and entry_trade['is_open'] and dec(orders[client_ids[0]]['filled']) > 0 else Decimal(0)
         gate = self.runtime.read_entry_gate()
         now = utc(self.runtime.clock())
@@ -229,9 +263,13 @@ class NativeWriter:
         self.last = result
         return result
 
-    def _choose_pair(self):
+    def _choose_pair(self, *, exclude=frozenset()):
+        signed = set(PAIRS).intersection(self.runtime.binding['pairs'])
+        need(not signed or not signed.issubset(exclude), 'daily_pairs_temporarily_occupied')
         failures = []
         for pair in PAIRS:
+            if pair in exclude:
+                failures.append(pair+':ORDINARY_POSITION_PRESENT');continue
             if pair not in self.runtime.binding['pairs']:
                 failures.append(pair + ':NOT_SIGNED'); continue
             # An unavailable quote or unknown native failure is not a fallback.
@@ -240,7 +278,7 @@ class NativeWriter:
             need(0 <= (utc(self.runtime.clock())-utc(q['observed_at'])).total_seconds() <= 15
                  and dec(q['mark'])*dec('.99') <= rate <= dec(q['mark'])*dec('1.01'), 'native_quote_stale_or_divergent')
             try:
-                self._minimum(pair,rate,dec(self.runtime.config['capital_usdt'])*dec('.20'))
+                self._minimum(pair,rate,dec(self.runtime.config['capital_usdt']))
                 return pair
             except Incompatible as error:
                 failures.append(pair + ':' + str(error))
@@ -263,7 +301,7 @@ class NativeWriter:
         need(native_min is not None and dec(native_min) > 0, 'native_minimum_unknown')
         try:
             result = minimum_order(rate, filters + [{'filterType':'MIN_NOTIONAL','notional':str(native_min)}],
-                                   self.runtime.config['capital_usdt'],1,dec(self.runtime.config['capital_usdt'])*dec('.20'))
+                                   self.runtime.config['capital_usdt'],1,dec(self.runtime.config['capital_usdt']))
         except Blocked as error:
             if str(error) in ('minimum_quantity_exceeds_filter','minimum_exceeds_owner_or_balance_cap'):
                 raise Incompatible(str(error)) from None
@@ -287,7 +325,16 @@ class NativeWriter:
             raise
         need(leverage == 1 and direction == 'long' and self.last and self.last['pair'] == pair,
              'native_entry_binding')
-        request = self.minimum_order(self.last)
+        fresh = self.minimum_order(self.last)
+        with closing(sqlite3.connect(self.runtime.guard.db)) as connection:
+            row = self.runtime.account.row(connection, client_id) if self.runtime.account else None
+        plan = row['body'].get('order_plan') if row else None
+        request = fresh
+        if plan is not None:
+            current = dec(plan['amount']) * dec(self.last['ask'])
+            need(plan['ordertype'] == 'market' and dec(fresh['amount']) <= dec(plan['amount'])
+                 and current <= dec(plan['notional']), 'daily_frozen_market_cost_changed')
+            request = dict(amount=plan['amount'], notional=str(current), margin=str(current))
         need(dec(request['amount']) == dec(amount) and dec(request['notional']) == dec(max_notional),
              'native_minimum_changed')
         cycle = self._cycle(client_id)
@@ -425,8 +472,7 @@ class DailyNativeRuntime:
 
     def ordinary_entry_allowed(self):
         with closing(sqlite3.connect(self.guard.db)) as c:
-            return not (c.execute('SELECT 1 FROM executor_reservations LIMIT 1').fetchone()
-                or c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL') LIMIT 1").fetchone())
+            return not c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL') LIMIT 1").fetchone()
 
     def before_create(self, kwargs):
         self.lease.verify()
@@ -439,15 +485,11 @@ class DailyNativeRuntime:
                 except Exception:
                     self.prove_no_create(self.journal.context.get(),'FINAL_ENTRY_GATE_BEFORE_CREATE')
                     raise
-            else:
-                with closing(sqlite3.connect(self.guard.db)) as c:
-                    busy = c.execute('SELECT 1 FROM executor_reservations LIMIT 1').fetchone()
-                need(not busy,'daily_shared_reservation_blocks_other_exposure')
         if self.account is not None and kwargs.get('reduceOnly') is not True:
             request = self.journal.context.get()
             if request is None:
-                need(self.binding.get('mode') == 'LIVE'
-                     and self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY',
+                need(self.binding.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+                     and self.binding.get('account_gate_scope',{}).get('entry_mode') == 'STRATEGY',
                      'shared_account_non_daily_entry_closed')
             else:
                 try:self.account.before_create(request,kwargs)
@@ -561,13 +603,13 @@ class DailyNativeRuntime:
         return order
 
     def attach_bot(self, bot, *, collect=None, quotes=None, trade_get=None, commit=None, exit_check=None):
-        from executor.execution_environment import exchange_mode_matches, environment
+        from executor.execution_environment import exchange_mode_matches, environment, unlimited_open_trades
         live=environment(self.binding)=='LIVE'
         credentials=bot.config.get('exchange',{})
         # Official Freqtrade removes config credentials after building CCXT.
         api=getattr(bot.exchange,'_api',None)
         need(exchange_mode_matches(self.binding,bot.config) and exchange_mode_matches(self.binding,bot.exchange._config)
-             and bot.config.get('max_open_trades') == 1
+             and unlimited_open_trades(bot.config.get('max_open_trades'))
              and bot.config.get('position_adjustment_enable') is False
              and not bot.strategy.order_types.get('stoploss_on_exchange',False)
              and (bool(getattr(api,'apiKey',None)) and bool(getattr(api,'secret',None)) if live else

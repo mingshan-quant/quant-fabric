@@ -243,9 +243,8 @@ class EntryGuard:
             cap = Decimal(str(self.binding["leverage_max"]))
             if (kwargs["pair"] not in self.binding["pairs"]
                     or not all(x.is_finite() and x > 0 for x in (amount, rate, leverage))
-                    or not Decimal(1) <= leverage <= min(cap, Decimal(3))
-                    or amount * rate > Decimal("50")
-                    or amount * rate / leverage > Decimal("100")):
+                    or leverage != 1 or cap < 1
+                    or amount * rate > Decimal("50")):
                 return False, "entry_order_limit"
         except (ValueError, KeyError, TypeError, InvalidOperation):
             return False, "entry_order_fields"
@@ -360,6 +359,7 @@ def verify_engine_runtime(binding):
 
 def verify_parameter_values(strategy, values):
     """10's loader can ignore unknown names or load=False; metadata is not application."""
+    from executor.execution_environment import unlimited_open_trades
     supplied={name:param for name,param in strategy.enumerate_parameters()}
     special={'roi','stoploss','trailing','max_open_trades'}
     for space,group in values.items():
@@ -370,7 +370,7 @@ def verify_parameter_values(strategy, values):
                     or getattr(strategy,name,None) is not param or param.value!=expected):
                 raise RuntimeError('loaded_strategy_parameter_value_mismatch')
     for space,attr in (('stoploss','stoploss'),('max_open_trades','max_open_trades')):
-        if space in values and any(k!=attr or getattr(strategy,k,None)!=v for k,v in values[space].items()):
+        if space in values and any(k!=attr or (getattr(strategy,k,None)!=v and not (attr=='max_open_trades' and unlimited_open_trades(getattr(strategy,k,None)) and unlimited_open_trades(v))) for k,v in values[space].items()):
             raise RuntimeError('loaded_strategy_special_parameter_mismatch')
     if 'trailing' in values:
         allowed={'trailing_stop','trailing_stop_positive','trailing_stop_positive_offset','trailing_only_offset_is_reached'}
@@ -416,7 +416,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     from freqtrade.enums import State
     from freqtrade.exceptions import DependencyException
     if daily is not None and ordinary is not None:
-        if (binding['mode'] != 'LIVE' or daily.account.cfg != ordinary.account.cfg):
+        if daily.account.cfg != ordinary.account.cfg:
             raise RuntimeError('single_original_entry_mode_required')
 
     original_init = FreqtradeBot.__init__
@@ -441,6 +441,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         raise RuntimeError("create_order_signature_changed")
 
     def init(bot, config):
+        from executor.execution_environment import unlimited_open_trades
         live=execution_environment(binding)=='LIVE'
         credentials=config.get('exchange',{})
         if (not exchange_mode_matches(binding,config)
@@ -448,8 +449,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     any(credentials.get(k)for k in('key','secret','password','uid')))):
             raise RuntimeError("keyless_dryrun_required")
         original_init(bot, config)
+        if not unlimited_open_trades(config.get('max_open_trades')):
+            raise RuntimeError('native_loaded_unlimited_positions_required')
         if live and (config.get('trading_mode')!='futures' or config.get('margin_mode')!='isolated'
-                or config.get('max_open_trades')!=1 or config.get('stake_currency')!='USDT'
+                or config.get('stake_currency')!='USDT'
                 or Decimal(str(config.get('stake_amount'))) !=20
                 or config.get('position_adjustment_enable')is not False
                 or config.get('order_types',{}).get('stoploss_on_exchange')is not False):
@@ -484,6 +487,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "params_mode": binding["params_mode"], "freqtrade_version": freqtrade.__version__,
                    "pid": os.getpid(), "process_start_ticks": process_start_ticks(),
                    "started_at": stamp(), "dry_run": not live,
+                   "pairs": list(config['exchange']['pair_whitelist']), "max_open_trades": -1,
+                   "stake_amount": str(config['stake_amount']),
+                   "capital_usdt": str(config.get('available_capital',config.get('dry_run_wallet'))),
                    "exchange_credentials_present":live, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
         receipt.update(runtime_identity)
         if model_hooks:
@@ -561,9 +567,60 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             signal_at = (last.to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
         direction="short" if kw.get("is_short") else "long"
         client=None
+        order_plan=None
         if ordinary is not None and daily_request is None:
-            try:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction)
-            except Exception:return False  # new entries close; original exits continue
+            plan={}
+            try:
+                if 'target_order_notional' in binding['account_gate_scope']:
+                    from executor.daily_probe_ctl import minimum_order
+                    rate=price if price is not None else bot.exchange.get_rate(pair,side='entry',
+                        is_short=bool(kw.get('is_short')),refresh=True)
+                    frozen=ordinary.frozen_request(pair,signal_at,direction)
+                    if frozen and frozen['phase']!='REQUESTED':return False
+                    prior=frozen['body'] if frozen else None
+                    ordertype=kw.get('ordertype') or bot.strategy.order_types['entry']
+                    fee=max(Decimal(0),*(Decimal(str(bot.exchange.get_fee(symbol=pair,
+                        taker_or_maker=kind))) for kind in ('maker','taker')))
+                    if not fee.is_finite() or not 0<=fee<=1:raise ValueError('entry_fee_unknown')
+                    order_plan=prior.get('order_plan') if prior else None
+                    if order_plan is not None:
+                        if order_plan['ordertype']!=ordertype:raise ValueError('frozen_order_type_changed')
+                        current=Decimal(order_plan['amount'])*Decimal(str(rate))
+                        minimum=bot.exchange.get_min_pair_stake_amount(pair,float(rate),bot.strategy.stoploss,1.0) if ordertype=='market' else None
+                        if (fee>Decimal(order_plan['fee_rate']) or ordertype=='market' and
+                            (minimum is None or current<Decimal(str(minimum)) or
+                             not Decimal(binding['account_gate_scope']['target_order_notional'])<=current<=Decimal(order_plan['notional']))):
+                            atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
+                                signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_OUTSIDE_FROZEN_OR_NATIVE_MIN'))
+                            return False  # Same REQUESTED identity; no signals/CREATE consumption.
+                        if ordertype=='limit':rate=Decimal(order_plan['price'])
+                        plan=dict(amount=order_plan['amount'],notional=order_plan['notional'])
+                    else:
+                        market=bot.exchange.markets[pair]
+                        if not market.get('active') or not market.get('linear') or Decimal(str(market.get('contractSize')))!=1:
+                            raise ValueError('market_not_active_linear_base_quantity')
+                        minimum=bot.exchange.get_min_pair_stake_amount(pair,float(rate),bot.strategy.stoploss,1.0)
+                        if minimum is None:raise ValueError('exchange_minimum_unknown')
+                        plan=minimum_order(rate,market['info']['filters']+
+                            [{'filterType':'MIN_NOTIONAL','notional':str(minimum)}],500,1,
+                            bot.wallets.get_available_stake_amount(),
+                            target_notional=binding['account_gate_scope']['target_order_notional'])
+                        if prior and (Decimal(plan['notional'])>Decimal(prior['notional']) or
+                                      ('fee_rate' in prior and fee>Decimal(prior['fee_rate']))):return False
+                        if not prior:
+                            order_plan=dict(amount=plan['amount'],price=str(rate),notional=plan['notional'],
+                                fee_rate=str(fee),ordertype=ordertype)
+                    allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,
+                        notional=plan['notional'],fee_rate=order_plan['fee_rate'] if order_plan else str(fee),
+                        order_plan=order_plan)
+                    stake_amount=float(Decimal(plan['amount'])*Decimal(str(rate)));price=float(rate)
+                else:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction)
+            except Exception as exc:
+                from executor.daily_probe_ctl import Blocked
+                atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
+                    signal_at=signal_at,at=stamp(),state='SKIPPED',
+                    reason=str(exc) if isinstance(exc,Blocked) else type(exc).__name__))
+                return False  # Original exits continue; no signal is fabricated.
         else:
             allowed,key=guard.reserve_signal(pair,signal_at,direction)
             client=daily_request
@@ -572,8 +629,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
                "signal_at": signal_at, "signal_key": key, "at": stamp()})
         context={"signal_at":signal_at,"kind":"ENTRY","client_id":client}
+        if order_plan is not None:context['order_plan']=order_plan
         if daily_request is not None:
             context['daily_request_id'] = daily_request
+            with sqlite3.connect(guard.db) as c:
+                row=daily.account.row(c,daily_request) if daily.account is not None else None
+            if row and row['body'].get('order_plan') is not None:context['order_plan']=row['body']['order_plan']
         if binding['mode']=='LIVE':context['enter_tag']=kw.get('enter_tag')
         token = guard.context.set(context)
         try:
@@ -597,22 +658,32 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
 
     def price(bot, *args, **kw):
         rate, stake, leverage = original_price(bot, *args, **kw)
-        leverage = 1.0 if binding['mode']=='LIVE' else min(float(leverage), float(binding["leverage_max"]), 3.0)
+        leverage = 1.0
         # Original exchange min-stake validation preceded clamping; a lower
         # notional can be refused by native order validation, never raised here.
-        return rate, min(float(stake), 50.0 / leverage, 100.0), leverage
+        return rate, min(float(stake), 50.0), leverage
 
     def order(exchange, **kw):
         daily_request = daily.journal.context.get() if daily is not None else None
         if not exchange_mode_matches(binding,exchange._config):
             raise DependencyException("live_path_forbidden")
+        # Validate the same exchange-precision quantity that create_order sends.
+        # Native stake/rate division can otherwise add a binary float ULP.
+        context=guard.context.get() or {}
+        frozen=context.get('order_plan') if context.get('kind')=='ENTRY' and not kw.get('reduceOnly') else None
+        if frozen is not None:
+            # Only replace the exact native stake/rate division, not a strategy's smaller order.
+            expected=float(Decimal(frozen['amount'])*Decimal(str(kw['rate'])))/float(kw['rate'])
+            if kw['amount']!=expected:raise DependencyException('qf_frozen_plan_native_amount_changed')
+            kw['amount']=float(frozen['amount'])
+        kw['amount'] = exchange.amount_to_precision(kw['pair'], kw['amount'])
         allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)
         if binding['mode']=='LIVE' and ordinary is not None and daily_request is None and kw.get('reduceOnly')is not True:
             market=exchange._api.market(kw['pair'])
             minimum=market.get('limits',{}).get('cost',{}).get('min')
-            if minimum is None or Decimal(str(minimum))>20:
+            if minimum is None or Decimal(str(minimum))>50:
                 raise DependencyException('qf_skip_exchange_min_above_target_or_unknown')
         if kw.get("reduceOnly") is not True:
             from freqtrade.persistence import Trade
@@ -620,7 +691,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             proposed = Decimal(str(kw["amount"])) * Decimal(str(kw["rate"]))
             margin = sum((Decimal(str(t.stake_amount)) for t in opened), Decimal(0))
             same = sum((Decimal(str(t.amount)) * Decimal(str(t.open_rate)) for t in opened if t.pair == kw["pair"]), Decimal(0))
-            if margin + proposed / Decimal(str(kw["leverage"])) > 100 or same + proposed > 200:
+            if margin + proposed / Decimal(str(kw["leverage"])) > 500 or same > 0:
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
         if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:

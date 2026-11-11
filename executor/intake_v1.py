@@ -17,7 +17,7 @@ import zipfile
 import zlib
 from datetime import datetime, timezone
 
-from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canonical,
+from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, AUTHORIZED_USDM_PAIRS, canonical,
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
 from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
 from executor.rejected_retention_v1 import ensure_retention_table, retention_usage
@@ -121,10 +121,10 @@ def validate_contents(manifest, files):
         raise ContractError("config_leverage")
     if c["timeframe"] not in ("1m", "3m", "5m", "15m", "30m", "1h", "4h", "1d"):
         raise ContractError("config_timeframe")
-    if (type(c["pairs"]) is not list or not 1 <= len(c["pairs"]) <= 3
+    if (type(c["pairs"]) is not list or not 1 <= len(c["pairs"]) <= len(AUTHORIZED_USDM_PAIRS)
             or any(type(p) is not str for p in c["pairs"])
             or len(set(c["pairs"])) != len(c["pairs"])
-            or any(p not in ("BNB/USDT:USDT", "BTC/USDT:USDT", "ETH/USDT:USDT") for p in c["pairs"])):
+            or any(p not in AUTHORIZED_USDM_PAIRS for p in c["pairs"])):
         raise ContractError("config_pairs")
     e = _json_data(files["evidence.json"])
     if type(e) is not dict or not EVIDENCE_KEYS.issubset(e):
