@@ -564,11 +564,13 @@ class DailyNativeRuntime:
         from executor.execution_environment import exchange_mode_matches, environment
         live=environment(self.binding)=='LIVE'
         credentials=bot.config.get('exchange',{})
+        # Official Freqtrade removes config credentials after building CCXT.
+        api=getattr(bot.exchange,'_api',None)
         need(exchange_mode_matches(self.binding,bot.config) and exchange_mode_matches(self.binding,bot.exchange._config)
              and bot.config.get('max_open_trades') == 1
              and bot.config.get('position_adjustment_enable') is False
              and not bot.strategy.order_types.get('stoploss_on_exchange',False)
-             and (bool(credentials.get('key')) and bool(credentials.get('secret')) if live else
+             and (bool(getattr(api,'apiKey',None)) and bool(getattr(api,'secret',None)) if live else
                   not any(credentials.get(k) or bot.exchange._config.get('exchange',{}).get(k)
                           for k in ('key','secret','password','uid'))), 'native_single_environment_bound_bot_required')
         if collect is None:
