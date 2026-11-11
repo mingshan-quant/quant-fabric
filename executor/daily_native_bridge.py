@@ -209,7 +209,7 @@ class NativeWriter:
             account_id=self.runtime.config['account_id'],observed_at=stamp(now),orders=orders,
             position_amount=str(position),position_entry_client_id=client_ids[0] if position else None,
             pending_entry=pending_entry,reconciled=not foreign,
-            market_ready=False,kill_switch=not self.runtime.guard.allow(now=now)[0],
+            market_ready=False,kill_switch=self.runtime.entry_block_reason is not None or not self.runtime.guard.allow(now=now)[0],
             equity=risk.get('equity'),day_start_equity=risk.get('day_start_equity'),
             peak_equity=risk.get('peak_equity'),risk_day_utc=risk_day,
             snapshot_sha256=s['snapshot_sha256'],cost_receipt='UNKNOWN')
@@ -349,6 +349,7 @@ class NativeWriter:
             if prior is None: break
             if prior['state'] == 'NO_CREATE' and prior['original_order_id'] is None:
                 seq += 1
+                need(seq <= 16, 'native_partial_exit_child_cap')
                 continue
             oid = prior['original_order_id']; order = oidmap.get(oid)
             if order is None or prior['state'] != 'BOUND' or order['ft_is_open']:
@@ -390,7 +391,7 @@ class DailyNativeRuntime:
         if 'account_gate_scope' in binding:
             from executor.account_native_client import WorkerPermit
             self.account = WorkerPermit(binding,guard,control_owner=control_owner,clock=self.clock)
-        self.command_id = None; self.writer = None
+        self.command_id = None; self.writer = None; self.entry_block_reason = None
         self._original_before = self.journal.before_create
         self.journal.before_create = self.before_create
         self._original_wrap = self.journal.wrap_create_order
@@ -419,7 +420,13 @@ class DailyNativeRuntime:
     def authorize_entry(self):
         self.lease.verify(); cmd = self.command()
         need(cmd['enabled'] is True and cmd['command_id'] == self.command_id
+             and self.entry_block_reason is None
              and self.guard.allow(now=utc(self.clock()))[0], 'native_daily_entry_disabled_or_guard_closed')
+
+    def ordinary_entry_allowed(self):
+        with closing(sqlite3.connect(self.guard.db)) as c:
+            return not (c.execute('SELECT 1 FROM executor_reservations LIMIT 1').fetchone()
+                or c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL') LIMIT 1").fetchone())
 
     def before_create(self, kwargs):
         self.lease.verify()
@@ -517,7 +524,7 @@ class DailyNativeRuntime:
             try: enabled=self.command()['enabled'] is True
             except Exception: enabled=False
             state['enabled']=state['enabled'] and enabled
-            state['next_slot']=stamp(next_slot(self.clock())) if state['enabled'] else None
+            state['next_slot']=stamp(next_slot(self.clock(),self.config['slot_jst'])) if state['enabled'] else None
             self.controller.save_cycle(c,cycle);self.controller.save(c,state)
             return cycle
 

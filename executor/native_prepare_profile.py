@@ -165,7 +165,9 @@ def prepare_profile(path, *, owner, record, manifest, now):
         need(sha256(data)==expected, 'daily_support_hash_mismatch')
         files['qf_daily_support/'+relative]=data
     fields['daily_support_sha256']=cfg['support_sha256']
-    if cfg['daily_diagnostic']:
+    if cfg['daily_diagnostic'] and live and 'ETH/USDT:USDT' not in record['pairs']:
+        fields['daily_diagnostic_status'] = 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE'
+    elif cfg['daily_diagnostic']:
         need('ETH/USDT:USDT' in record['pairs'], 'daily_signed_ETH_pair_required')
         window=cfg.get('daily_window',WINDOW)
         if live and 'daily_window' not in cfg:

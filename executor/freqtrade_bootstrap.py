@@ -518,6 +518,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             try:ordinary.expire_precreate()
             except Exception:
                 allowed,reason=False,'account_precreate_recovery_unavailable'
+        if daily is not None:
+            daily.entry_block_reason = None if allowed else reason
         # PAUSED continues order management/exits in official 2026.9 process().
         bot.state = State.RUNNING if allowed and (daily is None or ordinary is not None) else State.PAUSED
         cursor = {"state": "PROCESS_FAILED"}
@@ -547,6 +549,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
 
     def enter(bot, pair, stake_amount, price=None, **kw):
         daily_request = daily.journal.context.get() if daily is not None else None
+        if daily_request is None and ordinary is not None and daily is not None and not daily.ordinary_entry_allowed():
+            return False
         if daily_request is not None:
             signal_at = daily.writer._cycle(daily_request)['slot']
         else:

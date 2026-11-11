@@ -2,6 +2,7 @@
 from contextlib import closing
 from contextvars import ContextVar
 import hashlib
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import sys
 from types import ModuleType, SimpleNamespace as NS
 import unittest
 from datetime import datetime as RealDatetime
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from executor import freqtrade_bootstrap as boot
@@ -106,6 +107,21 @@ class LiveDailyPreparation(unittest.TestCase):
         self.assertEqual(record['daily_diagnostic_status'], 'NO_NEXT_SLOT_IN_SIGNED_VALIDITY')
         self.assertNotIn('daily_config_sha256', record)
 
+    def test_other_signed_pair_keeps_strategy_without_enlarging_the_pair_scope(self):
+        from executor.native_prepare_profile import require_runtime_adapter
+        from test_freqtrade_consumer import NOW as prepared_at
+        digest = self.add('2026.10')
+        path = self.make_profile()
+        config = json.loads(path.read_bytes())
+        config['daily_diagnostic'] = True
+        path.write_bytes(canonical(config))
+        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        require_runtime_adapter(record)
+        self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
+        self.assertEqual(record['daily_diagnostic_status'], 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE')
+        self.assertNotIn('daily_config_sha256', record)
+        self.assertNotIn(PAIR, record['pairs'])
+
 
 class DailyWireRecovery(unittest.TestCase):
     setUp = live_fixture.Wire.setUp
@@ -145,6 +161,73 @@ class DailyWireRecovery(unittest.TestCase):
     def remove_session(self):
         from freqtrade.persistence import Trade
         Trade.session.remove()
+
+    def shared_runtime(self):
+        from executor.daily_native_bridge import DailyNativeRuntime
+        from executor.account_native_ordinary import OrdinaryAccount
+        self.prepare()
+        binding = dict(self.daily.binding)
+        binding.update(account_execution_role='ORIGINAL_STRATEGY', daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
+        binding['account_gate_scope'].update(exchange='binance', account_id=self.config['account_id'],
+            run_id=binding['run_id'], package_sha256=binding['package_sha256'], source_commit='b'*40,
+            adapter_status='LIVE_NATIVE_SHARED_BRIDGE_V1', leverage='1', max_order_notional='50',
+            order_notional='50', signal_ttl_seconds=60, entry_mode='STRATEGY')
+        control = self.root/'control'; control.mkdir()
+        (control/'entry_gate.json').write_text('{"account_gate":{}}')
+        guard = NS(db=self.db, state=self.root, control=control/'entry_gate.json',
+            allow=lambda **kw: (True,'PASS'), context=ContextVar('shared_entry', default=None))
+        lock = open(self.root/'worker.lock','a')
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB); self.addCleanup(lock.close)
+        runtime = DailyNativeRuntime(self.config,binding,guard,lock,clock=lambda:NOW,control_owner=os.getuid(),
+            command_path=control/'daily_enable.json')
+        ordinary = OrdinaryAccount(binding,guard,lock,clock=lambda:NOW,control_owner=os.getuid())
+        return runtime, ordinary
+
+    def test_real_association_accepts_ordinary_long_short_without_a_second_permit(self):
+        runtime, ordinary = self.shared_runtime()
+        exchange = NS(_config={'dry_run':False})
+        create = runtime.journal.wrap_create_order(lambda exchange,**kw: {'id':str(800+len(calls))})
+        calls = []
+        with patch.object(ordinary.account,'_permit',return_value={'state':'AUTHORIZED'}):
+            for index,side in enumerate(('buy','sell')):
+                client='qf-ordinary-'+str(index)
+                with closing(sqlite3.connect(self.db)) as c,c:
+                    self.assertTrue(ordinary.account.predispatch(c,client_id=client,slot=NOW.isoformat(),pair=PAIR))
+                kwargs=dict(pair=PAIR,side=side,amount='.01',rate='2000',leverage=1,ordertype='market',reduceOnly=False)
+                token=ordinary.guard.context.set({'kind':'ENTRY','client_id':client})
+                try:
+                    self.assertTrue(runtime.ordinary_entry_allowed())
+                    ordinary.before_create(kwargs)
+                    result=create(exchange,**kwargs);calls.append(result)
+                    ordinary.returned(client,result)
+                finally:ordinary.guard.context.reset(token)
+        self.assertEqual(len(calls),2)
+        with closing(sqlite3.connect(self.db)) as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase='UNKNOWN'").fetchone()[0],0)
+
+    def test_shared_pending_request_does_not_overwrite_the_original_request(self):
+        runtime, ordinary = self.shared_runtime()
+        with patch.object(ordinary.account,'_permit',side_effect=FileNotFoundError):
+            with closing(sqlite3.connect(self.db)) as c,c:
+                self.assertFalse(ordinary.account.predispatch(c,client_id='qf-first',slot=NOW.isoformat(),pair=PAIR))
+        original=ordinary.account.request.read_bytes()
+        with closing(sqlite3.connect(self.db)) as c,c:
+            self.assertFalse(runtime.account.predispatch(c,client_id='qf-second',slot=NOW.isoformat(),pair=PAIR))
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0],1)
+        self.assertEqual(ordinary.account.request.read_bytes(),original)
+
+    def test_recovery_gate_blocks_daily_and_terminal_no_fill_unblocks_ordinary(self):
+        from executor.daily_probe_ctl import Blocked
+        runtime, ordinary = self.shared_runtime()
+        runtime.command=lambda: {'enabled':True,'command_id':'frozen'};runtime.command_id='frozen'
+        runtime.entry_block_reason='live_order_recovery_pending'
+        with self.assertRaisesRegex(Blocked,'guard_closed'):runtime.authorize_entry()
+        with closing(sqlite3.connect(self.db)) as c,c:
+            c.execute("INSERT INTO daily_native_intents VALUES('qf-test','LIVE:cycle','ENTRY','{}','CREATE_ATTEMPTED',NULL)")
+        self.assertFalse(runtime.ordinary_entry_allowed())
+        with closing(sqlite3.connect(self.db)) as c,c:
+            c.execute("UPDATE daily_native_intents SET state='NO_FILL'")
+        self.assertTrue(runtime.ordinary_entry_allowed())
 
     def dispatch(self):
         def original():
@@ -234,7 +317,8 @@ class SharedBootstrap(unittest.TestCase):
         account = NS(cfg={})
         request = ContextVar('daily_request', default=None)
         daily = NS(account=account, journal=NS(context=request, config_sha256='f'*64),
-            writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'})
+            writer=NS(_cycle=lambda key: {'slot':'2026-11-06T09:00:00Z'}), step=lambda: {'status':'WAIT_NEXT_SLOT'},
+            ordinary_entry_allowed=lambda:False)
         ordinary = NS(account=account, expire_precreate=lambda: None,
                       begin_entry=lambda *a: self.fail('daily entry must retain its existing account permit'))
         with patch.dict(sys.modules, modules), patch.object(boot, 'verify_engine_runtime', return_value={}), \
@@ -251,3 +335,6 @@ class SharedBootstrap(unittest.TestCase):
             finally: request.reset(token)
             self.assertEqual(bot.seen['client_id'], 'qf-dp-fixture')
             self.assertEqual(bot.seen['signal_at'], '2026-11-06T09:00:00Z')
+            ordinary.begin_entry=Mock()
+            self.assertFalse(bot.execute_entry(PAIR,20,2000))
+            ordinary.begin_entry.assert_not_called()

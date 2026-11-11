@@ -133,7 +133,7 @@ class DailyNativeIntents:
             if request is None:
                 if kwargs.get('reduceOnly') is True:
                     return  # existing stock management never loses authority
-                unresolved = c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE') LIMIT 1").fetchone()
+                unresolved = c.execute("SELECT 1 FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL') LIMIT 1").fetchone()
                 need(not unresolved, 'native_unresolved_daily_intent_blocks_new_exposure')
                 return
             row = c.execute('SELECT body,state,original_order_id FROM daily_native_intents WHERE request_id=?', (request,)).fetchone()
@@ -210,52 +210,57 @@ class DailyNativeIntents:
 
     def recover_live_receipts(self, c, orders):
         """Join only adopted wire originals; an unresolved send stays reserved."""
-        rows = c.execute("SELECT request_id,cycle_id,kind,body,original_order_id FROM daily_native_intents "
-                         "WHERE state IN ('DISPATCHED','CREATE_ATTEMPTED','ORDER_RETURNED')")
-        for request, cycle, kind, raw, captured_oid in rows:
-            intent = json.loads(raw)
-            wire = c.execute("SELECT w.client_id,w.body,w.seed,w.state,w.returned,n.proof "
-                             "FROM live_wire_v1 w LEFT JOIN live_wire_no_orders_v1 n USING(client_id) "
-                             "WHERE json_extract(w.seed,'$.daily_request_id')=? LIMIT 2", (request,)).fetchall()
-            need(len(wire) <= 1, 'daily_wire_original_ambiguous')
-            if not wire:
-                continue
-            client, body, seed, state, returned, proof = wire[0]
-            body, seed = json.loads(body), json.loads(seed)
-            expected_kind = 'ENTRY' if kind == 'ENTRY' else 'EXIT'
-            need(seed['daily_request_id'] == request and seed['kind'] == expected_kind
-                 and seed['pair'] == intent['pair'] == body['symbol']
-                 and body['run_id'] == self.binding['run_id'],
-                 'daily_wire_intent_binding')
-            phase = None
-            oid = None
-            if state == 'ADOPTED' and returned is not None:
-                order = json.loads(returned)
-                oid = str(order['id'])
-                need(order_id_valid(oid, self.binding['mode']) and captured_oid in (None, oid),
-                     'daily_recovered_order_environment')
-                if oid in orders:
-                    c.execute("UPDATE daily_native_intents SET original_order_id=?,state='ORDER_RETURNED' "
-                              "WHERE request_id=? AND original_order_id IS NULL", (oid, request))
+        after = ''
+        while True:
+            rows = c.execute("SELECT request_id,cycle_id,kind,body,original_order_id FROM daily_native_intents "
+                "WHERE state IN ('DISPATCHED','CREATE_ATTEMPTED','ORDER_RETURNED') AND request_id>? "
+                "ORDER BY request_id LIMIT 64", (after,)).fetchall()
+            if not rows: return
+            after = rows[-1][0]
+            for request, cycle, kind, raw, captured_oid in rows:
+                intent = json.loads(raw)
+                wire = c.execute("SELECT w.client_id,w.body,w.seed,w.state,w.returned,n.proof "
+                                 "FROM live_wire_v1 w LEFT JOIN live_wire_no_orders_v1 n USING(client_id) "
+                                 "WHERE json_extract(w.seed,'$.daily_request_id')=? LIMIT 2", (request,)).fetchall()
+                need(len(wire) <= 1, 'daily_wire_original_ambiguous')
+                if not wire:
                     continue
-                if (kind == 'ENTRY' and order['status'] in ('canceled', 'expired', 'rejected')
-                        and dec(order.get('filled') or 0) == 0):
-                    phase = 'LIVE_VENUE_TERMINAL_ZERO_FILL'
-            elif state == 'ADOPTED_NO_ORDER' and returned is None:
-                evidence = json.loads(proof) if proof is not None else {}
-                need(evidence.get('terminal') is True
-                     and evidence.get('request_timestamp') == body['params']['timestamp']
-                     and evidence.get('recvWindow') == body['params']['recvWindow'],
-                     'daily_wire_terminal_no_order_proof')
-                phase = 'LIVE_WIRE_CONFIRMED_NO_ORDER'
-            if phase is None:
-                continue
-            evidence = encoded(dict(request_id=request, cycle_id=cycle, phase=phase,
-                config_sha256=self.config_sha256, run_id=self.binding['run_id'],
-                wire_client_id=client, original_order_id=oid, at=self.clock().isoformat()))
-            c.execute('INSERT OR IGNORE INTO daily_native_no_create VALUES(?,?)', (request, evidence))
-            c.execute("UPDATE daily_native_intents SET original_order_id=?,state=? WHERE request_id=?",
-                      (oid, 'NO_FILL' if oid is not None else 'NO_CREATE', request))
+                client, body, seed, state, returned, proof = wire[0]
+                body, seed = json.loads(body), json.loads(seed)
+                expected_kind = 'ENTRY' if kind == 'ENTRY' else 'EXIT'
+                need(seed['daily_request_id'] == request and seed['kind'] == expected_kind
+                     and seed['pair'] == intent['pair'] == body['symbol']
+                     and body['run_id'] == self.binding['run_id'],
+                     'daily_wire_intent_binding')
+                phase = None
+                oid = None
+                if state == 'ADOPTED' and returned is not None:
+                    order = json.loads(returned)
+                    oid = str(order['id'])
+                    need(order_id_valid(oid, self.binding['mode']) and captured_oid in (None, oid),
+                         'daily_recovered_order_environment')
+                    if oid in orders:
+                        c.execute("UPDATE daily_native_intents SET original_order_id=?,state='ORDER_RETURNED' "
+                                  "WHERE request_id=? AND original_order_id IS NULL", (oid, request))
+                        continue
+                    if (kind == 'ENTRY' and order['status'] in ('canceled', 'expired', 'rejected')
+                            and dec(order.get('filled') or 0) == 0):
+                        phase = 'LIVE_VENUE_TERMINAL_ZERO_FILL'
+                elif state == 'ADOPTED_NO_ORDER' and returned is None:
+                    evidence = json.loads(proof) if proof is not None else {}
+                    need(evidence.get('terminal') is True
+                         and evidence.get('request_timestamp') == body['params']['timestamp']
+                         and evidence.get('recvWindow') == body['params']['recvWindow'],
+                         'daily_wire_terminal_no_order_proof')
+                    phase = 'LIVE_WIRE_CONFIRMED_NO_ORDER'
+                if phase is None:
+                    continue
+                evidence = encoded(dict(request_id=request, cycle_id=cycle, phase=phase,
+                    config_sha256=self.config_sha256, run_id=self.binding['run_id'],
+                    wire_client_id=client, original_order_id=oid, at=self.clock().isoformat()))
+                c.execute('INSERT OR IGNORE INTO daily_native_no_create VALUES(?,?)', (request, evidence))
+                c.execute("UPDATE daily_native_intents SET original_order_id=?,state=? WHERE request_id=?",
+                          (oid, 'NO_FILL' if oid is not None else 'NO_CREATE', request))
 
 
 def install_association(exchange_class, bot_class, journal, *, activate=False):
