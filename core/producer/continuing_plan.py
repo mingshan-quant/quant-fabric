@@ -166,8 +166,8 @@ class {cls}(IStrategy):
         return dataframe
 
     def populate_entry_trend(self, dataframe, metadata):
-        dataframe["enter_long"] = dataframe["leader_long"]
-        dataframe["enter_short"] = dataframe["leader_short"]
+        dataframe["enter_long"] = dataframe["{long_signal}"]
+        dataframe["enter_short"] = dataframe["{short_signal}"]
         active = dataframe["enter_long"].eq(1) | dataframe["enter_short"].eq(1)
         dataframe.loc[active, "enter_tag"] = np.where(
             dataframe.loc[active, "leader_market_up"], "leader_market_up", "leader_market_down")
@@ -330,7 +330,9 @@ def research_configuration(value):
     seen, families = set(), set()
     leader = value.get("leader_following")
     if leader is not None and (type(leader) is not dict
-            or set(leader) != {"minimum_move", "holding_hours"}
+            or not {"minimum_move", "holding_hours"} <= set(leader)
+            or set(leader)-{"minimum_move", "holding_hours", "direction"}
+            or leader.get("direction", "follow") not in ("follow", "fade")
             or type(leader["minimum_move"]) not in (int, float)
             or not math.isfinite(leader["minimum_move"]) or not 0 < leader["minimum_move"] < 1
             or type(leader["holding_hours"]) is not int or not 1 <= leader["holding_hours"] <= 24):
@@ -380,6 +382,7 @@ def research_strategy(row, name, configuration):
         leader = LEADER_PAIRS.get(row["param_id"])
         parameters = configuration.get("leader_following")
         if (leader not in configuration["pairs"] or type(parameters) is not dict
+                or parameters.get("direction", "follow") not in ("follow", "fade")
                 or row["ema_fast"] not in (0, 1) or row["ema_slow"] != 24
                 or str(row["minimal_roi"]) != "0"
                 or not re.fullmatch(r"-0\.\d+", str(row["stoploss"]))
@@ -387,7 +390,9 @@ def research_strategy(row, name, configuration):
             raise ValueError("research_leader_coordinate")
         return LEADER_FOLLOWING.format(cls="QFThin"+name, leader=repr(leader),
             preheat=configuration["preheat_hours"], lag=row["ema_fast"], state_hours=row["ema_slow"],
-            move=parameters["minimum_move"], hold=parameters["holding_hours"], stop=row["stoploss"])
+            move=parameters["minimum_move"], hold=parameters["holding_hours"], stop=row["stoploss"],
+            long_signal="leader_short" if parameters.get("direction", "follow")=="fade" else "leader_long",
+            short_signal="leader_long" if parameters.get("direction", "follow")=="fade" else "leader_short")
     if row["param_id"].startswith("CSMF"):
         funding = configuration.get("cross_sectional_funding")
         if (type(funding) is not dict or row["ema_fast"] != funding["signal_delay_hours"]
@@ -551,8 +556,8 @@ def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
     result["config"]["exchange"]["pair_whitelist"] = [pair]
     prefix = pair.replace("/", "_").replace(":", "_")+"-1h-"
-    if panel_kind not in ("futures", "funding_rate", "leader_following"):raise ValueError("research_panel_kind")
-    if panel_kind == "leader_following":panel_kind = "futures"
+    if panel_kind not in ("futures", "funding_rate", "leader_following", "leader_fade"):raise ValueError("research_panel_kind")
+    if panel_kind in ("leader_following", "leader_fade"):panel_kind = "futures"
     result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items()
         if name.startswith(prefix) or panel and name.endswith("-1h-"+panel_kind+".json")}
     expected = len(configuration["pairs"])+2 if panel else 3
@@ -601,7 +606,8 @@ def research_catalogue(root, context):
                 if legacy.startswith("CSM"):member["research_panel"] = True
                 if legacy.startswith("CSMF"):member["research_panel_kind"] = "funding_rate"
                 if legacy.startswith("CSML"):
-                    member["research_panel_kind"] = "leader_following"
+                    member["research_panel_kind"] = ("leader_fade"
+                        if configuration["leader_following"].get("direction", "follow")=="fade" else "leader_following")
                     if pair == LEADER_PAIRS[legacy]:
                         member.update(eligible=False, reason="LEADER_IS_NOT_A_FOLLOWER")
                 if coordinate in configuration.get("feedback_only_coordinates", []):
@@ -638,7 +644,8 @@ def research_result_fields(record, job):
     if "research_decision" in job:fields["research_decision"] = job["research_decision"]
     if job.get("research_panel"):
         fields.update(research_scope="SINGLE_TARGET_CROSS_SECTION_SHADOW",
-            research_method=("LEADER_FOLLOWING" if job.get("research_panel_kind")=="leader_following"
+            research_method=("LEADER_FADE" if job.get("research_panel_kind")=="leader_fade"
+                             else "LEADER_FOLLOWING" if job.get("research_panel_kind")=="leader_following"
                              else "CROSS_SECTIONAL_FUNDING" if job.get("research_panel_kind")=="funding_rate"
                              else "CROSS_SECTIONAL_MOMENTUM"),
             research_panel_pairs=job["research_panel_pairs"])
