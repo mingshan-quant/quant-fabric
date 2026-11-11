@@ -652,10 +652,16 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
 
  Each DB is transactionally consistent. These are not one global instant or a
  complete host image; restored exchange state still requires S26 reconciliation.
+ The ledger is frozen at its first read; later revisions may proceed while the
+ selected run must remain unchanged.
  """
+ stage_started=time.monotonic()
+ def stage(phase,name='',size=0):print(json.dumps(dict(stage=phase,file=name,bytes=size,elapsed_seconds=round(time.monotonic()-stage_started,3)),separators=(',',':')),file=sys.stderr,flush=True)
+ stage('status_begin')
  if observe is None:
   def observe():return decode(subprocess.check_output(['/usr/local/sbin/qf-live','status'],timeout=25))
  before=observe();run=before.get('run_id');deadline=time.monotonic()+480
+ stage('status_done')
  need(before.get('phase')in('ON','OFF')and(before['phase']!='ON'or type(run)is str and bool(run)),'HUB_STATUS_UNKNOWN')
  sources={'intake.sqlite3':root/'14_ledgers/research_intake_v1/intake.sqlite3',
   'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
@@ -684,6 +690,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
  with tempfile.TemporaryDirectory(prefix='.qf-state-',dir=physical(root/'08_backups'))as tmp:
   tmp=Path(tmp);total=0
   for name,source in sources.items():
+   stage('snapshot_begin',name)
    source=physical(source);target=tmp/name;started=time.monotonic()
    with contextlib.closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=3))as src,contextlib.closing(sqlite3.connect(target))as dst:
     src.execute('PRAGMA query_only=ON')
@@ -696,20 +703,35 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
      need(s.f_bavail*s.f_frsize>=LIMITS['data'],'HUB_SOURCE_SPACE_LOW')
     src.backup(dst,pages=1024,progress=progress,sleep=.05)
    capture_seconds=time.monotonic()-started;os.chmod(target,0o600);total+=target.stat().st_size;need(total<=LIMITS['data'],'HUB_DATA_BOUND')
-   tables=hub_sql_summary(target,deadline);h=hashlib.sha256()
+   stage('snapshot_done',name,target.stat().st_size)
+   stage('integrity_begin',name,target.stat().st_size)
+   tables=hub_sql_summary(target,deadline)
+   stage('integrity_done',name,target.stat().st_size)
+   stage('hash_begin',name,target.stat().st_size)
+   h=hashlib.sha256()
    with target.open('rb')as f:
     for b in iter(lambda:f.read(1048576),b''):h.update(b)
+   stage('hash_done',name,target.stat().st_size)
    manifest['files'][name]=dict(bytes=target.stat().st_size,sha256=h.hexdigest(),source=str(source),tables=tables,journal_mode=journal_mode,capture_seconds=capture_seconds)
   for name,rel in [('hermes_memory.md','memories/MEMORY.md'),('hermes_user.md','memories/USER.md')]:
    source=root/'09_configs/hermes'/rel;raw=read_file(source,LIMITS['file']);exclusive(tmp/name,raw)
    manifest['files'][name]=dict(bytes=len(raw),sha256=sha(raw),source=str(source))
   exclusive(tmp/'OPERATING_LEDGER.json',original)
   manifest['files']['OPERATING_LEDGER.json']=dict(bytes=len(original),sha256=sha(original),source=str(ledger))
-  need(read_file(ledger,LIMITS['manifest'])==original and observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
+  stage('status_check_begin')
+  need(observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
+  stage('status_check_done')
   # Fast compression bounds CPU cost for the measured 1.47GB Hermes DB.
-  with gzip.GzipFile(fileobj=BoundedWriter(out,LIMITS['archive']),mode='wb',compresslevel=1)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
-   for name in manifest['files']:archive.add(tmp/name,arcname=name,recursive=False)
+  output=BoundedWriter(out,LIMITS['archive']);stage('archive_begin')
+  with gzip.GzipFile(fileobj=output,mode='wb',compresslevel=1)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
+   for name in manifest['files']:
+    stage('archive_member_begin',name,manifest['files'][name]['bytes'])
+    archive.add(tmp/name,arcname=name,recursive=False)
+    stage('archive_member_done',name,manifest['files'][name]['bytes'])
+   stage('archive_member_begin',HUB_MANIFEST)
    raw=wire(manifest);info=tarfile.TarInfo(HUB_MANIFEST);info.size=len(raw);info.mode=0o600;archive.addfile(info,io.BytesIO(raw))
+   stage('archive_member_done',HUB_MANIFEST,len(raw))
+  stage('archive_done','',output.total)
 
 def hub_restore(raw,directory):
  """Cold readback in a private temporary directory; never restore production."""
@@ -798,7 +820,9 @@ def hub_once(directory,ssh_config,runner=None):
      # Measured 384MB/472s: a 480MB archive needs ~590s; bound two such intervals.
      result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=1200)
     except subprocess.TimeoutExpired as e:
-     phase_stderr(directory,run,'capture',stderr_diagnostic(e.stderr,None,True,type(e).__name__))
+     out.flush();diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__)
+     diagnostic.update(stdout_bytes=os.fstat(out.fileno()).st_size,timeout_seconds=e.timeout)
+     phase_stderr(directory,run,'capture',diagnostic)
      raise Refusal('HUB_CAPTURE_TIMEOUT')from e
     out.flush();os.fsync(out.fileno())
    phase_stderr(directory,run,'capture',stderr_diagnostic(result.stderr,result.returncode))
