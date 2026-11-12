@@ -1,9 +1,8 @@
 {
-  "current_source_scopes": true,
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "ff8c01f765ed10c61c0f12bb92495c8668d1454b138b9a568cf48a804459889a"
+    "sha256": "0551d78f7ee48ce9b0838c06abdbce9b4fddf7dd78f96802dc335c2d4be18dd1"
   },
   "external_five": {
     "operating_report.py": {
@@ -23,11 +22,11 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 190035,
-      "sha256": "7bb36e80d0d7c6a23961aeecab9f69bd13a83d7b06b20b652f1a18274b490f8c"
+      "bytes": 193210,
+      "sha256": "5b0930411bfd60f0a5d55f4997e8d14fbc53f37dcf8c4d73b802db145b7c527b"
     }
   },
-  "external_spec_id": "6250f39b6392507d3ea07001bf18bd3d2fc1e764db9aee51998d0bda1f9583db",
+  "external_spec_id": "a6729efa49240b8c112ea6e8deaa7d10de88075a1a1cbddd145d29f956619715",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -40,20 +39,24 @@
   "limits": {
     "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
     "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
-    "source_delta": "Read the original TEST SQLite ledger and WAL from an unmounted state image when the mounted path is absent. Preserve all prior sealed windows, LIVE accounting, delivery intent and the active sender."
+    "source_delta": "Remove the unused publication status function and inline the preserved capacity parser; keep the other three actual sources unchanged. The previous generation still needs mission_live_facts.py as a parked recovery dependency."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "155344ef11c5a0ad6acc155362edc89df7851e7782113db6e71db82f8e35f4ce"
+      "sha256": "b4e5f5c030a43408e52e62bc2ca5733a253cb8e53b598a2ce5e9d2d6e31380d3"
+    },
+    "dimensions": {
+      "bytes": 42225,
+      "sha256": "9f6ab11fc9358b3e6cb6c226a0e9809ba167f0d708ff1653aec66cdde375ee9e"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "0551d78f7ee48ce9b0838c06abdbce9b4fddf7dd78f96802dc335c2d4be18dd1"
+      "sha256": "21dc22622ac49bee0e619b3588a9b257473e27d9680f31961689aa29b144b720"
     },
     "operating_report": {
-      "bytes": 119561,
-      "sha256": "11e0b06bdee5113c433f8f39a6e95a60b4c3f5ccbfe66bb48697c3f072c9f318"
+      "bytes": 118055,
+      "sha256": "97261ac3d656524965910779043557e61b2d4ea486ef13bd08b891a715d2c6bd"
     },
     "snapshot": {
       "bytes": 193210,
@@ -61,10 +64,10 @@
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "a6729efa49240b8c112ea6e8deaa7d10de88075a1a1cbddd145d29f956619715"
+      "sha256": "4471f483ab243132844724c97a1d9ee9c53f342d810fdd261d8500094f6d3f47"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",
-  "source_update": "current_view",
+  "source_update": "publication_retirement",
   "state": "FIXED_SOURCE_RECIPE_NOT_RUNTIME_ADOPTION_PROOF"
 }
