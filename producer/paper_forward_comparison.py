@@ -131,15 +131,121 @@ def _write_analysis_json(path, value, *, once=False):
         if temporary is not None: temporary.unlink(missing_ok=True)
 
 
-def _observe_qualification(profile, registration, start, current, target, as_of):
+def _funding_projection(pages, symbol, left):
+    """Verify each actual short response; the union is explicitly a projection."""
+    import base64, hashlib
+    from urllib.parse import urlencode
+    cursor=left;events=[]
+    for page in pages:
+        q=page["query"];raw=base64.b64decode(page["body_base64"],validate=True)
+        if (page["status"]!=200 or len(raw)!=page["bytes"] or hashlib.sha256(raw).hexdigest()!=page["sha256"]
+                or q!={"symbol":symbol,"startTime":cursor,"endTime":q["endTime"],"limit":1000}
+                or q["endTime"]<cursor or page["url"]!="https://fapi.binance.com/fapi/v1/fundingRate?"+urlencode(sorted(q.items()))):
+            raise ValueError("dd_funding_original_or_coverage_changed")
+        rows=json.loads(raw)
+        if type(rows)is not list or len(rows)>=1000:raise ValueError("dd_funding_full_or_invalid_page")
+        previous=cursor-1
+        for row in rows:
+            if (row["symbol"]!=symbol or type(row["fundingTime"])is not int
+                    or not previous<row["fundingTime"]<=q["endTime"]):
+                raise ValueError("dd_funding_event_identity")
+            _number(row["fundingRate"]);previous=row["fundingTime"]
+        events.extend(rows);cursor=q["endTime"]+1
+    return dict(query=dict(symbol=symbol,startTime=left,endTime=cursor-1,limit=1000),result=events,
+        projection="VERIFIED_CONTIGUOUS_SHORT_RESPONSE_UNION_NOT_SINGLE_RESPONSE",pages=pages)
+
+
+def _dd_analysis_sources(drawer, config, settings, result, current, target):
+    """Existing canonical prices plus real native tail; at most one public page/pair."""
+    import base64, hashlib, io
+    import pandas as pd
+    import urllib.request, urllib.error
+    from urllib.parse import urlencode
+    ledger=Path(settings["ledger_path"])
+    rows=([json.loads(line)for line in ledger.read_text().splitlines()]if ledger.suffix==".jsonl"else json.loads(ledger.read_bytes())["rows"])
+    original=next(r["result"]for r in rows if r["record_id"]==result["origin_trial_record_id"])
+    capture=json.loads(current.read_bytes());first=pd.Timestamp(original["at"]).floor("min");end=pd.Timestamp(capture["price_at"])
+    left=int(pd.Timestamp(original["at"]).timestamp()*1000);right=int(end.timestamp()*1000)
+    old=json.loads(target.read_bytes())if target.is_file()else{}
+    output=dict(old,pairs={},price_sources={},status="WAIT",not_frozen=True,capture_asof=capture["as_of"])
+    output.setdefault("attempts",{})
+    try:
+        datadir=Path(config.get("datadir")or Path(config["user_data_dir"])/"data/binance")/"futures"
+        for pair in original["pairs"]:
+            path=datadir/(pair.replace("/","_").replace(":","_")+"-1m-futures.feather")
+            raw=path.read_bytes();frame=pd.read_feather(io.BytesIO(raw));frame["date"]=pd.to_datetime(frame["date"],utc=True)
+            if frame.empty:raise ValueError("dd_canonical_empty")
+            if frame["date"].max()+pd.Timedelta(minutes=1)<end:
+                with drawer.history_lock:tail=drawer.historic_data[pair]["1m"].copy()
+                tail["date"]=pd.to_datetime(tail["date"],utc=True)
+                frame=pd.concat([frame,tail.loc[tail["date"]>frame["date"].max()]],ignore_index=True)
+            frame=frame.loc[(frame["date"]>=first)&(frame["date"]+pd.Timedelta(minutes=1)<=end)]
+            if list(frame["date"])!=list(pd.date_range(first,end-pd.Timedelta(minutes=1),freq="min")):
+                raise ValueError("dd_price_gap_duplicate_or_unclosed")
+            bars=[]
+            for row in frame.itertuples():
+                low,high=_number(row.low),_number(row.high)
+                if not 0<low<=high:raise ValueError("dd_placeholder_or_invalid_extrema")
+                bars.append(dict(date=row.date.isoformat(),low=low,high=high))
+            output["pairs"][pair]=bars
+            output["price_sources"][pair]=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                native_tail="drawer.historic_data[PAIR][1m]",closed_before=end.isoformat())
+            symbol=pair.split("/")[0]+"USDT";prior=old.get(pair)
+            verified=_funding_projection(prior["pages"]if prior else[],symbol,left)
+            if prior and any(prior.get(k)!=verified[k]for k in("query","result","projection")):
+                raise ValueError("dd_funding_cached_projection_changed")
+            covered=verified["query"]["endTime"]
+            if covered>right:raise ValueError("dd_capture_before_cached_coverage")
+            if covered<right:
+                if old.get("attempts",{}).get(pair,{}).get("full_page"):
+                    raise ValueError("dd_funding_full_page_requires_external_coverage")
+                query=dict(symbol=symbol,startTime=covered+1,endTime=right,limit=1000)
+                previous=old.get("attempts",{}).get(pair,{})
+                if previous.get("query")==query and previous.get("status")!=200:
+                    raise ValueError("dd_funding_same_failed_query_wait_next_candle")
+                url="https://fapi.binance.com/fapi/v1/fundingRate?"+urlencode(sorted(query.items()))
+                attempt=dict(query=query,url=url,at=datetime.now(timezone.utc).isoformat(),status="UNKNOWN")
+                output["attempts"][pair]=attempt
+                try:response=urllib.request.urlopen(url,timeout=3)
+                except urllib.error.HTTPError as error:response=error
+                with response:body=response.read(1_000_001);status=response.status
+                attempt.update(status=status,bytes=len(body),sha256=hashlib.sha256(body).hexdigest(),body_base64=base64.b64encode(body).decode(),at=datetime.now(timezone.utc).isoformat())
+                if status!=200 or len(body)>1_000_000:raise ValueError("dd_funding_http_or_body_bound")
+                document=json.loads(body);attempt["full_page"]=type(document)is list and len(document)>=1000
+                verified=_funding_projection(verified["pages"]+[dict(attempt)],symbol,left)
+            if len(verified["result"])>=1000:raise ValueError("dd_funding_union_exceeds_existing_bound")
+            output[pair]=verified
+        output.update(status="COMPLETE",missing=[])
+    except Exception as error:
+        output["missing"]=[str(error)if isinstance(error,ValueError)else type(error).__name__]
+        _write_analysis_json(target,output)
+        raise
+    _write_analysis_json(target,output)
+    return target
+
+
+def _observe_qualification(profile, registration, start, current, target, as_of, *, drawer=None, config=None):
     """Mutable read-only analysis; never a frozen validation or signing input."""
     try:
         from producer.forward_paper_eligibility import read_plan
         settings = json.loads(profile.read_bytes())
         kwargs = {k: settings[k] for k in ("ledger_path", "record_digest_algorithms", "commission_path")}
         kwargs.update({k: settings[k] for k in ("risk_path", "equity_history_path", "price_path", "funding_history_path") if k in settings})
-        result = read_plan(**kwargs, registration_path=registration, start_path=start,
-            end_path=current, public_sources_path=current)
+        def evaluate():
+            return read_plan(**kwargs, registration_path=registration, start_path=start,
+                end_path=current, public_sources_path=current)
+        result = evaluate()
+        if (drawer is not None and result.get("checks",{}).get("sample_sufficient")is True
+                and not kwargs.get("equity_history_path") and not (kwargs.get("price_path")and kwargs.get("funding_history_path"))):
+            source=target.with_name(target.name.replace("qualification_","dd_sources_"))
+            try:
+                _dd_analysis_sources(drawer,config,settings,result,current,source)
+                kwargs.update(price_path=source,funding_history_path=source)
+                result=evaluate()
+            except Exception as error:
+                result["state"]="WAIT"
+                result.setdefault("missing",[]).append("dd_sources:"+(str(error)if isinstance(error,ValueError)else type(error).__name__))
+            result["dd_source_path"]=str(source)
     except Exception as error:
         result = dict(state="WAIT", metrics={}, checks={}, validation=None,
             missing=["qualification_profile_or_reader:"+type(error).__name__])
@@ -213,7 +319,7 @@ def observe(drawer, config, now):
     if qualification_enabled:
         try:
             target = folder/("qf_forward_qualification_"+suffix)
-            written.append(_observe_qualification(qualification_profile, registration_file, start, current, target, snapshot["as_of"]))
+            written.append(_observe_qualification(qualification_profile, registration_file, start, current, target, snapshot["as_of"], drawer=drawer, config=config))
         except Exception as error:
             import logging
             logging.getLogger(__name__).warning("Paper qualification unavailable: %s", type(error).__name__)

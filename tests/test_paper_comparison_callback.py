@@ -132,12 +132,91 @@ class Callback(unittest.TestCase):
             settings=dict(ledger_path=str(fixture.ledger),record_digest_algorithms=fixture.algorithms,
                 commission_path=str(fixture.commission),risk_path=str(fixture.risk))
             profile.write_text(json.dumps(settings))
-            C._observe_qualification(profile,fixture.registration,fixture.start,fixture.end,target,current['as_of'])
+            with patch('urllib.request.urlopen',side_effect=AssertionError('no HTTP before sufficient sample'))as http:
+                C._observe_qualification(profile,fixture.registration,fixture.start,fixture.end,target,current['as_of'],drawer=SimpleNamespace()if count==9 else None,config={})
+                http.assert_not_called()
             report=json.loads(target.read_bytes())
             self.assertEqual(report['metrics']['completed_paper_rounds'],count)
             self.assertEqual(report['state'],'WAIT_SAMPLE'if count==9 else'WAIT',report)
             self.assertIn('original_drawdown_policy_and_full_equity_observations',report['missing'])
             self.assertIsNone(report['validation']);self.assertTrue(report['not_frozen'])
+
+    def test_dd_source_cache_native_tail_and_direct_eligibility_connection(self):
+        import threading,urllib.parse,importlib.util
+        from contextlib import nullcontext
+        from tests.test_forward_paper_eligibility import ForwardEligibility,stamp
+        from producer import paper_account_snapshot as S
+        f=ForwardEligibility('runTest');f.setUp();self.addCleanup(f.doCleanups)
+        native=f.bound_inputs()['profit_for'];f.active()
+        current=json.loads(f.end.read_bytes());current.update(json.loads(f.public.read_bytes()));f.end.write_text(json.dumps(current))
+        canonical=pd.DataFrame(dict(date=pd.date_range(stamp(0),periods=11,freq='min'),open=100.,close=100.,volume=1.,high=100.2,low=99.9))
+        tail=pd.DataFrame(dict(date=pd.date_range(stamp(10),periods=3,freq='min'),open=100.,close=100.,volume=1.,high=100.2,low=99.9))
+        data=f.root/'data/futures';data.mkdir(parents=True)
+        arrow=importlib.util.find_spec('pyarrow')is not None
+        for pair in f.pairs:
+            path=data/(pair.replace('/','_').replace(':','_')+'-1m-futures.feather')
+            if arrow:canonical.to_feather(path)
+            else:path.write_bytes(b'TEST_PARSER_BOUNDARY_NO_LOCAL_PYARROW')
+        drawer=SimpleNamespace(history_lock=threading.Lock(),historic_data={p:{'1m':tail.copy()}for p in f.pairs},
+            historic_predictions={p:pd.DataFrame(dict(high=[0.],low=[0.]))for p in f.pairs})
+        original={p:v.copy(deep=True)for p,v in drawer.historic_predictions.items()}
+        settings=dict(ledger_path=str(f.ledger),record_digest_algorithms=f.algorithms,commission_path=str(f.commission),risk_path=str(f.risk))
+        profile=f.write('QUALIFICATION_INPUTS.json',settings);target=f.root/'qf_forward_qualification_test.json'
+        class Response:
+            status=200
+            body=b'[]'
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self,size):return self.body
+        parser=nullcontext()if arrow else patch.object(pd,'read_feather',side_effect=lambda *a,**k:canonical.copy())
+        with parser,patch('urllib.request.urlopen',side_effect=lambda *a,**k:Response())as http,patch.object(S,'native_profit',side_effect=native):
+            C._observe_qualification(profile,f.registration,f.start,f.end,target,current['as_of'],drawer=drawer,config=dict(datadir=f.root/'data'))
+            report=json.loads(target.read_bytes());self.assertEqual(report['state'],'READONLY_ANALYSIS_READY',report)
+            self.assertEqual(http.call_count,2);self.assertTrue(all(c.kwargs['timeout']==3 for c in http.call_args_list))
+            source=Path(report['dd_source_path']);doc=json.loads(source.read_bytes());self.assertEqual(doc['status'],'COMPLETE')
+            self.assertEqual(len(doc['pairs'][f.pairs[0]]),12);self.assertEqual(len(doc[f.pairs[0]]['pages']),1)
+            self.assertIn('NOT_SINGLE_RESPONSE',doc[f.pairs[0]]['projection'])
+            C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source);self.assertEqual(http.call_count,2)
+            current['price_at']=stamp(13);f.end.write_text(json.dumps(current))
+            C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source);self.assertEqual(http.call_count,4)
+            query=urllib.parse.parse_qs(urllib.parse.urlsplit(http.call_args_list[-1].args[0]).query)
+            self.assertEqual(int(query['startTime'][0]),int(pd.Timestamp(stamp(12)).timestamp()*1000)+1)
+            good=source.read_bytes()
+            current['price_at']=stamp(14);f.end.write_text(json.dumps(current))
+            for pair in f.pairs:
+                drawer.historic_data[pair]['1m']=pd.concat([tail,tail.tail(1).assign(date=pd.Timestamp(stamp(13)))])
+            Response.status=403;Response.body=b'{"code":403}'
+            with self.assertRaisesRegex(ValueError,'http_or_body'):C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source)
+            failed=json.loads(source.read_bytes());self.assertEqual(failed[f.pairs[0]]['query']['endTime'],int(pd.Timestamp(stamp(13)).timestamp()*1000))
+            self.assertEqual(failed['attempts'][f.pairs[0]]['status'],403)
+            with self.assertRaisesRegex(ValueError,'same_failed_query'):C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source)
+            self.assertEqual(http.call_count,5)
+            source.write_bytes(good);Response.status=200
+            import base64
+            begin=int(pd.Timestamp(stamp(13)).timestamp()*1000)+1
+            Response.body=json.dumps([dict(symbol='ETHUSDT',fundingTime=begin+i,fundingRate='0')for i in range(1000)]).encode()
+            with self.assertRaisesRegex(ValueError,'full_or_invalid'):C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source)
+            full=json.loads(source.read_bytes());self.assertEqual(base64.b64decode(full['attempts'][f.pairs[0]]['body_base64']),Response.body)
+            self.assertEqual(full[f.pairs[0]]['query']['endTime'],begin-1)
+            with self.assertRaisesRegex(ValueError,'requires_external_coverage'):C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source)
+            self.assertEqual(http.call_count,6)
+            source.write_bytes(good);current['price_at']=stamp(13);f.end.write_text(json.dumps(current));Response.status=200;Response.body=b'[]'
+            cached=json.loads(source.read_bytes());cached[f.pairs[0]]['result']=[dict(symbol='ETHUSDT',fundingTime=1,fundingRate='0')];source.write_text(json.dumps(cached))
+            with self.assertRaisesRegex(ValueError,'cached_projection_changed'):C._dd_analysis_sources(drawer,dict(datadir=f.root/'data'),settings,report,f.end,source)
+            self.assertEqual(http.call_count,6)
+        for pair in f.pairs:pd.testing.assert_frame_equal(drawer.historic_predictions[pair],original[pair])
+
+    def test_funding_full_or_denied_response_keeps_raw_without_advancing_coverage(self):
+        import base64,hashlib
+        query=dict(symbol='ETHUSDT',startTime=0,endTime=2000,limit=1000)
+        from urllib.parse import urlencode
+        def page(body,status=200):return dict(query=query,url='https://fapi.binance.com/fapi/v1/fundingRate?'+urlencode(sorted(query.items())),
+            status=status,bytes=len(body),sha256=hashlib.sha256(body).hexdigest(),body_base64=base64.b64encode(body).decode())
+        full=json.dumps([dict(symbol='ETHUSDT',fundingTime=i,fundingRate='0')for i in range(1000)]).encode()
+        for response in (page(full),page(b'{"code":403}',403)):
+            with self.assertRaises(ValueError):C._funding_projection([response],'ETHUSDT',0)
+        malformed=page(b'[]');malformed['sha256']='0'*64
+        with self.assertRaises(ValueError):C._funding_projection([malformed],'ETHUSDT',0)
 
     def test_atomic_failure_preserves_original_and_cleans_temporary(self):
         with tempfile.TemporaryDirectory() as tmp:
