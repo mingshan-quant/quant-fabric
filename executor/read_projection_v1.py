@@ -36,8 +36,7 @@ MAX_ROWS = 32
 MAX_ORDER_STATE_ROWS = 16
 MAX_ORDER_COUNT_ROWS = 4096
 ARTIFACT_NAMES = frozenset({
-    "PIPELINE.md", "status_v1.py", "status_v1.schema.json", "status_v1.sample.json",
-    "status_v1.counterexamples.json", "contract_v1.py", "summary_v2.py",
+    "PIPELINE.md", "contract_v1.py", "summary_v2.py",
     "contract_vectors_v1.json", "manifest_v1.schema.json", "INTERFACE.md",
     "git-index.json", "pairing_client_v1.py", "cross_contract_vectors_v1.json",
     "research_activity_v1.py",

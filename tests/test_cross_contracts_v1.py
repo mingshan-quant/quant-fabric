@@ -1,4 +1,4 @@
-"""Four shared offline contracts: real crypto, fixed public test key/clock only.
+"""Shared offline contracts: real crypto, fixed public test key/clock only.
 
 No network, production DB, private-key files, strategy imports, or business
 receipt assertions. Legacy vectors remain original bytes and are referenced.
@@ -21,7 +21,6 @@ sys.path.insert(0, str(ROOT))
 from producer.contract_v1 import (ContractError, MANIFEST_KEYS, canonical, identity_hash,
     sha256, sign, strict_json, unsigned, utc, validate_manifest, validate_summary, verify)
 from producer import pairing_client_v1 as client
-from producer import status_v1 as status
 from executor.intake_v1 import Intake
 from executor import pairing_v1 as server
 from executor import read_projection_v1 as read_server
@@ -113,7 +112,7 @@ class CrossContracts(unittest.TestCase):
         return output.getvalue()
 
     def test_reference_bytes_and_all_json_pointers_are_bound(self):
-        self.assertEqual(len(self.v["categories"]), 4)
+        self.assertEqual(len(self.v["categories"]), 3)
         for ref in self.v["references"].values():
             raw = (ROOT / ref["path"]).read_bytes()
             self.assertEqual(sha256(raw), ref["file_sha256"])
@@ -350,31 +349,6 @@ class CrossContracts(unittest.TestCase):
             projection = read_server.ReadProjection(store.db, producer_id=self.producer, clock=lambda: self.now)
             self.assert_error(row["expected_unregistered_error"],
                 lambda: projection.snapshot(canonical(row["signed"]["envelope"])))
-
-    def test_status_v1_reuses_original_sample_and_counterexamples_without_refresh(self):
-        ref = self.v["references"]
-        sample = json.loads((ROOT / ref["status_sample"]["path"]).read_bytes())
-        self.assertEqual(sample["floor"]["passed"], 0)
-        self.assertEqual(sample["floor"]["total"], 5)
-        cases = json.loads((ROOT / ref["status_counterexamples"]["path"]).read_bytes())
-        for case in cases["cases"]:
-            with self.subTest(name=case["name"]):
-                original = copy.deepcopy(case["events"])
-                value = status.project_status(original, generated_at=cases["generated_at"],
-                    pipeline_path=ROOT / "PIPELINE.md", pipeline_commit="b" * 40)
-                again = status.project_status(original, generated_at=cases["generated_at"],
-                    pipeline_path=ROOT / "PIPELINE.md", pipeline_commit="b" * 40)
-                self.assertEqual(value, again)
-                self.assertEqual(original, case["events"])
-                row = next(x for x in value["stations"] if x["station_id"] == "hub_intake")
-                for expected, field in (("expected_color", "color"), ("expected_evidence_at", "last_evidence_at"),
-                        ("expected_stale", "is_stale"), ("expected_activity", "activity"),
-                        ("expected_research_count", "research_count")):
-                    if expected in case:
-                        self.assertEqual(row[field], case[expected])
-                if "expected_event_count" in case:
-                    self.assertEqual(len(row["event_ids"]), case["expected_event_count"])
-                self.assertEqual(value["floor"]["passed"], 0)
 
 
 if __name__ == "__main__":

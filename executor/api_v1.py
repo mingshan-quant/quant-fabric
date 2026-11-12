@@ -179,10 +179,6 @@ def attach(app, project_root, *, research_result_capacity=False):
             release = Path(__file__).resolve().parents[1]
             artifacts = {
                 "PIPELINE.md": release / "PIPELINE.md",
-                "status_v1.py": release / "producer/status_v1.py",
-                "status_v1.schema.json": release / "producer/status_v1.schema.json",
-                "status_v1.sample.json": release / "producer/status_v1.sample.json",
-                "status_v1.counterexamples.json": release / "producer/status_v1.counterexamples.json",
                 "contract_v1.py": release / "producer/contract_v1.py",
                 "summary_v2.py": release / "producer/summary_v2.py",
                 "contract_vectors_v1.json": release / "producer/contract_vectors_v1.json",

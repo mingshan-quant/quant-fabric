@@ -32,4 +32,4 @@ R55补差：S8恢复总试验/经济证据不足/经济合格及原分母、30�
 
 ## 文档入口减法
 
-文档及段落hash、SOP权威机与专测已退役。残留SOP2.16/R53入口专测从现役树移除，原源码与失败保[固定Git历史](https://github.com/aba415319ming/quant-fabric/tree/5b07bf6d618958ff76143b4b004e5a6ee745ec8c/tests)；当前入口检查见[现役测试](../tests/test_r55_entry_docs.py)。发布索引仅保历史采用引用，不维护实时发布表；机器键仍供现役status_v1解析。源码、发布、装载与业务分别取证。
+文档及段落hash、SOP权威机与专测已退役。残留SOP2.16/R53入口专测从现役树移除，原源码与失败保[固定Git历史](https://github.com/aba415319ming/quant-fabric/tree/5b07bf6d618958ff76143b4b004e5a6ee745ec8c/tests)；当前入口检查见[现役测试](../tests/test_r55_entry_docs.py)。发布索引仅保历史采用引用，不维护实时发布表；旧工位解析及其专测退役，原件保留在Git历史。源码、发布、装载与业务分别取证。
