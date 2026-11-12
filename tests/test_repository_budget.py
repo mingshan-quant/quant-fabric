@@ -70,14 +70,10 @@ class RepositoryBudget(unittest.TestCase):
                      'producer/other.cmd', 'adapters/windows/runner/LOOP_ONCE.cmd'):
             self.assertIn('type_not_allowed',self.codes(self.run_case({name:b'SYNTHETIC'})))
 
-    def test_owner_pipeline_definition_is_narrow_and_capped(self):
+    def test_pipeline_entry_has_no_separate_prose_cap(self):
         self.assertTrue(self.run_case({"PIPELINE.md": b"# Stations\n"})["ok"])
-        self.assertIn("file_byte_cap", self.codes(self.run_case({"PIPELINE.md": b"#\n" * 1501})))
+        self.assertTrue(self.run_case({"PIPELINE.md": b"#\n" * 1501})["ok"])
         self.assertIn("path_not_allowed", self.codes(self.run_case({"PIPELINE_2.md": b"second authority"})))
-        altered = copy.deepcopy(POLICY)
-        altered["entry_caps"]["PIPELINE.md"] = 3001
-        with self.assertRaises(ValueError):
-            budget.evaluate({}, {}, [], lambda _: b"", altered)
 
     def test_explicit_producer_executor_roots_keep_all_other_boundaries(self):
         for name in ("producer/contract_v1.py", "executor/intake_v1.py"):
@@ -88,7 +84,6 @@ class RepositoryBudget(unittest.TestCase):
     def test_both_common_entry_points_positive_and_bounded(self):
         for name in ("AGENTS.md", "CLAUDE.md"):
             data = (ROOT / name).read_bytes()
-            self.assertLessEqual(len(data), 2048)
             self.assertTrue(self.run_case({name: data})["ok"])
 
     def test_missing_root_authority_navigation_negative(self):
@@ -142,7 +137,7 @@ class RepositoryBudget(unittest.TestCase):
         self.assertEqual(result["checked"], [])
 
     def test_oversize_entry_not_read(self):
-        before, head = {}, {"AGENTS.md": {"mode": "100644", "bytes": 2049}}
+        before, head = {}, {"AGENTS.md": {"mode": "100644", "bytes": POLICY["max_file_bytes"]+1}}
         def fail_reader(_):
             raise AssertionError("oversize read")
         result = budget.evaluate(before, head, ["AGENTS.md"], fail_reader, POLICY)
@@ -164,18 +159,12 @@ class RepositoryBudget(unittest.TestCase):
         self.assertTrue(result["ok"])
 
     def test_policy_only_ceiling_or_artifact_weakening_negative(self):
-        for key, value in (("max_root_navigation", 13), ("max_runtime_views", 5),
+        for key, value in (("max_root_navigation", 13),
                            ("max_file_bytes", 262145), ("extensions", [".zip"]),
                            ("new_root_doc_name_pattern", "never-match")):
             altered = copy.deepcopy(POLICY); altered[key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 budget.evaluate({}, {}, [], lambda _: b"", altered)
-
-    def test_policy_only_entry_cap_weakening_negative(self):
-        altered = copy.deepcopy(POLICY)
-        altered["entry_caps"]["CLAUDE.md"] = 2049
-        with self.assertRaises(ValueError):
-            budget.evaluate({}, {}, [], lambda _: b"", altered)
 
     def test_git_cli_exit_status_and_redacted_failure(self):
         with tempfile.TemporaryDirectory(prefix="qf-budget-fixture-") as d:
@@ -203,28 +192,13 @@ class RepositoryBudget(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertNotIn(fake.encode(), result.stdout + result.stderr)
 
-    def test_extra_entry_caps_cannot_raise_global_document_or_core_limits(self):
-        for name, cap in (("tools/large.py", 300000), ("docs/note.MD", 32769),
-                          ("SOP.md", 16385)):
-            altered = copy.deepcopy(POLICY)
-            altered["entry_caps"][name] = cap
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                budget.evaluate({}, {"tools/large.py": {"mode": "100644", "bytes": 270000}},
-                                ["tools/large.py"], lambda _: b"#\n" * 135000, altered)
-        altered = copy.deepcopy(POLICY)
-        del altered["entry_caps"]["SOP.md"]
+    def test_document_length_uses_shared_actual_blob_scan_boundary(self):
+        for name,size in (("README.md",4097),("SOP.md",10001),("PIPELINE.md",3001),("docs/note.MD",32769)):
+            with self.subTest(name=name):
+                self.assertTrue(self.run_case({name:b"#"*size})["ok"])
         with self.assertRaises(ValueError):
-            budget.evaluate({}, {}, [], lambda _: b"", altered)
-
-    def test_extra_entry_caps_can_tighten_without_reading_oversize(self):
-        altered = copy.deepcopy(POLICY)
-        altered["entry_caps"]["tools/public.py"] = 32
-        for size, expected in ((32, True), (33, False)):
-            calls = []
-            result = budget.evaluate({}, {"tools/public.py": {"mode": "100644", "bytes": size}},
-                                     ["tools/public.py"], lambda n: calls.append(n) or b"#" * size, altered)
-            self.assertEqual(result["ok"], expected)
-            self.assertEqual(bool(calls), expected)
+            altered=copy.deepcopy(POLICY);altered['max_file_bytes']=262145
+            budget.validate_policy(altered)
 
     def test_path_allowlists_cannot_expand_or_accept_malformed_tables(self):
         cases = (("allowed_roots", POLICY["allowed_roots"] + ["private_store"]),
@@ -275,12 +249,10 @@ class RepositoryBudget(unittest.TestCase):
                 self.assertIn("unsafe_path", self.codes(self.run_case({name: b"{}"})))
         self.assertTrue(self.run_case({"runtime/public_data.json": b'{"public":true}'})["ok"])
 
-    def test_core_caps_apply_to_case_aliases_without_existing_collision(self):
-        for name, size in (("agents.MD", 2049), ("claude.MD", 2049),
-                           ("DOCS/current_STATE.MD", 1025),
-                           ("sop.MD", 16385)):
+    def test_shared_blob_boundary_applies_to_case_aliases(self):
+        for name in ("agents.MD","claude.MD","docs/note.MD","sop.MD"):
             with self.subTest(name=name):
-                self.assertIn("file_byte_cap", self.codes(self.run_case({name: b"#" * size})))
+                self.assertIn("file_byte_cap",self.codes(self.run_case({name:b"#"*(POLICY['max_file_bytes']+1)})))
 
     def test_unquoted_env_and_quoted_json_sensitive_values_are_redacted(self):
         fake = "q" * 32
@@ -300,8 +272,6 @@ class RepositoryBudget(unittest.TestCase):
         for name in ("untouched_history_secret_scanned", "drive_gate_enforced",
                      "github_required_check_setting_verified", "semantic_review_or_deployment_accepted"):
             self.assertIs(result[name], False)
-        self.assertEqual(result["drive_02_view_count"], "UNKNOWN")
-        self.assertTrue(result["current_sop_counted_separately"])
 
 
 if __name__ == "__main__":

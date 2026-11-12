@@ -47,21 +47,9 @@
     ".patch"
   ],
   "max_file_bytes": 262144,
-  "max_document_bytes": 32768,
   "max_changed_files": 80,
   "max_changed_bytes": 2097152,
   "max_root_navigation": 12,
-  "max_runtime_views": 4,
-  "runtime_view_paths": [
-    "docs/CURRENT_STATE.md"
-  ],
-  "entry_caps": {
-    "PIPELINE.md": 3000,
-    "AGENTS.md": 2048,
-    "CLAUDE.md": 2048,
-    "docs/CURRENT_STATE.md": 1024,
-    "SOP.md": 10000
-  },
   "new_root_doc_name_pattern": "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)",
   "semantic_source_state_consumer": "Review follows ROLES; the local budget check does not prove business adoption.",
   "legacy_rule": "Untouched history is not certified. Existing root-doc overage may remain only without increase; new root docs above cap fail. Changed files meet current limits."

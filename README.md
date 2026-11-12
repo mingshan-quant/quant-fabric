@@ -6,7 +6,7 @@ Mini研究候选，Hub按冻结规则执行、风控、对账并保存成交反�
 
 ## 现在状态
 
-业务事实与首断点看[02当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)，施工进度看[Main施工队列#233](https://github.com/aba415319ming/quant-fabric/issues/233)，互督原件看[#228](https://github.com/aba415319ming/quant-fabric/issues/228)。缺证写UNKNOWN，源码合入、现场加载与业务结果分开记录。
+事实读节点原账并带观测时刻；实际运行读节点加载的tag与配置；工程源与拟采用规则在Git；当前任务看[施工队列#233](https://github.com/aba415319ming/quant-fabric/issues/233)，互督由该队列顶部的现役入口定位。授权查[明山最新原话](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)；历史原因看[项目精要](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)及[经验与沿革](https://drive.google.com/file/d/1ywzmGtVeIOKkNcM9x5lkdovsGlawJF_j/view)。缺证写UNKNOWN，修改、测试、采用与业务后效分开。
 
 ## 谁做什么
 

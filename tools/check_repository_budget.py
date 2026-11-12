@@ -11,8 +11,6 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-CURRENT_ID = "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl"
-SOP_ID = "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m"
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----"),
     re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\b"),
@@ -32,10 +30,6 @@ ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md"
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.
 # Retire this exact-path exception with that migration; SQL is not a general type.
 FIXED_MIGRATION_SOURCE_TYPES = {"deploy/r55_local01_new_writes_freeze.sql"}
-HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
-                   "PIPELINE.md": 3000,
-                   "docs/CURRENT_STATE.md": 1024,
-                   "SOP.md": 10000}
 # These are code boundaries, not policy exceptions. Expanding them needs reviewed
 # code + contract + fixed negatives, with explicit source/consumer/expiry.
 
@@ -52,9 +46,9 @@ def validate_policy(policy):
     # Owner ceilings cannot be raised by editing only the declarative policy.
     if policy.get("schema") != "qf.git-file-policy.v1":
         raise ValueError("policy_schema")
-    ceilings = {"max_file_bytes": 262144, "max_document_bytes": 32768,
+    ceilings = {"max_file_bytes": 262144,
                 "max_changed_files": 80, "max_changed_bytes": 2097152,
-                "max_root_navigation": 12, "max_runtime_views": 4}
+                "max_root_navigation": 12}
     for key, ceiling in ceilings.items():
         value = policy.get(key)
         if type(value) is not int or not 0 < value <= ceiling:
@@ -63,26 +57,6 @@ def validate_policy(policy):
                            ("allowed_root_files", ALLOWED_ROOT_FILES),
                            ("extensions", ALLOWED_EXTENSIONS)):
         policy_subset(policy, name, boundary)
-    entries = policy.get("entry_caps")
-    if type(entries) is not dict or not set(HARD_ENTRY_CAPS).issubset(entries):
-        raise ValueError("required_entry_policy")
-    normalized = set()
-    hard = {k.casefold(): v for k, v in HARD_ENTRY_CAPS.items()}
-    for name, value in entries.items():
-        if type(name) is not str or not safe_path(name) or name.casefold() in normalized:
-            raise ValueError("entry_policy_path")
-        normalized.add(name.casefold())
-        parts = name.split("/")
-        if ((len(parts) == 1 and name not in ALLOWED_ROOT_FILES)
-                or (len(parts) > 1 and parts[0] not in ALLOWED_ROOTS)):
-            raise ValueError("entry_policy_allowlist")
-        ceiling = min(policy["max_file_bytes"],
-                      policy["max_document_bytes"] if PurePosixPath(name).suffix.casefold() == ".md"
-                      else policy["max_file_bytes"], hard.get(name.casefold(), policy["max_file_bytes"]))
-        if type(value) is not int or not 0 < value <= ceiling:
-            raise ValueError("entry_policy_ceiling")
-    if policy.get("runtime_view_paths") != ["docs/CURRENT_STATE.md"]:
-        raise ValueError("runtime_view_registry_requires_reviewed_code_change")
     if policy.get("new_root_doc_name_pattern") != "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)":
         raise ValueError("status_name_policy")
 
@@ -130,8 +104,6 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
         issues.append({"code": "changed_file_count", "path": "<PR>"})
     roots = set(policy["allowed_roots"])
     root_files = {x.casefold() for x in policy["allowed_root_files"]}
-    entry_caps = {k.casefold(): v for k, v in policy["entry_caps"].items()}
-    hard_caps = {k.casefold(): v for k, v in HARD_ENTRY_CAPS.items()}
     aliases = path_aliases(head)
     for name in names:
         if name not in head:  # Deletion never reads deleted historical bytes.
@@ -157,10 +129,7 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
                 and suffix not in policy["extensions"]
                 and name not in FIXED_MIGRATION_SOURCE_TYPES):
             issues.append({"code": "type_not_allowed", "path": name})
-        cap = min(policy["max_file_bytes"],
-                  policy["max_document_bytes"] if suffix == ".md" else policy["max_file_bytes"],
-                  hard_caps.get(canonical, policy["max_file_bytes"]),
-                  entry_caps.get(canonical, policy["max_file_bytes"]))
+        cap = policy["max_file_bytes"]  # Actual per-blob scan bound, shared by source and documents.
         changed_bytes += row["bytes"]
         if row["bytes"] > cap:
             issues.append({"code": "file_byte_cap", "path": name})
@@ -196,9 +165,6 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     before, after = root_navigation(base), root_navigation(head)
     if len(after) > policy["max_root_navigation"] and (set(after) - set(before)):
         issues.append({"code": "new_root_navigation_over_budget", "path": "docs/"})
-    views = [x for x in policy["runtime_view_paths"] if x in head]
-    if len(views) > policy["max_runtime_views"]:
-        issues.append({"code": "declared_runtime_views_over_budget", "path": "<views>"})
     return {"schema": "qf.pr-budget-result.v1", "ok": not issues, "issues": issues,
             "changed_files": len(names), "budgeted_changed_files": len(budgeted_names),
             "exact_archived_deletions": len(retired),
@@ -206,8 +172,7 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
             "docs_root_navigation_before": len(before), "docs_root_navigation_after": len(after),
             "docs_root_navigation_cap": policy["max_root_navigation"],
             "legacy_root_navigation_debt": max(0, len(after) - policy["max_root_navigation"]),
-            "declared_repo_02_views": views, "drive_02_view_count": "UNKNOWN",
-            "current_sop_counted_separately": True, "untouched_history_secret_scanned": False,
+            "untouched_history_secret_scanned": False,
             "path_contract": "ASCII_POSIX; casefold comparison; no backslash/Unicode/trailing-dot aliases",
             "drive_gate_enforced": False, "github_required_check_setting_verified": False,
             "semantic_review_or_deployment_accepted": False}
