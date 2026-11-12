@@ -405,7 +405,7 @@ def build_files(root, result, param):
 
 def publish_frozen(root, package_id, *, producer_id, package_version, strategy_class,
                    files, signer, outbox_metadata=None, prepare=None,
-                   before_outbox=None, recorded=None, legacy=False):
+                   before_outbox=None, recorded=None, legacy=False, not_after=None):
     """Publish four frozen files through the original pack/capacity transaction.
 
     No research qualification or transport occurs here. Callbacks keep the old
@@ -464,9 +464,15 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                     from cryptography.hazmat.primitives import serialization
                     signer=serialization.load_pem_private_key((root/'handoff/keys/producer_ed25519.pem').read_bytes(),password=None)
                 generated=datetime.now(timezone.utc)
+                expires=generated+timedelta(days=30)
+                if not_after is not None:
+                    deadline=datetime.fromisoformat(not_after.replace('Z','+00:00'))
+                    if deadline.tzinfo is None or deadline<=generated:
+                        raise ValueError('frozen_checkpoint_expired_before_sign')
+                    expires=min(expires,deadline)
                 manifest={'schema_version':1,'producer_id':producer_id,'package_version':package_version,
                     'test':True,'strategy_class':strategy_class,'generated_at':C.rfc3339_z(generated),
-                    'expires_at':C.rfc3339_z(generated+timedelta(days=30)),
+                    'expires_at':C.rfc3339_z(expires),
                     'files':{name:{'bytes':len(raw),'sha256':S.digest(raw)}for name,raw in payload.items()}}
                 manifest['signature']=signer.sign(C.canonical_bytes(manifest)).hex()
                 if capacity is not False:

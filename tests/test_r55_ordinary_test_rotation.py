@@ -299,6 +299,15 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertIsNone(self.T.due(snapshot,start,self.now))
         snapshot['trades']=[];snapshot['orders'][0]['ft_is_open']=True
         self.assertIsNone(self.T.due(snapshot,start,self.now))
+    def test_expired_flat_package_can_refresh_before_72h_but_never_forces_open_position(self):
+        snapshot={'trades':[],'orders':[],'completed_rounds':0}
+        deadline=self.now.isoformat()
+        self.assertEqual(self.T.due(snapshot,self.now,self.now,deadline),'EXPIRED_PACKAGE_FLAT')
+        snapshot['trades']=[{'is_open':True}]
+        self.assertIsNone(self.T.due(snapshot,self.now,self.now,deadline))
+        snapshot['trades']=[];snapshot['orders']=[{'ft_is_open':True}]
+        self.assertIsNone(self.T.due(snapshot,self.now,self.now,deadline))
+
     def test_SQL_commit_then_config_crash_finishes_once_without_restop(self):
         self.T.save(self.T.transition_path(self.root),self.event)
         with self.c.connect()as c:c.execute("UPDATE runs SET status='STOPPED' WHERE digest='old'")

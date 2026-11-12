@@ -15,6 +15,7 @@ class ForwardPrepare(unittest.TestCase):
         f=self.f=fixture.ForwardEligibility();f.setUp();self.addCleanup(f.doCleanups);f.active()
         db=f.writers[P.E.ARMS[0]];db.execute('CREATE TABLE original_extra(note TEXT)');db.execute("INSERT INTO original_extra VALUES('WAL-only original')");db.commit()
         self.root=f.root/'core';P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01'))
+        patch.object(P.S,'now',return_value=stamp(12)).start()
         self.analysis=f.evaluate();self.analysis['as_of']=stamp(12);self.analysis_path=f.write('analysis.json',self.analysis)
         self.selection=dict(experiment_id=P.E.EXPERIMENT,origin_trial_record_id=P.E.ORIGIN,as_of=stamp(12),identifier='TEST_EXPLICIT',models={})
         for n,(pair,model)in enumerate(exports().items()):
@@ -26,14 +27,21 @@ class ForwardPrepare(unittest.TestCase):
             for i,name in enumerate(model['sources']):
                 path=folder/('source'+str(i));raw=('TEST_SOURCE_'+name).encode();path.write_bytes(raw)
                 sources[name]=P.S.digest(raw);source_paths[name]=str(path)
-            model.update(native_files=native,sources=sources);model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model)
+            config=dict(freqai=dict(identifier='TEST_EXPLICIT',expiration_hours=2))
+            config_path=f.write('model-config'+str(n)+'.json',config)
+            model.update(native_files=native,sources=sources,configuration_sha256=P.G.F.digest(config))
+            model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model)
             path=folder/'explicit_export.json';path.write_text(json.dumps(model))
-            self.selection['models'][pair]=dict(export_path=str(path),model_version=model['model_version'],native_paths=paths,source_paths=source_paths)
+            self.selection['models'][pair]=dict(export_path=str(path),model_version=model['model_version'],
+                configuration_path=str(config_path),native_paths=paths,source_paths=source_paths)
         self.costs={pair:{'60':dict(complete=True,observed_at=stamp(0),valid_until=stamp(100),source_ref='TEST_COMMISSION#'+f.fee_sha,
             **{side:dict(entry_fee_rate=.0005,exit_fee_rate=.0005,funding_cost_rate=None)for side in('long','short')})}for pair in f.pairs}
     def prepare(self,**kw):
         return P.prepare(self.root,**dict(dict(analysis_path=self.analysis_path,eligibility_inputs=self.f.args,
             model_selection=self.selection,commission_observations=self.costs,package_version='TEST_FORWARD'),**kw))
+    def directory(self):
+        checkpoint,_,_=P._checkpoint(self.selection,'TEST_FORWARD','QFThinNRFrozenRidge',self.costs)
+        return self.root/'freeze/forward'/P.E.ORIGIN/checkpoint
     def test_real_frozen_recheck_includes_WAL_and_all_tables_without_publication(self):
         self.assertNotIn('signer',inspect.signature(P.prepare).parameters)
         db=Path(self.f.accounts[P.E.ARMS[0]]['active_db_path']);before=db.read_bytes();result=self.prepare()
@@ -54,8 +62,7 @@ class ForwardPrepare(unittest.TestCase):
         again=self.prepare();self.assertEqual(again['publish_kwargs'],kw,again)
         selected=next(iter(self.selection['models'].values()));path=Path(selected['export_path']);model=json.loads(path.read_bytes())
         model['coefficients'][0][0]+=.001;model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model);path.write_text(json.dumps(model))
-        self.selection['as_of']=stamp(13);self.f.write('analysis.json',dict(self.analysis,as_of=stamp(13)))
-        changed=self.prepare();self.assertTrue(changed['reused']);self.assertEqual(changed['publish_kwargs'],kw)
+        changed=self.prepare();self.assertFalse(changed['reused']);self.assertNotEqual(changed['publish_kwargs']['package_id'],kw['package_id'])
         self.assertEqual((self.root/meta['source_refs']['strategy.py']['path']).read_bytes(),kw['files']['strategy.py'])
         self.assertEqual(P.E.read_plan(**changed['frozen_read_plan_inputs'])['state'],'READY_TEST_VALIDATION')
     def test_native_cycle_optional_adapter_calls_actual_unsigned_prepare_and_returns_JSON_only(self):
@@ -89,7 +96,7 @@ class ForwardPrepare(unittest.TestCase):
         db=self.f.writers[P.E.ARMS[0]];db.execute('UPDATE trades SET close_profit_abs=2 WHERE id=1');db.commit()
         self.assertIn('prepare_db_changed',self.prepare()['missing']);self.assertFalse((self.root/'freeze').exists())
     def test_failed_stage_and_final_recheck_leave_same_origin_retryable(self):
-        real=P.E.read_plan;directory=self.root/'freeze/forward'/P.E.ORIGIN
+        real=P.E.read_plan;directory=self.directory()
         for fail_at in(1,2):
             calls=[]
             def reject(**kwargs):
@@ -100,7 +107,7 @@ class ForwardPrepare(unittest.TestCase):
             self.assertEqual(list(directory.parent.glob('.prepare-*')),[])
         self.assertEqual(self.prepare()['state'],'PREPARED_UNSIGNED')
     def test_half_directory_and_truncated_frozen_file_or_marker_are_not_complete(self):
-        directory=self.root/'freeze/forward'/P.E.ORIGIN;directory.mkdir(parents=True);(directory/'strategy.py').write_bytes(b'partial')
+        directory=self.directory();directory.mkdir(parents=True);(directory/'strategy.py').write_bytes(b'partial')
         self.assertIn('prepare_incomplete_freeze_inspect_required',self.prepare()['missing']);shutil.rmtree(directory)
         self.assertEqual(self.prepare()['state'],'PREPARED_UNSIGNED')
         source=directory/'strategy.py';original=source.read_bytes();source.write_bytes(b'partial')
@@ -116,6 +123,39 @@ class ForwardPrepare(unittest.TestCase):
         self.f.write('analysis.json',actual);result=self.prepare()
         self.assertEqual(result['state'],'NEEDS_EVIDENCE');self.assertTrue(result['missing'][0].startswith('frozen_eligibility:'),result)
         self.assertFalse((self.root/'packages').exists());self.assertFalse((self.root/'outbox').exists())
+
+    def test_model_config_and_absolute_age_do_not_reset_on_prepare_retry(self):
+        first=self.prepare();self.assertEqual(first['state'],'PREPARED_UNSIGNED',first)
+        marker=self.directory()/'PREPARED.json';before=marker.read_bytes()
+        self.assertEqual(first['publish_kwargs']['not_after'],'2026-11-12T00:40:40Z')
+        with patch.object(P.S,'now',return_value='2026-11-12T00:40:40Z'):
+            expired=self.prepare()
+        self.assertEqual(expired['state'],'EXPIRED_UNSIGNED');self.assertIsNone(expired['publish_kwargs'])
+        self.assertEqual(marker.read_bytes(),before);self.assertFalse((self.root/'outbox').exists())
+        chosen=next(iter(self.selection['models'].values()));config=Path(chosen['configuration_path'])
+        value=json.loads(config.read_bytes());value['freqai']['expiration_hours']=30;config.write_text(json.dumps(value))
+        self.assertIn('prepare_model_configuration_changed',self.prepare()['missing'])
+
+    def test_existing_native_cycle_publishes_once_and_reader_accepts_checkpoint(self):
+        import refresh_hub_status as IO
+        from tests.test_frozen_package_publication import CountedKey
+        key=CountedKey();P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',
+            public_key=IO.C.public_key_hex(key.public_key())))
+        inputs={k:str(v)if isinstance(v,Path)else v for k,v in self.f.args.items()}
+        P.S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(self.analysis_path),eligibility_inputs=inputs,
+            model_selection=self.selection,commission_observations=self.costs,package_version='TEST_FORWARD'))
+        from datetime import datetime
+        import pack_new
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return P.E._time(stamp(12))
+        with patch.object(pack_new,'datetime',Clock):
+            first=IO.native_prepare_forward_paper(self.root,signer=key)
+            again=IO.native_prepare_forward_paper(self.root,signer=key)
+        self.assertEqual(first['state'],'FORWARD_PACKAGE_QUEUED',first);self.assertEqual(first['package_id'],again['package_id'])
+        self.assertEqual(key.calls,1)
+        rows=IO._native_package_rows(self.root);self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0][3]['expires_at'],'2026-11-12T00:40:40Z')
 
 
 if __name__=='__main__':unittest.main()

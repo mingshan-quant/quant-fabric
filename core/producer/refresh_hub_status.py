@@ -437,8 +437,8 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def native_prepare_forward_paper(root):
-    """Optional unsigned freeze only; its failure cannot stop original transport."""
+def native_prepare_forward_paper(root, *, signer=None):
+    """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
     try:
         path=Path(root)/'config/forward_prepare.json'
@@ -447,6 +447,10 @@ def native_prepare_forward_paper(root):
         prepared=P.prepare(root,**S.load(path))
         report.update(state=prepared['state'],missing=prepared['missing'],
             package_id=(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
+        if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
+            import pack_new
+            row=pack_new.publish_frozen(root,signer=signer,**prepared['publish_kwargs'])
+            report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
     except Exception as error:
         report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
     return report
@@ -492,7 +496,7 @@ def native_cycle(root, *, signer, opener_factory):
         else:
             upload=native_replay_saved_result(root,opener_factory=opener_factory)
             if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
-        forward_prepare=native_prepare_forward_paper(root)
+        forward_prepare=native_prepare_forward_paper(root,signer=None if S.control(root)['pause_upload']else signer)
         package=native_prepare_h9_package(root,signer=signer)
         if not S.control(root)['pause_upload']and packages['complete']:
             package_upload=native_upload_h9_package(root,opener_factory=opener_factory)
@@ -706,7 +710,10 @@ def _native_package_rows(root):
                 or type(origin)is not str or not re.fullmatch('[0-9a-f]{64}',origin)):
             raise ValueError('native_forward_package_declared_identity')
         qualification='TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION';engine=LOCAL_ENGINE['version']
-        package=producer+'-forward-'+S.digest([origin,'freqai','TEST'])[:32]
+        checkpoint=row.get('checkpoint_id')
+        if checkpoint is not None and (type(checkpoint)is not str or not re.fullmatch('[0-9a-f]{64}',checkpoint)):
+            raise ValueError('native_forward_package_checkpoint')
+        package=producer+'-forward-'+(checkpoint or S.digest([origin,'freqai','TEST']))[:32]
         if (path.is_symlink()or path.resolve()!=path or path.name!=package+'.queued'
                 or row.get('schema_version')!=1 or row.get('package_id')!=package
                 or row.get('producer_id')!=producer
@@ -735,6 +742,13 @@ def _native_package_rows(root):
             return json.loads(raw,object_pairs_hook=P._unique_pairs)if document else raw
         refs={name:row.get(name)for name in('prereg_ref','validation_ref','deployment_ref','source_refs')}
         prereg,validation,deployment=[original(refs[name],document=True)for name in('prereg_ref','validation_ref','deployment_ref')]
+        if checkpoint is not None and (deployment.get('checkpoint_id')!=checkpoint
+                or deployment.get('not_after')!=row.get('not_after')
+                or type(deployment.get('model_valid_until'))is not dict
+                or not deployment['model_valid_until']
+                or min(map(lambda t:datetime.fromisoformat(t.replace('Z','+00:00')),deployment['model_valid_until'].values()))!=
+                    datetime.fromisoformat(row['not_after'].replace('Z','+00:00'))):
+            raise ValueError('native_forward_package_checkpoint_binding')
         algorithm=refs['prereg_ref'].get('record_digest_algorithm','FREQAI_DEFAULT_JSON_V1')
         body={k:v for k,v in prereg.items()if k!='record_id'}
         if algorithm=='CORE_CANONICAL_V1':record_hash=S.digest(body)
@@ -785,6 +799,9 @@ def _native_package_rows(root):
                         datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00'))):
                 raise ValueError('native_forward_package_manifest_schema')
             unsigned={k:v for k,v in manifest.items()if k!='signature'}
+            if (checkpoint is not None and datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))>
+                    datetime.fromisoformat(row['not_after'].replace('Z','+00:00'))):
+                raise ValueError('native_forward_package_model_expiry')
             if (manifest['producer_id']!=producer or manifest['test']is not True
                     or manifest['strategy_class']!=row['strategy_class']
                     or S.digest(C.canonical_bytes(unsigned))!=row['manifest_sha256']):
