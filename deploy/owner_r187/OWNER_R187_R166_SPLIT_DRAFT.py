@@ -140,7 +140,7 @@ def modules(m):
     return locals()
 
 
-def read_preimages(m,oldbase,newbase=None,*,held=None):
+def read_preimages(m,oldbase,newbase=None,*,held=None,before_post=False):
     expected={CONFIG,DEPLOY,SWITCH,DROP,WRAPPER,SELECTION,oldbase/'input/binding.json',
         oldbase/'control/native_current_start_attempt.json',oldbase/'control/native_rotation_clock.json',
         oldbase/'input/config.json',oldbase/'input/manifest.json'}
@@ -149,7 +149,7 @@ def read_preimages(m,oldbase,newbase=None,*,held=None):
         expected|={newbase/'input/binding.json',newbase/'control/owner_live_switch.json'}
         absent_allowed.add(newbase/'control/owner_live_switch.json')
     need(set(m['preimages'])=={str(p)for p in expected},'EXACT_PREIMAGE_SET_REQUIRED')
-    result={}
+    result={};accepted_wait=False
     for p in expected:
         pin=m['preimages'][str(p)]
         if p==DROP and held is not None:
@@ -159,9 +159,20 @@ def read_preimages(m,oldbase,newbase=None,*,held=None):
             need(read(DROP)==fenced_drop(raw,marker)and read(marker)==marker_bytes(held),'HELD_PHYSICAL_FENCE_CHANGED')
             result[p]=raw;continue
         if pin is None:
+            if (p==SELECTION and before_post and newbase is None and held is None
+                    and os.path.lexists(p)):
+                raw=read(p);prior=json.loads(raw)
+                need(prior.get('old')==m['old_package_sha256']and prior.get('phase')in('WAIT_PACKAGE','CANDIDATE_REJECTED'),
+                     'PRIOR_WAITING_SELECTION_CHANGED')
+                result[p]=raw;accepted_wait=True;continue
             need(p in absent_allowed and not os.path.lexists(p),'EXPECTED_ABSENCE_CHANGED');result[p]=None
         else:
             raw=read(p);need(sha(raw)==pin,'PREIMAGE_CHANGED_INSPECT');result[p]=raw
+    if accepted_wait:
+        prior=json.loads(result[SELECTION])
+        if ('before'in prior or prior.get('stop_intent_recovered_to_same_run')or prior.get('SQL_rollback_resumed_same_run')):
+            need('before'in prior and base64.b64decode(prior['before'],validate=True)==result[CONFIG],
+                 'PRIOR_WAITING_CONFIGURATION_CHANGED')
     return result
 
 
@@ -230,7 +241,7 @@ def prepare_before_post():
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     old_manifest,_=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
-    oldbase=ROOT/m['old_package_sha256'];previous=read_preimages(m,oldbase)
+    oldbase=ROOT/m['old_package_sha256'];previous=read_preimages(m,oldbase,before_post=True)
     cfg=json.loads(previous[CONFIG]);deployment=json.loads(previous[DEPLOY]);switch=json.loads(previous[SWITCH])
     if previous[SELECTION]is not None:
         selected=json.loads(previous[SELECTION]);need(selected.get('phase')in('WAIT_PACKAGE','CANDIDATE_REJECTED','SELECTED'),'PRIOR_SELECTION_UNKNOWN_INSPECT')

@@ -8,8 +8,8 @@ import hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593')
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256='a2cdd1f6c4b578ff708750b66dd831a6f82e2328f794a9b43e3810038e65578e'
-BEFORE_META_SHA256='c9fdf10afa2c157b44109cf6638428b0d4bf79f044616a2d1c6e36e9a0869b3b'
+OPERATOR_SHA256='885338c71aeb8e1b536b33ad5d4a889a7a75be10e9c06f8f348bb0201ffd312d'
+BEFORE_META_SHA256='ffb6d274085c22e71c439dbb2d388fcb167cafa8b1a58e83d6782fa7733bde3b'
 INPUT_TIMEOUT_SECONDS=600
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': '0d0dae00db9b486dcccc00d3448e8d4efb1bee1282d23331237b234a7fc8be27', 'standby_profile_sha256': 'e10bfb8e1d5a11abc3d0498725cecbcc16920e315aadbc1567942a937ada2d8a', 'policy': {'algorithm': 'VOL_STOP_SIGNAL_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60}}
 HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': '51e86af7e76e8e57730409dd5d49ed01e8317774eb6769937de7f237d25b0678'}
