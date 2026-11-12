@@ -105,7 +105,7 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
         'unreflected_reservations': str(reserved), 'fee_rate': str(fee),
         'weights': {k: str(v) for k, v in weights.items()},
         'volatility': str(vol), 'stop_distance': str(stop),
-        'algorithm': 'VOL_STOP_SIGNAL_V1'}
+        'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1' if notional_first else 'VOL_STOP_SIGNAL_V1'}
     if notional_first:
         result.update(target_notional=str(target), exposure_basis='EQUITY_SIGNAL_RISK_BEFORE_LEVERAGE')
     return result
@@ -222,36 +222,57 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
     leverage, margin = decimal(plan['leverage']), decimal(plan['margin'])
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(margin)))
     leverage = min(leverage, maximum)
-    if horizon is not None:
-        target = decimal(plan['target_notional'])
-        margin = target / leverage
-        if (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
-                or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):
-            raise ValueError('dynamic_native_target_exceeds_tier')
-        amount = decimal(bot.exchange.amount_to_precision(pair, float(target / rate)))
-    else:
-        margin = min(margin, decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage))))
-        amount = decimal(bot.exchange.amount_to_precision(pair, float(margin * leverage / rate)))
-    notional = amount * rate
-    margin = notional / leverage
-    minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
-    if (amount <= 0 or minimum is None or margin < decimal(minimum)
-            or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
-        raise ValueError('dynamic_native_minimum_or_available_balance')
-    liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
-        is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
-        leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
-    from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
-    # Exact native Trade.adjust_stop_loss semantics: capital ratio / leverage,
-    # then short rounds DOWN and long rounds UP. No invented adverse-tick guard.
-    raw_stop_price = float(rate) * (1 + abs(float(stop) / float(leverage)) if side == 'short'
-                                   else 1 - abs(float(stop) / float(leverage)))
-    stop_tick = decimal(bot.exchange.price_get_one_pip(pair, raw_stop_price))
-    stop_price = decimal(bot.exchange.price_to_precision(pair, raw_stop_price,
-        rounding_mode=ROUND_DOWN if side == 'short' else ROUND_UP))
-    if liquidation is None or not liquidation_outside_stop(price=rate, stop=stop_price,
-            liquidation=liquidation, side=side):
-        raise ValueError('dynamic_liquidation_not_outside_stop')
+    attempts=[]
+    while True:
+        attempt={'leverage':str(leverage)}
+        try:
+            if horizon is not None:
+                target = decimal(plan['target_notional'])
+                margin = target / leverage
+                if (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
+                        or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):
+                    raise ValueError('dynamic_native_target_exceeds_tier')
+                amount = decimal(bot.exchange.amount_to_precision(pair, float(target / rate)))
+            else:
+                margin = min(margin, decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage))))
+                amount = decimal(bot.exchange.amount_to_precision(pair, float(margin * leverage / rate)))
+            notional = amount * rate
+            margin = notional / leverage
+            attempt.update(margin=str(margin),notional=str(notional),amount=str(amount))
+            minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
+            if (amount <= 0 or minimum is None or margin < decimal(minimum)
+                    or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
+                raise ValueError('dynamic_native_minimum_or_available_balance')
+            liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
+                is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
+                leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
+            from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
+            # Exact native Trade.adjust_stop_loss semantics: capital ratio / leverage,
+            # then short rounds DOWN and long rounds UP. No invented adverse-tick guard.
+            raw_stop_price = float(rate) * (1 + abs(float(stop) / float(leverage)) if side == 'short'
+                                           else 1 - abs(float(stop) / float(leverage)))
+            stop_tick = decimal(bot.exchange.price_get_one_pip(pair, raw_stop_price))
+            stop_price = decimal(bot.exchange.price_to_precision(pair, raw_stop_price,
+                rounding_mode=ROUND_DOWN if side == 'short' else ROUND_UP))
+            attempt.update(stop_price=str(stop_price),liquidation_price=str(liquidation))
+            if liquidation is None or not liquidation_outside_stop(price=rate, stop=stop_price,
+                    liquidation=liquidation, side=side):
+                raise ValueError('dynamic_liquidation_not_outside_stop')
+            attempt.update(state='ACCEPTED',margin=str(margin),notional=str(notional),
+                stop_price=str(stop_price),liquidation_price=str(liquidation))
+            attempts.append(attempt)
+            break
+        except ValueError as error:
+            reason=str(error)
+            attempt.update(state='REJECTED',reason=reason)
+            attempts.append(attempt)
+            if (horizon is None or leverage<=1 or reason not in (
+                    'dynamic_native_target_exceeds_tier','dynamic_native_minimum_or_available_balance',
+                    'dynamic_liquidation_not_outside_stop')):
+                raise
+            # Same fixed target/quantity; cheaper financing never creates exposure.
+            leverage=max(Decimal(1),leverage.to_integral_value(rounding=ROUND_FLOOR)-1)
+    if horizon is not None:plan['leverage_attempts']=attempts
     plan.update(margin=str(margin), leverage=str(leverage), notional=str(notional),
         amount=str(amount), price=str(rate), side=side, stop_price=str(stop_price),
         raw_stop_price=str(raw_stop_price), stop_price_tick=str(stop_tick), capital_stop_ratio=str(stop),
