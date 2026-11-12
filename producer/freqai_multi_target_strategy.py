@@ -109,6 +109,14 @@ class QFMinuteMultiTarget(IStrategy):
     def populate_exit_trend(self, dataframe, metadata):
         dataframe["exit_long"] = 0
         dataframe["exit_short"] = 0
+        if self.config.get("dry_run") is True and not dataframe.empty:
+            # Later analysis clears earlier flags; retain the actual last row, including zero.
+            row = dataframe.iloc[-1]
+            logger.info("Paper analyzed pair=%s candle=%s model=%s recorded=%s do_predict=%s enter_long=%s enter_short=%s exit_long=%s exit_short=%s",
+                metadata["pair"], row.get("date", "UNKNOWN"), row.get("qf_model_version", "UNKNOWN"),
+                row.get("qf_recorded_at", "UNKNOWN"), row.get("do_predict", "UNKNOWN"),
+                row.get("enter_long", "UNKNOWN"), row.get("enter_short", "UNKNOWN"),
+                row["exit_long"], row["exit_short"])
         return dataframe
 
     def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):

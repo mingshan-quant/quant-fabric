@@ -338,6 +338,29 @@ class PaperSignalWiring(unittest.TestCase):
         pd.testing.assert_frame_equal(value[self.frame.columns],self.frame)
         self.assertEqual(int(value.enter_long.sum()+value.enter_short.sum()),0)
 
+    def test_paper_log_retains_actual_last_row_when_later_analysis_clears_flags(self):
+        positive=self.enter()
+        with self.assertLogs(self.ns["logger"],level="INFO") as logged:
+            result=self.strategy.populate_exit_trend(positive,dict(pair=self.pair))
+        self.assertEqual(len(logged.output),1)
+        for expected in (f"pair={self.pair}",f"candle={self.frame.date.iloc[-1]}",
+                "model=cb_eth_1794400000",f"recorded={self.now.timestamp()}",
+                "do_predict=1", "enter_long=1 enter_short=0 exit_long=0 exit_short=0"):
+            self.assertIn(expected,logged.output[0])
+        pd.testing.assert_frame_equal(result[self.frame.columns],self.frame)
+        saved=logged.output[0]
+        self.frame["&-return_60m"]=.0001
+        with self.assertLogs(self.ns["logger"],level="INFO") as no_signal:
+            self.strategy.populate_exit_trend(self.enter(),dict(pair=self.pair))
+        self.assertIn("enter_long=0 enter_short=0 exit_long=0 exit_short=0",no_signal.output[0])
+        self.assertIn("enter_long=1",saved)
+
+    def test_paper_row_log_does_not_claim_live_or_empty_analysis(self):
+        for frame,dry_run in ((self.frame.copy(),False),(self.frame.iloc[:0].copy(),True)):
+            self.config["dry_run"]=dry_run
+            with self.assertNoLogs(self.ns["logger"],level="INFO"):
+                self.strategy.populate_exit_trend(frame,dict(pair=self.pair))
+
     def test_rule_baseline_same_minute_features_costs_window_and_horizon(self):
         self.config["qf_freqai"].update(rule_baseline=True, trade_horizon=60,
             entry_start=self.now.isoformat(), entry_end=(self.now+pd.Timedelta(days=1)).isoformat())
