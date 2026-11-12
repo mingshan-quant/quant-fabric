@@ -59,8 +59,10 @@ def _native_selection(selection, analysis_path):
     models={}
     for pair in pairs:
         chosen=registry[pair];folder=Path(chosen['data_path']);version=chosen['model_filename']
-        E._need(Path(version).name==version,'prepare_checkpoint_identity')
+        E._need(folder.is_absolute() and folder.parent.name==config['freqai']['identifier']
+            and Path(version).name==version,'prepare_checkpoint_identity')
         export_path=folder/(version+'_qf_affine_export.json');model=json.loads(_raw(export_path)[1])
+        E._need(chosen['trained_timestamp']==model['trained_timestamp'],'prepare_checkpoint_identity')
         models[pair]=dict(export_path=str(export_path),model_version=version,
             configuration_path=str(config_path),
             native_paths={role:str(folder/ref['filename'])for role,ref in model['native_files'].items()},
@@ -132,7 +134,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         model_selection,selection_originals=_native_selection(model_selection,analysis_path)
         checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,commission_observations)
         model_originals.update(selection_originals)
-        directory=root/'freeze/forward'/E.ORIGIN/checkpoint
+        directory=root/'freeze/forward'/(E.ORIGIN+'-'+checkpoint)
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)

@@ -123,8 +123,16 @@ class FrozenStrategy(unittest.TestCase):
         expired=pd.to_datetime(result.date,utc=True)+pd.Timedelta(minutes=1)>=pd.Timestamp(end)
         self.assertTrue(result.loc[expired,'do_predict'].eq(0).all())
         self.assertTrue(result.loc[expired,list(F.AFFINE_LABELS)].isna().all().all())
-        entered=strategy.populate_entry_trend(self.frame(.1),{'pair':self.pair})
-        self.assertEqual(int(entered[['enter_long','enter_short']].to_numpy().sum()),0)
+        def must_not_read_costs(*args):raise AssertionError('expired entry reached costs')
+        strategy._signal_costs=must_not_read_costs
+        for candle,wall in (('11:39','11:34'),('11:33','11:36')):
+            class FrozenClock(datetime):
+                @classmethod
+                def now(cls,tz=None):return datetime.fromisoformat('2026-11-12T'+wall+':00+00:00')
+            scope['datetime']=FrozenClock
+            frame=self.frame(.1);frame['date']=pd.Timestamp('2026-11-12T'+candle+':00Z')
+            entered=strategy.populate_entry_trend(frame,{'pair':self.pair})
+            self.assertEqual(int(entered[['enter_long','enter_short']].to_numpy().sum()),0)
         trade=SimpleNamespace(enter_tag='freqai_frozen_60m',open_date_utc=NOW-timedelta(minutes=60))
         self.assertEqual(strategy.custom_exit(self.pair,trade,NOW,100,0),'freqai_horizon_due')
 

@@ -446,7 +446,7 @@ def native_prepare_forward_paper(root, *, signer=None):
         import forward_paper_prepare as P
         prepared=P.prepare(root,**S.load(path))
         report.update(state=prepared['state'],missing=prepared['missing'],
-            package_id=(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
+            package_id=prepared.get('package_id')or(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
         if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
             import pack_new
             row=pack_new.publish_frozen(root,signer=signer,**prepared['publish_kwargs'])
@@ -742,10 +742,12 @@ def _native_package_rows(root):
             return json.loads(raw,object_pairs_hook=P._unique_pairs)if document else raw
         refs={name:row.get(name)for name in('prereg_ref','validation_ref','deployment_ref','source_refs')}
         prereg,validation,deployment=[original(refs[name],document=True)for name in('prereg_ref','validation_ref','deployment_ref')]
-        if checkpoint is not None and (deployment.get('checkpoint_id')!=checkpoint
+        if checkpoint is not None and (type(row.get('not_after'))is not str
+                or deployment.get('checkpoint_id')!=checkpoint
                 or deployment.get('not_after')!=row.get('not_after')
                 or type(deployment.get('model_valid_until'))is not dict
                 or not deployment['model_valid_until']
+                or any(type(t)is not str for t in deployment['model_valid_until'].values())
                 or min(map(lambda t:datetime.fromisoformat(t.replace('Z','+00:00')),deployment['model_valid_until'].values()))!=
                     datetime.fromisoformat(row['not_after'].replace('Z','+00:00'))):
             raise ValueError('native_forward_package_checkpoint_binding')
@@ -916,7 +918,8 @@ def native_reconcile_packages(root,*,signer,opener_factory):
     try:
         with S.lock(root/'state/.core-upload.lock',wait=False):
             for path,row,archive,manifest in _native_package_rows(root):
-                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD'}:complete=False;continue
+                if row.get('native_package_state')=='EXPIRED_ABSENT_NO_RESIGN':continue
+                if row.get('native_package_state')=='ATTEMPT_BOUND_HOLD':complete=False;continue
                 if row.get('next_attempt_epoch',0)>time.time():complete=False;continue
                 if row.get('native_package_state')=='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
                 if not row.get('attempts',0):continue

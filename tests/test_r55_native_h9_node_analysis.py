@@ -697,8 +697,36 @@ class NativeH9PackageTransport(unittest.TestCase):
             def now(cls,tz=None):return later
         with patch.object(self.Refresh,'datetime',Later):
             self.assertTrue(self.reconcile()['complete']);self.assertEqual(self.upload()['state'],'PACKAGE_EXPIRED_NO_RESIGN')
-            self.reconcile();self.upload()
+            self.assertTrue(self.reconcile()['complete']);self.upload()
         self.assertEqual(len(self.sent),1);self.assertEqual(self.count(),0)
+        # A terminal absent old package must not hold a distinct healthy package.
+        original=S.load(self.item/'result.json');original['item']='2'
+        item=self.root/'items/2';S.atomic(item/'result.json',original);result_hash=S.file_hash(item/'result.json')
+        with zipfile.ZipFile(self.root/'packages'/(self.pid+'.zip'))as z:
+            files={n:z.read(n)for n in z.namelist()if n!='manifest.json'}
+        evidence=json.loads(files['evidence.json']);evidence['research_result_sha256']=result_hash
+        files['evidence.json']=self.F.canonical(evidence)
+        manifest={k:v for k,v in self.manifest.items()if k!='signature'}
+        manifest.update(generated_at=(later-timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ'),
+            expires_at=(later+timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ'),
+            files={n:dict(bytes=len(raw),sha256=S.digest(raw))for n,raw in files.items()})
+        digest=S.digest(self.F.canonical(manifest));signed=self.F.sign(manifest,self.signer)
+        pid=self.F.NEW+'-item2-'+self.param+'-r55h9v1';archive=self.root/'packages'/(pid+'.zip')
+        with zipfile.ZipFile(archive,'w')as z:
+            for n,raw in files.items():z.writestr(n,raw)
+            z.writestr('manifest.json',self.F.canonical(signed))
+        S.atomic(self.root/'outbox'/(pid+'.queued'),dict(schema_version=1,package_id=pid,zip=str(archive),
+            archive_sha256=S.file_hash(archive),manifest_sha256=digest,status='QUEUED',attempts=0,next_attempt_epoch=0,
+            kind='NATIVE_H9_FULL_TEST_PACKAGE',producer_id=self.F.NEW,item='2',param_id=self.param,
+            native_h9_version=self.version,native_h9_result_sha256=result_hash,attempt_id=original['attempt_id']))
+        self.mode='OK'
+        admission=self.fixture.store.package.__func__.__globals__['validate_manifest']
+        with patch.object(self.Refresh,'datetime',Later),patch.dict(admission.__globals__,{'datetime':Later}):
+            self.assertTrue(self.reconcile()['complete'])
+            self.assertEqual(self.upload()['state'],'VERIFIED')
+        self.assertEqual(self.count(),1);self.assertEqual(len(self.sent),2)
+        self.assertNotEqual(self.sent[1],self.archive)
+        self.assertEqual((self.root/'packages'/(self.pid+'.zip')).read_bytes(),self.archive)
 
     def test_changed_original_or_archive_never_uses_the_network(self):
         (self.item/'result.json').write_bytes(b'changed')

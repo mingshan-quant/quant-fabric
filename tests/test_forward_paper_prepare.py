@@ -41,7 +41,7 @@ class ForwardPrepare(unittest.TestCase):
             model_selection=self.selection,commission_observations=self.costs,package_version='TEST_FORWARD'),**kw))
     def directory(self):
         checkpoint,_,_=P._checkpoint(self.selection,'TEST_FORWARD','QFThinNRFrozenRidge',self.costs)
-        return self.root/'freeze/forward'/P.E.ORIGIN/checkpoint
+        return self.root/'freeze/forward'/(P.E.ORIGIN+'-'+checkpoint)
     def test_real_frozen_recheck_includes_WAL_and_all_tables_without_publication(self):
         self.assertNotIn('signer',inspect.signature(P.prepare).parameters)
         db=Path(self.f.accounts[P.E.ARMS[0]]['active_db_path']);before=db.read_bytes();result=self.prepare()
@@ -139,14 +139,18 @@ class ForwardPrepare(unittest.TestCase):
     def test_native_registry_renews_checkpoint_not_latest_directory_and_retry_deduplicates(self):
         registry={};source_root=self.f.root/'paper-source'
         for pair,chosen in self.selection['models'].items():
-            folder=Path(chosen['export_path']).parent;model=json.loads(Path(chosen['export_path']).read_bytes())
+            old_folder=Path(chosen['export_path']).parent
+            folder=self.f.root/'models/TEST_EXPLICIT'/old_folder.name;shutil.copytree(old_folder,folder)
+            model=json.loads(Path(chosen['export_path']).read_bytes())
             (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
-            registry[pair]=dict(data_path=str(folder),model_filename=model['model_version'])
+            registry[pair]=dict(data_path=str(folder),model_filename=model['model_version'],trained_timestamp=model['trained_timestamp'])
             for name,path in chosen['source_paths'].items():
                 target=source_root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(Path(path).read_bytes())
         registry_path=self.f.write('native_registry.json',registry)
         selection=dict(registry_path=str(registry_path),source_root=str(source_root),pairs=list(registry),
             configuration_path=next(iter(self.selection['models'].values()))['configuration_path'])
+        legacy=self.root/'freeze/forward'/P.E.ORIGIN;legacy.mkdir(parents=True)
+        (legacy/'PREPARED.json').write_bytes(b'ORIGINAL_R178_FREEZE')
         render=P.G.render
         def registry_changed(*args,**kwargs):
             source=render(*args,**kwargs);registry_path.write_bytes(registry_path.read_bytes()+b' ');return source
@@ -155,6 +159,8 @@ class ForwardPrepare(unittest.TestCase):
         self.assertIn('prepare_original_changed',changed['missing'])
         first=self.prepare(model_selection=selection)
         self.assertEqual(first['state'],'PREPARED_UNSIGNED',first)
+        self.assertEqual(list(legacy.iterdir()),[legacy/'PREPARED.json'])
+        self.assertEqual((legacy/'PREPARED.json').read_bytes(),b'ORIGINAL_R178_FREEZE')
         # A directory with a greater timestamp is not the actual loaded selection.
         unused=self.f.root/'sub-train-UNSELECTED_9999999999';unused.mkdir()
         self.assertTrue(self.prepare(model_selection=selection)['reused'])
@@ -163,7 +169,7 @@ class ForwardPrepare(unittest.TestCase):
         model['trained_timestamp']+=1;model['model_version']='test_'+str(model['trained_timestamp'])
         model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model)
         (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
-        registry[pair]['model_filename']=model['model_version'];self.f.write('native_registry.json',registry)
+        registry[pair].update(model_filename=model['model_version'],trained_timestamp=model['trained_timestamp']);self.f.write('native_registry.json',registry)
         new=self.prepare(model_selection=selection)
         self.assertEqual(new['state'],'PREPARED_UNSIGNED',new)
         self.assertNotEqual(new['publish_kwargs']['package_id'],first['publish_kwargs']['package_id'])
@@ -171,6 +177,11 @@ class ForwardPrepare(unittest.TestCase):
         # The original freeze and future signing identity are untouched by renewal.
         self.assertTrue((self.root/first['publish_kwargs']['outbox_metadata']['deployment_ref']['path']).exists())
         self.assertFalse((self.root/'outbox').exists())
+        model['trained_timestamp']=int(P.E._time(self.analysis['as_of']).timestamp())+60
+        model['model_version']='test_'+str(model['trained_timestamp']);model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model)
+        (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
+        registry[pair].update(model_filename=model['model_version'],trained_timestamp=model['trained_timestamp']);self.f.write('native_registry.json',registry)
+        self.assertIn('prepare_checkpoint_identity',self.prepare(model_selection=selection)['missing'])
 
     def test_existing_native_cycle_publishes_once_and_reader_accepts_checkpoint(self):
         import refresh_hub_status as IO
@@ -192,6 +203,9 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(key.calls,1)
         rows=IO._native_package_rows(self.root);self.assertEqual(len(rows),1)
         self.assertEqual(rows[0][3]['expires_at'],'2026-11-12T00:40:40Z')
+        row_path,row=rows[0][:2];row.pop('not_after');P.S.atomic(row_path,row)
+        with self.assertRaisesRegex(ValueError,'native_forward_package_checkpoint_binding'):
+            IO._native_package_rows(self.root)
 
 
 if __name__=='__main__':unittest.main()
