@@ -3,6 +3,9 @@ import argparse
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import json
+import hashlib
+import re
+import tempfile
 import os
 from pathlib import Path
 import selectors
@@ -10,41 +13,232 @@ import signal
 import subprocess
 
 LOG_LIMIT = 5_000_000  # each stream; at most about 10 MB per service
-COMMENT_QUERY = ('query { repository(owner: "aba415319ming", name: "quant-fabric") { '
-    'issue(number: 228) { url comments(last: 6) { totalCount '
-    'pageInfo { hasPreviousPage } nodes { id url createdAt updatedAt author { login } body } } } } }')
+GH = "/Users/macmini/.local/bin/gh"
+REPOSITORY = "aba415319ming/quant-fabric"
+COMMENT_QUERY = ('query($number:Int!,$after:String) { repository(owner:"aba415319ming", name:"quant-fabric") { '
+    'issue(number:$number) { url comments(first:100,after:$after) { '
+    'pageInfo { hasNextPage endCursor } edges { cursor node { id url createdAt updatedAt author { login } body } } } } } }')
+STATE_NAME = "quant-fabric-claude-field-check.comments.json"
+MATERIAL_LIMIT = 200_000  # complete fixed command/context plus UTF-8 stdin, never partial comments
 
 
-def latest_comments():
-    """Fetch a server-bounded window; keep full bodies or the original failure."""
-    command = ["/Users/macmini/.local/bin/gh", "api", "graphql", "-f", "query=" + COMMENT_QUERY]
-    receipt = {"status": "UNKNOWN", "source": "https://github.com/aba415319ming/quant-fabric/issues/228",
-               "window": "comments(last:6)", "command": command}
+class ReadFailure(ValueError):
+    def __init__(self, receipt):
+        super().__init__(receipt.get("error", "comment_read_failed")); self.receipt = receipt
+
+
+def _json_command(command):
+    receipt = {"status": "UNKNOWN", "command": command}
     try:
         result = subprocess.run(command, capture_output=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:
         receipt["error"] = str(exc)
-        for name in ("stdout", "stderr"):
-            raw = getattr(exc, name, None)
-            if raw is not None:
-                receipt[name] = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
-        return receipt
+        for key in ("stdout", "stderr"):
+            raw = getattr(exc, key, None)
+            if raw is not None:receipt[key] = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+        raise ReadFailure(receipt) from None
     receipt.update(returncode=result.returncode, stdout=result.stdout.decode("utf-8", "replace"),
                    stderr=result.stderr.decode("utf-8", "replace"))
-    if result.returncode:
-        return receipt
     try:
+        if result.returncode:raise ValueError("github_read_returncode")
         value = json.loads(result.stdout)
-        if value.get("errors"):
-            return receipt
-        comments = value["data"]["repository"]["issue"]["comments"]
-        if not isinstance(comments["nodes"], list):
-            raise ValueError("comments.nodes is not a list")
-    except (ValueError, KeyError, TypeError, AttributeError) as exc:
-        receipt["error"] = str(exc)
+        if not isinstance(value, dict) or value.get("errors"):raise ValueError("github_read_shape_or_errors")
+        return value
+    except (ValueError, TypeError) as exc:
+        receipt["error"] = str(exc);raise ReadFailure(receipt) from None
+
+
+def current_issue():
+    value = _json_command([GH,"api",f"repos/{REPOSITORY}/issues/233"])
+    body = value.get("body")
+    if not isinstance(body,str):raise ValueError("queue_body_missing")
+    # The queue header also contains Main/ledger/primary-line fields on this line.
+    header=next((line for line in body.splitlines() if line.strip()), "").replace("**", "")
+    fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
+    if len(fields)!=1:raise ValueError("queue_current_issue_missing_or_ambiguous")
+    match=re.match(r"\s*(?:\[[^\]]*\]\()?https://github\.com/aba415319ming/quant-fabric/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
+    if not match:raise ValueError("queue_current_issue_missing_or_ambiguous")
+    links=[match[1]]
+    return int(links[0])
+
+
+def _fingerprint(node):
+    return {"issue_number":node["issue_number"],"updated_at":node["updatedAt"],
+            "body_sha256":hashlib.sha256(node["body"].encode()).hexdigest()}
+
+
+def _number(url, issue):
+    match = re.fullmatch(r"https://github\.com/aba415319ming/quant-fabric/issues/"+str(issue)+r"#issuecomment-([1-9][0-9]*)",url)
+    if not match:raise ValueError("comment_source_url_mismatch")
+    return int(match[1])
+
+
+def _state(path):
+    if not path.exists():return None
+    value=json.loads(path.read_bytes())
+    if (not isinstance(value,dict) or value.get("schema_version")!=1 or type(value.get("issue_number"))is not int
+            or type(value.get("read_comment_id"))is not int or value["read_comment_id"]<0
+            or value.get("cursor") is not None and not isinstance(value["cursor"],str)
+            or not isinstance(value.get("pending"),dict)):
+        raise ValueError("comment_state_shape")
+    if (type(value.get("pending_review_after",0))is not int or value.get("pending_review_after",0)<0
+            or type(value.get("pending_first",False))is not bool):
+        raise ValueError("comment_pending_review_shape")
+    for key,row in value["pending"].items():
+        if (not isinstance(key,str)or not re.fullmatch('[1-9][0-9]*',key)or not isinstance(row,dict)
+                or type(row.get("issue_number"))is not int or row["issue_number"]<=0
+                or not {"updated_at","body_sha256"}<=set(row)):
+            raise ValueError("comment_pending_state_shape")
+    return value
+
+
+def _input(receipt):
+    return (json.dumps({k:v for k,v in receipt.items()if not k.startswith("_")},ensure_ascii=False)+"\n").encode()
+
+
+def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_limit=MATERIAL_LIMIT):
+    """Read complete bounded batches; no state explicitly starts at BEGINNING.
+
+    The fixed Claude command (including prompt/settings/context) consumes budget
+    before comments. Pending edits excluded by this batch remain in prior state.
+    """
+    receipt={"status":"UNKNOWN"}
+    try:
+        if issue is None:issue=current_issue()
+        source=f"https://github.com/{REPOSITORY}/issues/{issue}"
+        same=state is not None and state["issue_number"]==issue
+        read_id=state["read_comment_id"] if same else 0
+        cursor=state.get("cursor") if same else None
+        pending=state.get("pending",{}) if state else {}
+        review_after=state.get("pending_review_after",0) if state else 0
+        pending_first=state.get("pending_first",False) if state else False
+        baseline=(state.get("baseline",{"kind":"ACKNOWLEDGED_CURSOR"}) if same else
+                  {"kind":"BEGINNING","previous_issue":state["issue_number"] if state else None})
+        receipt=dict(status="READ",source=source,issue_number=issue,baseline=baseline,
+            after_comment_id=read_id,read_through=read_id,cursor=cursor,page_count=0,
+            changed=False,comments={"nodes":[]},pending_ids=[],updated_pending_ids=[],
+            has_more=False,pending_deferred_count=len(pending),gap=None,
+            _metadata={},_retained_pending=dict(pending),_pending_review_after=review_after,
+            _pending_first_next=pending_first)
+        def fits(value):return fixed_prompt_bytes+len(_input(value))<=material_limit
+        if not fits(receipt):raise ValueError("fixed_prompt_and_batch_context_exceed_material_budget")
+        def add(node, edge_cursor=None):
+            number=node["comment_id"];is_pending=bool(node.get("pending_review"))
+            trial=receipt|{"comments":{"nodes":[*receipt["comments"]["nodes"],node]},"changed":True}
+            if is_pending:
+                trial.update(pending_ids=[*receipt["pending_ids"],number],
+                    updated_pending_ids=[*receipt["updated_pending_ids"],number]if node.get("pending_update")else receipt["updated_pending_ids"],
+                    pending_deferred_count=receipt["pending_deferred_count"]-1)
+            else:trial.update(read_through=number,cursor=edge_cursor)
+            if not fits(trial):
+                # Distinguish a normal full batch from one unrepresentable comment.
+                alone=trial|{"comments":{"nodes":[node]},"pending_ids":[],"updated_pending_ids":[]}
+                if not fits(alone) and receipt["gap"]is None:
+                    gap=dict(reason="COMMENT_EXCEEDS_MATERIAL_BUDGET",comment_id=number,
+                        issue_number=node["issue_number"],updated_at=node["updatedAt"],
+                        body_sha256=hashlib.sha256(node["body"].encode()).hexdigest(),body_bytes=len(node["body"].encode()),
+                        required_bytes=fixed_prompt_bytes+len(_input(alone)),material_limit=material_limit)
+                    if fits(receipt|{"gap":gap}):receipt["gap"]=gap
+                receipt["has_more"]=True
+                return False
+            receipt.update(trial);receipt["_metadata"][str(number)]=_fingerprint(node)
+            if is_pending:receipt["_retained_pending"].pop(str(number),None)
+            return True
+        def read_pending():
+            # Continue after the last ACKed review, not from the first still-open
+            # finding. Sorting here matches the atomic state's stable JSON order.
+            keys=sorted(pending,key=int)
+            keys=[key for key in keys if int(key)>review_after]+[key for key in keys if int(key)<=review_after]
+            for key in keys:
+                number=int(key);previous=pending[key];origin=previous["issue_number"]
+                raw=_json_command([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"])
+                if raw["id"]!=number or raw["issue_url"]!=f"https://api.github.com/repos/{REPOSITORY}/issues/{origin}":raise ValueError("pending_comment_binding")
+                node=dict(id=raw.get("node_id"),url=raw["html_url"],createdAt=raw["created_at"],updatedAt=raw["updated_at"],
+                    author={"login":raw["user"]["login"]},body=raw["body"],comment_id=number,issue_number=origin)
+                _number(node["url"],origin);fingerprint=_fingerprint(node)
+                node.update(pending_review=True,pending_update=fingerprint!=previous)
+                if not add(node):
+                    # A separately unrepresentable original stays unresolved;
+                    # ACKing its precise gap may rotate scheduling, never read ID.
+                    if (receipt.get("gap")or {}).get("comment_id")==number:
+                        receipt["_pending_review_after"]=number
+                    break
+                receipt["_pending_review_after"]=number
+        stopped=False;new_seen=False
+        def read_new():
+            nonlocal stopped,new_seen
+            cursor=state.get("cursor") if same else None
+            searching=bool(read_id and cursor is None);found=not searching;visited=set()
+            while True:
+                command=[GH,"api","graphql","-f","query="+COMMENT_QUERY,"-F","number="+str(issue)]
+                if cursor is not None:command += ["-f","after="+cursor]
+                value=_json_command(command);page=value["data"]["repository"]["issue"]
+                if page["url"]!=source:raise ValueError("comment_issue_binding")
+                connection=page["comments"];edges=connection["edges"];info=connection["pageInfo"]
+                if not isinstance(edges,list)or type(info["hasNextPage"])is not bool:raise ValueError("comment_page_shape")
+                receipt["page_count"]+=1
+                if not edges and info["hasNextPage"]:raise ValueError("empty_incomplete_comment_page")
+                for edge in edges:
+                    node=dict(edge["node"]);number=_number(node["url"],issue)
+                    if not isinstance(node["body"],str)or not isinstance(node["updatedAt"],str):raise ValueError("comment_body_shape")
+                    if searching and not found:
+                        if number==read_id:found=True;receipt["cursor"]=edge["cursor"]
+                        continue
+                    new_seen=True;node.update(comment_id=number,issue_number=issue)
+                    if not add(node,edge["cursor"]):stopped=True;break
+                if stopped or not info["hasNextPage"]:break
+                next_cursor=info["endCursor"]
+                if not isinstance(next_cursor,str)or next_cursor in visited or next_cursor==cursor:raise ValueError("comment_page_cursor_stalled")
+                visited.add(next_cursor);cursor=next_cursor
+            if not found:raise ValueError("explicit_read_baseline_id_not_found")
+        # With competing complete comments, alternating priority guarantees a
+        # fitting new comment a turn within two successful batches. No extra job.
+        for read in ((read_pending,read_new) if pending_first else (read_new,read_pending)):read()
+        if pending and new_seen:receipt["_pending_first_next"]=not pending_first
+        receipt["has_more"]=bool(stopped or receipt["pending_deferred_count"])
+        if not fits(receipt):raise ValueError("batch_context_exceeds_material_budget")
         return receipt
-    return {key: receipt[key] for key in ("source", "window", "command")} | {
-        "status": "READ", "comments": comments}
+    except ReadFailure as exc:
+        return {"status":"UNKNOWN"}|exc.receipt
+    except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
+        return {"status":"UNKNOWN","error":str(exc)}
+
+def commit_read(path, previous, receipt, returncode, capture):
+    """Only a successful current-run explicit read receipt advances the cursor."""
+    if returncode or receipt.get("status")!="READ" or capture.get("overflow") or capture.get("input_failed"):return False
+    try:
+        value=json.loads(bytes(capture.get("stdout",b"")))
+        if value.get("is_error") is not False:raise ValueError("claude_result_not_success")
+        matches=re.findall(r"(?m)^QF_COMMENT_READ (\{[^\n]*\})\s*$",value["result"])
+        if len(matches)!=1:raise ValueError("claude_read_receipt_missing")
+        ack=json.loads(matches[0]);ids=ack["unresolved"]
+        if (type(ack["read_through"])is not int or ack["read_through"]!=receipt["read_through"]
+                or not isinstance(ids,list)or any(type(n)is not int or str(n)not in receipt["_metadata"]for n in ids)
+                or len(ids)!=len(set(ids))):raise ValueError("claude_read_receipt_mismatch")
+        state=dict(schema_version=1,issue_number=receipt["issue_number"],read_comment_id=ack["read_through"],
+            cursor=receipt["cursor"],baseline=receipt["baseline"],
+            pending={**receipt.get("_retained_pending",{}),
+                     **{str(n):receipt["_metadata"][str(n)]for n in sorted(ids)}})
+        if state["pending"]:
+            state["pending_review_after"]=receipt.get("_pending_review_after",0)
+            state["pending_first"]=receipt.get("_pending_first_next",False)
+        if receipt.get("gap"):state["blocked"]=receipt["gap"]
+        if state==previous:return False
+        if _state(path)!=previous:raise ValueError("comment_cursor_changed_inspect_only")
+        raw=(json.dumps(state,ensure_ascii=False,sort_keys=True)+"\n").encode()
+        fd,name=tempfile.mkstemp(prefix=".claude-comments-",dir=path.parent)
+        try:
+            with os.fdopen(fd,"wb")as stream:
+                os.fchmod(stream.fileno(),0o600);stream.write(raw);stream.flush();os.fsync(stream.fileno())
+            os.replace(name,path)
+            directory=os.open(path.parent,os.O_RDONLY)
+            try:os.fsync(directory)
+            finally:os.close(directory)
+        finally:
+            if os.path.exists(name):os.unlink(name)
+        return True
+    except (ValueError,KeyError,TypeError,AttributeError) as exc:
+        raise ValueError("comment_cursor_not_committed:"+str(exc)) from None
 
 
 def append_tail(path, data, limit=LOG_LIMIT):
@@ -58,7 +252,7 @@ def append_tail(path, data, limit=LOG_LIMIT):
             stream.write(tail)
 
 
-def bounded_process(argv, logs, input_data=None):
+def bounded_process(argv, logs, input_data=None, capture=None):
     for path in logs:
         append_tail(path, b"")
     child = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -81,7 +275,8 @@ def bounded_process(argv, logs, input_data=None):
                         try:
                             pending = pending[os.write(key.fd, pending[:65536]):]
                         except BrokenPipeError as exc:
-                            append_tail(logs[1], ("#228 stdin UNKNOWN: " + str(exc) + "\n").encode())
+                            append_tail(logs[1], ("comment stdin UNKNOWN: " + str(exc) + "\n").encode())
+                            if capture is not None:capture["input_failed"]=True
                             pending = pending[:0]
                         if not pending:
                             selector.unregister(key.fileobj)
@@ -89,6 +284,10 @@ def bounded_process(argv, logs, input_data=None):
                         continue
                     chunk = os.read(key.fd, 65536)
                     if chunk:
+                        if capture is not None and key.fileobj is child.stdout:
+                            raw=capture.setdefault("stdout",bytearray())
+                            if len(raw)+len(chunk)<=LOG_LIMIT:raw.extend(chunk)
+                            else:capture["overflow"]=True
                         append_tail(key.data, chunk)
                     else:
                         selector.unregister(key.fileobj)
@@ -116,19 +315,31 @@ def fast_forward(root):
                 path.chmod(0o555 if path.stat().st_mode & 0o111 else 0o444)
 
 
-def field_command(claude, root, settings, read_directories=()):
+def field_command(claude, root, settings, read_directories=(), issue=None):
     value = json.loads(settings.read_text())
     day = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y%m%d")
     value["permissions"]["allow"] = [rule.replace("daily_report_*.md", "daily_report_" + day + ".md")
         .replace("operating_daily/*/delivery.json", "operating_daily/qf-daily-" + day + "-bj0600/delivery.json")
         for rule in value["permissions"]["allow"]]
+    rules=[]
+    for rule in value["permissions"]["allow"]:
+        if "comments[-8:]" in rule:continue
+        if "/issues/228" in rule or "issue view 228" in rule:
+            if issue is None:continue
+            rule=rule.replace("/issues/228","/issues/"+str(issue)).replace("issue view 228","issue view "+str(issue))
+        if rule not in rules:rules.append(rule)
+    value["permissions"]["allow"]=rules
     session_settings = json.dumps(value, ensure_ascii=False)
     command = [claude, "-p", (root / "docs/CLAUDE_FIELD_CHECK.md").read_text(),
             "--model", "claude-sonnet-5-5", "--effort", "medium",
             "--tools", "Bash,Read,Glob,Grep", "--allowedTools",
             *value["permissions"]["allow"], "--restricted", "--settings", session_settings,
             "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings
-            + "\n每个Bash调用只用一条白名单命令。#228最新6条原文由启动器通过stdin提供，完整读取comments.nodes的body及作者、时刻、URL；窗口不等于全部增量。UNKNOWN按原错记缺证，其余现场核证照常；队列用api含--jq的命令。",
+            + "\n每个Bash调用只用一条白名单命令。互督入口取#233顶部‘现役互督入口’，启动器stdin按≤200KB总材料预算提供实际已读游标后的完整评论批次及更新旧未决，不是最近N条。has_more为真须注明尚有未读，不声称追平。gap是未交付原文的准确缺证，禁止猜读、截断或原样重试超限正文。"
+            + "UNKNOWN保原错，不前移游标，其余现场核证照常。无新评论不等于无业务变化；按原职责判断，不为本地读回执额外发通知。"
+            + "核证完成时在CLI最终result单独追加一行，例如 QF_COMMENT_READ {\"read_through\":0,\"unresolved\":[]}；将0替换为stdin实际完整读至的数字评论ID，数组只列本批仍未决的数字评论ID；未装入本批的旧未决由启动器保留。"
+            + "read_through须覆盖stdin全批；未读完不确认。该行只给启动器本地保存，不要求发到GitHub，不改变原正文或已有发布职责。",
+
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",
             "--no-session-persistence", "--output-format", "json"]
@@ -150,16 +361,39 @@ def main():
     input_data = None
     if args.mode == "field-check":
         fast_forward(args.project)
-        input_data = (json.dumps(latest_comments(), ensure_ascii=False) + "\n").encode("utf-8")
-        command = field_command(args.claude, args.project, args.settings,
-            (args.evidence, args.logs, Path.home() / "Library/LaunchAgents",
-             Path.home() / ".local/state/quant-fabric/backups/research01"))
+        state_path=args.logs/STATE_NAME
+        issue=None
+        read_directories=(args.evidence,args.logs,Path.home()/"Library/LaunchAgents",
+                          Path.home()/".local/state/quant-fabric/backups/research01")
+        try:
+            previous=_state(state_path);issue=current_issue()
+            command=field_command(args.claude,args.project,args.settings,read_directories,issue=issue)
+            fixed_bytes=len(json.dumps(command,ensure_ascii=False).encode())
+            receipt=latest_comments(previous,issue=issue,fixed_prompt_bytes=fixed_bytes)
+        except (OSError,ValueError,TypeError) as exc:
+            previous=None;receipt={"status":"UNKNOWN","error":str(exc)}
+            command=field_command(args.claude,args.project,args.settings,read_directories,issue=issue)
+        input_data=_input(receipt)
     else:
         command = [args.claude, "remote-control", "--name", "Mac mini Claude·独立审计",
                    "--spawn", "same-dir", "--permission-mode", "default"]
     prefix = "quant-fabric-claude-" + args.mode
     logs = [args.logs / (prefix + "." + stream + ".log") for stream in ("stdout", "stderr")]
-    return bounded_process(command, logs, input_data)
+    if args.mode=="field-check" and receipt.get("status")!="READ":
+        append_tail(logs[1],(json.dumps({"step":"comment_prefetch","original":receipt},ensure_ascii=False)+"\n").encode())
+    if args.mode=="field-check" and len(json.dumps(command,ensure_ascii=False).encode())+len(input_data)>MATERIAL_LIMIT:
+        # Keep the original locally, never resend an oversized original to Claude.
+        append_tail(logs[1],(json.dumps({"step":"material_budget","original":receipt},ensure_ascii=False)+"\n").encode())
+        receipt={"status":"UNKNOWN","error":"material_budget_exceeded_original_in_stderr_log"}
+        input_data=_input(receipt)
+        if len(json.dumps(command,ensure_ascii=False).encode())+len(input_data)>MATERIAL_LIMIT:return 1
+    capture={}
+    result=bounded_process(command, logs, input_data,capture=capture if args.mode=="field-check" else None)
+    if args.mode=="field-check":
+        try:commit_read(state_path,previous,receipt,result,capture)
+        except (OSError,ValueError) as exc:
+            append_tail(logs[1],(str(exc)+"\n").encode());return result or 1
+    return result
 
 
 if __name__ == "__main__":
