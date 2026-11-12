@@ -130,6 +130,26 @@ def _write_analysis_json(path, value, *, once=False):
     finally:
         if temporary is not None: temporary.unlink(missing_ok=True)
 
+
+def _observe_qualification(profile, registration, start, current, target, as_of):
+    """Mutable read-only analysis; never a frozen validation or signing input."""
+    try:
+        from producer.forward_paper_eligibility import read_plan
+        settings = json.loads(profile.read_bytes())
+        kwargs = {k: settings[k] for k in ("ledger_path", "record_digest_algorithms", "commission_path")}
+        kwargs.update({k: settings[k] for k in ("risk_path", "equity_history_path", "price_path", "funding_history_path") if k in settings})
+        result = read_plan(**kwargs, registration_path=registration, start_path=start,
+            end_path=current, public_sources_path=current)
+    except Exception as error:
+        result = dict(state="WAIT", metrics={}, checks={}, validation=None,
+            missing=["qualification_profile_or_reader:"+type(error).__name__])
+    result.update(as_of=as_of, mutable=True, not_frozen=True, requires_fresh_freeze_before_signing=True,
+        signing_authorization="NOT_GRANTED", validation=None,
+        artifact_kind="READ_ONLY_ANALYSIS_NOT_FROZEN_SIGNING_EVIDENCE")
+    _write_analysis_json(target, result)
+    return target
+
+
 def observe(drawer, config, now):
     """Read-only native account marks on the existing new-candle callback, no promotion."""
     import pandas as pd
@@ -151,7 +171,9 @@ def observe(drawer, config, now):
     common = set.intersection(*(set(values.index) for values in series.values()))
     if not common: return []
     price_at = max(common); prices = {pair:float(values.loc[price_at]) for pair,values in series.items()}
-    accounts = {}
+    accounts = {}; public_accounts = {}
+    qualification_profile = registration_file.with_name("QUALIFICATION_INPUTS.json")
+    qualification_enabled = qualification_profile.is_file()
     for name, filename in registration["account_configs"].items():
         path = Path(filename); account = json.loads(path.read_bytes())
         if (account["dry_run"] is not True or account["exchange"].get("key") or account["exchange"].get("secret")
@@ -162,10 +184,17 @@ def observe(drawer, config, now):
             source_ref=account["db_url"]+"#native_trades",
             fee_source_ref=str(path)+"#qf_freqai.signal_costs; "+",".join(refs),
             funding_source_ref=account["db_url"]+"#trades.funding_fees_NATIVE_SIMULATION_ASOF")
+        if qualification_enabled:
+            public_config = {k: account[k] for k in ("dry_run", "timeframe", "dry_run_wallet", "stake_amount", "max_open_trades", "tradable_balance_ratio") if k in account}
+            public_config["qf_freqai"] = {k: account["qf_freqai"][k] for k in ("trade_horizon", "rule_baseline", "horizons") if k in account["qf_freqai"]}
+            public_accounts[name] = dict(source_kind="ACTIVE_NATIVE_SQLITE", active_db_path=accounts[name]["db_path"],
+                pairs=registration["pairs"], public_config=public_config)
     snapshot = capture(accounts, prices=prices, price_at=price_at.isoformat(), as_of=now.isoformat(),
         price_source_ref=str(drawer.historic_predictions_path)+"#date_pred_PLUS_1m_close_price", profit_for=native_profit)
     snapshot.update(registration_record_id=registration["record_id"], native_engine=native_version,
         scope="NATIVE_PAPER_SIMULATION_CURRENT_EXIT_FEE_ESTIMATE_NOT_CASH")
+    if qualification_enabled:
+        snapshot.update(at=snapshot["as_of"], accounts=public_accounts)
     folder = Path(drawer.historic_predictions_path).parent
     suffix = registration["record_id"][:16]+".json"
     start, current, report = (folder/("qf_forward_"+name+"_"+suffix) for name in ("start","current","comparison"))
@@ -180,7 +209,15 @@ def observe(drawer, config, now):
     result.update(registration_record_id=registration["record_id"], original_experiment_end=method["end"],
         initial_source=str(start), current_source=str(current), missing_before_first_capture="NOT_BACKFILLED")
     _write_analysis_json(report, result)
-    return [start, current, report]
+    written = [start, current, report]
+    if qualification_enabled:
+        try:
+            target = folder/("qf_forward_qualification_"+suffix)
+            written.append(_observe_qualification(qualification_profile, registration_file, start, current, target, snapshot["as_of"]))
+        except Exception as error:
+            import logging
+            logging.getLogger(__name__).warning("Paper qualification unavailable: %s", type(error).__name__)
+    return written
 
 
 def install_observer():

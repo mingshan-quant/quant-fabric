@@ -1,6 +1,6 @@
-"""Readonly R160 TEST validation from original rows, paper SQLite and captures.
-No signer/writer/CLI. Snapshots/public projections are caller-custodied originals,
-not authenticated by a filename/hash. No retrospective funding or DD fabrication.
+"""Readonly R160 analysis from original rows, paper SQLite and captures.
+Frozen snapshots can supply TEST validation; active WAL reads remain mutable
+analysis. No signer/writer/CLI or retrospective funding/DD fabrication.
 """
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -66,17 +66,46 @@ def _ledger(value, algorithms):
     return chains
 
 
+def _table_rows(db):
+    return ([dict(r)for r in db.execute("SELECT * FROM trades ORDER BY rowid")],
+            [dict(r)for r in db.execute("SELECT * FROM orders ORDER BY rowid")])
+
+
+def _logical(rows, orders):
+    return hashlib.sha256(json.dumps([rows,orders],sort_keys=True,allow_nan=False,separators=(",",":")).encode()).hexdigest()
+
+
+def _active_unchanged(record):
+    ref=record["source_ref"]
+    if ref.get("source_kind")!="ACTIVE_NATIVE_SQLITE":return
+    with closing(sqlite3.connect(Path(ref["path"]).as_uri()+"?mode=ro",uri=True))as db:
+        db.row_factory=sqlite3.Row;db.execute("PRAGMA query_only=ON")
+        version=db.execute("PRAGMA data_version").fetchone()[0];db.execute("BEGIN")
+        _need(_logical(*_table_rows(db))==ref["logical_sha256"],"native_active_changed")
+        db.execute("ROLLBACK");_need(db.execute("PRAGMA data_version").fetchone()[0]==version,"native_active_changed")
+
+
 def _trades(account, pairs, since, observed, rates, refs):
-    p=Path(account["snapshot_path"]).absolute()
+    active=account.get("source_kind")=="ACTIVE_NATIVE_SQLITE"
+    _need(active or account.get("source_kind")in(None,"FROZEN_NATIVE_SQLITE"),"native_source_kind")
+    p=Path(account["active_db_path"]if active else account["snapshot_path"]).absolute()
     _need(p.resolve()==p and p.is_file(),"native_snapshot_missing")
-    # immutable=1 applies only to these fully read, SHA-bound frozen SQLite copies.
-    raw=p.read_bytes();digest=hashlib.sha256(raw).hexdigest()
-    _need(digest==account["snapshot_sha256"]and len(raw)==account["snapshot_bytes"],"native_snapshot_changed")
-    refs.append(dict(path=str(p),bytes=len(raw),sha256=digest));closed=[];net=0.;opened={};total=0
-    with closing(sqlite3.connect(p.as_uri()+"?mode=ro&immutable=1",uri=True))as db:
-        db.row_factory=sqlite3.Row;db.execute("PRAGMA query_only=ON");db.execute("BEGIN")
-        for record in db.execute("SELECT * FROM trades ORDER BY id"):
+    if active:
+        ref=dict(path=str(p),source_kind="ACTIVE_NATIVE_SQLITE",mutable=True,
+            representation="SQLITE_RO_BEGIN_LOGICAL_ROWS",as_of=observed.isoformat())
+    else:
+        # Strict original frozen-copy branch; never use this for a live WAL DB.
+        raw=p.read_bytes();digest=hashlib.sha256(raw).hexdigest()
+        _need(digest==account["snapshot_sha256"]and len(raw)==account["snapshot_bytes"],"native_snapshot_changed")
+        ref=dict(path=str(p),bytes=len(raw),sha256=digest)
+    refs.append(ref);closed=[];net=0.;opened={};total=0
+    with closing(sqlite3.connect(p.as_uri()+("?mode=ro"if active else"?mode=ro&immutable=1"),uri=True))as db:
+        db.row_factory=sqlite3.Row;db.execute("PRAGMA query_only=ON")
+        version=db.execute("PRAGMA data_version").fetchone()[0];db.execute("BEGIN")
+        rows,orders=_table_rows(db)
+        for record in rows:
             row=dict(record);total+=1;pair=row["pair"]
+            _need(row["is_open"]in(0,1)and row["is_short"]in(0,1),"native_trade_state_unknown")
             _need(pair in pairs and row["timeframe"]==1 and row["strategy"]=="QFMinuteMultiTarget","native_experiment_binding")
             _need(since<=_time(row["open_date"])<=observed,"native_trial_time")
             _number(row["funding_fees"]);_number(row["fee_open_cost"])
@@ -86,6 +115,7 @@ def _trades(account, pairs, since, observed, rates, refs):
             _number(row["fee_close_cost"]);entry=exit_=0.;entry_side="sell"if row["is_short"]else"buy"
             for order in db.execute("SELECT * FROM orders WHERE ft_trade_id=?",(row["id"],)):
                 _need(order["ft_pair"]==pair and str(order["order_id"]).startswith("dry_run_"),"native_paper_order_binding")
+                _need(order["ft_is_open"]in(0,1),"native_order_state_unknown")
                 filled=_number(order["filled"]);_need(filled>=0,"native_fill")
                 if not filled:continue
                 _need(not order["ft_is_open"]and order["status"]=="closed"and _number(order["average"])>0,"native_closed_fill")
@@ -93,8 +123,14 @@ def _trades(account, pairs, since, observed, rates, refs):
                 else:exit_+=filled
             _need(entry>0 and abs(entry-exit_)<=max(1e-8,entry*1e-6),"native_round_not_closed")
             closed.append(str(row["id"]));net=math.fsum((net,_number(row["close_profit_abs"])))
-    _need(hashlib.sha256(p.read_bytes()).hexdigest()==digest,"native_snapshot_changed")
-    return dict(closed_ids=closed,closed_net=net,open=opened,total=total)
+        if active:
+            db.execute("ROLLBACK")
+            _need(db.execute("PRAGMA data_version").fetchone()[0]==version,"native_active_changed")
+            ref.update(logical_sha256=_logical(rows,orders),read_at=datetime.now(timezone.utc).isoformat(),
+                trade_rows=len(rows),order_rows=len(orders))
+    if not active:_need(hashlib.sha256(p.read_bytes()).hexdigest()==digest,"native_snapshot_changed")
+    return dict(closed_ids=closed,closed_net=net,open=opened,total=total,
+                trades=rows,orders=orders,source_ref=ref)
 
 
 def _boundary(value):
@@ -162,9 +198,16 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         checks["raw_costs_and_risk_budget"]=True;model=records[ARMS[0]]
         metrics.update(completed_paper_rounds=len(model["closed_ids"]),all_native_trades=model["total"],closed_native_net=model["closed_net"])
         checks["sample_sufficient"]=len(model["closed_ids"])>=policy["minimum_completed_paper_rounds"]
+        active=any(r["source_ref"].get("mutable")for r in records.values())
+        report.update(source_custody="ACTIVE_READ_ONLY_TRANSACTION_NOT_FROZEN"if active else"FROZEN_NATIVE_SNAPSHOTS",
+            requires_fresh_freeze_before_signing=active)
+        if active:report.update(mutable=True,not_frozen=True,signing_authorization="NOT_GRANTED")
         start=_costs(_boundary(_read(start_path,refs)),commission_sha,pairs)
         end=_costs(_boundary(_read(end_path,refs)),commission_sha,pairs)
+        if active:_need(_time(end["as_of"])==observed,"active_source_asof_mismatch")
         _need(_time(method["start"])<=_time(start["as_of"])<_time(end["as_of"])<=_time(method["end"]),"comparison_outside_original_window")
+        if active and not checks["sample_sufficient"]:
+            report["state"]="WAIT_SAMPLE";return report
         for arm in ARMS:
             r=records[arm];a=end["arms"][arm]
             _need(math.isclose(_number(a["closed_profit_abs"]),r["closed_net"],abs_tol=1e-8,rel_tol=0)and {p["trade_id"]for p in a["open_positions"]}==set(r["open"]),"endpoint_and_database_differ")
@@ -181,15 +224,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
             _need(0<limit<1,"original_drawdown_limit_missing")
             prices=_read(price_path,refs);funding=_read(funding_history_path,refs)
-            account=public["accounts"][ARMS[0]];database=Path(account["snapshot_path"])
-            _need(hashlib.sha256(database.read_bytes()).hexdigest()==account["snapshot_sha256"],"native_snapshot_changed")
-            with closing(sqlite3.connect(database.as_uri()+"?mode=ro&immutable=1",uri=True))as db:
-                db.row_factory=sqlite3.Row
-                trades=[dict(r)for r in db.execute("SELECT * FROM trades ORDER BY id")]
-                orders=[dict(r)for r in db.execute("SELECT * FROM orders")]
-            bound=drawdown_bound(trades,orders,prices["pairs"],funding,wallet=_number(original["simulation_seed"]["equity"]),
-                start=original["at"],end=end["price_at"],profit_for=profit_for)
-            _need(hashlib.sha256(database.read_bytes()).hexdigest()==account["snapshot_sha256"],"native_snapshot_changed")
+            bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
+                wallet=_number(original["simulation_seed"]["equity"]),start=original["at"],end=end["price_at"],profit_for=profit_for)
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
             metrics.update(drawdown_upper_bound=bound["drawdown_upper_bound"],drawdown_limit=limit,
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])
@@ -206,7 +242,14 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                 peak=max(peak,equity);maximum=max(maximum,(peak-equity)/peak);previous=mark
             metrics.update(drawdown_fraction=maximum,drawdown_limit=limit,drawdown_mark_granularity="1m")
             checks["drawdown_within_original_limit"]=maximum<limit
+        for record in records.values():_active_unchanged(record)
+        if active:
+            for ref in refs:
+                if ref.get("path")in(str(Path(public_sources_path).absolute()),str(Path(end_path).absolute())):
+                    _need(hashlib.sha256(Path(ref["path"]).read_bytes()).hexdigest()==ref["sha256"],"active_capture_changed")
         if not report["missing"]and all(checks.values()):
+            if active:
+                report["state"]="READONLY_ANALYSIS_READY";return report
             report["state"]="READY_TEST_VALIDATION"
             report["validation"]=dict(kind=policy["kind"],decision="TEST",experiment_id=EXPERIMENT,
                 origin_trial_record_id=ORIGIN,completed_paper_round_ids=model["closed_ids"],
