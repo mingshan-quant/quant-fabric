@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fixed reviewed one-time Owner operation. --precheck is read-only.
+exec /Users/macmini/.local/state/quant-fabric/R51-20261029/r51-test-venv/bin/python3 -I -B -c 'from pathlib import Path;import hashlib;p=Path('"'"'/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK/OWNER_R187_COORDINATED_ADOPT.py'"'"');b=p.read_bytes();assert hashlib.sha256(b).hexdigest()=='"'"'45e442c1fde856ef759f2c7eea1969c1190854969869f842ff4c3a1830aeb9bc'"'"';exec(compile(b,str(p),'"'"'exec'"'"'),{'"'"'__name__'"'"':'"'"'__main__'"'"','"'"'__file__'"'"':str(p)})' "$@"

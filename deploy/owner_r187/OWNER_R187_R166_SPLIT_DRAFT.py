@@ -1,0 +1,746 @@
+"""One frozen Owner LIVE successor adoption; review candidate, never a general CLI.
+
+Main must freeze the adjacent META only after real receipt/prepare. Import is
+inert. prepare() reads only; it never constructs Consumer/Intake/AccountGate,
+prepares a package, creates a table, formats/mounts state or stops a service.
+"""
+from pathlib import Path
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone, timedelta
+import base64, fcntl, hashlib, importlib.util, json, os, re, sqlite3, stat, subprocess, sys, time
+
+HOME = Path('/opt/quant-fabric')
+ROOT = HOME/'14_ledgers/research_live_consumer_v1'
+CFGDIR = HOME/'09_configs/research_executor_v1'
+CONFIG, DEPLOY, SWITCH = [CFGDIR/n for n in ('native_live_runtime.json','live_deployment.json','live_switch.json')]
+DROP = Path('/etc/systemd/system/qf-native-supervisor.service.d/live.conf')
+WRAPPER = Path('/usr/local/sbin/qf-live')
+SELECTION = ROOT/'native_test_rotation.json'
+PARENT = 'qf-native-supervisor.service'
+META_NAME = 'OWNER_R187_DYNAMIC_ADOPTION_META.json'
+BEFORE_POST_META_NAME = 'OWNER_R187_BEFORE_POST_META.json'
+SOURCE_BASE = 'df6a8593828941eb58a8693c9ca04b83b562b893'
+
+
+def need(ok, code):
+    if not ok: raise RuntimeError(code)
+
+
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def wire(value): return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+def blob(value): return value.encode() if isinstance(value,str) else value
+
+def read(path, maximum=4_000_000, owner=0):
+    path=Path(path);need(path.is_absolute() and path.resolve(strict=True)==path,'PHYSICAL_FILE_REQUIRED')
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        before=os.fstat(fd)
+        need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_uid==owner
+             and not before.st_mode&0o022 and before.st_size<=maximum,'PROTECTED_FILE_REQUIRED')
+        raw=os.read(fd,maximum+1);after=os.fstat(fd)
+        need(len(raw)==before.st_size and (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==
+             (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),'FILE_CHANGED_INSPECT')
+        return raw
+    finally:os.close(fd)
+
+
+def window():
+    now=datetime.now(timezone(timedelta(hours=9)))
+    need(not (6,30)<=(now.hour,now.minute)<(7,30),'WAIT_0630_0730_JST')
+
+
+def command(argv, timeout=45):
+    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,
+        env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8'})
+    need(result.returncode==0,'COMMAND_UNKNOWN_INSPECT')
+    need(len(result.stdout)<=250_000 and len(result.stderr)<=50_000,'COMMAND_OUTPUT_BOUND')
+    return result.stdout
+
+
+@contextmanager
+def sql(path, *, write=False):
+    path=Path(path);st=path.lstat()
+    need(path.resolve(strict=True)==path and stat.S_ISREG(st.st_mode) and st.st_nlink==1
+         and st.st_uid==0 and not st.st_mode&0o022,'PROTECTED_ROOT_DATABASE_REQUIRED')
+    c=sqlite3.connect(path.as_uri()+('?mode=rw' if write else '?mode=ro'),uri=True,timeout=5,isolation_level=None)
+    try:
+        c.execute('PRAGMA trusted_schema=OFF')
+        if not write:c.execute('PRAGMA query_only=ON')
+        else:c.execute('PRAGMA synchronous=FULL')
+        c.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
+        yield c
+        if write:c.commit()
+    except BaseException:
+        c.rollback();raise
+    finally:c.close()
+
+
+def meta():
+    path=Path(__file__).with_name(META_NAME);raw=read(path,maximum=100_000)
+    pin=globals().get('_PINNED_META_SHA256')
+    need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin) and sha(raw)==pin,'EXTERNAL_META_PIN_REQUIRED_OR_CHANGED')
+    m=json.loads(raw)
+    need(m.get('ready') is True,'META_NOT_FROZEN_INSPECT')
+    need(sha(read(Path(__file__),maximum=100_000))==m['operator_sha256'],'OPERATOR_CHANGED')
+    need(m['source_commit']==SOURCE_BASE,'SOURCE_BASE_CHANGED_REVIEW_REQUIRED')
+    for key in ('source_commit','old_package_sha256','package_sha256','old_record_sha256','record_sha256',
+                'manifest_sha256','old_manifest_sha256','profile_sha256','new_runtime_sha256',
+                'old_policy_hash','new_policy_hash','archive_sha256','standby_profile_sha256'):
+        need(type(m[key]) is str and re.fullmatch('[0-9a-f]{40}' if key=='source_commit' else '[0-9a-f]{64}',m[key]),'META_HASH_REQUIRED_'+key)
+    for key in ('old_run_id','run_id'):need(re.fullmatch('live-[0-9a-f]{32}',m[key]),'META_LIVE_RUN_REQUIRED')
+    need(m['run_id']!=m['old_run_id'] and m['package_sha256']!=m['old_package_sha256'],'DISTINCT_SUCCESSOR_REQUIRED')
+    need(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,150}',m['tag']),'FIXED_TAG_REQUIRED')
+    releases=HOME/'06_services/research-executor-v1/releases'
+    need(Path(m['release'])==releases/m['tag'] and Path(m['old_release']).parent==releases
+         and m['standby']==m['release']+'-standby','FIXED_RELEASE_PARENT')
+    work=Path(__file__).resolve().parent
+    need(work==Path(m['work']) and work.parent==Path('/var/lib/quant-fabric-r51-engineering/candidates'),'FIXED_CANDIDATE_DIRECTORY')
+    return m
+
+
+def verify_release(path, expected, source=None, profile_pin=None):
+    path=Path(path);raw=read(path/'SOURCE_MANIFEST.json',maximum=100_000)
+    need(sha(raw)==expected,'SOURCE_MANIFEST_CHANGED');manifest=json.loads(raw)
+    if source:need(manifest['source_commit']==source,'SOURCE_COMMIT_CHANGED')
+    files=manifest['files'];need(type(files)is dict and files,'SOURCE_FILES_REQUIRED')
+    for name,pin in files.items():
+        need(type(name)is str and not Path(name).is_absolute() and '..'not in Path(name).parts,'SOURCE_MEMBER_PATH')
+        need(sha(read(path/name))==pin,'SOURCE_MEMBER_CHANGED')
+    if profile_pin:
+        raw=read(path/'live-profile.json',maximum=16_384);need(sha(raw)==profile_pin,'PROFILE_CHANGED');profile=json.loads(raw)
+        hashes=profile['support_sha256'];support=path/'live-input-support'
+        need(Path(profile['support_directory'])==support,'SUPPORT_DIRECTORY_CHANGED')
+        for name,pin in hashes.items():
+            need(not Path(name).is_absolute() and '..'not in Path(name).parts,'SUPPORT_MEMBER_PATH')
+            need(sha(read(support/name,maximum=100_000))==pin,'SUPPORT_MEMBER_CHANGED')
+        allowed={name for name in files if name.endswith('.py')}|{'live-input-support/'+name for name in hashes}
+        need({str(p.relative_to(path))for p in path.rglob('*.py')}==allowed and not list(path.rglob('__pycache__')),'SOURCE_EXACT_PYTHON_SET')
+        return manifest,profile
+    return manifest,None
+
+
+def modules(m):
+    sys.dont_write_bytecode=True;os.environ['QF_EXECUTION_ENVIRONMENT']='LIVE'
+    sys.path.insert(0,m['release'])
+    from executor import freqtrade_native_supervisor as N,native_recovery_v1 as R
+    from executor.freqtrade_consumer import Consumer,config_for
+    from executor.live_ctl import Controller
+    from executor.native_test_rotation import atomic,runtime_configuration
+    from executor.live_selection_v1 import selection_lock
+    from executor.position_policy import policy_for,validate_policy
+    from executor.account_gate_v1 import digest,encoded,HELD
+    from executor.freqtrade_supervisor import collect_native
+    from executor.native_prepare_profile import check_profile,require_runtime_adapter
+    from executor.live_venue_v1 import BinanceReads
+    from executor.intake_v1 import unpack,validate_contents
+    from producer.contract_v1 import canonical,identity_hash,validate_manifest,verify
+    class ReadOnlyConsumer(Consumer):
+        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3'
+        def connect(self):return sql(self.db)
+    return locals()
+
+
+def read_preimages(m,oldbase,newbase=None,*,held=None):
+    expected={CONFIG,DEPLOY,SWITCH,DROP,WRAPPER,SELECTION,oldbase/'input/binding.json',
+        oldbase/'control/native_current_start_attempt.json',oldbase/'control/native_rotation_clock.json',
+        oldbase/'input/config.json',oldbase/'input/manifest.json'}
+    absent_allowed={SELECTION}
+    if newbase is not None:
+        expected|={newbase/'input/binding.json',newbase/'control/owner_live_switch.json'}
+        absent_allowed.add(newbase/'control/owner_live_switch.json')
+    need(set(m['preimages'])=={str(p)for p in expected},'EXACT_PREIMAGE_SET_REQUIRED')
+    result={}
+    for p in expected:
+        pin=m['preimages'][str(p)]
+        if p==DROP and held is not None:
+            raw=held['previous'][DROP];marker=held['work']/'CUTOVER_IN_PROGRESS'
+            need(held.get('before_post')is True and Path(m['work'])==held['work']and sha(raw)==pin,
+                 'HELD_LOGICAL_DROP_PREIMAGE_CHANGED')
+            need(read(DROP)==fenced_drop(raw,marker)and read(marker)==marker_bytes(held),'HELD_PHYSICAL_FENCE_CHANGED')
+            result[p]=raw;continue
+        if pin is None:
+            need(p in absent_allowed and not os.path.lexists(p),'EXPECTED_ABSENCE_CHANGED');result[p]=None
+        else:
+            raw=read(p);need(sha(raw)==pin,'PREIMAGE_CHANGED_INSPECT');result[p]=raw
+    return result
+
+
+def record(c,digest,run,pin,status):
+    row=c.execute('SELECT run_id,status,prepared_at,record FROM runs WHERE digest=?',(digest,)).fetchone()
+    need(row is not None and row[0]==run and row[1]==status and sha(blob(row[3]))==pin,'RUN_ROW_CHANGED_INSPECT')
+    return json.loads(row[3]),row
+
+
+def no_pending(c,m):
+    from executor.account_gate_v1 import HELD
+    need(c.execute('SELECT count(*) FROM account_gate_intents WHERE scope=? AND state IN ('+','.join('?'for _ in HELD)+')',
+        (m['account_scope'],*HELD)).fetchone()[0]==0,'HELD_INTENT_DEFER')
+
+
+def old_flat(p):
+    snap=p['D']['collect_native'](p['oldbase']/'state',p['oldrec'])
+    # The frozen R150 source has zero total orders/trades. A newly observed fact
+    # defers this fixed migration; it is never discarded or relabelled zero.
+    need(not snap['trades'] and not snap['orders'],'OLD_NEW_TRANSACTION_FACT_DEFER')
+    db=p['oldbase']/'state/entry_attempts.sqlite3';uid=p['old'].limits.uid
+    need(db.resolve()==db and db.stat().st_uid==uid and not db.is_symlink(),'WORKER_JOURNAL_BOUNDARY')
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=3))as c:
+        c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF');c.execute('BEGIN')
+        tables={r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+        need({'account_native_requests','live_wire_v1'}<=tables,'WORKER_SCHEMA_UNKNOWN')
+        need(c.execute("SELECT count(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]==0,'WORKER_PENDING_DEFER')
+        need(c.execute("SELECT count(*) FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER')").fetchone()[0]==0,'WIRE_UNSETTLED_DEFER')
+        if 'daily_native_intents'in tables:
+            need(c.execute("SELECT count(*) FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL')").fetchone()[0]==0,'DAILY_PENDING_DEFER')
+    return {'trades':0,'orders':0,'worker_unsettled':0}
+
+
+def venue_flat(p):
+    scope=p.get('newrec',p['oldrec'])['account_gate_scope'];reader=p['D']['BinanceReads'](scope['credentials_file'],credential_identity=scope['credentials_identity'])
+    venue=reader.snapshot();permissions=reader.permissions()
+    at=datetime.fromisoformat(venue['observed_at'].replace('Z','+00:00'))
+    need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
+    need(all(permissions.values()) and venue['modes_ok'] and not venue['positions'] and not venue['open_orders'],'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER')
+    return {'observed_at':venue['observed_at'],'position_count':0,'open_order_count':0,
+            'source_sha256':sha(wire(venue['sources'])),'permissions':permissions}
+
+
+def before_post_meta():
+    """A separate fixed old-only recipe; no pretend digest/run for an unsigned package."""
+    path=Path(__file__).with_name(BEFORE_POST_META_NAME);raw=read(path,maximum=100_000)
+    pin=globals().get('_PINNED_BEFORE_POST_META_SHA256')
+    need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin)and sha(raw)==pin,'BEFORE_POST_META_PIN_REQUIRED')
+    m=json.loads(raw)
+    need(m.get('ready')is True and m['source_commit']==SOURCE_BASE,'BEFORE_POST_META_NOT_READY')
+    need(sha(read(Path(__file__),maximum=100_000))==m['operator_sha256'],'OPERATOR_CHANGED')
+    need(Path(m['release'])==HOME/'06_services/research-executor-v1/releases'/m['tag']
+         and m['tag']=='r55-frozen-checkpoint-renewal-20261112-r185','FIXED_STAGED_RELEASE_REQUIRED')
+    work=Path(__file__).resolve().parent
+    need(work==Path(m['work'])and work.parent==Path('/var/lib/quant-fabric-r51-engineering/candidates'),
+         'FIXED_CANDIDATE_DIRECTORY')
+    for key in('source_commit','manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):
+        need(type(m[key])is str and re.fullmatch('[0-9a-f]{40}'if key=='source_commit'else'[0-9a-f]{64}',m[key]),'BEFORE_POST_HASH_REQUIRED')
+    need(re.fullmatch('live-[0-9a-f]{32}',m['old_run_id']),'OLD_LIVE_RUN_REQUIRED')
+    return m,pin
+
+
+def prepare_before_post():
+    """Read-only old facts and candidate source. No newbase/newrec/prepare/API adoption."""
+    need(os.geteuid()==0,'ROOT_REQUIRED');m,meta_pin=before_post_meta()
+    manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
+    old_manifest,_=verify_release(m['old_release'],m['old_manifest_sha256'])
+    D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
+    oldbase=ROOT/m['old_package_sha256'];previous=read_preimages(m,oldbase)
+    cfg=json.loads(previous[CONFIG]);deployment=json.loads(previous[DEPLOY]);switch=json.loads(previous[SWITCH])
+    if previous[SELECTION]is not None:
+        selected=json.loads(previous[SELECTION]);need(selected.get('phase')in('WAIT_PACKAGE','CANDIDATE_REJECTED','SELECTED'),'PRIOR_SELECTION_UNKNOWN_INSPECT')
+        if selected['phase']=='SELECTED':
+            need(selected.get('next')==m['old_package_sha256']and base64.b64decode(selected['after'],validate=True)==previous[CONFIG],
+                 'PRIOR_SELECTED_CONFIGURATION_CHANGED')
+    need(cfg['selected_package_sha256']==m['old_package_sha256']and cfg['limits']['release_root']==m['old_release'],'OLD_SELECTION_CHANGED')
+    need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
+         and switch['run_id']==m['old_run_id']and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
+    with consumer.connect()as c:
+        oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        no_pending(c,m)
+        need(c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()==(m['old_policy_hash'],),
+             'POLICY_CHANGED_INSPECT')
+        need(not c.execute("SELECT 1 FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",(m['old_run_id'],)).fetchone(),
+             'OTHER_LIVE_SLOT_OCCUPIED')
+    need(blob(oldrow[3])==previous[oldbase/'input/binding.json'],'OLD_RECORD_BINDING_BYTES_CHANGED')
+    oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
+    need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
+         'OLD_ACCOUNT_SCOPE_CHANGED')
+    need(oldscope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+         'OLD_RELEASE_SOURCE_CHANGED')
+    old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']))
+    status=json.loads(command(['/usr/local/sbin/qf-live','status']))
+    need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
+         and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS'
+         and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
+    loaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
+    need(loaded.get('run_id')==m['old_run_id']and loaded.get('package_sha256')==m['old_package_sha256']and loaded.get('dry_run')is False
+         and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
+         and loaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
+    work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
+         'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
+    p=locals();p.update(before_post=True,before_post_meta_sha256=meta_pin,post_possible=False,api_adoption_requested=False)
+    p['flat']=old_flat(p);p['venue']=venue_flat(p)
+    p['public']={'state':'READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN','source_commit':m['source_commit'],
+        'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],'flat':p['flat'],'venue':p['venue'],
+        'api_loaded_source_required_later':m['source_commit'],'new_run_not_required':True}
+    return p
+
+
+@contextmanager
+def hold_before_post(p):
+    """Owner-only, same Hub process keeps this original lock across API/Host/POST.
+
+    Caller must remain INSIDE this context; no selection_lock or single_bot lock
+    spans POST. On failure leave the durable fence for inspection; never restart
+    R150 here. Old bot stays alive with entries closed and exits still managed.
+    """
+    need(p.get('before_post')is True,'BEFORE_POST_CONTEXT_REQUIRED')
+    with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
+        preimages_equal(p);old_flat(p);venue_flat(p);window()
+        try:
+            event(p['work'],'ADOPTION_INTENT',p['public']);arm_start_fence(p)
+            command(['/usr/bin/systemctl','stop',PARENT],120)
+            parent=p['old']._inspect(PARENT)
+            need(parent is None or parent.get('MainPID')in('0',0,None)and parent.get('ActiveState')not in('active','activating','deactivating'),
+                 'OLD_PARENT_NOT_STOPPED_INSPECT')
+            start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat();p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
+            child=p['old']._inspect('qf-native-'+p['m']['old_run_id']+'.service')
+            need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
+                 'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
+            preimages_equal(p,fenced=True);old_flat(p);venue_flat(p)
+            event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':True,
+                'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False})
+            p['before_post_hold_receipt']=read(p['work']/'BEFORE_POST_PARENT_HELD.json')
+            p['transition_fd']=transition_fd
+            yield p
+        except BaseException as error:
+            event(p['work'],'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY',{'error_type':type(error).__name__,
+                'possible_post':p.get('post_possible')is not False,'api_adoption_requested':p.get('api_adoption_requested')is not False,
+                'old_parent_auto_restart':False})
+            raise
+
+
+
+def held_old_management(p):
+    """Re-read the same held old child; never infer health from the old ON flag."""
+    held=p.get('held')or p
+    need(held.get('before_post')is True and 'entry_closed_at'in held,'HELD_BEFORE_POST_CONTEXT_REQUIRED')
+    need(read(held['work']/'BEFORE_POST_PARENT_HELD.json')==held['before_post_hold_receipt'],
+         'BEFORE_POST_HOLD_ORIGINAL_CHANGED')
+    parent=held['old']._inspect(PARENT)
+    need(parent is None or parent.get('MainPID')in('0',0,None)and parent.get('ActiveState')not in('active','activating','deactivating'),
+         'OLD_PARENT_NOT_STOPPED_INSPECT')
+    child=held['old']._inspect('qf-native-'+held['m']['old_run_id']+'.service')
+    need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
+    gate=json.loads(read(held['oldbase']/'control/entry_gate.json',maximum=50_000))
+    need(gate.get('run_id')==held['m']['old_run_id']and gate.get('package_sha256')==held['m']['old_package_sha256']
+         and gate.get('new_entries_allowed')is False,'HELD_OLD_ENTRY_GATE_CHANGED')
+    closed=datetime.fromisoformat(held['entry_closed_at']);fresh=datetime.now(timezone.utc)-timedelta(seconds=20)
+    wait_gate_pause(held,max(closed,fresh))
+    old_flat(held);venue_flat(held)
+    return child
+
+
+def prepare(*,held=None):
+    need(os.geteuid()==0,'ROOT_REQUIRED');m=meta()
+    if held is not None:
+        need(held.get('before_post')is True and held.get('post_possible')is True,'HELD_POST_BOUNDARY_REQUIRED')
+        for key in('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
+                   'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash'):
+            need(m[key]==held['m'][key],'HELD_OLD_RECIPE_CHANGED')
+        held_old_management(held)
+    manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
+    standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
+    need(manifest['tag']==standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
+         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    verify_release(m['old_release'],m['old_manifest_sha256'])
+    D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
+    oldbase,newbase=[ROOT/m[k]for k in ('old_package_sha256','package_sha256')]
+    previous=read_preimages(m,oldbase,newbase,held=held);cfg=json.loads(previous[CONFIG]);deployment=json.loads(previous[DEPLOY]);switch=json.loads(previous[SWITCH])
+    if previous[SELECTION] is not None:
+        prior_selection=json.loads(previous[SELECTION]);phase=prior_selection.get('phase')
+        need(phase in('WAIT_PACKAGE','CANDIDATE_REJECTED','SELECTED'),'PRIOR_SELECTION_UNKNOWN_INSPECT')
+        if phase=='SELECTED':
+            need(prior_selection.get('next')==m['old_package_sha256'] and
+                 base64.b64decode(prior_selection['after'],validate=True)==previous[CONFIG],'PRIOR_SELECTED_CONFIGURATION_CHANGED')
+    need(cfg['selected_package_sha256']==m['old_package_sha256'] and cfg['limits']['release_root']==m['old_release'],'OLD_SELECTION_CHANGED')
+    need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
+         and switch['run_id']==m['old_run_id'] and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
+    with consumer.connect()as c:
+        oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        newrec,newrow=record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED')
+        need(newrow[2]==m['new_prepared_at'],'NEW_PREPARED_TIME_CHANGED')
+        no_pending(c,m)
+        row=c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
+        need(row==(m['old_policy_hash'],),'POLICY_CHANGED_INSPECT')
+        need(not c.execute("SELECT 1 FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",(m['old_run_id'],)).fetchone(),'OTHER_LIVE_SLOT_OCCUPIED')
+    need(blob(oldrow[3])==previous[oldbase/'input/binding.json'] and blob(newrow[3])==previous[newbase/'input/binding.json'],'RECORD_BINDING_BYTES_CHANGED')
+    oldrec=consumer._authoritative(oldrec);newrec=consumer._authoritative(newrec)
+    need(oldrec['mode']==newrec['mode']=='LIVE' and newrec['leverage_max']=='EXCHANGE','LIVE_EXCHANGE_SUCCESSOR_REQUIRED')
+    need(len(set(newrec['pairs']))==len(newrec['pairs'])>=2,'MULTICOIN_SUCCESSOR_REQUIRED')
+    need(datetime.now(timezone.utc)<datetime.fromisoformat(newrec['expires_at'].replace('Z','+00:00')),'NEW_PACKAGE_EXPIRED')
+    oldscope,newscope=[r['account_gate_scope']for r in (oldrec,newrec)]
+    need(newscope['source_commit']==m['source_commit'],'NEW_SCOPE_SOURCE_COMMIT_CHANGED')
+    need(D['encoded']([newscope[k]for k in ('environment','exchange','account_id')])==m['account_scope']
+         ==D['encoded']([oldscope[k]for k in ('environment','exchange','account_id')]),'ACCOUNT_SCOPE_MUST_STAY_IDENTICAL')
+    need(all(newscope[k]==oldscope[k]for k in ('credentials_file','credentials_identity','live_switch_file')),'ACCOUNT_CREDENTIAL_REFERENCE_CHANGED')
+    policy=D['validate_policy'](D['policy_for'](newscope))
+    need(policy['schema_version']==2 and D['digest'](policy)==m['new_policy_hash']
+         and D['digest'](D['policy_for'](oldscope))==m['old_policy_hash']
+         and policy['drawdown_fraction']==D['policy_for'](oldscope)['drawdown_fraction'],'POLICY_MIGRATION_BINDING')
+    need(profile['source_commit']==m['source_commit'] and profile['account_policy']==newscope['account_policy']
+         and sha(read(Path(m['release'])/'live-profile.json'))==newrec['native_profile_sha256'],'PREPARED_PROFILE_BINDING')
+    D['check_profile'](newbase/'input',newrec,owner=0);D['require_runtime_adapter'](newrec)
+    with sql(HOME/'14_ledgers/research_intake_v1/intake.sqlite3')as c:
+        pkg=c.execute('SELECT status,manifest,archive FROM packages WHERE digest=?',(m['package_sha256'],)).fetchone()
+        need(pkg is not None and pkg[0]in('VERIFIED','DRYRUN') and pkg[2] and sha(pkg[2])==m['archive_sha256'],'FROZEN_RECEIPT_PAYLOAD_REQUIRED')
+        signed,files=D['unpack'](pkg[2]);D['validate_manifest'](signed);D['validate_contents'](signed,files)
+        need(signed['producer_id']==newrec['producer_id']==m['producer_id']
+             and newrec['receipt_id']==m['receipt_id']=='package-'+m['package_sha256'],'RECEIPT_PRODUCER_CHANGED')
+        key=c.execute('SELECT pubkey FROM producers WHERE producer=?',(signed['producer_id'],)).fetchone();need(key is not None,'REGISTERED_PRODUCER_REQUIRED')
+        D['verify'](signed,key[0]);need(D['identity_hash'](signed)==m['package_sha256'] and D['canonical'](signed)==blob(pkg[1]),'PACKAGE_IDENTITY_CHANGED')
+    fragment=json.loads(files['config_fragment.json'])
+    need(fragment['leverage_max']=='EXCHANGE' and fragment['pairs']==newrec['pairs'],'SIGNED_EXCHANGE_PAIR_BINDING')
+    need(read(newbase/'input/manifest.json')==D['canonical'](signed),'PREPARED_MANIFEST_CHANGED')
+    newconfig=json.loads(read(newbase/'input/config.json'))
+    need(newconfig==D['config_for'](fragment,'LIVE',account_policy=policy) and 'available_capital'not in newconfig
+         and 'dry_run_wallet'not in newconfig and newconfig['max_open_trades']==-1,'DYNAMIC_NATIVE_CONFIG_CHANGED')
+    staged=Path(m['work'])/'PREPARED_NATIVE_LIVE_RUNTIME.json';runtime_raw=read(staged)
+    need(sha(runtime_raw)==m['new_runtime_sha256'],'PREPARED_RUNTIME_CHANGED');runtime=json.loads(runtime_raw)
+    need(set(runtime)=={'selected_package_sha256','limits','preflight'} and runtime['selected_package_sha256']==m['package_sha256'],'PREPARED_RUNTIME_FIELDS')
+    limits=N.NativeLimits(**runtime['limits']);need(limits.release_root==m['release']
+        and limits.collector_source_sha256==sha(read(Path(m['release'])/'executor/freqtrade_supervisor.py')),'PREPARED_RELEASE_LIMITS')
+    old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']));native=N.NativeSupervisor(consumer,limits)
+    plan=native.plan(newrec);native._preflight(newrec,plan,runtime['preflight']);native._firewall()
+    R._verify_state_mount(newbase,m['new_state_image'],limits.uid,current=True);native._quota(newbase/'state')
+    need(read(newbase/'input/qf_runtime_bootstrap.py')==read(Path(m['release'])/'executor/freqtrade_bootstrap.py'),'PREPARED_BOOTSTRAP_CHANGED')
+    for name in ('trades.live.sqlite','entry_attempts.sqlite3','loaded_runtime.json'):
+        need(not os.path.lexists(newbase/'state'/name),'NEW_STATE_ALREADY_EXECUTED_INSPECT')
+    need(not os.path.lexists(newbase/'control/native_current_start_attempt.json'),'NEW_START_ALREADY_ATTEMPTED_INSPECT')
+    unit=native._inspect('qf-native-'+m['run_id']+'.service')
+    need(unit is None,'NEW_UNIT_DEFINITION_ALREADY_EXISTS_INSPECT')
+    ctl=D['Controller'](root=HOME);ctl.intake_ready(m['source_commit'])
+    status=json.loads(command(['/usr/local/sbin/qf-live','status']))
+    if held is None:
+        need(status.get('phase')=='ON' and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
+             and status.get('engine')=='2026.10' and status.get('reconciliation')=='PASS'
+             and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
+    else:
+        need(status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']and status.get('engine')=='2026.10'
+             and status.get('new_entries_allowed')is False,'HELD_OLD_RUNTIME_FACT_CHANGED')
+        held_old_management(held)
+    oldloaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
+    need(oldloaded.get('run_id')==m['old_run_id'] and oldloaded.get('package_sha256')==m['old_package_sha256']
+         and oldloaded.get('dry_run')is False and oldloaded.get('pairs')==oldrec['pairs']
+         and oldloaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
+         and oldloaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
+    newdeployment=dict(deployment,source_commit=m['source_commit'],release_root=m['release'],limits=runtime['limits'])
+    need(newdeployment['credentials_file']==newscope['credentials_file'] and newdeployment['credentials_identity']==newscope['credentials_identity'],'DEPLOYMENT_ACCOUNT_BINDING')
+    newswitch=dict(switch,source_commit=m['source_commit'],package_sha256=m['package_sha256'],run_id=m['run_id'])
+    worker={k:newswitch[k]for k in ('schema_version','enabled','source_commit','run_id','package_sha256')}
+    need(previous[DROP].count(m['old_release'].encode())==1,'PARENT_DROP_CHANGED')
+    newdrop=previous[DROP].replace(m['old_release'].encode(),m['release'].encode())
+    wrapper=("#!/bin/sh\nexec /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -IB -c 'import runpy,sys;sys.path.insert(0,\""+m['release']+"\");runpy.run_module(\"executor.live_ctl\",run_name=\"__main__\")' \"$@\"\n").encode()
+    updates={CONFIG:runtime_raw,DEPLOY:D['canonical'](newdeployment),SWITCH:D['canonical'](newswitch),
+        DROP:newdrop,WRAPPER:wrapper,newbase/'control/owner_live_switch.json':D['canonical'](worker)}
+    selection={'old':m['old_package_sha256'],'next':m['package_sha256'],'phase':'SELECTED',
+        'reason':'OWNER_FIXED_DYNAMIC_SUCCESSOR','at':datetime.now(timezone.utc).isoformat(),
+        'before':base64.b64encode(previous[CONFIG]).decode(),'after':base64.b64encode(runtime_raw).decode()}
+    updates[SELECTION]=D['N']._json(selection)
+    work=Path(m['work'])
+    if held is None:need(not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),'UNKNOWN_CUTOVER_MARKER_INSPECT')
+    else:
+        need(read(work/'CUTOVER_IN_PROGRESS')==marker_bytes(held)
+             and read(DROP)==fenced_drop(held['previous'][DROP],work/'CUTOVER_IN_PROGRESS'),'HELD_CUTOVER_MARKER_CHANGED')
+    p=locals()
+    if held is not None:p['start_fence_marker_bytes']=held['start_fence_marker_bytes']
+    p['flat']=old_flat(p);p['venue']=venue_flat(p)
+    p['public']={'state':'READ_ONLY_PREPARED_NO_ADOPTION','source_commit':m['source_commit'],'old_run':m['old_run_id'],
+        'new_run':m['run_id'],'package_sha256':m['package_sha256'],'pairs':newrec['pairs'],'policy_hash':m['new_policy_hash'],
+        'leverage_mode':'EXCHANGE_DYNAMIC_CALLBACK_NOT_ORDER_OBSERVATION','flat':p['flat'],'venue':p['venue'],
+        'updates':{str(path):sha(raw)for path,raw in updates.items()},'record_rewritten':False,'scope_body_change':False}
+    return p
+
+
+def event(work,name,value):
+    raw=wire(dict(atUTC=datetime.now(timezone.utc).isoformat(),**value));path=work/(name+'.json')
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    fd=os.open(work,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd)
+
+
+@contextmanager
+def existing_lock(path):
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        st=os.fstat(fd);need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_uid==0 and not st.st_mode&0o077,'EXISTING_LOCK_BOUNDARY')
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);yield fd
+    finally:os.close(fd)
+
+
+def all_facts(c,m,*,after=False):
+    """Hash every existing table while the same SQL transaction owns writes.
+    Normalize ONLY the two explicitly authorized cells. Record bytes, all other
+    runs, account body, order facts, receipts and dedup rows must stay identical.
+    """
+    tables=[r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name")];result={}
+    for table in tables:
+        need(re.fullmatch('[A-Za-z0-9_]+',table),'SQL_TABLE_NAME')
+        columns=[r[1]for r in c.execute('PRAGMA table_info("'+table+'")')];h=hashlib.sha256();count=0
+        for row in c.execute('SELECT * FROM "'+table+'" ORDER BY '+','.join('"'+col+'"'for col in columns)):
+            values=list(row)
+            if table=='runs' and values[columns.index('digest')]==m['old_package_sha256']:
+                need(values[columns.index('status')]==('STOPPED' if after else 'RUNNING'),'OLD_STATUS_CAS_CHANGED');values[columns.index('status')]='AUTHORIZED_OLD_STATUS_CELL'
+            if table=='account_gate_scope' and values[columns.index('scope')]==m['account_scope']:
+                need(values[columns.index('policy_hash')]==m['new_policy_hash' if after else 'old_policy_hash'],'POLICY_CAS_CHANGED');values[columns.index('policy_hash')]='AUTHORIZED_POLICY_CELL'
+            raw=wire([{'blob_hex':x.hex()}if isinstance(x,bytes)else x for x in values]);h.update(len(raw).to_bytes(8,'big'));h.update(raw);count+=1
+        result[table]={'rows':count,'sha256':h.hexdigest()}
+    return result
+
+
+def preimages_equal(p, *, fenced=False):
+    for path,raw in p['previous'].items():
+        if fenced and path==DROP:raw=fenced_drop(raw,p['work']/'CUTOVER_IN_PROGRESS')
+        need(not os.path.lexists(path) if raw is None else read(path)==raw,'PREIMAGE_CHANGED_INSPECT')
+
+
+def read_loaded(p):
+    m=p['m'];status=json.loads(command(['/usr/local/sbin/qf-live','status']))
+    need(status.get('run_id')==m['run_id'] and status.get('phase')=='ON' and status.get('actual_loaded_live')is True
+         and status.get('engine')=='2026.10' and status.get('reconciliation')=='PASS' and status.get('new_entries_allowed')is True,'NEW_RUNTIME_NOT_READY')
+    loaded=json.loads(read(p['newbase']/'state/loaded_runtime.json',maximum=100_000,owner=p['limits'].uid))
+    need(loaded.get('run_id')==m['run_id'] and loaded.get('package_sha256')==m['package_sha256'] and loaded.get('dry_run')is False
+         and loaded.get('pairs')==p['newrec']['pairs'] and loaded.get('max_open_trades')==-1
+         and loaded.get('account_gate_source_commit')==m['source_commit']
+         and loaded.get('account_gate_config_sha256')==p['newrec']['account_gate_config_sha256']
+         and loaded.get('daily_support_sha256')==p['newrec']['daily_support_sha256']
+         and loaded.get('stake_amount')==str(p['newconfig']['stake_amount']),'NEW_LOADED_BINDING_MISMATCH')
+    with sql(ROOT/'consumer.sqlite3')as c:
+        policy=c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
+        need(policy==(m['new_policy_hash'],),'LOADED_POLICY_MISMATCH')
+        record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'STOPPED')
+        record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'RUNNING')
+    reader=p['D']['BinanceReads'](p['newscope']['credentials_file'],credential_identity=p['newscope']['credentials_identity'])
+    observed={pair:reader.read('/fapi/v1/symbolConfig',{'symbol':pair.split('/')[0]+'USDT'})for pair in p['newrec']['pairs']}
+    return {'status':status,'loaded':loaded,'policy_hash':policy[0],'policy':p['policy'],
+        'symbol_config_observed':observed,'leverage_mode':'EXCHANGE_DYNAMIC_CALLBACK_BOUND',
+        'order_leverage':'UNKNOWN_UNTIL_REAL_ORDER; symbol config is current venue state, not a promised order leverage'}
+
+
+def sync_directory(path):
+    fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(fd)
+    finally:os.close(fd)
+
+
+def publish(p,path,raw,before):
+    need(not os.path.lexists(path) if before is None else read(path)==before,'PUBLICATION_CAS_CHANGED')
+    new_switch=p['newbase']/'control/owner_live_switch.json'if p.get('newbase')is not None else None
+    mode=0o444 if path==new_switch else (stat.S_IMODE(path.stat().st_mode)if before is not None else 0o600)
+    p['D']['atomic'](path,raw,before=before,mode=mode)
+    need(read(path)==raw,'PUBLICATION_RESULT_UNKNOWN')
+
+
+def fenced_drop(raw,marker):
+    name=str(marker)
+    need(re.fullmatch(r'/[A-Za-z0-9_./-]+',name) and '..'not in Path(name).parts,'FIXED_FENCE_PATH_REQUIRED')
+    need(b'ConditionPathExists='not in raw,'PREEXISTING_START_FENCE_INSPECT')
+    return raw.rstrip(b'\n')+b'\n\n[Unit]\nConditionPathExists=!'+name.encode()+b'\n'
+
+
+def marker_bytes(p):
+    if 'start_fence_marker_bytes'in p:return p['start_fence_marker_bytes']
+    if p.get('before_post'):
+        return wire({'source_commit':p['m']['source_commit'],'old':p['m']['old_package_sha256'],
+            'before_post_meta_sha256':p['before_post_meta_sha256'],'operator_sha256':p['m']['operator_sha256']})
+    return wire({'source_commit':p['m']['source_commit'],'old':p['m']['old_package_sha256'],
+                 'next':p['m']['package_sha256'],'operator_sha256':p['m']['operator_sha256']})
+
+
+def arm_start_fence(p):
+    """Only the existing drop changes. Running services are not restarted."""
+    marker=p['work']/'CUTOVER_IN_PROGRESS';raw=marker_bytes(p);p['start_fence_marker_bytes']=raw
+    fd=os.open(marker,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    sync_directory(p['work'])
+    publish(p,DROP,fenced_drop(p['previous'][DROP],marker),p['previous'][DROP])
+    command(['/usr/bin/systemctl','daemon-reload'])
+    event(p['work'],'START_FENCE_ARMED',{'marker_sha256':sha(raw),'running_service_restarted':False})
+
+
+def wait_gate_pause(p,start):
+    deadline=time.monotonic()+30
+    while time.monotonic()<deadline:
+        try:
+            hb=json.loads(read(p['oldbase']/'state/guardian_heartbeat.json',owner=p['old'].limits.uid))
+            if hb.get('new_entries_allowed')is False and datetime.fromisoformat(hb['at'].replace('Z','+00:00'))>start:return
+        except (OSError,ValueError,KeyError):pass  # Atomic producer replacement: bounded read retry only.
+        except RuntimeError as error:
+            if str(error)not in('FILE_CHANGED_INSPECT','PHYSICAL_FILE_REQUIRED'):raise
+        time.sleep(.5)
+    raise RuntimeError('GUARD_PAUSE_UNCONFIRMED_INSPECT')
+
+
+def commit_selection(p,old_db,old_signals,venue):
+    """Durable intent precedes SQL; CONFIG is the final fixed configuration.
+    Caller already armed the persistent service-start fence and owns both
+    original selection/single-bot locks. No window check can split this protocol.
+    """
+    m=p['m'];preimages_equal(p,fenced=True)
+    intent=dict(p['selection'],phase='SELECTION_COMMIT_INTENT')
+    publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
+    with sql(ROOT/'consumer.sqlite3',write=True)as c:
+        record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
+        facts=all_facts(c,m)
+        row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
+        need(row is not None and row[0]==m['old_policy_hash'],'POLICY_CHANGED_INSPECT');body=row[1]
+        event(p['work'],'QUIET_COMMIT_INTENT',dict(p['public'],scope_body_sha256=sha(blob(body)),consumer_facts=facts,
+             old_trades=old_db,old_worker=old_signals,venue=venue))
+        need(c.execute('UPDATE account_gate_scope SET policy_hash=? WHERE scope=? AND policy_hash=? AND body=?',
+            (m['new_policy_hash'],m['account_scope'],m['old_policy_hash'],body)).rowcount==1,'POLICY_CAS_FAILED')
+        need(c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND run_id=? AND status='RUNNING' AND record=?",
+            (m['old_package_sha256'],m['old_run_id'],p['oldrow'][3])).rowcount==1,'OLD_STATUS_CAS_FAILED')
+        need(all_facts(c,m,after=True)==facts,'UNAUTHORIZED_CONSUMER_FACT_CHANGE')
+        need(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()[0]==body,'RISK_BODY_CHANGED')
+    event(p['work'],'SQL_COMMITTED',{'scope_body_sha256':sha(blob(body)),'only_two_authorized_cells_changed':True})
+    marker=p['work']/'CUTOVER_IN_PROGRESS'
+    for path,raw in p['updates'].items():
+        if path in(CONFIG,SELECTION):continue
+        before=p['previous'][path]
+        if path==DROP:raw,before=fenced_drop(raw,marker),fenced_drop(before,marker)
+        publish(p,path,raw,before)
+    publish(p,CONFIG,p['updates'][CONFIG],p['previous'][CONFIG])
+    publish(p,SELECTION,p['updates'][SELECTION],p['D']['N']._json(intent))
+    # No legitimate new observer has started yet. Preserve every original body,
+    # receipt and dedup row while proving the complete fixed selection durable.
+    with sql(ROOT/'consumer.sqlite3')as c:
+        need(all_facts(c,m,after=True)==facts,'CONSUMER_FACTS_CHANGED_DURING_PUBLICATION')
+        need(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()[0]==body,'RISK_BODY_CHANGED')
+    for path,raw in p['updates'].items():
+        need(read(path)==(fenced_drop(raw,marker)if path==DROP else raw),'COMMITTED_CONFIGURATION_MISMATCH')
+    need(p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)==old_db
+         and p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)==old_signals,'OLD_TRANSACTION_FACTS_CHANGED')
+    for path in(p['oldbase']/'input/binding.json',p['newbase']/'input/binding.json'):
+        need(read(path)==p['previous'][path],'BINDING_BYTES_CHANGED')
+    event(p['work'],'SELECTION_COMMITTED',{'old_run':m['old_run_id'],'new_run':m['run_id'],
+        'scope_body_sha256':sha(blob(body)),'scope_body_preserved':True,'old_record_preserved':True,
+        'new_record_preserved':True,'direct_order_commands':0,'old_facts_retained':True})
+
+
+def release_start_fence(p):
+    """Called only after the complete SQL/files/SELECTED consistency proof.
+    Removing the marker permits a restart only of the fully committed selection.
+    A crash during cleanup is safe: the remaining condition now evaluates true.
+    """
+    marker=p['work']/'CUTOVER_IN_PROGRESS'
+    need(read(marker)==marker_bytes(p),'START_FENCE_MARKER_CHANGED')
+    need(read(DROP)==fenced_drop(p['updates'][DROP],marker),'START_FENCE_DROP_CHANGED')
+    # Load the GUARDED new ExecStart while its condition is still false.
+    # Otherwise explicit start between unlink/reload could use cached old code.
+    command(['/usr/bin/systemctl','daemon-reload'])
+    event(p['work'],'START_FENCE_CLEAR_INTENT',{'fully_committed':True})
+    os.unlink(marker);sync_directory(p['work'])
+    publish(p,DROP,p['updates'][DROP],fenced_drop(p['updates'][DROP],marker))
+    command(['/usr/bin/systemctl','daemon-reload'])
+
+
+def restore_old_before_commit(p):
+    """Only the pre-intent path may resume the byte-identical old selection."""
+    need(p.get('held')is None,'AFTER_POST_REQUIRES_INSPECTION_NO_OLD_PARENT_RESTART')
+    if p.get('before_post'):
+        need(p.get('post_possible')is False and p.get('api_adoption_requested')is False,
+             'API_OR_POSSIBLE_POST_REQUIRES_INSPECTION_NO_OLD_PARENT_RESTART')
+    marker=p['work']/'CUTOVER_IN_PROGRESS'
+    for path,raw in p['previous'].items():
+        if path==DROP:continue
+        need(not os.path.lexists(path) if raw is None else read(path)==raw,'PREPUBLICATION_SOURCE_CHANGED')
+    with sql(ROOT/'consumer.sqlite3')as c:
+        record(c,p['m']['old_package_sha256'],p['m']['old_run_id'],p['m']['old_record_sha256'],'RUNNING')
+        if not p.get('before_post'):
+            record(c,p['m']['package_sha256'],p['m']['run_id'],p['m']['record_sha256'],'PREPARED')
+        need(c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(p['m']['account_scope'],)).fetchone()
+             ==(p['m']['old_policy_hash'],),'PREPUBLICATION_POLICY_CHANGED')
+    current=read(DROP)
+    if current!=p['previous'][DROP]:
+        need(current==fenced_drop(p['previous'][DROP],marker),'PREPUBLICATION_DROP_CHANGED')
+        publish(p,DROP,p['previous'][DROP],current)
+    if os.path.lexists(marker):
+        need(read(marker)==marker_bytes(p),'START_FENCE_MARKER_CHANGED');os.unlink(marker);sync_directory(p['work'])
+    command(['/usr/bin/systemctl','daemon-reload'])
+
+
+
+def finish_after_post(p,transition_fd):
+    """Owner-only final original CAS; no implicit receipt/prepare or old-parent restart."""
+    held=p.get('held');m=p['m'];work=p['work']
+    need(held is not None and held.get('transition_fd')==transition_fd,'ORIGINAL_HELD_TRANSITION_REQUIRED')
+    child_stop_requested=False;commit_requested=False
+    try:
+        held_old_management(p)
+        need(datetime.now(timezone.utc)<datetime.fromisoformat(p['newrec']['expires_at'].replace('Z','+00:00')),'NEW_PACKAGE_EXPIRED')
+        with p['D']['selection_lock'](HOME):
+            preimages_equal(p,fenced=True);old_flat(p);venue_flat(p)
+            child_stop_requested=True
+            command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
+            p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
+            old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)
+            old_signals=p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)
+            with existing_lock(ROOT/'single_bot.lock'):
+                preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
+                need(datetime.now(timezone.utc)<datetime.fromisoformat(p['newrec']['expires_at'].replace('Z','+00:00')),'NEW_PACKAGE_EXPIRED')
+                commit_requested=True;commit_selection(p,old_db,old_signals,venue);release_start_fence(p)
+        fcntl.flock(transition_fd,fcntl.LOCK_UN)
+        command(['/usr/bin/systemctl','start',PARENT],120)
+        deadline=time.monotonic()+150;answer=None
+        while time.monotonic()<deadline:
+            try:answer=read_loaded(p);break
+            except (RuntimeError,OSError,ValueError,KeyError,sqlite3.Error,subprocess.TimeoutExpired):time.sleep(2)
+        need(answer is not None,'UNKNOWN_NEW_LOAD_INSPECT_NO_REPEAT')
+        event(work,'APPLIED',dict(state='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM',business_after=answer,direct_order_commands=0))
+        return answer
+    except BaseException as error:
+        event(work,'FAILED_POST_INSPECT_ONLY',{'error_type':type(error).__name__,
+            'old_child_stop_requested':child_stop_requested,'commit_requested':commit_requested,
+            'start_fence_marker_present':os.path.lexists(work/'CUTOVER_IN_PROGRESS'),'old_parent_auto_restart':False})
+        raise
+
+
+def main():
+    need(not sys.argv[1:],'NO_ARGUMENTS_FIXED_OPERATOR_ONLY');m=meta();work=Path(m['work'])
+    need(not os.path.lexists(work/'ADOPTION_INTENT.json'),'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
+    with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
+        p=prepare();stop_sent=False;stopped=False;commit_intent_sent=False;fence_touched=False
+        try:
+            with p['D']['selection_lock'](HOME):
+                preimages_equal(p);old_flat(p);venue_flat(p)
+                # Admission window is checked ONCE, before any cutover mutation.
+                # The admitted finite protocol must finish across a clock edge.
+                window();event(work,'ADOPTION_INTENT',p['public'])
+                fence_touched=True;arm_start_fence(p)
+                stop_sent=True;command(['/usr/bin/systemctl','stop',PARENT],120);stopped=True
+                start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat();p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
+                old_flat(p);command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
+                p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
+                old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)
+                old_signals=p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)
+                with existing_lock(ROOT/'single_bot.lock'):
+                    preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
+                    # Any attempted selection intent is inspect-only on failure,
+                    # even if its rename or SQL outcome did not return.
+                    commit_intent_sent=True;commit_selection(p,old_db,old_signals,venue)
+                    release_start_fence(p)
+            fcntl.flock(transition_fd,fcntl.LOCK_UN)
+            command(['/usr/bin/systemctl','start',PARENT],120)
+            deadline=time.monotonic()+150;answer=None
+            while time.monotonic()<deadline:
+                try:answer=read_loaded(p);break
+                except (RuntimeError,OSError,ValueError,KeyError,sqlite3.Error,subprocess.TimeoutExpired):time.sleep(2)
+            need(answer is not None,'UNKNOWN_NEW_LOAD_INSPECT_NO_REPEAT')
+            event(work,'APPLIED',dict(state='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM',business_after=answer,direct_order_commands=0))
+            print(json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','run_id':m['run_id'],'policy_hash':m['new_policy_hash']}))
+        except BaseException as error:
+            resumed=None
+            if fence_touched and not commit_intent_sent and (not stop_sent or stopped):
+                try:
+                    restore_old_before_commit(p);fcntl.flock(transition_fd,fcntl.LOCK_UN)
+                    if stopped:
+                        command(['/usr/bin/systemctl','start',PARENT],120)
+                        resumed='ORIGINAL_PARENT_START_RETURNED; ACTUAL_MANAGEMENT_REQUIRES_INSPECTION'
+                except BaseException as secondary:resumed=type(secondary).__name__
+            if not os.path.lexists(work/'ADOPTION_INTENT.json'):raise
+            event(work,'FAILED_INSPECT_ONLY',{'error_type':type(error).__name__,
+                'error_code':str(error)if re.fullmatch('[A-Z0-9_]+',str(error))else'UNKNOWN',
+                'parent_stop_sent':stop_sent,'parent_stop_returned':stopped,'commit_intent_sent':commit_intent_sent,
+                'start_fence_marker_present':os.path.lexists(work/'CUTOVER_IN_PROGRESS'),'old_parent_resume':resumed})
+            raise
+
+
+if __name__=='__main__':raise SystemExit('R187_DRAFT_NOT_RUNNABLE: Main must bind fixed before/post META and concrete API/Host steps; no adoption attempted.')

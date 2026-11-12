@@ -1,0 +1,194 @@
+"""Fixed one-session R187 Owner Hub coordinator. Main uses --precheck only.
+--adopt is exclusively the explicit Owner operation. No generic command input.
+This file is a candidate until Main stages/pins it; construction did not run it.
+"""
+from pathlib import Path
+from datetime import datetime,timezone
+import hashlib,json,os,re,select,subprocess,sys,time
+sys.dont_write_bytecode=True
+WORK=Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593')
+OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
+OPERATOR_SHA256='a2cdd1f6c4b578ff708750b66dd831a6f82e2328f794a9b43e3810038e65578e'
+BEFORE_META_SHA256='c9fdf10afa2c157b44109cf6638428b0d4bf79f044616a2d1c6e36e9a0869b3b'
+INPUT_TIMEOUT_SECONDS=600
+FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': '0d0dae00db9b486dcccc00d3448e8d4efb1bee1282d23331237b234a7fc8be27', 'standby_profile_sha256': 'e10bfb8e1d5a11abc3d0498725cecbcc16920e315aadbc1567942a937ada2d8a', 'policy': {'algorithm': 'VOL_STOP_SIGNAL_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60}}
+HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': '51e86af7e76e8e57730409dd5d49ed01e8317774eb6769937de7f237d25b0678'}
+
+
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def need(ok,code):
+    if not ok:raise RuntimeError(code)
+
+
+def load_operator():
+    raw=OPERATOR.read_bytes()
+    need(len(raw)<=100000 and sha(raw)==OPERATOR_SHA256,'FIXED_OPERATOR_CHANGED')
+    g={'__name__':'r187_frozen_operator','__file__':str(OPERATOR),
+       '_PINNED_BEFORE_POST_META_SHA256':BEFORE_META_SHA256}
+    # One actual globals dictionary, also used for the later dynamic META pin.
+    exec(compile(raw,str(OPERATOR),'exec'),g)
+    return g
+
+
+def helper_source(g,name):
+    path=WORK/name;raw=g['read'](path,maximum=100000)
+    need(sha(raw)==HELPER_PINS[name],'FIXED_HELPER_CHANGED')
+    return path,raw
+
+
+def precheck(g):
+    p0=g['prepare_before_post']()
+    return {'state':'BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
+        'operator_sha256':OPERATOR_SHA256,'meta_sha256':BEFORE_META_SHA256,'work':str(WORK),
+        'public':p0['public'],'new_run_required':False,'financial_write':False,'parent_stopped':False}
+
+
+def api_adopt(g,p0):
+    path,_raw=helper_source(g,'R187_API_ADOPT_FIXED_CANDIDATE.py')
+    argv=[sys.executable,'-I','-B',str(path)]
+    # The original fixed helper's stdout never enters the engineering protocol.
+    stdout=WORK/'R187_API_ADOPT_COORDINATOR.stdout';stderr=WORK/'R187_API_ADOPT_COORDINATOR.stderr'
+    def exclusive(name):return os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    p0['api_adoption_requested']=True
+    with os.fdopen(exclusive(stdout),'wb')as out,os.fdopen(exclusive(stderr),'wb')as err:
+        result=subprocess.run(argv,stdout=out,stderr=err,timeout=180,
+            env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1'})
+        out.flush();os.fsync(out.fileno());err.flush();os.fsync(err.fileno())
+    g['sync_directory'](WORK)
+    raw=g['read'](stdout,maximum=250000);lines=[line for line in raw.splitlines()if line.strip()]
+    need(result.returncode==0 and len(lines)==1,'API_HELPER_RESULT_UNKNOWN_INSPECT')
+    answer=json.loads(lines[0])
+    need(answer.get('state')=='API_RECEIVER_ADOPTED'and answer.get('source_commit')==FIXED['source_commit'],
+        'API_NOT_ADOPTED_INSPECT')
+    p0['D']['Controller'](root=g['HOME']).intake_ready(FIXED['source_commit'])
+    g['held_old_management'](p0)
+    g['event'](WORK,'R187_API_LOADED_BEFORE_MINI',{'state':answer['state'],'source_commit':answer['source_commit'],
+        'api_pid':answer['api_pid'],'helper_stdout_sha256':sha(raw),'intake_ready_passed':True})
+    return answer
+
+
+def ready_frame(g,p0,api):
+    raw=g['read'](WORK/'BEFORE_POST_PARENT_HELD.json',maximum=100000)
+    need(raw==p0['before_post_hold_receipt'],'HOLD_ORIGINAL_CHANGED')
+    original=json.loads(raw)
+    # Current observations, not invented readiness booleans.
+    g['held_old_management'](p0)
+    p0['D']['Controller'](root=g['HOME']).intake_ready(FIXED['source_commit'])
+    answer={'state':'HUB_HELD_READY_FOR_MINI','source_commit':FIXED['source_commit'],
+        'old_run_id':p0['m']['old_run_id'],'parent_stopped':original['old_parent_stopped'],
+        'child_managing':original['old_child_retained'],'entries_closed':original['old_new_entries_allowed']is False,
+        'start_fence_armed':original['start_fence_armed'],
+        'api_candidate_loaded':api['state']=='API_RECEIVER_ADOPTED'and api['source_commit']==FIXED['source_commit']}
+    need(all(answer[k]is True for k in('parent_stopped','child_managing','entries_closed','start_fence_armed','api_candidate_loaded')),
+        'HUB_HOLD_NOT_CONFIRMED_INSPECT')
+    return answer
+
+
+def read_publication(fd,timeout=INPUT_TIMEOUT_SECONDS):
+    """Exactly one small JSON line, bounded even when a sender omits newline."""
+    deadline=time.monotonic()+timeout;raw=bytearray()
+    while b'\n'not in raw:
+        remaining=deadline-time.monotonic()
+        need(remaining>0,'PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
+        readable,_,_=select.select([fd],[],[],remaining)
+        need(readable,'PUBLICATION_TIMEOUT_INSPECT_NO_REPLAY')
+        part=os.read(fd,4097-len(raw));need(part,'PUBLICATION_EOF_INSPECT_NO_REPLAY');raw.extend(part)
+        need(len(raw)<=4096,'PUBLICATION_INPUT_BOUND')
+    line,tail=bytes(raw).split(b'\n',1);need(not tail.strip(),'ONE_PUBLICATION_JSON_ONLY')
+    value=json.loads(line)
+    need(type(value)is dict and set(value)=={'digest','receipt_id','archive_sha256','expires_at'},'FIXED_PUBLICATION_FIELDS_ONLY')
+    for key in('digest','archive_sha256'):need(type(value[key])is str and re.fullmatch('[0-9a-f]{64}',value[key]),'PUBLICATION_HASH_REQUIRED')
+    need(value['receipt_id']=='package-'+value['digest'],'PUBLICATION_RECEIPT_BINDING')
+    need(type(value['expires_at'])is str and value['expires_at'].endswith('Z'),'PUBLICATION_UTC_REQUIRED')
+    need(datetime.now(timezone.utc)<datetime.fromisoformat(value['expires_at'].replace('Z','+00:00')),'PUBLICATION_EXPIRED')
+    return value
+
+
+def exact_receipt(g,p0,packet):
+    with g['sql'](g['HOME']/'14_ledgers/research_intake_v1/intake.sqlite3')as c:
+        rows=c.execute('SELECT receipt,status,manifest,archive FROM packages WHERE digest=?',(packet['digest'],)).fetchall()
+    need(len(rows)==1,'EXACT_RECEIPT_MISSING_OR_DUPLICATED')
+    receipt,status,manifest_raw,archive=rows[0]
+    need(receipt==packet['receipt_id']and status=='VERIFIED'and archive and sha(archive)==packet['archive_sha256'],
+        'EXACT_RECEIPT_ARCHIVE_CHANGED')
+    manifest=json.loads(g['blob'](manifest_raw))
+    need(p0['D']['identity_hash'](manifest)==packet['digest']and manifest['expires_at']==packet['expires_at']
+        and manifest['producer_id']=='research-01','EXACT_SIGNED_MANIFEST_CHANGED')
+    p0['D']['validate_manifest'](manifest)
+    g['event'](WORK,'R187_EXACT_PUBLICATION_RECEIVED',dict(packet,producer_id=manifest['producer_id']))
+    return manifest
+
+
+def prepare_exact(g,packet):
+    path,raw=helper_source(g,'R187_PREPARE_EXACT_CANDIDATE.py')
+    namespace={'__name__':'r187_exact_prepare_helper','__file__':str(path)}
+    exec(compile(raw,str(path),'exec'),namespace)
+    result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK))
+    need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==FIXED['source_commit'],
+        'EXACT_PREPARATION_NOT_PROVEN')
+    need(result['package_sha256']==packet['digest']and result['receipt_id']==packet['receipt_id']
+        and result['archive_sha256']==packet['archive_sha256']and result['record']['expires_at']==packet['expires_at'],
+        'EXACT_PREPARATION_RECEIPT_CHANGED')
+    return result
+
+
+def bind_dynamic_meta(g,p0,packet,result):
+    scope=result['record']['account_gate_scope'];policy=p0['D']['validate_policy'](p0['D']['policy_for'](scope))
+    need(policy==FIXED['policy']and scope['source_commit']==FIXED['source_commit'],'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
+    need(result['profile_sha256']==FIXED['profile_sha256'],'EXACT_PREPARATION_PROFILE_CHANGED')
+    standby_pin=sha(g['read'](Path(FIXED['standby'])/'live-profile.json',maximum=16384))
+    need(standby_pin==FIXED['standby_profile_sha256'],'PARKED_PROFILE_CHANGED')
+    keys=('old_release','old_manifest_sha256','old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash')
+    m={k:p0['m'][k]for k in keys}
+    m.update({k:FIXED[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    for key in('package_sha256','run_id','producer_id','receipt_id','archive_sha256','record_sha256',
+               'new_prepared_at','new_runtime_sha256','new_state_image'):m[key]=result[key]
+    # record_sha256 is the helper's actual runs BLOB hash, not result.record re-encoded.
+    m.update(ready=True,work=str(WORK),operator_sha256=OPERATOR_SHA256,new_policy_hash=p0['D']['digest'](policy))
+    m['preimages']={str(path):(None if raw is None else sha(raw))for path,raw in p0['previous'].items()}
+    base=g['ROOT']/packet['digest'];binding=base/'input/binding.json';worker=base/'control/owner_live_switch.json'
+    need(not os.path.lexists(worker),'NEW_WORKER_SWITCH_ALREADY_EXISTS_INSPECT')
+    m['preimages'][str(binding)]=sha(g['read'](binding));m['preimages'][str(worker)]=None
+    need(m['preimages'][str(binding)]==result['record_sha256'],'NEW_BINDING_AND_RUN_BLOB_DIFFER')
+    name=Path(g['META_NAME']).stem;g['event'](WORK,name,m)
+    meta_raw=g['read'](WORK/g['META_NAME'],maximum=100000)
+    g['_PINNED_META_SHA256']=sha(meta_raw)
+    return m
+
+
+def adopt(g):
+    # All concrete helpers are hash-checked before the first mutation; not executed yet.
+    for name in HELPER_PINS:helper_source(g,name)
+    p0=g['prepare_before_post']()
+    with g['hold_before_post'](p0):
+        api=api_adopt(g,p0)
+        # Mini may sign/POST as soon as its Host starts; set this BEFORE READY.
+        p0['post_possible']=True
+        print(json.dumps(ready_frame(g,p0,api),sort_keys=True),flush=True)
+        packet=read_publication(sys.stdin.fileno())
+        exact_receipt(g,p0,packet)
+        result=prepare_exact(g,packet)
+        bind_dynamic_meta(g,p0,packet,result)
+        p=g['prepare'](held=p0)
+        loaded=g['finish_after_post'](p,p0['transition_fd'])
+        return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
+
+
+def main():
+    g=None
+    try:
+        need(sys.argv[1:]in(['--precheck'],['--adopt']),'USE_PRECHECK_OR_EXPLICIT_OWNER_ADOPT')
+        g=load_operator()
+        answer=precheck(g)if sys.argv[1:]==['--precheck']else adopt(g)
+        print(json.dumps(answer,sort_keys=True),flush=True);return 0
+    except BaseException as error:
+        code=str(error)if re.fullmatch('[A-Z0-9_]{1,160}',str(error))else type(error).__name__
+        # The original hold/finish functions retain their fence and original events.
+        if g is not None and sys.argv[1:]==['--adopt']:
+            try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
+            except BaseException:pass
+        print(json.dumps({'state':'UNKNOWN_INSPECT_NO_REPLAY','error':code,'work':str(WORK)}),file=sys.stderr,flush=True)
+        return 1
+
+
+if __name__=='__main__':raise SystemExit(main())
