@@ -47,7 +47,13 @@ def lifecycle_records(rows):
 
 def read_frozen_capacity(root, observed):
     """Optional hash-bound source-record extension, never a control or acceptance gate."""
-    from mission_live_facts import MISSION, strict_pairs
+    MISSION = 'CODEX-QUANT-ROOT-ASCENT-20260909'
+    def strict_pairs(pairs):
+        out={}
+        for k,v in pairs:
+            if k in out:raise ValueError('DUPLICATE_KEY')
+            out[k]=v
+        return out
     root = Path(root).resolve()
     base = root/'04_reports'/MISSION
     source = {'status': UNKNOWN, 'scope': 'BATCH_NET', 'source_observed_at': iso(observed)}

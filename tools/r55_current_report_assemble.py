@@ -203,15 +203,43 @@ def compose_service_sender(source, sender):
     return result
 
 
+def compose_publication_retirement(operating, dimensions):
+    """Remove the retired publisher dependency from the actual frozen report."""
+    old = b'    from mission_live_facts import MISSION, strict_pairs\n'
+    new = (b"    MISSION = 'CODEX-QUANT-ROOT-ASCENT-20260909'\n"
+           b'    def strict_pairs(pairs):\n        out={}\n        for k,v in pairs:\n'
+           b"            if k in out:raise ValueError('DUPLICATE_KEY')\n"
+           b'            out[k]=v\n        return out\n')
+    need(dimensions.count(old) == 1, 'EXACT_PUBLICATION_DEPENDENCY')
+    dimensions = dimensions.replace(old, new, 1)
+    tree = ast.parse(operating)
+    nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef)
+             and n.name == '_publication_status_line']
+    need(len(nodes) == 1 and not any(isinstance(n, ast.Name)
+         and n.id == '_publication_status_line' for n in ast.walk(tree)), 'UNUSED_PUBLICATION_STATUS')
+    lines = operating.splitlines(keepends=True)
+    del lines[nodes[0].lineno-1:nodes[0].end_lineno]
+    operating = b''.join(lines)
+    compile(operating, 'operating_report.py', 'exec')
+    compile(dimensions, 'reporting_dimensions.py', 'exec')
+    return operating, dimensions
+
+
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
-    need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender'), 'UNSUPPORTED_SOURCE_UPDATE')
+    need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender', 'publication_retirement'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
-    if update == 'service_sender':
+    dimensions = captured['reporting_dimensions.py']
+    if update == 'publication_retirement':
+        operating, dimensions = compose_publication_retirement(operating, dimensions)
+        need(pin(operating) == manifest['outputs']['operating_report']
+             and pin(dimensions) == manifest['outputs']['dimensions'], 'FIXED_PUBLICATION_OUTPUT_PIN')
+        snapshot = captured['reporting_snapshot.py']
+    elif update == 'service_sender':
         need(sender is not None and pin(sender) == manifest['git_inputs']['sender']['pin'], 'SENDER_SOURCE_PIN')
         operating = compose_service_sender(operating, sender)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
@@ -246,6 +274,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
     need(spec['new'] == expected, 'EXTERNAL_SPEC_FIVE_BINDING')
     spec['old'] = copy.deepcopy(spec['new'])
     spec['new']['operating_report.py'] = {'size_bytes': len(operating), 'sha256': pin(operating)['sha256']}
+    spec['new']['reporting_dimensions.py'] = {'size_bytes': len(dimensions), 'sha256': pin(dimensions)['sha256']}
     spec['new']['reporting_snapshot.py'] = {'size_bytes': len(snapshot), 'sha256': pin(snapshot)['sha256']}
     spec_raw = encoded(spec); spec_id = pin(spec_raw)['sha256']
     need(spec_id == manifest['outputs']['spec']['sha256'], 'FIXED_SPEC_OUTPUT_PIN')
@@ -260,7 +289,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
     for name, raw in captured.items():
         result['generations/old/' + name] = raw
         result['generations/new/' + name] = (snapshot if name == 'reporting_snapshot.py' else
-                                           operating if name == 'operating_report.py' else raw)
+                                           operating if name == 'operating_report.py' else
+                                           dimensions if name == 'reporting_dimensions.py' else raw)
     return result
 
 

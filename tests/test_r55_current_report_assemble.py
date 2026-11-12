@@ -185,6 +185,10 @@ class CurrentReportBuild(unittest.TestCase):
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
             self.assertEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
             self.assertTrue(M.get('current_source_scopes'))
+        elif M.get('source_update')=='publication_retirement':
+            self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
+            self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+            self.assertNotEqual(M['outputs']['dimensions'],M['external_five']['reporting_dimensions.py'])
         else:
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
@@ -201,6 +205,62 @@ class CurrentReportBuild(unittest.TestCase):
         after=next(n for n in ast.parse(out['generations/new/reporting_snapshot.py']).body if isinstance(n,ast.FunctionDef) and n.name=='preserved_history')
         self.assertEqual(ast.dump(before),ast.dump(after))
         self.assertEqual(out,B.build(captured,ADDON,shim,manifest))
+
+    def test_publication_retirement_preserves_external_closure_and_capacity_reader(self):
+        migrated=(ROOT/'runtime/hub/reporting_dimensions.py').read_bytes()
+        function=next(n for n in ast.parse(migrated).body if isinstance(n,ast.FunctionDef) and n.name=='read_frozen_capacity')
+        helpers=[n for n in function.body if isinstance(n,ast.FunctionDef) and n.name=='strict_pairs'
+                 or isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MISSION' for t in n.targets)]
+        lines=migrated.splitlines(keepends=True)
+        retained=b''.join(b''.join(lines[n.lineno-1:n.end_lineno]) for n in helpers)
+        prefix=b"# External prefix: KEEP BEFORE\n"
+        suffix=b"\ndef external_after(): return 'KEEP AFTER'\n"
+        dimensions=prefix+migrated.replace(retained,b'    from mission_live_facts import MISSION, strict_pairs\n',1)+suffix
+        operating=prefix+b"def _publication_status_line():\n    return 'retired publication'\n"+suffix
+        new_operating,new_dimensions=B.compose_publication_retirement(operating,dimensions)
+        self.assertEqual(new_operating,prefix+suffix)
+        self.assertEqual(new_dimensions,prefix+migrated+suffix)
+        node=next(n for n in ast.parse(new_dimensions).body if isinstance(n,ast.FunctionDef) and n.name=='read_frozen_capacity')
+        namespace={'Path':Path,'json':json,'hashlib':hashlib,'re':re,'UNKNOWN':'UNKNOWN','iso':lambda t:t.isoformat()}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'<retired-publication-capacity>','exec'),namespace)
+        with tempfile.TemporaryDirectory() as temp,patch.dict(sys.modules,{'mission_live_facts':None}):
+            root=Path(temp).resolve();mission='CODEX-QUANT-ROOT-ASCENT-20260909'
+            base=root/'04_reports'/mission;record=base/'knowledge-closure-fixture/source.json'
+            record.parent.mkdir(parents=True);record.write_bytes(b'{}')
+            index=base/'knowledge/delivery-checkpoint.json';index.parent.mkdir()
+            index.write_bytes(B.encoded({'schema':'mission-knowledge-index/v1','mission':mission,'entries':[
+                {'role':'source_record','path':'knowledge-closure-fixture/source.json','sha256':B.pin(b'{}')['sha256']}]}))
+            value,source=namespace['read_frozen_capacity'](root,datetime(2026,11,13,tzinfo=timezone.utc))
+            self.assertIsNone(value);self.assertEqual(source['status'],'ABSENT')
+            index.write_bytes(b'{"entries":[],"entries":[]}')
+            value,source=namespace['read_frozen_capacity'](root,datetime(2026,11,13,tzinfo=timezone.utc))
+            self.assertIsNone(value);self.assertEqual((source['status'],source['reason']),('UNKNOWN','DUPLICATE_KEY'))
+        captured,_,_=fixture();captured.update({'operating_report.py':operating,'reporting_dimensions.py':dimensions})
+        pins={n:{'size_bytes':len(raw),'sha256':B.pin(raw)['sha256']} for n,raw in captured.items()}
+        spec={'old':copy.deepcopy(pins),'new':copy.deepcopy(pins)}
+        sid=B.pin(B.encoded(spec))['sha256'];tail="def keep_entry(): return 'same'\n"
+        shim=('_SPEC_ID = '+repr(sid)+'\n_SPEC = '+repr(spec)+'\n'+tail).encode()
+        updated=copy.deepcopy(spec)
+        for name,raw in (('operating_report.py',new_operating),('reporting_dimensions.py',new_dimensions)):
+            updated['new'][name]={'size_bytes':len(raw),'sha256':B.pin(raw)['sha256']}
+        specraw=B.encoded(updated);newid=B.pin(specraw)['sha256']
+        entry=('_SPEC_ID = '+repr(newid)+'\n_SPEC = '+repr(updated)+'\n'+tail).encode()
+        active=B.encoded({'generation':'new','schema':'quant-fabric/report-closure-pointer/1','spec_id':newid})
+        manifest={'external_five':{n:B.pin(raw) for n,raw in captured.items()},'external_entry_shim':B.pin(shim),
+                  'external_spec_id':sid,'git_inputs':{'addon':{'pin':B.pin(ADDON)}},'source_update':'publication_retirement',
+                  'outputs':{k:B.pin(v) for k,v in (('operating_report',new_operating),('dimensions',new_dimensions),
+                      ('snapshot',SYNTHETIC),('spec',specraw),('entry',entry),('active',active))}}
+        out=B.build(captured,ADDON,shim,manifest)
+        self.assertEqual(len(out),13)
+        expected=dict(captured,**{'operating_report.py':new_operating,'reporting_dimensions.py':new_dimensions})
+        for name,raw in captured.items():
+            self.assertEqual(out['generations/old/'+name],raw)
+            self.assertEqual(out['generations/new/'+name],expected[name])
+        self.assertEqual(json.loads(out['SPEC.json']),updated)
+        self.assertEqual((out['entry/operating_report.py'],out['ACTIVE.json']),(entry,active))
+        manifest['outputs']['dimensions']['sha256']='0'*64
+        with self.assertRaisesRegex(ValueError,'FIXED_PUBLICATION_OUTPUT_PIN'):
+            B.build(captured,ADDON,shim,manifest)
 
     def test_incomplete_or_changed_current_inputs_refuse(self):
         captured,shim,manifest=fixture()

@@ -331,27 +331,6 @@ def _summary_five(report):
         "- 下一行动：见“当前阻塞与接续”。本段为汇总索引，不新增口径。"]
 
 
-def _publication_status_line():
-    """R69C: Google knowledge-publication status for the daily; defensive, never raises."""
-    try:
-        cs = json.loads(Path('/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/knowledge/native-publication/consumer-state.json').read_bytes())
-        issued = json.loads(Path('/opt/quant-fabric/04_reports/knowledge_publication_20260916/publication-state.json').read_bytes()).get('token_lifecycle', {}).get('issued_at')
-        if issued:
-            age = (time.time() - datetime.fromisoformat(issued.replace('Z', '+00:00')).timestamp()) / 86400.0
-            agesrc = '自签发'
-        else:
-            tok = Path('/opt/quant-fabric/09_configs/hermes/google_token.json')
-            age = (time.time() - tok.stat().st_mtime) / 86400.0
-            agesrc = '按文件mtime'
-        pend = Path('/opt/quant-fabric/04_reports/knowledge_publication_20260916/pending_inventory.json')
-        if pend.exists():
-            p = json.loads(pend.read_bytes())
-            pt = f"{p.get('count')}件/{p.get('bytes')}B" + (f"/最老{p.get('oldest_age_days')}天" if p.get('oldest_age_days') is not None else "")
-        else:
-            pt = 'UNKNOWN（无队列结构）'
-        return f"- Google 知识发布链：{_text(cs.get('status'),24)}／凭据龄（{agesrc}）{age:.1f}天／读回{_text(cs.get('readback_verified'),6)}／待传{pt}。"
-    except Exception:
-        return '- Google 知识发布链：UNKNOWN（源不可读）；不推断已同步。'
 
 
 def _compact_operating_markdown(report):
