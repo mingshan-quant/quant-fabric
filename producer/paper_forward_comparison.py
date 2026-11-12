@@ -1,0 +1,216 @@
+"""Compare native paper-account boundaries and observe the existing FreqAI callback.
+
+Each snapshot supplies as_of, price_at, price_timeframe='1m', prices (pair->rate),
+price_source_ref, and arms. Each arm supplies initial_wallet, closed_profit_abs,
+open_positions[{trade_id,pair,rate,native_total_profit_abs}], source_ref, and
+cost_source{complete,as_of,fee_source_ref,funding_source_ref}. Open native total
+is calculate_profit(rate).total_profit, including partial exits; closed_profit_abs
+sums fully closed trades only. The pure comparison never reconstructs an earlier
+account; the opt-in runtime observer captures the current readonly native ledgers.
+"""
+from datetime import datetime, timezone
+import math
+import json
+from pathlib import Path
+
+ARMS = ("FreqAI_R160_rolling", "PAST_5M_RETURN_SIGN_V1")
+UNKNOWN = "UNKNOWN"
+
+
+def _number(value):
+    if isinstance(value, bool):
+        raise ValueError("boolean_not_amount")
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError("nonfinite_amount")
+    return result
+
+
+def _time(value):
+    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if result.tzinfo is None:
+        raise ValueError("timezone_required")
+    return result.astimezone(timezone.utc)
+
+
+def _source(value):
+    if type(value) is not str or not value.strip() or value == UNKNOWN:
+        raise ValueError("source_required")
+    return value
+
+
+def _boundary(snapshot):
+    at, price_at = _time(snapshot["as_of"]), _time(snapshot["price_at"])
+    if snapshot["price_timeframe"] != "1m" or price_at > at or not snapshot["prices"]:
+        raise ValueError("observed_common_1m_prices_required")
+    if any(_number(rate) <= 0 for rate in snapshot["prices"].values()):
+        raise ValueError("positive_mark_price_required")
+    return dict(as_of=at.isoformat(), price_at=price_at.isoformat(),
+        mark_lag_seconds=(at-price_at).total_seconds(), price_source_ref=_source(snapshot["price_source_ref"]))
+
+
+def _equity(snapshot, arm):
+    account = snapshot["arms"][arm]
+    cost = account["cost_source"]
+    if cost["complete"] is not True or _time(cost["as_of"]) != _time(snapshot["as_of"]):
+        raise ValueError("independent_asof_cost_required")
+    _source(cost["fee_source_ref"]); _source(cost["funding_source_ref"])
+    wallet, closed = _number(account["initial_wallet"]), _number(account["closed_profit_abs"])
+    if wallet <= 0 or type(account["open_positions"]) is not list:
+        raise ValueError("wallet_or_positions_required")
+    positions, seen, totals = [], set(), []
+    for position in account["open_positions"]:
+        trade_id = position["trade_id"]
+        if type(trade_id) is not int or trade_id <= 0 or trade_id in seen:
+            raise ValueError("native_trade_identity")
+        seen.add(trade_id)
+        if _number(position["rate"]) != _number(snapshot["prices"][position["pair"]]):
+            raise ValueError("common_mark_price_mismatch")
+        totals.append(_number(position["native_total_profit_abs"]))
+        positions.append(dict(position))  # Retain supplied native partial-realized/current components.
+    open_total = math.fsum(totals)
+    return dict(net_equity=math.fsum((wallet, closed, open_total)), initial_wallet=wallet,
+        closed_profit_abs=closed, open_native_total_profit_abs=open_total, open_positions=positions,
+        source_ref=_source(account["source_ref"]), cost_source=dict(cost))
+
+
+def compare(start, end, *, registered_start=None):
+    """Normalize each arm by its actual start equity; never promote or add coin returns."""
+    report = dict(status=UNKNOWN, scope="SIMULATION_1M_MARK_TO_MARKET_NOT_ACTUAL_CASH",
+        model_scope="ROLLING_MODEL_COHORT_NOT_FROZEN_SINGLE_MODEL", promotion="NOT_EVALUATED", return_unit="FRACTION",
+        relative_return_difference=UNKNOWN, arms={})
+    try:
+        report["boundaries"] = dict(start=_boundary(start), end=_boundary(end))
+        if _time(end["as_of"]) <= _time(start["as_of"]):
+            raise ValueError("ordered_independent_boundaries_required")
+        report["registered_start"] = registered_start or UNKNOWN
+        report["start_capture_delay_seconds"] = (_time(start["as_of"])-_time(registered_start)).total_seconds() if registered_start else UNKNOWN
+        if registered_start and report["start_capture_delay_seconds"] < 0:
+            raise ValueError("boundary_before_registered_window")
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError) as error:
+        report["reason"] = str(error)
+        return report
+    for arm in ARMS:
+        try:
+            first, last = _equity(start, arm), _equity(end, arm)
+            if first["initial_wallet"] != last["initial_wallet"] or first["net_equity"] <= 0:
+                raise ValueError("wallet_changed_or_nonpositive_start_equity")
+            change = _number(last["net_equity"] - first["net_equity"])
+            report["arms"][arm] = dict(status="KNOWN", start=first, end=last, net_change=change,
+                prior_equity_drift=first["net_equity"]-first["initial_wallet"], relative_return=_number(change/first["net_equity"]))
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError) as error:
+            report["arms"][arm] = dict(status=UNKNOWN, reason=str(error))
+    if all(report["arms"][arm]["status"] == "KNOWN" for arm in ARMS):
+        difference = report["arms"][ARMS[0]]["relative_return"]-report["arms"][ARMS[1]]["relative_return"]
+        if math.isfinite(difference): report.update(status="KNOWN", relative_return_difference=difference)
+    return report
+
+
+def _write_analysis_json(path, value, *, once=False):
+    """Existing scorecard output; an initial account boundary is never overwritten."""
+    import os
+    import tempfile
+    temporary = None
+    created = True
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=path.name+".", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(value, stream, sort_keys=True, allow_nan=False)
+            stream.write("\n"); stream.flush(); os.fsync(stream.fileno())
+        if once:
+            try: os.link(temporary, path)
+            except FileExistsError:
+                with path.open("rb") as existing: os.fsync(existing.fileno())
+                created = False
+        else: os.replace(temporary, path)
+        descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try: os.fsync(descriptor)
+        finally: os.close(descriptor)
+        return created
+    finally:
+        if temporary is not None: temporary.unlink(missing_ok=True)
+
+def observe(drawer, config, now):
+    """Read-only native account marks on the existing new-candle callback, no promotion."""
+    import pandas as pd
+    user_data = config.get("user_data_dir")
+    if not user_data: return []
+    registration_file = Path(user_data).parent / "COMPARISON_PREREGISTER.json"
+    if not registration_file.is_file(): return []
+    registration = json.loads(registration_file.read_bytes()); method = registration["method"]
+    now = pd.Timestamp(now).tz_convert("UTC")
+    if not (pd.Timestamp(method["start"]) <= now < pd.Timestamp(method["end"])): return []
+    from producer.paper_account_snapshot import capture
+    from freqtrade.persistence import Trade
+    from freqtrade import __version__ as native_version
+    series = {}
+    for pair in registration["pairs"]:
+        frame = drawer.historic_predictions[pair]
+        dates = pd.to_datetime(frame["date_pred"], utc=True) + pd.Timedelta(minutes=1)
+        prices = pd.Series(frame["close_price"].to_numpy(), index=dates).dropna()
+        series[pair] = prices[prices.index <= now].groupby(level=0).last()
+    common = set.intersection(*(set(values.index) for values in series.values()))
+    if not common: return []
+    price_at = max(common); prices = {pair:float(values.loc[price_at]) for pair,values in series.items()}
+    accounts = {}
+    for name, filename in registration["account_configs"].items():
+        path = Path(filename); account = json.loads(path.read_bytes())
+        if (account["dry_run"] is not True or account["exchange"].get("key") or account["exchange"].get("secret")
+                or not account["db_url"].startswith("sqlite:///")):
+            raise ValueError("paper_comparison_keyless_native_config_required")
+        refs = sorted({account["qf_freqai"]["signal_costs"][pair]["60"]["source_ref"] for pair in registration["pairs"]})
+        accounts[name] = dict(db_path=account["db_url"].removeprefix("sqlite:///"), initial_wallet=account["dry_run_wallet"],
+            source_ref=account["db_url"]+"#native_trades",
+            fee_source_ref=str(path)+"#qf_freqai.signal_costs; "+",".join(refs),
+            funding_source_ref=account["db_url"]+"#trades.funding_fees_NATIVE_SIMULATION_ASOF")
+    def profit_for(row, rate):
+        # SQLite stores SQLAlchemy Enum names, not Python Enum instances.
+        for column in Trade.__mapper__.columns:
+            enum = getattr(column.type,"enum_class",None); value = row.get(column.key)
+            if enum is not None and isinstance(value,str):
+                row[column.key] = enum[value] if value in enum.__members__ else enum(value)
+        return Trade(**row).calculate_profit(rate)
+    snapshot = capture(accounts, prices=prices, price_at=price_at.isoformat(), as_of=now.isoformat(),
+        price_source_ref=str(drawer.historic_predictions_path)+"#date_pred_PLUS_1m_close_price", profit_for=profit_for)
+    snapshot.update(registration_record_id=registration["record_id"], native_engine=native_version,
+        scope="NATIVE_PAPER_SIMULATION_CURRENT_EXIT_FEE_ESTIMATE_NOT_CASH")
+    folder = Path(drawer.historic_predictions_path).parent
+    suffix = registration["record_id"][:16]+".json"
+    start, current, report = (folder/("qf_forward_"+name+"_"+suffix) for name in ("start","current","comparison"))
+    if not start.exists() and (current.exists() or report.exists()):
+        raise ValueError("paper_comparison_initial_boundary_missing_no_reset")
+    _write_analysis_json(start, snapshot, once=True)
+    initial = json.loads(start.read_bytes())
+    if initial.get("registration_record_id") != registration["record_id"]:
+        raise ValueError("paper_comparison_original_boundary_conflict")
+    _write_analysis_json(current, snapshot)
+    result = compare(initial, snapshot, registered_start=method["start"])
+    result.update(registration_record_id=registration["record_id"], original_experiment_end=method["end"],
+        initial_source=str(start), current_source=str(current), missing_before_first_capture="NOT_BACKFILLED")
+    _write_analysis_json(report, result)
+    return [start, current, report]
+
+
+def install_observer():
+    """Compose analysis with the existing callback; inference files remain byte-identical."""
+    import logging
+    from producer import freqai_research as research
+    original = research.write_scorecards
+    if getattr(original, "_qf_paper_observer", False): return
+    def observed(drawer, candles, pair, config, now, *, costs=None):
+        written = original(drawer, candles, pair, config, now, costs=costs)
+        try: written.extend(observe(drawer, config, now))
+        except Exception as error:
+            logging.getLogger(__name__).warning("Paper comparison unavailable: %s", type(error).__name__)
+        return written
+    observed._qf_paper_observer = True
+    research.write_scorecards = observed
+
+
+def main():
+    import runpy
+    install_observer()
+    runpy.run_module("freqtrade", run_name="__main__")
+
+
+if __name__ == "__main__": main()
