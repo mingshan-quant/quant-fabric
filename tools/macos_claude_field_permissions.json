@@ -69,7 +69,6 @@
       "Bash(gh api --method POST repos/aba415319ming/quant-fabric/issues/228/comments *)",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments --paginate)",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments)",
-      "Bash(gh issue view 228 --repo aba415319ming/quant-fabric --json comments --jq '.comments[-8:]')",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/233 --jq '{body,updated_at}')",
       "Bash(ps -axo pid,ppid,%cpu,rss,etime,comm)",
       "Bash(/usr/bin/ssh -T -F /Users/macmini/.config/quant-fabric/ssh_config -o BatchMode=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR -o ConnectTimeout=8 qf-hub-root 'sha256sum /opt/quant-fabric/06_services/research-executor-v1/releases/r55-hub-live-boot-dispatch-20261110-r108/executor/freqtrade_native_supervisor.py')",
