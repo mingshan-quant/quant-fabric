@@ -81,6 +81,9 @@ def _state(path):
             or value.get("cursor") is not None and not isinstance(value["cursor"],str)
             or not isinstance(value.get("pending"),dict)):
         raise ValueError("comment_state_shape")
+    if (type(value.get("pending_review_after",0))is not int or value.get("pending_review_after",0)<0
+            or type(value.get("pending_first",False))is not bool):
+        raise ValueError("comment_pending_review_shape")
     for key,row in value["pending"].items():
         if (not isinstance(key,str)or not re.fullmatch('[1-9][0-9]*',key)or not isinstance(row,dict)
                 or type(row.get("issue_number"))is not int or row["issue_number"]<=0
@@ -107,13 +110,16 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
         read_id=state["read_comment_id"] if same else 0
         cursor=state.get("cursor") if same else None
         pending=state.get("pending",{}) if state else {}
+        review_after=state.get("pending_review_after",0) if state else 0
+        pending_first=state.get("pending_first",False) if state else False
         baseline=(state.get("baseline",{"kind":"ACKNOWLEDGED_CURSOR"}) if same else
                   {"kind":"BEGINNING","previous_issue":state["issue_number"] if state else None})
         receipt=dict(status="READ",source=source,issue_number=issue,baseline=baseline,
             after_comment_id=read_id,read_through=read_id,cursor=cursor,page_count=0,
             changed=False,comments={"nodes":[]},pending_ids=[],updated_pending_ids=[],
             has_more=False,pending_deferred_count=len(pending),gap=None,
-            _metadata={},_retained_pending=dict(pending))
+            _metadata={},_retained_pending=dict(pending),_pending_review_after=review_after,
+            _pending_first_next=pending_first)
         def fits(value):return fixed_prompt_bytes+len(_input(value))<=material_limit
         if not fits(receipt):raise ValueError("fixed_prompt_and_batch_context_exceed_material_budget")
         def add(node, edge_cursor=None):
@@ -138,39 +144,57 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
             receipt.update(trial);receipt["_metadata"][str(number)]=_fingerprint(node)
             if is_pending:receipt["_retained_pending"].pop(str(number),None)
             return True
-        # Old unresolved originals are checked before the next new-comment batch.
-        for key,previous in pending.items():
-            number=int(key);origin=previous["issue_number"]
-            raw=_json_command([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"])
-            if raw["id"]!=number or raw["issue_url"]!=f"https://api.github.com/repos/{REPOSITORY}/issues/{origin}":raise ValueError("pending_comment_binding")
-            node=dict(id=raw.get("node_id"),url=raw["html_url"],createdAt=raw["created_at"],updatedAt=raw["updated_at"],
-                author={"login":raw["user"]["login"]},body=raw["body"],comment_id=number,issue_number=origin)
-            _number(node["url"],origin);fingerprint=_fingerprint(node)
-            node.update(pending_review=True,pending_update=fingerprint!=previous)
-            if not add(node):break
-        searching=bool(read_id and cursor is None);found=not searching;visited=set();stopped=False
-        while True:
-            command=[GH,"api","graphql","-f","query="+COMMENT_QUERY,"-F","number="+str(issue)]
-            if cursor is not None:command += ["-f","after="+cursor]
-            value=_json_command(command);page=value["data"]["repository"]["issue"]
-            if page["url"]!=source:raise ValueError("comment_issue_binding")
-            connection=page["comments"];edges=connection["edges"];info=connection["pageInfo"]
-            if not isinstance(edges,list)or type(info["hasNextPage"])is not bool:raise ValueError("comment_page_shape")
-            receipt["page_count"]+=1
-            if not edges and info["hasNextPage"]:raise ValueError("empty_incomplete_comment_page")
-            for edge in edges:
-                node=dict(edge["node"]);number=_number(node["url"],issue)
-                if not isinstance(node["body"],str)or not isinstance(node["updatedAt"],str):raise ValueError("comment_body_shape")
-                if searching and not found:
-                    if number==read_id:found=True;receipt["cursor"]=edge["cursor"]
-                    continue
-                node.update(comment_id=number,issue_number=issue)
-                if not add(node,edge["cursor"]):stopped=True;break
-            if stopped or not info["hasNextPage"]:break
-            next_cursor=info["endCursor"]
-            if not isinstance(next_cursor,str)or next_cursor in visited or next_cursor==cursor:raise ValueError("comment_page_cursor_stalled")
-            visited.add(next_cursor);cursor=next_cursor
-        if not found:raise ValueError("explicit_read_baseline_id_not_found")
+        def read_pending():
+            # Continue after the last ACKed review, not from the first still-open
+            # finding. Sorting here matches the atomic state's stable JSON order.
+            keys=sorted(pending,key=int)
+            keys=[key for key in keys if int(key)>review_after]+[key for key in keys if int(key)<=review_after]
+            for key in keys:
+                number=int(key);previous=pending[key];origin=previous["issue_number"]
+                raw=_json_command([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"])
+                if raw["id"]!=number or raw["issue_url"]!=f"https://api.github.com/repos/{REPOSITORY}/issues/{origin}":raise ValueError("pending_comment_binding")
+                node=dict(id=raw.get("node_id"),url=raw["html_url"],createdAt=raw["created_at"],updatedAt=raw["updated_at"],
+                    author={"login":raw["user"]["login"]},body=raw["body"],comment_id=number,issue_number=origin)
+                _number(node["url"],origin);fingerprint=_fingerprint(node)
+                node.update(pending_review=True,pending_update=fingerprint!=previous)
+                if not add(node):
+                    # A separately unrepresentable original stays unresolved;
+                    # ACKing its precise gap may rotate scheduling, never read ID.
+                    if (receipt.get("gap")or {}).get("comment_id")==number:
+                        receipt["_pending_review_after"]=number
+                    break
+                receipt["_pending_review_after"]=number
+        stopped=False;new_seen=False
+        def read_new():
+            nonlocal stopped,new_seen
+            cursor=state.get("cursor") if same else None
+            searching=bool(read_id and cursor is None);found=not searching;visited=set()
+            while True:
+                command=[GH,"api","graphql","-f","query="+COMMENT_QUERY,"-F","number="+str(issue)]
+                if cursor is not None:command += ["-f","after="+cursor]
+                value=_json_command(command);page=value["data"]["repository"]["issue"]
+                if page["url"]!=source:raise ValueError("comment_issue_binding")
+                connection=page["comments"];edges=connection["edges"];info=connection["pageInfo"]
+                if not isinstance(edges,list)or type(info["hasNextPage"])is not bool:raise ValueError("comment_page_shape")
+                receipt["page_count"]+=1
+                if not edges and info["hasNextPage"]:raise ValueError("empty_incomplete_comment_page")
+                for edge in edges:
+                    node=dict(edge["node"]);number=_number(node["url"],issue)
+                    if not isinstance(node["body"],str)or not isinstance(node["updatedAt"],str):raise ValueError("comment_body_shape")
+                    if searching and not found:
+                        if number==read_id:found=True;receipt["cursor"]=edge["cursor"]
+                        continue
+                    new_seen=True;node.update(comment_id=number,issue_number=issue)
+                    if not add(node,edge["cursor"]):stopped=True;break
+                if stopped or not info["hasNextPage"]:break
+                next_cursor=info["endCursor"]
+                if not isinstance(next_cursor,str)or next_cursor in visited or next_cursor==cursor:raise ValueError("comment_page_cursor_stalled")
+                visited.add(next_cursor);cursor=next_cursor
+            if not found:raise ValueError("explicit_read_baseline_id_not_found")
+        # With competing complete comments, alternating priority guarantees a
+        # fitting new comment a turn within two successful batches. No extra job.
+        for read in ((read_pending,read_new) if pending_first else (read_new,read_pending)):read()
+        if pending and new_seen:receipt["_pending_first_next"]=not pending_first
         receipt["has_more"]=bool(stopped or receipt["pending_deferred_count"])
         if not fits(receipt):raise ValueError("batch_context_exceeds_material_budget")
         return receipt
@@ -195,6 +219,9 @@ def commit_read(path, previous, receipt, returncode, capture):
             cursor=receipt["cursor"],baseline=receipt["baseline"],
             pending={**receipt.get("_retained_pending",{}),
                      **{str(n):receipt["_metadata"][str(n)]for n in sorted(ids)}})
+        if state["pending"]:
+            state["pending_review_after"]=receipt.get("_pending_review_after",0)
+            state["pending_first"]=receipt.get("_pending_first_next",False)
         if receipt.get("gap"):state["blocked"]=receipt["gap"]
         if state==previous:return False
         if _state(path)!=previous:raise ValueError("comment_cursor_changed_inspect_only")

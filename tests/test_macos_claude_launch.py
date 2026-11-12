@@ -274,13 +274,75 @@ class ClaudeLaunch(unittest.TestCase):
         previous=saved(pending={'5':L._fingerprint(dict(prior_node,issue_number=228))})
         with patch.object(L.subprocess,'run',side_effect=self.api([page([11],body='repair evidence for finding 5')],{5:old})):
             receipt=L.latest_comments(previous)
-        self.assertEqual([n['comment_id']for n in receipt['comments']['nodes']],[5,11])
+        self.assertEqual({n['comment_id']for n in receipt['comments']['nodes']},{5,11})
         self.assertEqual(receipt['updated_pending_ids'],[])
         with tempfile.TemporaryDirectory()as folder:
             path=Path(folder)/'state.json';path.write_text(json.dumps(previous))
             self.assertTrue(L.commit_read(path,previous,receipt,0,output(receipt)))
             state=L._state(path);self.assertEqual(state['read_comment_id'],11);self.assertEqual(state['pending'],{})
 
+
+    def test_large_open_findings_rotate_and_new_evidence_progresses_within_two_acks(self):
+        originals={n:node(n,letter*90000)for n,letter in ((5,'p'),(6,'q'),(11,'n'),(12,'m'),(13,'k'))}
+        previous=saved(pending={str(n):L._fingerprint(dict(originals[n],issue_number=228))for n in (5,6)})
+        def api(command,**kwargs):
+            if command[2]=='graphql':
+                after=int(next(part for part in command if part.startswith('after=C')).removeprefix('after=C'))
+                ids=[n for n in (11,12,13)if n>after]
+                return response({'data':{'repository':{'issue':{'url':f'https://github.com/{L.REPOSITORY}/issues/228',
+                    'comments':{'pageInfo':{'hasNextPage':False,'endCursor':'C13'},
+                                'edges':[{'cursor':'C'+str(n),'node':originals[n]}for n in ids]}}}}})
+            n=int(command[2].rsplit('/',1)[1]);v=originals[n]
+            return response(dict(id=n,node_id=v['id'],html_url=v['url'],created_at=v['createdAt'],updated_at=v['updatedAt'],
+                user=v['author'],body=v['body'],issue_url=f'https://api.github.com/repos/{L.REPOSITORY}/issues/228'))
+        observed=[]
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state.json';path.write_text(json.dumps(previous,sort_keys=True))
+            for _ in range(4):
+                with patch.object(L.subprocess,'run',side_effect=api):
+                    receipt=L.latest_comments(previous,issue=228,fixed_prompt_bytes=39341)
+                self.assertEqual(receipt['status'],'READ');self.assertLessEqual(39341+len(L._input(receipt)),200000)
+                nodes=receipt['comments']['nodes'];self.assertEqual(len(nodes),1)
+                self.assertEqual(nodes[0]['body'],originals[nodes[0]['comment_id']]['body'])
+                ids=[n['comment_id']for n in nodes];observed+=ids
+                unresolved=[n for n in ids if n in (5,6)]
+                self.assertTrue(L.commit_read(path,previous,receipt,0,output(receipt,unresolved)))
+                previous=L._state(path);self.assertEqual(set(previous['pending']),{'5','6'})
+            self.assertEqual(observed,[11,5,12,6]);self.assertEqual(previous['read_comment_id'],12)
+            self.assertEqual(previous['pending_review_after'],6);self.assertFalse(previous['pending_first'])
+
+    def test_oversized_old_original_rotates_as_gap_without_claiming_it_read(self):
+        previous=saved(pending={str(n):L._fingerprint(dict(node(n,'old'),issue_number=228))for n in (5,6)})
+        responses={5:rest(5,'big'*100000),6:rest(6,'normal old finding')}
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state.json';path.write_text(json.dumps(previous))
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],responses)):
+                first=L.latest_comments(previous)
+            self.assertEqual(first['comments']['nodes'],[]);self.assertEqual(first['gap']['comment_id'],5)
+            self.assertTrue(L.commit_read(path,previous,first,0,output(first)))
+            state=L._state(path);self.assertEqual(state['pending_review_after'],5)
+            self.assertEqual(state['read_comment_id'],10);self.assertEqual(state['pending'],previous['pending'])
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],responses)):
+                following=L.latest_comments(state)
+            self.assertEqual([n['comment_id']for n in following['comments']['nodes']],[6])
+            self.assertEqual(following['read_through'],10)
+
+    def test_review_turn_and_rotation_only_commit_with_successful_full_ack(self):
+        old=rest(5,'original finding');raw=json.loads(old.stdout)
+        prior_node=node(5,'original finding',updated=raw['updated_at'])
+        previous=saved(pending={'5':L._fingerprint(dict(prior_node,issue_number=228))})
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([11])],{5:old})):
+            receipt=L.latest_comments(previous)
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state.json';path.write_text(json.dumps(previous));before=path.read_bytes()
+            for code,capture in ((7,output(receipt,[5])),(0,output(receipt,[5],error=True)),
+                                 (0,{'stdout':b'{"is_error":false,"result":"not fully read"}'})):
+                try:L.commit_read(path,previous,receipt,code,capture)
+                except ValueError:pass
+                self.assertEqual(path.read_bytes(),before)
+            self.assertTrue(L.commit_read(path,previous,receipt,0,output(receipt,[5])))
+            state=L._state(path);self.assertEqual(state['pending_review_after'],5)
+            self.assertTrue(state['pending_first']);self.assertEqual(state['read_comment_id'],11)
 
     def test_only_successful_explicit_full_read_ack_advances(self):
         with patch.object(L.subprocess,'run',side_effect=self.api([page([11,12])])):
