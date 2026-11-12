@@ -114,6 +114,28 @@ class FrozenStrategy(unittest.TestCase):
         columns=list(F.AFFINE_FEATURES)+list(F.AFFINE_LABELS)+["do_predict"]
         pd.testing.assert_frame_equal(a.loc[:400,columns],b.loc[:400,columns])
 
+    def test_absolute_model_expiry_suppresses_new_signals_but_keeps_original_exit(self):
+        end='2026-11-12T11:35:00Z'
+        source=G.render(FROZEN_EXPORTS,commission(),valid_until={p:end for p in FROZEN_EXPORTS})
+        scope=load_logic(source);cls=scope['QFThinNRFrozenRidge'];strategy=cls.__new__(cls)
+        strategy.dp=SimpleNamespace(funding_rate=lambda pair:None)
+        result=strategy.populate_indicators(self.bars.copy(),{'pair':self.pair})
+        expired=pd.to_datetime(result.date,utc=True)+pd.Timedelta(minutes=1)>=pd.Timestamp(end)
+        self.assertTrue(result.loc[expired,'do_predict'].eq(0).all())
+        self.assertTrue(result.loc[expired,list(F.AFFINE_LABELS)].isna().all().all())
+        def must_not_read_costs(*args):raise AssertionError('expired entry reached costs')
+        strategy._signal_costs=must_not_read_costs
+        for candle,wall in (('11:39','11:34'),('11:33','11:36')):
+            class FrozenClock(datetime):
+                @classmethod
+                def now(cls,tz=None):return datetime.fromisoformat('2026-11-12T'+wall+':00+00:00')
+            scope['datetime']=FrozenClock
+            frame=self.frame(.1);frame['date']=pd.Timestamp('2026-11-12T'+candle+':00Z')
+            entered=strategy.populate_entry_trend(frame,{'pair':self.pair})
+            self.assertEqual(int(entered[['enter_long','enter_short']].to_numpy().sum()),0)
+        trade=SimpleNamespace(enter_tag='freqai_frozen_60m',open_date_utc=NOW-timedelta(minutes=60))
+        self.assertEqual(strategy.custom_exit(self.pair,trade,NOW,100,0),'freqai_horizon_due')
+
     def test_missing_elapsed_bar_unmapped_pair_and_future_trained_model_never_signal(self):
         strategy,_=self.strategy(commission())
         missing=strategy.populate_indicators(self.bars.drop(index=694),{"pair":self.pair})

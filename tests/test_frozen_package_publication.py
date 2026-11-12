@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,sys,tempfile,unittest,zipfile
 from unittest.mock import patch
+from datetime import datetime,timezone,timedelta
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
 import pack_new as P
 import supply_core as S
@@ -123,6 +124,23 @@ class FrozenPublication(unittest.TestCase):
         self.out.parent.mkdir();self.out.write_text('{"status":"UNKNOWN"}')
         with self.assertRaisesRegex(ValueError,'original_requires_reconciliation'):self.publish()
         self.assertEqual(self.key.calls,0);self.assertEqual(json.loads(self.out.read_text())['status'],'UNKNOWN')
+
+    def test_checkpoint_expires_between_prepare_and_sign_and_recovery_keeps_original(self):
+        now=datetime(2026,11,12,tzinfo=timezone.utc)
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return now
+        deadline=(now+timedelta(minutes=1)).isoformat().replace('+00:00','Z')
+        with patch.object(P,'datetime',Clock):first=self.publish(not_after=deadline)
+        raw=Path(first['zip']).read_bytes()
+        now+=timedelta(minutes=2)
+        with patch.object(P,'datetime',Clock):
+            self.assertEqual(self.publish(not_after=deadline),first)
+            with self.assertRaisesRegex(ValueError,'checkpoint_expired_before_sign'):
+                P.publish_frozen(self.root,self.pid+'-new',not_after=deadline,**self.args)
+        self.assertEqual(self.key.calls,1);self.assertEqual(Path(first['zip']).read_bytes(),raw)
+        with zipfile.ZipFile(first['zip'])as z:self.assertEqual(json.loads(z.read('manifest.json'))['expires_at'],deadline)
+        self.assertFalse((self.root/'outbox'/(self.pid+'-new.queued')).exists())
 
     def test_legacy_package_uses_same_archive_durability_before_outbox(self):
         from test_r55_native_h9_packaging import NativePackaging

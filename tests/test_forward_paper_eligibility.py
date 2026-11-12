@@ -24,7 +24,8 @@ class ForwardEligibility(unittest.TestCase):
         policy=dict(kind='TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION',minimum_completed_paper_rounds=10,
             net_after_cost_positive=True,beats_same_input_rule_baseline=True,cost_complete=True,
             maximum_drawdown_source='existing_account_drawdown_fraction')
-        original=self.row(M.EXPERIMENT,dict(at=stamp(0),pairs=self.pairs,targets_minutes=[5,15,60,240],simulation_seed={'equity':'100'},promotion=policy),core=True)
+        original=self.row(M.EXPERIMENT,dict(classification='FORWARD_PREREGISTRATION',experiment_id=M.EXPERIMENT,
+            at=stamp(0),pairs=self.pairs,targets_minutes=[5,15,60,240],simulation_seed={'equity':'100'},promotion=policy),core=True)
         self.addCleanup(patch.stopall);patch.object(M,'ORIGIN',original['record_id']).start()
         self.budget=dict(dry_run_wallet=100.,max_open_trades=2,stake_amount='unlimited',tradable_balance_ratio=1)
         base=self.row(M.BASELINE,dict(parent_experiment=M.EXPERIMENT,budget=self.budget,hold_minutes=60))

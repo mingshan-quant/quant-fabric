@@ -30,11 +30,13 @@ def timestamp(value):
     return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
 
 
-def due(snapshot, started_at, now):
+def due(snapshot, started_at, now, expires_at=None):
     """The clock follows actual fills, not chat, feedback or parent restarts."""
     trades, orders = snapshot['trades'], snapshot['orders']
     if any(t['is_open'] for t in trades) or any(o['ft_is_open'] for o in orders):
         return None
+    if expires_at is not None and now>=timestamp(expires_at):
+        return 'EXPIRED_PACKAGE_FLAT'
     if snapshot['completed_rounds'] >= 3:
         return 'THREE_CLOSED_TRADES'
     latest = timestamp(started_at)
@@ -325,7 +327,7 @@ def consider(supervisor, record, observed, *, now=None):
         save(anchor, {'run_id': record['run_id'], 'started_at': loaded['started_at']})
     clock = json.loads(N._read(anchor))
     need(clock['run_id'] == record['run_id'], 'clock_run_changed')
-    reason = due(observed['native_snapshot'], clock['started_at'], now)
+    reason = due(observed['native_snapshot'], clock['started_at'], now, record.get('expires_at'))
     snapshot = observed['native_snapshot']
     first_multi = (reason is None and len(record.get('pairs', [])) == 1
         and not any(t['is_open'] for t in snapshot['trades'])
@@ -393,7 +395,7 @@ def consider(supervisor, record, observed, *, now=None):
             old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
         need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
         fresh = collect_native(base/'state', record)
-        if ((not first_multi and due(fresh, clock['started_at'], now) is None)
+        if ((not first_multi and due(fresh, clock['started_at'], now, record.get('expires_at')) is None)
                 or any(t['is_open'] for t in fresh['trades'])
                 or any(o['ft_is_open'] for o in fresh['orders'])):
             return None

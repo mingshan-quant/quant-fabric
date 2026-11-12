@@ -63,6 +63,7 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
     trade_horizon = 60
     model_exports = FROZEN_EXPORTS
     commission_observations = COMMISSION_OBSERVATIONS
+    model_valid_until = MODEL_VALID_UNTIL
 
     def populate_indicators(self, dataframe, metadata):
         dataframe = features(dataframe)
@@ -76,6 +77,9 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
         matrix = dataframe.loc[:,model["features"]]
         closed_at = pd.to_datetime(dataframe["date"],utc=True) + pd.Timedelta(minutes=1)
         usable = np.isfinite(matrix.to_numpy()).all(axis=1) & (closed_at >= pd.Timestamp(model["trained_timestamp"],unit="s",tz="UTC"))
+        until = self.model_valid_until.get(metadata["pair"])
+        if until is not None:
+            usable &= closed_at < pd.Timestamp(until)
         if usable.any():
             values = affine_predict(model,matrix.loc[usable])
             dataframe.loc[usable,model["targets"]] = values
@@ -111,6 +115,9 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
             return dataframe
         index, row = dataframe.index[-1], dataframe.iloc[-1]
         predicted_at = pd.Timestamp(row["date"]).tz_convert("UTC") + pd.Timedelta(minutes=1)
+        until = self.model_valid_until.get(metadata["pair"])
+        if until is not None and (predicted_at >= pd.Timestamp(until) or pd.Timestamp(datetime.now(timezone.utc)) >= pd.Timestamp(until)):
+            return dataframe
         costs = self._signal_costs(metadata["pair"],predicted_at)
         if costs is not None:
             side = signal_direction(row.get("&-return_60m"),row.get("do_predict"),costs,
@@ -132,12 +139,20 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
 '''
 
 
-def render(exports, commission_observations=None, *, strategy_class="QFThinNRFrozenRidge"):
+def render(exports, commission_observations=None, *, strategy_class="QFThinNRFrozenRidge", valid_until=None):
     """Return source only. Existing signed-package admission/promotion is not invoked."""
     if (not strategy_class.isidentifier() or keyword.iskeyword(strategy_class)
             or strategy_class in ("IStrategy","features","indexed","affine_predict","signal_direction","digest")):
         raise ValueError("frozen_strategy_class")
     models = _checked_exports(exports)
+    validity = dict(valid_until or {})
+    if validity:
+        from datetime import datetime, timezone
+        if set(validity) != set(models):raise ValueError("frozen_validity_pairs")
+        for pair, text in validity.items():
+            end = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if end.tzinfo is None or end <= datetime.fromtimestamp(models[pair]["trained_timestamp"],timezone.utc):
+                raise ValueError("frozen_validity_time")
     observations = json.loads(json.dumps(commission_observations or {},sort_keys=True,allow_nan=False))
     if type(observations) is not dict:
         raise ValueError("frozen_commission_pair_map")
@@ -149,6 +164,7 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
         'import hashlib\nimport json\nimport math\nfrom copy import deepcopy\n'
         'from datetime import datetime, timezone, timedelta\n')
     constants = "\nFROZEN_EXPORTS = "+repr(models)+"\nCOMMISSION_OBSERVATIONS = "+repr(observations)+"\n"
+    constants += "MODEL_VALID_UNTIL = "+repr(validity)+"\n"
     constants += "GENERATOR_SOURCE_SHA256 = "+repr(F.digest(Path(__file__).read_bytes()))+"\n"
     constants += "EMBEDDED_FUNCTION_SHA256 = "+repr({fn.__name__:F.digest(src.encode()) for fn,src in
         zip((F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction),embedded)})+"\n"
