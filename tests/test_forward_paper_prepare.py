@@ -1,0 +1,108 @@
+"""Hermetic WAL/original-byte prepare tests; no SDK, real key or publication."""
+import copy, inspect, json, shutil, sqlite3, sys, unittest
+from unittest.mock import patch
+from pathlib import Path
+sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core/producer')]
+import forward_paper_prepare as P
+from executor.intake_v1 import validate_contents
+from tests import test_forward_paper_eligibility as fixture
+from tests.test_forward_paper_eligibility import stamp
+from tests.test_freqai_frozen_strategy import exports
+
+
+class ForwardPrepare(unittest.TestCase):
+    def setUp(self):
+        f=self.f=fixture.ForwardEligibility();f.setUp();self.addCleanup(f.doCleanups);f.active()
+        db=f.writers[P.E.ARMS[0]];db.execute('CREATE TABLE original_extra(note TEXT)');db.execute("INSERT INTO original_extra VALUES('WAL-only original')");db.commit()
+        self.root=f.root/'core';P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01'))
+        self.analysis=f.evaluate();self.analysis['as_of']=stamp(12);self.analysis_path=f.write('analysis.json',self.analysis)
+        self.selection=dict(experiment_id=P.E.EXPERIMENT,origin_trial_record_id=P.E.ORIGIN,as_of=stamp(12),identifier='TEST_EXPLICIT',models={})
+        for n,(pair,model)in enumerate(exports().items()):
+            folder=f.root/('model'+str(n));folder.mkdir();model['identifier']='TEST_EXPLICIT'
+            native={};sources={};paths={};source_paths={}
+            for role in('model','features','labels','metadata'):
+                path=folder/(model['model_version']+'_'+role);raw=('TEST_NATIVE_'+role).encode();path.write_bytes(raw)
+                native[role]=dict(filename=path.name,bytes=len(raw),sha256=P.S.digest(raw));paths[role]=str(path)
+            for i,name in enumerate(model['sources']):
+                path=folder/('source'+str(i));raw=('TEST_SOURCE_'+name).encode();path.write_bytes(raw)
+                sources[name]=P.S.digest(raw);source_paths[name]=str(path)
+            model.update(native_files=native,sources=sources);model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model)
+            path=folder/'explicit_export.json';path.write_text(json.dumps(model))
+            self.selection['models'][pair]=dict(export_path=str(path),model_version=model['model_version'],native_paths=paths,source_paths=source_paths)
+        self.costs={pair:{'60':dict(complete=True,observed_at=stamp(0),valid_until=stamp(100),source_ref='TEST_COMMISSION#'+f.fee_sha,
+            **{side:dict(entry_fee_rate=.0005,exit_fee_rate=.0005,funding_cost_rate=None)for side in('long','short')})}for pair in f.pairs}
+    def prepare(self,**kw):
+        return P.prepare(self.root,**dict(dict(analysis_path=self.analysis_path,eligibility_inputs=self.f.args,
+            model_selection=self.selection,commission_observations=self.costs,package_version='TEST_FORWARD'),**kw))
+    def test_real_frozen_recheck_includes_WAL_and_all_tables_without_publication(self):
+        self.assertNotIn('signer',inspect.signature(P.prepare).parameters)
+        db=Path(self.f.accounts[P.E.ARMS[0]]['active_db_path']);before=db.read_bytes();result=self.prepare()
+        self.assertEqual(result['state'],'PREPARED_UNSIGNED',result);self.assertEqual(result['packages'],0)
+        self.assertEqual(db.read_bytes(),before);self.assertFalse((self.root/'outbox').exists());self.assertFalse((self.root/'packages').exists())
+        kw=result['publish_kwargs'];self.assertNotIn('signer',kw);meta=kw['outbox_metadata'];read=lambda ref:json.loads((self.root/ref['path']).read_bytes())
+        validate_contents(dict(test=True,files={n:dict(bytes=len(b),sha256=P.S.digest(b))for n,b in kw['files'].items()}),kw['files'])
+        validation=read(meta['validation_ref']);self.assertTrue(validation['source_bytes_verified']);self.assertEqual(validation['completed_paper_rounds'],10)
+        self.assertEqual(read(meta['prereg_ref'])['record_id'],P.E.ORIGIN);self.assertEqual(meta['prereg_ref']['record_digest_algorithm'],'CORE_CANONICAL_V1')
+        deployment=read(meta['deployment_ref']);self.assertEqual(deployment['checkpoint_scope'],'EXPLICIT_DEPLOYMENT_CHECKPOINT_NOT_ROLLING_TRIAL_COHORT')
+        ref=deployment['original_refs'][str(db)]
+        with sqlite3.connect((self.root/ref['path']).as_uri()+'?mode=ro&immutable=1',uri=True)as copied:
+            self.assertEqual(copied.execute('SELECT * FROM original_extra').fetchall(),[('WAL-only original',)])
+            self.assertEqual(copied.execute('SELECT count(*) FROM trades').fetchone()[0],10)
+        evidence=json.loads(kw['files']['evidence.json']);self.assertNotIn('evidence.json',evidence['forward_refs']['source_refs'])
+        self.assertEqual(deployment['source_refs'],evidence['forward_refs']['source_refs']);self.assertEqual(set(meta['source_refs']),set(kw['files']))
+        self.assertEqual(json.loads(kw['files']['config_fragment.json'])['timeframe'],'1m');self.assertIn(b'FROZEN_EXPORTS',kw['files']['strategy.py'])
+        again=self.prepare();self.assertEqual(again['publish_kwargs'],kw,again)
+        selected=next(iter(self.selection['models'].values()));path=Path(selected['export_path']);model=json.loads(path.read_bytes())
+        model['coefficients'][0][0]+=.001;model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model);path.write_text(json.dumps(model))
+        self.selection['as_of']=stamp(13);self.f.write('analysis.json',dict(self.analysis,as_of=stamp(13)))
+        changed=self.prepare();self.assertTrue(changed['reused']);self.assertEqual(changed['publish_kwargs'],kw)
+        self.assertEqual((self.root/meta['source_refs']['strategy.py']['path']).read_bytes(),kw['files']['strategy.py'])
+        self.assertEqual(P.E.read_plan(**changed['frozen_read_plan_inputs'])['state'],'READY_TEST_VALIDATION')
+    def test_unknown_selection_and_analysis_cannot_freeze(self):
+        self.assertIn('explicit_model_selection_required',self.prepare(model_selection=None)['missing'])
+        for state in('WAIT_SAMPLE','READY_TEST_VALIDATION'):
+            self.f.write('analysis.json',dict(self.analysis,state=state));result=self.prepare()
+            self.assertEqual(result['state'],'NEEDS_EVIDENCE');self.assertIsNone(result['publish_kwargs'])
+        self.assertFalse((self.root/'freeze').exists())
+    def test_stale_time_model_source_and_fee_projection_are_not_guessed(self):
+        selected=copy.deepcopy(self.selection);selected['as_of']=stamp(13)
+        self.assertIn('prepare_selection_identity_or_time',self.prepare(model_selection=selected)['missing'])
+        self.assertIn('explicit_commission_projection_required',self.prepare(commission_observations=None)['missing'])
+        path=Path(next(iter(self.selection['models'].values()))['native_paths']['model']);path.write_bytes(b'changed')
+        self.assertIn('prepare_native_bytes_changed',self.prepare()['missing']);self.assertFalse((self.root/'freeze').exists())
+    def test_changed_original_and_WAL_rows_reject_old_analysis(self):
+        original=self.f.commission.read_bytes();self.f.commission.write_bytes(original+b' ')
+        self.assertIn('prepare_analysis_source_changed',self.prepare()['missing']);self.f.commission.write_bytes(original)
+        db=self.f.writers[P.E.ARMS[0]];db.execute('UPDATE trades SET close_profit_abs=2 WHERE id=1');db.commit()
+        self.assertIn('prepare_db_changed',self.prepare()['missing']);self.assertFalse((self.root/'freeze').exists())
+    def test_failed_stage_and_final_recheck_leave_same_origin_retryable(self):
+        real=P.E.read_plan;directory=self.root/'freeze/forward'/P.E.ORIGIN
+        for fail_at in(1,2):
+            calls=[]
+            def reject(**kwargs):
+                calls.append(1)
+                return dict(state='WAIT',missing=['INJECTED'],validation=None)if len(calls)==fail_at else real(**kwargs)
+            with patch.object(P.E,'read_plan',side_effect=reject):failed=self.prepare()
+            self.assertEqual(failed['state'],'NEEDS_EVIDENCE');self.assertFalse(directory.exists())
+            self.assertEqual(list(directory.parent.glob('.prepare-*')),[])
+        self.assertEqual(self.prepare()['state'],'PREPARED_UNSIGNED')
+    def test_half_directory_and_truncated_frozen_file_or_marker_are_not_complete(self):
+        directory=self.root/'freeze/forward'/P.E.ORIGIN;directory.mkdir(parents=True);(directory/'strategy.py').write_bytes(b'partial')
+        self.assertIn('prepare_incomplete_freeze_inspect_required',self.prepare()['missing']);shutil.rmtree(directory)
+        self.assertEqual(self.prepare()['state'],'PREPARED_UNSIGNED')
+        source=directory/'strategy.py';original=source.read_bytes();source.write_bytes(b'partial')
+        self.assertIn('prepare_completed_file_changed',self.prepare()['missing']);source.write_bytes(original)
+        (directory/'PREPARED.json').write_bytes(b'{')
+        self.assertEqual(self.prepare()['state'],'NEEDS_EVIDENCE');self.assertIsNone(self.prepare()['publish_kwargs'])
+
+    def test_forged_ready_still_uses_real_frozen_read_plan_and_no_resign_identity(self):
+        db=self.f.writers[P.E.ARMS[0]];db.execute('DELETE FROM trades WHERE id=10');db.commit()
+        latest=self.f.evaluate();actual=copy.deepcopy(self.analysis)
+        changed={r['path']:r for r in latest['source_refs']if r.get('mutable')}
+        actual['source_refs']=[changed.get(r['path'],r)for r in actual['source_refs']]
+        self.f.write('analysis.json',actual);result=self.prepare()
+        self.assertEqual(result['state'],'NEEDS_EVIDENCE');self.assertTrue(result['missing'][0].startswith('frozen_eligibility:'),result)
+        self.assertFalse((self.root/'packages').exists());self.assertFalse((self.root/'outbox').exists())
+
+
+if __name__=='__main__':unittest.main()
