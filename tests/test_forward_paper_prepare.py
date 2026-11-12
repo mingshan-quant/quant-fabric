@@ -136,6 +136,42 @@ class ForwardPrepare(unittest.TestCase):
         value=json.loads(config.read_bytes());value['freqai']['expiration_hours']=30;config.write_text(json.dumps(value))
         self.assertIn('prepare_model_configuration_changed',self.prepare()['missing'])
 
+    def test_native_registry_renews_checkpoint_not_latest_directory_and_retry_deduplicates(self):
+        registry={};source_root=self.f.root/'paper-source'
+        for pair,chosen in self.selection['models'].items():
+            folder=Path(chosen['export_path']).parent;model=json.loads(Path(chosen['export_path']).read_bytes())
+            (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
+            registry[pair]=dict(data_path=str(folder),model_filename=model['model_version'])
+            for name,path in chosen['source_paths'].items():
+                target=source_root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(Path(path).read_bytes())
+        registry_path=self.f.write('native_registry.json',registry)
+        selection=dict(registry_path=str(registry_path),source_root=str(source_root),pairs=list(registry),
+            configuration_path=next(iter(self.selection['models'].values()))['configuration_path'])
+        render=P.G.render
+        def registry_changed(*args,**kwargs):
+            source=render(*args,**kwargs);registry_path.write_bytes(registry_path.read_bytes()+b' ');return source
+        with patch.object(P.G,'render',side_effect=registry_changed):
+            changed=self.prepare(model_selection=selection)
+        self.assertIn('prepare_original_changed',changed['missing'])
+        first=self.prepare(model_selection=selection)
+        self.assertEqual(first['state'],'PREPARED_UNSIGNED',first)
+        # A directory with a greater timestamp is not the actual loaded selection.
+        unused=self.f.root/'sub-train-UNSELECTED_9999999999';unused.mkdir()
+        self.assertTrue(self.prepare(model_selection=selection)['reused'])
+        pair=next(iter(registry));chosen=registry[pair];folder=Path(chosen['data_path'])
+        old=folder/(chosen['model_filename']+'_qf_affine_export.json');model=json.loads(old.read_bytes())
+        model['trained_timestamp']+=1;model['model_version']='test_'+str(model['trained_timestamp'])
+        model.pop('export_sha256');model['export_sha256']=P.G.F.digest(model)
+        (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
+        registry[pair]['model_filename']=model['model_version'];self.f.write('native_registry.json',registry)
+        new=self.prepare(model_selection=selection)
+        self.assertEqual(new['state'],'PREPARED_UNSIGNED',new)
+        self.assertNotEqual(new['publish_kwargs']['package_id'],first['publish_kwargs']['package_id'])
+        self.assertTrue(self.prepare(model_selection=selection)['reused'])
+        # The original freeze and future signing identity are untouched by renewal.
+        self.assertTrue((self.root/first['publish_kwargs']['outbox_metadata']['deployment_ref']['path']).exists())
+        self.assertFalse((self.root/'outbox').exists())
+
     def test_existing_native_cycle_publishes_once_and_reader_accepts_checkpoint(self):
         import refresh_hub_status as IO
         from tests.test_frozen_package_publication import CountedKey

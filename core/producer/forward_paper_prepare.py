@@ -1,4 +1,4 @@
-"""Unsigned prepare from explicit originals/model_selection; never chooses latest.
+"""Unsigned prepare from explicit originals/model_selection or native registry.
 Selection: experiment_id/origin_trial_record_id/as_of/identifier/models.
 Each pair: export_path/model_version/native_paths/source_paths. Native bytes are
 hashed, never unpickled. Rolling eligibility does not qualify one checkpoint.
@@ -45,6 +45,29 @@ def _snapshot(account, analysis):
         raw=db.serialize();db.execute('ROLLBACK')
         E._need(db.execute('PRAGMA data_version').fetchone()[0]==version,'prepare_db_changed')
     return p,raw,logical
+
+
+def _native_selection(selection, analysis_path):
+    """Read the declared native registry, never select by directory age/name."""
+    if type(selection)is not dict or 'registry_path'not in selection:
+        return selection,{}
+    p,raw=_raw(selection['registry_path']);registry=json.loads(raw);originals={str(p):raw}
+    config_path,config_raw=_raw(selection['configuration_path']);config=json.loads(config_raw)
+    originals[str(config_path)]=config_raw
+    analysis=json.loads(_raw(analysis_path)[1]);pairs=selection['pairs']
+    E._need(type(pairs)is list and pairs and len(pairs)==len(set(pairs)),'prepare_selected_pairs')
+    models={}
+    for pair in pairs:
+        chosen=registry[pair];folder=Path(chosen['data_path']);version=chosen['model_filename']
+        E._need(Path(version).name==version,'prepare_checkpoint_identity')
+        export_path=folder/(version+'_qf_affine_export.json');model=json.loads(_raw(export_path)[1])
+        models[pair]=dict(export_path=str(export_path),model_version=version,
+            configuration_path=str(config_path),
+            native_paths={role:str(folder/ref['filename'])for role,ref in model['native_files'].items()},
+            source_paths={name:str(Path(selection['source_root'])/name)for name in model['sources']})
+    return dict(experiment_id=analysis['experiment_id'],origin_trial_record_id=analysis['origin_trial_record_id'],
+        as_of=analysis['as_of'],identifier=config['freqai']['identifier'],models=models,
+        native_registry_path=str(p)),originals
 
 
 
@@ -106,7 +129,9 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     stage=None;created_final=False;completed=False
     try:
         root=Path(root).absolute();E._need(root.resolve()==root,'prepare_root')
+        model_selection,selection_originals=_native_selection(model_selection,analysis_path)
         checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,commission_observations)
+        model_originals.update(selection_originals)
         directory=root/'freeze/forward'/E.ORIGIN/checkpoint
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
         with S.lock(root/'state/.core-pack.lock'):

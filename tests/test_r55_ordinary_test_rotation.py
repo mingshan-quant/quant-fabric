@@ -425,6 +425,26 @@ class AutomaticTurnover(unittest.TestCase):
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
             self.assertEqual(c.execute('SELECT * FROM account').fetchall(),[('499.61','500.02')])
 
+    def test_expired_flat_package_completes_selection_before_72_hours(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        record['expires_at']=self.now.isoformat()
+        observed['native_snapshot']['completed_rounds']=0
+        self.assertIsNone(self.T.due(observed['native_snapshot'],self.now,self.now))
+        selected=self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertIsNotNone(selected)
+        self.assertEqual(selected[0],following)
+        self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
+        event=json.loads(self.T.transition_path(self.root).read_bytes())
+        self.assertEqual(event['reason'],'EXPIRED_PACKAGE_FLAT')
+        self.assertEqual(event['phase'],'SELECTED')
+        command.assert_called_once_with(['/usr/bin/systemctl','stop','qf-native-'+record['run_id']+'.service'],timeout=120)
+        feedback.assert_called_once()
+        with self.c.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(following['package_sha256'],)).fetchone(),('PREPARED',))
+            self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
+            self.assertEqual(c.execute('SELECT * FROM account').fetchall(),[('499.61','500.02')])
+
     def test_first_multi_coin_package_replaces_flat_single_before_72_hours(self):
         supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
         observed['native_snapshot']['completed_rounds']=0

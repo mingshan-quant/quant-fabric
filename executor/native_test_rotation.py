@@ -395,7 +395,7 @@ def consider(supervisor, record, observed, *, now=None):
             old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
         need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
         fresh = collect_native(base/'state', record)
-        if ((not first_multi and due(fresh, clock['started_at'], now) is None)
+        if ((not first_multi and due(fresh, clock['started_at'], now, record.get('expires_at')) is None)
                 or any(t['is_open'] for t in fresh['trades'])
                 or any(o['ft_is_open'] for o in fresh['orders'])):
             return None
