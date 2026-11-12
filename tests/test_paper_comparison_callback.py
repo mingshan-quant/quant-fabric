@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pandas as pd
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from producer import paper_forward_comparison as C, freqai_research as F
+from producer import forward_paper_eligibility as E
 
 
 class TradeStub:
@@ -76,6 +77,20 @@ class Callback(unittest.TestCase):
                 self.assertAlmostEqual(result["arms"][C.ARMS[0]]["relative_return"],.01)
                 self.assertAlmostEqual(result["relative_return_difference"],0.)
                 self.assertEqual(paths[0].read_bytes(),first);self.assertEqual(TradeStub.calls,[2400.,2400.])
+                profile=dict(ledger_path="TEST_LEDGER",record_digest_algorithms={},commission_path="TEST_COMMISSION",risk_path="TEST_RISK")
+                (root/"QUALIFICATION_INPUTS.json").write_text(json.dumps(profile))
+                with patch.object(E,"read_plan",return_value=dict(state="WAIT_SAMPLE",validation=None,metrics={"completed_paper_rounds":9},missing=["DD_HISTORY"]))as reader:
+                    written=C.observe(drawer,{"user_data_dir":user},"2026-11-12T01:15:04Z")
+                self.assertEqual(len(written),4);published=json.loads(written[-1].read_bytes())
+                self.assertEqual(published["state"],"WAIT_SAMPLE");self.assertEqual(published["missing"],["DD_HISTORY"])
+                capture=json.loads(paths[1].read_bytes());self.assertEqual(capture["at"],capture["as_of"])
+                self.assertEqual(reader.call_args.kwargs["end_path"],reader.call_args.kwargs["public_sources_path"])
+                for account in capture["accounts"].values():
+                    self.assertEqual(account["source_kind"],"ACTIVE_NATIVE_SQLITE")
+                    self.assertIn(account["active_db_path"],list(map(str,dbs.values())))
+                    self.assertNotIn("exchange",account["public_config"])
+                    self.assertLessEqual(set(account["public_config"]["qf_freqai"]),{"trade_horizon","rule_baseline","horizons"})
+                self.assertEqual(capture["arms"][C.ARMS[0]]["source_ref"],initial["arms"][C.ARMS[0]]["source_ref"])
                 with sqlite3.connect(dbs[C.ARMS[0]]) as cx:cx.execute("UPDATE trades SET funding_fees=NULL WHERE id=2")
                 candles("2026-11-12T01:16:00Z")
                 C.observe(drawer,{"user_data_dir":user},"2026-11-12T01:16:03Z")
@@ -84,6 +99,45 @@ class Callback(unittest.TestCase):
                 self.assertEqual(current["arms"][C.ARMS[0]]["closed_profit_abs"],"UNKNOWN")
                 self.assertEqual(result["relative_return_difference"],"UNKNOWN")
                 self.assertEqual(paths[0].read_bytes(),first);self.assertEqual(list(folder.glob("*.tmp")),[])
+
+    def test_qualification_helper_is_read_only_and_never_publishes_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);profile=root/"QUALIFICATION_INPUTS.json";target=root/"qf_forward_qualification_test.json"
+            settings=dict(ledger_path="TEST_LEDGER",record_digest_algorithms={"test":"CORE_CANONICAL_V1"},commission_path="TEST_COMMISSION",risk_path="TEST_RISK")
+            profile.write_text(json.dumps(settings));start,current=root/"start.json",root/"current.json"
+            for path in (start,current):path.write_text('{"unchanged":true}')
+            before=[path.read_bytes()for path in (profile,start,current)]
+            with patch.object(E,"read_plan",return_value=dict(state="READONLY_ANALYSIS_READY",validation={"decision":"TEST"}))as reader:
+                C._observe_qualification(profile,root/"COMPARISON_PREREGISTER.json",start,current,target,"2026-11-12T01:15:03Z")
+                args=reader.call_args.kwargs
+                self.assertEqual(args["public_sources_path"],current);self.assertEqual(args["end_path"],current)
+                self.assertEqual(args["start_path"],start);self.assertNotIn("price_path",args)
+            report=json.loads(target.read_bytes());self.assertIsNone(report["validation"])
+            self.assertTrue(report["not_frozen"]);self.assertTrue(report["requires_fresh_freeze_before_signing"])
+            self.assertEqual(report["signing_authorization"],"NOT_GRANTED")
+            with patch.object(E,"read_plan",side_effect=RuntimeError("controlled reader failure")):
+                C._observe_qualification(profile,root/"registration.json",start,current,target,"2026-11-12T01:15:03Z")
+            self.assertEqual(json.loads(target.read_bytes())["state"],"WAIT")
+            self.assertEqual([path.read_bytes()for path in (profile,start,current)],before)
+
+    def test_real_active_WAL_nine_waits_sample_ten_waits_missing_history(self):
+        from tests.test_forward_paper_eligibility import ForwardEligibility
+        for count in (9,10):
+            fixture=ForwardEligibility('runTest');fixture.setUp();self.addCleanup(fixture.doCleanups)
+            if count==9:fixture.change_db('DELETE FROM trades WHERE id=10')
+            fixture.active()
+            current=json.loads(fixture.end.read_bytes())
+            current.update(json.loads(fixture.public.read_bytes()));fixture.end.write_text(json.dumps(current))
+            profile=fixture.root/'QUALIFICATION_INPUTS.json';target=fixture.root/'qf_forward_qualification_test.json'
+            settings=dict(ledger_path=str(fixture.ledger),record_digest_algorithms=fixture.algorithms,
+                commission_path=str(fixture.commission),risk_path=str(fixture.risk))
+            profile.write_text(json.dumps(settings))
+            C._observe_qualification(profile,fixture.registration,fixture.start,fixture.end,target,current['as_of'])
+            report=json.loads(target.read_bytes())
+            self.assertEqual(report['metrics']['completed_paper_rounds'],count)
+            self.assertEqual(report['state'],'WAIT_SAMPLE'if count==9 else'WAIT',report)
+            self.assertIn('original_drawdown_policy_and_full_equity_observations',report['missing'])
+            self.assertIsNone(report['validation']);self.assertTrue(report['not_frozen'])
 
     def test_atomic_failure_preserves_original_and_cleans_temporary(self):
         with tempfile.TemporaryDirectory() as tmp:

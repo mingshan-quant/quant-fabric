@@ -90,6 +90,7 @@ class ForwardEligibility(unittest.TestCase):
         self.write('end.json',end);result=self.evaluate()
         self.assertEqual(result['metrics']['completed_paper_rounds'],9)
         self.assertFalse(result['checks']['sample_sufficient']);self.assertIsNone(result['validation'])
+        self.assertIn('endpoint_and_database_differ',result['missing'])
 
     def test_full_rows_and_explicit_original_digest_algorithm_required(self):
         for defect in('algorithm','changed','parent'):
@@ -183,6 +184,75 @@ class ForwardEligibility(unittest.TestCase):
             rate=100,native_total_profit_abs=999,native_fee_open_cost=.05,native_fee_close_rate=.0005,native_funding_fees=0)]
         self.write('end.json',end)
         self.assertIn('endpoint_native_profit_changed',self.evaluate(**inputs)['missing'])
+
+    def active(self):
+        self.writers={}
+        for arm,a in self.accounts.items():
+            path=a.pop('snapshot_path');a.pop('snapshot_sha256');a.pop('snapshot_bytes')
+            db=sqlite3.connect(path);db.execute('PRAGMA journal_mode=WAL');self.addCleanup(db.close);self.writers[arm]=db
+            a.update(source_kind='ACTIVE_NATIVE_SQLITE',active_db_path=path)
+        self.write('public.json',dict(at=stamp(12),accounts=self.accounts))
+
+    def test_active_WAL_uses_real_ro_transactions_and_no_primary_file_hash(self):
+        self.active();read=Path.read_bytes;connect=sqlite3.connect;uris=[]
+        def no_db_hash(path):
+            self.assertNotIn(str(path),[a['active_db_path']for a in self.accounts.values()]);return read(path)
+        def ro(*a,**kw):uris.append(a[0]);return connect(*a,**kw)
+        with patch.object(Path,'read_bytes',no_db_hash),patch.object(M.sqlite3,'connect',side_effect=ro):result=self.evaluate()
+        self.assertEqual(result['state'],'READONLY_ANALYSIS_READY',result)
+        self.assertTrue(all(u.endswith('?mode=ro')for u in uris));self.assertEqual(len(uris),4)
+        refs=[r for r in result['source_refs']if r.get('source_kind')=='ACTIVE_NATIVE_SQLITE']
+        self.assertEqual(len(refs),2);self.assertTrue(all(r['mutable']and 'logical_sha256'in r and 'sha256'not in r for r in refs))
+        self.assertTrue(result['requires_fresh_freeze_before_signing']);self.assertIsNone(result['validation'])
+        self.assertEqual(result['signing_authorization'],'NOT_GRANTED');self.assertTrue(result['not_frozen'])
+        self.assertEqual(result['source_custody'],'ACTIVE_READ_ONLY_TRANSACTION_NOT_FROZEN')
+
+    def test_active_later_WAL_commit_changes_logic_not_main_hash_and_stale_end_WAIT(self):
+        self.active();a=self.accounts[M.ARMS[0]];path=Path(a['active_db_path']);before=path.read_bytes()
+        first=self.evaluate();self.writers[M.ARMS[0]].execute('UPDATE trades SET close_profit_abs=2 WHERE id=1');self.writers[M.ARMS[0]].commit()
+        self.assertEqual(path.read_bytes(),before)
+        later=self.evaluate();self.assertIn('endpoint_and_database_differ',later['missing'])
+        dig=lambda r:next(x['logical_sha256']for x in r['source_refs']if x.get('path')==str(path))
+        self.assertNotEqual(dig(first),dig(later));self.assertIsNone(later['validation'])
+
+    def test_active_commit_during_or_after_read_is_WAIT(self):
+        self.active()
+        for hook in('_table_rows','compare'):
+            original=getattr(M,hook);fired=[]
+            def change(*a,**kw):
+                result=original(*a,**kw)
+                if not fired:
+                    fired.append(True);db=self.writers[M.ARMS[0]]
+                    db.execute('UPDATE trades SET funding_fees=funding_fees+1 WHERE id=1');db.commit()
+                return result
+            with patch.object(M,hook,side_effect=change):result=self.evaluate()
+            self.assertIn('native_active_changed',result['missing']);self.assertIsNone(result['validation'])
+
+    def test_active_nine_rounds_stale_asof_and_window_are_not_sample_only(self):
+        self.active();db=self.writers[M.ARMS[0]];db.execute('DELETE FROM trades WHERE id=10');db.commit()
+        self.write('public.json',dict(at=stamp(13),accounts=self.accounts))
+        result=self.evaluate();self.assertEqual(result['state'],'WAIT')
+        self.assertIn('active_source_asof_mismatch',result['missing'])
+        self.write('public.json',dict(at=stamp(12),accounts=self.accounts));self.write('start.json',self.snapshot(13))
+        result=self.evaluate();self.assertEqual(result['state'],'WAIT')
+        self.assertIn('comparison_outside_original_window',result['missing'])
+
+    def test_active_asof_kind_and_native_None_cannot_pass(self):
+        self.active();self.write('public.json',dict(at=stamp(13),accounts=self.accounts))
+        self.assertIn('active_source_asof_mismatch',self.evaluate()['missing'])
+        self.accounts[M.ARMS[0]]['source_kind']='UNKNOWN';self.write('public.json',dict(at=stamp(12),accounts=self.accounts))
+        self.assertIn('native_source_kind',self.evaluate()['missing'])
+        self.accounts[M.ARMS[0]]['source_kind']='ACTIVE_NATIVE_SQLITE';self.write('public.json',dict(at=stamp(12),accounts=self.accounts))
+        db=self.writers[M.ARMS[0]];db.execute('UPDATE orders SET filled=NULL WHERE ft_trade_id=1');db.commit()
+        self.assertEqual(self.evaluate()['state'],'WAIT');self.assertIsNone(self.evaluate()['validation'])
+
+    def test_active_merged_current_supports_WAIT_SAMPLE_and_None_state(self):
+        self.active();db=self.writers[M.ARMS[0]];db.execute('DELETE FROM trades WHERE id=10');db.commit()
+        current=self.snapshot(12);current.update(at=stamp(12),accounts=self.accounts);self.write('end.json',current)
+        result=self.evaluate(public_sources_path=self.end,equity_history_path=None)
+        self.assertEqual(result['state'],'WAIT_SAMPLE');self.assertIsNone(result['validation']);self.assertTrue(result['missing'])
+        db.execute('UPDATE trades SET is_open=NULL WHERE id=1');db.commit()
+        self.assertIn('native_trade_state_unknown',self.evaluate(public_sources_path=self.end)['missing'])
 
 
 if __name__=='__main__':unittest.main()
