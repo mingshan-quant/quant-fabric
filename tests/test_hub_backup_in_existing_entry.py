@@ -183,5 +183,25 @@ class HubBackupTests(unittest.TestCase):
   self.assertTrue((hub/one['archive']).exists());self.assertEqual(len(list(hub.glob('*.tar.gz'))),2)
   with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):B.hub_once(self.directory,self.config,self.runner(raw))
 
+ def test_hub_failure_cli_reports_actual_alarm_receipt(self):
+  args=['--once','--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),
+        '--hub-ssh-config',str(self.config),'--alert-gh','/existing/gh']
+  receipt=B.wire(dict(id=123,html_url='https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-123'))
+  for delivered in (True,False):
+   with self.subTest(delivered=delivered):
+    failure=self.directory/'LAST_FAILURE.json'
+    if failure.exists():failure.unlink()
+    response=subprocess.CompletedProcess([],0 if delivered else 1,receipt if delivered else b'',b'')
+    with patch.object(B,'once',return_value={'state':'VERIFIED'}),patch.object(B,'hub_once',side_effect=B.Refusal('HUB_CAPTURE_TIMEOUT')),patch.object(B.subprocess,'run',return_value=response)as send,contextlib.redirect_stdout(io.StringIO())as out:
+     self.assertEqual(B.main(args),2)
+    saved=B.decode(failure.read_bytes());printed=json.loads(out.getvalue())
+    self.assertEqual(printed['reason'],'HUB_CAPTURE_TIMEOUT')
+    self.assertEqual(printed['alarm_delivery'],saved['alarm_delivery'])
+    self.assertEqual(printed['alarm_delivery'],'DELIVERED'if delivered else'UNKNOWN')
+    self.assertEqual(send.call_count,1)
+  with patch.object(B,'once',side_effect=B.Refusal('HUB_CAPTURE_TIMEOUT')),patch.object(B,'record_failure',side_effect=OSError('cannot persist')),contextlib.redirect_stdout(io.StringIO())as out:
+   self.assertEqual(B.main(args),2)
+  self.assertEqual(json.loads(out.getvalue())['alarm_delivery'],'UNKNOWN')
+
 
 if __name__=='__main__':unittest.main()
