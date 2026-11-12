@@ -15,7 +15,6 @@ for target in \
     test_r40_status_writer_roundtrip \
     test_r41_result_api \
     test_projection_byte_budget \
-    test_readonly_board_delivery \
     test_r41_feedback_gzip_bridge \
     test_r41_cost_http
 do

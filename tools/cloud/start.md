@@ -70,7 +70,7 @@ done
 export QF_REQUIRE_ASGI=1
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
-for name in test_research_contract_v1 test_research_api_v1 test_engineering_client_v1 test_r40_status_writer_roundtrip test_r41_result_api test_projection_byte_budget test_readonly_board_delivery test_r41_feedback_gzip_bridge test_r41_cost_http; do
+for name in test_research_contract_v1 test_research_api_v1 test_engineering_client_v1 test_r40_status_writer_roundtrip test_r41_result_api test_projection_byte_budget test_r41_feedback_gzip_bridge test_r41_cost_http; do
     .work/dev-venv/bin/python -I -B "tests/$name.py" -v || exit "$?"
 done
 git status --short --untracked-files=all

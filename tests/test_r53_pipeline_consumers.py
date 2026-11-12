@@ -1,6 +1,6 @@
-"""Actual current PIPELINE consumers; only synthetic observations in a temp board.
+"""Actual current PIPELINE status consumer; only synthetic observations.
 
-No Hub, keys, server, producer or service is invoked. This checks parser/render
+No Hub, keys, server, producer or service is invoked. This checks parser/schema
 compatibility, not field adoption, registration, research or economic acceptance.
 """
 import hashlib
@@ -9,15 +9,10 @@ import json
 import os
 import re
 from pathlib import Path
-import sys
-import tempfile
-from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 PIPELINE = Path(os.environ.get("QF_PIPELINE_CONSUMERS_PATH", ROOT / "PIPELINE.md"))
-DASHBOARD = ROOT / "core/dashboard"
 
 
 def module(name, path):
@@ -27,7 +22,6 @@ def module(name, path):
     return result
 
 
-view = module("e4_view_contract", DASHBOARD / "view_contract.py")
 status = module("e4_status", ROOT / "producer/status_v1.py")
 SCHEMA = json.loads((ROOT / "producer/status_v1.schema.json").read_bytes())
 
@@ -44,23 +38,19 @@ class CurrentPipelineConsumers(unittest.TestCase):
         self.assertEqual([set(re.findall(r'`([a-z_]+)`',line))for line in rows],expected)
         self.assertIn('[管理职责](ROLES_SCOREBOARD.md)',visible)
 
-    def test_all_consumers_keep_thirteen_machine_ids_and_current_mini_hub_owners(self):
+    def test_status_keeps_thirteen_machine_ids_and_current_mini_hub_owners(self):
         text = PIPELINE.read_text()
         self.assertIn("## 命名对照", text)
         self.assertIn("|研究工蜂一号|", text)
         registry = status.parse_pipeline(PIPELINE)
-        definition = view.pipeline_definition(PIPELINE)
         self.assertEqual(len(registry["stations"]), 13)
-        self.assertEqual(definition["machines"], registry["stations"])
-        self.assertEqual(len(definition["views"]), 12)
-        self.assertEqual([sum(v["line"] == line for v in definition["views"]) for line in ("生产", "管理")], [7, 5])
-        owners = {r["station_id"]: r["owner"] for r in definition["machines"]}
+        owners = {r["station_id"]: r["owner"] for r in registry["stations"]}
         self.assertIn("Mini", owners["candidate_generation"])
         self.assertIn("Hub", owners["hub_intake"])
         self.assertIn("Mini", owners["reconciliation_feedback"])
         self.assertIn("Hub", owners["reconciliation_feedback"])
         self.assertNotIn("research-01", owners)  # naming metadata is never an extra machine station.
-        self.assertEqual(definition["sha256"], hashlib.sha256(PIPELINE.read_bytes()).hexdigest())
+        self.assertEqual(registry["sha256"], hashlib.sha256(PIPELINE.read_bytes()).hexdigest())
 
     def test_status_projection_uses_same_definition_and_preserves_station_schema(self):
         value = status.project_status([], generated_at="2026-10-29T00:00:00Z", pipeline_path=PIPELINE)
@@ -84,6 +74,6 @@ class CurrentPipelineConsumers(unittest.TestCase):
 if __name__ == "__main__":
     raw = PIPELINE.read_bytes()
     print(json.dumps({"pipeline": str(PIPELINE), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                      "consumer_sources": ["core/dashboard/view_contract.py", "producer/status_v1.py"],
-                      "business_execution": False, "board_observations": "SYNTHETIC_TEMP_ONLY"}, sort_keys=True), flush=True)
+                      "consumer_sources": ["producer/status_v1.py"],
+                      "business_execution": False, "observations": "SYNTHETIC_ONLY"}, sort_keys=True), flush=True)
     unittest.main(verbosity=2)

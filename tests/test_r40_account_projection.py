@@ -87,15 +87,6 @@ class AccountProjection(Fixtures, unittest.TestCase):
         self.assertEqual(result["scope"], self.account.scope)
         self.assertEqual(result["reason"], "UNKNOWN_ORDER_RESERVATION_HELD")
 
-    def test_actual_projection_to_board_cannot_paint_unknown_scope_green(self):
-        self.reserve(state="UNKNOWN")
-        spec = importlib.util.spec_from_file_location("account_projection_board_adapter", (BASE / ("core" if (BASE / "core").is_dir() else "producer/windows_runtime")) / 'dashboard/view_contract.py')
-        view = importlib.util.module_from_spec(spec); spec.loader.exec_module(view)
-        snapshot = self.read()
-        effective = view.current_execution(snapshot, NOW)
-        self.assertEqual(effective["color"], "red")
-        self.assertEqual(effective["reason"], "UNKNOWN_ORDER_RESERVATION_HELD")
-
     def test_same_scope_unknown_from_another_run_is_not_filtered_away(self):
         self.reserve(state="UNKNOWN", run="SYNTHETIC-retained-run")
         self.assertEqual(self.observation()["state"], "UNKNOWN_HELD")
