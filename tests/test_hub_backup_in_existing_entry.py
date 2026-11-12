@@ -47,6 +47,24 @@ class HubBackupTests(unittest.TestCase):
    for name,b in files.items():
     m=tarfile.TarInfo(name);m.size=len(b);dst.addfile(m,io.BytesIO(b))
   return out.getvalue()
+ def test_archive_progress_counts_completed_writes_wait_and_original_failure(self):
+  class Sink(io.BytesIO):
+   short=False;failure=None
+   def write(self,data):
+    if self.failure:raise self.failure
+    if not self.tell():B.time.sleep(.05)
+    return super().write(data[:1]if self.short else data)
+  sink=Sink();samples=[];payload=b'x'*(64*1048576)
+  writer=B.BoundedWriter(sink,len(payload)+2,lambda size,wait:samples.append((size,wait)))
+  cpu=B.time.process_time();self.assertEqual(writer.write(payload),len(payload));cpu=B.time.process_time()-cpu
+  self.assertEqual(sink.getvalue(),payload);self.assertEqual(len(samples),1)
+  self.assertEqual(samples[0][0],len(payload));self.assertGreater(samples[0][1]-cpu,.02)
+  sink.short=True;self.assertEqual(writer.write(b'xy'),1)
+  self.assertEqual(writer.total,len(payload)+1);self.assertEqual(sink.getvalue(),payload+b'x')
+  before=(writer.total,writer.write_seconds,list(samples));sink.failure=OSError('original write failure')
+  with self.assertRaises(OSError)as caught:writer.write(b'!')
+  self.assertIs(caught.exception,sink.failure)
+  self.assertEqual((writer.total,writer.write_seconds,samples),before)
  def test_committed_wal_and_real_fts_memory_survive_cold_readback(self):
   c=sqlite3.connect(self.paths[-1]);self.addCleanup(c.close);c.execute('PRAGMA journal_mode=WAL')
   c.execute('INSERT INTO retained VALUES(?)',('committed WAL value',));c.commit()
