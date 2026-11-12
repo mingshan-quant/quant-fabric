@@ -980,11 +980,14 @@ def main(argv=None):
   print(json.dumps(v,sort_keys=True));return 0 if v["state"]in("INSPECTED_NO_WRITE","VERIFIED")else 2
  except Exception as e:
   code=e.code if isinstance(e,Refusal)else"BACKUP_REFUSED"
+  delivery="NOT_CONFIGURED"if args.alert_gh is None else"UNKNOWN"
   if args.once:
    try:
     record_failure(args.backup_dir,code);notify_failure(args.backup_dir,args.alert_gh)
+    receipt=decode(read_file(args.backup_dir/"LAST_FAILURE.json",65536))
+    if args.alert_gh and receipt.get("reason")==code:delivery=receipt.get("alarm_delivery","UNKNOWN")
    except Exception:pass  # Printed failure remains nonzero; no false persistence/delivery claim.
   print(json.dumps(dict(state="INSPECT_REQUIRED",reason=code,
-   alarm_delivery="NOT_CONFIGURED")));return 2
+   alarm_delivery=delivery)));return 2
 
 if __name__=="__main__":raise SystemExit(main())
