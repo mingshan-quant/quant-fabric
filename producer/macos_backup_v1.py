@@ -827,9 +827,9 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   stage('status_check_begin')
   need(observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
   stage('status_check_done')
-  # Fast compression bounds CPU cost for the measured 1.47GB Hermes DB.
+  # Reduce transfer bytes while retaining the existing gzip archive format.
   output=BoundedWriter(out,LIMITS['archive']);stage('archive_begin')
-  with gzip.GzipFile(fileobj=output,mode='wb',compresslevel=1)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
+  with gzip.GzipFile(fileobj=output,mode='wb',compresslevel=6)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
    for name in manifest['files']:
     stage('archive_member_begin',name,manifest['files'][name]['bytes'])
     archive.add(tmp/name,arcname=name,recursive=False)
