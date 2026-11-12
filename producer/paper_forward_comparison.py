@@ -140,8 +140,7 @@ def observe(drawer, config, now):
     registration = json.loads(registration_file.read_bytes()); method = registration["method"]
     now = pd.Timestamp(now).tz_convert("UTC")
     if not (pd.Timestamp(method["start"]) <= now < pd.Timestamp(method["end"])): return []
-    from producer.paper_account_snapshot import capture
-    from freqtrade.persistence import Trade
+    from producer.paper_account_snapshot import capture, native_profit
     from freqtrade import __version__ as native_version
     series = {}
     for pair in registration["pairs"]:
@@ -163,15 +162,8 @@ def observe(drawer, config, now):
             source_ref=account["db_url"]+"#native_trades",
             fee_source_ref=str(path)+"#qf_freqai.signal_costs; "+",".join(refs),
             funding_source_ref=account["db_url"]+"#trades.funding_fees_NATIVE_SIMULATION_ASOF")
-    def profit_for(row, rate):
-        # SQLite stores SQLAlchemy Enum names, not Python Enum instances.
-        for column in Trade.__mapper__.columns:
-            enum = getattr(column.type,"enum_class",None); value = row.get(column.key)
-            if enum is not None and isinstance(value,str):
-                row[column.key] = enum[value] if value in enum.__members__ else enum(value)
-        return Trade(**row).calculate_profit(rate)
     snapshot = capture(accounts, prices=prices, price_at=price_at.isoformat(), as_of=now.isoformat(),
-        price_source_ref=str(drawer.historic_predictions_path)+"#date_pred_PLUS_1m_close_price", profit_for=profit_for)
+        price_source_ref=str(drawer.historic_predictions_path)+"#date_pred_PLUS_1m_close_price", profit_for=native_profit)
     snapshot.update(registration_record_id=registration["record_id"], native_engine=native_version,
         scope="NATIVE_PAPER_SIMULATION_CURRENT_EXIT_FEE_ESTIMATE_NOT_CASH")
     folder = Path(drawer.historic_predictions_path).parent

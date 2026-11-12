@@ -679,8 +679,114 @@ def _native_package_rows(root):
     root=Path(root);paths=sorted((root/'outbox').glob('*.queued'))
     if len(paths)>4096:raise ValueError('native_package_outbox_scan_bound')
     rows=[]
+    def forward_row(path,row):
+        # This is a frozen-file reader, not another paper qualification evaluator.
+        from producer.node_runtime_v1 import LOCAL_ENGINE
+        public=S.load(root/'handoff/HANDOFF.json');producer=public.get('producer_id')
+        experiment=row.get('experiment_id');origin=row.get('origin_trial_record_id');timeframe=row.get('timeframe')
+        if (type(producer)is not str or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',producer)
+                or type(experiment)is not str or not experiment or type(timeframe)is not str or not timeframe
+                or type(origin)is not str or not re.fullmatch('[0-9a-f]{64}',origin)):
+            raise ValueError('native_forward_package_declared_identity')
+        qualification='TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION';engine=LOCAL_ENGINE['version']
+        package=producer+'-forward-'+S.digest([origin,'freqai','TEST'])[:32]
+        if (path.is_symlink()or path.resolve()!=path or path.name!=package+'.queued'
+                or row.get('schema_version')!=1 or row.get('package_id')!=package
+                or row.get('producer_id')!=producer
+                or type(row.get('strategy_class'))is not str
+                or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,95}',row['strategy_class'])
+                or any(type(row.get(k))is not str or not re.fullmatch('[0-9a-f]{64}',row[k])
+                    for k in('archive_sha256','manifest_sha256'))):
+            raise ValueError('native_forward_package_outbox_identity')
+        checked=[]
+        def original(ref,*,document=False):
+            if (type(ref)is not dict or not {'path','sha256'}<=set(ref)<={'path','sha256','bytes','record_digest_algorithm'}
+                    or type(ref.get('path'))is not str or type(ref.get('sha256'))is not str
+                    or not re.fullmatch('[0-9a-f]{64}',ref['sha256'])):
+                raise ValueError('native_forward_package_reference')
+            if ref.get('record_digest_algorithm','FREQAI_DEFAULT_JSON_V1')not in('CORE_CANONICAL_V1','FREQAI_DEFAULT_JSON_V1'):
+                raise ValueError('native_forward_package_record_digest_algorithm')
+            relative=Path(ref['path']);source=root/relative
+            if (relative.is_absolute()or relative.as_posix()!=ref['path'] or '..'in relative.parts
+                    or not relative.parts or relative.parts[0]not in('freeze','packages')
+                    or source.is_symlink()or source.resolve()!=source or not source.is_file()
+                    or not 0<source.stat().st_size<=(S.MAX_STATE if document else 1_000_000)):
+                raise ValueError('native_forward_package_original_bound')
+            raw=source.read_bytes()
+            if S.digest(raw)!=ref['sha256']:raise ValueError('native_forward_package_original_changed')
+            checked.append((ref,document))
+            return json.loads(raw,object_pairs_hook=P._unique_pairs)if document else raw
+        refs={name:row.get(name)for name in('prereg_ref','validation_ref','deployment_ref','source_refs')}
+        prereg,validation,deployment=[original(refs[name],document=True)for name in('prereg_ref','validation_ref','deployment_ref')]
+        algorithm=refs['prereg_ref'].get('record_digest_algorithm','FREQAI_DEFAULT_JSON_V1')
+        body={k:v for k,v in prereg.items()if k!='record_id'}
+        if algorithm=='CORE_CANONICAL_V1':record_hash=S.digest(body)
+        elif algorithm=='FREQAI_DEFAULT_JSON_V1':record_hash=S.digest(json.dumps(body,sort_keys=True,allow_nan=False).encode())
+        else:raise ValueError('native_forward_package_record_digest_algorithm')
+        if (prereg.get('record_id')!=origin or prereg.get('experiment_id')!=experiment
+                or prereg.get('classification')!='FREQAI_EXPERIMENT'
+                or prereg.get('result',{}).get('classification')!='FORWARD_PREREGISTRATION'
+                or prereg.get('result',{}).get('experiment_id')!=experiment
+                or prereg.get('result',{}).get('promotion',{}).get('kind')!=qualification or record_hash!=origin):
+            raise ValueError('native_forward_package_original_trial')
+        if (validation.get('kind')!=qualification or validation.get('decision')!='TEST'
+                or any(doc.get('experiment_id')!=experiment or doc.get('origin_trial_record_id')!=origin
+                    for doc in(validation,deployment))
+                or deployment.get('strategy_class')!=row['strategy_class']or deployment.get('timeframe')!=timeframe
+                or deployment.get('freqtrade_version')!=engine
+                or type(refs['source_refs'])is not dict or set(refs['source_refs'])!=set(P.FILES)):
+            raise ValueError('native_forward_package_frozen_identity')
+        payload_refs={name:ref for name,ref in refs['source_refs'].items()if name!='evidence.json'}
+        if deployment.get('source_refs')!=payload_refs:
+            raise ValueError('native_forward_package_deployment_sources')
+        files={name:original(refs['source_refs'][name])for name in P.FILES}
+        config=json.loads(files['config_fragment.json'],object_pairs_hook=P._unique_pairs)
+        evidence=json.loads(files['evidence.json'],object_pairs_hook=P._unique_pairs)
+        if (config.get('timeframe')!=timeframe or evidence.get('timeframe')!=timeframe or type(json.loads(files['params.json'],object_pairs_hook=P._unique_pairs))is not dict
+                or len(files['strategy.py'])>50_000
+                or evidence.get('experiment_id')!=experiment or evidence.get('origin_trial_record_id')!=origin
+                or evidence.get('decision')!='TEST' or evidence.get('freqtrade_version')!=engine
+                or evidence.get('qualification')!=qualification or evidence.get('formal_qualification')!='NOT_GRANTED'
+                or evidence.get('forward_refs')!=dict(refs,source_refs=payload_refs)):
+            raise ValueError('native_forward_package_evidence_identity')
+        archive=P._archive_identity(root,row)
+        with zipfile.ZipFile(archive)as z:
+            if (sorted(z.namelist())!=sorted(P.FILES+('manifest.json',))
+                    or any(a.is_dir()or a.flag_bits&1 or not 0<a.file_size<=1_000_000 for a in z.infolist())):
+                raise ValueError('native_forward_package_archive_members')
+            manifest=_native_json(z.read('manifest.json'))
+            # Retain expired originals for receipt GET; the original uploader handles TTL.
+            if (set(manifest)!={'schema_version','producer_id','package_version','test','strategy_class',
+                    'generated_at','expires_at','files','signature'} or manifest.get('schema_version')!=1
+                    or type(manifest.get('package_version'))is not str
+                    or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',manifest['package_version'])
+                    or any(type(manifest.get(k))is not str or not re.fullmatch(
+                        r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',manifest[k])for k in('generated_at','expires_at'))
+                    or datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))<=
+                        datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00'))):
+                raise ValueError('native_forward_package_manifest_schema')
+            unsigned={k:v for k,v in manifest.items()if k!='signature'}
+            if (manifest['producer_id']!=producer or manifest['test']is not True
+                    or manifest['strategy_class']!=row['strategy_class']
+                    or S.digest(C.canonical_bytes(unsigned))!=row['manifest_sha256']):
+                raise ValueError('native_forward_package_manifest_identity')
+            public=S.load(root/'handoff/HANDOFF.json')
+            if public.get('producer_id')!=producer:raise ValueError('native_forward_package_public_identity')
+            key=Ed25519PublicKey.from_public_bytes(bytes.fromhex(public['public_key']))
+            if not C.verify_hex(key,manifest.get('signature'),C.canonical_bytes(unsigned)):
+                raise ValueError('native_forward_package_signature')
+            for name,raw in files.items():
+                if (z.read(name)!=raw or manifest['files'][name]!={'bytes':len(raw),'sha256':S.digest(raw)}):
+                    raise ValueError('native_forward_package_file_changed')
+        for ref,document in tuple(checked):original(ref,document=document)
+        P._archive_identity(root,row)
+        return path,row,archive,manifest
+
     for path in paths:
         row=S.load(path)
+        if row.get('kind')=='NATIVE_FORWARD_PAPER_TEST_PACKAGE':
+            if row.get('status')not in _NATIVE_PACKAGE_FINAL:rows.append(forward_row(path,row))
+            continue
         if row.get('kind')not in('NATIVE_H9_FULL_TEST_PACKAGE','NATIVE_CONFIGURED_FULL_TEST_PACKAGE'):continue
         configured=row['kind']=='NATIVE_CONFIGURED_FULL_TEST_PACKAGE'
         package=row.get('package_id','');match=re.fullmatch(
