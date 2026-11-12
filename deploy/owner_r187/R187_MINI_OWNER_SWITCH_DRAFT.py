@@ -43,12 +43,14 @@ def inspect(cid):
 # it), plus real pid/born/process checks; S.jobs is intentionally NOT called,
 # because it may finish a saved intent. S.control/state_locked only read here.
 READ_CORE=r'''from pathlib import Path
-import base64,fcntl,hashlib,json,os,sys
+import base64,fcntl,hashlib,json,os,signal,sys
+signal.signal(signal.SIGALRM,lambda *_:sys.exit('CORE_READ_TIMEOUT'))
+signal.alarm(15)
 r=Path('/qf/runtime');sys.path[:0]=[str(r),str(r/'producer')]
 import supply_core as S
 import psutil
 with(r/'state/.core-write.lock').open('rb')as lock:
- fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+ fcntl.flock(lock,fcntl.LOCK_SH)
  state=S.state_locked(r);jobs=state['supply']['jobs'];assert type(jobs)is list,'logical_plain_jobs_required';control=(r/'state/research_control.json').read_bytes()
  active=[{'item':j['item'],'status':j['status'],'pid':j.get('pid'),'born':j.get('born')}for j in jobs if j['status']in{'STARTING','RESEARCHING','RECONCILE_REQUIRED'}]
  for j in active:

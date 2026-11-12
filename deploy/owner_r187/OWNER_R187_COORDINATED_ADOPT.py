@@ -6,7 +6,7 @@ pausing, deployment or financial adoption. No args is the final Owner operation.
 from pathlib import Path
 import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '4e6f6b4a3df960c4c2e11f9c21f1f1d07194744359f13773815b801fee23b4e5', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '918dd060a843818a85daea3a4f91bfaf2a0c892ddc78bd1d08929d587440e0ba', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='74586babaa0b9e145f4c4d422428b6002fe23e9fbac5640445ba8ee28b9913e1'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
