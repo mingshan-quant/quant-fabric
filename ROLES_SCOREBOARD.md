@@ -1,6 +1,6 @@
 # 职责
 
-规则读[SOP](SOP.md)，生产读[流水线](PIPELINE.md)，当前事实读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)；采用另取证。
+规则读[SOP](SOP.md)，生产读[流水线](PIPELINE.md)，事实读节点原账和观测时刻，运行读加载tag/配置；当前任务及互督定位见[#233](https://github.com/aba415319ming/quant-fabric/issues/233)，采用与后效另取证。
 
 |角色|职责|
 |---|---|

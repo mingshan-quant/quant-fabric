@@ -1,6 +1,6 @@
 # 历史与恢复来源
 
-当前运行看固定02，规则迁移以同版根SOP和实际采用回执为准；这里仅保历史与恢复导航，不宣称部署、对账或业务验收。
+当前运行取节点原账、观测时刻与加载tag/配置，规则迁移以同版根SOP和实际采用回执为准；这里仅保历史与恢复导航，不宣称部署、对账或业务验收。
 
 ## 原导入、候选和取证三树
 
@@ -16,7 +16,7 @@ Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和
 
 ## 事故、反馈与经济证据
 
-现役事故、反馈、订单和费用原件继续由各机原账与Drive 01保管；固定02只投影当前。源码或目录归档不清账、不复活失效证明，TEST模拟与真钱、接收与应用、NO_CHANGE与改善分证。
+现役事故、反馈、订单和费用原件继续由各机原账保管；Drive保原话与沿革。源码或目录归档不清账、不复活失效证明，TEST模拟与真钱、接收与应用、NO_CHANGE与改善分证。
 
 ## R53入口收口前像
 
@@ -28,7 +28,7 @@ Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和
 
 [旧版本说明](https://github.com/aba415319ming/quant-fabric/blob/cb261e7c55000c2e9958168c53d0c5a7f32c0577/docs/VERSION_RELATIONSHIP.md)以冻结Git原件留存；旧1927/SOP权威切换回执仅历史，不再是现役规则或入口前置，不扩证明API/测试。现役规则读根[SOP](../SOP.md)。当前入口只检查存在、大小、链接和过时状态；旧校验器及其专测可从Git历史取回，不作为现役验收。
 
-R55补差：S8恢复总试验/经济证据不足/经济合格及原分母、30笔条件、收益前冻结窗口。S5/S7/S15/S26/S32承接断线恢复长期语义；R51具体演练阈值仍核[01原文](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)及[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)，本切片未读取两源，不称已迁移具体阈值或通过验收。
+R55补差：S8恢复总试验/经济证据不足/经济合格及原分母、30笔条件、收益前冻结窗口。S5/S7/S15/S26/S32承接断线恢复长期语义；R51具体演练阈值仍核[01原文](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)及相应节点原件；该历史切片未读取两源，不称已迁移具体阈值或通过验收。
 
 ## 文档入口减法
 
