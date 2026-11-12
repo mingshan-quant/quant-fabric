@@ -4,8 +4,7 @@
   "categories": [
     "pairing_and_registration",
     "package_and_receipt",
-    "daily_summary_and_receipt",
-    "status_v1_readonly"
+    "daily_summary_and_receipt"
   ],
   "encoding": {
     "canonical_contract": "RFC8785_ASCII_KEYS_SAFE_INTEGER_SUBSET",
@@ -33,26 +32,6 @@
         "/summary_v2/flows",
         "/reject_json",
         "/reject_json_additional"
-      ]
-    },
-    "status_sample": {
-      "path": "producer/status_v1.sample.json",
-      "file_sha256": "3d4eeb42e4a14354b5e4f1ec8d80e79c2fa8549ca40863a030a990f8d5d5a56a",
-      "json_pointers": [
-        ""
-      ]
-    },
-    "status_counterexamples": {
-      "path": "producer/status_v1.counterexamples.json",
-      "file_sha256": "e19e269886af73d9044132652adb99fa716ff18bf446ca984ba8a2227175744e",
-      "json_pointers": [
-        "/generated_at",
-        "/cases/0",
-        "/cases/1",
-        "/cases/2",
-        "/cases/3",
-        "/cases/4",
-        "/cases/5"
       ]
     }
   },
@@ -881,9 +860,6 @@
       300
     ],
     "readonly_replay": true,
-    "expected_unregistered_error": "producer_registration_pending",
-    "status_sample_ref": "status_sample#",
-    "status_counterexamples_ref": "status_counterexamples#/cases",
-    "status_sample_note": "Pinned historical Source fixture only, not current B execution or registration evidence; do not replace it with a fabricated current snapshot"
+    "expected_unregistered_error": "producer_registration_pending"
   }
 }
