@@ -166,6 +166,16 @@ class ForwardReader(unittest.TestCase):
         self.archive(lambda files:files.update({'strategy.py':files['strategy.py']+b'# changed'}))
         with self.assertRaisesRegex(ValueError,'file_changed'):H._native_package_rows(self.root)
 
+    def test_resigned_boolean_schema_or_extra_manifest_file_is_not_contract_v1(self):
+        def change(files):
+            m=json.loads(files['manifest.json']);m['schema_version']=True
+            m['files']['extra.json']={'bytes':1,'sha256':'0'*64}
+            m['signature']=self.key.sign(P.C.canonical_bytes({k:v for k,v in m.items()if k!='signature'})).hex()
+            self.row['manifest_sha256']=S.digest(P.C.canonical_bytes({k:v for k,v in m.items()if k!='signature'}))
+            files['manifest.json']=self.encoded(m)
+        self.archive(change)
+        with self.assertRaisesRegex(ValueError,'manifest_schema'):H._native_package_rows(self.root)
+
     def test_original_change_during_signature_check_is_rechecked_before_return(self):
         path=self.root/self.row['validation_ref']['path'];original=P.C.verify_hex
         def verified(*args):

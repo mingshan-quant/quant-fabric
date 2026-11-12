@@ -758,6 +758,8 @@ def _native_package_rows(root):
             # Retain expired originals for receipt GET; the original uploader handles TTL.
             if (set(manifest)!={'schema_version','producer_id','package_version','test','strategy_class',
                     'generated_at','expires_at','files','signature'} or manifest.get('schema_version')!=1
+                    or type(manifest.get('schema_version'))is not int
+                    or type(manifest.get('files'))is not dict or set(manifest['files'])!=set(P.FILES)
                     or type(manifest.get('package_version'))is not str
                     or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',manifest['package_version'])
                     or any(type(manifest.get(k))is not str or not re.fullmatch(
