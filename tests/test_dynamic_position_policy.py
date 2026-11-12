@@ -1,4 +1,4 @@
-"""Pure allocation and planner counterexamples; no SDK, account or order access."""
+"""Pure allocation and native-SDK planner counterexamples; no account/order access."""
 from copy import deepcopy
 from decimal import Decimal, ROUND_FLOOR
 import importlib.util
@@ -9,6 +9,9 @@ import unittest
 from unittest.mock import Mock
 
 import pandas as pd
+from ccxt import TICK_SIZE
+from freqtrade.exchange.exchange_utils import price_to_precision
+from freqtrade.persistence import Trade
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("dynamic_position_policy", ROOT / "executor/position_policy.py")
@@ -36,6 +39,8 @@ def native_fixture():
         get_max_leverage=Mock(return_value=8),
         get_max_pair_stake_amount=Mock(return_value=1000),
         get_min_pair_stake_amount=Mock(return_value=1),
+        price_get_one_pip=Mock(return_value=.01),
+        price_to_precision=Mock(side_effect=lambda pair, price, **kw: price_to_precision(price,.01,TICK_SIZE,**kw)),
         amount_to_precision=Mock(side_effect=lambda pair, amount: str(
             Decimal(str(amount)).quantize(Decimal("0.000001"), rounding=ROUND_FLOOR))),
         dry_run_liquidation_price=Mock(side_effect=lambda **kw: kw["open_rate"] * 10 if kw["is_short"] else 0),
@@ -115,6 +120,18 @@ class AllocationContract(unittest.TestCase):
     def test_exhausted_unreflected_balance_refuses(self):
         with self.assertRaisesRegex(ValueError, "dynamic_no_available_balance"):
             allocate(available="100", unreflected_reservations="100")
+
+    def test_explicit_exposure_is_selected_before_financing(self):
+        rows=[allocate(equity='1000',available='1000',weights={PAIR:'4'},fee_rate='.002',
+                       exchange_max_leverage=maximum,notional_first=True)for maximum in (1,2,4)]
+        self.assertEqual(len({r['target_notional']for r in rows}),1)
+        for r in rows:
+            self.assertAlmostEqual(Decimal(r['margin'])*Decimal(r['leverage']),Decimal(r['target_notional']),places=24)
+            self.assertLessEqual(Decimal(r['margin'])+Decimal(r['target_notional'])*Decimal(r['fee_rate']),Decimal('1000'))
+        # More available funding from leverage never increases the fixed target.
+        small=allocate(equity='1000',available='500',weights={PAIR:'4'},fee_rate='.002',
+                       exchange_max_leverage=4,notional_first=True)
+        self.assertEqual(small['target_notional'],rows[-1]['target_notional'])
 
 
 class NativePlanContract(unittest.TestCase):
@@ -196,6 +213,215 @@ class StakeAndStopContract(unittest.TestCase):
         result = P.frozen_stake(context, 20)
         self.assertTrue(math.isfinite(result), "custom stake must not expose float infinity")
         self.assertEqual(result, 0.0)
+
+
+class ForecastPlanContract(unittest.TestCase):
+    def fixture(self):
+        bot, binding, control = native_fixture()
+        dates = pd.date_range('2026-11-11', periods=421, freq='1min', tz='UTC')
+        # Causal minute OHLCV with a positive 60m model signal, independently of
+        # the latest one-minute return. No account, network or order access.
+        close = [100 * (1 + .0002 * i + .003 * math.sin(i / 15)) for i in range(len(dates))]
+        close[-1] = close[-2]
+        frame = pd.DataFrame(dict(date=dates, close=close, enter_long=0, enter_short=0,
+            do_predict=1, **{'&-return_60m': .003, 'qf_frozen_model_version': 'frozen-test'}))
+        frame.loc[frame.index[-1], 'enter_long'] = 1
+        control['account_gate']['equity'] = '100'
+        bot.strategy.stoploss = -.99
+        bot.strategy.trade_horizon = 60
+        bot.strategy.startup_candle_count = 300
+        bot.strategy.timeframe = '1m'
+        binding['account_gate_scope']['account_policy'] = P.dynamic_policy(
+            algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)
+        bot.dataprovider.get_analyzed_dataframe = Mock(return_value=(frame, None))
+        return bot, binding, control, frame
+
+    def test_zero_last_minute_does_not_erase_actual_horizon_prediction(self):
+        bot, binding, control, frame = self.fixture()
+        self.assertEqual(frame.close.iloc[-1], frame.close.iloc[-2])
+        _, result = plan(bot, binding, control)
+        self.assertEqual(result['algorithm'], 'FORECAST_HORIZON_EXPOSURE_V1')
+        source = result['signal_inputs'][PAIR]
+        self.assertEqual((source['column'], source['horizon_minutes']), ('&-return_60m', 60))
+        self.assertEqual(Decimal(source['capital_stop_ratio']), Decimal('.99'))
+        self.assertGreater(Decimal(result['stop_price']), 0)
+        self.assertGreater(Decimal(result['margin']), 0)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_missing_prediction_and_zero_holding_variance_refuse(self):
+        for change in ('missing_prediction', 'zero_variance'):
+            with self.subTest(change=change):
+                bot, binding, control, frame = self.fixture()
+                if change == 'missing_prediction':
+                    frame['&-return_60m'] = float('nan')
+                else:
+                    frame['close'] = 100.0
+                with self.assertRaisesRegex(ValueError, 'dynamic_causal_signal_inputs_missing'):
+                    plan(bot, binding, control)
+                bot.exchange.create_order.assert_not_called()
+
+    def test_only_same_current_last_row_signals_share_the_budget(self):
+        for offset in (-1, 0, 1):
+            with self.subTest(offset=offset):
+                bot, binding, control, frame = self.fixture()
+                other = 'BBB/USDT:USDT';binding['pairs'].append(other)
+                extra = frame.copy()
+                if offset == -1:
+                    extra = extra.iloc[:-1].copy()
+                elif offset == 1:
+                    future = extra.iloc[[-1]].copy()
+                    future['date'] += pd.Timedelta(minutes=1)
+                    extra = pd.concat([extra, future], ignore_index=True)
+                # Match the real strategy: only its CURRENT last row is signalled.
+                extra['enter_long'] = 0
+                extra.loc[extra.index[-1], 'enter_long'] = 1
+                bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+                _, result = plan(bot, binding, control)
+                if offset == 0:
+                    self.assertEqual(result['weights'][PAIR], result['weights'][other])
+                else:
+                    self.assertNotIn(other, result['weights'])
+                    self.assertEqual(result['excluded_signals'][other]['reason'], 'NOT_SAME_CURRENT_SIGNAL_CANDLE')
+                bot.exchange.create_order.assert_not_called()
+
+    def test_forecast_algorithm_requires_explicit_policy_and_matching_strategy(self):
+        bot, binding, control, frame = self.fixture()
+        binding['account_gate_scope']['account_policy'] = P.dynamic_policy()
+        with self.assertRaisesRegex(ValueError, 'dynamic_allocation_inputs'):
+            plan(bot, binding, control)  # No silent migration: last minute is zero.
+        self.assertNotIn('horizon_minutes', binding['account_gate_scope']['account_policy'])
+        binding['account_gate_scope']['account_policy'] = P.dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=15)
+        with self.assertRaisesRegex(ValueError, 'dynamic_forecast_policy_strategy_mismatch'):
+            plan(bot, binding, control)
+        for bad in ({**P.dynamic_policy(), 'algorithm':'UNKNOWN'},
+                    {**P.dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60), 'prediction_column':'&-return_15m'}):
+            with self.assertRaises(ValueError):P.validate_policy(bad)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_holding_window_and_current_horizon_bar_must_be_complete(self):
+        for cause in ('short_frame', 'current_horizon_bar_missing'):
+            with self.subTest(cause=cause):
+                bot, binding, control, frame = self.fixture()
+                if cause == 'short_frame':
+                    frame = frame.tail(62).copy()
+                else:
+                    frame = frame.loc[frame.date != frame.date.iloc[-1]-pd.Timedelta(minutes=60)].copy()
+                bot.dataprovider.get_analyzed_dataframe.return_value = (frame,None)
+                with self.assertRaisesRegex(ValueError, 'dynamic_forecast_sample_window_incomplete'):
+                    plan(bot,binding,control)
+                bot.exchange.create_order.assert_not_called()
+
+    def test_selected_side_and_current_signal_must_match_prediction(self):
+        for change in ('opposite_prediction','no_current_signal','opposite_other_signal'):
+            with self.subTest(change=change):
+                bot,binding,control,frame = self.fixture()
+                if change == 'opposite_prediction':
+                    frame['&-return_60m'] = -.003
+                    expected = 'dynamic_forecast_side_mismatch'
+                elif change == 'no_current_signal':
+                    frame['enter_long'] = 0
+                    expected = 'dynamic_forecast_current_signal_missing'
+                else:
+                    other='BBB/USDT:USDT';binding['pairs'].append(other)
+                    extra=frame.copy();extra['&-return_60m']=-.003
+                    bot.dataprovider.get_analyzed_dataframe.side_effect=lambda pair,t:(frame if pair==PAIR else extra,None)
+                    _,result=plan(bot,binding,control)
+                    self.assertNotIn(other,result['weights'])
+                    self.assertEqual(result['excluded_signals'][other]['reason'],'CURRENT_SIGNAL_DIRECTION_MISMATCH')
+                    continue
+                with self.assertRaisesRegex(ValueError,expected):plan(bot,binding,control)
+                bot.exchange.create_order.assert_not_called()
+
+    def test_stop_matches_real_native_trade_instead_of_adverse_rounding(self):
+        for side in ('long','short'):
+            with self.subTest(side=side):
+                bot,binding,control,frame=self.fixture()
+                frame['&-return_60m']=.003 if side=='long' else -.003
+                frame['enter_long']=0;frame['enter_short']=0
+                frame.loc[frame.index[-1],'enter_'+side]=1
+                bot.exchange.dry_run_liquidation_price.side_effect=None
+                bot.exchange.dry_run_liquidation_price.return_value=0 if side=='long' else 164.97512437810946
+                _,result=P.native_plan(bot,binding,control,PAIR,'82.9',side,'market')
+                trade=Trade(pair=PAIR,open_rate=82.9,amount=1.0,stake_amount=82.9,fee_open=.0005,fee_close=.0005,
+                    leverage=float(result['leverage']),is_short=side=='short',
+                    price_precision=.01,precision_mode_price=TICK_SIZE)
+                trade.adjust_stop_loss(82.9,-.99,initial=True)
+                self.assertEqual(Decimal(result['stop_price']),Decimal(str(trade.stop_loss)))
+                if side=='short':self.assertEqual(trade.stop_loss,164.97)
+                # Volatility remains an estimate, never this actual emergency stop.
+                self.assertEqual(result['signal_inputs'][PAIR]['risk_distance_kind'],'HOLDING_RETURN_VOLATILITY_ESTIMATE')
+                bot.exchange.create_order.assert_not_called()
+
+    def test_same_forecast_opportunity_keeps_quantity_when_leverage_changes(self):
+        rows=[]
+        for maximum in (1,2,4):
+            bot,binding,control,frame=self.fixture()
+            frame['&-return_60m']=.05;bot.strategy.stoploss=-.1
+            control['account_gate'].update(equity='100',available_balance='100',unreflected_reservations='0')
+            bot.wallets.get_available_stake_amount.return_value=100
+            bot.exchange.get_max_leverage.return_value=maximum
+            order,result=plan(bot,binding,control)
+            rows.append((order,result))
+            bot.exchange.create_order.assert_not_called()
+        self.assertEqual(len({r[0]['amount']for r in rows}),1)
+        self.assertEqual(len({r[0]['notional']for r in rows}),1)
+        self.assertEqual([Decimal(r[1]['leverage'])for r in rows],[1,2,4])
+        for order,result in rows:
+            self.assertEqual(Decimal(result['margin']),Decimal(order['notional'])/Decimal(result['leverage']))
+
+    def test_forecast_target_is_not_resized_to_fit_cash_or_exchange_tier(self):
+        bot,binding,control,frame=self.fixture()
+        control['account_gate'].update(equity='10000',available_balance='10',unreflected_reservations='0')
+        with self.assertRaisesRegex(ValueError,'dynamic_target_exposure_not_funded'):
+            plan(bot,binding,control)
+        bot.exchange.create_order.assert_not_called()
+        bot,binding,control,frame=self.fixture()
+        bot.exchange.get_max_pair_stake_amount.return_value=1
+        with self.assertRaisesRegex(ValueError,'dynamic_native_target_exceeds_tier'):
+            plan(bot,binding,control)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_strong_short_uses_lower_feasible_leverage_with_real_binance_liquidation(self):
+        from freqtrade.exchange.binance import Binance
+        from freqtrade.enums import TradingMode,MarginMode
+        from types import SimpleNamespace
+        bot,binding,control,frame=self.fixture()
+        frame['&-return_60m']=-.008
+        frame['enter_long']=0;frame.loc[frame.index[-1],'enter_short']=1
+        control['account_gate'].update(equity='653',available_balance='653',unreflected_reservations='0')
+        bot.wallets.get_available_stake_amount.return_value=653
+        bot.exchange.get_max_leverage.return_value=2
+        native=SimpleNamespace(margin_mode=MarginMode.ISOLATED,trading_mode=TradingMode.FUTURES,
+            get_maintenance_ratio_and_amt=lambda pair,stake:(.004,0))
+        bot.exchange.dry_run_liquidation_price.side_effect=lambda **kw:Binance.dry_run_liquidation_price(native,**kw)
+        order,result=P.native_plan(bot,binding,control,PAIR,'2042.5','short','market')
+        self.assertEqual(result['leverage'],'1')
+        self.assertEqual([r['leverage']for r in result['leverage_attempts']],['2','1'])
+        self.assertEqual(result['leverage_attempts'][0]['reason'],'dynamic_liquidation_not_outside_stop')
+        self.assertEqual(result['leverage_attempts'][-1]['state'],'ACCEPTED')
+        self.assertLess(Decimal(result['stop_price']),Decimal(result['liquidation_price']))
+        bot.exchange.get_max_leverage.return_value=1
+        again,_=P.native_plan(bot,binding,control,PAIR,'2042.5','short','market')
+        self.assertEqual(order['amount'],again['amount']);self.assertEqual(order['notional'],again['notional'])
+        bot.exchange.create_order.assert_not_called()
+
+    def test_forecast_keeps_minimum_balance_and_actual_liquidation_rejections(self):
+        for failure in ('minimum', 'balance', 'liquidation'):
+            with self.subTest(failure=failure):
+                bot, binding, control, frame = self.fixture()
+                expected = 'dynamic_native_minimum_or_available_balance'
+                if failure == 'minimum':
+                    bot.exchange.get_min_pair_stake_amount.return_value = 10000
+                elif failure == 'balance':
+                    control['account_gate']['unreflected_reservations'] = '100'
+                    expected = 'dynamic_no_available_balance'
+                else:
+                    bot.exchange.dry_run_liquidation_price.side_effect = None
+                    bot.exchange.dry_run_liquidation_price.return_value = 99
+                    expected = 'dynamic_liquidation_not_outside_stop'
+                with self.assertRaisesRegex(ValueError, expected):
+                    plan(bot, binding, control)
+                bot.exchange.create_order.assert_not_called()
 
 
 if __name__ == "__main__":

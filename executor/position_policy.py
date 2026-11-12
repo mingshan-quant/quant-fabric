@@ -14,9 +14,10 @@ LEGACY_POLICY = {'schema_version': 1, 'capital_usdt': '500', 'max_total_margin':
     'signal_ttl_seconds': 60, 'max_pending_intents': 1, 'max_execution_concurrency': 1}
 
 
-def dynamic_policy(drawdown_fraction=LEGACY_POLICY['drawdown_fraction']):
+def dynamic_policy(drawdown_fraction=LEGACY_POLICY['drawdown_fraction'], *,
+                   algorithm='VOL_STOP_SIGNAL_V1', horizon_minutes=None):
     """The existing threshold is inherited; there is no money or leverage cap."""
-    return {'schema_version': 2, 'algorithm': 'VOL_STOP_SIGNAL_V1',
+    policy = {'schema_version': 2, 'algorithm': algorithm,
         'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE',
         'drawdown_fraction': str(drawdown_fraction), 'risk_day': 'UTC',
         'signal_ttl_seconds': LEGACY_POLICY['signal_ttl_seconds'],
@@ -24,6 +25,14 @@ def dynamic_policy(drawdown_fraction=LEGACY_POLICY['drawdown_fraction']):
         # Official configuration schema minimum. This is never an order amount:
         # the installed callback returns the frozen allocation or zero.
         'engine_stake_seed': '0.0001'}
+    if algorithm == 'FORECAST_HORIZON_EXPOSURE_V1':
+        if type(horizon_minutes) is not int or horizon_minutes <= 0:
+            raise ValueError('dynamic_policy_horizon')
+        policy.update(horizon_minutes=horizon_minutes,
+                      prediction_column=f'&-return_{horizon_minutes}m')
+    elif algorithm != 'VOL_STOP_SIGNAL_V1' or horizon_minutes is not None:
+        raise ValueError('dynamic_policy_algorithm')
+    return policy
 
 
 def is_dynamic(value):
@@ -48,7 +57,8 @@ def decimal(value):
 
 
 def validate_policy(policy):
-    expected = dynamic_policy(policy.get('drawdown_fraction'))
+    expected = dynamic_policy(policy.get('drawdown_fraction'), algorithm=policy.get('algorithm'),
+                              horizon_minutes=policy.get('horizon_minutes'))
     expected['signal_ttl_seconds'] = policy.get('signal_ttl_seconds')
     if (policy != expected or not 0 < decimal(policy['drawdown_fraction']) < 1
             or type(policy['signal_ttl_seconds']) is not int or not 1 <= policy['signal_ttl_seconds'] <= 120):
@@ -63,7 +73,8 @@ def liquidation_outside_stop(*, price, stop, liquidation, side):
 
 
 def allocation(*, equity, available, unreflected_reservations, weights, pair,
-               volatility, stop_distance, exchange_max_leverage, fee_rate):
+               volatility, stop_distance, exchange_max_leverage, fee_rate,
+               notional_first=False):
     """Baseline, not an optimum: cash has unit weight; signals compete with it.
 
     More/stronger signals increase the allocated fraction without a fixed stake
@@ -82,14 +93,22 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
     if cash <= 0:
         raise ValueError('dynamic_no_available_balance')
     weight = weights[pair]
+    # Freeze exposure from the opportunity/equity before selecting financing.
+    # Available cash can reject it, but cheaper leverage must not enlarge it.
+    target = equity * weight / (1 + sum(weights.values())) / (1 + fee) if notional_first else None
     leverage = min(maximum, max(Decimal(1), (1 + weight).to_integral_value(rounding=ROUND_FLOOR)))
-    margin = cash * weight / (1 + sum(weights.values())) / (1 + leverage * fee)
-    return {'margin': str(margin), 'leverage': str(leverage),
+    margin = target / leverage if notional_first else cash * weight / (1 + sum(weights.values())) / (1 + leverage * fee)
+    if notional_first and margin + target * fee > cash:
+        raise ValueError('dynamic_target_exposure_not_funded')
+    result = {'margin': str(margin), 'leverage': str(leverage),
         'available_before': str(available), 'equity': str(equity),
         'unreflected_reservations': str(reserved), 'fee_rate': str(fee),
         'weights': {k: str(v) for k, v in weights.items()},
         'volatility': str(vol), 'stop_distance': str(stop),
-        'algorithm': 'VOL_STOP_SIGNAL_V1'}
+        'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1' if notional_first else 'VOL_STOP_SIGNAL_V1'}
+    if notional_first:
+        result.update(target_notional=str(target), exposure_basis='EQUITY_SIGNAL_RISK_BEFORE_LEVERAGE')
+    return result
 
 
 def native_plan(bot, binding, control, pair, rate, side, ordertype):
@@ -106,9 +125,27 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
     stop = abs(decimal(bot.strategy.stoploss))
     if not 0 < stop < 1:
         raise ValueError('dynamic_initial_stop_required')
-    weights, selected_vol = {}, None
+    # The protected policy explicitly selects this allocation algorithm. A
+    # strategy attribute alone must never migrate an existing account policy.
+    horizon = policy.get('horizon_minutes') if policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' else None
+    selected_frame, cutoff = None, None
+    if horizon is not None:
+        import pandas as pd
+        if getattr(bot.strategy, 'trade_horizon', None) != horizon:
+            raise ValueError('dynamic_forecast_policy_strategy_mismatch')
+        selected_frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+        if selected_frame is None or selected_frame.empty:
+            raise ValueError('dynamic_causal_signal_inputs_missing')
+        cutoff = pd.Timestamp(selected_frame.iloc[-1]['date'])
+    weights, selected_vol, signal_inputs, excluded_signals = {}, None, {}, {}
     for name in binding['pairs']:
-        frame, _ = bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe)
+        frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
+                    bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
+        if frame is not None and not frame.empty and cutoff is not None and name != pair:
+            last_at = pd.Timestamp(frame.iloc[-1]['date'])
+            if last_at != cutoff:
+                excluded_signals[name] = dict(reason='NOT_SAME_CURRENT_SIGNAL_CANDLE', last_candle_at=last_at.isoformat())
+                continue
         if frame is None or len(frame) < 3:
             continue
         row = frame.iloc[-1]
@@ -117,11 +154,50 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
         returns = frame['close'].astype(float).pct_change().dropna()
         # Existing frozen strategy warm-up controls the causal estimation window.
         count = max(2, int(bot.strategy.startup_candle_count))
+        risk_distance = stop
+        if horizon is not None:
+            dates = pd.DatetimeIndex(pd.to_datetime(frame['date'], utc=True))
+            if dates.hasnans or dates.has_duplicates or not dates.is_monotonic_increasing:
+                raise ValueError('dynamic_forecast_candle_time_order')
+            closes = frame['close'].astype(float).set_axis(dates)
+            # Elapsed-time lookup: missing candles never become a shorter horizon.
+            returns = (closes / closes.reindex(dates - pd.Timedelta(minutes=horizon)).to_numpy() - 1).dropna()
+            column = policy['prediction_column']
+            prediction = float(row.get(column, float('nan')))
+            if row.get('do_predict') != 1 or not math.isfinite(prediction):
+                continue
+            direction = 'long' if prediction > 0 else 'short' if prediction < 0 else None
+            flags = (row.get('enter_long') == 1, row.get('enter_short') == 1)
+            matching = flags == ((True, False) if direction == 'long' else (False, True))
+            if name == pair and direction != side:
+                raise ValueError('dynamic_forecast_side_mismatch')
+            if not matching:
+                if name == pair:
+                    raise ValueError('dynamic_forecast_current_signal_missing')
+                excluded_signals[name] = dict(reason='CURRENT_SIGNAL_DIRECTION_MISMATCH')
+                continue
+            if len(returns.tail(count)) < count or dates[-1] not in returns.index:
+                if name == pair:
+                    raise ValueError('dynamic_forecast_sample_window_incomplete')
+                excluded_signals[name] = dict(reason='SAMPLE_WINDOW_INCOMPLETE')
+                continue
+            strength = abs(prediction)
+        else:
+            strength = abs(float(returns.iloc[-1]))
         vol = float(returns.tail(count).std())
-        strength = abs(float(returns.iloc[-1]))
         if not math.isfinite(vol) or not math.isfinite(strength) or vol < 0:
             continue
-        weights[name] = decimal(strength) / (decimal(vol) + stop)
+        if horizon is not None:
+            if vol <= 0:
+                continue
+            risk_distance = decimal(vol)
+            signal_inputs[name] = dict(column=column, prediction=str(prediction),
+                horizon_minutes=horizon, volatility=str(vol), sample_count=len(returns.tail(count)),
+                allocation_risk_distance=str(risk_distance), capital_stop_ratio=str(stop),
+                risk_distance_kind='HOLDING_RETURN_VOLATILITY_ESTIMATE', strength_basis='GROSS_FROZEN_PREDICTION',
+                last_candle_at=dates[-1].isoformat(),
+                model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))
+        weights[name] = decimal(strength) / (decimal(vol) + risk_distance)
         if name == pair:
             selected_vol = vol
     if selected_vol is None:
@@ -139,27 +215,67 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
     plan = allocation(equity=account['equity'], available=available,
         unreflected_reservations=account['unreflected_reservations'], weights=weights,
         pair=pair, volatility=selected_vol, stop_distance=stop,
-        exchange_max_leverage=maximum, fee_rate=fee)
+        exchange_max_leverage=maximum, fee_rate=fee, notional_first=horizon is not None)
+    if horizon is not None:
+        plan.update(algorithm=policy['algorithm'], signal_inputs=signal_inputs, excluded_signals=excluded_signals,
+                    allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
     leverage, margin = decimal(plan['leverage']), decimal(plan['margin'])
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(margin)))
     leverage = min(leverage, maximum)
-    margin = min(margin, decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage))))
-    amount = decimal(bot.exchange.amount_to_precision(pair, float(margin * leverage / rate)))
-    notional = amount * rate
-    margin = notional / leverage
-    minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
-    if (amount <= 0 or minimum is None or margin < decimal(minimum)
-            or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
-        raise ValueError('dynamic_native_minimum_or_available_balance')
-    liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
-        is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
-        leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
-    stop_price = rate * (1 + stop / leverage if side == 'short' else 1 - stop / leverage)
-    if liquidation is None or not liquidation_outside_stop(price=rate, stop=stop_price,
-            liquidation=liquidation, side=side):
-        raise ValueError('dynamic_liquidation_not_outside_stop')
+    attempts=[]
+    while True:
+        attempt={'leverage':str(leverage)}
+        try:
+            if horizon is not None:
+                target = decimal(plan['target_notional'])
+                margin = target / leverage
+                if (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
+                        or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):
+                    raise ValueError('dynamic_native_target_exceeds_tier')
+                amount = decimal(bot.exchange.amount_to_precision(pair, float(target / rate)))
+            else:
+                margin = min(margin, decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage))))
+                amount = decimal(bot.exchange.amount_to_precision(pair, float(margin * leverage / rate)))
+            notional = amount * rate
+            margin = notional / leverage
+            attempt.update(margin=str(margin),notional=str(notional),amount=str(amount))
+            minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
+            if (amount <= 0 or minimum is None or margin < decimal(minimum)
+                    or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
+                raise ValueError('dynamic_native_minimum_or_available_balance')
+            liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
+                is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
+                leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
+            from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
+            # Exact native Trade.adjust_stop_loss semantics: capital ratio / leverage,
+            # then short rounds DOWN and long rounds UP. No invented adverse-tick guard.
+            raw_stop_price = float(rate) * (1 + abs(float(stop) / float(leverage)) if side == 'short'
+                                           else 1 - abs(float(stop) / float(leverage)))
+            stop_tick = decimal(bot.exchange.price_get_one_pip(pair, raw_stop_price))
+            stop_price = decimal(bot.exchange.price_to_precision(pair, raw_stop_price,
+                rounding_mode=ROUND_DOWN if side == 'short' else ROUND_UP))
+            attempt.update(stop_price=str(stop_price),liquidation_price=str(liquidation))
+            if liquidation is None or not liquidation_outside_stop(price=rate, stop=stop_price,
+                    liquidation=liquidation, side=side):
+                raise ValueError('dynamic_liquidation_not_outside_stop')
+            attempt.update(state='ACCEPTED',margin=str(margin),notional=str(notional),
+                stop_price=str(stop_price),liquidation_price=str(liquidation))
+            attempts.append(attempt)
+            break
+        except ValueError as error:
+            reason=str(error)
+            attempt.update(state='REJECTED',reason=reason)
+            attempts.append(attempt)
+            if (horizon is None or leverage<=1 or reason not in (
+                    'dynamic_native_target_exceeds_tier','dynamic_native_minimum_or_available_balance',
+                    'dynamic_liquidation_not_outside_stop')):
+                raise
+            # Same fixed target/quantity; cheaper financing never creates exposure.
+            leverage=max(Decimal(1),leverage.to_integral_value(rounding=ROUND_FLOOR)-1)
+    if horizon is not None:plan['leverage_attempts']=attempts
     plan.update(margin=str(margin), leverage=str(leverage), notional=str(notional),
         amount=str(amount), price=str(rate), side=side, stop_price=str(stop_price),
+        raw_stop_price=str(raw_stop_price), stop_price_tick=str(stop_tick), capital_stop_ratio=str(stop),
         liquidation_price=str(liquidation), source_sha256=account['source_sha256'],
         policy=policy, observed_at=account['observed_at'])
     order = dict(amount=str(amount), price=str(rate), notional=str(notional),
