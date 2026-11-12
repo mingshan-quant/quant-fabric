@@ -57,17 +57,17 @@ class CurrentEntry(unittest.TestCase):
     def test_missing_oversize_and_symlink_entry_fail(self):
         p=self.root/'SOP.md';raw=p.read_bytes();p.unlink()
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
-        p.write_bytes(b'x'*(E.CURRENT_CAPS['SOP.md']+1))
+        p.write_bytes(b'x'*(65537))
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
         readme=self.root/'README.md';readme.write_bytes(b'x'*4097)
-        self.assertTrue(any(x.startswith('entry_read:README.md') for x in self.issues()))
+        self.assertFalse(any(x.startswith('entry_read:README.md') for x in self.issues()))
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
-    def test_clause_and_agents_line_caps(self):
+    def test_prose_has_no_clause_cap_but_agents_remains_five_lines(self):
         p=self.root/'SOP.md';p.write_text('# SOP\n'+('原文'*80)+'\nS1.合成条款。\n')
         self.assertFalse(self.issues())
         p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
-        self.assertIn('sop_clause_length',self.issues())
+        self.assertFalse(self.issues())
         p=self.root/'AGENTS.md';p.write_text(p.read_text()+'第六行\n')
         self.assertIn('agents_navigation',self.issues())
     def test_local_links_same_file_anchors_and_escape(self):
@@ -81,7 +81,7 @@ class CurrentEntry(unittest.TestCase):
         self.assertFalse(self.issues())
     def test_stale_authority_and_retired_link_rejected_but_history_kept(self):
         p=self.root/'AGENTS.md';original=p.read_text()
-        # Isolate obsolete authority from the independently tested byte cap.
+        # Obsolete authority is rejected independently of prose length.
         p.write_text('Drive为规则源、Git为候选；[SOP](SOP.md)\n')
         self.assertIn('stale_active_state:AGENTS.md',self.issues())
         retired=self.root/'docs/ENTRY_SOURCE_INDEX.json';retired.write_text('{}')
@@ -90,13 +90,9 @@ class CurrentEntry(unittest.TestCase):
         p.write_text(original)
         h=self.root/'docs/HISTORY.md';h.write_text(h.read_text()+'\n历史引文：Drive为规则源、Git为候选。\n')
         self.assertFalse(self.issues())
-    def test_practical_source_and_projection_helpers_keep_boundaries(self):
+    def test_practical_source_reader_keeps_input_and_path_boundaries(self):
         with self.assertRaises(ValueError):E.source_file(self.root,'../outside')
         with self.assertRaises(ValueError):E.source_file(self.root,'SOP.md',1)
-        p={'kind':'static_tag','source_commit':'a'*40}
-        self.assertEqual(E.projection_freshness(p,{})['status'],'STATIC_TAG_NOT_COMPARED_WITH_CURRENT_CLOCK')
-        source={'authority_file_id':E.CURRENT_ID,'source_sha256':'b'*64,'source_observed_utc':'2020-01-01T03:00:00Z'}
-        projection=dict(source,kind='dynamic_projection',source_observed_utc='2020-01-01T00:00:00Z')
-        self.assertEqual(E.projection_freshness(projection,source)['status'],'ALERT_STALE_OVER_2H')
+
 
 if __name__=='__main__':unittest.main()

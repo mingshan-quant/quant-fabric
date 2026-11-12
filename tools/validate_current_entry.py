@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Offline existence, size, link and stale-state checks; no authority records."""
+"""Offline bounded reads, links and stale-state checks; no authority records."""
 import argparse
-from datetime import datetime, timezone
 import json,re,stat
 from pathlib import Path,PurePosixPath
 from urllib.parse import urlsplit,unquote
-CURRENT_ID='1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl'
-CAPS={'SOP.md': 10000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
- 'ROLES_SCOREBOARD.md':5000,'PIPELINE.md':3000,'docs/CURRENT_STATE.md':1024,'docs/ENGINEERING_CORE.md':2048}
 def source_file(root,name,bound=65536):
     root=Path(root).resolve();rel=PurePosixPath(name)
     if rel.is_absolute()or '\\'in name or ':'in name or '\0'in name or any(p in ('','.','..')for p in name.split('/')):raise ValueError('unsafe_relative_path')
@@ -22,23 +18,6 @@ def source_file(root,name,bound=65536):
     if (len(raw),s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)!=(a.st_size,a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns):raise ValueError('changed_while_reading')
     return raw
 
-def utc(value):
-    if not isinstance(value,str):raise ValueError('missing_utc')
-    parsed=datetime.fromisoformat(value.replace('Z','+00:00'))
-    if parsed.tzinfo is None or parsed.utcoffset().total_seconds()!=0:raise ValueError('utc_offset_required')
-    return parsed.astimezone(timezone.utc)
-
-def projection_freshness(projection,current_source):
-    if projection.get('kind')=='static_tag':
-        if not re.fullmatch('[0-9a-f]{40}',projection.get('source_commit','')):raise ValueError('static_commit_required')
-        return {'status':'STATIC_TAG_NOT_COMPARED_WITH_CURRENT_CLOCK'}
-    if projection.get('kind')!='dynamic_projection':raise ValueError('unknown_projection_kind')
-    if any(v.get('authority_file_id')!=CURRENT_ID for v in (projection,current_source)):raise ValueError('different_current_authority')
-    if any(not re.fullmatch('[0-9a-f]{64}',v.get('source_sha256',''))for v in (projection,current_source)):raise ValueError('source_digest_required')
-    lag=(utc(current_source.get('source_observed_utc'))-utc(projection.get('source_observed_utc'))).total_seconds()
-    if lag<0:raise ValueError('projection_ahead_of_authority')
-    return {'status':'ALERT_STALE_OVER_2H'if lag>7200 else'WITHIN_2H','lag_seconds':lag,'authority_file_id':CURRENT_ID}
-
 def body_without_code(text):
     return re.sub(r'(?ms)^(```|~~~)[^\n]*\n.*?^\1[^\n]*$', '', text)
 
@@ -51,15 +30,14 @@ def local_anchors(text):
     return result
 
 CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
- 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/CURRENT_STATE.md','docs/HISTORY.md')
-CURRENT_CAPS=dict(CAPS,**{'ROLES_SCOREBOARD.md':5000,'README.md':4096})
+ 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md')
 
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
     for name in CURRENT_DOCS:
         try:
-            raw=source_file(root,name,CURRENT_CAPS.get(name,16384))
+            raw=source_file(root,name)
             text=raw.decode('utf-8')
             if raw.startswith(b'\xef\xbb\xbf') or b'\0' in raw or not text.strip():
                 raise ValueError('invalid_text')
@@ -68,10 +46,6 @@ def validate(root,check_record=True):
         except(OSError,ValueError,UnicodeError)as exc:
             issues.append('entry_read:'+name+':'+type(exc).__name__)
     if len(texts.get('AGENTS.md','').splitlines())>5:issues.append('agents_navigation')
-    sop=texts.get('SOP.md','')
-    # Operating clauses are numbered rules and their bullets; Owner prefaces are prose.
-    clauses=[l for l in sop.splitlines() if re.match(r'^(?:S\d+\.|-\s)',l)]
-    if not clauses or any(len(l)>150 for l in clauses):issues.append('sop_clause_length')
     active=set(CURRENT_DOCS)-{'docs/HISTORY.md'}
     for name,text in texts.items():
         plain=body_without_code(text)
