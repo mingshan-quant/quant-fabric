@@ -102,6 +102,26 @@ class Requested(unittest.TestCase):
             with self.assertRaises(Blocked):self.account.before_create(client,kw)
             self.assertEqual(self.row(client),(raw,'ARMED',None))
             with sqlite3.connect(self.db)as c:self.account.abort(c,client,'test terminal cleanup')
+    def test_planning_refusal_keeps_its_code_without_entering_or_logging_arbitrary_details(self):
+        logs=[]
+        ordinary=NS(frozen_request=lambda *a:None,begin_entry=Mock())
+        original=Mock()
+        scope=dict(binding=self.binding,daily=None,ordinary=ordinary,guard=self.guard,
+            Decimal=Decimal,is_dynamic=P.is_dynamic,read_json=lambda _: {},re=B.re,
+            original_entry=original,stamp=lambda:stamp(NOW),atomic=lambda path,value:logs.append(value),
+            timeframe_to_seconds=lambda _:60,timedelta=timedelta)
+        frame=NS(empty=False,iloc=[{'date':NS(to_pydatetime=lambda:NOW-timedelta(minutes=1))}])
+        bot=NS(strategy=NS(timeframe='1m',order_types={'entry':'market'}),
+            dataprovider=NS(get_analyzed_dataframe=lambda *a:(frame,None)))
+        for failure,reason in [(ValueError('dynamic_no_available_balance'),'dynamic_no_available_balance'),
+                (ValueError('dynamic_liquidation_not_outside_stop'),'dynamic_liquidation_not_outside_stop'),
+                (ValueError('dynamic_private detail=secret'),'ValueError'),(RuntimeError('private detail'),'RuntimeError')]:
+            with self.subTest(reason=reason):
+                scope['native_plan']=Mock(side_effect=failure)
+                self.assertFalse(nested('enter',scope)(bot,PAIR,0.0001,2400,ordertype='market'))
+                self.assertEqual(logs[-1]['state'],'SKIPPED');self.assertEqual(logs[-1]['reason'],reason)
+                self.assertEqual(logs[-1]['pair'],PAIR)
+        ordinary.begin_entry.assert_not_called();original.assert_not_called()
     def test_diagnostic_up_quote_waits_then_down_quote_keeps_original_body(self):
         config=json.loads((ROOT/'tests/fixtures/r40_native_daily.TEST.json').read_bytes())
         config.update(account_id='DYNAMIC_REQUESTED',native_run_id=self.binding['run_id'],capital_usdt='ACCOUNT',leverage='DYNAMIC',account_policy=P.dynamic_policy())
