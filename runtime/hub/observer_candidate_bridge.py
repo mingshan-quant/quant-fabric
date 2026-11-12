@@ -70,8 +70,6 @@ WORKER_MANIFEST = '/opt/quant-fabric/11_packages/local-worker-client_windows_v1_
 DATA_COVERAGE_STATE = f'{LEDGER}/bnb_data_coverage_state.json'
 FEE_SENSITIVITY_STATE = f'{LEDGER}/fee_sensitivity_research_state.json'
 STRATEGY_FAMILY_CANDIDATE_STATE = f'{LEDGER}/strategy_family_candidate_state.json'
-RESEARCH_OPPORTUNITY_COMPILER_STATE = f'{LEDGER}/research_opportunity_compiler_state.json'
-STRATEGY_RESEARCH_FRONTEND = '/opt/quant-fabric/10_scripts/strategy_research_frontend.py'
 SELF_QUESTION_SNAPSHOT = '/opt/quant-fabric/04_reports/five_dimension_self_question_latest.json'
 _REPORTED_JSONL_ERROR_SIGNATURES = set()
 TEMPORAL_ROBUSTNESS_WINDOWS = (
@@ -89,35 +87,6 @@ ARCHIVED_STATUSES = {'archived', 'superseded', 'cancelled'}
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
-
-
-def refresh_strategy_research_frontend():
-    """Refresh proposal/materialization/candidate state before task selection."""
-    if not Path(STRATEGY_RESEARCH_FRONTEND).is_file():
-        return {'status': 'missing', 'returncode': 2}
-    completed = subprocess.run(
-        [sys.executable, STRATEGY_RESEARCH_FRONTEND],
-        text=True,
-        capture_output=True,
-        timeout=120,
-        check=False,
-    )
-    status = 'ok' if completed.returncode == 0 else 'terminal_wait' if completed.returncode == 3 else 'failed'
-    result = {
-        'status': status,
-        'returncode': completed.returncode,
-        'stdout_tail': (completed.stdout or '')[-1600:],
-        'stderr_tail': (completed.stderr or '')[-1600:],
-    }
-    if completed.returncode not in {0, 3}:
-        record_failure_pattern(
-            'strategy_research_frontend_refresh_failed',
-            'strategy research frontend could not refresh before observer selection',
-            severity='high',
-            result=result,
-            immunity_rule='Observer may continue other duties, but it must not fabricate a candidate when frontend refresh fails.',
-        )
-    return result
 
 
 def refresh_continuity_absorption():
@@ -1975,258 +1944,6 @@ def validated_metadata_preflight_observability(marker):
     return normalize_metadata_preflight_marker(marker)
 
 
-def compiler_candidate_is_current(candidate):
-    """Require a compiler-built candidate to retain current typed admission."""
-    if str((candidate or {}).get('generated_by') or '') != 'research_opportunity_compiler_v1':
-        return True
-    state = read_json_file(RESEARCH_OPPORTUNITY_COMPILER_STATE, {}) or {}
-    selected_ids = {
-        str(value) for value in state.get('selected_opportunity_ids') or []
-    }
-    candidate_id = str((candidate or {}).get('candidate_id') or '')
-    return any(
-        isinstance(card, dict)
-        and str(card.get('candidate_id') or '') == candidate_id
-        and bool(card.get('eligible'))
-        and (
-            bool(card.get('selected'))
-            or str(card.get('opportunity_id') or '') in selected_ids
-        )
-        for card in state.get('cards') or []
-    )
-
-
-def bnb_strategy_family_artifact_candidate():
-    """Expose exactly one engine-validated new-family stage to L02."""
-    state = read_json_file(STRATEGY_FAMILY_CANDIDATE_STATE, {}) or {}
-    candidate = state.get('active_candidate') if isinstance(
-        state.get('active_candidate'), dict
-    ) else {}
-    if state.get('status') != 'CANDIDATE_READY' or not candidate.get(
-        'dispatch_ready'
-    ):
-        return None
-    if not compiler_candidate_is_current(candidate):
-        return None
-    continuity_proof = (
-        candidate.get('continuity_proof')
-        if isinstance(candidate.get('continuity_proof'), dict)
-        else {}
-    )
-    post_continuity_rerun = (
-        str(candidate.get('stage') or '')
-        == 'DISCOVERY_RETRY_READY_AFTER_CONTINUITY'
-    )
-    execution_asset = str(candidate.get('hot_asset') or DEFAULT_HOT_ASSET)
-    requirements = candidate.get('data_requirements') or {}
-    candidate_stage = str(candidate.get('candidate_stage') or '')
-    data_pairs = requirements.get('data_pairs') or [execution_asset]
-    informative_pairs = requirements.get('informative_pairs') or []
-    needs_informative_pair_bridge = bool(
-        informative_pairs or set(data_pairs) - {execution_asset}
-    )
-    required_capability = strategy_family_required_capability(candidate)
-    required_capabilities = list(dict.fromkeys([
-        required_capability,
-        *(requirements.get('required_worker_capabilities') or []),
-    ]))
-    required_version = requirements.get('required_worker_version')
-    marker_source = candidate.get('metadata_preflight_observability')
-    metadata_preflight_observability = (
-        validated_metadata_preflight_observability(marker_source)
-        if marker_source is not None else {}
-    )
-    if marker_source is not None:
-        if not metadata_preflight_observability:
-            record_failure_pattern(
-                'STRATEGY_FAMILY_METADATA_OBSERVABILITY_MARKER_INVALID',
-                'candidate engine returned a malformed metadata-observability retry marker',
-                candidate_id=candidate.get('candidate_id'),
-                marker=marker_source,
-                immunity_rule='A malformed retry marker cannot be silently dropped or turn into an unpinned research task.',
-            )
-            return None
-        capability = str(metadata_preflight_observability['capability'])
-        worker_version = str(metadata_preflight_observability['worker_version'])
-        required_capabilities = list(dict.fromkeys([
-            *required_capabilities,
-            capability,
-        ]))
-        required_version = worker_version
-    resource_ok, resource_state = research_worker_resource_gate(
-        required_capabilities=required_capabilities,
-        required_version=required_version,
-    )
-    if not resource_ok:
-        return None
-    artifact_path = Path(str(candidate.get('artifact_path') or ''))
-    candidate_root = Path(
-        '/opt/quant-fabric/11_packages/strategy_family_candidates'
-    ).resolve()
-    try:
-        artifact_path = artifact_path.resolve(strict=True)
-        artifact_path.relative_to(candidate_root)
-    except (OSError, ValueError):
-        record_failure_pattern(
-            'STRATEGY_FAMILY_ARTIFACT_PATH_OUTSIDE_REGISTRY',
-            'candidate engine returned an artifact path outside the Hub research registry',
-            candidate_id=candidate.get('candidate_id'),
-            artifact_path=str(artifact_path),
-            immunity_rule='Only files below strategy_family_candidates may enter inline research tasks.',
-        )
-        return None
-    historical_ranges = (
-        requirements.get('oos_historical_ranges')
-        if candidate_stage == 'oos_validation'
-        else requirements.get('historical_ranges')
-    ) or {}
-    range_fingerprint = hashlib.sha256(
-        json.dumps(historical_ranges, sort_keys=True).encode('utf-8')
-    ).hexdigest() if historical_ranges else ''
-    range_starts = sorted(
-        str(spec.get('start_date') or '').replace('-', '')
-        for spec in historical_ranges.values() if isinstance(spec, dict)
-    )
-    range_ends = sorted(
-        str(spec.get('end_date') or '').replace('-', '')
-        for spec in historical_ranges.values() if isinstance(spec, dict)
-    )
-    backfill_timerange = (
-        f'{range_starts[0]}-{exclusive_boundary_after_inclusive_date(range_ends[-1])}'
-        if range_starts and range_ends else ''
-    )
-    if candidate_stage == 'data_continuity_repair':
-        source_candidate = 'bnb_strategy_family_data_continuity'
-    elif candidate_stage == 'data_backfill':
-        source_candidate = 'bnb_strategy_family_data_backfill'
-    elif candidate_stage in {'lookahead_analysis', 'recursive_analysis'}:
-        source_candidate = 'bnb_strategy_family_bias_validation'
-    elif candidate_stage == 'walk_forward':
-        source_candidate = 'bnb_strategy_family_walk_forward'
-    else:
-        source_candidate = 'bnb_strategy_family_artifact'
-    research_input_artifact = candidate.get('research_input_artifact')
-    research_input_artifact_revision = str(
-        candidate.get('research_input_artifact_revision') or ''
-    )
-    metadata_preflight_retry_cohort_id = str(
-        candidate.get('metadata_preflight_retry_cohort_id') or ''
-    )
-    return {
-        'candidate': source_candidate,
-        'candidate_id': candidate.get('candidate_id'),
-        'candidate_stage': candidate_stage,
-        'repair_generation': int(candidate.get('repair_generation') or 1),
-        'reason': candidate.get('hypothesis'),
-        'declared_novelty': candidate.get('declared_novelty'),
-        'parent_failure_cluster': candidate.get('parent_failure_cluster'),
-        'target_node': resource_state.get('node_id'),
-        'target_pair': execution_asset,
-        'hot_asset': execution_asset,
-        'timeframe': candidate.get('timeframe') or '1h',
-        'informative_timeframes': candidate.get('informative_timeframes') or [],
-        'data_pairs': data_pairs,
-        'informative_pairs': informative_pairs,
-        'feature_sidecars': requirements.get('feature_sidecars') or [],
-        'required_worker_capabilities': required_capabilities,
-        'required_worker_version': required_version,
-        # An absent optional marker must stay absent.  An empty object would
-        # be interpreted by build_task() as a malformed retry marker.
-        'metadata_preflight_observability': (
-            metadata_preflight_observability
-            if metadata_preflight_observability else None
-        ),
-        'metadata_preflight_retry_cohort_id': metadata_preflight_retry_cohort_id,
-        'needs_informative_pair_bridge': needs_informative_pair_bridge,
-        'timerange': (
-            backfill_timerange
-            if candidate_stage == 'data_backfill'
-            else (candidate.get('windows') or {}).get('discovery')
-            if candidate_stage == 'data_continuity_repair'
-            else (candidate.get('windows') or {}).get(candidate_stage)
-            or (candidate.get('windows') or {}).get('oos_validation')
-        ),
-        'timeframes': (
-            sorted(historical_ranges)
-            if candidate_stage == 'data_backfill' and historical_ranges
-            else ['1h', '4h']
-        ),
-        'historical_ranges': historical_ranges,
-        'data_requirements': candidate.get('data_requirements') or {},
-        'time_boundary_contract': requirements.get('time_boundary_contract') or {},
-        'windows': candidate.get('windows') or {},
-        'range_fingerprint': range_fingerprint,
-        'dedup_key': (
-            f"strategy_family_data_continuity_{candidate.get('candidate_id')}_{str(candidate.get('artifact_sha256_actual') or '')[:16]}_{str((candidate.get('windows') or {}).get('discovery') or '')}_r{int(candidate.get('repair_generation') or 1)}"
-            if candidate_stage == 'data_continuity_repair'
-            else f"strategy_family_data_backfill_{candidate.get('candidate_id')}_{range_fingerprint[:16]}_r{int(candidate.get('retry_generation') or 1)}"
-            if candidate_stage == 'data_backfill'
-            else ''
-        ),
-        'strategy_class': candidate.get('strategy_class'),
-        'artifact_path': str(artifact_path),
-        'artifact_sha256': candidate.get('artifact_sha256_actual'),
-        'contract_path': candidate.get('contract_path'),
-        'contract_sha256': candidate.get('contract_sha256_actual'),
-        'research_input_artifact': research_input_artifact,
-        'research_input_artifact_revision': research_input_artifact_revision,
-        'contract_schema_version': candidate.get('schema_version'),
-        'artifact_deploy_scope': candidate.get('artifact_deploy_scope'),
-        'gates': (candidate.get('gates') or {}).get(
-            candidate.get('candidate_stage')
-        ) or {},
-        'validation_plan': candidate.get('validation_plan') or {},
-        'oos_timerange': (candidate.get('windows') or {}).get('oos_validation'),
-        'fee': candidate.get('fee'),
-        'slippage_assumption': candidate.get('slippage_assumption'),
-        'stake_amount': candidate.get('stake_amount'),
-        'max_open_trades': candidate.get('max_open_trades'),
-        'resource_state': resource_state,
-        'state_fingerprint': state.get('state_fingerprint'),
-        'retry_generation': candidate.get('retry_generation'),
-        'candidate_lifecycle_stage': candidate.get('stage'),
-        'continuity_fingerprint': continuity_proof.get('continuity_fingerprint'),
-        'post_continuity_rerun': post_continuity_rerun,
-        'dependency_readiness_fingerprint': candidate.get('dependency_readiness_fingerprint'),
-        'dependency_attempt_count': candidate.get('dependency_attempt_count'),
-        'generated_by': candidate.get('generated_by'),
-        'hypothesis_id': candidate.get('hypothesis_id'),
-        'single_innovation': candidate.get('single_innovation'),
-        'economic_mechanism': candidate.get('economic_mechanism'),
-        'expected_regime': candidate.get('expected_regime'),
-        'baseline_lineage_sha256': candidate.get('baseline_lineage_sha256'),
-        'feature_tags': candidate.get('feature_tags') or [],
-        'orthogonality_score': candidate.get('orthogonality_score'),
-        'source_gaps': candidate.get('source_gaps') or [],
-        'source_cluster_ids': candidate.get('source_cluster_ids') or [],
-        'parent_failure_memory_fingerprint': candidate.get('parent_failure_memory_fingerprint'),
-        'knowledge_cutoff': candidate.get('knowledge_cutoff'),
-        'oos_seal': candidate.get('oos_seal') or {},
-        'trial_budget': candidate.get('trial_budget') or {},
-        'sealed_oos_id': candidate.get('sealed_oos_id'),
-        'cost_model': candidate.get('cost_model') or {},
-        'mechanism_spec_sha256': candidate.get('mechanism_spec_sha256'),
-        'mechanism_grammar_version': candidate.get('mechanism_grammar_version'),
-        'admission_id': candidate.get('admission_id'),
-        'admission_contract_sha256': candidate.get('admission_contract_sha256'),
-        'execution_contract_sha256': candidate.get('execution_contract_sha256'),
-        'builder_translation_contract_sha256': candidate.get('builder_translation_contract_sha256'),
-        'semantic_lineage_sha256': candidate.get('semantic_lineage_sha256'),
-        'mechanism_lineage_id': candidate.get('mechanism_lineage_id'),
-        'mechanism_experiment_sha256': candidate.get('mechanism_experiment_sha256'),
-        'mechanism_family_lineage_sha256': candidate.get('mechanism_family_lineage_sha256'),
-        'evidence_independence_class': candidate.get('evidence_independence_class'),
-        'replication_of_candidate_id': candidate.get('replication_of_candidate_id'),
-        'experiment_type': candidate.get('experiment_type'),
-        'parent_candidate_ids': candidate.get('parent_candidate_ids') or [],
-        'selection_protocol': candidate.get('selection_protocol'),
-        'multiplicity_family_id': candidate.get('multiplicity_family_id'),
-        'family_trial_count': candidate.get('family_trial_count'),
-        'family_trial_budget': candidate.get('family_trial_budget'),
-        'required_market_inputs': candidate.get('required_market_inputs') or [],
-    }
-
-
 def bnb_strategy_family_dispatch_wait_state():
     """Explain why a ready research artifact was intentionally not emitted."""
     state = read_json_file(STRATEGY_FAMILY_CANDIDATE_STATE, {}) or {}
@@ -2257,13 +1974,6 @@ def bnb_strategy_family_dispatch_wait_state():
         'required_capabilities': required_capabilities,
         'resource_gate': resource_state,
     }
-
-
-def refreshed_strategy_family_artifact_candidate(frontend_refresh):
-    """Fail closed instead of dispatching a stale candidate after refresh failure."""
-    if str((frontend_refresh or {}).get('status') or '') != 'ok':
-        return None
-    return bnb_strategy_family_artifact_candidate()
 
 
 def bnb_strategy_family_radar_candidate():
@@ -5283,10 +4993,6 @@ def main():
                 immunity_rule='Artifact production errors remain visible and fail closed; they never fall back to worker self-fetch silently.',
             )
 
-    # Artifact publication must precede frontend/candidate refresh so a
-    # material source change becomes visible in the same control cycle.
-    frontend_refresh = refresh_strategy_research_frontend()
-
     orchestration = {
         'status': 'unavailable',
         'reason': 'profit_evidence_orchestrator_import_failed',
@@ -5393,12 +5099,8 @@ def main():
     historical_backfill_bnb = bnb_historical_backfill_candidate()
     if candidate_is_already_deduplicated_today(historical_backfill_bnb):
         historical_backfill_bnb = None
-    strategy_family_artifact_bnb = refreshed_strategy_family_artifact_candidate(
-        frontend_refresh
-    )
     strategy_family_radar_bnb = (
-        strategy_family_artifact_bnb
-        or bnb_temporal_exit_attribution_candidate()
+        bnb_temporal_exit_attribution_candidate()
         or bnb_temporal_regime_selector_candidate()
         or bnb_strategy_family_radar_candidate()
     )
@@ -5619,13 +5321,11 @@ def main():
                 'status': 'WAIT_WITH_REASON',
                 'tasks': 0,
                 'wait_reason': strategy_family_dispatch_wait,
-                'strategy_research_frontend': frontend_refresh,
                 'profit_evidence_orchestration': orchestration,
             }
         return {
             'status': 'no_candidates',
             'tasks': 0,
-            'strategy_research_frontend': frontend_refresh,
             'profit_evidence_orchestration': orchestration,
         }
     
@@ -5780,7 +5480,6 @@ def main():
             'tasks': 0,
             'skipped': skipped,
             'audit_recorded': recorded,
-            'strategy_research_frontend': frontend_refresh,
             'profit_evidence_orchestration': orchestration,
         }
     
@@ -5800,7 +5499,6 @@ def main():
             'task_ids': [t['task_id'] for t in tasks_to_create],
             'planned_tasks': tasks_to_create,
             'skipped': skipped,
-            'strategy_research_frontend': frontend_refresh,
             'profit_evidence_orchestration': orchestration,
         }
     ingestion = ingest_tasks(
@@ -5904,7 +5602,6 @@ def main():
         'tasks': len(tasks_to_create),
         'task_ids': [t['task_id'] for t in tasks_to_create],
         'skipped': skipped,
-        'strategy_research_frontend': frontend_refresh,
         'profit_evidence_orchestration': orchestration,
     }
 
