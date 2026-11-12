@@ -5,7 +5,7 @@ The original scheduler may wake/recover this script; it does not create batches.
 --resident also remains present during resource/exhaustion waits. No new scheduler.
 """
 import argparse
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import subprocess
@@ -18,28 +18,8 @@ ROOT = Path(os.getenv("QF_THIN_ROOT", str(Path(__file__).resolve().parents[1])))
 PY = os.getenv("QF_THIN_PYTHON", sys.executable)
 
 
-@contextmanager
 def snapshot_writes(root):
-    """Research and transport share a fence; the existing backup takes it alone."""
-    import fcntl
-    import stat
-    with ExitStack() as files:
-        descriptors = []
-        for name in (".core-snapshot-gate.lock", ".core-snapshot.lock"):
-            path = Path(root)/"state"/name
-            fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
-            files.callback(os.close, fd)
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():
-                raise OSError("snapshot_fence_owner_or_type")
-            fcntl.flock(fd, fcntl.LOCK_SH)
-            if (st.st_dev, st.st_ino) != (path.stat().st_dev, path.stat().st_ino):
-                raise OSError("snapshot_fence_changed")
-            descriptors.append(fd)
-        # A waiting backup owns the gate while current write cycles finish;
-        # the next research/transport cycle then waits without changing control.
-        fcntl.flock(descriptors[0], fcntl.LOCK_UN)
-        yield
+    return S.snapshot_writes(root)
 
 
 def guardrails(root):

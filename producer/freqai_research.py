@@ -262,11 +262,11 @@ def write_scorecards(drawer, candles, pair, config, now, *, costs=None):
 
 def append_trial(root, experiment_id, value, *, correction_of=None):
     """One experiment row; changed conclusions require an explicit append correction."""
-    from core.producer.supply_core import append_once, journal_rows, lock
+    from core.producer.supply_core import append_once, journal_rows, lock, snapshot_writes
     path = Path(root) / "records/qfthin_research.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
     (Path(root) / "state").mkdir(exist_ok=True)
-    with lock(Path(root) / "state/.core-write.lock"):
+    with snapshot_writes(root), lock(Path(root) / "state/.core-write.lock"):
+        path.parent.mkdir(parents=True, exist_ok=True)
         prior = [r for r in journal_rows(path) if r.get("experiment_id") == experiment_id] if path.exists() else []
         body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
         if correction_of is not None:
