@@ -53,7 +53,6 @@ ARTIFACT_NAMES = frozenset({
     "l0_downstream_runtime_v1.zip",
     "cost_quote_runtime_v2.zip",
     "OPERATING_SOP.md", "START_HERE.md", "PROJECT_EXPERIENCE.md",
-    "board.py", "view_contract.py", "board_release_v1.json",
 })
 ENVELOPE_KEYS = frozenset({"schema_version", "domain", "method", "path", "query",
                            "producer_id", "generated_at", "nonce", "signature"})

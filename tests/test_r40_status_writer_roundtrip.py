@@ -1,4 +1,4 @@
-"""Original status serializer -> adopted refresh/S.atomic -> board hash binding.
+"""Original status serializer -> adopted refresh/S.atomic and wire hash binding.
 
 Only HTTP transport is replaced locally. The actual refresh function loads a
 synthetic test key, signs its GET and calls the actual adopted atomic writer.
@@ -6,7 +6,7 @@ No production key, request, service or ledger is read or modified.
 """
 import ast
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
@@ -33,7 +33,6 @@ def module(name, path):
 
 
 api = module("r40_status_serializer", BASE / "executor/read_projection_v1.py")
-view = module("r40_status_board", (BASE / ("core" if (BASE / "core").is_dir() else "producer/windows_runtime")) / 'dashboard/view_contract.py')
 RUNTIME = (REPO / ("core" if (REPO / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 supply = module("r40_status_actual_supply", RUNTIME / "supply_core.py")
 contract = module("r40_status_actual_contract", RUNTIME / "contract_v1.py")
@@ -96,11 +95,10 @@ class StatusWriterRoundtrip(unittest.TestCase):
             result = writer.refresh(self.root)
         local = (self.root / "inbox/hub_status.json").read_bytes()
         feedback = supply.load(self.root / "state/hub_feedback.json")
-        observed_at = datetime.now(timezone.utc)
         self.last_http_raw = response_bytes["raw"]
         self.assertEqual(result, json.loads(self.last_http_raw))
         self.assertEqual(feedback["source_sha256"], hashlib.sha256(self.last_http_raw).hexdigest())
-        return local, feedback, observed_at
+        return local, feedback
 
     def test_status_bytes_match_actual_atomic_for_unicode_and_nested_values(self):
         values = (self.doc, {"z": [None, True, -7, "é\\n中文"], "a": {"x": []}}, {})
@@ -111,53 +109,26 @@ class StatusWriterRoundtrip(unittest.TestCase):
                 self.assertEqual(api._status_response_bytes(value), path.read_bytes())
         with self.assertRaises(ValueError): api._status_response_bytes({"invalid": float("nan")})
 
-    def test_actual_refresh_signed_get_atomic_and_current_board_binding(self):
+    def test_actual_refresh_signed_get_atomic_and_source_binding(self):
         raw = api._status_response_bytes(self.doc)
-        local, feedback, now = self.actual_refresh(raw)
+        local, feedback = self.actual_refresh(raw)
         self.assertEqual(raw, local)
         self.assertEqual(feedback["source_generated_at"], self.source_at)
-        current = view.current_registration(feedback, hashlib.sha256(local).hexdigest(), now)
-        self.assertTrue(current["registered"])
-        self.assertEqual(current["source_at"], self.source_at)
+        self.assertEqual(feedback["source_sha256"], hashlib.sha256(local).hexdigest())
 
-    def test_old_serializer_real_writer_mismatch_remains_unknown(self):
+    def test_reserializing_original_wire_bytes_breaks_source_binding(self):
         # The current refresh preserves exact wire bytes on every platform.
         # Reproduce the former reserialization separately with the real atomic
         # writer, rather than relying on Windows newline translation.
         old = json.dumps(self.doc, ensure_ascii=True, allow_nan=False,
             separators=(",", ":")).encode("utf-8")
-        local, feedback, now = self.actual_refresh(old)
+        local, feedback = self.actual_refresh(old)
         self.assertEqual(old, local)
         supply.atomic(self.root / "inbox/hub_status.json", json.loads(old))
         local = (self.root / "inbox/hub_status.json").read_bytes()
         self.assertNotEqual(old, local)
         self.assertEqual(json.loads(old), json.loads(local))
-        current = view.current_registration(feedback, hashlib.sha256(local).hexdigest(), now)
-        self.assertIsNone(current["registered"])
-
-    def test_tampered_local_bytes_cannot_clear_an_existing_fault(self):
-        raw = api._status_response_bytes(self.doc)
-        local, feedback, now = self.actual_refresh(raw)
-        before = (self.now - timedelta(seconds=1)).isoformat().replace("+00:00", "Z")
-        fault = view.current_registration({"state": "UNKNOWN", "http_status": 401,
-            "collected_at": before}, None, now)
-        self.assertEqual(fault["color"], "red")
-        tampered = local + b" "
-        self.assertEqual(view.current_registration(feedback,
-            hashlib.sha256(tampered).hexdigest(), now, fault)["color"], "red")
-        self.assertTrue(view.current_registration(feedback,
-            hashlib.sha256(local).hexdigest(), now, fault)["registered"])
-
-    def test_recollecting_older_server_source_does_not_clear_newer_fault(self):
-        raw = api._status_response_bytes(self.doc)
-        local, feedback, now = self.actual_refresh(raw)
-        fault_at = (self.now + timedelta(seconds=1)).isoformat().replace("+00:00", "Z")
-        later = now + timedelta(seconds=2)
-        fault = view.current_registration({"state": "UNKNOWN", "http_status": 401,
-            "collected_at": fault_at}, None, later)
-        feedback["collected_at"] = later.isoformat().replace("+00:00", "Z")
-        self.assertEqual(view.current_registration(feedback,
-            hashlib.sha256(local).hexdigest(), later, fault)["color"], "red")
+        self.assertNotEqual(feedback["source_sha256"], hashlib.sha256(local).hexdigest())
 
     def test_actual_route_uses_the_tested_bytes_and_checks_exact_response_limit(self):
         tree = ast.parse((BASE / "executor/read_projection_v1.py").read_text())
@@ -170,7 +141,7 @@ class StatusWriterRoundtrip(unittest.TestCase):
 
     @unittest.skipIf(FastAPI is None,
         "UNVERIFIED: real ASGI roundtrip requires existing FastAPI")
-    def test_real_asgi_actual_signed_refresh_atomic_and_board_binding(self):
+    def test_real_asgi_actual_signed_refresh_atomic_and_source_binding(self):
         db = self.root / "intake.sqlite3"
         public = self.key.public_key().public_bytes(serialization.Encoding.Raw,
             serialization.PublicFormat.Raw).hex()
@@ -185,10 +156,10 @@ class StatusWriterRoundtrip(unittest.TestCase):
         app = FastAPI()
         api.attach_read_routes(app, db, producer_id="local-01-qfthin",
             artifact_files={"PIPELINE.md": artifact}, source_commit=COMMIT)
-        local, feedback, now = self.actual_refresh(None, app=app)
+        local, feedback = self.actual_refresh(None, app=app)
         self.assertEqual(self.last_http_raw, local)
-        current = view.current_registration(feedback, hashlib.sha256(local).hexdigest(), now)
-        self.assertTrue(current["registered"])
+        self.assertEqual(feedback["source_sha256"], hashlib.sha256(local).hexdigest())
+        self.assertEqual(feedback["source_generated_at"], json.loads(local)["generated_at"])
 
 
 if __name__ == "__main__": unittest.main()

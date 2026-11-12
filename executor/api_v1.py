@@ -9,30 +9,6 @@ from executor.intake_v1 import Intake, MAX_UPLOAD
 from executor.pairing_v1 import Pairing
 
 
-def _board_artifacts(release):
-    """Choose one fixed release layout; request data never supplies a path."""
-    release = Path(release)
-    layouts = (release / "core", release / "producer/windows_runtime")
-    present = [path for path in layouts if path.exists() or path.is_symlink()]
-    if len(present) != 1:
-        raise ValueError("board_fixed_release_layout")
-    selected = present[0]
-    for path in (selected / "dashboard/board.py", selected / "dashboard/view_contract.py"):
-        current = release
-        for part in path.relative_to(release).parts:
-            current = current / part
-            if current.is_symlink():
-                raise ValueError("board_fixed_release_symlink")
-        if not path.is_file():
-            raise ValueError("board_fixed_release_file")
-    metadata = release / "board_release_v1.json"
-    if metadata.is_symlink():
-        raise ValueError("board_fixed_release_symlink")
-    return {"board.py": selected / "dashboard/board.py",
-            "view_contract.py": selected / "dashboard/view_contract.py",
-            "board_release_v1.json": metadata}
-
-
 def router(store: Intake, discovery=None, *, research_result_capacity=False) -> APIRouter:
     if research_result_capacity is not False and research_result_capacity != store.research_result_capacity:
         raise ContractError('research_result_capacity_policy_mismatch')
@@ -262,15 +238,6 @@ def attach(app, project_root, *, research_result_capacity=False):
                 artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"
                 artifacts["START_HERE.md"] = release / "START_HERE.md"
                 artifacts["PROJECT_EXPERIENCE.md"] = release / "PROJECT_EXPERIENCE.md"
-            # A separate opt-in component uses the same signed, fixed GETs.
-            # Installing this read-only board never reinstalls producer Core.
-            if os.environ.get("QF_READONLY_BOARD_DELIVERY_V1") == "1":
-                board_artifacts = _board_artifacts(release)
-                artifacts.update({
-                    "board.py": board_artifacts["board.py"],
-                    "view_contract.py": board_artifacts["view_contract.py"],
-                    "board_release_v1.json": board_artifacts["board_release_v1.json"],
-                })
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:
