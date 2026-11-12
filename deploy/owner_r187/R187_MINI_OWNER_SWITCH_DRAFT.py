@@ -1,0 +1,252 @@
+"""OFFLINE DRAFT, NOT EXECUTED. Main must integrate/check in the real environment.
+
+R178/R151 original control -> boundary -> Host bootout -> Core TERM -> public
+freeze CAS -> plist -> bootstrap. No SSH, account action, key-value read, data
+copy, new service or blind rollback. Hub pause semantics belong to the coordinator:
+pass its exact already-validated output and a separately fixed expected SHA.
+Running this file ONLY calls readonly mini_preflight; switching is an imported
+function for the single Owner coordinator, never an automatic import side effect.
+"""
+from pathlib import Path
+import base64,hashlib,json,os,plistlib,re,subprocess,time
+
+OUT=Path(__file__).resolve().parent
+OLD=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-forward-prepare-20261112-r178')
+NEW=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-frozen-checkpoint-20261112-r187')
+PLIST=Path('/Users/macmini/Library/LaunchAgents/com.quant-fabric.research01.plist')
+DOCKER=['/Users/macmini/.local/bin/docker','--context','colima-quant-fabric']
+LABEL='com.quant-fabric.research01'
+OLD_ID='84bdcbc3d552b3c1bed81285b40a5cd40522048ab7f224a3374dcf798c6d7217'
+NEW_ID='f2ffda2c87fda49afcf325d69ce75f98d530e0bca564c31cbfff676ac47f2300'
+OLD_POLICY_SHA='b5bc2cdcc485ac83db7fe33dd073e052d116db6c8daa95689189ac11293ddd94'
+NEW_CONFIG_SHA='f2c99f9eeb2156fbe92d7296fa14f8bb3a018eb77c5ffbbeaa47ca83b226d4ce'
+DATA_VOLUME='qf-r55-dc1057d530bad276a572-data'
+IMAGE='freqtradeorg/freqtrade@sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
+PYTHON='/usr/local/bin/python3.14'
+
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def wire(value):return(json.dumps(value,sort_keys=True,separators=(',',':'))+'\n').encode()
+def need(ok,reason):
+    if not ok:raise RuntimeError(reason)
+def call(argv,data=None,timeout=30):
+    try:r=subprocess.run(argv,input=data,capture_output=True,timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(json.dumps({'argv':argv,'timeout':timeout,'result':'UNKNOWN_INSPECT','stdout':(exc.stdout or b'').decode('utf-8','replace'),'stderr':(exc.stderr or b'').decode('utf-8','replace')},ensure_ascii=False))from None
+    if r.returncode:raise RuntimeError(json.dumps({'argv':argv,'rc':r.returncode,'stdout':r.stdout.decode('utf-8','replace'),'stderr':r.stderr.decode('utf-8','replace')},ensure_ascii=False))
+    return r.stdout
+
+def inspect(cid):
+    rows=json.loads(call(DOCKER+['inspect',cid]));need(len(rows)==1 and rows[0]['Id']==cid,'container_identity_unknown')
+    return rows[0]
+
+# Pure read of original state under the existing write-lock inode (never creates
+# it), plus real pid/born/process checks; S.jobs is intentionally NOT called,
+# because it may finish a saved intent. S.control/state_locked only read here.
+READ_CORE=r'''from pathlib import Path
+import base64,fcntl,hashlib,json,os,sys
+r=Path('/qf/runtime');sys.path[:0]=[str(r),str(r/'producer')]
+import supply_core as S
+import psutil
+with(r/'state/.core-write.lock').open('rb')as lock:
+ fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+ state=S.state_locked(r);jobs=state['supply']['jobs'];assert type(jobs)is list,'logical_plain_jobs_required';control=(r/'state/research_control.json').read_bytes()
+ active=[{'item':j['item'],'status':j['status'],'pid':j.get('pid'),'born':j.get('born')}for j in jobs if j['status']in{'STARTING','RESEARCHING','RECONCILE_REQUIRED'}]
+ for j in active:
+  j['alive']=S.process_alive(j['pid'],j['born'])if j['pid']is not None and j['born']is not None else None
+ identities=[[j['item'],j['candidate_hash'],j.get('attempt_id'),j.get('result_sha256')]for j in jobs]
+ txn=state.get('input_update',{});input_active=txn.get('state')in{'DOWNLOAD_STARTING','DOWNLOAD_RUNNING','DOWNLOAD_RECONCILE_REQUIRED'}
+ pointer=state.get('native_test',{}).get('active_plan')or{}
+ local_intent=pointer.get('reservation_intent')
+ locks={}
+ for name in('.core-research.lock','.core-input.lock','.core-pack.lock'):
+  p=r/'state'/name
+  if not p.exists():locks[name]='ABSENT';continue
+  with p.open('rb')as f:
+   try:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);locks[name]='FREE'
+   except BlockingIOError:locks[name]='BUSY'
+ children=[]
+ for p in psutil.process_iter(['pid','cmdline']):
+  if p.pid==os.getpid():continue
+  argv=p.info['cmdline']or[];cmd=' '.join(argv)
+  if ('--inside-worker'in argv or '/runner/research_item.py'in cmd or
+      any(x in argv for x in('backtesting','lookahead-analysis','recursive-analysis','download-data'))):children.append({'pid':p.pid,'argv':argv})
+ print(json.dumps({'action':state.get('action'),'control':base64.b64encode(control).decode(),'active':active,'input_active':input_active,
+  'input_state':txn.get('state'),'reservation_intent':local_intent,'locks':locks,'research_children':children,
+  'job_count':len(jobs),'identity_sha256':hashlib.sha256(S.canonical(identities)).hexdigest(),
+  'input_version':state.get('input_version_current'),'source_commit':json.loads((r/'NODE_SOURCE_MANIFEST.json').read_bytes())['source_commit']}))
+'''
+CONTROL_CAS=r'''from pathlib import Path
+import base64,json,sys
+r=Path('/qf/runtime');sys.path[:0]=[str(r),str(r/'producer')]
+import supply_core as S
+expected,desired=[base64.b64decode(x)for x in json.load(sys.stdin)]
+with S.lock(r/'state/.core-write.lock'):
+ p=r/'state/research_control.json';assert p.read_bytes()==expected,'research_control_CAS'
+ S.atomic_bytes(p,desired);assert p.read_bytes()==desired
+print('RESEARCH_CONTROL_CAS_OK')
+'''
+PUBLIC_READ=r'''from pathlib import Path
+import hashlib,json
+p=Path('/code/NODE_SOURCE_MANIFEST.json');raw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()==MANIFEST_SHA,'actual_manifest_pin';m=json.loads(raw)
+for name,row in m['files'].items():
+ f=Path('/code')/name;assert f.is_file()and not f.is_symlink();b=f.read_bytes()
+ assert len(b)==row['bytes']and hashlib.sha256(b).hexdigest()==row['sha256'],'actual_source:'+name
+expected=set(m['files']);actual={f.relative_to('/code').as_posix()for folder in('producer','runner','dashboard')for f in(Path('/code')/folder).rglob('*')if f.is_file()or f.is_symlink()};assert actual==expected,'actual_source_set'
+p=Path('/freeze/native_test_adoption.json');assert p.is_file()and not p.is_symlink();assert hashlib.sha256(p.read_bytes()).hexdigest()==OLD_POLICY_SHA,'actual_policy_preimage'
+f=Path('/freeze/forward-model-public-config.json');exists=f.exists();assert not f.is_symlink()
+if exists:assert f.is_file()and f.stat().st_size<=32768
+print(json.dumps({'source_files':len(m['files']),'manifest_sha256':MANIFEST_SHA,'policy_sha256':OLD_POLICY_SHA,
+ 'model_previous_sha256':hashlib.sha256(f.read_bytes()).hexdigest()if exists else None}))
+'''
+# Existing state/loop/research locks also guard the two-file CAS after Core exit.
+# Both preimages checked BEFORE either rename; each file+directory fsynced. A
+# partial failure is INSPECT, never an automatic rollback/retry of unknown writes.
+FREEZE_CAS=r'''from pathlib import Path
+import base64,fcntl,hashlib,json,os,sys
+v=json.load(sys.stdin);files=v['files'];assert set(files)=={'forward-model-public-config.json','native_test_adoption.json'}
+handles=[]
+try:
+ # Reuse Loop.snapshot_writes' existing SH gate/snapshot protocol, so the
+ # normal backup cannot take its exclusive snapshot across these renames.
+ for name in('.core-snapshot-gate.lock','.core-snapshot.lock'):
+  f=(Path('/state')/name).open('rb');fcntl.flock(f,fcntl.LOCK_SH|fcntl.LOCK_NB);handles.append(f)
+ for name in('.core-loop.lock','.core-write.lock','.core-research.lock','.core-input.lock'):
+  p=Path('/state')/name
+  if not p.exists():continue
+  f=p.open('rb');fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);handles.append(f)
+ assert hashlib.sha256(Path('/state/research_control.json').read_bytes()).hexdigest()==v['paused_control_sha256'],'paused_control_CAS'
+ for name,row in files.items():
+  p=Path('/freeze')/name;assert not p.is_symlink()
+  before=hashlib.sha256(p.read_bytes()).hexdigest()if p.exists()else None
+  assert before==row['expected_sha256'],'freeze_CAS:'+name
+ for name in('forward-model-public-config.json','native_test_adoption.json'):
+  row=files[name];p=Path('/freeze')/name;raw=base64.b64decode(row['after']);assert hashlib.sha256(raw).hexdigest()==row['after_sha256']
+  t=p.with_name('.'+name+'.r187.tmp')
+  with t.open('xb')as f:os.fchmod(f.fileno(),row['mode']);f.write(raw);f.flush();os.fsync(f.fileno())
+  os.replace(t,p);fd=os.open(p.parent,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd)
+  assert hashlib.sha256(p.read_bytes()).hexdigest()==row['after_sha256']
+ print(json.dumps({'state':'TWO_PUBLIC_FREEZE_FILES_CAS_REPLACED','sha256':{name:row['after_sha256']for name,row in files.items()}}))
+finally:
+ for f in handles:f.close()
+'''
+
+def probe(cid):return json.loads(call(DOCKER+['exec','-i',cid,PYTHON,'-B','-c',READ_CORE],timeout=15))
+def control(cid,before,after):return call(DOCKER+['exec','-i',cid,PYTHON,'-B','-c',CONTROL_CAS],wire([base64.b64encode(v).decode()for v in(before,after)]),15)
+def boundary(v):
+    c=json.loads(base64.b64decode(v['control']))
+    return(c.get('pause_new')is True and v['action']=='WAIT_PAUSE'and not v['active']and not v['input_active']
+        and v['reservation_intent']is None and not v['research_children']and all(x!='BUSY'for x in v['locks'].values()))
+def mounted_probe(cfg,script,data=None,write=False):
+    codevol=cfg['mount_contract']['/qf/runtime'][0]
+    wanted=[DATA_VOLUME]if write else[DATA_VOLUME,codevol]
+    rows=json.loads(call(DOCKER+['volume','inspect',*wanted]));need({r['Name']for r in rows}==set(wanted),'named_volume_missing_no_auto_create')
+    argv=DOCKER+['run','--rm','-i','--pull','never','--platform','linux/arm64','--network','none','--read-only','--user','1000:1000','--cap-drop','ALL','--memory','128m','--pids-limit','16']
+    argv+=['--mount','type=volume,src='+DATA_VOLUME+',dst=/freeze,volume-subpath=runtime/freeze'+(''if write else',readonly')]
+    if write:argv+=['--mount','type=volume,src='+DATA_VOLUME+',dst=/state,volume-subpath=runtime/state']
+    else:argv+=['--mount','type=volume,src='+codevol+',dst=/code,volume-subpath=runtime,readonly']
+    return call(argv+['--entrypoint',PYTHON,IMAGE,'-I','-B','-c',script],data,20)
+
+def mini_preflight():
+    """Readonly business/volume operations; no file/control/key mutation."""
+    raw=PLIST.read_bytes();v=plistlib.loads(raw);old_raw=(OLD/'RESIDENT_FIXED.json').read_bytes();old=json.loads(old_raw)
+    need(v['Label']==LABEL and v['ProgramArguments'][1:]==['-I','-B',str(OLD/'resident_host.py'),'run','--config-sha256',sha(old_raw)],'actual_current_plist_changed')
+    new_raw=(NEW/'RESIDENT_FIXED.json').read_bytes();need(sha(new_raw)==NEW_CONFIG_SHA,'staged_config_pin');cfg=json.loads(new_raw)
+    for release,c in((OLD,old),(NEW,cfg)):
+        need(sha((release/'resident_host.py').read_bytes())==c['host_tool_sha256'],'actual_Host_source_changed')
+        need(sha((release/'NODE_SOURCE_MANIFEST.json').read_bytes())==c['source_manifest_sha256'],'actual_release_source_changed')
+        call([v['ProgramArguments'][0],'-I','-B',str(release/'resident_host.py'),'verify','--config-sha256',sha((release/'RESIDENT_FIXED.json').read_bytes())])
+    old_actual=inspect(OLD_ID);new_actual=inspect(NEW_ID)
+    need(old_actual['State']['Running']and old_actual['Name']=='/'+old['container_name'],'old_Core_not_original_running')
+    need(new_actual['State']['Status']=='created'and not new_actual['State']['Running']and new_actual['Name']=='/'+cfg['container_name'],'staged_Core_not_stopped_created')
+    commands_raw=(NEW/'PREPARE_COMMANDS.json').read_bytes();need(sha(commands_raw)==cfg['creation_commands_sha256'],'actual_create_descriptor_changed')
+    create=json.loads(commands_raw)['commands'][0];declared_image=create[create.index('--entrypoint')+2]
+    need(new_actual['Config']['Image']==declared_image,'actual_Config_Image_declaration_changed')
+    images=json.loads(call(DOCKER+['image','inspect',new_actual['Image']]))
+    need(len(images)==1 and images[0]['Id']==new_actual['Image']and images[0]['Architecture']=='arm64'
+        and images[0]['Os']=='linux'and cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE']in(images[0].get('RepoDigests')or[]),'actual_official_ARM_image_identity_unknown')
+    # Do not equate manifest/repo digest with Docker config-image ID. Expose the
+    # existing Host's separate literal guard, because it must also accept this ID.
+    host_image=re.search(r"(?m)^IMAGE='([^']+)'$",(NEW/'resident_host.py').read_text()).group(1)
+    image_readback=dict(actual_Image=new_actual['Image'],actual_Config_Image=new_actual['Config']['Image'],
+        image_inspect_Id=images[0]['Id'],RepoDigests=images[0].get('RepoDigests'),Architecture=images[0]['Architecture'],Os=images[0]['Os'],
+        existing_Host_IMAGE_literal=host_image,existing_Host_accepts_actual_Image=new_actual['Image']==host_image)
+    env=dict(x.split('=',1)for x in new_actual['Config']['Env'])
+    need({k:x for k,x in env.items()if k.startswith('QF_')}=={k:x for k,x in cfg['guest_env'].items()if k.startswith('QF_')},'staged_env_changed')
+    need({x['Destination']:(x.get('Name'),x['RW'])for x in new_actual['Mounts']}=={k:tuple(x)for k,x in cfg['mount_contract'].items()},'staged_mounts_changed')
+    need({x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in new_actual['HostConfig']['Mounts']}==cfg['mount_subpaths'],'staged_subpaths_changed')
+    adopted=json.loads((NEW/'ADOPTED_CONTAINER.json').read_bytes());need(adopted['container_id']==NEW_ID and adopted['creation_commands_sha256']==cfg['creation_commands_sha256'],'Main_adoption_record_changed')
+    public=json.loads(mounted_probe(cfg,PUBLIC_READ.replace('MANIFEST_SHA',repr(cfg['source_manifest_sha256'])).replace('OLD_POLICY_SHA',repr(OLD_POLICY_SHA))))
+    current=probe(OLD_ID)
+    return dict(state=('READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED'if image_readback['existing_Host_accepts_actual_Image']else'READONLY_MINI_PREFLIGHT_BLOCKED_EXISTING_HOST_IMAGE_GUARD'),image=image_readback,plist_sha256=sha(raw),old_started_at=old_actual['State']['StartedAt'],
+        public=public,current=current,old_container_id=OLD_ID,new_container_id=NEW_ID,new_config_sha256=NEW_CONFIG_SHA)
+
+def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=print):
+    """Call ONLY after coordinator validates Hub's exact paused-selection output.
+
+    confirmed_hub_pause_sha256 is a Main-fixed binding to that verified output,
+    not a SHA invented from arbitrary input by this function. Unknown -> inspect.
+    """
+    phase='PRECHECK'
+    def report(name,**fields):emit(json.dumps(dict(phase=name,**fields),ensure_ascii=False))
+    try:
+        need(type(hub_paused_original)is bytes and type(confirmed_hub_pause_sha256)is str and len(confirmed_hub_pause_sha256)==64
+            and sha(hub_paused_original)==confirmed_hub_pause_sha256,'Main_verified_Hub_pause_original_required')
+        now=mini_preflight();need(now['state']=='READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED','existing_Host_would_refuse_actual_image_inspect')
+        need(now['plist_sha256']==preflight['plist_sha256']and now['old_started_at']==preflight['old_started_at']
+            and now['public']==preflight['public'],'preflight_preimage_changed_inspect')
+        raw=PLIST.read_bytes();value=plistlib.loads(raw);cfg=json.loads((NEW/'RESIDENT_FIXED.json').read_bytes())
+        original_control=base64.b64decode(now['current']['control']);paused=json.loads(original_control)
+        need(set(paused)=={'schema_version','pause_new','pause_upload'}and type(paused['schema_version'])is int and paused['schema_version']==1 and type(paused['pause_new'])is bool and type(paused['pause_upload'])is bool,'original_control_unknown')
+        paused['pause_new']=True;paused_raw=wire(paused)
+        phase='PAUSE_REQUESTED';report(phase,original_control=base64.b64encode(original_control).decode())
+        control(OLD_ID,original_control,paused_raw);phase='PAUSED_NEW_RESEARCH';report(phase)
+        deadline=time.monotonic()+135
+        while True:
+            stable=probe(OLD_ID)
+            if boundary(stable):break
+            if time.monotonic()>deadline:raise RuntimeError('task_boundary_not_reached_leave_paused_inspect')
+            time.sleep(2)
+        need(PLIST.read_bytes()==raw,'plist_CAS_before_bootout')
+        call(['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(PLIST)]);phase='OLD_HOST_DETACHED';report(phase,boundary=stable)
+        call(DOCKER+['kill','--signal=TERM',OLD_ID]);phase='OLD_CORE_TERM_SENT';report(phase)
+        deadline=time.monotonic()+70
+        while inspect(OLD_ID)['State']['Running']:
+            if time.monotonic()>deadline:raise RuntimeError('Core_TERM_unknown_do_not_SIGKILL_or_rollback')
+            time.sleep(2)
+        stopped=inspect(OLD_ID)['State'];need(stopped['Status']=='exited'and stopped['ExitCode']==0,'old_Core_exit_not_clean_inspect')
+        need(inspect(NEW_ID)['State']['Status']=='created','new_Core_started_outside_coordinator')
+        phase='OLD_CORE_STOPPED';report(phase,old_state=stopped)
+        model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes();policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+        need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'next_policy_pin')
+        need(sha(model)=='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71','fixed_model_public_config_changed')
+        data=wire({'paused_control_sha256':sha(paused_raw),'files':{
+            'forward-model-public-config.json':{'expected_sha256':now['public']['model_previous_sha256'],'after':base64.b64encode(model).decode(),'after_sha256':sha(model),'mode':0o644},
+            'native_test_adoption.json':{'expected_sha256':OLD_POLICY_SHA,'after':base64.b64encode(policy).decode(),'after_sha256':sha(policy),'mode':0o600}}})
+        phase='FREEZE_CAS_REQUESTED';report(phase)
+        changed=json.loads(mounted_probe(cfg,FREEZE_CAS,data,write=True));phase='FREEZE_REPLACED';report(phase,public=changed)
+        need(PLIST.read_bytes()==raw,'plist_CAS_before_replace')
+        value['ProgramArguments']=[value['ProgramArguments'][0],'-I','-B',str(NEW/'resident_host.py'),'run','--config-sha256',NEW_CONFIG_SHA]
+        value['StandardOutPath']=str(NEW/'launchagent.stdout');value['StandardErrorPath']=str(NEW/'launchagent.stderr')
+        target=plistlib.dumps(value,sort_keys=True);tmp=PLIST.with_name('.'+PLIST.name+'.r187.tmp')
+        with tmp.open('xb')as f:os.fchmod(f.fileno(),PLIST.stat().st_mode&0o777);f.write(target);f.flush();os.fsync(f.fileno())
+        os.replace(tmp,PLIST);fd=os.open(PLIST.parent,os.O_RDONLY);os.fsync(fd);os.close(fd)
+        phase='NEW_PLIST';report(phase,plist_sha256=sha(target))
+        call(['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(PLIST)]);phase='NEW_HOST_BOOTSTRAP_REQUESTED';report(phase)
+        deadline=time.monotonic()+40
+        while True:
+            if inspect(NEW_ID)['State']['Running']:
+                loaded=probe(NEW_ID)
+                if boundary(loaded):break
+            if time.monotonic()>deadline:raise RuntimeError('new_Core_readback_unknown_leave_paused_inspect')
+            time.sleep(2)
+        need(not inspect(OLD_ID)['State']['Running']and loaded['source_commit']==cfg['source_commit'],'single_new_Core_source_unknown')
+        need((loaded['job_count'],loaded['identity_sha256'],loaded['input_version'])==(stable['job_count'],stable['identity_sha256'],stable['input_version']),'job_identity_changed_inspect')
+        control(NEW_ID,paused_raw,original_control);phase='MINI_SWITCHED';report(phase,loaded=loaded)
+        return dict(state='MINI_SWITCHED_HOST_ONLY_KEY_ENTRY_REUSED',old_container_id=OLD_ID,new_container_id=NEW_ID,
+            config_sha256=NEW_CONFIG_SHA,Hub_resume_required_by_coordinator=True)
+    except Exception as exc:
+        report('UNKNOWN_INSPECT_NO_ROLLBACK',last_confirmed=phase,error=str(exc))
+        raise
+
+if __name__=='__main__':
+    print(json.dumps(mini_preflight(),ensure_ascii=False,indent=2))
