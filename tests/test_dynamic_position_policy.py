@@ -198,5 +198,84 @@ class StakeAndStopContract(unittest.TestCase):
         self.assertEqual(result, 0.0)
 
 
+class ForecastPlanContract(unittest.TestCase):
+    def fixture(self):
+        bot, binding, control = native_fixture()
+        dates = pd.date_range('2026-11-11', periods=421, freq='1min', tz='UTC')
+        # Causal minute OHLCV with a positive 60m model signal, independently of
+        # the latest one-minute return. No account, network or order access.
+        close = [100 * (1 + .0002 * i + .003 * math.sin(i / 15)) for i in range(len(dates))]
+        close[-1] = close[-2]
+        frame = pd.DataFrame(dict(date=dates, close=close, enter_long=0, enter_short=0,
+            do_predict=1, **{'&-return_60m': .003, 'qf_frozen_model_version': 'frozen-test'}))
+        frame.loc[frame.index[-1], 'enter_long'] = 1
+        bot.strategy.stoploss = -.99
+        bot.strategy.trade_horizon = 60
+        bot.strategy.startup_candle_count = 300
+        bot.strategy.timeframe = '1m'
+        bot.dataprovider.get_analyzed_dataframe = Mock(return_value=(frame, None))
+        return bot, binding, control, frame
+
+    def test_zero_last_minute_does_not_erase_actual_horizon_prediction(self):
+        bot, binding, control, frame = self.fixture()
+        self.assertEqual(frame.close.iloc[-1], frame.close.iloc[-2])
+        _, result = plan(bot, binding, control)
+        self.assertEqual(result['algorithm'], 'FORECAST_HORIZON_VOL_STOP_V1')
+        source = result['signal_inputs'][PAIR]
+        self.assertEqual((source['column'], source['horizon_minutes']), ('&-return_60m', 60))
+        self.assertEqual(Decimal(source['initial_stop_distance']), Decimal('.99'))
+        self.assertEqual(Decimal(result['stop_price']), Decimal(100) *
+            (1 - Decimal('.99') / Decimal(result['leverage'])))
+        self.assertGreater(Decimal(result['margin']), 0)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_missing_prediction_and_zero_holding_variance_refuse(self):
+        for change in ('missing_prediction', 'zero_variance'):
+            with self.subTest(change=change):
+                bot, binding, control, frame = self.fixture()
+                if change == 'missing_prediction':
+                    frame['&-return_60m'] = float('nan')
+                else:
+                    frame['close'] = 100.0
+                with self.assertRaisesRegex(ValueError, 'dynamic_causal_signal_inputs_missing'):
+                    plan(bot, binding, control)
+                bot.exchange.create_order.assert_not_called()
+
+    def test_other_pair_future_candle_is_not_used_in_this_plan(self):
+        bot, binding, control, frame = self.fixture()
+        other = 'BBB/USDT:USDT'
+        binding['pairs'].append(other)
+        extra = frame.copy()
+        future = extra.iloc[[-1]].copy()
+        future['date'] += pd.Timedelta(minutes=1)
+        future['&-return_60m'] = 100.0
+        future['enter_long'] = 1
+        extra = pd.concat([extra, future], ignore_index=True)
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frame if pair == PAIR else extra, None)
+        _, result = plan(bot, binding, control)
+        self.assertEqual(result['signal_inputs'][other]['last_candle_at'], frame.date.iloc[-1].isoformat())
+        self.assertEqual(result['signal_inputs'][other]['prediction'], '0.003')
+        self.assertEqual(result['weights'][other], result['weights'][PAIR])
+        bot.exchange.create_order.assert_not_called()
+
+    def test_forecast_keeps_minimum_balance_and_actual_liquidation_rejections(self):
+        for failure in ('minimum', 'balance', 'liquidation'):
+            with self.subTest(failure=failure):
+                bot, binding, control, frame = self.fixture()
+                expected = 'dynamic_native_minimum_or_available_balance'
+                if failure == 'minimum':
+                    bot.exchange.get_min_pair_stake_amount.return_value = 10000
+                elif failure == 'balance':
+                    control['account_gate']['unreflected_reservations'] = '100'
+                    expected = 'dynamic_no_available_balance'
+                else:
+                    bot.exchange.dry_run_liquidation_price.side_effect = None
+                    bot.exchange.dry_run_liquidation_price.return_value = 99
+                    expected = 'dynamic_liquidation_not_outside_stop'
+                with self.assertRaisesRegex(ValueError, expected):
+                    plan(bot, binding, control)
+                bot.exchange.create_order.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

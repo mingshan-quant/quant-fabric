@@ -106,9 +106,24 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
     stop = abs(decimal(bot.strategy.stoploss))
     if not 0 < stop < 1:
         raise ValueError('dynamic_initial_stop_required')
-    weights, selected_vol = {}, None
+    # A frozen forecast strategy already declares its prediction/exit horizon.
+    # Its near-total emergency stop is not its normal holding-period risk scale.
+    horizon = getattr(bot.strategy, 'trade_horizon', None)
+    selected_frame, cutoff = None, None
+    if horizon is not None:
+        import pandas as pd
+        if type(horizon) is not int or horizon <= 0:
+            raise ValueError('dynamic_forecast_horizon_required')
+        selected_frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+        if selected_frame is None or selected_frame.empty:
+            raise ValueError('dynamic_causal_signal_inputs_missing')
+        cutoff = pd.Timestamp(selected_frame.iloc[-1]['date'])
+    weights, selected_vol, signal_inputs = {}, None, {}
     for name in binding['pairs']:
-        frame, _ = bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe)
+        frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
+                    bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
+        if frame is not None and cutoff is not None:
+            frame = frame.loc[pd.to_datetime(frame['date'], utc=True) <= cutoff]
         if frame is None or len(frame) < 3:
             continue
         row = frame.iloc[-1]
@@ -117,11 +132,34 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
         returns = frame['close'].astype(float).pct_change().dropna()
         # Existing frozen strategy warm-up controls the causal estimation window.
         count = max(2, int(bot.strategy.startup_candle_count))
+        risk_distance = stop
+        if horizon is not None:
+            dates = pd.DatetimeIndex(pd.to_datetime(frame['date'], utc=True))
+            if dates.hasnans or dates.has_duplicates or not dates.is_monotonic_increasing:
+                raise ValueError('dynamic_forecast_candle_time_order')
+            closes = frame['close'].astype(float).set_axis(dates)
+            # Elapsed-time lookup: missing candles never become a shorter horizon.
+            returns = (closes / closes.reindex(dates - pd.Timedelta(minutes=horizon)).to_numpy() - 1).dropna()
+            column = f'&-return_{horizon}m'
+            prediction = float(row.get(column, float('nan')))
+            if row.get('do_predict') != 1 or not math.isfinite(prediction):
+                continue
+            strength = abs(prediction)
+        else:
+            strength = abs(float(returns.iloc[-1]))
         vol = float(returns.tail(count).std())
-        strength = abs(float(returns.iloc[-1]))
         if not math.isfinite(vol) or not math.isfinite(strength) or vol < 0:
             continue
-        weights[name] = decimal(strength) / (decimal(vol) + stop)
+        if horizon is not None:
+            if vol <= 0:
+                continue
+            risk_distance = min(stop, decimal(vol))
+            signal_inputs[name] = dict(column=column, prediction=str(prediction),
+                horizon_minutes=horizon, volatility=str(vol), sample_count=len(returns.tail(count)),
+                allocation_risk_distance=str(risk_distance), initial_stop_distance=str(stop),
+                last_candle_at=dates[-1].isoformat(),
+                model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))
+        weights[name] = decimal(strength) / (decimal(vol) + risk_distance)
         if name == pair:
             selected_vol = vol
     if selected_vol is None:
@@ -140,6 +178,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
         unreflected_reservations=account['unreflected_reservations'], weights=weights,
         pair=pair, volatility=selected_vol, stop_distance=stop,
         exchange_max_leverage=maximum, fee_rate=fee)
+    if horizon is not None:
+        plan.update(algorithm='FORECAST_HORIZON_VOL_STOP_V1', signal_inputs=signal_inputs,
+                    allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
     leverage, margin = decimal(plan['leverage']), decimal(plan['margin'])
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(margin)))
     leverage = min(leverage, maximum)
