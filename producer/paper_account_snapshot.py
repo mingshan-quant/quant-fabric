@@ -40,6 +40,16 @@ def _component(value):
     except (TypeError, ValueError, OverflowError):return UNKNOWN
 
 
+def native_profit(row, rate):
+    """Use the installed native SDK; SQLite stores SQLAlchemy enum names."""
+    from freqtrade.persistence import Trade
+    for column in Trade.__mapper__.columns:
+        enum=getattr(column.type,"enum_class",None);value=row.get(column.key)
+        if enum is not None and isinstance(value,str):
+            row[column.key]=enum[value] if value in enum.__members__ else enum(value)
+    return Trade(**row).calculate_profit(rate)
+
+
 def capture(accounts, *, prices, price_at, as_of, price_source_ref, profit_for):
     """Stream only the supplied native trade DBs; no config/SDK/credential reads.
 
@@ -100,3 +110,89 @@ def capture(accounts, *, prices, price_at, as_of, price_source_ref, profit_for):
             # Preserve UNKNOWN, including callback/SQLite failures; never log row or error text.
             cost["error_type"]=type(error).__name__
     return report
+
+
+def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, end, profit_for):
+    """Conservative full-window bound for linear native-paper, full-fill rounds.
+
+    All trade minima are allowed simultaneously, likewise all maxima. Therefore
+    With a nonnegative lower bound, 1-global_lower/global_upper bounds every
+    possible peak-to-trough drawdown on the completed 1m [start,end) marks,
+    without guessing an intra-candle path or treating endpoints as a trajectory.
+    Native profit_abs is the full round here; total_profit would double closed
+    realized_profit. Partial/rebalanced rounds or crossed funding need a richer
+    original source and remain UNKNOWN. This never changes a trading gate.
+    """
+    from bisect import bisect_left
+    from datetime import timedelta
+    result=dict(status=UNKNOWN,scope="NATIVE_PAPER_CONSERVATIVE_EQUITY_BOUND_NOT_MEASURED_DRAWDOWN")
+    try:
+        first,last=_time(start),_time(end);seed=_number(wallet)
+        if seed<=0 or last<=first:raise ValueError("ordered_window_and_wallet")
+        index={}
+        for pair,rows in candles.items():
+            times=[];values=[]
+            for row in rows:
+                at=_time(row["date"]);lo,hi=_number(row["low"]),_number(row["high"])
+                if at.second or at.microsecond or not 0<lo<=hi or (times and at<=times[-1]):
+                    raise ValueError("ordered_complete_1m_extrema")
+                times.append(at);values.append((lo,hi))
+            index[pair]=(times,values)
+        lows=[];highs=[];identities=set()
+        for row in trades:
+            identity=row["id"];pair=row["pair"]
+            opened=_time(row["open_date"],native=True)
+            closed=_time(row["close_date"],native=True) if not row["is_open"] else last
+            if (identity in identities or type(identity)is not int or identity<=0
+                    or not pair.endswith("/USDT:USDT") or not first<=opened<closed<=last
+                    or row["is_open"] not in (0,1) or row["is_short"] not in (0,1)
+                    or row["trading_mode"] not in ("FUTURES","futures")
+                    or _number(row["funding_fees"])!=0 or _number(row["interest_rate"])!=0):
+                raise ValueError("unsupported_round_or_window")
+            identities.add(identity);quantity=_number(row["amount"])
+            if quantity<=0:raise ValueError("positive_full_fill")
+            related=[o for o in orders if o["ft_trade_id"]==identity]
+            filled=[o for o in related if _number(o["filled"])>0]
+            entry="sell" if row["is_short"] else "buy"
+            expected=[entry] if row["is_open"] else [entry,"buy" if entry=="sell" else "sell"]
+            if (sorted(o["ft_order_side"] for o in filled)!=sorted(expected)
+                    or any(o["status"]!="closed" or o["ft_is_open"]
+                        or _number(o["filled"])!=quantity or _number(o["remaining"])!=0 for o in filled)
+                    or any(o["ft_is_open"] for o in related)):
+                raise ValueError("partial_pending_or_rebalanced_round")
+            history=funding_history[pair];query=history["query"];events=history["result"]
+            symbol=pair.split("/",1)[0]+"USDT"
+            if (query["symbol"]!=symbol or query["limit"]!=1000 or len(events)>=query["limit"]
+                    or query["startTime"]>first.timestamp()*1000 or query["endTime"]<last.timestamp()*1000
+                    or any(e["symbol"]!=symbol or type(e["fundingTime"])is not int
+                        or not query["startTime"]<=e["fundingTime"]<=query["endTime"] for e in events)):
+                raise ValueError("funding_history_coverage")
+            if any(opened.timestamp()*1000<=e["fundingTime"]<=closed.timestamp()*1000 for e in events):
+                raise ValueError("funding_crossing_requires_cashflow_path")
+            times,values=index[pair];begin=opened.replace(second=0,microsecond=0)
+            finish=closed.replace(second=0,microsecond=0)
+            if closed==finish:finish-=timedelta(minutes=1)
+            left,right=bisect_left(times,begin),bisect_left(times,finish)+1
+            selected=times[left:right]
+            if (not selected or selected[0]!=begin or selected[-1]!=finish
+                    or len(selected)!=int((finish-begin).total_seconds()/60)+1
+                    or selected[-1]+timedelta(minutes=1)>last):
+                raise ValueError("missing_completed_bar_coverage")
+            rates=[_number(row["open_rate"])]
+            rates.extend(rate for bounds in values[left:right] for rate in bounds)
+            if not row["is_open"]:
+                rates.append(_number(row["close_rate"]))
+                if _number(profit_for(dict(row),rates[-1]).profit_abs)!=_number(row["close_profit_abs"]):
+                    raise ValueError("native_full_round_profit_mismatch")
+            extrema=[_number(profit_for(dict(row),rate).profit_abs) for rate in (min(rates),max(rates))]
+            lows.append(min(0.,*extrema));highs.append(max(0.,*extrema))
+        if any(_number(o["filled"])>0 and o["ft_trade_id"]not in identities for o in orders):
+            raise ValueError("filled_order_without_original_trade")
+        lower=math.fsum((seed,*lows));upper=math.fsum((seed,*highs))
+        if lower<0:raise ValueError("negative_equity_lower_bound_not_sufficient")
+        result.update(status="KNOWN",equity_lower_bound=lower,equity_upper_bound=upper,
+            drawdown_upper_bound=1-lower/upper,trade_count=len(identities),start=start,end=end,
+            funding_scope="NO_SETTLEMENT_WITHIN_ANY_SUPPORTED_ROUND",price_scope="FULL_1m_HIGH_LOW_ENVELOPE")
+    except (KeyError,TypeError,ValueError,AttributeError,OverflowError) as error:
+        result["reason"]=str(error)
+    return result
