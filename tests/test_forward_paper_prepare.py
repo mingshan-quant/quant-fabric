@@ -58,6 +58,19 @@ class ForwardPrepare(unittest.TestCase):
         changed=self.prepare();self.assertTrue(changed['reused']);self.assertEqual(changed['publish_kwargs'],kw)
         self.assertEqual((self.root/meta['source_refs']['strategy.py']['path']).read_bytes(),kw['files']['strategy.py'])
         self.assertEqual(P.E.read_plan(**changed['frozen_read_plan_inputs'])['state'],'READY_TEST_VALIDATION')
+    def test_native_cycle_optional_adapter_calls_actual_unsigned_prepare_and_returns_JSON_only(self):
+        import refresh_hub_status as IO
+        inputs={k:str(v)if isinstance(v,Path)else v for k,v in self.f.args.items()}
+        P.S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(self.analysis_path),eligibility_inputs=inputs,
+            model_selection=self.selection,commission_observations=self.costs,package_version='TEST_FORWARD'))
+        path=self.root/'config/forward_prepare.json';cfg=P.S.load(path);cfg['analysis_path']=str(self.f.root/'absent.json');P.S.atomic(path,cfg)
+        self.assertEqual(IO.native_prepare_forward_paper(self.root)['state'],'NEEDS_EVIDENCE')
+        cfg['analysis_path']=str(self.analysis_path);P.S.atomic(path,cfg)
+        report=IO.native_prepare_forward_paper(self.root)
+        self.assertEqual(report['state'],'PREPARED_UNSIGNED');self.assertEqual(set(report),{'state','missing','package_id','reused'})
+        json.dumps(report);self.assertTrue(IO.native_prepare_forward_paper(self.root)['reused'])
+        self.assertFalse((self.root/'outbox').exists())
+
     def test_unknown_selection_and_analysis_cannot_freeze(self):
         self.assertIn('explicit_model_selection_required',self.prepare(model_selection=None)['missing'])
         for state in('WAIT_SAMPLE','READY_TEST_VALIDATION'):

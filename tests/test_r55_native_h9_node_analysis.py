@@ -737,8 +737,13 @@ class NativeH9PackageTransport(unittest.TestCase):
              patch.object(D,'upload_once',side_effect=lambda *a,**k:order.append('LIGHT_POST')), \
              patch.object(self.Refresh,'native_prepare_h9_package',return_value={}), \
              patch.object(self.Refresh,'native_upload_h9_package',side_effect=lambda *a,**k:order.append('PACKAGE_POST')):
-            self.Refresh.native_cycle(self.root,signer=self.signer,opener_factory=self.opener)
-        self.assertEqual(order,['RESULT_GET','PACKAGE_GET','ACK','FEEDBACK_GET','DURABLE','ACK','LIGHT_POST','PACKAGE_POST'])
+            for malformed in(False,True):
+                if malformed:
+                    path=self.root/'config/forward_prepare.json';path.parent.mkdir(exist_ok=True);path.write_bytes(b'{')
+                order.clear();report=self.Refresh.native_cycle(self.root,signer=self.signer,opener_factory=self.opener)
+                self.assertEqual(report['forward_prepare']['state'],'NEEDS_EVIDENCE'if malformed else'NO_FORWARD_PREPARE_INPUTS')
+                self.assertEqual(order,['RESULT_GET','PACKAGE_GET','ACK','FEEDBACK_GET','DURABLE','ACK','LIGHT_POST','PACKAGE_POST'])
+                json.dumps(report)
 
 
 class NativeBO1SharedUpload(unittest.TestCase):
