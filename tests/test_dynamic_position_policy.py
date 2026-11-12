@@ -381,6 +381,30 @@ class ForecastPlanContract(unittest.TestCase):
             plan(bot,binding,control)
         bot.exchange.create_order.assert_not_called()
 
+    def test_strong_short_uses_lower_feasible_leverage_with_real_binance_liquidation(self):
+        from freqtrade.exchange.binance import Binance
+        from freqtrade.enums import TradingMode,MarginMode
+        from types import SimpleNamespace
+        bot,binding,control,frame=self.fixture()
+        frame['&-return_60m']=-.008
+        frame['enter_long']=0;frame.loc[frame.index[-1],'enter_short']=1
+        control['account_gate'].update(equity='653',available_balance='653',unreflected_reservations='0')
+        bot.wallets.get_available_stake_amount.return_value=653
+        bot.exchange.get_max_leverage.return_value=2
+        native=SimpleNamespace(margin_mode=MarginMode.ISOLATED,trading_mode=TradingMode.FUTURES,
+            get_maintenance_ratio_and_amt=lambda pair,stake:(.004,0))
+        bot.exchange.dry_run_liquidation_price.side_effect=lambda **kw:Binance.dry_run_liquidation_price(native,**kw)
+        order,result=P.native_plan(bot,binding,control,PAIR,'2042.5','short','market')
+        self.assertEqual(result['leverage'],'1')
+        self.assertEqual([r['leverage']for r in result['leverage_attempts']],['2','1'])
+        self.assertEqual(result['leverage_attempts'][0]['reason'],'dynamic_liquidation_not_outside_stop')
+        self.assertEqual(result['leverage_attempts'][-1]['state'],'ACCEPTED')
+        self.assertLess(Decimal(result['stop_price']),Decimal(result['liquidation_price']))
+        bot.exchange.get_max_leverage.return_value=1
+        again,_=P.native_plan(bot,binding,control,PAIR,'2042.5','short','market')
+        self.assertEqual(order['amount'],again['amount']);self.assertEqual(order['notional'],again['notional'])
+        bot.exchange.create_order.assert_not_called()
+
     def test_forecast_keeps_minimum_balance_and_actual_liquidation_rejections(self):
         for failure in ('minimum', 'balance', 'liquidation'):
             with self.subTest(failure=failure):
