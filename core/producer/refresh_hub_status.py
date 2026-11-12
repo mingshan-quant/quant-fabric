@@ -436,6 +436,22 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
         return held
 
 
+
+def native_prepare_forward_paper(root):
+    """Optional unsigned freeze only; its failure cannot stop original transport."""
+    report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
+    try:
+        path=Path(root)/'config/forward_prepare.json'
+        if not path.exists():return report
+        import forward_paper_prepare as P
+        prepared=P.prepare(root,**S.load(path))
+        report.update(state=prepared['state'],missing=prepared['missing'],
+            package_id=(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
+    except Exception as error:
+        report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
+    return report
+
+
 def native_cycle(root, *, signer, opener_factory):
     """Receipt GET -> all durable feedback/ACK -> bounded original outbox.
 
@@ -476,6 +492,7 @@ def native_cycle(root, *, signer, opener_factory):
         else:
             upload=native_replay_saved_result(root,opener_factory=opener_factory)
             if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
+        forward_prepare=native_prepare_forward_paper(root)
         package=native_prepare_h9_package(root,signer=signer)
         if not S.control(root)['pause_upload']and packages['complete']:
             package_upload=native_upload_h9_package(root,opener_factory=opener_factory)
@@ -483,7 +500,7 @@ def native_cycle(root, *, signer, opener_factory):
         S.atomic(control,{'state':'SIGNED_CURSOR_SYNCHRONIZED','failures':0,'next_attempt_epoch':0,
             'at':S.now(),'pages':pages,'events':events,'G2':False})
         return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
-            'package_receipts':packages,'package':package,'package_upload':package_upload}
+            'package_receipts':packages,'package':package,'package_upload':package_upload,'forward_prepare':forward_prepare}
     except S.LockBusy as exc:
         # Only acquisition failed. Keep network uncertainty and exact saved
         # requests intact; the existing SideWork tick starts with receipt GET.

@@ -41,12 +41,13 @@ def configuration_probe(c):
   and dependency['filename']=='qfthin_bt.json'and dependency['bytes']==1097
   and dependency['sha256']=='4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7','fixed_public_config_dependency')
  expected={dependency['filename']:{k:dependency[k]for k in('bytes','sha256')}}
- research=c.get('research_configuration')
- if research is not None:
-  need(type(research)is dict and set(research)=={'filename','bytes','sha256'}
-   and research['filename']=='node_research.json'and type(research['bytes'])is int
-   and 0<research['bytes']<=32768 and re.fullmatch('[0-9a-f]{64}',research['sha256']),'fixed_research_configuration')
-  expected[research['filename']]={k:research[k]for k in('bytes','sha256')}
+ for key,filename in(('research_configuration','node_research.json'),('forward_prepare','forward_prepare.json')):
+  declared=c.get(key)
+  if declared is not None:
+   need(type(declared)is dict and set(declared)=={'filename','bytes','sha256'}
+    and declared['filename']==filename and type(declared['bytes'])is int
+    and 0<declared['bytes']<=32768 and type(declared['sha256'])is str and re.fullmatch('[0-9a-f]{64}',declared['sha256']),'fixed_'+key)
+   expected[filename]={k:declared[k]for k in('bytes','sha256')}
  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
  return dependency,probe
 

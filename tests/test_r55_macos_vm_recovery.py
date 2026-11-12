@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -28,6 +29,41 @@ class Recovery(unittest.TestCase):
   for key,value in [('filename','../other.json'),('bytes',0),('sha256','invalid')]:
    changed=dict(c,research_configuration=dict(c['research_configuration'],**{key:value}))
    with self.subTest(key=key),self.assertRaisesRegex(ValueError,'fixed_research_configuration'):H.configuration_probe(changed)
+
+ def test_optional_forward_prepare_declaration_uses_original_protocol(self):
+  root,c,_=self.fixture();raw=b'{"enabled":true}\n'
+  c['forward_prepare']={'filename':'forward_prepare.json','bytes':len(raw),'sha256':H.sha(raw)}
+  dependency,probe=H.configuration_probe(c)
+  self.assertEqual(dependency,c['config_dependency']);self.assertIn(H.sha(raw),probe)
+  self.assertNotIn('host_key_path',probe)
+  for key,value in [('filename','../forward_prepare.json'),('bytes',0),('bytes',True),('sha256','invalid'),('sha256',None)]:
+   with self.subTest(key=key,value=value),self.assertRaisesRegex(ValueError,'fixed_forward_prepare'):
+    H.configuration_probe(dict(c,forward_prepare=dict(c['forward_prepare'],**{key:value})))
+
+ def test_real_probe_exact_set_forward_bytes_hash_and_symlink_refusal(self):
+  root,c,_=self.fixture();folder=root/'config';folder.mkdir()
+  basis=json.dumps({'stake_amount':200,'dry_run':True}).encode();forward=b'{"enabled":true}\n';research=b'{}\n'
+  (folder/'qfthin_bt.json').write_bytes(basis);(folder/'node_research.json').write_bytes(research)
+  source=folder/'forward_prepare.json';source.write_bytes(forward)
+  c['research_configuration']={'filename':'node_research.json','bytes':len(research),'sha256':H.sha(research)}
+  c['forward_prepare']={'filename':source.name,'bytes':len(forward),'sha256':H.sha(forward)}
+  _,probe=H.configuration_probe(c)
+  # Render only the unavailable legacy basis pin to a synthetic keyless fixture.
+  # The new forward pin and complete filesystem probe execute without substitution.
+  pin={k:c['config_dependency'][k]for k in('bytes','sha256')}
+  probe=probe.replace(repr(pin),repr({'bytes':len(basis),'sha256':H.sha(basis)}),1).replace("Path('/qf/config')","Path("+repr(str(folder))+")",1)
+  def execute():return subprocess.run([sys.executable,'-I','-B','-c',probe],capture_output=True,text=True,check=False)
+  self.assertEqual(execute().returncode,0)
+  for defect in('hash','missing','extra','symlink'):
+   if source.exists()or source.is_symlink():source.unlink()
+   source.write_bytes(forward);extra=folder/'unexpected.json'
+   if extra.exists():extra.unlink()
+   if defect=='hash':source.write_bytes(b'x'*len(forward))
+   elif defect=='missing':source.unlink()
+   elif defect=='extra':extra.write_bytes(b'{}')
+   else:
+    target=root/'other-forward.json';target.write_bytes(forward);source.unlink();source.symlink_to(target)
+   with self.subTest(defect=defect):self.assertEqual(execute().returncode,1)
 
  def fixture(self,failures=0):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name)

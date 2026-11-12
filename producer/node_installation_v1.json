@@ -13,6 +13,8 @@
     "producer/forward_paper_eligibility.py",
     "producer/paper_account_snapshot.py",
     "producer/paper_forward_comparison.py",
+    "producer/freqai_research.py",
+    "producer/freqai_frozen_strategy.py",
     "core/producer/consume_cost_observation.py",
     "core/producer/consume_cost_quote_v2.py",
     "core/producer/consume_feedback.py",
@@ -36,7 +38,8 @@
     "core/producer/throughput.py",
     "core/runner/research_item.py",
     "core/producer/semantic_ast_v1.py",
-    "core/producer/analysis_gate_v1.py"
+    "core/producer/analysis_gate_v1.py",
+    "core/producer/forward_paper_prepare.py"
   ],
   "excluded": [
     "adapters/windows/",
