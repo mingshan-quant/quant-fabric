@@ -247,9 +247,19 @@ def file_snapshot(root,limits):
  need(files,"EMPTY_BACKUP");return files,dirs,ids,total
 
 class BoundedWriter:
- def __init__(self,out,limit):self.out,self.limit,self.total=out,limit,0
+ def __init__(self,out,limit,progress=None):
+  self.out,self.limit,self.total,self.progress=out,limit,0,progress
+  if progress is not None:self.write_seconds,self.next_report=0.0,64*1048576
  def write(self,b):
-  self.total+=len(b);need(self.total<=self.limit,"COMPRESSED_BOUND");return self.out.write(b)
+  if self.progress is None:
+   self.total+=len(b);need(self.total<=self.limit,"COMPRESSED_BOUND");return self.out.write(b)
+  need(self.total+len(b)<=self.limit,"COMPRESSED_BOUND")
+  started=time.monotonic();written=self.out.write(b)
+  self.write_seconds+=time.monotonic()-started;self.total+=written or 0
+  if self.total>=self.next_report:
+   self.next_report=(self.total//(64*1048576)+1)*64*1048576
+   self.progress(self.total,self.write_seconds)
+  return written
  def flush(self):return self.out.flush()
 
 def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,fenced=False):
@@ -762,7 +772,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
  selected run must remain unchanged.
  """
  stage_started=time.monotonic()
- def stage(phase,name='',size=0):print(json.dumps(dict(stage=phase,file=name,bytes=size,elapsed_seconds=round(time.monotonic()-stage_started,3)),separators=(',',':')),file=sys.stderr,flush=True)
+ def stage(phase,name='',size=0,**metrics):print(json.dumps(dict(stage=phase,file=name,bytes=size,elapsed_seconds=round(time.monotonic()-stage_started,3),**metrics),separators=(',',':')),file=sys.stderr,flush=True)
  stage('status_begin')
  if observe is None:
   def observe():return decode(subprocess.check_output(['/usr/local/sbin/qf-live','status'],timeout=25))
@@ -828,7 +838,12 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   need(observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
   stage('status_check_done')
   # Reduce transfer bytes while retaining the existing gzip archive format.
-  output=BoundedWriter(out,LIMITS['archive']);stage('archive_begin')
+  # Hub stdout completion is not Mini receipt; a write still blocked at timeout is uncounted.
+  archive_started=time.monotonic();archive_cpu=time.process_time()
+  def archive_progress(size,write_seconds,phase='archive_progress'):
+   stage(phase,size=size,archive_elapsed_seconds=round(time.monotonic()-archive_started,3),
+    process_cpu_seconds=round(time.process_time()-archive_cpu,3),write_wall_seconds=round(write_seconds,3))
+  output=BoundedWriter(out,LIMITS['archive'],archive_progress);stage('archive_begin')
   with gzip.GzipFile(fileobj=output,mode='wb',compresslevel=6)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
    for name in manifest['files']:
     stage('archive_member_begin',name,manifest['files'][name]['bytes'])
@@ -837,7 +852,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
    stage('archive_member_begin',HUB_MANIFEST)
    raw=wire(manifest);info=tarfile.TarInfo(HUB_MANIFEST);info.size=len(raw);info.mode=0o600;archive.addfile(info,io.BytesIO(raw))
    stage('archive_member_done',HUB_MANIFEST,len(raw))
-  stage('archive_done','',output.total)
+  archive_progress(output.total,output.write_seconds,'archive_done')
 
 def hub_restore(raw,directory):
  """Cold readback in a private temporary directory; never restore production."""
