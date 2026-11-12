@@ -3,6 +3,7 @@ import copy
 import json
 from pathlib import Path
 import tempfile
+import threading
 import subprocess
 import sys
 import unittest
@@ -126,6 +127,35 @@ class Forecast(unittest.TestCase):
             F.append_trial(root,"TEST_FREQAI",dict(net=1),correction_of=first["record_id"])
             self.assertTrue(path.read_bytes().startswith(old))
             self.assertEqual(len(path.read_text().splitlines()),3)
+
+    def test_trial_append_waits_for_real_backup_snapshot_then_remains_idempotent(self):
+        from core.producer import supply_core as S
+        from producer import macos_backup_v1 as B
+        with tempfile.TemporaryDirectory()as tmp:
+            root=Path(tmp).resolve();(root/"state").mkdir()
+            with S.snapshot_writes(root):pass
+            before={str(p.relative_to(root)):p.read_bytes() for p in root.rglob("*") if p.is_file()}
+            started=threading.Event();finished=threading.Event();results=[];errors=[]
+            def append():
+                started.set()
+                try:results.append(F.append_trial(root,"TEST_SNAPSHOT",dict(net="UNKNOWN")))
+                except Exception as error:errors.append(error)
+                finally:finished.set()
+            writer=threading.Thread(target=append,daemon=True)
+            try:
+                with B.snapshot_boundary(root,timeout=1):
+                    writer.start();self.assertTrue(started.wait(1))
+                    self.assertFalse(finished.wait(.1))
+                    self.assertEqual({str(p.relative_to(root)):p.read_bytes()
+                        for p in root.rglob("*") if p.is_file()},before)
+                    self.assertFalse((root/"records").exists())
+            finally:writer.join(3)
+            self.assertFalse(writer.is_alive());self.assertEqual(errors,[])
+            self.assertTrue(finished.is_set());self.assertEqual(len(results),1)
+            path=root/"records/qfthin_research.jsonl";written=path.read_bytes()
+            self.assertEqual(F.append_trial(root,"TEST_SNAPSHOT",dict(net="UNKNOWN")),results[0])
+            self.assertEqual(path.read_bytes(),written)
+            self.assertEqual(len(written.splitlines()),1)
 
     def test_cli_renders_into_existing_keyless_dryrun_config_without_amount_overrides(self):
         with tempfile.TemporaryDirectory()as tmp:
