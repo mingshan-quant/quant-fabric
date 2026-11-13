@@ -444,7 +444,10 @@ def native_prepare_forward_paper(root, *, signer=None):
         path=Path(root)/'config/forward_prepare.json'
         if not path.exists():return report
         import forward_paper_prepare as P
-        prepared=P.prepare(root,**S.load(path))
+        inputs=S.load(path)
+        prepared=P.prepare(root,**inputs)
+        if inputs.get('execution_probe')is not None:
+            P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
         report.update(state=prepared['state'],missing=prepared['missing'],
             package_id=prepared.get('package_id')or(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
         if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
@@ -762,6 +765,20 @@ def _native_package_rows(root):
                 or prereg.get('result',{}).get('experiment_id')!=experiment
                 or prereg.get('result',{}).get('promotion',{}).get('kind')!=qualification or record_hash!=origin):
             raise ValueError('native_forward_package_original_trial')
+        probe=validation.get('execution_probe')
+        if probe is not None:
+            from producer.forward_paper_eligibility import probe_scope, PROBE_KIND, ORIGINAL_CHECKS, COMPARISON_CHECKS
+            probe_scope(probe)
+            checks=validation.get('comparison_checks',{})
+            if (type(checks)is not dict or set(checks)!=ORIGINAL_CHECKS|COMPARISON_CHECKS
+                    or probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin
+                    or validation.get('economic_qualification')!='NOT_GRANTED' or validation.get('counts_as_trial')is not False
+                    or any(checks[k]is not True for k in ORIGINAL_CHECKS)
+                    or any(type(checks[k])is not bool for k in COMPARISON_CHECKS)
+                    or validation.get('net_after_cost_positive')is not checks['net_positive']
+                    or validation.get('beats_same_input_rule_baseline')is not checks['beats_baseline']):
+                raise ValueError('native_forward_package_probe_evidence')
+            qualification=PROBE_KIND
         if (validation.get('kind')!=qualification or validation.get('decision')!='TEST'
                 or any(doc.get('experiment_id')!=experiment or doc.get('origin_trial_record_id')!=origin
                     for doc in(validation,deployment))
@@ -782,6 +799,21 @@ def _native_package_rows(root):
                 or evidence.get('qualification')!=qualification or evidence.get('formal_qualification')!='NOT_GRANTED'
                 or evidence.get('forward_refs')!=dict(refs,source_refs=payload_refs)):
             raise ValueError('native_forward_package_evidence_identity')
+        if (evidence.get('execution_probe')!=probe or probe is not None
+                and evidence.get('comparison_checks')!=validation['comparison_checks']):
+            raise ValueError('native_forward_package_probe_evidence')
+        if probe is None and ('comparison_checks'in validation or 'comparison_checks'in evidence
+                or validation.get('beats_same_input_rule_baseline')is False
+                or validation.get('net_after_cost_positive')is False):
+            raise ValueError('native_forward_package_probe_relabelled')
+        if probe is None and checkpoint is not None:
+            rounds=validation.get('completed_paper_rounds');ids=validation.get('completed_paper_round_ids')
+            minimum=prereg['result']['promotion'].get('minimum_completed_paper_rounds')
+            if (validation.get('beats_same_input_rule_baseline')is not True
+                    or validation.get('net_after_cost_positive')is not True
+                    or type(rounds)is not int or type(minimum)is not int or not 0<minimum<=rounds
+                    or type(ids)is not list or len(ids)!=rounds):
+                raise ValueError('native_forward_package_probe_relabelled')
         archive=P._archive_identity(root,row)
         with zipfile.ZipFile(archive)as z:
             if (sorted(z.namelist())!=sorted(P.FILES+('manifest.json',))

@@ -73,7 +73,7 @@ def _native_selection(selection, analysis_path):
 
 
 
-def _checkpoint(selection, version, strategy_class, costs):
+def _checkpoint(selection, version, strategy_class, costs, execution_probe=None):
     """Actual exported checkpoint and matching public config, never a path/mtime ID."""
     E._need(type(selection)is dict and type(selection.get('models'))is dict,'explicit_model_selection_required')
     E._need(selection.get('experiment_id')==E.EXPERIMENT and selection.get('origin_trial_record_id')==E.ORIGIN,
@@ -94,6 +94,7 @@ def _checkpoint(selection, version, strategy_class, costs):
     E._need(identities,'prepare_selected_pairs')
     checkpoint=S.digest([E.ORIGIN,selection['identifier'],identities,version,strategy_class,
         S.digest(Path(G.__file__).read_bytes()),costs])
+    if execution_probe is not None:checkpoint=S.digest([checkpoint,E.probe_scope(execution_probe)])
     return checkpoint,validity,originals
 
 
@@ -122,7 +123,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint):
 
 
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
-            commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None):
+            commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
+            execution_probe=None):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -130,9 +132,11 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     result=dict(state='NEEDS_EVIDENCE',packages=0,missing=[],publish_kwargs=None)
     stage=None;created_final=False;completed=False
     try:
+        execution_probe=E.probe_scope(execution_probe)
+        ready='READY_TEST_VALIDATION'if execution_probe is None else'READY_EXECUTION_PROBE'
         root=Path(root).absolute();E._need(root.resolve()==root,'prepare_root')
         model_selection,selection_originals=_native_selection(model_selection,analysis_path)
-        checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,commission_observations)
+        checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,commission_observations,execution_probe)
         model_originals.update(selection_originals)
         directory=root/'freeze/forward'/(E.ORIGIN+'-'+checkpoint)
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
@@ -142,7 +146,15 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         not_after=min(validity.values(),key=E._time)
         E._need(E._time(S.now())<E._time(not_after),'prepare_checkpoint_expired')
         analysis_file,analysis_raw=_raw(analysis_path);analysis=json.loads(analysis_raw)
-        E._need(analysis.get('state')=='READONLY_ANALYSIS_READY'and analysis.get('not_frozen')is True
+        # A probe re-reads the same originals, never turns a failed comparison into PASS.
+        if execution_probe is not None:
+            observed=analysis['as_of']
+            analysis=E.read_plan(**eligibility_inputs,profit_for=profit_for,execution_probe=execution_probe)
+            analysis['as_of']=observed
+        analysis_ready='READONLY_ANALYSIS_READY'if execution_probe is None else'READONLY_PROBE_ANALYSIS_READY'
+        if analysis.get('state')!=analysis_ready:
+            result['missing'].extend('analysis_reported:'+str(reason)for reason in analysis.get('missing',[]))
+        E._need(analysis.get('state')==analysis_ready and analysis.get('not_frozen')is True
             and analysis.get('validation')is None and analysis.get('mutable')is True,'prepare_analysis_not_ready')
         E._need(analysis['experiment_id']==E.EXPERIMENT and analysis['origin_trial_record_id']==E.ORIGIN,'prepare_origin')
         E._need(type(model_selection)is dict,'explicit_model_selection_required')
@@ -151,6 +163,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             and E._time(selection['as_of'])==E._time(at),'prepare_selection_identity_or_time')
         E._need(set(eligibility_inputs)<=set(PATHS)|{'record_digest_algorithms'},'prepare_input_keys')
         originals=dict(model_originals);blobs={};inputs=dict(eligibility_inputs)
+        if execution_probe is not None:inputs['execution_probe']=execution_probe
         for key in PATHS:
             if inputs.get(key)is not None:
                 p,raw=_verified(inputs[key],analysis['source_refs']);originals[str(p)]=raw;blobs[key]=raw
@@ -207,7 +220,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 provenance[str(p)]=dict(ref,logical_sha256=logical)
             inputs['public_sources_path']=staged(document('frozen_public.json',public))
             frozen=E.read_plan(**inputs,profit_for=profit_for)
-            E._need(frozen['state']=='READY_TEST_VALIDATION','frozen_eligibility:'+','.join(frozen['missing']))
+            E._need(frozen['state']==ready,'frozen_eligibility:'+','.join(frozen['missing']))
             E._need(frozen['metrics']==analysis['metrics']and frozen['checks']==analysis['checks'],'prepare_active_frozen_differ')
             # A concurrent mutable input change invalidates the whole candidate.
             E._need(analysis_file.read_bytes()==analysis_raw,'prepare_analysis_changed')
@@ -239,6 +252,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 data_sha256={arm:provenance[str(row[0])]['sha256']for arm,row in snapshots.items()},
                 fee_basis=fee_sha,funding_basis='FROZEN_NATIVE_SQLITE_AND_ORIGINAL_HISTORY',
                 profit=frozen['metrics']['full_experiment_net'],max_drawdown=frozen['metrics'].get('drawdown_fraction','UNKNOWN'),generated_at=at)
+            if execution_probe is not None:
+                evidence.update(execution_probe=execution_probe,comparison_checks=frozen['checks'])
             payload['evidence.json']=S.canonical(evidence);refs['source_refs']=dict(payload_refs,**{'evidence.json':freeze('evidence.json',payload['evidence.json'])})
 
             E._need(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',producer),'prepare_producer')
@@ -250,7 +265,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             final_inputs={k:(str(directory/Path(v).name)if k in PATHS and v is not None else v)for k,v in inputs.items()}
             os.rename(stage,directory);stage=None;created_final=True;S.sync_directory(parent)
             final=E.read_plan(**final_inputs,profit_for=profit_for)
-            E._need(final['state']=='READY_TEST_VALIDATION'and final['validation']==frozen['validation'],'prepare_final_recheck_failed')
+            E._need(final['state']==ready and final['validation']==frozen['validation'],'prepare_final_recheck_failed')
             record=dict(schema_version=1,publish_kwargs={k:v for k,v in kwargs.items()if k!='files'},
                 files=allfiles,read_plan_inputs=final_inputs)
             record['body_sha256']=S.digest(record)
