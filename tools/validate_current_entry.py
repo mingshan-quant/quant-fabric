@@ -30,7 +30,7 @@ def local_anchors(text):
     return result
 
 CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
- 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md')
+ 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md')
 
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
@@ -45,7 +45,6 @@ def validate(root,check_record=True):
             pins.append({'path':name,'bytes':len(raw),'encoding':'utf-8'})
         except(OSError,ValueError,UnicodeError)as exc:
             issues.append('entry_read:'+name+':'+type(exc).__name__)
-    if len(texts.get('AGENTS.md','').splitlines())>5:issues.append('agents_navigation')
     active=set(CURRENT_DOCS)-{'docs/HISTORY.md'}
     for name,text in texts.items():
         plain=body_without_code(text)

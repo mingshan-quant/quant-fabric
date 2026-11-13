@@ -1,9 +1,11 @@
 # 固定来源与恢复
 
-当前入口先运行`python3 -I -B -S tools/validate_current_entry.py`，现役规则与发布采用回执从[AGENTS](../AGENTS.md)续接。Core发布从[node_installation_v1.json](../producer/node_installation_v1.json)与[node_runtime_v1.py](../producer/node_runtime_v1.py)的固定commit生成当前源码清单及NODE_SOURCE_MANIFEST.json，再按S11由Main采用；准备源码不签业务结果，也不证明现场已加载。
+先读[README](../README.md)定位事实、工程源与当前任务，再按[AGENTS](../AGENTS.md)和[根SOP](../SOP.md)续接。节点原账、观测时刻、实际加载tag/配置及原采用回执决定恢复对象；Drive只查授权原话和历史沿革。`python3 -I -B -S tools/validate_current_entry.py`只核离线导航，不证明备份、加载或业务恢复。
 
-历史恢复在仓库外隔离目录选择固定`953039b6d9741f0029e42eed7b3328ba97aabf25`及所需目录，使用`git archive`后核目录、清单和完整hash，旧命令、凭据及服务不得直接启动；[HISTORY](HISTORY.md)给源指针，旧导入manifest只随同版历史树复验，不在当前树运行旧默认baseline verify。
+源码按原采用版本取固定Git提交与[node安装清单](../producer/node_installation_v1.json)，由[node入口](../producer/node_runtime_v1.py)生成对应源码清单，再依S11发布采用。Linux测试不代ARM64或现场加载。历史源码在隔离目录沿[HISTORY](HISTORY.md)取所需路径；旧manifest只随同版历史树核验，不直接启动旧命令或服务。组件材料及尚未通过的恢复范围见[部署说明](../deploy/README.md)。
 
-Linux核心测试只证兼容，不代ARM64或生产采用。节点切换和恢复依根SOP及原采用回执核验；持续业务小时、闭环数与缺口沿原账和02记录。
+备份沿[现有入口](../producer/macos_backup_v1.py)及实际launchd参数定位`--backup-dir`：Mini读`LATEST_VERIFIED.json`，Hub复本读`hub/LATEST_VERIFIED.json`，再读指向的归档、manifest和还原回执。按实际范围核任务/失败分母、outbox、反馈游标、模型与数据库绑定；未决回执先查原操作。新副本核验前保上一可用副本，失败只阻相关删除。
 
-节点准备入口：[配置样例](../producer/node.example.json)与[目录白名单](../producer/node_installation_v1.json)，使用`python3 producer/node_runtime_v1.py --node-config NODE.json --source-root . --source-commit 固定40位版本 --check-paths`只核并输出原loop计划，不启动、登记或迁移；数据路径须与冻结研究配置一致，不覆盖任务字段。
+既有备份器的`RESTORE_VERIFIED`仅证当次归档的隔离还原和读回范围，不等于整机冷启动、全局同刻快照或交易所已对账。核副本真实落点及独立故障域；本地归档不自动成为异机灾备。恢复不倒退交易、预留和去重账，现场仍须沿原采用路径核运行身份、存量及交易所一致性；缺口记原账与当前队列。
+
+节点准备可用[配置样例](../producer/node.example.json)和上述安装清单，执行`python3 producer/node_runtime_v1.py --node-config NODE.json --source-root . --source-commit 固定40位版本 --check-paths`只核路径并输出loop计划；数据路径与冻结配置一致，不覆盖任务字段。实际恢复和业务启动由Main接原在途办理，不由本文触发。
