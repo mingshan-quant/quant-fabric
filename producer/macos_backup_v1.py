@@ -670,7 +670,10 @@ def backup_lock(directory):
  fd=os.open(directory/"backup.lock",os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
  try:
   s=os.fstat(fd);need(stat.S_ISREG(s.st_mode)and s.st_uid==os.getuid()and s.st_nlink==1
-   and stat.S_IMODE(s.st_mode)==0o600,"BACKUP_LOCK");fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);yield
+   and stat.S_IMODE(s.st_mode)==0o600,"BACKUP_LOCK")
+  try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  except BlockingIOError:raise Refusal("BACKUP_LOCK_BUSY")from None
+  yield
  finally:os.close(fd)
 
 def inspect_backup(plist,directory,runner=None,paper_volume=None):
@@ -1204,15 +1207,16 @@ def main(argv=None):
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
     if(hub/name).exists():v['hub'][name]=decode(read_file(hub/name,524288))
  except Exception as e:
-  v=dict(state='INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
+  v=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
  if args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY'):report_failure(v)
  # Serial sources retain their own locks and prerequisites; neither needs the other's success.
  if args.once and args.hub_ssh_config:
   try:hub=hub_once(args.backup_dir,args.hub_ssh_config)
   except Exception as e:
-   hub=report_failure(dict(state='INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
-    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN'),hub=True)
+   hub=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',
+    reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',run_id=getattr(e,'backup_run_id',None)or'UNKNOWN')
+   if hub['state']!='WAIT_BUSY':hub=report_failure(hub,hub=True)
   v=dict(hub,mini=v,hub=hub)if hub['state']!='VERIFIED'else dict(v,hub=hub)
  print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED')else 2
 
