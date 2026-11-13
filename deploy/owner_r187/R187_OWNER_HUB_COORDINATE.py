@@ -4,7 +4,7 @@ This file is a candidate until Main stages/pins it; construction did not run it.
 """
 from pathlib import Path
 from datetime import datetime,timezone
-import hashlib,json,os,re,select,subprocess,sys,time
+import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593')
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
@@ -41,6 +41,10 @@ def prepare_checked(g):
     # Use the same candidate/profile policy before any of those mutations.
     for name in HELPER_PINS:helper_source(g,name)
     p0=g['prepare_before_post']()
+    return check_target(g,p0)
+
+
+def check_target(g,p0):
     for key in ('source_commit','tag','release','manifest_sha256','profile_sha256'):
         need(p0['m'][key]==FIXED[key],'FIXED_CANDIDATE_META_CHANGED')
     policy=p0['D']['validate_policy'](p0['D']['policy_for'](p0['profile']))
@@ -58,6 +62,91 @@ def prepare_checked(g):
          p0['D']['digest'](old)==p0['m']['old_policy_hash'],'POLICY_MIGRATION_BINDING')
     p0['target_policy']=policy
     return p0
+
+
+def recover_held(g):
+    """Read the already completed Owner hold/API stages; never repeat them.
+
+    Original metadata, intent, failed attempt and fence remain untouched. Only
+    the pending publication/prepare/selection can later resume under the same
+    transition lock. A later stage already present requires inspecting it.
+    """
+    for name in HELPER_PINS:helper_source(g,name)
+    m,meta_pin=g['before_post_meta']();work=Path(m['work'])
+    pins={
+        'ADOPTION_INTENT.json':'ae2743688e6f51239bda69877404a59521cb2dde38bcaed693608789a2467710',
+        'BEFORE_POST_PARENT_HELD.json':'7d9310708f875501f920db16fcc807115f60f3a5677aa22b29ee02d9b8554b88',
+        'R187_API_LOADED_BEFORE_MINI.json':'d6b538fbcc7defe3e897beb7f6013b1d8b8cfccd6a202eed0fd2c60f3ce87391'}
+    originals={name:g['read'](work/name,maximum=100000)for name in pins}
+    need(all(sha(originals[name])==pin for name,pin in pins.items()),'ORIGINAL_OWNER_PROGRESS_CHANGED')
+    for name in ('R187_RESUME_INTENT.json','R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],
+                 'PREPARED_NATIVE_LIVE_RUNTIME.json','PREPARATION_RESULT.json','FAILED_POST_INSPECT_ONLY.json',
+                 'QUIET_COMMIT_INTENT.json','SQL_COMMITTED.json','APPLIED.json'):
+        need(not os.path.lexists(work/name),'LATER_STAGE_EXISTS_INSPECT_NO_REPLAY')
+    manifest,profile=g['verify_release'](m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
+    old_manifest,_=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
+    D=g['modules'](m);consumer=D['ReadOnlyConsumer']();oldbase=g['ROOT']/m['old_package_sha256']
+    # Recover the exact old bytes from the observed fenced file, then prove the
+    # original pre-hold hash. No reconstruction is written to the running node.
+    drop=g['read'](g['DROP']);suffix=b'\n\n[Unit]\nConditionPathExists=!'+str(work/'CUTOVER_IN_PROGRESS').encode()+b'\n'
+    need(drop.endswith(suffix),'ORIGINAL_START_FENCE_CHANGED')
+    old_drop=drop[:-len(suffix)]+b'\n'
+    need(sha(old_drop)==m['preimages'][str(g['DROP'])] and g['fenced_drop'](old_drop,work/'CUTOVER_IN_PROGRESS')==drop,
+         'ORIGINAL_DROP_PREIMAGE_NOT_RECOVERABLE')
+    physical=dict(m,preimages=dict(m['preimages'],**{str(g['DROP']):sha(drop)}))
+    previous=g['read_preimages'](physical,oldbase,before_post=True);previous[g['DROP']]=old_drop
+    cfg=json.loads(previous[g['CONFIG']]);deployment=json.loads(previous[g['DEPLOY']]);switch=json.loads(previous[g['SWITCH']])
+    need(cfg['selected_package_sha256']==m['old_package_sha256'] and cfg['limits']['release_root']==m['old_release'],
+         'OLD_SELECTION_CHANGED')
+    need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
+         and switch['run_id']==m['old_run_id']and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
+    with consumer.connect()as c:
+        oldrec,oldrow=g['record'](c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        g['no_pending'](c,m)
+        need(c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()==
+             (m['old_policy_hash'],),'POLICY_CHANGED_INSPECT')
+        need(not c.execute("SELECT 1 FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",
+             (m['old_run_id'],)).fetchone(),'OTHER_LIVE_SLOT_OCCUPIED')
+    need(g['blob'](oldrow[3])==previous[oldbase/'input/binding.json'],'OLD_RECORD_BINDING_BYTES_CHANGED')
+    oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
+    need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
+         'OLD_ACCOUNT_SCOPE_CHANGED')
+    need(oldscope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+         'OLD_RELEASE_SOURCE_CHANGED')
+    old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
+    hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
+    p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],old=old,oldbase=oldbase,
+        oldrec=oldrec,oldscope=oldscope,previous=previous,before_post=True,before_post_meta_sha256=meta_pin,
+        post_possible=True,api_adoption_requested=True,entry_closed_at=hold['atUTC'],
+        before_post_hold_receipt=originals['BEFORE_POST_PARENT_HELD.json'])
+    need(g['read'](work/'CUTOVER_IN_PROGRESS')==g['marker_bytes'](p0),'ORIGINAL_START_MARKER_CHANGED')
+    p0['start_fence_marker_bytes']=g['marker_bytes'](p0)
+    g['preimages_equal'](p0,fenced=True);g['held_old_management'](p0)
+    D['Controller'](root=g['HOME']).intake_ready(FIXED['source_commit'])
+    p0['api']=json.loads(originals['R187_API_LOADED_BEFORE_MINI.json'])
+    p0['public']={'state':'ORIGINAL_OWNER_HOLD_RECOVERED_READONLY','old_run':m['old_run_id'],
+        'source_commit':m['source_commit'],'api_repeated':False,'parent_or_child_restarted':False}
+    return check_target(g,p0)
+
+
+def resume_precheck(g):
+    p0=recover_held(g)
+    return dict(p0['public'],target_policy=p0['target_policy'],financial_write=False,
+                held=ready_frame(g,p0,p0['api']))
+
+
+def resume(g):
+    """Owner-only continuation after the inspected publication timeout."""
+    with g['existing_lock'](g['CFGDIR']/'live_transition.lock')as transition_fd:
+        p0=recover_held(g);g['window']()
+        g['event'](WORK,'R187_RESUME_INTENT',p0['public'])
+        p0['transition_fd']=transition_fd
+        print(json.dumps(ready_frame(g,p0,p0['api']),sort_keys=True),flush=True)
+        packet=read_publication(sys.stdin.fileno())
+        exact_receipt(g,p0,packet);result=prepare_exact(g,packet)
+        bind_dynamic_meta(g,p0,packet,result)
+        loaded=g['finish_after_post'](g['prepare'](held=p0),transition_fd)
+        return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
 
 def precheck(g):
@@ -201,15 +290,20 @@ def adopt(g):
 def main():
     g=None
     try:
-        need(sys.argv[1:]in(['--precheck'],['--adopt']),'USE_PRECHECK_OR_EXPLICIT_OWNER_ADOPT')
+        need(sys.argv[1:]in(['--precheck'],['--resume-precheck'],['--adopt'],['--resume']),'USE_PRECHECK_OR_EXPLICIT_OWNER_ADOPT')
         g=load_operator()
-        answer=precheck(g)if sys.argv[1:]==['--precheck']else adopt(g)
+        answer=(precheck(g)if sys.argv[1:]==['--precheck']else
+                resume_precheck(g)if sys.argv[1:]==['--resume-precheck']else
+                resume(g)if sys.argv[1:]==['--resume']else adopt(g))
         print(json.dumps(answer,sort_keys=True),flush=True);return 0
     except BaseException as error:
         code=str(error)if re.fullmatch('[A-Z0-9_]{1,160}',str(error))else type(error).__name__
         # The original hold/finish functions retain their fence and original events.
         if g is not None and sys.argv[1:]==['--adopt']:
             try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
+            except BaseException:pass
+        if g is not None and sys.argv[1:]==['--resume']:
+            try:g['event'](WORK,'R187_HUB_RESUME_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass
         print(json.dumps({'state':'UNKNOWN_INSPECT_NO_REPLAY','error':code,'work':str(WORK)}),file=sys.stderr,flush=True)
         return 1

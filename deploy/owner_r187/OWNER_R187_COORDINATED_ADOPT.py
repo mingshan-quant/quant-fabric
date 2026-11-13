@@ -8,6 +8,9 @@ import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
+HUB_RESUME_DRIVER_SHA256='f200741a372a3eebda67056016ca7f6b184576eedb269c6bc6e9ec6fe4012b9e'
+MINI_REPAIR_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
+PINS['R187_MINI_SOURCE_REPAIR.py']='28a48bd05aca95f655b13932e54d72aa7f191a67308d4579e5e62b448e5ec879'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -23,8 +26,9 @@ def original(name):
 
 def remote_argv(mode):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
-    if mode not in ('--precheck','--adopt'):raise RuntimeError('FIXED_MODE_ONLY')
-    code='import pathlib,hashlib,runpy,sys;p='+repr(REMOTE)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(HUB_DRIVER_SHA256)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__")'
+    if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
+    path,pin=(WORK+'/R187_OWNER_HUB_RESUME.py',HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume')else(REMOTE,HUB_DRIVER_SHA256)
+    code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__")'
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
 
 def record(name,body):
@@ -53,19 +57,60 @@ def precheck():
     return {'state':'SAME_ENVIRONMENT_BOTH_NODES_READONLY_PREFLIGHT_PASSED','mini':m,'hub':h,
         'target_policy':policy,'model_config_sha256':MODEL_CONFIG_SHA256,'forward_outbox_before':before}
 
-def adopt():
-    if (OUT/'OWNER_R187_COORDINATED_INTENT.json').exists():raise RuntimeError('PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY')
-    check=precheck();record('OWNER_R187_COORDINATED_INTENT.json',check)
-    mini=original('R187_MINI_OWNER_SWITCH_DRAFT.py');pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
+def unsigned_ready():
+    """The same frozen Core, fresh paper originals, no network/key/production writes."""
+    folder=OUT/'R246_R187_OWNER_RESUME'
+    command_raw=(folder/'UNSIGNED_CORE_623f5ca8.command.json').read_bytes()
+    payload=(folder/'UNSIGNED_CORE_623f5ca8.tar').read_bytes()
+    if sha(command_raw)!='785d5112c548faaae1a8ac3b828a92db4f2a4511553331aae28bf332d6f04a94' or sha(payload)!='c7237b1bd824c6c704bbc178b4b733ae819f9df273d82833475325010a77a76a':
+        raise RuntimeError('UNSIGNED_PROBE_ORIGINAL_CHANGED')
+    argv=json.loads(command_raw)['argv']
+    r=subprocess.run(argv,input=payload,capture_output=True,timeout=120)
+    if r.returncode:
+        raise RuntimeError('FRESH_UNSIGNED_PREPARE_NOT_READY:'+r.stderr.decode('utf-8','replace')[-2000:])
+    rows=[json.loads(x)for x in r.stdout.splitlines()if x.strip()];result=rows[-1]
+    if (result['state']!='MAPPED_38_FILE_CORE_PATH_PREPARED_UNSIGNED' or result['source_commit']!=MINI_REPAIR_SOURCE
+        or result['signer_present']is not False or result['outbox_exists']or result['packages_exists']or result['live_changes']!=0):
+        raise RuntimeError('UNSIGNED_PREPARE_RESULT_UNKNOWN')
+    return result
+
+
+def resume_precheck():
+    intent=(OUT/'OWNER_R187_COORDINATED_INTENT.json').read_bytes()
+    if sha(intent)!='2d8a668f4c2e679265c43d4c452b79c17d51ae12562f4657eee661669cbaba09':
+        raise RuntimeError('ORIGINAL_OWNER_INTENT_CHANGED')
+    for name in ('OWNER_R187_RESUME_INTENT.json','OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json'):
+        if (OUT/name).exists():raise RuntimeError('LATER_LOCAL_STAGE_EXISTS_INSPECT_NO_REPLAY')
+    mini=original('R187_MINI_SOURCE_REPAIR.py');pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
+    m=mini['precheck']()
+    r=subprocess.run(remote_argv('--resume-precheck'),capture_output=True,timeout=65)
+    if r.returncode:raise RuntimeError('HUB_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
+    h=json.loads(r.stdout)
+    if h['state']!='ORIGINAL_OWNER_HOLD_RECOVERED_READONLY':raise RuntimeError('ORIGINAL_HUB_HOLD_NOT_RECOVERED')
+    unsigned=unsigned_ready()
+    before=pub['read_original_forward_rows'](m['old_container_id'],[])
+    return {'state':'SAME_ENVIRONMENT_UNFINISHED_STAGES_READONLY_READY','mini':m,'hub':h,
+            'forward_outbox_before':before,'unsigned':unsigned,'original_intent_preserved':True,
+            'completed_Hub_hold_API_and_initial_model_policy_not_repeated':True}
+
+
+def adopt(*,continuation=False):
+    if continuation:
+        check=resume_precheck();record('OWNER_R187_RESUME_INTENT.json',check)
+    else:
+        if (OUT/'OWNER_R187_COORDINATED_INTENT.json').exists():raise RuntimeError('PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY')
+        check=precheck();record('OWNER_R187_COORDINATED_INTENT.json',check)
+    mini=original('R187_MINI_SOURCE_REPAIR.py'if continuation else'R187_MINI_OWNER_SWITCH_DRAFT.py')
+    pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
     frames=OUT/'OWNER_R187_COORDINATED_PHASES.jsonl'
     def emit(line):
         raw=(line+chr(10)).encode()
         fd=os.open(frames,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o600)
         with os.fdopen(fd,'ab')as f:f.write(raw);f.flush();os.fsync(f.fileno())
-    phase='HUB_HOLD_REQUESTED';process=None
+    phase='HUB_HELD_RESUME_REQUESTED'if continuation else'HUB_HOLD_REQUESTED';process=None
     try:
-        with (OUT/'OWNER_R187_HUB_COORDINATE.stderr').open('xb')as errorlog:
-            process=subprocess.Popen(remote_argv('--adopt'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
+        with (OUT/('OWNER_R187_HUB_RESUME.stderr'if continuation else'OWNER_R187_HUB_COORDINATE.stderr')).open('xb')as errorlog:
+            process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
             # The original hold may use stop=120s and API=180s; do not cut
             # the engineering session off before those bounded steps finish.
             raw=bytearray();until=time.monotonic()+600
@@ -85,10 +130,16 @@ def adopt():
                 or not all(hold[k]is True for k in ['parent_stopped','child_managing','entries_closed','start_fence_armed','api_candidate_loaded'])):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
             phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
-            result=mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit)
+            # Hub starts its existing 600s publication wait at this frame.
+            # Reserve 30s for the final original read and packet delivery.
+            publication_deadline=time.monotonic()+570
+            result=(mini['repair'](check['mini'],emit=emit)if continuation else
+                mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
             phase='MINI_SWITCHED_WAIT_ORIGINAL_RECEIPT'
             before=[r['digest']for r in check['forward_outbox_before']['rows']]
-            receipt=pub['wait_original_unique_receipt'](result['new_container_id'],before)
+            remaining=publication_deadline-time.monotonic()
+            if remaining<=0:raise RuntimeError('PUBLICATION_BUDGET_EXHAUSTED_INSPECT_ORIGINAL_OUTBOX')
+            receipt=pub['wait_original_unique_receipt'](result['new_container_id'],before,deadline_seconds=remaining)
             record('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json',receipt)
             packet={k:receipt[k]for k in ['digest','receipt_id','archive_sha256','expires_at']}
             process.stdin.write((json.dumps(packet)+chr(10)).encode());process.stdin.flush();process.stdin.close();process.stdin=None
@@ -109,5 +160,7 @@ def adopt():
 
 if __name__=='__main__':
     if sys.argv[1:]==['--precheck']:print(json.dumps(precheck(),ensure_ascii=False))
+    elif sys.argv[1:]==['--resume-precheck']:print(json.dumps(resume_precheck(),ensure_ascii=False))
+    elif sys.argv[1:]==['--resume']:adopt(continuation=True)
     elif not sys.argv[1:]:adopt()
     else:raise SystemExit('Use --precheck for readonly; no args is the explicit Owner adoption.')

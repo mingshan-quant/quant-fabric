@@ -1,5 +1,7 @@
 """R187 fixed policy binding must fail before any hold, publication or adoption."""
+import contextlib
 import copy
+import io
 import importlib.util
 import json
 from pathlib import Path
@@ -125,6 +127,50 @@ class TargetPolicyPrecheck(unittest.TestCase):
                 self.assertEqual(mini.target_freeze(cfg),(b'model',b'policy'))
                 cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']='0'*64
                 with self.assertRaisesRegex(RuntimeError,'next_policy_pin'): mini.target_freeze(cfg)
+
+    def test_resume_reuses_hold_and_api_only_finishes_pending_stages(self):
+        hub=load('R187_OWNER_HUB_COORDINATE');calls=[];p0={'public':{},'api':{}}
+        @contextlib.contextmanager
+        def lock(path):
+            calls.append('lock');yield 17;calls.append('unlock')
+        g={'CFGDIR':Path('/inert'),'existing_lock':lock,'window':lambda:calls.append('window'),
+           'event':lambda *args:calls.append(args[1]),
+           'prepare':lambda **kw:calls.append('prepare')or{'held':kw['held']},
+           'finish_after_post':lambda p,fd:calls.append(('finish',fd,p['held']['transition_fd']))or{'loaded':True},
+           'hold_before_post':Mock(side_effect=AssertionError('hold repeated'))}
+        with patch.object(hub,'recover_held',return_value=p0),patch.object(hub,'ready_frame',return_value={}),\
+             patch.object(hub,'read_publication',return_value={'receipt':'exact'}),\
+             patch.object(hub,'exact_receipt',side_effect=lambda *a:calls.append('receipt')),\
+             patch.object(hub,'prepare_exact',side_effect=lambda *a:calls.append('prepare_exact')or{}),\
+             patch.object(hub,'bind_dynamic_meta',side_effect=lambda *a:calls.append('bind')),\
+             patch.object(hub,'api_adopt')as api,contextlib.redirect_stdout(io.StringIO()):
+            result=hub.resume(g)
+        api.assert_not_called();g['hold_before_post'].assert_not_called()
+        self.assertEqual(calls,['lock','window','R187_RESUME_INTENT','receipt','prepare_exact','bind','prepare',('finish',17,17),'unlock'])
+        self.assertTrue(result['loaded']['loaded'])
+
+    def test_resume_precheck_cannot_mutate_and_refuses_changed_hold(self):
+        hub=load('R187_OWNER_HUB_COORDINATE');p0={'public':{'state':'held'},'target_policy':{},'api':{}}
+        g={'event':Mock(),'finish_after_post':Mock(),'hold_before_post':Mock()}
+        with patch.object(hub,'recover_held',return_value=p0),patch.object(hub,'ready_frame',return_value={}):
+            self.assertFalse(hub.resume_precheck(g)['financial_write'])
+        for f in g.values():f.assert_not_called()
+        with patch.object(hub,'recover_held',side_effect=RuntimeError('ORIGINAL_START_FENCE_CHANGED')):
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_START_FENCE_CHANGED'):hub.resume_precheck(g)
+
+    def test_original_owner_intent_is_never_cleared_or_replayed(self):
+        mini=load('OWNER_R187_COORDINATED_ADOPT')
+        with tempfile.TemporaryDirectory()as tmp:
+            mini.OUT=Path(tmp);p=mini.OUT/'OWNER_R187_COORDINATED_INTENT.json';p.write_bytes(b'original-owner-intent')
+            with patch.object(mini,'precheck')as pre,patch.object(mini,'record')as record:
+                with self.assertRaisesRegex(RuntimeError,'PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY'):mini.adopt()
+                pre.assert_not_called();record.assert_not_called()
+            self.assertEqual(p.read_bytes(),b'original-owner-intent')
+            with patch.object(mini,'resume_precheck',side_effect=RuntimeError('FRESH_UNSIGNED_PREPARE_NOT_READY')),\
+                 patch.object(mini,'record')as record,patch.object(mini.subprocess,'Popen')as child:
+                with self.assertRaisesRegex(RuntimeError,'FRESH_UNSIGNED_PREPARE_NOT_READY'):mini.adopt(continuation=True)
+                record.assert_not_called();child.assert_not_called()
+            self.assertEqual(p.read_bytes(),b'original-owner-intent')
 
 
 if __name__ == '__main__':
