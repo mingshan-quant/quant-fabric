@@ -97,7 +97,7 @@ def preflight(root,row,module,*,reservation_only=False):
  try:
   with S.lock(r/'state/.core-write.lock',wait=False):raise AssertionError('writer not held')
  except BlockingIOError:pass
- seen['preflight']=True;return {}
+ seen['preflight']=True;return {'guard':{'ok':True,'requested_level':'中','effective_level':'中','cpu_capacity':1}}
 def spawn(argv,**kwargs):
  seen['requested_argv']=argv;seen['attempt']=kwargs['env'].get('QF_JOB_ATTEMPT')
  actual=[sys.executable,'-I','-B','-c','import time; print("INERT_LOOP_CHILD_NO_FT"); time.sleep(.05)']
@@ -230,7 +230,7 @@ print('INERT_INVALID_REFUSAL_UNKNOWN_NO_ACCOUNTING')
 
  def test_parent_pid_commit_precedes_child_snapshot(self):
   if sys.platform!='linux'or __import__('platform').machine()!='aarch64'or sys.version_info[:2]!=(3,14):self.skipTest('official ARM Python3.14 required; covered by ARM harness')
-  self.child("""import psutil,time
+  self.child(r"""import psutil,time
 real=L.subprocess.Popen;process=psutil.Process;seen=[]
 child="import pathlib,sys,os;sys.path.append('/home/ftuser/.local/lib/python3.14/site-packages');r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r),str(r/'producer')];import supply_core as S,loop as L,psutil\nj=next(x for x in S.jobs(r)if x.get('local_plan_id'));L._local_job_binding(r,j)\nif j['status']!='RESEARCHING'or j['pid']!=os.getpid()or j['born']!=psutil.Process().create_time():raise AssertionError('early STARTING or wrong birth')\n(r/'items'/j['item']/'result.json').write_text('{}');print('CHILD_RESEARCHING_OWN_PID_BIRTH')"
 def slow(*a,**k):time.sleep(1);return process(*a,**k)

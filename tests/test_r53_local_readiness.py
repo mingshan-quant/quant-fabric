@@ -154,9 +154,31 @@ else:raise AssertionError('stale loaded function accepted')
 
     def test_unsupported_cpu_frequency_is_unknown_not_a_crash(self):
         import psutil
-        with patch.object(psutil,"cpu_percent",return_value=0),patch.object(psutil,"cpu_freq",side_effect=RuntimeError("Darwin unsupported")):
+        for error in (RuntimeError("Darwin unsupported"),SystemError("invalid CPU frequency data")):
+            with self.subTest(error=type(error).__name__),patch.object(psutil,"cpu_percent",return_value=0),patch.object(psutil,"cpu_freq",side_effect=error):
+                decision=R.execution_guard(self.root)
+            self.assertEqual(decision["frequency_mhz"],"UNKNOWN");self.assertEqual(decision["safe_concurrency"],1)
+
+    def test_execution_admission_is_readonly_and_keeps_source_scope(self):
+        import throughput as T
+        import psutil
+        before=self.snapshot()
+        with patch.object(T,"_cgroup",return_value=None),patch.object(psutil,"cpu_percent",return_value=0):
             decision=R.execution_guard(self.root)
-        self.assertEqual(decision["frequency_mhz"],"UNKNOWN");self.assertEqual(decision["safe_concurrency"],1)
+        self.assertEqual(self.snapshot(),before)
+        self.assertEqual(decision['resource_sources']['container']['state'],'NOT_APPLICABLE')
+        self.assertEqual(decision['resource_sources']['macos_host'],'OBSERVED'if sys.platform=='darwin'else'UNKNOWN')
+        self.assertEqual(decision['safe_concurrency'],1)
+        self.assertGreater(decision['sample_ended_epoch'],0)
+
+    def test_resource_refusal_keeps_current_frame_without_state_write(self):
+        job,plan=self.job();before=self.snapshot()
+        frame={'ok':False,'reason':'RAM_HEADROOM_BELOW_25PCT','sample_ended_epoch':123,'cpu_capacity':2}
+        with patch.object(R,'loaded_execution',return_value={}),patch.object(R,'engine_metadata',return_value={}),\
+             patch.object(R,'execution_guard',return_value=frame):
+            with self.assertRaises(BlockingIOError) as caught:R.runner_context(self.root,job,None)
+        self.assertIs(caught.exception.guard,frame)
+        self.assertEqual(self.snapshot(),before)
 
 
     def test_B1_still_has_no_emission_or_scheduler(self):

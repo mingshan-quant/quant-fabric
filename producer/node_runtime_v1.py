@@ -1082,6 +1082,21 @@ def _inside_native_resident(root,ca_file):
  context=ssl.create_default_context(cafile=str(ca))
  from refresh_hub_status import NoRedirect
  def opener():return urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),urllib.request.HTTPSHandler(context=context))
+ return _run_native_loop(root,signer=signer,opener=opener)
+
+
+def _inside_native_research(root):
+ """Same local research lifecycle without a signer or Hub transport."""
+ _inside_local_check(root);root=Path(root)
+ from producer import runtime_context_v1 as R
+ import research_item as core
+ R.loaded_execution(root,core);_local_loop_preflight(root)
+ return _run_native_loop(root,research_only=True)
+
+
+def _run_native_loop(root,*,signer=None,opener=None,research_only=False):
+ import signal,threading,time
+ import loop as L
  record=root/'records/native-runs'/str(time.time_ns());record.mkdir(parents=True,exist_ok=False)
  stop=threading.Event()
  for sig in(signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:stop.set())
@@ -1104,9 +1119,9 @@ def _inside_native_resident(root,ca_file):
      if cache.poll()is not None or any((record/n).stat().st_size>16000000 for n in('cache.stdout','cache.stderr')):
       stop.set();return
    watcher=threading.Thread(target=watch_cache,name='qf-existing-cache-observer',daemon=True);watcher.start()
-   print(json.dumps({'state':'NATIVE_TEST_NODE_PREFLIGHT_READY','pid':os.getpid(),'cache_pid':cache.pid,
+   print(json.dumps({'state':'NATIVE_RESEARCH_ONLY_READY'if research_only else'NATIVE_TEST_NODE_PREFLIGHT_READY','pid':os.getpid(),'cache_pid':cache.pid,
     'mode':'TEST','live':False,'full_feedback_ACK':False,'record':str(record)},sort_keys=True),flush=True)
-   L.native_resident(root,signer=signer,opener=opener,python=sys.executable,stop=stop)
+   L.native_resident(root,signer=signer,opener=opener,python=sys.executable,stop=stop,research_only=research_only)
    watcher.join(timeout=2)
    return 0
   finally:
@@ -1302,9 +1317,9 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
 
 
 def main():
- if any(x in sys.argv for x in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-once')):
+ if any(x in sys.argv for x in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-research','--inside-native-once')):
   a=argparse.ArgumentParser();a.add_argument('--root',required=True);a.add_argument('--item');g=a.add_mutually_exclusive_group(required=True)
-  for name in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-once'):g.add_argument(name,action='store_true')
+  for name in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-research','--inside-native-once'):g.add_argument(name,action='store_true')
   a.add_argument('--ca-file')
   v=a.parse_args();sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner')]
   if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1':
@@ -1313,6 +1328,10 @@ def main():
    _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1','native_explicit_mode_required')
    os.environ['QF_NATIVE_TEST_OFFLINE_ONCE']='1'
   _inside_local_check(v.root)
+  if v.inside_native_research:
+   _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1',
+    'native_explicit_research_entry_required')
+   return _inside_native_research(v.root)
   if v.inside_native_resident:
    _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1'
     and bool(v.ca_file),'native_explicit_entry_and_CA_required')

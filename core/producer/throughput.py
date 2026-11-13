@@ -6,6 +6,7 @@ telemetry stays unknown. Higher concurrency requires separate recovery proof.
 import math
 import os
 from pathlib import Path
+import sys
 import time
 import supply_core as S
 
@@ -34,8 +35,8 @@ def decide(sample, previous=None, level=DEFAULT):
     cpu, memory, free, total = [sample.get(k) for k in
         ("cpu_pct", "memory_available_fraction", "disk_free_bytes", "disk_total_bytes")]
     if any(type(x) not in (int, float) or not math.isfinite(x) for x in (cpu, memory, free, total)):
-        return {"ok": False, "reason": "RESOURCE_SOURCE_UNKNOWN", "requested_level": level,
-                "effective_level": "低", "safe_concurrency": 1, "batch_size": 1, "safe_samples": 0}
+        return dict(sample, ok=False, reason="RESOURCE_SOURCE_UNKNOWN", requested_level=level,
+                    effective_level="低", safe_concurrency=1, batch_size=1, safe_samples=0)
     if not (0 <= cpu <= 100 and 0 <= memory <= 1 and 0 <= free <= total and total > 0):
         raise ValueError("throughput_sample_invalid")
     disk_floor = max(5*1024**3, total*.05)
@@ -50,8 +51,7 @@ def decide(sample, previous=None, level=DEFAULT):
             and math.isfinite(current) and math.isfinite(maximum) and 0 < current < maximum*.70
             and cpu >= limits["cpu_target_pct"]*.8):
         pressure.append("FREQUENCY_PROXY_REDUCED")
-    # Admission never exceeds the requested CPU target. No CPU spike kills an
-    # already owned research child; existing memory safety remains in its runner.
+    # Pressure controls the next admission, never terminates an owned child.
     if cpu >= limits["cpu_target_pct"]: pressure.append("CPU_TARGET_BUSY")
     recovering = previous.get("effective_level") == "低" and level != "低"
     cool = memory >= .30 and free >= disk_floor*1.2 and cpu < limits["cpu_target_pct"]-10
@@ -65,15 +65,88 @@ def decide(sample, previous=None, level=DEFAULT):
     return result
 
 
+def _cgroup():
+    """Current unified hierarchy, relative to the process's cgroup namespace."""
+    if sys.platform != "linux":
+        return None
+    rows = Path('/proc/self/cgroup').read_text().splitlines()
+    paths = [row[3:] for row in rows if row.startswith('0::')]
+    if len(paths) != 1 or not paths[0].startswith('/') or '..' in Path(paths[0]).parts:
+        raise ValueError('resource_cgroup_v2_unknown')
+    return Path('/sys/fs/cgroup') / paths[0].lstrip('/')
+
+
+def _cpu_budget(cpu_count=None, *, cgroup=None):
+    cores = float(cpu_count or os.cpu_count() or 1)
+    sources = {"visible_cores": cores}
+    if hasattr(os, 'sched_getaffinity'):
+        affinity = len(os.sched_getaffinity(0))
+        if affinity <= 0:raise ValueError('resource_cpu_affinity_empty')
+        cores = min(cores, affinity)
+        sources['affinity_cores'] = affinity  # Kernel includes the effective cpuset.
+    if cgroup is not None:
+        quota, period = (cgroup/'cpu.max').read_text().split()
+        if int(period) <= 0:raise ValueError('resource_cpu_period_invalid')
+        sources['cpu_max'] = quota+' '+period
+        if quota != 'max':
+            capacity = int(quota)/int(period)
+            if capacity <= 0:raise ValueError('resource_cpu_quota_invalid')
+            cores = min(cores, capacity)
+    return cores, sources
+
+
+def _cpu_usage(cgroup):
+    stats = dict(row.split() for row in (cgroup/'cpu.stat').read_text().splitlines())
+    value = int(stats['usage_usec'])
+    if value < 0:raise ValueError('resource_cpu_usage_invalid')
+    return value
+
+
 def sample(root):
     import psutil
     started = time.time()
-    cpu = psutil.cpu_percent(interval=.5)
+    group = _cgroup()
+    capacity, cpu_sources = _cpu_budget(cgroup=group)
+    tick = time.monotonic()
+    used_before = _cpu_usage(group) if group is not None else None
+    cpu = vm_cpu = psutil.cpu_percent(interval=.5)
     mem, disk = psutil.virtual_memory(), psutil.disk_usage(str(root))
-    frequency = psutil.cpu_freq()
-    result = {"cpu_pct": cpu, "memory_available_fraction": mem.available/mem.total,
+    fraction = mem.available/mem.total
+    container = {"state": "NOT_APPLICABLE"}
+    if group is not None:
+        used_after = _cpu_usage(group)
+        elapsed = time.monotonic()-tick
+        if elapsed <= 0 or used_after < used_before:raise ValueError('resource_cpu_sample_changed')
+        container_cpu = min(100.0, (used_after-used_before)/1_000_000/elapsed/capacity*100)
+        cpu = max(vm_cpu, container_cpu)
+        maximum = (group/'memory.max').read_text().strip()
+        current = int((group/'memory.current').read_text())
+        if current < 0:raise ValueError('resource_memory_current_invalid')
+        container = dict(state="OBSERVED", path=str(group), cpu_pct=container_cpu,
+                         memory_current_bytes=current, memory_max_bytes=maximum)
+        if maximum != 'max':
+            maximum = int(maximum)
+            if maximum <= 0:raise ValueError('resource_memory_limit_invalid')
+            stats = dict(row.split() for row in (group/'memory.stat').read_text().splitlines())
+            inactive = int(stats['inactive_file'])
+            if inactive < 0:raise ValueError('resource_memory_cache_invalid')
+            # Charged file cache is not all an active model's working set.
+            working = max(0, current-inactive)
+            headroom = max(0, maximum-working)
+            fraction = min(fraction, headroom/maximum)
+            container.update(memory_max_bytes=maximum, memory_inactive_file_bytes=inactive,
+                             memory_working_set_estimate_bytes=working, memory_headroom_bytes=headroom)
+    try: frequency = psutil.cpu_freq()
+    except (OSError, RuntimeError, NotImplementedError, SystemError): frequency = None
+    result = {"cpu_pct": cpu, "memory_available_fraction": fraction,
               "disk_free_bytes": disk.free, "disk_total_bytes": disk.total,
               "sample_started_epoch": started, "sample_ended_epoch": time.time(),
+              "sampler_pid": os.getpid(), "cpu_capacity": capacity,
+              "resource_sources": {"os_domain": sys.platform+"_psutil", "cpu": cpu_sources,
+                  "system_cpu_pct": vm_cpu, "system_memory_available_bytes": mem.available,
+                  "system_memory_total_bytes": mem.total, "container": container,
+                  "macos_host": "OBSERVED" if sys.platform == 'darwin' else "UNKNOWN",
+                  "disk_path": str(Path(root).resolve())},
               "frequency_mhz": frequency.current if frequency else "UNKNOWN",
               "frequency_max_mhz": frequency.max if frequency and frequency.max > 0 else "UNKNOWN",
               "paging_bytes_per_second": "UNKNOWN", "temperature": "UNKNOWN"}
@@ -84,25 +157,30 @@ def guard(root):
     try:
         prior = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
         return decide(sample(root), prior, requested(root))
-    except (OSError, ValueError, ImportError, AttributeError) as exc:
+    except (OSError, ValueError, ImportError, AttributeError, KeyError) as exc:
         return {"ok": False, "reason": "RESOURCE_SOURCE_UNKNOWN", "error": type(exc).__name__,
                 "requested_level": "UNKNOWN", "effective_level": "低", "batch_size": 1,
-                "safe_concurrency": 1, "temperature": "UNKNOWN", "paging_bytes_per_second": "UNKNOWN"}
+                "safe_concurrency": 1, "temperature": "UNKNOWN", "paging_bytes_per_second": "UNKNOWN",
+                "sample_ended_epoch": time.time(), "sampler_pid": os.getpid(),
+                "resource_sources": {"os_domain": sys.platform+"_psutil", "container": "UNKNOWN"},
+                "source_error": str(exc)[:160]}
 
 
-def child_environment(root, cpu_count=None):
+def child_environment(root, cpu_count=None, *, admission=None):
+    """Use this launch's decision, never a persisted/stale low-tier projection."""
     level = requested(root)
-    observed = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
-    if observed.get("requested_level") == level and observed.get("effective_level") == "低":
-        level = "低"
-    cores = max(1, cpu_count or os.cpu_count() or 1)
-    try:
-        quota, period = Path('/sys/fs/cgroup/cpu.max').read_text().split()
-        if quota != 'max':
-            cores = min(cores, max(1, int(quota)//int(period)))
-    except (OSError, ValueError, ZeroDivisionError):
-        # macOS and hosts without a cgroup CPU quota keep their existing budget.
-        pass
+    cores, _ = _cpu_budget(cpu_count, cgroup=_cgroup())
+    if admission is not None:
+        if admission.get('ok') is not True:
+            raise BlockingIOError('resource_admission_not_ready')
+        if (admission.get('requested_level') != level
+                or admission.get('effective_level') not in LEVELS):
+            raise ValueError('resource_admission_level_changed')
+        level = admission['effective_level']
+        capacity = admission.get('cpu_capacity')
+        if type(capacity) not in (int, float) or not math.isfinite(capacity) or capacity <= 0:
+            raise ValueError('resource_admission_cpu_unknown')
+        cores = min(cores, capacity)
     threads = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                     "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}

@@ -210,9 +210,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         pass
                 peak_rss, peak_commit = max(peak_rss, rss), max(peak_commit, committed)
-                memory = psutil.virtual_memory()
-                if memory.available / memory.total < 0.25:
-                    resource_stop = "memory_headroom_below_25pct"
+                # Resource pressure controls the next admission. A valid child
+                # retains its original identity and explicit execution budget.
             except psutil.NoSuchProcess:
                 pass
             elapsed = time.monotonic() - wall

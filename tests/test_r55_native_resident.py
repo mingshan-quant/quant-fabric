@@ -88,6 +88,20 @@ class NativeFixture(unittest.TestCase):
 
 
 class NativeInput(NativeFixture):
+    def test_download_pressure_only_blocks_new_spawn_not_unknown_recovery(self):
+        import throughput as T
+        denied={'ok':False,'reason':'RAM_HEADROOM_BELOW_25PCT'}
+        calls=[]
+        with patch.object(T,'guard',return_value=denied)as guard:
+            result=I.advance(self.root,sys.executable,at=self.at,run=lambda *a:calls.append(a))
+        self.assertEqual(result['state'],'WAIT_INPUT_RESOURCES');self.assertEqual(calls,[])
+        guard.assert_called_once();self.assertEqual(S.state_locked(self.root)['guardrails'],denied)
+        plan=I.make_native_plan(self.root,self.at)
+        S.observe(self.root,input_update={'state':'DOWNLOAD_STARTING','execution_id':plan['execution_id']})
+        with patch.object(T,'guard',side_effect=AssertionError('recovery must not wait for resources')):
+            result=I.advance(self.root,sys.executable,at=self.at,run=lambda *a:self.fail('duplicate'))
+        self.assertEqual(result['state'],'DOWNLOAD_RECONCILE_REQUIRED');self.assert_originals()
+
     def test_four_hour_funding_needs_originals_and_roundtrips_without_old_identity_drift(self):
         plan,receipt,folder=self.stage(extra=False)
         name='BTC_USDT_USDT-1h-funding_rate.json'
@@ -320,6 +334,36 @@ class NativeQueue(NativeFixture):
         self.assertEqual(S.load(self.root/'state/native_transport_io.json')['state'],'UNKNOWN_RETAIN_ORIGINALS')
         self.assertEqual(raw.read_bytes(),before)
         signer.sign.assert_not_called();self.assert_originals()
+
+    def test_unsigned_resident_continues_without_transport_and_keeps_single_lock(self):
+        stop=threading.Event();seen=[]
+        def tick(*args,**kwargs):
+            with self.assertRaises(BlockingIOError):
+                with S.lock(self.root/'state/.core-loop.lock',wait=False):pass
+            seen.append(len(seen))
+            if len(seen)==2:stop.set()
+            return 'PROGRESS'
+        with patch.object(L,'SideWork',side_effect=AssertionError('unsigned must not start transport')),\
+                patch.object(L,'native_iteration',side_effect=tick):
+            L.native_resident(self.root,python=sys.executable,stop=stop,research_only=True)
+        self.assertEqual(seen,[0,1]);self.assert_originals()
+        with self.assertRaisesRegex(ValueError,'native_explicit_TEST_node_entry_required'):
+            L.native_resident(self.root,signer=object(),stop=stop,research_only=True)
+        with self.assertRaisesRegex(ValueError,'native_explicit_TEST_node_entry_required'):
+            L.native_resident(self.root,stop=stop)
+
+    def test_memory_pressure_does_not_terminate_an_admitted_real_child(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('pressure_runner',HERE/'core/runner/research_item.py')
+        core=importlib.util.module_from_spec(spec);spec.loader.exec_module(core)
+        core.ROOT=str(self.root);core.PY=sys.executable;core.INPUT_BINDING={}
+        (self.root/'user_data/backtest_results').mkdir(parents=True,exist_ok=True)
+        work=self.root/'pressure';work.mkdir()
+        script=work/'finite_child.py';script.write_text("import time\ntime.sleep(.4)\nprint('COMPLETED')\n")
+        with patch.object(core.psutil,'virtual_memory',return_value=SimpleNamespace(available=1,total=100)):
+            result=core.run_freqtrade([str(script)],'main',str(work))
+        self.assertEqual(result['exit_code'],0);self.assertIsNone(result['resource_stop'])
+        self.assertFalse(result['timed_out']);self.assertIn('COMPLETED',(work/'main.stdout.txt').read_text())
 
 
 

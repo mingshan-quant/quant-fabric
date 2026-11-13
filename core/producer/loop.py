@@ -102,6 +102,9 @@ def run_research(root, job, python=PY, control_poll=None):
     root = Path(root)
     key = job["candidate_hash"]
     local = bool(job.get("local_plan_id"))
+    admission = None
+    from throughput import child_environment
+    env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
     if local:
         R, runner = _local_runtime(root)
         os.environ["QF_JOB_ATTEMPT"] = job["attempt_id"]
@@ -109,14 +112,21 @@ def run_research(root, job, python=PY, control_poll=None):
             state = S.state_locked(root)
             job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
             _local_job_binding(root,job)
-            R.runner_context(root,job,runner,reservation_only=True)
+            try:
+                admission = R.runner_context(root,job,runner,reservation_only=True)["guard"]
+            except BlockingIOError as exc:
+                # The context checker remains read-only. Only the Loop records
+                # this admission decision, before any STARTING transition.
+                if hasattr(exc,"guard"):
+                    state["guardrails"]=exc.guard;S.save_state(root,state)
+                raise
+            state["guardrails"]=admission
+            env.update(child_environment(root, admission=admission))
             job.update(status="STARTING",starting_at=S.now())
             S.save_state(root,state)
     else:
+        env.update(child_environment(root))
         S.update_job(root, key, status="STARTING", starting_at=S.now())
-    env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
-    from throughput import child_environment
-    env.update(child_environment(root))
     if local:
         env.update(QF_LOCAL_RESEARCH_ONLY="1",QF_RESEARCH_CONCURRENCY="1",QF_JOB_ATTEMPT=job["attempt_id"])
     logdir = root/"items"/job["item"]
@@ -683,6 +693,8 @@ def _native_bo2_preheat(root, version, python):
                 save(dict(progress,state="WAIT_REPAIR",reason=str(exc)[:128]))
                 return {"state":"WAIT_NATIVE_BO2_REPAIR","blocks_input":False}
             raise
+    if result["state"]=="WAIT_INPUT_RESOURCES":
+        return {"state":"WAIT_NATIVE_BO2_RESOURCES","blocks_input":False}
     if result["state"]=="DOWNLOAD_RECONCILE_REQUIRED":
         value=dict(progress,state="UNKNOWN")
         if value!=progress:save(value)
@@ -797,15 +809,18 @@ def native_iteration(root, *, python=PY, run=run_research):
     return "PROGRESS"
 
 
-def native_resident(root, *, signer, opener, python=PY, stop=None):
+def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, research_only=False):
     from producer import runtime_context_v1 as R
     root=Path(root);stop=stop or threading.Event()
-    if not R.native_mode() or signer is None or opener is None:
+    invalid_transport = (signer is not None or opener is not None) if research_only else (signer is None or opener is None)
+    if not R.native_mode() or invalid_transport:
         raise ValueError("native_explicit_TEST_node_entry_required")
     with S.lock(root/"state/.core-loop.lock",wait=False):
         with snapshot_writes(root):
             R.bootstrap_native(root)
-        worker=SideWork(root,signer=signer,opener=opener,native=True);worker.start()
+        worker=None
+        if not research_only:
+            worker=SideWork(root,signer=signer,opener=opener,native=True);worker.start()
         try:
             while not stop.is_set():
                 with snapshot_writes(root):
@@ -822,7 +837,7 @@ def native_resident(root, *, signer, opener, python=PY, stop=None):
                 if result!="PROGRESS":
                     stop.wait(30)
         finally:
-            worker.close()
+            if worker is not None:worker.close()
 
 
 def main():
