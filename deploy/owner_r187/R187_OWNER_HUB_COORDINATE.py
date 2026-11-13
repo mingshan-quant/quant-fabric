@@ -9,10 +9,10 @@ sys.dont_write_bytecode=True
 WORK=Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593')
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
 OPERATOR_SHA256='885338c71aeb8e1b536b33ad5d4a889a7a75be10e9c06f8f348bb0201ffd312d'
-BEFORE_META_SHA256='ffb6d274085c22e71c439dbb2d388fcb167cafa8b1a58e83d6782fa7733bde3b'
+BEFORE_META_SHA256='a3e8d41a3b0070207c38dc5d9864abe751cb4f6fc32f1a59a69c8c4e3d763f7f'
 INPUT_TIMEOUT_SECONDS=600
-FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': '0d0dae00db9b486dcccc00d3448e8d4efb1bee1282d23331237b234a7fc8be27', 'standby_profile_sha256': 'e10bfb8e1d5a11abc3d0498725cecbcc16920e315aadbc1567942a937ada2d8a', 'policy': {'algorithm': 'VOL_STOP_SIGNAL_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60}}
-HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': '51e86af7e76e8e57730409dd5d49ed01e8317774eb6769937de7f237d25b0678'}
+FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
+HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': 'd8ec8ece0be67956eecfbbd52f3ed57f68d2f9fdcd66ca4eee61b14280c286e3'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -36,11 +36,31 @@ def helper_source(g,name):
     return path,raw
 
 
-def precheck(g):
+def prepare_checked(g):
+    # These deterministic checks used to run only after hold/API/POST/prepare.
+    # Use the same candidate/profile policy before any of those mutations.
+    for name in HELPER_PINS:helper_source(g,name)
     p0=g['prepare_before_post']()
+    for key in ('source_commit','tag','release','manifest_sha256','profile_sha256'):
+        need(p0['m'][key]==FIXED[key],'FIXED_CANDIDATE_META_CHANGED')
+    policy=p0['D']['validate_policy'](p0['D']['policy_for'](p0['profile']))
+    need(policy==FIXED['policy'] and p0['profile']['source_commit']==FIXED['source_commit'],
+         'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
+    _,standby=g['verify_release'](FIXED['standby'],FIXED['manifest_sha256'],
+        FIXED['source_commit'],FIXED['standby_profile_sha256'])
+    need(p0['D']['validate_policy'](p0['D']['policy_for'](standby))==policy,
+         'PARKED_FINANCIAL_POLICY_CHANGED')
+    p0['target_policy']=policy
+    return p0
+
+
+def precheck(g):
+    p0=prepare_checked(g)
     return {'state':'BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
         'operator_sha256':OPERATOR_SHA256,'meta_sha256':BEFORE_META_SHA256,'work':str(WORK),
-        'public':p0['public'],'new_run_required':False,'financial_write':False,'parent_stopped':False}
+        'public':p0['public'],'target_policy':p0['target_policy'],
+        'profile_sha256':FIXED['profile_sha256'],'standby_profile_sha256':FIXED['standby_profile_sha256'],
+        'new_run_required':False,'financial_write':False,'parent_stopped':False}
 
 
 def api_adopt(g,p0):
@@ -157,9 +177,7 @@ def bind_dynamic_meta(g,p0,packet,result):
 
 
 def adopt(g):
-    # All concrete helpers are hash-checked before the first mutation; not executed yet.
-    for name in HELPER_PINS:helper_source(g,name)
-    p0=g['prepare_before_post']()
+    p0=prepare_checked(g)
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
         # Mini may sign/POST as soon as its Host starts; set this BEFORE READY.

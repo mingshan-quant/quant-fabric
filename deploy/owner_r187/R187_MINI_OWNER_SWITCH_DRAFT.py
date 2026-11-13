@@ -219,6 +219,7 @@ def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=
         need(inspect(NEW_ID)['State']['Status']=='created','new_Core_started_outside_coordinator')
         phase='OLD_CORE_STOPPED';report(phase,old_state=stopped)
         model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes();policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+        need(sha(model)==preflight['target_model_sha256'],'target_model_changed_after_precheck')
         need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'next_policy_pin')
         need(sha(model)=='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71','fixed_model_public_config_changed')
         data=wire({'paused_control_sha256':sha(paused_raw),'files':{
