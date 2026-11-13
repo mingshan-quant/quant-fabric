@@ -1276,9 +1276,9 @@ def loaded_execution(root, runner, *, native_h9=False):
         main=sys.modules.get('__main__')
         if main is not None and Path(getattr(main,'__file__','')).resolve()==C._safe(root,'producer/node_runtime_v1.py'):
             extra.append(('producer/node_runtime_v1.py',main))
-    # Only S.lock is decorated in this fixed closure. Validate contextlib's
-    # specific wrapper code and one original-function closure, never unwrap an
-    # arbitrary __wrapped__ chain supplied by an in-process replacement.
+    # Bind each source-declared contextmanager to the standard wrapper and its
+    # original function; the body/default checks below still apply after unwrap.
+    # Never trust an arbitrary __wrapped__ chain or a per-function allowlist.
     stdpath = Path(contextlib.__file__)
     if stdpath.resolve() != (Path(sysconfig.get_path("stdlib"))/"contextlib.py").resolve():
         raise ValueError("local_contextlib_path")
@@ -1376,8 +1376,8 @@ def loaded_execution(root, runner, *, native_h9=False):
                 elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
                     if node.decorator_list:
                         if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
-                                or node.decorator_list[0].id!="contextmanager" or relative!="producer/supply_core.py"
-                                or node.name!="lock" or S.contextmanager is not contextlib.contextmanager
+                                or node.decorator_list[0].id!="contextmanager"
+                                or module.__dict__.get("contextmanager") is not contextlib.contextmanager
                                 or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
                                 or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
                                 or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
