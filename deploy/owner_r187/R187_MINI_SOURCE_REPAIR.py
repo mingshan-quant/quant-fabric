@@ -5,7 +5,7 @@ one task boundary, same data/execution policy, aligned analysis reader and the
 correct read-only inference source mount. Historical model sources stay intact.
 """
 from pathlib import Path
-import base64,hashlib,json,os,plistlib,runpy,time
+import base64,hashlib,json,os,plistlib,runpy,subprocess,time
 
 OUT=Path(__file__).resolve().parent
 OLD=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-frozen-checkpoint-20261112-r187')
@@ -96,6 +96,10 @@ def failed_start_precheck():
     p=b['PLIST'];plist_raw=p.read_bytes();v=plistlib.loads(plist_raw)
     need(v['ProgramArguments'][1:]==['-I','-B',str(NEW/'resident_host.py'),'run','--config-sha256',NEW_CONFIG],
          'PARTIAL_SWITCH_PLIST_CHANGED')
+    loaded=b['call'](['/bin/launchctl','print','gui/'+str(os.getuid())+'/com.quant-fabric.research01'])
+    lines={x.strip()for x in loaded.decode().splitlines()}
+    need({'state = not running','active count = 0',str(NEW/'resident_host.py'),NEW_CONFIG}<=lines,
+        'FAILED_HOST_NOT_LOADED_AND_STOPPED')
     need(sha((NEW/'resident_host.py').read_bytes())==cfg['host_tool_sha256'],'HOST_SOURCE_CHANGED')
     old,new=b['inspect'](OLD_ID),b['inspect'](NEW_ID)
     need(old['State']['Status']=='exited'and old['State']['ExitCode']==0 and
@@ -183,6 +187,14 @@ def finish_failed_start(check,*,emit):
     policy=(OUT/'R257_EXECUTION_PROBE/NATIVE_TEST_BINDING_R257.json').read_bytes()
     need(sha(model)==MODEL_CONFIG and sha(policy)==check['target']['policy_sha256'],'PROBE_FREEZE_INPUT_CHANGED')
     b['call'](['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(p)])
+    deadline=time.monotonic()+10
+    while True:
+        remaining=deadline-time.monotonic();need(remaining>0,'HOST_UNLOAD_UNKNOWN_INSPECT')
+        gone=subprocess.run(['/bin/launchctl','print','gui/'+str(os.getuid())+'/com.quant-fabric.research01'],capture_output=True,timeout=min(5,remaining))
+        if gone.returncode and b'Could not find service'in gone.stderr:break
+        need(gone.returncode==0 and time.monotonic()<deadline,'HOST_UNLOAD_UNKNOWN_INSPECT')
+        time.sleep(0.2)
+    need(sha((NEW/'runtime-state/HOST_STATE.json').read_bytes())==check['host_state_sha256'],'ORIGINAL_FAILURE_CHANGED')
     emit(json.dumps({'phase':'FAILED_START_HOST_DETACHED_ORIGINAL_HOLD_PRESERVED'}))
     need(b['inspect'](NEW_ID)['State']['Status']=='created'and not b['inspect'](OLD_ID)['State']['Running'],
         'PROBE_ORIGINAL_STATE_CHANGED')

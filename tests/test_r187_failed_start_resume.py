@@ -103,7 +103,17 @@ class FailedStartResume(unittest.TestCase):
         self.target['Mounts']=[{'Destination':k,'Name':v[0],'RW':v[1]}for k,v in target['mount_contract'].items()]
         self.target['Config']['Env']=[k+'='+v for k,v in target['guest_env'].items()]
         self.trace=[];self.public_config_result=b'FIXED_PUBLIC_CONFIG_VERIFIED'
+        self.launch_loaded=('gui/501/com.quant-fabric.research01 = {\n'
+            '\tactive count = 0\n\tstate = not running\n\targuments = {\n\t\t'
+            +str(m.NEW/'resident_host.py')+'\n\t\t'+m.NEW_CONFIG+'\n\t}\n}\n').encode()
+        self.launch_missing=Mock(returncode=113,stdout=b'',
+            stderr=b'Bad request.\nCould not find service "com.quant-fabric.research01" in domain for user gui: 501\n')
+        self.unload_print=patch.object(m.subprocess,'run',return_value=self.launch_missing)
+        self.unload=self.unload_print.start();self.addCleanup(self.unload_print.stop)
         def call(argv,*a,**kw):
+            if argv[:2]==['/bin/launchctl','print']:
+                if isinstance(self.launch_loaded,Exception):raise self.launch_loaded
+                return self.launch_loaded
             if argv[:2]==['/bin/launchctl','bootout']:self.trace.append('bootout');return ''
             if argv[:2]==['/bin/launchctl','bootstrap']:
                 self.trace.append('bootstrap');self.target['State'].update(Status='running',Running=True);return ''
@@ -152,6 +162,22 @@ class FailedStartResume(unittest.TestCase):
                     (self.root/'OWNER_R187_RESUME_INTENT.json').write_bytes(original)
             self.b['control'].assert_not_called(); self.b['mounted_probe'].assert_not_called()
 
+    def test_old_host_must_be_loaded_stopped_and_bound_to_fixed_config(self):
+        bp, assets = self.mini_fixture()
+        with bp, assets:
+            original=self.launch_loaded
+            for defect,observed in (
+                ('absent',RuntimeError('launchctl print: Could not find service')),
+                ('empty',b''),('running',original.replace(b'state = not running',b'state = running')),
+                ('active',original.replace(b'active count = 0',b'active count = 1')),
+                ('host',original.replace(str(self.mini.NEW).encode(),b'/wrong/release')),
+                ('config',original.replace(self.mini.NEW_CONFIG.encode(),b'wrong-config'))):
+                with self.subTest(defect=defect),self.assertRaises(RuntimeError):
+                    self.launch_loaded=observed;self.mini.failed_start_precheck()
+            self.assertEqual(self.trace,[])
+            self.b['control'].assert_not_called();self.b['mounted_probe'].assert_not_called()
+            self.unload.assert_not_called()
+
     def test_repair_replaces_failed_host_but_preserves_failure_and_same_task_control(self):
         bp, assets = self.mini_fixture()
         with bp, assets:
@@ -161,8 +187,15 @@ class FailedStartResume(unittest.TestCase):
             loaded = dict(self.current,source_commit=self.mini.TARGET_SOURCE,
                           control=encoded(dict(self.control,pause_new=True)))
             self.b['probe'].return_value = loaded
-            with patch.object(self.mini,'failed_start_precheck',return_value=check):
+            self.unload.side_effect=[Mock(returncode=0,stdout=self.launch_loaded,stderr=b''),self.launch_missing]
+            with patch.object(self.mini,'failed_start_precheck',return_value=check), \
+                 patch.object(self.mini.time,'sleep')as sleep:
                 result = self.mini.repair(check,emit=Mock())
+            sleep.assert_called_once_with(0.2)
+            self.assertEqual(self.unload.call_count,2)
+            for call in self.unload.call_args_list:
+                self.assertEqual(call.args[0][:2],['/bin/launchctl','print'])
+                self.assertEqual(call.kwargs,{'capture_output':True,'timeout':5})
             self.assertTrue(result['completed_stages_not_repeated'])
             self.assertEqual(self.trace,['bootout','freeze','bootstrap'])
             self.assertEqual([c.args[0][1]for c in self.b['call'].call_args_list],['bootout','bootstrap'])
@@ -182,6 +215,30 @@ class FailedStartResume(unittest.TestCase):
             self.assertEqual(self.new['State']['Status'],'created')
             self.assertEqual(self.host.read_bytes(),host_before)
             self.assertEqual((self.root/'OWNER_R187_RESUME_INTENT.json').read_bytes(),original_intent)
+
+    def test_unknown_unload_or_changed_original_host_cannot_freeze_or_unpause(self):
+        bp, assets = self.mini_fixture()
+        with bp, assets:
+            check=self.mini.failed_start_precheck();host_before=self.host.read_bytes()
+            plist_before=self.plist.read_bytes()
+            for defect,reason in (('unknown','HOST_UNLOAD_UNKNOWN_INSPECT'),
+                                  ('still_loaded','HOST_UNLOAD_UNKNOWN_INSPECT'),
+                                  ('host_changed','ORIGINAL_FAILURE_CHANGED')):
+                self.host.write_bytes(host_before);self.trace.clear()
+                self.b['mounted_probe'].reset_mock();self.b['control'].reset_mock();self.unload.reset_mock()
+                def unloaded(*a,**kw):
+                    if defect=='host_changed':self.host.write_bytes(host_before+b'changed')
+                    return (Mock(returncode=5,stdout=b'',stderr=b'Input/output error')if defect=='unknown'else
+                            Mock(returncode=0,stdout=self.launch_loaded,stderr=b'')if defect=='still_loaded'else self.launch_missing)
+                self.unload.side_effect=unloaded
+                with self.subTest(defect=defect), \
+                     patch.object(self.mini,'failed_start_precheck',return_value=check), \
+                     patch.object(self.mini.time,'monotonic',side_effect=[0,0,11]), \
+                     patch.object(self.mini.time,'sleep')as sleep:
+                    with self.assertRaisesRegex(RuntimeError,reason):self.mini.finish_failed_start(check,emit=Mock())
+                self.assertEqual(self.trace,['bootout']);self.assertEqual(self.plist.read_bytes(),plist_before)
+                self.b['mounted_probe'].assert_not_called();self.b['control'].assert_not_called()
+                sleep.assert_not_called();self.unload.assert_called_once()
 
     def test_restarted_task_identity_or_control_change_cannot_be_unpaused(self):
         bp, assets = self.mini_fixture()
