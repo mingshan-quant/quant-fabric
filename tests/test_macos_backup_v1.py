@@ -123,8 +123,9 @@ class FakeDocker:
     t=tempfile.TemporaryDirectory();self.temp.append(t)
     # Model the actual Docker CLI boundary, not just subprocess.run(input=...).
     # Without interactive Docker leaves the container stdin at EOF.
-    incoming=kw["input"]if "--interactive"in a or "-i"in a else b""
-    try:proof=B.restore_tree(incoming,Path(t.name).resolve(),modules=(S,F))
+    incoming=kw.get("stdin",kw.get("input"))if "--interactive"in a or "-i"in a else b""
+    incoming=io.BytesIO(incoming)if isinstance(incoming,bytes)else incoming
+    try:proof=B.restore_stream(incoming,Path(t.name).resolve(),modules=(S,F))
     except B.Refusal as error:return result(2,err=(error.code+"\n").encode())
     return result(out=B.wire(proof))
   raise AssertionError("unexpected command "+repr(a))
@@ -316,8 +317,8 @@ class Backups(unittest.TestCase):
       with patch.object(B,"core_modules",return_value=(S,F)):return B.capture_consistent(data,out)
      destination=self.root/(action+str(fail_at));destination.mkdir()
      def restore(raw,_):
-      calls.append("restore");return B.restore_tree(raw,destination,modules=(S,F))
-     namespace.update(verify_source=source,capture_consistent=capture,restore_tree=restore)
+      calls.append("restore");return B.restore_stream(raw,destination,modules=(S,F))
+     namespace.update(verify_source=source,capture_consistent=capture,restore_stream=restore)
      output=io.BytesIO();stream=io.TextIOWrapper(output,encoding="utf-8");err=io.StringIO()
      with patch.object(sys,"stdin",SimpleNamespace(buffer=io.BytesIO(archive))),\
           contextlib.redirect_stdout(stream),contextlib.redirect_stderr(err):
@@ -499,7 +500,109 @@ class Backups(unittest.TestCase):
   cases["gzip-corrupt"]=raw[:-8]+b"corrupt!"
   cases["gzip-tail"]=raw+gzip.compress(b"hidden payload")
   for name,data in cases.items():
-   with self.subTest(name=name),self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):B.validate_archive(data)
+   for streamed in(False,True):
+    with self.subTest(name=name,streamed=streamed),self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):
+     B.validate_archive(io.BytesIO(data)if streamed else data)
+
+ def test_actual_exported_restore_spools_bounded_stream_and_preserves_logical_proof(self):
+  source=self.root/'source';source.mkdir();data_fixture(source,3,True,True);raw,meta=self.archive(source)
+  dest=self.root/'stream-restore';dest.mkdir();namespace={}
+  class BoundedInput(io.BytesIO):
+   def read(self,size=-1):
+    if not 0<=size<=1048576:raise AssertionError('whole archive read')
+    return super().read(size)
+  definition,body=B.helper_source('restore').rsplit('\ntry:\n',1)
+  exec(compile(definition,'stream-helper-definitions','exec'),namespace)
+  namespace['Path']=lambda value:dest if str(value)=='/restore'else Path(value)
+  namespace['core_modules']=lambda:(S,F)
+  with patch.object(sys,'stdin',SimpleNamespace(buffer=BoundedInput(raw))),contextlib.redirect_stdout(io.StringIO())as output:
+   exec(compile('try:\n'+body,'stream-helper-body','exec'),namespace)
+  proof=B.decode(output.getvalue());self.assertEqual(proof['state'],'RESTORE_VERIFIED')
+  self.assertEqual(proof['logical_bytes'],meta['logical_bytes']);self.assertEqual(proof['jobs'],3)
+  self.assertEqual(proof['cursor']['pending_ack'],{'event':'original-pending'})
+  self.assertFalse(any(x.name.startswith('tmp')for x in dest.iterdir()))
+  archive=self.root/'input.tar.gz';archive.write_bytes(raw);archive.chmod(0o600)
+  with archive.open('rb')as f:self.assertEqual(B.validate_archive(f),meta)
+
+ def test_restore_spool_failure_or_insufficient_space_leaves_empty_destination(self):
+  source=self.root/'source';source.mkdir();data_fixture(source);raw,_=self.archive(source)
+  class Interrupted(io.BytesIO):
+   def read(self,size=-1):
+    if self.tell():raise OSError('interrupted pipe')
+    return super().read(size)
+  dest=self.root/'restore';dest.mkdir()
+  with self.assertRaisesRegex(OSError,'interrupted pipe'):B.restore_stream(Interrupted(raw),dest,modules=(S,F))
+  self.assertEqual(list(dest.iterdir()),[])
+  with patch.object(B.os,'statvfs',return_value=SimpleNamespace(f_bavail=1,f_frsize=4096)),\
+       self.assertRaisesRegex(B.Refusal,'VM_SPACE_OR_INIT_FAILED'):
+   B.restore_stream(io.BytesIO(raw),dest,modules=(S,F))
+  self.assertEqual(list(dest.iterdir()),[])
+  for altered in(raw[:-9],raw+gzip.compress(b'hidden payload')):
+   with self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):
+    B.restore_stream(io.BytesIO(altered),dest,modules=(S,F))
+   self.assertEqual(list(dest.iterdir()),[])
+
+ def test_archive_descriptor_replacement_and_restore_mutation_keep_previous_verified(self):
+  archive=self.root/'archive';archive.write_bytes(b'original');archive.chmod(0o600)
+  with self.assertRaisesRegex(B.Refusal,'FILE_CHANGED'),B.archive_reader(archive)as stream:
+   self.assertEqual(stream.read(1),b'o');archive.write_bytes(b'changed')
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups'
+  self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED');previous=(directory/'LATEST_VERIFIED.json').read_bytes()
+  def mutate_after_restore(argv,**kw):
+   result=fake(argv,**kw)
+   if argv[3]=='run'and 'qf.backup.purpose=restore'in argv:next(directory.glob('*.captured.tar.gz')).write_bytes(b'changed')
+   return result
+  result=B.once(p,directory,mutate_after_restore)
+  self.assertEqual((result['state'],result['reason']),('FAILED','FILE_CHANGED'))
+  self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),previous)
+
+ def test_full_once_and_retention_never_read_archives_as_bytes(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';original=B.read_file
+  def small_file_only(path,*args,**kw):
+   if str(path).endswith(('.tar.gz','.partial')):raise AssertionError('whole archive read')
+   return original(path,*args,**kw)
+  with patch.object(B,'read_file',side_effect=small_file_only):
+   self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED')
+   self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED')
+   previous=(directory/'LATEST_VERIFIED.json').read_bytes();fake.fail='restore'
+   self.assertEqual(B.once(p,directory,fake)['state'],'FAILED')
+   self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),previous)
+  self.assertEqual(len(list(directory.glob('*.tar.gz'))),1)
+  self.assertFalse(list(directory.glob('*.partial')))
+
+ def test_storage_reclaim_uses_fixed_profile_mount_and_bounded_single_command(self):
+  colima=self.root/'colima';colima.write_text('inert');colima.chmod(0o700);calls=[]
+  def run(argv,**kwargs):
+   calls.append((argv,kwargs));return subprocess.CompletedProcess(argv,0,b'trim reported bytes',b'')
+  result=B.reclaim_storage({'docker':str(self.root/'docker')},run)
+  self.assertEqual(result['state'],'COMMAND_SUCCEEDED');self.assertEqual(len(calls),1)
+  self.assertEqual(calls[0][0],[str(colima),'ssh','--profile','quant-fabric','--','sudo','-n','fstrim','-v','/var/lib/docker'])
+  self.assertEqual(calls[0][1]['timeout'],60);self.assertEqual(result['physical_reclaimed_bytes'],'UNKNOWN_NOT_MEASURED')
+
+ def test_storage_reclaim_missing_tool_failure_and_timeout_are_pending_without_retry(self):
+  selected={'docker':str(self.root/'docker')};run=lambda *a,**k:self.fail('missing tool must not run')
+  self.assertEqual(B.reclaim_storage(selected,run),dict(state='PENDING',reason='COLIMA_UNAVAILABLE'))
+  colima=self.root/'colima';colima.write_text('inert');colima.chmod(0o700)
+  for outcome in(subprocess.CompletedProcess([],1,b'',b'discard unsupported'),subprocess.TimeoutExpired('fixed command',60)):
+   calls=[]
+   def failed(*args,**kwargs):
+    calls.append(args)
+    if isinstance(outcome,Exception):raise outcome
+    return outcome
+   self.assertEqual(B.reclaim_storage(selected,failed)['state'],'PENDING');self.assertEqual(len(calls),1)
+
+ def test_storage_reclaim_only_after_verified_promotion_and_restore_volume_removed(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';calls=[]
+  def cleanup(selected,runner):
+   calls.append(selected);self.assertFalse(fake.volumes)
+   self.assertEqual(B.decode((directory/'RUN_STATE.json').read_bytes())['state'],'VERIFIED')
+   self.assertEqual(len(B.read_index(directory)[1]['history']),1)
+   return dict(state='PENDING',reason='TimeoutExpired')
+  with patch.object(B,'reclaim_storage',side_effect=cleanup):
+   result=B.once(p,directory,fake);self.assertEqual(result['state'],'VERIFIED')
+   self.assertEqual(result['storage_reclaim']['state'],'PENDING');self.assertEqual(len(calls),1)
+   fake.fail='restore';self.assertEqual(B.once(p,directory,fake)['state'],'FAILED')
+   self.assertEqual(len(calls),1)
 
  def long_real_path_archive(self):
   # Exact ordinary long directory shape observed in the verified seed's PAX
@@ -797,7 +900,7 @@ class Backups(unittest.TestCase):
   self.assertEqual(len(restores),1)
   argv,kwargs=restores[0];self.assertIn("--interactive",argv)
   self.assertNotIn("--tty",argv);self.assertNotIn("-t",argv)
-  self.assertIsInstance(kwargs["input"],bytes);self.assertGreater(len(kwargs["input"]),0)
+  self.assertNotIn('input',kwargs);self.assertTrue(hasattr(kwargs['stdin'],'fileno'))
   for a,k in fake.calls:
    if a[3]=="run"and "qf.backup.purpose=restore"not in a:self.assertNotIn("--interactive",a)
   def old_stdin_boundary(argv,**kwargs):
