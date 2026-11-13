@@ -1,0 +1,140 @@
+"""Fixed mount repair for the inspected, partially completed Owner R187 action.
+
+Import and precheck are read-only. repair() is called only by Owner continuation:
+one task boundary, same data/execution policy, aligned analysis reader and the
+correct read-only inference source mount. Historical model sources stay intact.
+"""
+from pathlib import Path
+import base64,hashlib,json,os,plistlib,runpy,time
+
+OUT=Path(__file__).resolve().parent
+OLD=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-frozen-checkpoint-20261112-r187')
+NEW=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-source-binding-20261113-r246')
+OLD_ID='f2ffda2c87fda49afcf325d69ce75f98d530e0bca564c31cbfff676ac47f2300'
+NEW_ID='da7bb48f04aaa162b8e9b939322ee038f1b6faad16443ed89834a99bd4dc3e82'
+OLD_CONFIG='f2c99f9eeb2156fbe92d7296fa14f8bb3a018eb77c5ffbbeaa47ca83b226d4ce'
+NEW_CONFIG='8bc705a5a6289f67d9424baa2afdd63f20d0fe6f0ee80b3749670f03ad9a5321'
+NEW_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
+MODEL_SOURCE='qf-r231-paper-code-542428f4'
+sha=lambda b:hashlib.sha256(b).hexdigest()
+
+
+def base():
+    p=OUT/'R187_MINI_OWNER_SWITCH_DRAFT.py'
+    if sha(p.read_bytes())!='3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0':
+        raise RuntimeError('ORIGINAL_MINI_OPERATOR_CHANGED')
+    return runpy.run_path(str(p),run_name='r187_source_repair_import')
+
+
+def precheck():
+    b=base();need=b['need'];call=b['call'];p=b['PLIST'];raw=p.read_bytes();v=plistlib.loads(raw)
+    need(v['ProgramArguments'][1:]==['-I','-B',str(OLD/'resident_host.py'),'run','--config-sha256',OLD_CONFIG],
+         'ACTUAL_R187_HOST_CHANGED')
+    configs=[]
+    for release,pin in((OLD,OLD_CONFIG),(NEW,NEW_CONFIG)):
+        cr=(release/'RESIDENT_FIXED.json').read_bytes();need(sha(cr)==pin,'FIXED_REPAIR_CONFIG_CHANGED');c=json.loads(cr)
+        need(sha((release/'resident_host.py').read_bytes())==c['host_tool_sha256'],'HOST_SOURCE_CHANGED')
+        need(sha((release/'NODE_SOURCE_MANIFEST.json').read_bytes())==c['source_manifest_sha256'],'CORE_SOURCE_CHANGED')
+        call([v['ProgramArguments'][0],'-I','-B',str(release/'resident_host.py'),'verify','--config-sha256',pin])
+        configs.append(c)
+    old,new=configs
+    ignored={'container_name','creation_commands_sha256','host_tool_sha256','host_render_bindings','mount_contract',
+             'guest_env','source_commit','source_manifest_sha256','host_source_commit','host_source_tag'}
+    need({k:x for k,x in old.items()if k not in ignored}=={k:x for k,x in new.items()if k not in ignored},'UNRELATED_REPAIR_CONFIG_CHANGE')
+    wanted=dict(old['mount_contract']);wanted['/opt/qf']=[MODEL_SOURCE,False]
+    wanted['/qf/runtime']=['qf-r55-mini-source-623f5ca8-r246',False]
+    need(new['mount_contract']==wanted,'ONLY_MODEL_SOURCE_MOUNT_MAY_CHANGE')
+    expected_host=(OLD/'resident_host.py').read_bytes()
+    for k in ('container_name','source_commit','source_manifest_sha256'):
+        expected_host=expected_host.replace(old[k].encode(),new[k].encode())
+    need((NEW/'resident_host.py').read_bytes()==expected_host,'UNRELATED_HOST_CHANGE')
+    need(new['source_commit']==new['host_source_commit']==NEW_SOURCE,'REPAIR_SOURCE_BINDING')
+    actual=[]
+    for cid,c,expected in((OLD_ID,old,'running'),(NEW_ID,new,'created')):
+        a=b['inspect'](cid)
+        need(a['State']['Status']==expected and a['Name']=='/'+c['container_name'],'REPAIR_CONTAINER_STATE_CHANGED')
+        need({x['Destination']:[x.get('Name'),x['RW']]for x in a['Mounts']}==c['mount_contract'],'ACTUAL_REPAIR_MOUNTS_CHANGED')
+        need({x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in a['HostConfig']['Mounts']}==c['mount_subpaths'],
+             'ACTUAL_REPAIR_SUBPATHS_CHANGED')
+        env=dict(x.split('=',1)for x in a['Config']['Env'])
+        need({k:x for k,x in env.items()if k.startswith('QF_')}=={k:x for k,x in c['guest_env'].items()if k.startswith('QF_')},
+             'ACTUAL_REPAIR_ENV_CHANGED')
+        cmd=(Path(OLD if cid==OLD_ID else NEW)/'PREPARE_COMMANDS.json').read_bytes()
+        need(sha(cmd)==c['creation_commands_sha256'],'REPAIR_CREATE_DESCRIPTOR_CHANGED')
+        adopted=json.loads((Path(OLD if cid==OLD_ID else NEW)/'ADOPTED_CONTAINER.json').read_bytes())
+        need(adopted['container_id']==cid and adopted['creation_commands_sha256']==c['creation_commands_sha256'],
+             'REPAIR_CONTAINER_RECORD_CHANGED')
+        actual.append(a)
+    left,right=actual
+    need(left['Image']==right['Image'],'REPAIR_IMAGE_CHANGED')
+    for k in ('Image','Cmd','Entrypoint','User','OpenStdin','Tty'):
+        need(left['Config'].get(k)==right['Config'].get(k),'REPAIR_COMMAND_CHANGED')
+    for k in ('NetworkMode','ReadonlyRootfs','Privileged','CapDrop','CapAdd','RestartPolicy','Memory','NanoCpus','PidsLimit'):
+        need(left['HostConfig'].get(k)==right['HostConfig'].get(k),'REPAIR_ISOLATION_CHANGED')
+    public="from pathlib import Path;import hashlib,json;print(json.dumps({n:hashlib.sha256((Path('/qf/runtime')/n).read_bytes()).hexdigest()for n in ['config/forward_prepare.json','freeze/forward-model-public-config.json','freeze/native_test_adoption.json']}))"
+    observed=json.loads(call(b['DOCKER']+['exec',OLD_ID,b['PYTHON'],'-I','-B','-c',public]))
+    need(observed=={'config/forward_prepare.json':old['forward_prepare']['sha256'],
+        'freeze/forward-model-public-config.json':'0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71',
+        'freeze/native_test_adoption.json':old['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']},'REPAIR_PUBLIC_INPUTS_CHANGED')
+    policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
+    original=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+    before=json.loads(original);after=json.loads(policy)
+    need(sha(original)==old['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']and
+         sha(policy)==new['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']and
+         after==dict(before,source_manifest_sha256=new['source_manifest_sha256']),'ONLY_CORE_MANIFEST_BINDING_MAY_CHANGE')
+    current=b['probe'](OLD_ID)
+    return {'state':'MINI_SOURCE_MOUNT_REPAIR_READONLY_READY','plist_sha256':sha(raw),
+            'old_container_id':OLD_ID,'new_container_id':NEW_ID,'new_config_sha256':NEW_CONFIG,'current':current}
+
+
+def repair(check,*,emit):
+    b=base();need=b['need'];call=b['call'];now=precheck()
+    need(now['plist_sha256']==check['plist_sha256'],'PLIST_CHANGED_AFTER_PREFLIGHT')
+    p=b['PLIST'];raw=p.read_bytes();v=plistlib.loads(raw)
+    original=base64.b64decode(now['current']['control']);paused=json.loads(original)
+    need(set(paused)=={'schema_version','pause_new','pause_upload'}and paused['schema_version']==1,'ORIGINAL_RESEARCH_CONTROL')
+    paused['pause_new']=True;paused_raw=b['wire'](paused)
+    b['control'](OLD_ID,original,paused_raw)
+    emit(json.dumps({'phase':'R187_SOURCE_REPAIR_PAUSE','original_control':base64.b64encode(original).decode()}))
+    until=time.monotonic()+135
+    while True:
+        stable=b['probe'](OLD_ID)
+        if b['boundary'](stable):break
+        need(time.monotonic()<until,'SOURCE_REPAIR_BOUNDARY_NOT_READY_INSPECT');time.sleep(2)
+    need(p.read_bytes()==raw,'PLIST_CAS_BEFORE_REPAIR')
+    call(['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(p)])
+    call(b['DOCKER']+['kill','--signal=TERM',OLD_ID]);until=time.monotonic()+70
+    while b['inspect'](OLD_ID)['State']['Running']:
+        need(time.monotonic()<until,'SOURCE_REPAIR_OLD_CORE_EXIT_UNKNOWN');time.sleep(2)
+    stopped=b['inspect'](OLD_ID)['State']
+    need(stopped['Status']=='exited'and stopped['ExitCode']==0,'SOURCE_REPAIR_OLD_CORE_NOT_CLEAN')
+    need(b['inspect'](NEW_ID)['State']['Status']=='created','SOURCE_REPAIR_NEW_ALREADY_STARTED')
+    cfg=json.loads((NEW/'RESIDENT_FIXED.json').read_bytes())
+    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
+    data=b['wire']({'paused_control_sha256':sha(paused_raw),'files':{
+        'forward-model-public-config.json':{'expected_sha256':sha(model),'after':base64.b64encode(model).decode(),
+            'after_sha256':sha(model),'mode':0o644},
+        'native_test_adoption.json':{'expected_sha256':sha((OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()),
+            'after':base64.b64encode(policy).decode(),'after_sha256':sha(policy),'mode':0o600}}})
+    b['mounted_probe'](cfg,b['FREEZE_CAS'],data,write=True)
+    emit(json.dumps({'phase':'CORE_MANIFEST_BINDING_UPDATED','model_and_execution_policy_unchanged':True}))
+    need(p.read_bytes()==raw,'PLIST_CAS_BEFORE_REPLACE')
+    v['ProgramArguments']=[v['ProgramArguments'][0],'-I','-B',str(NEW/'resident_host.py'),'run','--config-sha256',NEW_CONFIG]
+    v['StandardOutPath']=str(NEW/'launchagent.stdout');v['StandardErrorPath']=str(NEW/'launchagent.stderr')
+    target=plistlib.dumps(v,sort_keys=True);tmp=p.with_name('.'+p.name+'.r246.tmp')
+    with tmp.open('xb')as f:os.fchmod(f.fileno(),p.stat().st_mode&0o777);f.write(target);f.flush();os.fsync(f.fileno())
+    os.replace(tmp,p);fd=os.open(p.parent,os.O_RDONLY);os.fsync(fd);os.close(fd)
+    call(['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(p)]);until=time.monotonic()+40
+    while True:
+        if b['inspect'](NEW_ID)['State']['Running']:
+            loaded=b['probe'](NEW_ID)
+            if b['boundary'](loaded):break
+        need(time.monotonic()<until,'SOURCE_REPAIR_NEW_CORE_READBACK_UNKNOWN');time.sleep(2)
+    need(not b['inspect'](OLD_ID)['State']['Running'],'SOURCE_REPAIR_SINGLE_CORE')
+    need(loaded['source_commit']==NEW_SOURCE and all(loaded[k]==stable[k]for k in('job_count','identity_sha256','input_version')),
+         'SOURCE_REPAIR_TASK_IDENTITY_CHANGED')
+    b['control'](NEW_ID,paused_raw,original)
+    result={'state':'R187_MODEL_SOURCE_MOUNT_REPAIRED','old_container_id':OLD_ID,'new_container_id':NEW_ID,
+            'config_sha256':NEW_CONFIG,'job_count':loaded['job_count'],'identity_sha256':loaded['identity_sha256']}
+    emit(json.dumps(result));return result
