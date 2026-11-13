@@ -3,7 +3,7 @@
 Builder entry only; no CLI, scheduler, model, task, service or ledger writer.
 The existing supply registry, locks, frozen publication and CAS remain owners.
 Native decisions are never rewritten to impersonate an older decision schema.
-Legacy 06 defaults are unchanged; the explicit 07 consumer has separate pins.
+Legacy 06 defaults are unchanged; retired 07 is no longer an executable consumer.
 """
 import copy
 from datetime import datetime, timedelta, timezone
@@ -399,8 +399,8 @@ def receipt_for(plan):
                 next_consumer="existing observer_candidate_bridge -> local-01 harness")
 
 
-def finish_readback(root, plan, *, consumer=None):
-    c = consumer or sys.modules[__name__]
+def finish_readback(root, plan):
+    c = sys.modules[__name__]
     from research_development_supply import frozen
     from research_development_material_reopen import initial_material
     require((root / REGISTRY).read_bytes() == plan["registry_after"].encode(), "registration_readback_registry")
@@ -422,12 +422,9 @@ fence and load the patched consumers in fresh processes before registration.
     return register_consumed_decision(root, bindings, now=now)
 
 
-def register_consumed_decision(root, bindings, *, now=None, consumer=None):
-    """Internal transaction engine; no generic decision authorization."""
-    if consumer is not None:
-        import research_development_successor07 as successor
-        require(consumer is successor, "unsupported_finite_consumer")
-    c = consumer or sys.modules[__name__]
+def register_consumed_decision(root, bindings, *, now=None):
+    """Original successor-06 transaction engine; no external consumer dispatch."""
+    c = sys.modules[__name__]
     from research_development_supply import lock, frozen, replace_checked
     root = Path(root)
     require(root.is_absolute() and root.resolve() == root, "physical_root")
@@ -466,18 +463,17 @@ def register_consumed_decision(root, bindings, *, now=None, consumer=None):
             return c.finish_readback(root, plan)
 
 
-def verify_operational_policy(root, policy, registry, *, for_admission=True, consumer=None):
+def verify_operational_policy(root, policy, registry, *, for_admission=True):
     """Mandatory for successor-06 even if someone strips its optional-looking key."""
-    if consumer is None and (
+    require(policy.get("policy_id") != "economic-loop-c01-governed-successor-07",
+            "retired07_no_live_use")
+    if (
             str(policy.get("policy_id", "")).startswith("economic-loop-c01-finite-")
             or "finite_allocation" in policy or "consumer_version" in policy
             or "material_contract" in policy):
         from research_development_finite_allocation import verify_policy
         return verify_policy(root, policy, registry, for_admission=for_admission)
-    c = consumer or sys.modules[__name__]
-    if consumer is None and policy.get("policy_id") == "economic-loop-c01-governed-successor-07":
-        import research_development_successor07 as successor
-        return successor.verify_operational_policy(root, policy, registry, for_admission=for_admission)
+    c = sys.modules[__name__]
     if policy.get("policy_id") != c.POLICY_ID and "operational_allocation" not in policy:
         return
     require(policy.get("policy_id") == c.POLICY_ID, "unsupported_operational_policy")
