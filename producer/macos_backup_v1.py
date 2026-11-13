@@ -626,7 +626,7 @@ def backup_lock(directory):
  finally:os.close(fd)
 
 def inspect_backup(plist,directory,runner=None,paper_volume=None):
- s=selector(plist);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
+ s=selector(plist,allow_stopped=True);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
   alarm_delivery="NOT_CONFIGURED",limits=LIMITS);directory=Path(directory)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
  if directory.exists():
