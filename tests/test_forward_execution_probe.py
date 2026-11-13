@@ -127,8 +127,10 @@ class ForwardExecutionProbe(unittest.TestCase):
         self.assertIsNone(bad['publish_kwargs'])
 
     def test_probe_does_not_bypass_missing_source_changed_model_or_expiry(self):
-        bad = self.prepare(execution_probe=dict(self.probe, source=''))
-        self.assertIn('execution_probe_source', bad['missing'])
+        for source in ('', ' ', '\t', ' prefix', 'suffix '):
+            with self.subTest(source=source):
+                bad = self.prepare(execution_probe=dict(self.probe, source=source))
+                self.assertIn('execution_probe_source', bad['missing'])
         path = Path(next(iter(self.case.selection['models'].values()))['native_paths']['model'])
         raw = path.read_bytes()
         path.write_bytes(b'changed')
@@ -218,6 +220,58 @@ class ForwardExecutionProbe(unittest.TestCase):
             with self.subTest(keep_comparison_checks=keep_comparison_checks), self.assertRaisesRegex(
                     ValueError, 'native_forward_package_probe_relabelled'):
                 H._native_package_rows(self.case.root)
+        nominal = dict(validation, net_after_cost_positive=True, beats_same_input_rule_baseline=True)
+        for field in ('net_after_cost_positive', 'beats_same_input_rule_baseline'):
+            for bad in ('ABSENT', 0, None):
+                changed = copy.deepcopy(nominal)
+                if bad == 'ABSENT': changed.pop(field)
+                else: changed[field] = bad
+                self.rewrite_reader_documents(row, changed, evidence)
+                with self.subTest(field=field, value=bad), self.assertRaisesRegex(
+                        ValueError, 'native_forward_package_probe_relabelled'):
+                    H._native_package_rows(self.case.root)
+        short = dict(nominal, completed_paper_rounds=nominal['completed_paper_rounds'] - 1,
+            completed_paper_round_ids=nominal['completed_paper_round_ids'][:-1])
+        self.rewrite_reader_documents(row, short, evidence)
+        with self.assertRaisesRegex(ValueError, 'native_forward_package_probe_relabelled'):
+            H._native_package_rows(self.case.root)
+
+    def test_original_default_prepare_and_signed_checkpoint_remain_readable(self):
+        db = self.f.writers[P.E.ARMS[1]]
+        db.execute('UPDATE trades SET close_profit_abs=0')
+        db.commit()
+        for path in (self.f.start, self.f.end, self.f.history):
+            body = json.loads(path.read_bytes())
+            for row in body.get('observations', [body]):
+                row['arms'][P.E.ARMS[1]]['closed_profit_abs'] = 0.
+            self.f.write(path.name, body)
+        analysis = self.f.evaluate()
+        self.assertEqual(analysis['state'], 'READONLY_ANALYSIS_READY', analysis)
+        self.f.write('analysis.json', dict(analysis, as_of=fixture.stamp(12)))
+        result = self.case.prepare()
+        self.assertEqual(result['state'], 'PREPARED_UNSIGNED', result)
+        evidence = json.loads(result['publish_kwargs']['files']['evidence.json'])
+        self.assertNotIn('execution_probe', evidence)
+        H, _, _, _ = self.publish(result)
+        self.assertEqual(len(H._native_package_rows(self.case.root)), 1)
+
+    def test_adapter_labels_only_valid_probe_scope(self):
+        import refresh_hub_status as H
+        inputs = {k: str(v) if isinstance(v, Path) else v for k, v in self.f.args.items()}
+        config = dict(analysis_path=str(self.case.analysis_path), eligibility_inputs=inputs,
+            model_selection=self.case.selection, commission_observations=self.case.costs,
+            package_version='TEST_FORWARD', execution_probe=self.probe)
+        path = self.case.root / 'config/forward_prepare.json'
+        P.S.atomic(path, config)
+        valid = H.native_prepare_forward_paper(self.case.root)
+        self.assertEqual(valid['state'], 'PREPARED_UNSIGNED', valid)
+        self.assertEqual(valid['purpose'], P.E.PROBE_KIND)
+        config['execution_probe'] = dict(self.probe, purpose='ECONOMIC_PASS')
+        P.S.atomic(path, config)
+        invalid = H.native_prepare_forward_paper(self.case.root)
+        self.assertEqual(invalid['state'], 'NEEDS_EVIDENCE', invalid)
+        self.assertNotIn('purpose', invalid)
+        self.assertFalse((self.case.root / 'outbox').exists())
 
     def test_cross_experiment_probe_rejected_by_prepare_and_actual_reader(self):
         bad_probe = dict(self.probe, experiment_id='SYNTHETIC_OTHER_EXPERIMENT')

@@ -446,7 +446,8 @@ def native_prepare_forward_paper(root, *, signer=None):
         import forward_paper_prepare as P
         inputs=S.load(path)
         prepared=P.prepare(root,**inputs)
-        if inputs.get('execution_probe')is not None:report['purpose']=P.E.PROBE_KIND
+        if inputs.get('execution_probe')is not None:
+            P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
         report.update(state=prepared['state'],missing=prepared['missing'],
             package_id=prepared.get('package_id')or(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
         if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
@@ -805,6 +806,14 @@ def _native_package_rows(root):
                 or validation.get('beats_same_input_rule_baseline')is False
                 or validation.get('net_after_cost_positive')is False):
             raise ValueError('native_forward_package_probe_relabelled')
+        if probe is None and checkpoint is not None:
+            rounds=validation.get('completed_paper_rounds');ids=validation.get('completed_paper_round_ids')
+            minimum=prereg['result']['promotion'].get('minimum_completed_paper_rounds')
+            if (validation.get('beats_same_input_rule_baseline')is not True
+                    or validation.get('net_after_cost_positive')is not True
+                    or type(rounds)is not int or type(minimum)is not int or not 0<minimum<=rounds
+                    or type(ids)is not list or len(ids)!=rounds):
+                raise ValueError('native_forward_package_probe_relabelled')
         archive=P._archive_identity(root,row)
         with zipfile.ZipFile(archive)as z:
             if (sorted(z.namelist())!=sorted(P.FILES+('manifest.json',))
