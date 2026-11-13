@@ -8,9 +8,9 @@ import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
-HUB_RESUME_DRIVER_SHA256='f200741a372a3eebda67056016ca7f6b184576eedb269c6bc6e9ec6fe4012b9e'
+HUB_RESUME_DRIVER_SHA256='0e2759d7d2b7166ab1743d237e5bec41321e43e59505eae904a25276bc969c8f'
 MINI_REPAIR_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
-PINS['R187_MINI_SOURCE_REPAIR.py']='28a48bd05aca95f655b13932e54d72aa7f191a67308d4579e5e62b448e5ec879'
+PINS['R187_MINI_SOURCE_REPAIR.py']='1f340264500e8b09b991435d1f36b5316bee828957dc29b8d442a92812348f59'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -79,24 +79,28 @@ def resume_precheck():
     intent=(OUT/'OWNER_R187_COORDINATED_INTENT.json').read_bytes()
     if sha(intent)!='2d8a668f4c2e679265c43d4c452b79c17d51ae12562f4657eee661669cbaba09':
         raise RuntimeError('ORIGINAL_OWNER_INTENT_CHANGED')
-    for name in ('OWNER_R187_RESUME_INTENT.json','OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json'):
+    for name in ('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json'):
         if (OUT/name).exists():raise RuntimeError('LATER_LOCAL_STAGE_EXISTS_INSPECT_NO_REPLAY')
     mini=original('R187_MINI_SOURCE_REPAIR.py');pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
-    m=mini['precheck']()
+    existing=(OUT/'OWNER_R187_RESUME_INTENT.json').exists()
+    m=mini['failed_start_precheck']()if existing else mini['precheck']()
     r=subprocess.run(remote_argv('--resume-precheck'),capture_output=True,timeout=65)
     if r.returncode:raise RuntimeError('HUB_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
     h=json.loads(r.stdout)
     if h['state']!='ORIGINAL_OWNER_HOLD_RECOVERED_READONLY':raise RuntimeError('ORIGINAL_HUB_HOLD_NOT_RECOVERED')
     unsigned=unsigned_ready()
-    before=pub['read_original_forward_rows'](m['old_container_id'],[])
+    before=(json.loads((OUT/'OWNER_R187_RESUME_INTENT.json').read_bytes())['forward_outbox_before']
+            if existing else pub['read_original_forward_rows'](m['old_container_id'],[]))
     return {'state':'SAME_ENVIRONMENT_UNFINISHED_STAGES_READONLY_READY','mini':m,'hub':h,
             'forward_outbox_before':before,'unsigned':unsigned,'original_intent_preserved':True,
+            'resume_existing':existing,
             'completed_Hub_hold_API_and_initial_model_policy_not_repeated':True}
 
 
 def adopt(*,continuation=False):
     if continuation:
-        check=resume_precheck();record('OWNER_R187_RESUME_INTENT.json',check)
+        check=resume_precheck()
+        if not check.get('resume_existing'):record('OWNER_R187_RESUME_INTENT.json',check)
     else:
         if (OUT/'OWNER_R187_COORDINATED_INTENT.json').exists():raise RuntimeError('PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY')
         check=precheck();record('OWNER_R187_COORDINATED_INTENT.json',check)
@@ -109,7 +113,10 @@ def adopt(*,continuation=False):
         with os.fdopen(fd,'ab')as f:f.write(raw);f.flush();os.fsync(f.fileno())
     phase='HUB_HELD_RESUME_REQUESTED'if continuation else'HUB_HOLD_REQUESTED';process=None
     try:
-        with (OUT/('OWNER_R187_HUB_RESUME.stderr'if continuation else'OWNER_R187_HUB_COORDINATE.stderr')).open('xb')as errorlog:
+        stderr_path=OUT/('OWNER_R187_HUB_RESUME.stderr'if continuation else'OWNER_R187_HUB_COORDINATE.stderr')
+        if check.get('resume_existing'):
+            emit(json.dumps({'phase':'CONTINUE_INSPECTED_FAILED_START','stderr_prior_bytes':stderr_path.stat().st_size}))
+        with stderr_path.open('ab'if check.get('resume_existing')else'xb')as errorlog:
             process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
             # The original hold may use stop=120s and API=180s; do not cut
             # the engineering session off before those bounded steps finish.
