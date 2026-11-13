@@ -1,6 +1,6 @@
 """Real SQLite/WAL snapshots and cold readbacks; no Hub, credentials or orders."""
 from pathlib import Path
-import contextlib, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
+import ast, contextlib, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
@@ -38,8 +38,23 @@ class HubBackupTests(unittest.TestCase):
   def call(argv,**kw):
    self.assertEqual(argv[:3],['/usr/bin/ssh','-T','-F']);self.assertIn('StrictHostKeyChecking=yes',argv)
    self.assertIn('qf-hub-root',argv);self.assertNotIn('-tt',argv);compile(kw['input'].decode(),'<frozen-remote-helper>','exec')
-   kw['stdout'].write(raw);return subprocess.CompletedProcess(argv,code,stderr=b'SYNTHETIC_CAPTURE_FAILURE'if code else b'')
+   request=self.request(kw);run=request['run'];pin=dict(schema=1,run_id=run,bytes=len(raw),sha256=B.sha(raw))
+   if code:return subprocess.CompletedProcess(argv,code,stdout=b'',stderr=b'SYNTHETIC_CAPTURE_FAILURE')
+   if request['action']=='prepare':value=pin
+   elif request['action']=='cleanup':value=dict(state='CLEANED',run_id=run)
+   else:
+    self.assertEqual(request['expected'],pin);offset=request['offset']
+    self.assertEqual(request['prefix'],B.sha(raw[:offset]))
+    kw['stdout'].write(raw[offset:offset+16*1048576]);value=None
+   return subprocess.CompletedProcess(argv,0,stdout=B.wire(value)if value is not None else b'',stderr=b'')
   return call
+ def request(self,kw):
+  nodes=ast.parse(kw['input'].decode()).body
+  return ast.literal_eval(next(n.value for n in nodes if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='REQUEST'for t in n.targets)))
+ def acknowledge_repaired_fixture_source(self):
+  # Explicit test-only inspection after the deliberately regressed source is repaired.
+  state=self.directory/'hub/RUN_STATE.json';old=B.read_file(state,524288);value=B.decode(old)
+  self.assertEqual(value['state'],'INSPECT_REQUIRED');value['state']='FAILED';B.cas(state,B.wire(value),B.sha(old))
  def rewrite(self,raw,change):
   with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz')as src:files={m.name:src.extractfile(m).read()for m in src}
   change(files);out=io.BytesIO()
@@ -152,6 +167,7 @@ class HubBackupTests(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
   self.ledger.write_bytes(B.wire({'revision':487}));old=self.digest;self.digest='b'*64;self.run='live-next'
+  self.acknowledge_repaired_fixture_source()
   p=self.root/'14_ledgers/research_live_consumer_v1'/self.digest/'state/trades.live.sqlite';p.parent.mkdir(parents=True)
   with sqlite3.connect(p)as c:
    c.execute('CREATE TABLE retained(value TEXT)')
@@ -164,6 +180,7 @@ class HubBackupTests(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
   with sqlite3.connect(p)as c:c.execute('INSERT INTO trades VALUES(1)')
+  self.acknowledge_repaired_fixture_source()
   with sqlite3.connect(self.paths[3])as c:c.execute('DROP TABLE retained')
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
@@ -225,7 +242,153 @@ class HubBackupTests(unittest.TestCase):
    return result
   with patch.object(B,'cas',side_effect=unknown),self.assertRaises(OSError):B.hub_once(self.directory,self.config,self.runner(raw))
   self.assertTrue((hub/one['archive']).exists());self.assertEqual(len(list(hub.glob('*.tar.gz'))),2)
-  with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):B.hub_once(self.directory,self.config,self.runner(raw))
+  with patch.object(B,'hub_remote_call',side_effect=AssertionError('unknown publication must inspect first')):
+   with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):B.hub_once(self.directory,self.config,self.runner(raw))
+
+ def remote_runner(self,interrupt=None):
+  calls=[];snapshots=[];capture=B.hub_capture
+  def call(argv,**kw):
+   request=self.request(kw);calls.append(dict(request));action=request['action']
+   def counted(*a,**k):snapshots.append(True);return capture(*a,**k)
+   with patch.object(B,'hub_capture',side_effect=counted):
+    if interrupt and interrupt(request,kw):
+     raise subprocess.TimeoutExpired(argv,kw['timeout'],stderr=b'SYNTHETIC_LINK_INTERRUPTED')
+    value=B.hub_remote_archive(**request,root=self.root,ledger=self.ledger,observe=self.observe,
+     out=kw['stdout']if action=='read'else None)
+   return subprocess.CompletedProcess(argv,0,stdout=b''if value is None else B.wire(value),stderr=b'')
+  call.calls=calls;call.snapshots=snapshots;return call
+ def interrupted_transfer(self):
+  seen=[]
+  def cut(request,kw):
+   if request['action']!='read'or seen:return False
+   path=self.root/'08_backups'/('.qf-transfer-'+request['run'])/'archive.tar.gz'
+   raw=path.read_bytes();kw['stdout'].write(raw[:len(raw)//2]);seen.append(True);return True
+  runner=self.remote_runner(cut)
+  with self.assertRaisesRegex(B.Refusal,'HUB_TRANSFER_TIMEOUT'):B.hub_once(self.directory,self.config,runner)
+  state=B.decode((self.directory/'hub/RUN_STATE.json').read_bytes())
+  self.assertEqual(state['state'],'TRANSFERRING')
+  return state,runner
+ def test_interrupted_prefix_resumes_same_snapshot_without_duplicate_append(self):
+  previous=B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  hub=self.directory/'hub';index=(hub/'LATEST_VERIFIED.json').read_bytes()
+  state,runner=self.interrupted_transfer();run=state['run_id'];partial=hub/(run+'.partial');prefix=partial.read_bytes()
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+  # A newer live row must not replace the immutable interrupted snapshot.
+  with sqlite3.connect(self.paths[-1])as c:c.execute('INSERT INTO trades VALUES(2)')
+  result=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(len(runner.snapshots),1)
+  self.assertEqual(result['restore']['files']['live_trades.'+self.digest+'.sqlite3']['tables']['trades'],1)
+  self.assertEqual(result['archive'],run+'.tar.gz');self.assertEqual((hub/result['archive']).read_bytes()[:len(prefix)],prefix)
+  reads=[r for r in runner.calls if r['action']=='read'];self.assertEqual([r['offset']for r in reads],[0,len(prefix)])
+  self.assertFalse((hub/previous['archive']).exists());self.assertFalse((self.root/'08_backups'/('.qf-transfer-'+run)).exists())
+ def test_remote_change_or_local_prefix_change_is_refused_before_append(self):
+  for mutate_remote in (True,False):
+   with self.subTest(remote=mutate_remote):
+    state,runner=self.interrupted_transfer();run=state['run_id'];hub=self.directory/'hub'
+    partial=hub/(run+'.partial');source=self.root/'08_backups'/('.qf-transfer-'+run)/'archive.tar.gz'
+    target=source if mutate_remote else partial
+    with target.open('r+b')as out:first=out.read(1);out.seek(0);out.write(bytes([first[0]^1]))
+    before=partial.read_bytes()
+    with self.assertRaisesRegex(B.Refusal,'HUB_REMOTE_CHANGED'if mutate_remote else'HUB_PARTIAL_CHANGED'):
+     B.hub_once(self.directory,self.config,runner)
+    self.assertEqual(partial.read_bytes(),before)
+    self.assertEqual(B.decode((hub/'RUN_STATE.json').read_bytes())['state'],'INSPECT_REQUIRED')
+    # Each subtest is an independently acknowledged corrupt fixture, not an automatic production retry.
+    self.acknowledge_repaired_fixture_source()
+ def test_lost_prepare_receipt_inspects_same_completed_remote_object(self):
+  completed=[]
+  def cut(request,kw):
+   if request['action']!='prepare'or completed:return False
+   B.hub_remote_archive(**request,root=self.root,ledger=self.ledger,observe=self.observe)
+   completed.append(request['run']);return True
+  runner=self.remote_runner(cut)
+  with self.assertRaisesRegex(B.Refusal,'HUB_CAPTURE_TIMEOUT'):B.hub_once(self.directory,self.config,runner)
+  result=B.hub_once(self.directory,self.config,runner);self.assertEqual(len(runner.snapshots),1)
+  self.assertEqual(result['archive'],completed[0]+'.tar.gz')
+ def test_bounded_attempt_keeps_received_prefix_for_original_next_schedule(self):
+  state,runner=self.interrupted_transfer();run=state['run_id'];partial=self.directory/'hub'/(run+'.partial')
+  before=partial.read_bytes();calls=len(runner.calls)
+  with patch.object(B.time,'monotonic',side_effect=[0,4501]):
+   pending=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(pending['state'],'TRANSFER_PENDING');self.assertEqual(pending['run_id'],run)
+  self.assertEqual(pending['received_bytes'],len(before));self.assertEqual(len(runner.calls),calls)
+  self.assertEqual(partial.read_bytes(),before);self.assertEqual(len(runner.snapshots),1)
+  self.assertEqual(B.hub_once(self.directory,self.config,runner)['state'],'VERIFIED')
+ def test_lost_cleanup_receipt_is_reconciled_before_new_capture(self):
+  seen=[]
+  def cut(request,kw):
+   if request['action']!='cleanup'or seen:return False
+   B.hub_remote_archive(**request,root=self.root,ledger=self.ledger,observe=self.observe)
+   seen.append(request['run']);return True
+  runner=self.remote_runner(cut);first=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(first['state'],'VERIFIED');self.assertEqual(first['remote_cleanup'],'PENDING_SAME_RUN')
+  saved=B.decode((self.directory/'hub/RUN_STATE.json').read_bytes())
+  self.assertTrue(saved['remote_cleanup_pending']);at=len(runner.calls)
+  self.assertEqual(B.hub_once(self.directory,self.config,runner)['state'],'VERIFIED')
+  self.assertEqual(runner.calls[at]['action'],'cleanup');self.assertEqual(runner.calls[at]['run'],seen[0])
+  self.assertEqual(runner.calls[at+1]['action'],'prepare');self.assertEqual(len(runner.snapshots),2)
+ def test_partial_cleanup_resumes_same_run_before_new_capture(self):
+  for filename in ('archive.tar.gz','archive.json','backup.lock'):
+   with self.subTest(interrupted_before=filename):
+    normal=Path.unlink;interrupted=[];runner=self.remote_runner()
+    def fail_once(path,*a,**kw):
+     if path.name==filename and path.parent.name.startswith('.qf-transfer-')and not interrupted:
+      interrupted.append(path.parent);raise OSError('synthetic cleanup interruption')
+     return normal(path,*a,**kw)
+    with patch.object(Path,'unlink',fail_once):first=B.hub_once(self.directory,self.config,runner)
+    self.assertEqual(first['state'],'VERIFIED');self.assertEqual(first['remote_cleanup'],'PENDING_SAME_RUN')
+    saved=B.decode((self.directory/'hub/RUN_STATE.json').read_bytes());run=saved['run_id'];at=len(runner.calls)
+    self.assertTrue(saved['remote_cleanup_pending']);self.assertTrue(interrupted[0].is_dir())
+    self.assertEqual(B.hub_once(self.directory,self.config,runner)['state'],'VERIFIED')
+    self.assertEqual((runner.calls[at]['action'],runner.calls[at]['run']),('cleanup',run))
+    self.assertEqual(runner.calls[at+1]['action'],'prepare');self.assertEqual(len(runner.snapshots),2)
+    self.assertFalse(interrupted[0].exists())
+ def test_residual_cleanup_refuses_unbound_descriptor_and_unknown_objects(self):
+  run='c'*32;pin=B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  folder=self.root/'08_backups'/('.qf-transfer-'+run);meta=folder/'archive.json';original=meta.read_bytes()
+  (folder/'archive.tar.gz').unlink()
+  for changed,code in ((dict(pin,run_id='a'*32),'HUB_REMOTE_PIN_REQUIRED'),(dict(pin,sha256='0'*64),'HUB_REMOTE_CHANGED')):
+   with self.assertRaisesRegex(B.Refusal,code):
+    B.hub_remote_archive(run,'cleanup',expected=changed,root=self.root)
+   self.assertEqual(meta.read_bytes(),original)
+  for name in ('archive.partial','unknown'):
+   extra=folder/name;B.exclusive(extra,b'keep')
+   with self.assertRaisesRegex(B.Refusal,'HUB_REMOTE_EXTRA_INSPECT'):
+    B.hub_remote_archive(run,'cleanup',expected=pin,root=self.root)
+   self.assertEqual(extra.read_bytes(),b'keep');self.assertEqual(meta.read_bytes(),original);extra.unlink()
+  self.assertEqual(B.hub_remote_archive(run,'cleanup',expected=pin,root=self.root)['state'],'CLEANED')
+  self.assertFalse(folder.exists())
+ def test_remote_active_or_incomplete_capture_is_never_deleted_or_restarted(self):
+  run='d'*32;folder=B.private_dir(self.root/'08_backups'/('.qf-transfer-'+run));partial=folder/'archive.partial'
+  B.exclusive(partial,b'original incomplete bytes')
+  with B.backup_lock(folder),self.assertRaises(BlockingIOError):
+   B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  with patch.object(B,'hub_capture',side_effect=AssertionError('no recapture')):
+   with self.assertRaisesRegex(B.Refusal,'HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT'):
+    B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  self.assertEqual(partial.read_bytes(),b'original incomplete bytes')
+ def test_complete_wrong_hash_keeps_previous_verified_archive(self):
+  raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw))
+  hub=self.directory/'hub';before=(hub/'LATEST_VERIFIED.json').read_bytes();normal=self.runner(raw)
+  def corrupt(argv,**kw):
+   if self.request(kw)['action']=='read':
+    kw['stdout'].write(bytes([raw[0]^1])+raw[1:]);return subprocess.CompletedProcess(argv,0,b'',b'')
+   return normal(argv,**kw)
+  with self.assertRaisesRegex(B.Refusal,'HUB_PARTIAL_CHANGED'):B.hub_once(self.directory,self.config,corrupt)
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),before);self.assertTrue((hub/one['archive']).exists())
+ def test_remote_helper_is_standalone_and_restores_real_archive(self):
+  run='e'*32
+  source=B.hub_helper_source(dict(run=run,action='prepare'))
+  source=source.replace("root=Path('/opt/quant-fabric')",'root=Path('+repr(str(self.root))+')')
+  source=source.replace("ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json')",'ledger=Path('+repr(str(self.ledger))+')')
+  source=source.replace("before=observe();run=before.get('run_id')","observe=lambda:"+repr(self.observe())+";before=observe();run=before.get('run_id')")
+  result=subprocess.run([sys.executable,'-I','-S','-B','-'],input=source.encode(),capture_output=True,timeout=15)
+  self.assertEqual(result.returncode,0,result.stderr.decode());pin=B.decode(result.stdout)
+  path=self.root/'08_backups'/('.qf-transfer-'+run)/'archive.tar.gz'
+  self.assertEqual(B.hub_archive_pin(path),pin['sha256'])
+  with path.open('rb')as raw:proof=B.hub_restore(raw,self.directory)
+  self.assertEqual(proof['run_id'],self.run);self.assertEqual(proof['ledger_revision'],486)
+  self.assertNotIn('credentials_file',proof['files']);self.assertNotIn('host_key_path',source)
 
  def test_hub_failure_cli_reports_actual_alarm_receipt(self):
   args=['--once','--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),

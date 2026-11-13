@@ -646,10 +646,15 @@ class Backups(unittest.TestCase):
   directory=B.private_dir(self.root/"backups");ssh=self.root/"ssh";ssh.write_bytes(b"inert")
   B.phase_stderr(directory,"a"*32,"capture",B.stderr_diagnostic(b"mini-old",2))
   original=B.hub_once
-  def captured(argv,**kw):return subprocess.CompletedProcess(argv,0,b"",b"hub-original")
+  def captured(argv,**kw):
+   run=json.loads((directory/'hub/RUN_STATE.json').read_bytes())['run_id']
+   if kw['stdout']==subprocess.PIPE:
+    raw=B.wire(dict(schema=1,run_id=run,bytes=1,sha256=B.sha(b'x')))
+   else:kw['stdout'].write(b'x');raw=b''
+   return subprocess.CompletedProcess(argv,0,raw,b"hub-original")
   with patch.object(B,"once",return_value=dict(state="VERIFIED",run_id="a"*32)),\
        patch.object(B,"hub_once",side_effect=lambda d,c:original(d,c,captured)),\
-       patch.object(B,"check_space"),patch.object(B,"hub_archive_pin",side_effect=OSError("archive unreadable")),\
+       patch.object(B,"check_space"),patch.object(B,"hub_restore",side_effect=OSError("archive unreadable")),\
        contextlib.redirect_stdout(io.StringIO()):
    rc=B.main(["--once","--agent-plist",str(ssh),"--backup-dir",str(directory),"--hub-ssh-config",str(ssh)])
   saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
