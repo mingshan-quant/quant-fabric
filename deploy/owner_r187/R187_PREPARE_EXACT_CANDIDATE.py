@@ -2,7 +2,7 @@
 """
 from pathlib import Path
 import re
-FIXED = {'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': '0d0dae00db9b486dcccc00d3448e8d4efb1bee1282d23331237b234a7fc8be27'}
+FIXED={'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b'}
 
 def prepare_exact_unselected(digest, candidate_work):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'

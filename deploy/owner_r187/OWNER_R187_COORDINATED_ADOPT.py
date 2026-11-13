@@ -6,11 +6,12 @@ pausing, deployment or financial adoption. No args is the final Owner operation.
 from pathlib import Path
 import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '918dd060a843818a85daea3a4f91bfaf2a0c892ddc78bd1d08929d587440e0ba', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
-HUB_DRIVER_SHA256='74586babaa0b9e145f4c4d422428b6002fe23e9fbac5640445ba8ee28b9913e1'
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
+HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
+MODEL_CONFIG_SHA256='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71'
 REMOTE=WORK+'/R187_OWNER_HUB_COORDINATE.py'
 SSH=['/usr/bin/ssh','-F','/Users/macmini/.config/quant-fabric/ssh_config','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','qf-hub-root']
 sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -40,8 +41,17 @@ def precheck():
     if r.returncode:raise RuntimeError('HUB_READONLY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace'))
     h=json.loads(r.stdout)
     if h['state']!='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':raise RuntimeError('HUB_PREFLIGHT_STATE')
+    model_raw=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    if sha(model_raw)!=MODEL_CONFIG_SHA256:raise RuntimeError('FIXED_MODEL_CONFIG_CHANGED')
+    model=json.loads(model_raw)['qf_freqai'];policy=h['target_policy']
+    if (policy['algorithm']!='FORECAST_HORIZON_EXPOSURE_V1' or
+        policy['horizon_minutes']!=model['trade_horizon'] or
+        policy['prediction_column']!=f"&-return_{model['trade_horizon']}m"):
+        raise RuntimeError('MODEL_AND_TARGET_POLICY_MISMATCH')
+    m['target_model_sha256']=MODEL_CONFIG_SHA256
     before=pub['read_original_forward_rows'](m['old_container_id'],[])
-    return {'state':'SAME_ENVIRONMENT_BOTH_NODES_READONLY_PREFLIGHT_PASSED','mini':m,'hub':h,'forward_outbox_before':before}
+    return {'state':'SAME_ENVIRONMENT_BOTH_NODES_READONLY_PREFLIGHT_PASSED','mini':m,'hub':h,
+        'target_policy':policy,'model_config_sha256':MODEL_CONFIG_SHA256,'forward_outbox_before':before}
 
 def adopt():
     if (OUT/'OWNER_R187_COORDINATED_INTENT.json').exists():raise RuntimeError('PRIOR_OWNER_INTENT_INSPECT_NO_REPLAY')
