@@ -7,6 +7,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 import numpy as np
 import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -115,6 +116,43 @@ class NativePipeline(unittest.TestCase):
         result=F.export_loaded_affine(self.model,self.dk)
         self.assertIn(result["status"],("WRITTEN","UNCHANGED"),result)
         return json.loads(Path(result["path"]).read_bytes())
+
+    @unittest.skipUnless(importlib.util.find_spec("freqtrade"), "official Freqtrade unavailable; cold load NOT run")
+    def test_native_cold_load_exports_without_populating_metadata_cache(self):
+        from freqtrade.freqai.data_drawer import FreqaiDataDrawer
+        drawer=FreqaiDataDrawer.__new__(FreqaiDataDrawer)
+        drawer.pair_dict=copy.deepcopy(self.dd.pair_dict)
+        drawer.meta_data_dictionary={};drawer.model_dictionary={};drawer.model_type="joblib"
+        self.dk.live=True;self.model.dd=drawer
+        self.model.model=drawer.load_data(self.pair,self.dk)
+        self.assertEqual(drawer.meta_data_dictionary,{})
+        self.assertIsNot(self.model.model,self.ridge)
+        self.assertIsNot(self.dk.feature_pipeline,self.fp)
+        export=self.exported();test=self.x.tail(8)
+        scaled,_,_=self.dk.feature_pipeline.transform(test,outlier_check=True)
+        native,_,_=self.dk.label_pipeline.inverse_transform(pd.DataFrame(
+            self.model.model.predict(scaled),columns=F.AFFINE_LABELS))
+        np.testing.assert_allclose(F.affine_predict(export,test),np.asarray(native),**export["parity_tolerance"])
+        self.assertEqual(export["features"],list(F.AFFINE_FEATURES))
+        self.assertEqual(export["targets"],list(F.AFFINE_LABELS))
+        self.assertEqual(F.export_loaded_affine(self.model,self.dk)["status"],"UNCHANGED")
+        self.assertEqual(drawer.meta_data_dictionary,{})
+        for name,raw in self.native.items():self.assertEqual((self.folder/name).read_bytes(),raw)
+
+    def test_cold_loaded_pipeline_replacement_before_publish_is_rejected(self):
+        self.dd.meta_data_dictionary.clear();publish=F._publish_affine
+        for name in ("feature_pipeline","label_pipeline"):
+            original=getattr(self.dk,name)
+            def changed(*args):
+                setattr(self.dk,name,copy.deepcopy(original))
+                return publish(*args)
+            with self.subTest(pipeline=name),patch.object(F,"_publish_affine",side_effect=changed):
+                result=F.export_loaded_affine(self.model,self.dk)
+            self.assertEqual(result["status"],"UNSUPPORTED")
+            self.assertIn("loaded_binding_changed",result["reason"])
+            self.assertEqual(list(self.folder.glob("*_qf_affine_export.json")),[])
+            self.assertEqual(list(self.folder.glob("*.tmp")),[])
+            setattr(self.dk,name,original)
 
     def test_native_pipeline_values_and_all_four_signal_decisions_match(self):
         for clipping in (False,True):
