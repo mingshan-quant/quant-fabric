@@ -708,6 +708,18 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None):
     result["phase_diagnostics"][-1]["integrity"]=len(body)==value.get("bytes")and sha(body)==value.get("sha256")
  return result
 
+def reclaim_storage(selected,runner=None):
+ """One optional discard after verified restore/volume removal, never a retry."""
+ colima=Path(selected['docker']).with_name('colima')
+ try:
+  if not colima.is_file()or not os.access(colima,os.X_OK):return dict(state='PENDING',reason='COLIMA_UNAVAILABLE')
+  result=(subprocess.run if runner is None else runner)([str(colima),'ssh','--profile','quant-fabric','--',
+   'sudo','-n','fstrim','-v','/var/lib/docker'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+ except Exception as error:return dict(state='PENDING',reason=type(error).__name__)
+ return dict(state='COMMAND_SUCCEEDED'if result.returncode==0 else'PENDING',returncode=result.returncode,
+  stdout=(result.stdout or b'')[:4096].decode('utf-8','replace'),stderr=(result.stderr or b'')[:4096].decode('utf-8','replace'),
+  physical_reclaimed_bytes='UNKNOWN_NOT_MEASURED')
+
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
  directory=private_dir(directory)
  with backup_lock(directory):
@@ -766,6 +778,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
+   status("VERIFIED")
+   state['storage_reclaim']=reclaim_storage(selected,runner)
    return status("VERIFIED")
   except Exception as error:
    unknown=isinstance(error,Refusal)and error.unknown;code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"

@@ -570,6 +570,40 @@ class Backups(unittest.TestCase):
   self.assertEqual(len(list(directory.glob('*.tar.gz'))),1)
   self.assertFalse(list(directory.glob('*.partial')))
 
+ def test_storage_reclaim_uses_fixed_profile_mount_and_bounded_single_command(self):
+  colima=self.root/'colima';colima.write_text('inert');colima.chmod(0o700);calls=[]
+  def run(argv,**kwargs):
+   calls.append((argv,kwargs));return subprocess.CompletedProcess(argv,0,b'trim reported bytes',b'')
+  result=B.reclaim_storage({'docker':str(self.root/'docker')},run)
+  self.assertEqual(result['state'],'COMMAND_SUCCEEDED');self.assertEqual(len(calls),1)
+  self.assertEqual(calls[0][0],[str(colima),'ssh','--profile','quant-fabric','--','sudo','-n','fstrim','-v','/var/lib/docker'])
+  self.assertEqual(calls[0][1]['timeout'],60);self.assertEqual(result['physical_reclaimed_bytes'],'UNKNOWN_NOT_MEASURED')
+
+ def test_storage_reclaim_missing_tool_failure_and_timeout_are_pending_without_retry(self):
+  selected={'docker':str(self.root/'docker')};run=lambda *a,**k:self.fail('missing tool must not run')
+  self.assertEqual(B.reclaim_storage(selected,run),dict(state='PENDING',reason='COLIMA_UNAVAILABLE'))
+  colima=self.root/'colima';colima.write_text('inert');colima.chmod(0o700)
+  for outcome in(subprocess.CompletedProcess([],1,b'',b'discard unsupported'),subprocess.TimeoutExpired('fixed command',60)):
+   calls=[]
+   def failed(*args,**kwargs):
+    calls.append(args)
+    if isinstance(outcome,Exception):raise outcome
+    return outcome
+   self.assertEqual(B.reclaim_storage(selected,failed)['state'],'PENDING');self.assertEqual(len(calls),1)
+
+ def test_storage_reclaim_only_after_verified_promotion_and_restore_volume_removed(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';calls=[]
+  def cleanup(selected,runner):
+   calls.append(selected);self.assertFalse(fake.volumes)
+   self.assertEqual(B.decode((directory/'RUN_STATE.json').read_bytes())['state'],'VERIFIED')
+   self.assertEqual(len(B.read_index(directory)[1]['history']),1)
+   return dict(state='PENDING',reason='TimeoutExpired')
+  with patch.object(B,'reclaim_storage',side_effect=cleanup):
+   result=B.once(p,directory,fake);self.assertEqual(result['state'],'VERIFIED')
+   self.assertEqual(result['storage_reclaim']['state'],'PENDING');self.assertEqual(len(calls),1)
+   fake.fail='restore';self.assertEqual(B.once(p,directory,fake)['state'],'FAILED')
+   self.assertEqual(len(calls),1)
+
  def long_real_path_archive(self):
   # Exact ordinary long directory shape observed in the verified seed's PAX
   # headers; contents here are inert, never the production research data.
