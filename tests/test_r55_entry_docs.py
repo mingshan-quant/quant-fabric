@@ -61,13 +61,20 @@ class CurrentEntry(unittest.TestCase):
         self.assertFalse(any(x.startswith('entry_read:README.md') for x in self.issues()))
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
-    def test_prose_has_no_clause_cap_but_agents_remains_five_lines(self):
+    def test_readable_multiline_entry_keeps_navigation_checks(self):
         p=self.root/'SOP.md';p.write_text('# SOP\n'+('原文'*80)+'\nS1.合成条款。\n')
         self.assertFalse(self.issues())
         p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
         self.assertFalse(self.issues())
-        p=self.root/'AGENTS.md';p.write_text(p.read_text()+'第六行\n')
-        self.assertIn('agents_navigation',self.issues())
+        p=self.root/'AGENTS.md';p.write_text(p.read_text().replace('；','；\n'))
+        self.assertGreater(len(p.read_text().splitlines()),5)
+        self.assertFalse(self.issues())
+        p.write_text(p.read_text()+'\n[原件](missing.md)\n')
+        self.assertIn('local_link_target:AGENTS.md:missing.md',self.issues())
+    def test_rebuild_navigation_is_checked_as_an_active_reader(self):
+        p=self.root/'docs/REBUILD.md'
+        p.write_text(p.read_text()+'\n[恢复原件](missing-backup.json)\n')
+        self.assertIn('local_link_target:docs/REBUILD.md:missing-backup.json',self.issues())
     def test_local_links_same_file_anchors_and_escape(self):
         p=self.root/'README.md';original=p.read_text()
         for target,reason in [('missing.md','local_link_target:'),('#missing','local_link_anchor:'),
