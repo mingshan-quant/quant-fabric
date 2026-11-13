@@ -245,6 +245,25 @@ old=R.S.lock;R.S.lock=functools.wraps(old)(lambda *a,**k:None)
 refused(lambda:R.loaded_execution(r,m),'local_loaded_decorator_changed')
 ''')
 
+    def test_source_contextmanagers_bind_original_body_closure_and_defaults(self):
+        self.runtime();self.probe("contextmanager-source",'''import contextlib
+R.loaded_execution(r,m)
+for name in ('snapshot_writes','lock'):
+ old=getattr(R.S,name)
+ # The real stdlib wrapper alone cannot bless a different original function.
+ wrong=contextlib.contextmanager(R.S.now);setattr(R.S,name,wrong)
+ refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed')
+ wrong.__wrapped__=old.__wrapped__
+ refused(lambda:R.loaded_execution(r,m),'local_loaded_decorator_changed')
+ setattr(R.S,name,old)
+ original=old.__wrapped__;defaults=original.__defaults__;keywords=original.__kwdefaults__
+ original.__defaults__=(False,)
+ refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');original.__defaults__=defaults
+ original.__kwdefaults__={'unexpected':True}
+ refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');original.__kwdefaults__=keywords
+R.loaded_execution(r,m)
+''')
+
     def test_actual_top_alias_main_and_peer_identity_are_rejected(self):
         self.runtime();self.probe("aliases",'''import runtime_context_v1 as alias
 alias.execution_guard=functools.wraps(alias.execution_guard)(lambda root:{'ok':True})
