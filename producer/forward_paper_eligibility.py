@@ -14,6 +14,10 @@ ORIGIN="8f36a12b78cc095dcc8d00add209075ff5f05a443915d4030e9cfdee03c57b03"
 BASELINE="BASELINE_b659b8cb8c02ffb0a775"
 UNKNOWN="UNKNOWN"
 PROBE_KIND="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC"
+# Owner-authorized execution/cost validation is not the preregistered promotion.
+# Enumerate the three evaluation checks; no future check is silently waived.
+COMPARISON_CHECKS=frozenset(('sample_sufficient','net_positive','beats_baseline'))
+ORIGINAL_CHECKS=frozenset(('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
 
 
 def probe_scope(value):
@@ -22,7 +26,8 @@ def probe_scope(value):
     _need(type(value)is dict and set(value)=={'purpose','experiment_id','origin_trial_record_id','source'},'execution_probe_scope')
     _need(value['purpose']==PROBE_KIND and value['experiment_id']==EXPERIMENT
         and value['origin_trial_record_id']==ORIGIN,'execution_probe_identity')
-    _need(type(value['source'])is str and 0<len(value['source'])<=2000,'execution_probe_source')
+    _need(type(value['source'])is str and 0<len(value['source'])<=2000
+        and value['source']==value['source'].strip(),'execution_probe_source')
     return copy.deepcopy(value)
 
 
@@ -259,8 +264,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             for ref in refs:
                 if ref.get("path")in(str(Path(public_sources_path).absolute()),str(Path(end_path).absolute())):
                     _need(hashlib.sha256(Path(ref["path"]).read_bytes()).hexdigest()==ref["sha256"],"active_capture_changed")
-        ready=all(checks.values())if execution_probe is None else all(checks.get(k)is True
-            for k in('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
+        ready=all(checks.values())if execution_probe is None else (
+            set(checks)==ORIGINAL_CHECKS|COMPARISON_CHECKS and all(checks[k]is True for k in ORIGINAL_CHECKS))
         if not report["missing"]and ready:
             if active:
                 report["state"]="READONLY_ANALYSIS_READY"if execution_probe is None else"READONLY_PROBE_ANALYSIS_READY";return report

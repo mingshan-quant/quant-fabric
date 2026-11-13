@@ -152,7 +152,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             analysis=E.read_plan(**eligibility_inputs,profit_for=profit_for,execution_probe=execution_probe)
             analysis['as_of']=observed
         analysis_ready='READONLY_ANALYSIS_READY'if execution_probe is None else'READONLY_PROBE_ANALYSIS_READY'
-        if analysis.get('state')!=analysis_ready:result['missing'].extend(analysis.get('missing',[]))
+        if analysis.get('state')!=analysis_ready:
+            result['missing'].extend('analysis_reported:'+str(reason)for reason in analysis.get('missing',[]))
         E._need(analysis.get('state')==analysis_ready and analysis.get('not_frozen')is True
             and analysis.get('validation')is None and analysis.get('mutable')is True,'prepare_analysis_not_ready')
         E._need(analysis['experiment_id']==E.EXPERIMENT and analysis['origin_trial_record_id']==E.ORIGIN,'prepare_origin')

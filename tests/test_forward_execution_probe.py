@@ -39,6 +39,18 @@ class ForwardExecutionProbe(unittest.TestCase):
     def read_ref(self, ref):
         return json.loads((self.case.root / ref['path']).read_bytes())
 
+    def rewrite_reader_documents(self, row, validation, evidence=None):
+        row = copy.deepcopy(row)
+        def rewrite(ref, value):
+            raw = P.S.canonical(value)
+            (self.case.root / ref['path']).write_bytes(raw)
+            ref.update(sha256=P.S.digest(raw), bytes=len(raw))
+        rewrite(row['validation_ref'], validation)
+        if evidence is not None:
+            evidence['forward_refs']['validation_ref'] = copy.deepcopy(row['validation_ref'])
+            rewrite(row['source_refs']['evidence.json'], evidence)
+        P.S.atomic(self.case.root / 'outbox' / (row['package_id'] + '.queued'), row)
+
     def publish(self, result):
         import pack_new
         import refresh_hub_status as H
@@ -143,6 +155,69 @@ class ForwardExecutionProbe(unittest.TestCase):
             result = self.prepare()
             self.assertIn('prepare_analysis_not_ready', result['missing'])
             self.assertIsNone(result['publish_kwargs'])
+
+    def test_nine_negative_rounds_probe_preserves_all_three_failed_comparisons(self):
+        db = self.f.writers[P.E.ARMS[0]]
+        db.execute('DELETE FROM orders WHERE ft_trade_id=10')
+        db.execute('DELETE FROM trades WHERE id=10')
+        db.execute('UPDATE trades SET close_profit_abs=-.1')
+        db.commit()
+        for path in (self.f.start, self.f.end, self.f.history):
+            body = json.loads(path.read_bytes())
+            for row in body.get('observations', [body]):
+                minute = int((P.E._time(row['as_of']) - P.E._time(fixture.stamp(0))).total_seconds() / 60)
+                row['arms'][P.E.ARMS[0]]['closed_profit_abs'] = -min(minute, 9) * .1
+            self.f.write(path.name, body)
+        default = self.f.evaluate()
+        self.assertEqual(default['state'], 'WAIT_SAMPLE', default)
+        self.f.write('analysis.json', dict(default, as_of=fixture.stamp(12)))
+        self.assertIn('prepare_analysis_not_ready', self.case.prepare()['missing'])
+        result = self.prepare()
+        self.assertEqual(result['state'], 'PREPARED_UNSIGNED', result)
+        validation = self.read_ref(result['publish_kwargs']['outbox_metadata']['validation_ref'])
+        self.assertEqual(validation['completed_paper_rounds'], 9)
+        self.assertEqual({k: validation['comparison_checks'][k] for k in P.E.COMPARISON_CHECKS},
+            dict(sample_sufficient=False, net_positive=False, beats_baseline=False))
+        self.assertTrue(all(validation['comparison_checks'][k] is True for k in P.E.ORIGINAL_CHECKS))
+        self.assertEqual(validation['economic_qualification'], 'NOT_GRANTED')
+        self.assertIs(validation['counts_as_trial'], False)
+        self.assertIs(validation['net_after_cost_positive'], False)
+        self.assertIs(validation['beats_same_input_rule_baseline'], False)
+        frozen_default = P.E.read_plan(**dict(result['frozen_read_plan_inputs'], execution_probe=None))
+        self.assertEqual(frozen_default['state'], 'WAIT', frozen_default)
+        self.assertIsNone(frozen_default['validation'])
+        H, _, _, _ = self.publish(result)
+        self.assertEqual(len(H._native_package_rows(self.case.root)), 1)
+
+    def test_reader_rejects_malformed_or_nonexact_comparison_checks(self):
+        H, row, _, _ = self.publish(self.prepare())
+        original = self.read_ref(row['validation_ref'])
+        checks = original['comparison_checks']
+        variants = [None, [], {k: v for k, v in checks.items() if k != 'sample_sufficient'},
+            dict(checks, additional_check=False), dict(checks, sample_sufficient=1)]
+        for bad in variants:
+            with self.subTest(checks=bad):
+                self.rewrite_reader_documents(row, dict(original, comparison_checks=bad))
+                with self.assertRaisesRegex(ValueError, 'native_forward_package_probe_evidence'):
+                    H._native_package_rows(self.case.root)
+
+    def test_removing_probe_cannot_relabel_failed_comparison_as_original_promotion(self):
+        H, row, _, _ = self.publish(self.prepare())
+        validation = self.read_ref(row['validation_ref'])
+        evidence = self.read_ref(row['source_refs']['evidence.json'])
+        qualification = self.read_ref(row['prereg_ref'])['result']['promotion']['kind']
+        validation.pop('execution_probe')
+        validation['kind'] = qualification
+        evidence.pop('execution_probe')
+        evidence['qualification'] = qualification
+        for keep_comparison_checks in (True, False):
+            if not keep_comparison_checks:
+                validation.pop('comparison_checks')
+                evidence.pop('comparison_checks')
+            self.rewrite_reader_documents(row, validation, evidence)
+            with self.subTest(keep_comparison_checks=keep_comparison_checks), self.assertRaisesRegex(
+                    ValueError, 'native_forward_package_probe_relabelled'):
+                H._native_package_rows(self.case.root)
 
     def test_cross_experiment_probe_rejected_by_prepare_and_actual_reader(self):
         bad_probe = dict(self.probe, experiment_id='SYNTHETIC_OTHER_EXPERIMENT')

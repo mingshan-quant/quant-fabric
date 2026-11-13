@@ -444,7 +444,9 @@ def native_prepare_forward_paper(root, *, signer=None):
         path=Path(root)/'config/forward_prepare.json'
         if not path.exists():return report
         import forward_paper_prepare as P
-        prepared=P.prepare(root,**S.load(path))
+        inputs=S.load(path)
+        prepared=P.prepare(root,**inputs)
+        if inputs.get('execution_probe')is not None:report['purpose']=P.E.PROBE_KIND
         report.update(state=prepared['state'],missing=prepared['missing'],
             package_id=prepared.get('package_id')or(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
         if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
@@ -764,13 +766,14 @@ def _native_package_rows(root):
             raise ValueError('native_forward_package_original_trial')
         probe=validation.get('execution_probe')
         if probe is not None:
-            from producer.forward_paper_eligibility import probe_scope, PROBE_KIND
+            from producer.forward_paper_eligibility import probe_scope, PROBE_KIND, ORIGINAL_CHECKS, COMPARISON_CHECKS
             probe_scope(probe)
             checks=validation.get('comparison_checks',{})
-            if (probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin
+            if (type(checks)is not dict or set(checks)!=ORIGINAL_CHECKS|COMPARISON_CHECKS
+                    or probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin
                     or validation.get('economic_qualification')!='NOT_GRANTED' or validation.get('counts_as_trial')is not False
-                    or any(checks.get(k)is not True for k in('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
-                    or any(type(checks.get(k))is not bool for k in('sample_sufficient','net_positive','beats_baseline'))
+                    or any(checks[k]is not True for k in ORIGINAL_CHECKS)
+                    or any(type(checks[k])is not bool for k in COMPARISON_CHECKS)
                     or validation.get('net_after_cost_positive')is not checks['net_positive']
                     or validation.get('beats_same_input_rule_baseline')is not checks['beats_baseline']):
                 raise ValueError('native_forward_package_probe_evidence')
@@ -798,6 +801,10 @@ def _native_package_rows(root):
         if (evidence.get('execution_probe')!=probe or probe is not None
                 and evidence.get('comparison_checks')!=validation['comparison_checks']):
             raise ValueError('native_forward_package_probe_evidence')
+        if probe is None and ('comparison_checks'in validation or 'comparison_checks'in evidence
+                or validation.get('beats_same_input_rule_baseline')is False
+                or validation.get('net_after_cost_positive')is False):
+            raise ValueError('native_forward_package_probe_relabelled')
         archive=P._archive_identity(root,row)
         with zipfile.ZipFile(archive)as z:
             if (sorted(z.namelist())!=sorted(P.FILES+('manifest.json',))
