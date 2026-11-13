@@ -9,8 +9,8 @@ OUT=Path(__file__).resolve().parent
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 HUB_RESUME_DRIVER_SHA256='0e2759d7d2b7166ab1743d237e5bec41321e43e59505eae904a25276bc969c8f'
-MINI_REPAIR_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
-PINS['R187_MINI_SOURCE_REPAIR.py']='1f340264500e8b09b991435d1f36b5316bee828957dc29b8d442a92812348f59'
+MINI_REPAIR_SOURCE='d0cbeccdb6bf1b8efd47dd039c4c6dcf530a787d'
+PINS['R187_MINI_SOURCE_REPAIR.py']='3e24e9bc1249ed0ea86e92aef491f2221c06fdd3e00649a41950dc8126343b4e'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -59,10 +59,10 @@ def precheck():
 
 def unsigned_ready():
     """The same frozen Core, fresh paper originals, no network/key/production writes."""
-    folder=OUT/'R246_R187_OWNER_RESUME'
-    command_raw=(folder/'UNSIGNED_CORE_623f5ca8.command.json').read_bytes()
-    payload=(folder/'UNSIGNED_CORE_623f5ca8.tar').read_bytes()
-    if sha(command_raw)!='785d5112c548faaae1a8ac3b828a92db4f2a4511553331aae28bf332d6f04a94' or sha(payload)!='c7237b1bd824c6c704bbc178b4b733ae819f9df273d82833475325010a77a76a':
+    folder=OUT/'R257_EXECUTION_PROBE'
+    command_raw=(folder/'UNSIGNED_MAIN_COMMAND.json').read_bytes()
+    payload=(folder/'UNSIGNED_MAIN.tar').read_bytes()
+    if sha(command_raw)!='7f8f4d64ede389be67e908f77d8e5033136e11dfd735c3d730e6bff00b35810a' or sha(payload)!='2ee8f3368b74dd3be037e4eb327f0cd884eb73a47ec479ad8ea1ba26256a4280':
         raise RuntimeError('UNSIGNED_PROBE_ORIGINAL_CHANGED')
     argv=json.loads(command_raw)['argv']
     r=subprocess.run(argv,input=payload,capture_output=True,timeout=120)
@@ -83,7 +83,8 @@ def resume_precheck():
         if (OUT/name).exists():raise RuntimeError('LATER_LOCAL_STAGE_EXISTS_INSPECT_NO_REPLAY')
     mini=original('R187_MINI_SOURCE_REPAIR.py');pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
     existing=(OUT/'OWNER_R187_RESUME_INTENT.json').exists()
-    m=mini['failed_start_precheck']()if existing else mini['precheck']()
+    if not existing:raise RuntimeError('ORIGINAL_RESUME_INTENT_REQUIRED_INSPECT')
+    m=mini['failed_start_precheck']()
     r=subprocess.run(remote_argv('--resume-precheck'),capture_output=True,timeout=65)
     if r.returncode:raise RuntimeError('HUB_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
     h=json.loads(r.stdout)

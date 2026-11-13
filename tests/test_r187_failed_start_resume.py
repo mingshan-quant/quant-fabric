@@ -41,10 +41,23 @@ class FailedStartResume(unittest.TestCase):
         m = self.mini; m.NEW = self.root / 'release'; m.NEW.mkdir()
         (m.NEW / 'runtime-state').mkdir()
         (m.NEW / 'resident_host.py').write_bytes(b'fixed host')
+        self.model_raw = b'unchanged synthetic model config'
+        m.MODEL_CONFIG = m.sha(self.model_raw)
+        before_policy = json.dumps({'source_manifest_sha256':'a'*64,'policy':'unchanged'}).encode()
+        self.policy_raw = json.dumps({'source_manifest_sha256':'b'*64,'policy':'unchanged'}).encode()
+        for name,raw in (('R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json',before_policy),
+                         ('R257_EXECUTION_PROBE/NATIVE_TEST_BINDING_R257.json',self.policy_raw),
+                         ('R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json',self.model_raw)):
+            path=self.root/name;path.parent.mkdir(exist_ok=True);path.write_bytes(raw)
         cfg = {'host_tool_sha256':m.sha(b'fixed host'), 'container_name':'fixed-new',
-               'mount_contract':{'/qf/runtime':['source',False]},
-               'mount_subpaths':{'/qf/runtime':'runtime'},
-               'guest_env':{'QF_NATIVE_TEST_POLICY_SHA256':'policy-pin'}}
+               'mount_contract':{'/qf/runtime':['source',False],'/qf/runtime/config':['old-config',False]},
+               'mount_subpaths':{'/qf/runtime':'runtime','/qf/runtime/config':''},
+               'source_commit':'a'*40,'host_source_commit':'a'*40,'source_manifest_sha256':'a'*64,
+               'config_dependency':{'volume':'old-config','filename':'qfthin_bt.json'},
+               'guest_env':{'QF_NATIVE_TEST_POLICY_SHA256':m.sha(before_policy),
+                   'QF_NATIVE_SOURCE_COMMIT':'a'*40,'QF_NATIVE_SOURCE_TAG':'release',
+                   'QF_NODE_SOURCE_MANIFEST_SHA256':'a'*64}}
+        self.prior_cfg = cfg
         raw = json.dumps(cfg).encode(); (m.NEW / 'RESIDENT_FIXED.json').write_bytes(raw)
         m.NEW_CONFIG = m.sha(raw)
         self.control = {'schema_version':1, 'pause_new':False, 'pause_upload':False}
@@ -61,16 +74,51 @@ class FailedStartResume(unittest.TestCase):
             'reason':'post_client_exit_transition_unknown','container_id':m.NEW_ID,'generation':7}))
         m.FAILED_HOST_STATE = m.sha(self.host.read_bytes())
         self.observed = {'control':dict(self.control,pause_new=True),
-                         'policy':'policy-pin','model':m.MODEL_CONFIG,'forward_outbox':[]}
+                         'policy':m.sha(before_policy),'model':m.MODEL_CONFIG,'forward_outbox':[]}
         self.old = {'State':{'Status':'exited','ExitCode':0,'Running':False}}
-        self.new = {'State':{'Status':'created','Running':False},'Name':'/fixed-new',
-            'Mounts':[{'Destination':'/qf/runtime','Name':'source','RW':False}],
-            'HostConfig':{'Mounts':[{'Target':'/qf/runtime','VolumeOptions':{'Subpath':'runtime'}}]}}
+        self.new = {'State':{'Status':'created','Running':False},'Name':'/fixed-new','Image':'fixed-image',
+            'Mounts':[{'Destination':k,'Name':v[0],'RW':v[1]}for k,v in cfg['mount_contract'].items()],
+            'Config':dict(Cmd=['fixed-entry'],Entrypoint=['python'],User='1000:1000',OpenStdin=True,Tty=False),
+            'HostConfig':{'Mounts':[{'Target':k,'VolumeOptions':{'Subpath':v}}for k,v in cfg['mount_subpaths'].items()],
+                'NetworkMode':'bridge','ReadonlyRootfs':True,'Privileged':False,'CapDrop':['ALL'],
+                'RestartPolicy':{'Name':'no'},'Memory':4096,'NanoCpus':2,'PidsLimit':128}}
+        m.TARGET = self.root/'probe-target';m.TARGET.mkdir();m.TARGET_ID='synthetic-target';m.TARGET_SOURCE='b'*40
+        host = b'def configuration_probe(c):\n return c["config_dependency"], "SYNTHETIC_FIXED_CONFIG_PROBE"\n'
+        (m.TARGET/'resident_host.py').write_bytes(host)
+        descriptor=json.dumps({'commands':[['docker','create','synthetic-target']]}).encode()
+        (m.TARGET/'PREPARE_COMMANDS.json').write_bytes(descriptor)
+        target=copy.deepcopy(cfg);target.update(container_name='synthetic-target',source_commit=m.TARGET_SOURCE,
+            host_source_commit=m.TARGET_SOURCE,source_manifest_sha256='b'*64,host_tool_sha256=m.sha(host),
+            creation_commands_sha256=m.sha(descriptor),host_source_tag=m.TARGET.name)
+        target['mount_contract']['/qf/runtime']=['qf-r55-mini-source-r257',False]
+        target['mount_contract']['/qf/runtime/config']=['qf-r55-mini-config-r257',False]
+        target['config_dependency']['volume']='qf-r55-mini-config-r257'
+        target['guest_env'].update(QF_NATIVE_SOURCE_COMMIT=m.TARGET_SOURCE,QF_NATIVE_SOURCE_TAG=m.TARGET.name,
+            QF_NODE_SOURCE_MANIFEST_SHA256='b'*64,QF_NATIVE_TEST_POLICY_SHA256=m.sha(self.policy_raw))
+        self.target_cfg=target
+        raw=json.dumps(target).encode();(m.TARGET/'RESIDENT_FIXED.json').write_bytes(raw);m.TARGET_CONFIG=m.sha(raw)
+        (m.TARGET/'ADOPTED_CONTAINER.json').write_text(json.dumps(dict(container_id=m.TARGET_ID,
+            creation_commands_sha256=m.sha(descriptor))))
+        self.target=copy.deepcopy(self.new);self.target['Name']='/synthetic-target'
+        self.target['Mounts']=[{'Destination':k,'Name':v[0],'RW':v[1]}for k,v in target['mount_contract'].items()]
+        self.target['Config']['Env']=[k+'='+v for k,v in target['guest_env'].items()]
+        self.trace=[];self.public_config_result=b'FIXED_PUBLIC_CONFIG_VERIFIED'
+        def call(argv,*a,**kw):
+            if argv[:2]==['/bin/launchctl','bootout']:self.trace.append('bootout');return ''
+            if argv[:2]==['/bin/launchctl','bootstrap']:
+                self.trace.append('bootstrap');self.target['State'].update(Status='running',Running=True);return ''
+            if argv[-1]=='SYNTHETIC_FIXED_CONFIG_PROBE':return self.public_config_result
+            return json.dumps(self.observed)
+        def freeze(*a,**kw):
+            self.trace.append('freeze')
+            return json.dumps({'state':'TWO_PUBLIC_FREEZE_FILES_CAS_REPLACED','sha256':{
+                'forward-model-public-config.json':m.MODEL_CONFIG,'native_test_adoption.json':m.sha(self.policy_raw)}})
         self.b = {'PLIST':self.plist,'need':need,'DOCKER':['docker'],'PYTHON':'python',
             'wire':lambda value:(json.dumps(value,sort_keys=True,separators=(',',':'))+'\n').encode(),
-            'DATA_VOLUME':'data','IMAGE':'fixed-image','control':Mock(),'mounted_probe':Mock(),
-            'inspect':Mock(side_effect=lambda cid: self.old if cid == m.OLD_ID else self.new),
-            'call':Mock(side_effect=lambda *a,**kw: json.dumps(self.observed)),
+            'DATA_VOLUME':'data','IMAGE':'fixed-image','control':Mock(),'mounted_probe':Mock(side_effect=freeze),
+            'FREEZE_CAS':'SYNTHETIC_ORIGINAL_FREEZE_CAS',
+            'inspect':Mock(side_effect=lambda cid: self.old if cid == m.OLD_ID else self.target if cid==m.TARGET_ID else self.new),
+            'call':Mock(side_effect=call),
             'probe':Mock(),'boundary':Mock(return_value=True)}
         return patch.object(m,'base',return_value=self.b), patch.object(
             m,'source_volume_precheck',return_value={'state':'SOURCE_VOLUME_READONLY_READY'})
@@ -104,47 +152,97 @@ class FailedStartResume(unittest.TestCase):
                     (self.root/'OWNER_R187_RESUME_INTENT.json').write_bytes(original)
             self.b['control'].assert_not_called(); self.b['mounted_probe'].assert_not_called()
 
-    def test_repair_resumes_only_the_failed_host_and_restores_same_task_control(self):
+    def test_repair_replaces_failed_host_but_preserves_failure_and_same_task_control(self):
         bp, assets = self.mini_fixture()
         with bp, assets:
             check = self.mini.failed_start_precheck(); original_intent = (
                 self.root/'OWNER_R187_RESUME_INTENT.json').read_bytes()
-            self.b['call'].reset_mock()
-            loaded = dict(self.current,source_commit=self.mini.NEW_SOURCE,
+            host_before=self.host.read_bytes();self.b['call'].reset_mock();self.trace.clear()
+            loaded = dict(self.current,source_commit=self.mini.TARGET_SOURCE,
                           control=encoded(dict(self.control,pause_new=True)))
-            self.new['State'].update(Status='running',Running=True)
             self.b['probe'].return_value = loaded
-            atomic = Mock()
-            with patch.object(self.mini,'failed_start_precheck',return_value=check), \
-                 patch.object(self.mini,'precheck',side_effect=AssertionError('old switch repeated')), \
-                 patch.object(self.mini.runpy,'run_path',return_value={'atomic':atomic}):
+            with patch.object(self.mini,'failed_start_precheck',return_value=check):
                 result = self.mini.repair(check,emit=Mock())
             self.assertTrue(result['completed_stages_not_repeated'])
-            command = self.b['call'].call_args.args[0]
-            self.assertEqual(self.b['call'].call_count,1)
-            self.assertEqual(command[:2],['/bin/launchctl','kickstart'])
-            self.b['mounted_probe'].assert_not_called()
-            self.b['control'].assert_called_once_with(self.mini.NEW_ID,
+            self.assertEqual(self.trace,['bootout','freeze','bootstrap'])
+            self.assertEqual([c.args[0][1]for c in self.b['call'].call_args_list],['bootout','bootstrap'])
+            self.b['mounted_probe'].assert_called_once()
+            call=self.b['mounted_probe'].call_args
+            self.assertEqual(call.args[1],self.b['FREEZE_CAS']);self.assertIs(call.kwargs['write'],True)
+            change=json.loads(call.args[2]);model=change['files']['forward-model-public-config.json']
+            self.assertEqual(model['expected_sha256'],model['after_sha256'])
+            self.assertEqual(base64.b64decode(model['after']),self.model_raw)
+            self.assertEqual(change['files']['native_test_adoption.json']['expected_sha256'],self.observed['policy'])
+            self.assertEqual(change['paused_control_sha256'],self.mini.sha(base64.b64decode(loaded['control'])))
+            self.b['control'].assert_called_once_with(self.mini.TARGET_ID,
                 base64.b64decode(loaded['control']),base64.b64decode(self.current['control']))
-            atomic.assert_called_once()
-            self.assertEqual(atomic.call_args.args[1]['generation'],7)
+            plist=plistlib.loads(self.plist.read_bytes())
+            self.assertEqual(plist['ProgramArguments'][3],str(self.mini.TARGET/'resident_host.py'))
+            self.assertEqual(plist['ProgramArguments'][-1],self.mini.TARGET_CONFIG)
+            self.assertEqual(self.new['State']['Status'],'created')
+            self.assertEqual(self.host.read_bytes(),host_before)
             self.assertEqual((self.root/'OWNER_R187_RESUME_INTENT.json').read_bytes(),original_intent)
 
     def test_restarted_task_identity_or_control_change_cannot_be_unpaused(self):
         bp, assets = self.mini_fixture()
         with bp, assets:
-            check = self.mini.failed_start_precheck(); self.new['State'].update(Status='running',Running=True)
-            for defect in ('identity_sha256','control'):
-                loaded = dict(self.current,source_commit=self.mini.NEW_SOURCE,
+            check = self.mini.failed_start_precheck();original_plist=self.plist.read_bytes()
+            host_before=self.host.read_bytes();original_freeze=self.b['mounted_probe'].side_effect
+            for defect in ('identity_sha256','control','freeze','host'):
+                self.plist.write_bytes(original_plist);self.host.write_bytes(host_before)
+                self.b['mounted_probe'].side_effect=original_freeze
+                loaded = dict(self.current,source_commit=self.mini.TARGET_SOURCE,
                               control=encoded(dict(self.control,pause_new=True)))
-                loaded[defect] = ('changed' if defect == 'identity_sha256' else
-                    encoded(dict(self.control,pause_new=True,pause_upload=True)))
+                if defect=='identity_sha256':loaded[defect]='changed'
+                elif defect=='control':loaded[defect]=encoded(dict(self.control,pause_new=True,pause_upload=True))
+                elif defect=='freeze':self.b['mounted_probe'].side_effect=lambda *a,**kw:'{}'
+                else:self.host.write_bytes(host_before+b'changed')
                 self.b['probe'].return_value = loaded; self.b['control'].reset_mock()
                 with self.subTest(defect=defect), \
-                     patch.object(self.mini,'failed_start_precheck',return_value=check), \
-                     patch.object(self.mini.runpy,'run_path',return_value={'atomic':Mock()}):
+                     patch.object(self.mini,'failed_start_precheck',return_value=check):
                     with self.assertRaises(RuntimeError): self.mini.finish_failed_start(check,emit=Mock())
                 self.b['control'].assert_not_called()
+
+    def test_no_original_resume_cannot_reenter_removed_initial_switch(self):
+        with patch.object(self.mini,'finish_failed_start')as finish:
+            with self.assertRaisesRegex(RuntimeError,'ORIGINAL_RESUME_INTENT_REQUIRED_INSPECT'):
+                self.mini.repair({'resume_existing':False},emit=Mock())
+        finish.assert_not_called()
+
+    def test_target_precheck_reads_only_pinned_source_and_public_config(self):
+        bp, assets = self.mini_fixture()
+        with bp, assets as read_assets:
+            before={p:p.read_bytes()for p in self.root.rglob('*')if p.is_file()}
+            result=self.mini.probe_target_precheck(self.b,self.prior_cfg,self.new)
+            self.assertEqual(result['container_id'],self.mini.TARGET_ID)
+            read_assets.assert_called_once_with(self.b,self.target_cfg,self.target)
+            calls=[call.args[0]for call in self.b['call'].call_args_list]
+            self.assertIn('verify',calls[0]);self.assertNotIn('run',calls[0])
+            self.assertEqual(calls[1],['docker','volume','inspect','qf-r55-mini-config-r257'])
+            helper=calls[2]
+            self.assertIn('--read-only',helper);self.assertIn('none',helper)
+            self.assertIn('type=volume,src=qf-r55-mini-config-r257,dst=/qf/config,readonly',helper)
+            self.assertEqual(before,{p:p.read_bytes()for p in self.root.rglob('*')if p.is_file()})
+            self.b['control'].assert_not_called();self.b['mounted_probe'].assert_not_called()
+
+    def test_target_precheck_rejects_started_wrong_mount_env_and_public_bytes(self):
+        bp, assets = self.mini_fixture()
+        with bp, assets as read_assets:
+            original=copy.deepcopy(self.target)
+            for defect,reason in (('running','PROBE_ALREADY_STARTED_INSPECT'),
+                                  ('mount','PROBE_ACTUAL_IMAGE_OR_MOUNTS'),
+                                  ('env','PROBE_ACTUAL_ENV'),('source','SOURCE_FILE_CHANGED'),
+                                  ('public','PROBE_PUBLIC_CONFIG_CHANGED')):
+                self.target=copy.deepcopy(original);self.public_config_result=b'FIXED_PUBLIC_CONFIG_VERIFIED'
+                read_assets.side_effect=None
+                if defect=='running':self.target['State'].update(Status='running',Running=True)
+                elif defect=='mount':self.target['Mounts'][0]['RW']=True
+                elif defect=='env':self.target['Config']['Env'].append('QF_EXTRA=wrong')
+                elif defect=='source':read_assets.side_effect=RuntimeError('SOURCE_FILE_CHANGED:producer/loop.py')
+                else:self.public_config_result=b'REJECTED'
+                with self.subTest(defect=defect),self.assertRaisesRegex(RuntimeError,reason):
+                    self.mini.probe_target_precheck(self.b,self.prior_cfg,self.new)
+            self.b['control'].assert_not_called();self.b['mounted_probe'].assert_not_called()
 
     def test_existing_owner_intent_and_error_log_are_preserved_on_resume(self):
         m = self.owner

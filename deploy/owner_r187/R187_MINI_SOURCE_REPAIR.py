@@ -19,6 +19,10 @@ MODEL_SOURCE='qf-r231-paper-code-542428f4'
 MODEL_CONFIG='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71'
 FAILED_START_INTENT='e3740f3f569edac0ce353c4d1316a64f92e25cc1c03ffd7592ea52e4f0a48033'
 FAILED_HOST_STATE='6ebc3640ed3ae58b4b13c8132702bf62f1b979fb4936151130e34e8420541270'
+TARGET=NEW.parent/'r55-mini-execution-probe-20261113-r257'
+TARGET_ID='80c52fe2eee4b17d3e8b2edcf9d872bba08d57c8ca9f873dbab76a9ce906358c'
+TARGET_CONFIG='97314f2bba38f6bee85269e65f152c9a7010642b8a649d80056698785c58dd76'
+TARGET_SOURCE='d0cbeccdb6bf1b8efd47dd039c4c6dcf530a787d'
 sha=lambda b:hashlib.sha256(b).hexdigest()
 
 
@@ -78,137 +82,10 @@ def source_volume_precheck(b,cfg,actual):
         '--entrypoint',b['PYTHON'],cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'],'-I','-B','-c',script]))
 
 
-def precheck():
-    b=base();need=b['need'];call=b['call'];p=b['PLIST'];raw=p.read_bytes();v=plistlib.loads(raw)
-    need(v['ProgramArguments'][1:]==['-I','-B',str(OLD/'resident_host.py'),'run','--config-sha256',OLD_CONFIG],
-         'ACTUAL_R187_HOST_CHANGED')
-    configs=[]
-    for release,pin in((OLD,OLD_CONFIG),(NEW,NEW_CONFIG)):
-        cr=(release/'RESIDENT_FIXED.json').read_bytes();need(sha(cr)==pin,'FIXED_REPAIR_CONFIG_CHANGED');c=json.loads(cr)
-        need(sha((release/'resident_host.py').read_bytes())==c['host_tool_sha256'],'HOST_SOURCE_CHANGED')
-        need(sha((release/'NODE_SOURCE_MANIFEST.json').read_bytes())==c['source_manifest_sha256'],'CORE_SOURCE_CHANGED')
-        call([v['ProgramArguments'][0],'-I','-B',str(release/'resident_host.py'),'verify','--config-sha256',pin])
-        configs.append(c)
-    old,new=configs
-    ignored={'container_name','creation_commands_sha256','host_tool_sha256','host_render_bindings','mount_contract',
-             'guest_env','source_commit','source_manifest_sha256','host_source_commit','host_source_tag'}
-    need({k:x for k,x in old.items()if k not in ignored}=={k:x for k,x in new.items()if k not in ignored},'UNRELATED_REPAIR_CONFIG_CHANGE')
-    wanted=dict(old['mount_contract']);wanted['/opt/qf']=[MODEL_SOURCE,False]
-    wanted['/qf/runtime']=['qf-r55-mini-source-623f5ca8-r246',False]
-    need(new['mount_contract']==wanted,'ONLY_MODEL_SOURCE_MOUNT_MAY_CHANGE')
-    expected_host=(OLD/'resident_host.py').read_bytes()
-    for k in ('container_name','source_commit','source_manifest_sha256'):
-        expected_host=expected_host.replace(old[k].encode(),new[k].encode())
-    need((NEW/'resident_host.py').read_bytes()==expected_host,'UNRELATED_HOST_CHANGE')
-    need(new['source_commit']==new['host_source_commit']==NEW_SOURCE,'REPAIR_SOURCE_BINDING')
-    actual=[]
-    for cid,c,expected in((OLD_ID,old,'running'),(NEW_ID,new,'created')):
-        a=b['inspect'](cid)
-        need(a['State']['Status']==expected and a['Name']=='/'+c['container_name'],'REPAIR_CONTAINER_STATE_CHANGED')
-        need({x['Destination']:[x.get('Name'),x['RW']]for x in a['Mounts']}==c['mount_contract'],'ACTUAL_REPAIR_MOUNTS_CHANGED')
-        need({x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in a['HostConfig']['Mounts']}==c['mount_subpaths'],
-             'ACTUAL_REPAIR_SUBPATHS_CHANGED')
-        env=dict(x.split('=',1)for x in a['Config']['Env'])
-        need({k:x for k,x in env.items()if k.startswith('QF_')}=={k:x for k,x in c['guest_env'].items()if k.startswith('QF_')},
-             'ACTUAL_REPAIR_ENV_CHANGED')
-        cmd=(Path(OLD if cid==OLD_ID else NEW)/'PREPARE_COMMANDS.json').read_bytes()
-        need(sha(cmd)==c['creation_commands_sha256'],'REPAIR_CREATE_DESCRIPTOR_CHANGED')
-        adopted=json.loads((Path(OLD if cid==OLD_ID else NEW)/'ADOPTED_CONTAINER.json').read_bytes())
-        need(adopted['container_id']==cid and adopted['creation_commands_sha256']==c['creation_commands_sha256'],
-             'REPAIR_CONTAINER_RECORD_CHANGED')
-        actual.append(a)
-    left,right=actual
-    need(left['Image']==right['Image'],'REPAIR_IMAGE_CHANGED')
-    for k in ('Image','Cmd','Entrypoint','User','OpenStdin','Tty'):
-        need(left['Config'].get(k)==right['Config'].get(k),'REPAIR_COMMAND_CHANGED')
-    for k in ('NetworkMode','ReadonlyRootfs','Privileged','CapDrop','CapAdd','RestartPolicy','Memory','NanoCpus','PidsLimit'):
-        need(left['HostConfig'].get(k)==right['HostConfig'].get(k),'REPAIR_ISOLATION_CHANGED')
-    assets=source_volume_precheck(b,new,right)
-    public="from pathlib import Path;import hashlib,json;print(json.dumps({n:hashlib.sha256((Path('/qf/runtime')/n).read_bytes()).hexdigest()for n in ['config/forward_prepare.json','freeze/forward-model-public-config.json','freeze/native_test_adoption.json']}))"
-    observed=json.loads(call(b['DOCKER']+['exec',OLD_ID,b['PYTHON'],'-I','-B','-c',public]))
-    need(observed=={'config/forward_prepare.json':old['forward_prepare']['sha256'],
-        'freeze/forward-model-public-config.json':'0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71',
-        'freeze/native_test_adoption.json':old['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']},'REPAIR_PUBLIC_INPUTS_CHANGED')
-    policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
-    original=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
-    before=json.loads(original);after=json.loads(policy)
-    need(sha(original)==old['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']and
-         sha(policy)==new['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']and
-         after==dict(before,source_manifest_sha256=new['source_manifest_sha256']),'ONLY_CORE_MANIFEST_BINDING_MAY_CHANGE')
-    current=b['probe'](OLD_ID)
-    return {'state':'MINI_SOURCE_MOUNT_REPAIR_READONLY_READY','plist_sha256':sha(raw),
-            'old_container_id':OLD_ID,'new_container_id':NEW_ID,'new_config_sha256':NEW_CONFIG,'current':current,
-            'source_assets':assets}
-
-
 def repair(check,*,emit):
-    if check.get('resume_existing'):return finish_failed_start(check,emit=emit)
-    b=base();need=b['need'];call=b['call'];now=precheck()
+    if not check.get('resume_existing'):raise RuntimeError('ORIGINAL_RESUME_INTENT_REQUIRED_INSPECT')
+    return finish_failed_start(check,emit=emit)
 
-    need(now['plist_sha256']==check['plist_sha256'],'PLIST_CHANGED_AFTER_PREFLIGHT')
-    p=b['PLIST'];raw=p.read_bytes();v=plistlib.loads(raw)
-    config_raw=(NEW/'RESIDENT_FIXED.json').read_bytes();cfg=json.loads(config_raw)
-    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
-    policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
-    old_policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
-    need(sha(config_raw)==NEW_CONFIG and sha(model)==MODEL_CONFIG and
-         sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'] and
-         json.loads(policy)==dict(json.loads(old_policy),source_manifest_sha256=cfg['source_manifest_sha256']),
-         'REPAIR_PUBLIC_INPUTS_CHANGED_BEFORE_PAUSE')
-    original=base64.b64decode(now['current']['control']);paused=json.loads(original)
-    need(set(paused)=={'schema_version','pause_new','pause_upload'}and paused['schema_version']==1,'ORIGINAL_RESEARCH_CONTROL')
-    need(paused['pause_upload']is False,'UPLOAD_PAUSED_INSPECT_BEFORE_REPAIR')
-    paused['pause_new']=True;paused_raw=b['wire'](paused)
-    b['control'](OLD_ID,original,paused_raw)
-    emit(json.dumps({'phase':'R187_SOURCE_REPAIR_PAUSE','original_control':base64.b64encode(original).decode()}))
-    until=time.monotonic()+135
-    while True:
-        stable=b['probe'](OLD_ID)
-        if b['boundary'](stable):break
-        need(time.monotonic()<until,'SOURCE_REPAIR_BOUNDARY_NOT_READY_INSPECT');time.sleep(2)
-    need(p.read_bytes()==raw,'PLIST_CAS_BEFORE_REPAIR')
-    call(['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(p)])
-    emit(json.dumps({'phase':'SOURCE_REPAIR_OLD_HOST_DETACHED'}))
-    call(b['DOCKER']+['kill','--signal=TERM',OLD_ID]);emit(json.dumps({'phase':'SOURCE_REPAIR_TERM_SENT'}));until=time.monotonic()+70
-    while b['inspect'](OLD_ID)['State']['Running']:
-        need(time.monotonic()<until,'SOURCE_REPAIR_OLD_CORE_EXIT_UNKNOWN');time.sleep(2)
-    stopped=b['inspect'](OLD_ID)['State']
-    need(stopped['Status']=='exited'and stopped['ExitCode']==0,'SOURCE_REPAIR_OLD_CORE_NOT_CLEAN')
-    need(b['inspect'](NEW_ID)['State']['Status']=='created','SOURCE_REPAIR_NEW_ALREADY_STARTED')
-    emit(json.dumps({'phase':'SOURCE_REPAIR_OLD_CORE_STOPPED'}))
-    need((NEW/'RESIDENT_FIXED.json').read_bytes()==config_raw and
-         (OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()==model and
-         (OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()==policy,
-         'REPAIR_PUBLIC_INPUTS_CHANGED_AFTER_BOUNDARY')
-    data=b['wire']({'paused_control_sha256':sha(paused_raw),'files':{
-        'forward-model-public-config.json':{'expected_sha256':sha(model),'after':base64.b64encode(model).decode(),
-            'after_sha256':sha(model),'mode':0o644},
-        'native_test_adoption.json':{'expected_sha256':sha(old_policy),
-            'after':base64.b64encode(policy).decode(),'after_sha256':sha(policy),'mode':0o600}}})
-    changed=json.loads(b['mounted_probe'](cfg,b['FREEZE_CAS'],data,write=True))
-    need(changed=={'state':'TWO_PUBLIC_FREEZE_FILES_CAS_REPLACED','sha256':{
-        'forward-model-public-config.json':sha(model),'native_test_adoption.json':sha(policy)}},'PUBLIC_FREEZE_CAS_READBACK_UNKNOWN')
-    emit(json.dumps({'phase':'CORE_MANIFEST_BINDING_UPDATED','public':changed}))
-    need(p.read_bytes()==raw,'PLIST_CAS_BEFORE_REPLACE')
-    v['ProgramArguments']=[v['ProgramArguments'][0],'-I','-B',str(NEW/'resident_host.py'),'run','--config-sha256',NEW_CONFIG]
-    v['StandardOutPath']=str(NEW/'launchagent.stdout');v['StandardErrorPath']=str(NEW/'launchagent.stderr')
-    target=plistlib.dumps(v,sort_keys=True);tmp=p.with_name('.'+p.name+'.r246.tmp')
-    with tmp.open('xb')as f:os.fchmod(f.fileno(),p.stat().st_mode&0o777);f.write(target);f.flush();os.fsync(f.fileno())
-    os.replace(tmp,p);fd=os.open(p.parent,os.O_RDONLY);os.fsync(fd);os.close(fd)
-    emit(json.dumps({'phase':'SOURCE_REPAIR_NEW_PLIST_PUBLISHED'}))
-    call(['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(p)]);emit(json.dumps({'phase':'SOURCE_REPAIR_BOOTSTRAPPED'}));until=time.monotonic()+40
-    while True:
-        if b['inspect'](NEW_ID)['State']['Running']:
-            loaded=b['probe'](NEW_ID)
-            if b['boundary'](loaded):break
-        need(time.monotonic()<until,'SOURCE_REPAIR_NEW_CORE_READBACK_UNKNOWN');time.sleep(2)
-    need(not b['inspect'](OLD_ID)['State']['Running'],'SOURCE_REPAIR_SINGLE_CORE')
-    need(loaded['source_commit']==NEW_SOURCE and all(loaded[k]==stable[k]for k in('job_count','identity_sha256','input_version')),
-         'SOURCE_REPAIR_TASK_IDENTITY_CHANGED')
-    b['control'](NEW_ID,paused_raw,original)
-    result={'state':'R187_MODEL_SOURCE_MOUNT_REPAIRED','old_container_id':OLD_ID,'new_container_id':NEW_ID,
-            'config_sha256':NEW_CONFIG,'job_count':loaded['job_count'],'identity_sha256':loaded['identity_sha256']}
-    emit(json.dumps(result));return result
 
 def failed_start_precheck():
     """Inspect the exact Owner attempt that failed before the container entrypoint."""
@@ -242,36 +119,100 @@ def failed_start_precheck():
         '--entrypoint',b['PYTHON'],b['IMAGE'],'-I','-B','-c',probe]))
     need(observed=={'control':paused,'policy':cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'model':MODEL_CONFIG,'forward_outbox':[]},
          'PARTIAL_SWITCH_DATA_CHANGED')
-    return {'state':'FAILED_START_RECOVERED_READONLY','resume_existing':True,'new_container_id':NEW_ID,
+    target=probe_target_precheck(b,cfg,new)
+    return {'state':'FAILED_START_RECOVERED_READONLY','resume_existing':True,'new_container_id':TARGET_ID,
             'old_container_id':OLD_ID,'plist_sha256':sha(plist_raw),'host_state_sha256':sha(host_raw),
-            'current':original['mini']['current'],'source_assets':assets}
+            'current':original['mini']['current'],'source_assets':assets,'target':target}
+
+def probe_target_precheck(b,prior,prior_container):
+    """Read the fixed replacement; this does not load a signer or start a resident."""
+    need=b['need'];call=b['call'];raw=(TARGET/'RESIDENT_FIXED.json').read_bytes();c=json.loads(raw)
+    need(sha(raw)==TARGET_CONFIG and c['source_commit']==c['host_source_commit']==TARGET_SOURCE,'PROBE_TARGET_CONFIG_CHANGED')
+    host=(TARGET/'resident_host.py').read_bytes()
+    need(sha(host)==c['host_tool_sha256'],'PROBE_TARGET_HOST_CHANGED')
+    call([__import__('sys').executable,'-I','-B',str(TARGET/'resident_host.py'),'verify','--config-sha256',TARGET_CONFIG])
+    # Only code/config identity and the explicit execution-probe declaration change.
+    ignored={'container_name','creation_commands_sha256','host_tool_sha256','host_render_bindings','mount_contract',
+        'guest_env','source_commit','source_manifest_sha256','host_source_commit','host_source_tag','config_dependency','forward_prepare'}
+    need({k:v for k,v in c.items()if k not in ignored}=={k:v for k,v in prior.items()if k not in ignored},'PROBE_UNRELATED_CONFIG_CHANGE')
+    expected=dict(prior['mount_contract']);expected['/qf/runtime']=['qf-r55-mini-source-r257',False]
+    expected['/qf/runtime/config']=['qf-r55-mini-config-r257',False]
+    need(c['mount_contract']==expected and c['config_dependency']==dict(prior['config_dependency'],volume='qf-r55-mini-config-r257'),
+        'PROBE_MOUNT_CHANGE')
+    env=dict(prior['guest_env']);env.update(QF_NATIVE_SOURCE_COMMIT=TARGET_SOURCE,QF_NATIVE_SOURCE_TAG=TARGET.name,
+        QF_NODE_SOURCE_MANIFEST_SHA256=c['source_manifest_sha256'],QF_NATIVE_TEST_POLICY_SHA256=c['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'])
+    need(c['guest_env']==env,'PROBE_UNRELATED_ENV_CHANGE')
+    policy=(OUT/'R257_EXECUTION_PROBE/NATIVE_TEST_BINDING_R257.json').read_bytes()
+    before=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
+    need(sha(before)==prior['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'] and sha(policy)==env['QF_NATIVE_TEST_POLICY_SHA256']
+        and json.loads(policy)==dict(json.loads(before),source_manifest_sha256=c['source_manifest_sha256']),'PROBE_POLICY_CHANGE')
+    a=b['inspect'](TARGET_ID)
+    need(a['State']['Status']=='created'and not a['State']['Running']and a['Name']=='/'+c['container_name'],'PROBE_ALREADY_STARTED_INSPECT')
+    need(a['Image']==prior_container['Image'] and {x['Destination']:[x.get('Name'),x['RW']]for x in a['Mounts']}==c['mount_contract'],
+        'PROBE_ACTUAL_IMAGE_OR_MOUNTS')
+    need({x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in a['HostConfig']['Mounts']}==c['mount_subpaths'],'PROBE_ACTUAL_SUBPATHS')
+    for k in ('Cmd','Entrypoint','User','OpenStdin','Tty'):
+        need(a['Config'].get(k)==prior_container['Config'].get(k),'PROBE_ACTUAL_COMMAND')
+    for k in ('NetworkMode','ReadonlyRootfs','Privileged','CapDrop','CapAdd','RestartPolicy','Memory','NanoCpus','PidsLimit'):
+        need(a['HostConfig'].get(k)==prior_container['HostConfig'].get(k),'PROBE_ACTUAL_ISOLATION')
+    actual_env=dict(x.split('=',1)for x in a['Config']['Env'])
+    need({k:v for k,v in actual_env.items()if k.startswith('QF_')}=={k:v for k,v in env.items()if k.startswith('QF_')},'PROBE_ACTUAL_ENV')
+    descriptor=(TARGET/'PREPARE_COMMANDS.json').read_bytes();record=json.loads((TARGET/'ADOPTED_CONTAINER.json').read_bytes())
+    need(sha(descriptor)==c['creation_commands_sha256'] and record['container_id']==TARGET_ID
+        and record['creation_commands_sha256']==sha(descriptor),'PROBE_CONTAINER_RECORD')
+    assets=source_volume_precheck(b,c,a)
+    helper=runpy.run_path(str(TARGET/'resident_host.py'),run_name='r257_host_readonly')
+    dependency,script=helper['configuration_probe'](c)
+    call(b['DOCKER']+['volume','inspect',dependency['volume']])
+    observed=call(b['DOCKER']+['run','--rm','--pull','never','--network','none','--read-only','--user','1000:1000',
+        '--cap-drop','ALL','--mount','type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',
+        '--entrypoint',b['PYTHON'],b['IMAGE'],'-I','-B','-c',script])
+    need(observed.strip()==b'FIXED_PUBLIC_CONFIG_VERIFIED','PROBE_PUBLIC_CONFIG_CHANGED')
+    return {'container_id':TARGET_ID,'source':TARGET_SOURCE,'config_sha256':TARGET_CONFIG,'source_assets':assets,
+        'policy_sha256':sha(policy),'config_volume':dependency['volume']}
 
 def finish_failed_start(check,*,emit):
-    """Owner continuation only: restart the inspected Host, never repeat the switch."""
+    """Owner continuation only: replace the never-started release, preserving its failure."""
     b=base();need=b['need'];now=failed_start_precheck()
     need(now==check,'PARTIAL_SWITCH_CHANGED_AFTER_PREFLIGHT')
-    host=NEW/'runtime-state/HOST_STATE.json';raw=host.read_bytes();state=json.loads(raw)
-    need(sha(raw)==check['host_state_sha256'],'HOST_HOLD_CAS')
-    # Preserve generation/log history. Clear only the inspected supervisor hold;
-    # no business ledger, original intent, freeze, or transaction state is reset.
-    emit(json.dumps({'phase':'FAILED_START_HOST_HOLD_ORIGINAL','original':state}))
-    state.update(state='INSPECTED_MOUNT_REPAIR_READY',reason='source_skeleton_verified')
-    helper=runpy.run_path(str(NEW/'resident_host.py'),run_name='r254_host_import')
-    helper['atomic'](host, state)
-    b['call'](['/bin/launchctl','kickstart','gui/'+str(os.getuid())+'/com.quant-fabric.research01'])
-    emit(json.dumps({'phase':'FAILED_START_SAME_HOST_RESTART_REQUESTED'}));until=time.monotonic()+60
+    p=b['PLIST'];raw=p.read_bytes();v=plistlib.loads(raw)
+    need(sha(raw)==check['plist_sha256'],'PROBE_PLIST_CAS')
+    cfg=json.loads((TARGET/'RESIDENT_FIXED.json').read_bytes())
+    original=base64.b64decode(check['current']['control']);paused=json.loads(original);paused['pause_new']=True;paused_raw=b['wire'](paused)
+    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    policy=(OUT/'R257_EXECUTION_PROBE/NATIVE_TEST_BINDING_R257.json').read_bytes()
+    need(sha(model)==MODEL_CONFIG and sha(policy)==check['target']['policy_sha256'],'PROBE_FREEZE_INPUT_CHANGED')
+    b['call'](['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(p)])
+    emit(json.dumps({'phase':'FAILED_START_HOST_DETACHED_ORIGINAL_HOLD_PRESERVED'}))
+    need(b['inspect'](NEW_ID)['State']['Status']=='created'and not b['inspect'](OLD_ID)['State']['Running'],
+        'PROBE_ORIGINAL_STATE_CHANGED')
+    old_cfg=json.loads((NEW/'RESIDENT_FIXED.json').read_bytes())
+    data=b['wire']({'paused_control_sha256':sha(paused_raw),'files':{
+        'forward-model-public-config.json':{'expected_sha256':sha(model),'after':base64.b64encode(model).decode(),'after_sha256':sha(model),'mode':0o644},
+        'native_test_adoption.json':{'expected_sha256':old_cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],
+            'after':base64.b64encode(policy).decode(),'after_sha256':sha(policy),'mode':0o600}}})
+    changed=json.loads(b['mounted_probe'](cfg,b['FREEZE_CAS'],data,write=True))
+    need(changed=={'state':'TWO_PUBLIC_FREEZE_FILES_CAS_REPLACED','sha256':{
+        'forward-model-public-config.json':sha(model),'native_test_adoption.json':sha(policy)}},'PROBE_FREEZE_READBACK_UNKNOWN')
+    need(p.read_bytes()==raw,'PROBE_PLIST_CHANGED_BEFORE_PUBLISH')
+    v['ProgramArguments']=[v['ProgramArguments'][0],'-I','-B',str(TARGET/'resident_host.py'),'run','--config-sha256',TARGET_CONFIG]
+    v['StandardOutPath']=str(TARGET/'launchagent.stdout');v['StandardErrorPath']=str(TARGET/'launchagent.stderr')
+    tmp=p.with_name('.'+p.name+'.r257.tmp')
+    with tmp.open('xb')as f:os.fchmod(f.fileno(),p.stat().st_mode&0o777);f.write(plistlib.dumps(v,sort_keys=True));f.flush();os.fsync(f.fileno())
+    os.replace(tmp,p);fd=os.open(p.parent,os.O_RDONLY);os.fsync(fd);os.close(fd)
+    b['call'](['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(p)])
+    emit(json.dumps({'phase':'EXECUTION_PROBE_RELEASE_BOOTSTRAPPED'}));until=time.monotonic()+60
     while True:
-        if b['inspect'](NEW_ID)['State']['Running']:
-            loaded=b['probe'](NEW_ID)
+        if b['inspect'](TARGET_ID)['State']['Running']:
+            loaded=b['probe'](TARGET_ID)
             if b['boundary'](loaded):break
         need(time.monotonic()<until,'PARTIAL_SWITCH_RESTART_UNKNOWN_INSPECT');time.sleep(2)
-    need(not b['inspect'](OLD_ID)['State']['Running'] and loaded['source_commit']==NEW_SOURCE and
+    need(not b['inspect'](OLD_ID)['State']['Running']and not b['inspect'](NEW_ID)['State']['Running']and loaded['source_commit']==TARGET_SOURCE and
          all(loaded[k]==check['current'][k]for k in('job_count','identity_sha256','input_version')),
          'PARTIAL_SWITCH_TASK_IDENTITY_CHANGED')
-    original=base64.b64decode(check['current']['control'])
-    paused=json.loads(original);paused['pause_new']=True;paused_raw=b['wire'](paused)
     need(base64.b64decode(loaded['control'])==paused_raw,'PARTIAL_SWITCH_CONTROL_CHANGED')
-    b['control'](NEW_ID,paused_raw,original)
-    result={'state':'R187_MODEL_SOURCE_MOUNT_REPAIRED','new_container_id':NEW_ID,
+    need(sha((NEW/'runtime-state/HOST_STATE.json').read_bytes())==check['host_state_sha256'],'ORIGINAL_FAILURE_CHANGED')
+    b['control'](TARGET_ID,paused_raw,original)
+    result={'state':'R187_MODEL_SOURCE_MOUNT_REPAIRED','new_container_id':TARGET_ID,
             'old_container_id':OLD_ID,'completed_stages_not_repeated':True}
     emit(json.dumps(result));return result

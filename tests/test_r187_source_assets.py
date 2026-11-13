@@ -73,9 +73,9 @@ class SourceVolumeAssets(unittest.TestCase):
     def test_missing_mountpoint_stops_repair_before_control_or_process_changes(self):
         (self.root/'outbox').rmdir();control=Mock();call=Mock()
         with patch.object(M,'base',return_value={'need':Mock(),'call':call,'control':control}), \
-             patch.object(M,'precheck',side_effect=lambda:M.source_assets(self.root,self.cfg,self.tmpfs)):
+             patch.object(M,'failed_start_precheck',side_effect=lambda:M.source_assets(self.root,self.cfg,self.tmpfs)):
             with self.assertRaisesRegex(RuntimeError,'SOURCE_MOUNTPOINT_MISSING:outbox'):
-                M.repair({},emit=Mock())
+                M.repair({'resume_existing':True},emit=Mock())
         control.assert_not_called();call.assert_not_called()
 
 
