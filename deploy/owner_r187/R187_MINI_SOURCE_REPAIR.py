@@ -112,6 +112,7 @@ def repair(check,*,emit):
     cfg=json.loads((NEW/'RESIDENT_FIXED.json').read_bytes())
     model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
     policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
+    need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'REPAIR_POLICY_CHANGED_AFTER_PREFLIGHT')
     data=b['wire']({'paused_control_sha256':sha(paused_raw),'files':{
         'forward-model-public-config.json':{'expected_sha256':sha(model),'after':base64.b64encode(model).decode(),
             'after_sha256':sha(model),'mode':0o644},
