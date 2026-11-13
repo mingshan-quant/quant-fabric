@@ -1,3 +1,3 @@
 #!/bin/sh
-# R242 replacement action: qf-r187-forecast-adopt. --precheck is read-only.
+# R242 repaired original action: qf-r187-adopt. --precheck is read-only.
 exec /Users/macmini/.local/state/quant-fabric/R51-20261029/r51-test-venv/bin/python3 -I -B -c 'from pathlib import Path;import hashlib;p=Path('"'"'/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK/OWNER_R187_COORDINATED_ADOPT.py'"'"');b=p.read_bytes();assert hashlib.sha256(b).hexdigest()=='"'"'2bcc639586539022f5b4b2c8560f11194a1f120be861b369c701c92b42616b4b'"'"';exec(compile(b,str(p),'"'"'exec'"'"'),{'"'"'__name__'"'"':'"'"'__main__'"'"','"'"'__file__'"'"':str(p)})' "$@"
