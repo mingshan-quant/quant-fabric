@@ -28,7 +28,6 @@ from safe_task_ingestion import ingest_tasks, lookup_deterministic_validator_met
 from v7_market_opportunity_engine import observer_candidates as v7_observer_candidates
 from topology_policy import active_worker_nodes, retired_worker_nodes
 from worker_dispatch_gate import classify_task_risk, evaluate_worker_dispatch
-from v81_information_gain_controller import observer_candidate as v81_observer_candidate
 from research_lifecycle_truth import project as project_research_lifecycle_truth
 
 try:
@@ -5073,23 +5072,6 @@ def main():
             candidate_ids=[item.get('candidate_id') for item in resume_requests],
             readiness_fingerprints=[item.get('orchestration_readiness_fingerprint') for item in resume_requests],
         )
-    try:
-        v81_candidate = v81_observer_candidate()
-    except Exception as exc:
-        v81_candidate = None
-        record_failure_pattern(
-            'V81_INFORMATION_GAIN_CONTROLLER_FAILED',
-            'V8.1 outcome-blind controller failed before task creation.',
-            status='blocked_before_task_creation',
-            error=f'{type(exc).__name__}:{exc}',
-            immunity_rule='The single observer owner fails closed; no unblinded fallback task may be emitted.',
-        )
-    if v81_candidate:
-        candidates = [v81_candidate] + [
-            candidate for candidate in candidates
-            if isinstance(candidate, dict)
-            and candidate.get('candidate') != 'v81_blind_hypothesis'
-        ]
     parameter_effectiveness_bnb = (
         bnb_exit_signal_parameter_effectiveness_candidate()
     )
