@@ -713,8 +713,9 @@ def reclaim_storage(selected,runner=None):
  colima=Path(selected['docker']).with_name('colima')
  try:
   if not colima.is_file()or not os.access(colima,os.X_OK):return dict(state='PENDING',reason='COLIMA_UNAVAILABLE')
+  env=dict(os.environ);env['PATH']=str(colima.parent)+os.pathsep+(env.get('PATH')or os.defpath)
   result=(subprocess.run if runner is None else runner)([str(colima),'ssh','--profile','quant-fabric','--',
-   'sudo','-n','fstrim','-v','/var/lib/docker'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+   'sudo','-n','fstrim','-v','/var/lib/docker'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=env)
  except Exception as error:return dict(state='PENDING',reason=type(error).__name__)
  return dict(state='COMMAND_SUCCEEDED'if result.returncode==0 else'PENDING',returncode=result.returncode,
   stdout=(result.stdout or b'')[:4096].decode('utf-8','replace'),stderr=(result.stderr or b'')[:4096].decode('utf-8','replace'),
