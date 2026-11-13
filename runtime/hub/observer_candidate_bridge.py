@@ -36,11 +36,6 @@ except Exception as _profit_evidence_orchestrator_import_error:
     reconcile_profit_evidence = None
 
 try:
-    from research_artifact_revision_producer import run as produce_research_artifact_revisions
-except Exception as _research_artifact_revision_producer_import_error:
-    produce_research_artifact_revisions = None
-
-try:
     from futures_data_continuity_absorber import main as absorb_futures_data_continuity
 except Exception as _futures_data_continuity_absorber_import_error:
     absorb_futures_data_continuity = None
@@ -4956,42 +4951,6 @@ def main():
         strategy_backtest_absorption,
     ) = refresh_observer_control_inputs()
 
-    artifact_supply = {
-        'status': 'unavailable',
-        'reason': 'research_artifact_revision_producer_import_failed',
-    }
-    if produce_research_artifact_revisions is None:
-        import_error = globals().get('_research_artifact_revision_producer_import_error')
-        artifact_supply['error'] = (
-            f'{type(import_error).__name__}:{import_error}'
-            if import_error is not None else 'unknown_import_error'
-        )
-        record_failure_pattern(
-            'RESEARCH_ARTIFACT_REVISION_PRODUCER_UNAVAILABLE',
-            'source-to-formal-artifact projection could not load; no artifact-dependent task may be fabricated',
-            status='blocked_before_task_creation',
-            severity='high',
-            error=artifact_supply['error'],
-            immunity_rule='A missing artifact producer is visible and fail-closed; existing task admission remains the only task path.',
-        )
-    else:
-        try:
-            artifact_supply = produce_research_artifact_revisions(write=True)
-        except Exception as exc:
-            artifact_supply = {
-                'status': 'failed',
-                'reason': f'{type(exc).__name__}:{exc}',
-                'decisions': [],
-            }
-            record_failure_pattern(
-                'RESEARCH_ARTIFACT_REVISION_PRODUCTION_FAILED',
-                'research source-to-artifact revision production failed before reconciliation; no revision-dependent task may be fabricated',
-                status='blocked_before_task_creation',
-                severity='high',
-                error=artifact_supply['reason'],
-                immunity_rule='Artifact production errors remain visible and fail closed; they never fall back to worker self-fetch silently.',
-            )
-
     orchestration = {
         'status': 'unavailable',
         'reason': 'profit_evidence_orchestrator_import_failed',
@@ -5028,7 +4987,6 @@ def main():
                 immunity_rule='A reconciliation probe failure must not erase pending lineage or fabricate a resume task.',
             )
     if isinstance(orchestration, dict):
-        orchestration['research_artifact_supply'] = artifact_supply
         orchestration['continuity_absorption'] = continuity_absorption
         orchestration['strategy_backtest_absorption'] = strategy_backtest_absorption
     resume_requests = [
