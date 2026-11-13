@@ -7,6 +7,7 @@ import threading
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 import sqlite3
 import ast
 from types import SimpleNamespace
@@ -388,6 +389,165 @@ class PaperSignalWiring(unittest.TestCase):
         self.config["dry_run"]=False
         with self.assertRaisesRegex(ValueError,"dryrun_required"):
             self.strategy.populate_indicators(bars.copy(),dict(pair=self.pair))
+
+
+class OfflineBatch(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        dates = pd.date_range("2026-10-01", periods=30, freq="min", tz="UTC")
+        bars = [[int(d.timestamp()*1000), 100+i, 101+i, 99+i, 100+i, 10] for i,d in enumerate(dates)]
+        predictions = [dict(date_pred=dates[10].isoformat(), qf_model_version="original_fold",
+            qf_trained_timestamp=int(dates[9].timestamp()), qf_recorded_at=0, do_predict=1,
+            **{"&-return_5m": .01})]
+        self.inputs = {}
+        for name, value in (("predictions", predictions), ("candles", bars)):
+            path = self.root / (name + ".json"); path.write_text(json.dumps(value))
+            self.inputs[name] = dict(path=str(path), bytes=path.stat().st_size, sha256=F.digest(path.read_bytes()))
+
+    def spec(self, pair="ETH/USDT:USDT"):
+        return dict(hypothesis="TEST: same historical opportunity, model direction versus past 5m sign",
+            data_use="SEEN_DEVELOPMENT", source_sha256=F.digest(Path(F.__file__).read_bytes()),
+            pair=pair, selected=[5], as_of="2026-10-01T01:00:00Z", ready_at="2026-10-01T01:00:00Z",
+            inputs=copy.deepcopy(self.inputs))
+
+    def register(self, name, spec=None):
+        return F.append_trial(self.root, name, dict(kind=F.OFFLINE_BATCH_KIND, state="READY", spec=spec or self.spec()))
+
+    def rows(self):
+        return [json.loads(line) for line in (self.root / "records/qfthin_research.jsonl").read_text().splitlines()]
+
+    def test_real_two_evaluations_decide_durably_before_claiming_next_and_replay_is_idle(self):
+        self.register("eth"); self.register("sol", self.spec("SOL/USDT:USDT"))
+        real = F.evaluate; calls = []
+        def observe(*args, **kwargs):
+            calls.append(args[2])
+            if len(calls) == 2:
+                rows = self.rows(); decided = [r for r in rows if r["result"]["state"] == "DECIDED"]
+                self.assertEqual(len(decided), 1)
+                self.assertEqual(rows[-1]["result"]["parent_decision_record_id"], decided[0]["record_id"])
+            return real(*args, **kwargs)
+        with patch.object(F, "evaluate", side_effect=observe):
+            report = F.run_registered_batch(self.root, ["eth", "sol"])
+        self.assertEqual(calls, ["ETH/USDT:USDT", "SOL/USDT:USDT"])
+        self.assertEqual([r["state"] for r in report["experiments"]], ["DECIDED", "DECIDED"])
+        rows = self.rows()
+        self.assertEqual([r["result"]["state"] for r in rows], ["READY", "READY", "RUNNING", "RESULT", "DECIDED", "RUNNING", "RESULT", "DECIDED"])
+        for row in (rows[3], rows[6]):
+            score = row["result"]["output"]["targets"]["5"]
+            self.assertEqual((score["seen"], score["model"]["hits"], score["baseline"]["hits"]), (1,1,1))
+            self.assertEqual(score["paired_net_advantage"], "UNKNOWN")
+        self.assertEqual(report["economic_qualification"], "NOT_GRANTED")
+        self.assertEqual((report["fits"], report["independent_successes"]), (0,0))
+        with patch.object(F, "evaluate", side_effect=AssertionError("terminal must not rerun")):
+            F.run_registered_batch(self.root, ["eth", "sol"])
+        self.assertEqual(self.rows(), rows)
+
+    def test_interrupted_running_is_unknown_and_never_reexecuted(self):
+        self.register("eth")
+        with patch.object(F, "evaluate", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            F.run_registered_batch(self.root, ["eth"])
+        before = self.rows()
+        with patch.object(F, "evaluate", side_effect=AssertionError("unknown cannot retry")):
+            result = F.run_registered_batch(self.root, ["eth"])
+        self.assertEqual(result["experiments"][0]["state"], "INSPECT_RUNNING_UNKNOWN")
+        self.assertEqual(self.rows(), before)
+
+    def test_durable_result_finishes_decision_without_reevaluation(self):
+        self.register("eth")
+        with patch.object(F, "_offline_decision", side_effect=RuntimeError("decision interrupted")), self.assertRaises(RuntimeError):
+            F.run_registered_batch(self.root, ["eth"])
+        self.assertEqual(self.rows()[-1]["result"]["state"], "RESULT")
+        with patch.object(F, "evaluate", side_effect=AssertionError("result exists")):
+            result = F.run_registered_batch(self.root, ["eth"])
+        self.assertEqual(result["experiments"][0]["state"], "DECIDED")
+        self.assertEqual(len(self.rows()), 4)
+
+    def test_input_changed_fails_only_that_item_and_next_ready_runs(self):
+        bad = self.spec(); bad["inputs"]["predictions"]["sha256"] = "0"*64
+        self.register("eth", bad); self.register("sol", self.spec("SOL/USDT:USDT"))
+        result = F.run_registered_batch(self.root, ["eth", "sol"])
+        self.assertEqual([r["state"] for r in result["experiments"]], ["FAILED", "DECIDED"])
+        failure = [r for r in self.rows() if r["result"]["state"] == "FAILED"][0]
+        self.assertEqual(failure["result"]["error"], "offline_input_changed")
+
+    def test_duplicate_content_cannot_be_renamed_but_source_correction_is_distinct(self):
+        first = self.spec(); other = copy.deepcopy(first)
+        for role, pin in other["inputs"].items():
+            path = self.root / ("copy_" + role + ".json"); path.write_bytes(Path(pin["path"]).read_bytes()); pin["path"] = str(path)
+        self.assertEqual(F._offline_spec_key(first), F._offline_spec_key(other))
+        self.register("original", first); self.register("renamed", other)
+        with self.assertRaisesRegex(ValueError, "offline_recipe_already_registered"):
+            F.run_registered_batch(self.root, ["renamed"])
+        self.assertEqual([r["result"]["state"] for r in self.rows()], ["READY", "READY"])
+        other["source_sha256"] = "0"*64
+        self.assertNotEqual(F._offline_spec_key(first), F._offline_spec_key(other))
+
+    def test_unready_or_old_source_does_not_block_independent_ready_work(self):
+        for state in ("WAIT_MATURITY", "INSPECT_SOURCE_CHANGED"):
+            with self.subTest(state=state):
+                spec = self.spec()
+                spec["ready_at" if state == "WAIT_MATURITY" else "source_sha256"] = "2099-01-01T00:00:00Z" if state == "WAIT_MATURITY" else "0"*64
+                root = self.root / state; root.mkdir()
+                for name, value in (("eth", spec), ("sol", self.spec("SOL/USDT:USDT"))):
+                    F.append_trial(root, name, dict(kind=F.OFFLINE_BATCH_KIND, state="READY", spec=value))
+                result = F.run_registered_batch(root, ["eth", "sol"])
+                self.assertEqual([r["state"] for r in result["experiments"]], [state, "DECIDED"])
+
+    def test_unrelated_bad_registration_is_reported_without_global_halt(self):
+        F.append_trial(self.root, "other", dict(kind=F.OFFLINE_BATCH_KIND, state="READY", spec={}))
+        self.register("eth")
+        result = F.run_registered_batch(self.root, ["eth"])
+        self.assertEqual(result["isolated_registrations"]["count"], 1)
+        self.assertEqual(result["isolated_registrations"]["examples"][0]["error"], "offline_evaluation_spec")
+        self.assertEqual(result["experiments"][0]["state"], "DECIDED")
+        with self.assertRaisesRegex(ValueError, "offline_evaluation_spec"):
+            F.run_registered_batch(self.root, ["other"])
+
+    def test_second_caller_cannot_skip_running_parent_and_claim_next(self):
+        self.register("eth"); self.register("sol", self.spec("SOL/USDT:USDT"))
+        entered = threading.Event(); release = threading.Event(); errors = []
+        real = F.evaluate
+        def block(*args, **kwargs):
+            if args[2] == "ETH/USDT:USDT":
+                entered.set()
+                if not release.wait(5): raise TimeoutError("test caller never released")
+            return real(*args, **kwargs)
+        def worker():
+            try: F.run_registered_batch(self.root, ["eth", "sol"])
+            except BaseException as error: errors.append(error)
+        with patch.object(F, "evaluate", side_effect=block) as evaluator:
+            thread = threading.Thread(target=worker); thread.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                result = F.run_registered_batch(self.root, ["eth", "sol"])
+                self.assertEqual([r["state"] for r in result["experiments"]], ["INSPECT_RUNNING_UNKNOWN"])
+                self.assertEqual(evaluator.call_count, 1)
+                self.assertEqual([r["result"]["state"] for r in self.rows()], ["READY", "READY", "RUNNING"])
+            finally:
+                release.set(); thread.join(5)
+            self.assertFalse(thread.is_alive()); self.assertEqual(errors, []); self.assertEqual(evaluator.call_count, 2)
+        rows = self.rows()
+        self.assertEqual(rows[4]["result"]["state"], "DECIDED")
+        self.assertEqual(rows[5]["experiment_id"], "sol")
+        self.assertEqual(rows[5]["result"]["parent_decision_record_id"], rows[4]["record_id"])
+
+    def test_concurrent_claim_conflict_ends_batch_before_next_evaluation(self):
+        self.register("eth"); self.register("sol", self.spec("SOL/USDT:USDT"))
+        with patch.object(F, "append_trial", side_effect=ValueError("freqai_correction_parent")), \
+                patch.object(F, "evaluate", side_effect=AssertionError("claim lost")):
+            result = F.run_registered_batch(self.root, ["eth", "sol"])
+        self.assertEqual([r["state"] for r in result["experiments"]], ["INSPECT_CONCURRENT_CLAIM"])
+        self.assertEqual([r["result"]["state"] for r in self.rows()], ["READY", "READY"])
+
+    def test_result_write_failure_keeps_unknown_and_does_not_claim_next(self):
+        self.register("eth"); self.register("sol", self.spec("SOL/USDT:USDT")); real = F.append_trial
+        def fail_result(root, name, value, **kwargs):
+            if value["state"] == "RESULT": raise OSError("TEST disk failure")
+            return real(root, name, value, **kwargs)
+        with patch.object(F, "append_trial", side_effect=fail_result), self.assertRaisesRegex(OSError, "TEST disk failure"):
+            F.run_registered_batch(self.root, ["eth", "sol"])
+        self.assertEqual([r["result"]["state"] for r in self.rows()], ["READY", "READY", "RUNNING"])
 
 
 if __name__ == "__main__":
