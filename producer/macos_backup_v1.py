@@ -736,7 +736,9 @@ def record_failure(directory,code,run=None,*,hub=False):
    p=directory/'hub/LATEST_VERIFIED.json'
    value['last_verified']=decode(read_file(p,524288))if p.exists()else None
   prior=decode(raw)if raw else {}
-  if prior.get("reason")==code and prior.get("last_verified")==value["last_verified"]:
+  prior_source=prior.get("source","hub"if str(prior.get("reason","")).startswith("HUB_")else"mini")
+  if (prior_source==value["source"]and prior.get("reason")==code
+      and prior.get("last_verified")==value["last_verified"]):
    for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error"):
     if key in prior:value[key]=prior[key]
    value.setdefault("first_failure_at_epoch",prior.get("at_epoch"))

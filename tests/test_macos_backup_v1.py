@@ -537,6 +537,26 @@ class Backups(unittest.TestCase):
   self.assertEqual(len(calls),1);self.assertEqual(v["alarm_delivery"],"UNKNOWN")
   self.assertNotIn("alarm_receipt",v)
 
+ def test_failure_alert_sources_do_not_share_delivery_and_legacy_source_deduplicates(self):
+  directory=self.root/"backups";calls=[]
+  def sent(argv,**kw):
+   calls.append(json.loads(kw["input"]));number=len(calls)
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=number,
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number))),b"")
+  def report(code,hub=False):
+   B.record_failure(directory,code,hub=hub);B.notify_failure(directory,Path("/existing/gh"),sent)
+  def legacy():
+   path=directory/"LAST_FAILURE.json";raw=path.read_bytes();value=json.loads(raw)
+   value.pop("source");B.cas(path,B.wire(value),B.sha(raw))
+  report("BACKUP_REFUSED");legacy();report("BACKUP_REFUSED")
+  self.assertEqual(len(calls),1)  # The old source-less generic failure is Mini.
+  report("BACKUP_REFUSED",hub=True);report("BACKUP_REFUSED",hub=True)
+  self.assertEqual(len(calls),2)  # First Hub failure is sent; its repeat is not.
+  saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(saved["last_verified"],None);self.assertEqual(saved["alarm_receipt"]["id"],2)
+  report("HUB_CAPTURE_FAILED",hub=True);legacy();report("HUB_CAPTURE_FAILED",hub=True)
+  self.assertEqual(len(calls),3)  # Legacy HUB_ records retain same-source deduplication.
+
  def test_post_rename_directory_failure_is_unknown_and_last_good_is_kept(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
   directory=self.root/"backups";self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
