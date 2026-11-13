@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from executor.position_policy import dynamic_policy, policy_for, validate_policy
+from executor.account_gate_v1 import digest
 
 ROOT = Path(__file__).resolve().parents[1] / 'deploy/owner_r187'
 
@@ -25,10 +26,12 @@ class TargetPolicyPrecheck(unittest.TestCase):
         fixed = module.FIXED
         profile = dict(source_commit=fixed['source_commit'], signal_ttl_seconds=ttl,
                        account_policy=copy.deepcopy(policy or fixed['policy']))
-        p0 = dict(m=copy.deepcopy(fixed), profile=profile, public={},
-                  D=dict(validate_policy=validate_policy, policy_for=policy_for))
+        p0 = dict(m=dict(copy.deepcopy(fixed), old_policy_hash=digest(dynamic_policy())),
+                  profile=profile, public={}, manifest={'tag':fixed['tag']},
+                  oldscope={'account_policy':dynamic_policy(), 'signal_ttl_seconds':60},
+                  D=dict(validate_policy=validate_policy, policy_for=policy_for, digest=digest))
         g = dict(prepare_before_post=Mock(return_value=p0),
-                 verify_release=Mock(return_value=({}, copy.deepcopy(profile))),
+                 verify_release=Mock(return_value=({'tag':fixed['tag']}, copy.deepcopy(profile))),
                  hold_before_post=Mock(side_effect=AssertionError('unexpected mutation')))
         return p0, g
 
@@ -90,6 +93,38 @@ class TargetPolicyPrecheck(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'MODEL_AND_TARGET_POLICY_MISMATCH'):
                     mini.precheck()
             publication['read_original_forward_rows'].assert_not_called()
+
+    def test_existing_standby_and_migration_checks_fail_before_hold(self):
+        hub = load('R187_OWNER_HUB_COORDINATE')
+        for defect, code in (('tag','STAGED_TAG_CHANGED'),
+                             ('profile','STANDBY_COMPATIBILITY_CHANGED'),
+                             ('drawdown','POLICY_MIGRATION_BINDING'),
+                             ('old_hash','POLICY_MIGRATION_BINDING')):
+            p0, g = self.context(hub)
+            manifest, standby = g['verify_release'].return_value
+            if defect == 'tag': manifest['tag'] = 'different'
+            elif defect == 'profile': standby['credentials_identity'] = 'different'
+            elif defect == 'drawdown': p0['oldscope']['account_policy']['drawdown_fraction'] = '0.10'
+            else: p0['m']['old_policy_hash'] = '0'*64
+            with self.subTest(defect=defect), patch.object(hub, 'helper_source'):
+                with self.assertRaisesRegex(RuntimeError, code): hub.adopt(g)
+            g['hold_before_post'].assert_not_called()
+
+    def test_mini_candidate_policy_pin_is_checked_without_side_effect(self):
+        mini = load('R187_MINI_OWNER_SWITCH_DRAFT')
+        with tempfile.TemporaryDirectory() as tmp:
+            mini.OUT = Path(tmp)
+            (mini.OUT/'R187_MINI_FIXED_CANDIDATE').mkdir()
+            (mini.OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').write_bytes(b'model')
+            (mini.OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').write_bytes(b'policy')
+            cfg={'guest_env':{'QF_NATIVE_TEST_POLICY_SHA256':mini.sha(b'policy')}}
+            real_sha=mini.sha
+            with patch.object(mini,'sha',side_effect=lambda raw:
+                    '0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71'
+                    if raw==b'model' else real_sha(raw)):
+                self.assertEqual(mini.target_freeze(cfg),(b'model',b'policy'))
+                cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']='0'*64
+                with self.assertRaisesRegex(RuntimeError,'next_policy_pin'): mini.target_freeze(cfg)
 
 
 if __name__ == '__main__':

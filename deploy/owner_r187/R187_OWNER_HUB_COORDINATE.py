@@ -46,10 +46,16 @@ def prepare_checked(g):
     policy=p0['D']['validate_policy'](p0['D']['policy_for'](p0['profile']))
     need(policy==FIXED['policy'] and p0['profile']['source_commit']==FIXED['source_commit'],
          'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
-    _,standby=g['verify_release'](FIXED['standby'],FIXED['manifest_sha256'],
+    standby_manifest,standby=g['verify_release'](FIXED['standby'],FIXED['manifest_sha256'],
         FIXED['source_commit'],FIXED['standby_profile_sha256'])
     need(p0['D']['validate_policy'](p0['D']['policy_for'](standby))==policy,
          'PARKED_FINANCIAL_POLICY_CHANGED')
+    need(standby_manifest['tag']==p0['manifest']['tag']==FIXED['tag'],'STAGED_TAG_CHANGED')
+    need({k:v for k,v in standby.items()if k!='support_directory'}==
+         {k:v for k,v in p0['profile'].items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    old=p0['D']['policy_for'](p0['oldscope'])
+    need(policy['drawdown_fraction']==old['drawdown_fraction'] and
+         p0['D']['digest'](old)==p0['m']['old_policy_hash'],'POLICY_MIGRATION_BINDING')
     p0['target_policy']=policy
     return p0
 

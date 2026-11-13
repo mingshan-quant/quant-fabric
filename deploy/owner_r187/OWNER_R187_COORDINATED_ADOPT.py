@@ -6,8 +6,8 @@ pausing, deployment or financial adoption. No args is the final Owner operation.
 from pathlib import Path
 import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': 'c5c4f8e328ab92e1c3cd35c0b26c4146ed7c09d9127c1cf9f11e93331371aedc', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
-HUB_DRIVER_SHA256='274b73e6456652a65c849f624cbd1e51a7484a1aff8e0498f77a92a250988878'
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
+HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'

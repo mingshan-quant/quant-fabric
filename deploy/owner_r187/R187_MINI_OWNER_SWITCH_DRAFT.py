@@ -148,11 +148,19 @@ def mounted_probe(cfg,script,data=None,write=False):
     else:argv+=['--mount','type=volume,src='+codevol+',dst=/code,volume-subpath=runtime,readonly']
     return call(argv+['--entrypoint',PYTHON,IMAGE,'-I','-B','-c',script],data,20)
 
+def target_freeze(cfg):
+    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+    need(sha(model)=='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71','fixed_model_public_config_changed')
+    need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'next_policy_pin')
+    return model,policy
+
 def mini_preflight():
     """Readonly business/volume operations; no file/control/key mutation."""
     raw=PLIST.read_bytes();v=plistlib.loads(raw);old_raw=(OLD/'RESIDENT_FIXED.json').read_bytes();old=json.loads(old_raw)
     need(v['Label']==LABEL and v['ProgramArguments'][1:]==['-I','-B',str(OLD/'resident_host.py'),'run','--config-sha256',sha(old_raw)],'actual_current_plist_changed')
     new_raw=(NEW/'RESIDENT_FIXED.json').read_bytes();need(sha(new_raw)==NEW_CONFIG_SHA,'staged_config_pin');cfg=json.loads(new_raw)
+    model,policy=target_freeze(cfg)
     for release,c in((OLD,old),(NEW,cfg)):
         need(sha((release/'resident_host.py').read_bytes())==c['host_tool_sha256'],'actual_Host_source_changed')
         need(sha((release/'NODE_SOURCE_MANIFEST.json').read_bytes())==c['source_manifest_sha256'],'actual_release_source_changed')
@@ -180,7 +188,8 @@ def mini_preflight():
     public=json.loads(mounted_probe(cfg,PUBLIC_READ.replace('MANIFEST_SHA',repr(cfg['source_manifest_sha256'])).replace('OLD_POLICY_SHA',repr(OLD_POLICY_SHA))))
     current=probe(OLD_ID)
     return dict(state=('READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED'if image_readback['existing_Host_accepts_actual_Image']else'READONLY_MINI_PREFLIGHT_BLOCKED_EXISTING_HOST_IMAGE_GUARD'),image=image_readback,plist_sha256=sha(raw),old_started_at=old_actual['State']['StartedAt'],
-        public=public,current=current,old_container_id=OLD_ID,new_container_id=NEW_ID,new_config_sha256=NEW_CONFIG_SHA)
+        public=public,current=current,old_container_id=OLD_ID,new_container_id=NEW_ID,new_config_sha256=NEW_CONFIG_SHA,
+        target_model_sha256=sha(model),target_policy_sha256=sha(policy))
 
 def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=print):
     """Call ONLY after coordinator validates Hub's exact paused-selection output.
@@ -218,10 +227,9 @@ def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=
         stopped=inspect(OLD_ID)['State'];need(stopped['Status']=='exited'and stopped['ExitCode']==0,'old_Core_exit_not_clean_inspect')
         need(inspect(NEW_ID)['State']['Status']=='created','new_Core_started_outside_coordinator')
         phase='OLD_CORE_STOPPED';report(phase,old_state=stopped)
-        model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes();policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+        model,policy=target_freeze(cfg)
         need(sha(model)==preflight['target_model_sha256'],'target_model_changed_after_precheck')
-        need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'next_policy_pin')
-        need(sha(model)=='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71','fixed_model_public_config_changed')
+        need(sha(policy)==preflight['target_policy_sha256'],'target_policy_changed_after_precheck')
         data=wire({'paused_control_sha256':sha(paused_raw),'files':{
             'forward-model-public-config.json':{'expected_sha256':now['public']['model_previous_sha256'],'after':base64.b64encode(model).decode(),'after_sha256':sha(model),'mode':0o644},
             'native_test_adoption.json':{'expected_sha256':OLD_POLICY_SHA,'after':base64.b64encode(policy).decode(),'after_sha256':sha(policy),'mode':0o600}}})
