@@ -1,4 +1,4 @@
-"""Resume the observed never-started R187 container without replaying completed steps."""
+"""Resume the observed pre-key R257 failure without replaying completed R187 steps."""
 import base64
 import contextlib
 import copy
@@ -45,15 +45,15 @@ class FailedStartResume(unittest.TestCase):
         m.MODEL_CONFIG = m.sha(self.model_raw)
         before_policy = json.dumps({'source_manifest_sha256':'a'*64,'policy':'unchanged'}).encode()
         self.policy_raw = json.dumps({'source_manifest_sha256':'b'*64,'policy':'unchanged'}).encode()
-        for name,raw in (('R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json',before_policy),
-                         ('R257_EXECUTION_PROBE/NATIVE_TEST_BINDING_R257.json',self.policy_raw),
+        for name,raw in (('R257_EXECUTION_PROBE/NATIVE_TEST_BINDING_R257.json',before_policy),
+                         ('R258_ENTRYPOINT_REPAIR/NATIVE_TEST_BINDING_R258.json',self.policy_raw),
                          ('R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json',self.model_raw)):
             path=self.root/name;path.parent.mkdir(exist_ok=True);path.write_bytes(raw)
         cfg = {'host_tool_sha256':m.sha(b'fixed host'), 'container_name':'fixed-new',
-               'mount_contract':{'/qf/runtime':['source',False],'/qf/runtime/config':['old-config',False]},
+               'mount_contract':{'/qf/runtime':['qf-r55-mini-source-r257',False],'/qf/runtime/config':['qf-r55-mini-config-r257',False]},
                'mount_subpaths':{'/qf/runtime':'runtime','/qf/runtime/config':''},
                'source_commit':'a'*40,'host_source_commit':'a'*40,'source_manifest_sha256':'a'*64,
-               'config_dependency':{'volume':'old-config','filename':'qfthin_bt.json'},
+               'config_dependency':{'volume':'qf-r55-mini-config-r257','filename':'qfthin_bt.json'},
                'guest_env':{'QF_NATIVE_TEST_POLICY_SHA256':m.sha(before_policy),
                    'QF_NATIVE_SOURCE_COMMIT':'a'*40,'QF_NATIVE_SOURCE_TAG':'release',
                    'QF_NODE_SOURCE_MANIFEST_SHA256':'a'*64}}
@@ -70,13 +70,13 @@ class FailedStartResume(unittest.TestCase):
         self.plist.write_bytes(plistlib.dumps({'ProgramArguments':['python','-I','-B',
             str(m.NEW / 'resident_host.py'),'run','--config-sha256',m.NEW_CONFIG]}))
         self.host = m.NEW / 'runtime-state/HOST_STATE.json'
-        self.host.write_text(json.dumps({'state':'HOLD_INSPECT_NO_RESTART',
-            'reason':'post_client_exit_transition_unknown','container_id':m.NEW_ID,'generation':7}))
+        self.host.write_text(json.dumps({'state':'BOUNDED_RESTART_PENDING',
+            'reason':'known_container_exit_1_original_loop_recovery_required','container_id':m.NEW_ID,'generation':7}))
         m.FAILED_HOST_STATE = m.sha(self.host.read_bytes())
         self.observed = {'control':dict(self.control,pause_new=True),
                          'policy':m.sha(before_policy),'model':m.MODEL_CONFIG,'forward_outbox':[]}
         self.old = {'State':{'Status':'exited','ExitCode':0,'Running':False}}
-        self.new = {'State':{'Status':'created','Running':False},'Name':'/fixed-new','Image':'fixed-image',
+        self.new = {'State':{'Status':'exited','ExitCode':1,'Running':False},'Name':'/fixed-new','Image':'fixed-image',
             'Mounts':[{'Destination':k,'Name':v[0],'RW':v[1]}for k,v in cfg['mount_contract'].items()],
             'Config':dict(Cmd=['fixed-entry'],Entrypoint=['python'],User='1000:1000',OpenStdin=True,Tty=False),
             'HostConfig':{'Mounts':[{'Target':k,'VolumeOptions':{'Subpath':v}}for k,v in cfg['mount_subpaths'].items()],
@@ -90,9 +90,7 @@ class FailedStartResume(unittest.TestCase):
         target=copy.deepcopy(cfg);target.update(container_name='synthetic-target',source_commit=m.TARGET_SOURCE,
             host_source_commit=m.TARGET_SOURCE,source_manifest_sha256='b'*64,host_tool_sha256=m.sha(host),
             creation_commands_sha256=m.sha(descriptor),host_source_tag=m.TARGET.name)
-        target['mount_contract']['/qf/runtime']=['qf-r55-mini-source-r257',False]
-        target['mount_contract']['/qf/runtime/config']=['qf-r55-mini-config-r257',False]
-        target['config_dependency']['volume']='qf-r55-mini-config-r257'
+        target['mount_contract']['/qf/runtime']=['qf-r55-mini-source-r258',False]
         target['guest_env'].update(QF_NATIVE_SOURCE_COMMIT=m.TARGET_SOURCE,QF_NATIVE_SOURCE_TAG=m.TARGET.name,
             QF_NODE_SOURCE_MANIFEST_SHA256='b'*64,QF_NATIVE_TEST_POLICY_SHA256=m.sha(self.policy_raw))
         self.target_cfg=target
@@ -100,6 +98,7 @@ class FailedStartResume(unittest.TestCase):
         (m.TARGET/'ADOPTED_CONTAINER.json').write_text(json.dumps(dict(container_id=m.TARGET_ID,
             creation_commands_sha256=m.sha(descriptor))))
         self.target=copy.deepcopy(self.new);self.target['Name']='/synthetic-target'
+        self.target['State']={'Status':'created','Running':False}
         self.target['Mounts']=[{'Destination':k,'Name':v[0],'RW':v[1]}for k,v in target['mount_contract'].items()]
         self.target['Config']['Env']=[k+'='+v for k,v in target['guest_env'].items()]
         self.trace=[];self.public_config_result=b'FIXED_PUBLIC_CONFIG_VERIFIED'
@@ -111,9 +110,6 @@ class FailedStartResume(unittest.TestCase):
         self.unload_print=patch.object(m.subprocess,'run',return_value=self.launch_missing)
         self.unload=self.unload_print.start();self.addCleanup(self.unload_print.stop)
         def call(argv,*a,**kw):
-            if argv[:2]==['/bin/launchctl','print']:
-                if isinstance(self.launch_loaded,Exception):raise self.launch_loaded
-                return self.launch_loaded
             if argv[:2]==['/bin/launchctl','bootout']:self.trace.append('bootout');return ''
             if argv[:2]==['/bin/launchctl','bootstrap']:
                 self.trace.append('bootstrap');self.target['State'].update(Status='running',Running=True);return ''
@@ -130,6 +126,8 @@ class FailedStartResume(unittest.TestCase):
             'inspect':Mock(side_effect=lambda cid: self.old if cid == m.OLD_ID else self.target if cid==m.TARGET_ID else self.new),
             'call':Mock(side_effect=call),
             'probe':Mock(),'boundary':Mock(return_value=True)}
+        entry=patch.object(m,'resident_entry_precheck',return_value={'fixture':'MOCKED_ENTRY_NOT_FIELD_EVIDENCE'})
+        entry.start();self.addCleanup(entry.stop)
         return patch.object(m,'base',return_value=self.b), patch.object(
             m,'source_volume_precheck',return_value={'state':'SOURCE_VOLUME_READONLY_READY'})
 
@@ -140,6 +138,8 @@ class FailedStartResume(unittest.TestCase):
             self.assertTrue(check['resume_existing'])
             before = self.host.read_bytes()
             for defect, code in (('new_running','PARTIAL_SWITCH_STATE_CHANGED'),
+                                  ('new_created','PARTIAL_SWITCH_STATE_CHANGED'),
+                                  ('new_exit_zero','PARTIAL_SWITCH_STATE_CHANGED'),
                                   ('mount','PARTIAL_SWITCH_MOUNTS_CHANGED'),
                                   ('control','PARTIAL_SWITCH_DATA_CHANGED'),
                                   ('outbox','PARTIAL_SWITCH_DATA_CHANGED'),
@@ -149,6 +149,8 @@ class FailedStartResume(unittest.TestCase):
                     old_new, old_observed = copy.deepcopy(self.new), copy.deepcopy(self.observed)
                     original = (self.root/'OWNER_R187_RESUME_INTENT.json').read_bytes()
                     if defect == 'new_running': self.new['State'].update(Status='running',Running=True)
+                    elif defect == 'new_created': self.new['State']['Status']='created'
+                    elif defect == 'new_exit_zero': self.new['State']['ExitCode']=0
                     elif defect == 'mount': self.new['Mounts'][0]['RW'] = True
                     elif defect == 'control': self.observed['control']['pause_upload'] = True
                     elif defect == 'outbox': self.observed['forward_outbox'] = ['research-01-forward-before-stop.queued']
@@ -162,21 +164,19 @@ class FailedStartResume(unittest.TestCase):
                     (self.root/'OWNER_R187_RESUME_INTENT.json').write_bytes(original)
             self.b['control'].assert_not_called(); self.b['mounted_probe'].assert_not_called()
 
-    def test_old_host_must_be_loaded_stopped_and_bound_to_fixed_config(self):
+    def test_old_host_must_be_explicitly_unloaded_before_precheck(self):
         bp, assets = self.mini_fixture()
         with bp, assets:
-            original=self.launch_loaded
-            for defect,observed in (
-                ('absent',RuntimeError('launchctl print: Could not find service')),
-                ('empty',b''),('running',original.replace(b'state = not running',b'state = running')),
-                ('active',original.replace(b'active count = 0',b'active count = 1')),
-                ('host',original.replace(str(self.mini.NEW).encode(),b'/wrong/release')),
-                ('config',original.replace(self.mini.NEW_CONFIG.encode(),b'wrong-config'))):
-                with self.subTest(defect=defect),self.assertRaises(RuntimeError):
-                    self.launch_loaded=observed;self.mini.failed_start_precheck()
+            for defect,rc,out,err in (
+                ('loaded_stopped',0,self.launch_loaded,b''),
+                ('loaded_running',0,self.launch_loaded.replace(b'state = not running',b'state = running'),b''),
+                ('unknown',5,b'',b'Input/output error'),('empty',113,b'',b'')):
+                self.unload.return_value=Mock(returncode=rc,stdout=out,stderr=err)
+                with self.subTest(defect=defect),self.assertRaisesRegex(RuntimeError,'FAILED_HOST_STILL_LOADED_INSPECT'):
+                    self.mini.failed_start_precheck()
             self.assertEqual(self.trace,[])
             self.b['control'].assert_not_called();self.b['mounted_probe'].assert_not_called()
-            self.unload.assert_not_called()
+            self.b['call'].assert_not_called()
 
     def test_repair_replaces_failed_host_but_preserves_failure_and_same_task_control(self):
         bp, assets = self.mini_fixture()
@@ -187,18 +187,18 @@ class FailedStartResume(unittest.TestCase):
             loaded = dict(self.current,source_commit=self.mini.TARGET_SOURCE,
                           control=encoded(dict(self.control,pause_new=True)))
             self.b['probe'].return_value = loaded
-            self.unload.side_effect=[Mock(returncode=0,stdout=self.launch_loaded,stderr=b''),self.launch_missing]
+            self.unload.reset_mock()
             with patch.object(self.mini,'failed_start_precheck',return_value=check), \
                  patch.object(self.mini.time,'sleep')as sleep:
                 result = self.mini.repair(check,emit=Mock())
-            sleep.assert_called_once_with(0.2)
-            self.assertEqual(self.unload.call_count,2)
+            sleep.assert_not_called()
+            self.unload.assert_called_once()
             for call in self.unload.call_args_list:
                 self.assertEqual(call.args[0][:2],['/bin/launchctl','print'])
                 self.assertEqual(call.kwargs,{'capture_output':True,'timeout':5})
             self.assertTrue(result['completed_stages_not_repeated'])
-            self.assertEqual(self.trace,['bootout','freeze','bootstrap'])
-            self.assertEqual([c.args[0][1]for c in self.b['call'].call_args_list],['bootout','bootstrap'])
+            self.assertEqual(self.trace,['freeze','bootstrap'])
+            self.assertEqual([c.args[0][1]for c in self.b['call'].call_args_list],['bootstrap'])
             self.b['mounted_probe'].assert_called_once()
             call=self.b['mounted_probe'].call_args
             self.assertEqual(call.args[1],self.b['FREEZE_CAS']);self.assertIs(call.kwargs['write'],True)
@@ -212,7 +212,7 @@ class FailedStartResume(unittest.TestCase):
             plist=plistlib.loads(self.plist.read_bytes())
             self.assertEqual(plist['ProgramArguments'][3],str(self.mini.TARGET/'resident_host.py'))
             self.assertEqual(plist['ProgramArguments'][-1],self.mini.TARGET_CONFIG)
-            self.assertEqual(self.new['State']['Status'],'created')
+            self.assertEqual(self.new['State'],{'Status':'exited','ExitCode':1,'Running':False})
             self.assertEqual(self.host.read_bytes(),host_before)
             self.assertEqual((self.root/'OWNER_R187_RESUME_INTENT.json').read_bytes(),original_intent)
 
@@ -221,8 +221,8 @@ class FailedStartResume(unittest.TestCase):
         with bp, assets:
             check=self.mini.failed_start_precheck();host_before=self.host.read_bytes()
             plist_before=self.plist.read_bytes()
-            for defect,reason in (('unknown','HOST_UNLOAD_UNKNOWN_INSPECT'),
-                                  ('still_loaded','HOST_UNLOAD_UNKNOWN_INSPECT'),
+            for defect,reason in (('unknown','FAILED_HOST_STILL_LOADED_INSPECT'),
+                                  ('still_loaded','FAILED_HOST_STILL_LOADED_INSPECT'),
                                   ('host_changed','ORIGINAL_FAILURE_CHANGED')):
                 self.host.write_bytes(host_before);self.trace.clear()
                 self.b['mounted_probe'].reset_mock();self.b['control'].reset_mock();self.unload.reset_mock()
@@ -233,10 +233,9 @@ class FailedStartResume(unittest.TestCase):
                 self.unload.side_effect=unloaded
                 with self.subTest(defect=defect), \
                      patch.object(self.mini,'failed_start_precheck',return_value=check), \
-                     patch.object(self.mini.time,'monotonic',side_effect=[0,0,11]), \
                      patch.object(self.mini.time,'sleep')as sleep:
                     with self.assertRaisesRegex(RuntimeError,reason):self.mini.finish_failed_start(check,emit=Mock())
-                self.assertEqual(self.trace,['bootout']);self.assertEqual(self.plist.read_bytes(),plist_before)
+                self.assertEqual(self.trace,[]);self.assertEqual(self.plist.read_bytes(),plist_before)
                 self.b['mounted_probe'].assert_not_called();self.b['control'].assert_not_called()
                 sleep.assert_not_called();self.unload.assert_called_once()
 
@@ -351,7 +350,7 @@ class FailedStartResume(unittest.TestCase):
                 '7d9310708f875501f920db16fcc807115f60f3a5677aa22b29ee02d9b8554b88',
                 'd6b538fbcc7defe3e897beb7f6013b1d8b8cfccd6a202eed0fd2c60f3ce87391']
         for name, reason in (('APPLIED.json','LATER_STAGE_EXISTS_INSPECT_NO_REPLAY'),
-                             ('R187_RESUME_R254_INTENT.json','R254_ALREADY_ATTEMPTED_INSPECT')):
+                             ('R187_RESUME_R254_INTENT.json','R254_RESUME_STAGE_INCOMPLETE_INSPECT')):
             p = self.root/name; p.write_bytes(b'completed original')
             with self.subTest(name=name),patch.object(h,'helper_source'),patch.object(h,'sha',side_effect=pins):
                 with self.assertRaisesRegex(RuntimeError,reason): h.recover_held(g)

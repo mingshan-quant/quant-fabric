@@ -81,11 +81,17 @@ def recover_held(g):
     need(all(sha(originals[name])==pin for name,pin in pins.items()),'ORIGINAL_OWNER_PROGRESS_CHANGED')
     for name in ('R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],
                  'PREPARED_NATIVE_LIVE_RUNTIME.json','PREPARATION_RESULT.json','FAILED_POST_INSPECT_ONLY.json',
-                 'QUIET_COMMIT_INTENT.json','SQL_COMMITTED.json','APPLIED.json'):
+                 'QUIET_COMMIT_INTENT.json','SQL_COMMITTED.json','SELECTION_COMMITTED.json',
+                 'START_FENCE_CLEAR_INTENT.json','FAILED_INSPECT_ONLY.json','APPLIED.json'):
         need(not os.path.lexists(work/name),'LATER_STAGE_EXISTS_INSPECT_NO_REPLAY')
+    need(not any(os.path.lexists(work/name)for name in ('R187_RESUME_R258_INTENT.json',
+         'R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY.json')),'R258_ALREADY_ATTEMPTED_INSPECT')
     resumed=os.path.lexists(work/'R187_RESUME_INTENT.json')
+    r254=os.path.lexists(work/'R187_RESUME_R254_INTENT.json')
+    need(r254==os.path.lexists(work/'R187_HUB_RESUME_R254_FAILED_INSPECT_ONLY.json'),
+         'R254_RESUME_STAGE_INCOMPLETE_INSPECT')
+    need(not r254 or resumed,'R254_RESUME_WITHOUT_ORIGINAL_INSPECT')
     if resumed:
-        need(not os.path.lexists(work/'R187_RESUME_R254_INTENT.json'),'R254_ALREADY_ATTEMPTED_INSPECT')
         prior=json.loads(g['read'](work/'R187_RESUME_INTENT.json',maximum=100000))
         failed=json.loads(g['read'](work/'R187_HUB_RESUME_FAILED_INSPECT_ONLY.json',maximum=100000))
         need(prior=={'api_repeated':False,'atUTC':'2026-11-13T09:20:34.878688+00:00',
@@ -93,6 +99,13 @@ def recover_held(g):
             'state':'ORIGINAL_OWNER_HOLD_RECOVERED_READONLY'} and failed=={
             'atUTC':'2026-11-13T09:21:31.790259+00:00','error_code':'PUBLICATION_EOF_INSPECT_NO_REPLAY',
             'old_parent_auto_restart':False},'ORIGINAL_RESUME_FAILURE_CHANGED')
+        if r254:
+            current=json.loads(g['read'](work/'R187_RESUME_R254_INTENT.json',maximum=100000))
+            failure=json.loads(g['read'](work/'R187_HUB_RESUME_R254_FAILED_INSPECT_ONLY.json',maximum=100000))
+            need(current==dict(prior,atUTC='2026-11-13T12:05:56.637942+00:00')
+                 and failure==dict(failed,atUTC='2026-11-13T12:06:59.145635+00:00')
+                 and current.get('api_repeated')is False and current.get('parent_or_child_restarted')is False
+                 and failure.get('old_parent_auto_restart')is False,'R254_RESUME_FAILURE_CHANGED')
     manifest,profile=g['verify_release'](m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     old_manifest,_=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
     D=g['modules'](m);consumer=D['ReadOnlyConsumer']();oldbase=g['ROOT']/m['old_package_sha256']
@@ -151,7 +164,9 @@ def resume(g):
         p0=recover_held(g);g['window']()
         if not os.path.lexists(WORK/'R187_RESUME_INTENT.json'):
             g['event'](WORK,'R187_RESUME_INTENT',p0['public'])
-        else:g['event'](WORK,'R187_RESUME_R254_INTENT',p0['public'])
+        elif not os.path.lexists(WORK/'R187_RESUME_R254_INTENT.json'):
+            g['event'](WORK,'R187_RESUME_R254_INTENT',p0['public'])
+        else:g['event'](WORK,'R187_RESUME_R258_INTENT',p0['public'])
         p0['transition_fd']=transition_fd
         print(json.dumps(ready_frame(g,p0,p0['api']),sort_keys=True),flush=True)
         packet=read_publication(sys.stdin.fileno())
@@ -315,7 +330,8 @@ def main():
             try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass
         if g is not None and sys.argv[1:]==['--resume']:
-            failure='R187_HUB_RESUME_R254_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_RESUME_R254_INTENT.json')else'R187_HUB_RESUME_FAILED_INSPECT_ONLY'
+            failure=('R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_RESUME_R258_INTENT.json')else
+                     'R187_HUB_RESUME_R254_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_RESUME_R254_INTENT.json')else'R187_HUB_RESUME_FAILED_INSPECT_ONLY')
             try:g['event'](WORK,failure,{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass
         print(json.dumps({'state':'UNKNOWN_INSPECT_NO_REPLAY','error':code,'work':str(WORK)}),file=sys.stderr,flush=True)

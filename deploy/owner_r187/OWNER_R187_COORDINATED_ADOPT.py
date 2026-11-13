@@ -8,9 +8,9 @@ import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
-HUB_RESUME_DRIVER_SHA256='0e2759d7d2b7166ab1743d237e5bec41321e43e59505eae904a25276bc969c8f'
-MINI_REPAIR_SOURCE='d0cbeccdb6bf1b8efd47dd039c4c6dcf530a787d'
-PINS['R187_MINI_SOURCE_REPAIR.py']='ef845a183b84f02c3515df095918229f4c2ad7e9e3ad5d66dd0b34bd7ce1d9a4'
+HUB_RESUME_DRIVER_SHA256='e81b475d03ae84e474dd483bc6dde22cd4136e43b332f7b6ad606d8f2e3c2355'
+MINI_REPAIR_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
+PINS['R187_MINI_SOURCE_REPAIR.py']='1ad7082c9715a52b3a7171fe4ff4f3c8a6a9fa21f183e0c3ce4d7bc50487e74f'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -59,10 +59,10 @@ def precheck():
 
 def unsigned_ready():
     """The same frozen Core, fresh paper originals, no network/key/production writes."""
-    folder=OUT/'R257_EXECUTION_PROBE'
+    folder=OUT/'R258_ENTRYPOINT_REPAIR'
     command_raw=(folder/'UNSIGNED_MAIN_COMMAND.json').read_bytes()
     payload=(folder/'UNSIGNED_MAIN.tar').read_bytes()
-    if sha(command_raw)!='7f8f4d64ede389be67e908f77d8e5033136e11dfd735c3d730e6bff00b35810a' or sha(payload)!='2ee8f3368b74dd3be037e4eb327f0cd884eb73a47ec479ad8ea1ba26256a4280':
+    if sha(command_raw)!='7f8f4d64ede389be67e908f77d8e5033136e11dfd735c3d730e6bff00b35810a' or sha(payload)!='17b8970d57dc2ea30e571fea4548bde56c75d048ef80e2f8670fdc24102a0813':
         raise RuntimeError('UNSIGNED_PROBE_ORIGINAL_CHANGED')
     argv=json.loads(command_raw)['argv']
     r=subprocess.run(argv,input=payload,capture_output=True,timeout=120)

@@ -1,6 +1,9 @@
 """R246 failed before its entrypoint: preserve the source-volume mount skeleton."""
 import copy
+import base64
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -77,6 +80,87 @@ class SourceVolumeAssets(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'SOURCE_MOUNTPOINT_MISSING:outbox'):
                 M.repair({'resume_existing':True},emit=Mock())
         control.assert_not_called();call.assert_not_called()
+
+    def entry_fixture(self):
+        policy=b'{"fixture":"PUBLIC_POLICY_ONLY"}'
+        cfg=copy.deepcopy(self.cfg)
+        cfg['mount_contract']['/qf/runtime/freeze']=['data',True]
+        cfg['mount_contract']['/qf/deps']=['deps',False]
+        cfg['mount_subpaths']={path:('runtime/'+path.rsplit('/',1)[-1] if path.startswith('/qf/runtime/') else '')
+            for path in cfg['mount_contract']}
+        cfg['guest_env'].update(QF_NATIVE_ENGINE_IMAGE='image@sha256:fixed',
+            QF_NATIVE_TEST_POLICY_SHA256=M.sha(policy))
+        actual={'Config':{'Entrypoint':['/usr/local/bin/python3.14'],
+            'Cmd':['-I','-B','-X','pycache_prefix=/qf/runtime/tmp/fresh-pycache',
+                '/qf/runtime/producer/node_runtime_v1.py','--inside-native-resident','--root','/qf/runtime']},
+            'HostConfig':{'NetworkMode':'bridge','Tmpfs':{'/qf/runtime/tmp':'rw,size=64m,uid=1000,gid=1000'}}}
+        def need(ok,reason):
+            if not ok:raise RuntimeError(reason)
+        b={'need':need,'DOCKER':['docker','--context','fixture-not-a-node'],'PYTHON':'python',
+            'wire':lambda v:json.dumps(v).encode(),'call':Mock(return_value=b'{}')}
+        return b,cfg,actual,policy
+
+    def test_entry_preflight_command_uses_actual_entry_readonly_volumes_and_empty_signer(self):
+        b,cfg,actual,policy=self.entry_fixture();before=self.snapshot()
+        self.assertEqual(M.resident_entry_precheck(b,cfg,actual,policy),{}) # mocked transport, no adoption claim
+        b['call'].assert_called_once();call=b['call'].call_args;argv,payload=call.args
+        self.assertEqual(call.kwargs,{'timeout':60});self.assertIn('--read-only',argv)
+        self.assertEqual(argv[argv.index('--network')+1],actual['HostConfig']['NetworkMode'])
+        self.assertEqual(argv[argv.index('--user')+1],'1000:1000')
+        mounts=[argv[i+1]for i,v in enumerate(argv)if v=='--mount']
+        self.assertEqual(len(mounts),len(cfg['mount_contract']))
+        for path,(volume,_)in cfg['mount_contract'].items():
+            destination='/original-freeze'if path=='/qf/runtime/freeze'else path
+            expected='type=volume,src='+volume+',dst='+destination+',readonly'
+            subpath=cfg['mount_subpaths'][path]
+            self.assertIn(expected+(',volume-subpath='+subpath if subpath else ''),mounts)
+        self.assertTrue(all('dst=/qf/runtime/freeze,'not in x for x in mounts))
+        self.assertIn('/qf/runtime/freeze:rw,nosuid,nodev,size=8m,mode=0700,uid=1000,gid=1000',argv)
+        env=[argv[i+1]for i,v in enumerate(argv)if v=='--env']
+        self.assertEqual(set(env),{k+'='+v for k,v in cfg['guest_env'].items()})
+        request=json.loads(payload)
+        self.assertEqual(set(request),{'command','policy'})
+        self.assertEqual(request['command'],actual['Config']['Entrypoint']+actual['Config']['Cmd'])
+        self.assertEqual(base64.b64decode(request['policy']),policy)
+        self.assertEqual(self.snapshot(),before)
+
+    def test_entry_driver_accepts_only_empty_key_boundary_not_prior_failure_or_success(self):
+        b,cfg,actual,policy=self.entry_fixture();M.resident_entry_precheck(b,cfg,actual,policy)
+        argv,payload=b['call'].call_args.args
+        state=json.dumps({'native_test':{'active_plan':{'manifest':'freeze/plans/active.json'}}}).encode()
+        originals={'/qf/runtime/state/continuation.json':state,'/original-freeze/plans/active.json':b'original active plan'}
+        for rc,out,err,accepted in ((1,b'',b'Traceback\nValueError: native_stdin_key_bound\n',True),
+                (1,b'',b'ValueError: local_loaded_decorator_changed\n',False),
+                (0,b'',b'',False),(1,b'unexpected output',b'ValueError: native_stdin_key_bound',False)):
+            with self.subTest(returncode=rc,stdout=out,stderr=err), \
+                 patch('pathlib.Path.write_bytes',autospec=True)as write, \
+                 patch('pathlib.Path.read_bytes',autospec=True,side_effect=lambda p:originals[str(p)])as read, \
+                 patch('pathlib.Path.mkdir',autospec=True)as mkdir, \
+                 patch('sys.stdin',io.StringIO(payload.decode())), \
+                 patch('subprocess.run',return_value=Mock(returncode=rc,stdout=out,stderr=err))as run, \
+                 contextlib.redirect_stdout(io.StringIO())as stdout:
+                if accepted:exec(compile(argv[-1],'<inert-entry-driver-test>','exec'),{})
+                else:
+                    with self.assertRaisesRegex(RuntimeError,'ACTUAL_RESIDENT_PREKEY_FAILED'):
+                        exec(compile(argv[-1],'<inert-entry-driver-test>','exec'),{})
+                run.assert_called_once_with(actual['Config']['Entrypoint']+actual['Config']['Cmd'],
+                    input=b'',capture_output=True,timeout=30)
+                self.assertEqual([c.args for c in write.call_args_list],[
+                    (Path('/qf/runtime/freeze/plans/active.json'),b'original active plan'),
+                    (Path('/qf/runtime/freeze/native_test_adoption.json'),policy)])
+                self.assertEqual([str(c.args[0])for c in read.call_args_list],list(originals))
+                mkdir.assert_called_once_with(Path('/qf/runtime/freeze/plans'),parents=True,exist_ok=True)
+                if accepted:self.assertIs(json.loads(stdout.getvalue())['signer_loaded'],False)
+                else:self.assertEqual(stdout.getvalue(),'')
+
+    def test_entry_preflight_bad_policy_or_wrong_entry_never_calls_docker(self):
+        for defect,reason in (('policy','ENTRY_POLICY_CHANGED'),('command','ENTRY_NOT_RESIDENT')):
+            b,cfg,actual,policy=self.entry_fixture()
+            if defect=='policy':policy+=b'changed'
+            else:actual['Config']['Cmd']=['--inside-local-once']
+            with self.subTest(defect=defect),self.assertRaisesRegex(RuntimeError,reason):
+                M.resident_entry_precheck(b,cfg,actual,policy)
+            b['call'].assert_not_called()
 
 
 if __name__=='__main__':unittest.main()
