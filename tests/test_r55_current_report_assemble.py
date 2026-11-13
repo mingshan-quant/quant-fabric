@@ -615,13 +615,21 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertEqual(self.read(self.root,'TEST',self.start,self.end)['status'],'UNKNOWN')
         scale={m:self.read(self.root,m,self.start,self.end)for m in('LIVE','TEST')}
         text=self.render({'scheduled_at':self.end,'report_id':'same-original'},
-            {'owner_scale_v1':scale,'engine':{'source_observed_at':'2026-11-09T00:00:02Z'},'feedback':{'cursor':7,'pending_events':0}},
+            {'owner_scale_v1':scale,'engine':{'source_observed_at':'2026-11-09T00:00:02Z'},
+             'feedback':{'cursor':7000,'pending_events':0},
+             'results':{'status':'READ','per_identity':{'research-01':{
+                 'window_first_received':4000,'window_original_decisions':{'KEEP':3000,'TEST':1000,'REJECT':0}}}}},
             {'window':{'start':self.start,'end':self.end}},True)
         self.assertIn('11/09 09:00 JST',text)
         self.assertIn('进程观察 2026-11-09T00:00:02Z',text)
         for word in('G1','G2','O1','MATCH/MISMATCH UNKNOWN','人手动作 UNKNOWN','源LIVE=','源TEST='):
             self.assertIn(word,text)
-        self.assertLessEqual(len(text.splitlines()),15)
+        output=next(line for line in text.splitlines() if line.startswith('研究产出｜'))
+        for field in('新增有效试验 UNKNOWN','成熟对答预测 UNKNOWN','晋级候选 UNKNOWN',
+                     '可重建部分）UNKNOWN','缺Mini同窗原件'):
+            self.assertIn(field,output)
+        self.assertNotRegex(output,r'\d')  # Receipts and ACKs cannot supply Mini production counts.
+        self.assertLessEqual(len(text.splitlines()),16)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

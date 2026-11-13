@@ -1,17 +1,18 @@
 {
+  "current_source_scopes": true,
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "0551d78f7ee48ce9b0838c06abdbce9b4fddf7dd78f96802dc335c2d4be18dd1"
+    "sha256": "21dc22622ac49bee0e619b3588a9b257473e27d9680f31961689aa29b144b720"
   },
   "external_five": {
     "operating_report.py": {
-      "bytes": 119561,
-      "sha256": "11e0b06bdee5113c433f8f39a6e95a60b4c3f5ccbfe66bb48697c3f072c9f318"
+      "bytes": 118055,
+      "sha256": "97261ac3d656524965910779043557e61b2d4ea486ef13bd08b891a715d2c6bd"
     },
     "reporting_dimensions.py": {
-      "bytes": 42065,
-      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+      "bytes": 42225,
+      "sha256": "9f6ab11fc9358b3e6cb6c226a0e9809ba167f0d708ff1653aec66cdde375ee9e"
     },
     "reporting_evidence.py": {
       "bytes": 48079,
@@ -26,25 +27,25 @@
       "sha256": "5b0930411bfd60f0a5d55f4997e8d14fbc53f37dcf8c4d73b802db145b7c527b"
     }
   },
-  "external_spec_id": "a6729efa49240b8c112ea6e8deaa7d10de88075a1a1cbddd145d29f956619715",
+  "external_spec_id": "4471f483ab243132844724c97a1d9ee9c53f342d810fdd261d8500094f6d3f47",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 35009,
-        "sha256": "c74d4308273e806c0dbd064fcff620ecd28244d35bcb81976243542a75b1ac8d"
+        "bytes": 35264,
+        "sha256": "e72ece573cc22b8bf86b082ebb2b2af5ae5c5ac64b75d5b60f5375df764aebf5"
       }
     }
   },
   "limits": {
     "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
     "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
-    "source_delta": "Remove the unused publication status function and inline the preserved capacity parser; keep the other three actual sources unchanged. The previous generation still needs mission_live_facts.py as a parked recovery dependency."
+    "source_delta": "Add one research-output line with explicit UNKNOWN where no Mini same-window source exists; retain all other deployed report sources and readers."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "b4e5f5c030a43408e52e62bc2ca5733a253cb8e53b598a2ce5e9d2d6e31380d3"
+      "sha256": "599ed31615d7b339d8416a7350f33926bea3c6fca07ee0bb43a8e73d61123381"
     },
     "dimensions": {
       "bytes": 42225,
@@ -52,22 +53,22 @@
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "21dc22622ac49bee0e619b3588a9b257473e27d9680f31961689aa29b144b720"
+      "sha256": "8eec67b868d2c1b4e5d1637bd54e9b2584025942f47ee5f7fad331df322634c7"
     },
     "operating_report": {
       "bytes": 118055,
       "sha256": "97261ac3d656524965910779043557e61b2d4ea486ef13bd08b891a715d2c6bd"
     },
     "snapshot": {
-      "bytes": 193210,
-      "sha256": "5b0930411bfd60f0a5d55f4997e8d14fbc53f37dcf8c4d73b802db145b7c527b"
+      "bytes": 193465,
+      "sha256": "1eff0514887940f7e1be501c2737f62d4050561d740bfe0ae4d98c70c6ce764b"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "4471f483ab243132844724c97a1d9ee9c53f342d810fdd261d8500094f6d3f47"
+      "sha256": "4e152261f8e3760b756b8d6f217def0747cbed21de970299dcecdfa8a5eead04"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",
-  "source_update": "publication_retirement",
+  "source_update": "current_view",
   "state": "FIXED_SOURCE_RECIPE_NOT_RUNTIME_ADOPTION_PROOF"
 }

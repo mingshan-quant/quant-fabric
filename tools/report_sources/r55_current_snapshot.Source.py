@@ -403,6 +403,7 @@ def _owner_scale_markdown(report,current,view,test_draft):
     lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
     lines.append('G2｜研究→Hub→成交反馈→Mini决定→后继实跑轮数 UNKNOWN；MATCH/MISMATCH UNKNOWN/UNKNOWN；已采用改进数 UNKNOWN。')
     lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；缺Mini决定/实跑/改进后效的可比关联，ACK不作闭环数。')
+    lines.append('研究产出｜新增有效试验 UNKNOWN；成熟对答预测 UNKNOWN；晋级候选 UNKNOWN；Mini磁盘净增（行情/模型/试验结果/日志缓存及可重建部分）UNKNOWN。缺Mini同窗原件，Hub收件数不代产出。')
     lines.append('O1｜人手动作 UNKNOWN；转话 UNKNOWN；各方最长掉线（Mini/Hub/Main/Claude/dot/Hermes）UNKNOWN；首断点/停留 UNKNOWN。')
     lines.append('源O1=/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json；缺完整人工/连续掉线/全局首断起点统计，不以进程在线充自治。')
     intervals=current.get('report_intervals',{})
