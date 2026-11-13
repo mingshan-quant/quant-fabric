@@ -115,10 +115,11 @@ def capture(accounts, *, prices, price_at, as_of, price_source_ref, profit_for):
 def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, end, profit_for):
     """Conservative full-window bound for linear native-paper, full-fill rounds.
 
-    All trade minima are allowed simultaneously, likewise all maxima. Therefore
-    With a nonnegative lower bound, 1-global_lower/global_upper bounds every
-    possible peak-to-trough drawdown on the completed 1m [start,end) marks,
-    without guessing an intra-candle path or treating endpoints as a trajectory.
+    Each completed minute combines only its active rounds' profit intervals and
+    the fixed native profit of already closed rounds. Its lower equity divided
+    by the largest upper equity reached so far bounds peak-to-trough drawdown.
+    Intrabar extrema may occur in either order; no intra-candle path or measured
+    equity trajectory is inferred from these intervals.
     Native profit_abs is the full round here; total_profit would double closed
     realized_profit. Partial/rebalanced rounds or crossed funding need a richer
     original source and remain UNKNOWN. This never changes a trading gate.
@@ -138,7 +139,7 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                     raise ValueError("ordered_complete_1m_extrema")
                 times.append(at);values.append((lo,hi))
             index[pair]=(times,values)
-        lows=[];highs=[];identities=set()
+        intervals={};settlements={};identities=set()
         for row in trades:
             identity=row["id"];pair=row["pair"]
             opened=_time(row["open_date"],native=True)
@@ -178,20 +179,31 @@ def drawdown_bound(trades, orders, candles, funding_history, *, wallet, start, e
                     or len(selected)!=int((finish-begin).total_seconds()/60)+1
                     or selected[-1]+timedelta(minutes=1)>last):
                 raise ValueError("missing_completed_bar_coverage")
-            rates=[_number(row["open_rate"])]
-            rates.extend(rate for bounds in values[left:right] for rate in bounds)
             if not row["is_open"]:
-                rates.append(_number(row["close_rate"]))
-                if _number(profit_for(dict(row),rates[-1]).profit_abs)!=_number(row["close_profit_abs"]):
+                closed_profit=_number(row["close_profit_abs"])
+                if _number(profit_for(dict(row),_number(row["close_rate"])).profit_abs)!=closed_profit:
                     raise ValueError("native_full_round_profit_mismatch")
-            extrema=[_number(profit_for(dict(row),rate).profit_abs) for rate in (min(rates),max(rates))]
-            lows.append(min(0.,*extrema));highs.append(max(0.,*extrema))
+                settlements.setdefault(finish+timedelta(minutes=1),[]).append(closed_profit)
+            for at,(lo,hi) in zip(selected,values[left:right]):
+                rates=[lo,hi]
+                if at==begin:rates.append(_number(row["open_rate"]))
+                if at==finish and not row["is_open"]:rates.append(_number(row["close_rate"]))
+                profits=[_number(profit_for(dict(row),rate).profit_abs)for rate in(min(rates),max(rates))]
+                if at==begin:profits.append(0.)  # Before this round's entry.
+                low,high=intervals.setdefault(at,([],[]))
+                low.append(min(profits));high.append(max(profits))
         if any(_number(o["filled"])>0 and o["ft_trade_id"]not in identities for o in orders):
             raise ValueError("filled_order_without_original_trade")
-        lower=math.fsum((seed,*lows));upper=math.fsum((seed,*highs))
-        if lower<0:raise ValueError("negative_equity_lower_bound_not_sufficient")
+        lower=upper=peak=seed;drawdown=0.;realized=[]
+        for at in sorted(intervals.keys()|settlements.keys()):
+            realized.extend(settlements.get(at,[]))
+            lows,highs=intervals.get(at,([],[]))
+            lo=math.fsum((seed,*realized,*lows));hi=math.fsum((seed,*realized,*highs))
+            if lo<0:raise ValueError("negative_equity_lower_bound_not_sufficient")
+            lower=min(lower,lo);upper=max(upper,hi);peak=max(peak,hi)
+            drawdown=max(drawdown,1-lo/peak)
         result.update(status="KNOWN",equity_lower_bound=lower,equity_upper_bound=upper,
-            drawdown_upper_bound=1-lower/upper,trade_count=len(identities),start=start,end=end,
+            drawdown_upper_bound=drawdown,trade_count=len(identities),start=start,end=end,
             funding_scope="NO_SETTLEMENT_WITHIN_ANY_SUPPORTED_ROUND",price_scope="FULL_1m_HIGH_LOW_ENVELOPE")
     except (KeyError,TypeError,ValueError,AttributeError,OverflowError) as error:
         result["reason"]=str(error)
