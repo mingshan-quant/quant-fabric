@@ -8,9 +8,9 @@ import hashlib,json,os,runpy,select,shlex,subprocess,sys,time
 OUT=Path(__file__).resolve().parent
 PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
-HUB_RESUME_DRIVER_SHA256='321e8092690e2898f3ea82f4d8c899e6a21c31c6e8e60ada03304190faf2c40e'
+HUB_RESUME_DRIVER_SHA256='f200741a372a3eebda67056016ca7f6b184576eedb269c6bc6e9ec6fe4012b9e'
 MINI_REPAIR_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
-PINS['R187_MINI_SOURCE_REPAIR.py']='94629c05e0a4348b23dfbddc57d7f07ea8e121742b83281da6814ce2ceb4bc32'
+PINS['R187_MINI_SOURCE_REPAIR.py']='28a48bd05aca95f655b13932e54d72aa7f191a67308d4579e5e62b448e5ec879'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -130,11 +130,16 @@ def adopt(*,continuation=False):
                 or not all(hold[k]is True for k in ['parent_stopped','child_managing','entries_closed','start_fence_armed','api_candidate_loaded'])):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
             phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
+            # Hub starts its existing 600s publication wait at this frame.
+            # Reserve 30s for the final original read and packet delivery.
+            publication_deadline=time.monotonic()+570
             result=(mini['repair'](check['mini'],emit=emit)if continuation else
                 mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
             phase='MINI_SWITCHED_WAIT_ORIGINAL_RECEIPT'
             before=[r['digest']for r in check['forward_outbox_before']['rows']]
-            receipt=pub['wait_original_unique_receipt'](result['new_container_id'],before)
+            remaining=publication_deadline-time.monotonic()
+            if remaining<=0:raise RuntimeError('PUBLICATION_BUDGET_EXHAUSTED_INSPECT_ORIGINAL_OUTBOX')
+            receipt=pub['wait_original_unique_receipt'](result['new_container_id'],before,deadline_seconds=remaining)
             record('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json',receipt)
             packet={k:receipt[k]for k in ['digest','receipt_id','archive_sha256','expires_at']}
             process.stdin.write((json.dumps(packet)+chr(10)).encode());process.stdin.flush();process.stdin.close();process.stdin=None

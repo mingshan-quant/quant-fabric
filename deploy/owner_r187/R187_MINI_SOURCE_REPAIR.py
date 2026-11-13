@@ -16,6 +16,7 @@ OLD_CONFIG='f2c99f9eeb2156fbe92d7296fa14f8bb3a018eb77c5ffbbeaa47ca83b226d4ce'
 NEW_CONFIG='8bc705a5a6289f67d9424baa2afdd63f20d0fe6f0ee80b3749670f03ad9a5321'
 NEW_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
 MODEL_SOURCE='qf-r231-paper-code-542428f4'
+MODEL_CONFIG='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71'
 sha=lambda b:hashlib.sha256(b).hexdigest()
 
 
@@ -91,8 +92,17 @@ def repair(check,*,emit):
     b=base();need=b['need'];call=b['call'];now=precheck()
     need(now['plist_sha256']==check['plist_sha256'],'PLIST_CHANGED_AFTER_PREFLIGHT')
     p=b['PLIST'];raw=p.read_bytes();v=plistlib.loads(raw)
+    config_raw=(NEW/'RESIDENT_FIXED.json').read_bytes();cfg=json.loads(config_raw)
+    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
+    old_policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+    need(sha(config_raw)==NEW_CONFIG and sha(model)==MODEL_CONFIG and
+         sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'] and
+         json.loads(policy)==dict(json.loads(old_policy),source_manifest_sha256=cfg['source_manifest_sha256']),
+         'REPAIR_PUBLIC_INPUTS_CHANGED_BEFORE_PAUSE')
     original=base64.b64decode(now['current']['control']);paused=json.loads(original)
     need(set(paused)=={'schema_version','pause_new','pause_upload'}and paused['schema_version']==1,'ORIGINAL_RESEARCH_CONTROL')
+    need(paused['pause_upload']is False,'UPLOAD_PAUSED_INSPECT_BEFORE_REPAIR')
     paused['pause_new']=True;paused_raw=b['wire'](paused)
     b['control'](OLD_ID,original,paused_raw)
     emit(json.dumps({'phase':'R187_SOURCE_REPAIR_PAUSE','original_control':base64.b64encode(original).decode()}))
@@ -103,30 +113,35 @@ def repair(check,*,emit):
         need(time.monotonic()<until,'SOURCE_REPAIR_BOUNDARY_NOT_READY_INSPECT');time.sleep(2)
     need(p.read_bytes()==raw,'PLIST_CAS_BEFORE_REPAIR')
     call(['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(p)])
-    call(b['DOCKER']+['kill','--signal=TERM',OLD_ID]);until=time.monotonic()+70
+    emit(json.dumps({'phase':'SOURCE_REPAIR_OLD_HOST_DETACHED'}))
+    call(b['DOCKER']+['kill','--signal=TERM',OLD_ID]);emit(json.dumps({'phase':'SOURCE_REPAIR_TERM_SENT'}));until=time.monotonic()+70
     while b['inspect'](OLD_ID)['State']['Running']:
         need(time.monotonic()<until,'SOURCE_REPAIR_OLD_CORE_EXIT_UNKNOWN');time.sleep(2)
     stopped=b['inspect'](OLD_ID)['State']
     need(stopped['Status']=='exited'and stopped['ExitCode']==0,'SOURCE_REPAIR_OLD_CORE_NOT_CLEAN')
     need(b['inspect'](NEW_ID)['State']['Status']=='created','SOURCE_REPAIR_NEW_ALREADY_STARTED')
-    cfg=json.loads((NEW/'RESIDENT_FIXED.json').read_bytes())
-    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
-    policy=(OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()
-    need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'REPAIR_POLICY_CHANGED_AFTER_PREFLIGHT')
+    emit(json.dumps({'phase':'SOURCE_REPAIR_OLD_CORE_STOPPED'}))
+    need((NEW/'RESIDENT_FIXED.json').read_bytes()==config_raw and
+         (OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()==model and
+         (OUT/'R246_R187_OWNER_RESUME/NATIVE_TEST_BINDING_R246.json').read_bytes()==policy,
+         'REPAIR_PUBLIC_INPUTS_CHANGED_AFTER_BOUNDARY')
     data=b['wire']({'paused_control_sha256':sha(paused_raw),'files':{
         'forward-model-public-config.json':{'expected_sha256':sha(model),'after':base64.b64encode(model).decode(),
             'after_sha256':sha(model),'mode':0o644},
-        'native_test_adoption.json':{'expected_sha256':sha((OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()),
+        'native_test_adoption.json':{'expected_sha256':sha(old_policy),
             'after':base64.b64encode(policy).decode(),'after_sha256':sha(policy),'mode':0o600}}})
-    b['mounted_probe'](cfg,b['FREEZE_CAS'],data,write=True)
-    emit(json.dumps({'phase':'CORE_MANIFEST_BINDING_UPDATED','model_and_execution_policy_unchanged':True}))
+    changed=json.loads(b['mounted_probe'](cfg,b['FREEZE_CAS'],data,write=True))
+    need(changed=={'state':'TWO_PUBLIC_FREEZE_FILES_CAS_REPLACED','sha256':{
+        'forward-model-public-config.json':sha(model),'native_test_adoption.json':sha(policy)}},'PUBLIC_FREEZE_CAS_READBACK_UNKNOWN')
+    emit(json.dumps({'phase':'CORE_MANIFEST_BINDING_UPDATED','public':changed}))
     need(p.read_bytes()==raw,'PLIST_CAS_BEFORE_REPLACE')
     v['ProgramArguments']=[v['ProgramArguments'][0],'-I','-B',str(NEW/'resident_host.py'),'run','--config-sha256',NEW_CONFIG]
     v['StandardOutPath']=str(NEW/'launchagent.stdout');v['StandardErrorPath']=str(NEW/'launchagent.stderr')
     target=plistlib.dumps(v,sort_keys=True);tmp=p.with_name('.'+p.name+'.r246.tmp')
     with tmp.open('xb')as f:os.fchmod(f.fileno(),p.stat().st_mode&0o777);f.write(target);f.flush();os.fsync(f.fileno())
     os.replace(tmp,p);fd=os.open(p.parent,os.O_RDONLY);os.fsync(fd);os.close(fd)
-    call(['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(p)]);until=time.monotonic()+40
+    emit(json.dumps({'phase':'SOURCE_REPAIR_NEW_PLIST_PUBLISHED'}))
+    call(['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(p)]);emit(json.dumps({'phase':'SOURCE_REPAIR_BOOTSTRAPPED'}));until=time.monotonic()+40
     while True:
         if b['inspect'](NEW_ID)['State']['Running']:
             loaded=b['probe'](NEW_ID)

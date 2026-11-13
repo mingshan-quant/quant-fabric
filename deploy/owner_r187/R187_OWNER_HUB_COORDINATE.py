@@ -79,7 +79,9 @@ def recover_held(g):
         'R187_API_LOADED_BEFORE_MINI.json':'d6b538fbcc7defe3e897beb7f6013b1d8b8cfccd6a202eed0fd2c60f3ce87391'}
     originals={name:g['read'](work/name,maximum=100000)for name in pins}
     need(all(sha(originals[name])==pin for name,pin in pins.items()),'ORIGINAL_OWNER_PROGRESS_CHANGED')
-    for name in ('R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],'QUIET_COMMIT_INTENT.json','APPLIED.json'):
+    for name in ('R187_RESUME_INTENT.json','R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],
+                 'PREPARED_NATIVE_LIVE_RUNTIME.json','PREPARATION_RESULT.json','FAILED_POST_INSPECT_ONLY.json',
+                 'QUIET_COMMIT_INTENT.json','SQL_COMMITTED.json','APPLIED.json'):
         need(not os.path.lexists(work/name),'LATER_STAGE_EXISTS_INSPECT_NO_REPLAY')
     manifest,profile=g['verify_release'](m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     old_manifest,_=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
