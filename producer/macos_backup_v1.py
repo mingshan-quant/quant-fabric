@@ -702,17 +702,37 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
       if own.exists():read_file(own,LIMITS["archive"]);own.unlink();fsync_dir(directory)
    return status("INSPECT_REQUIRED"if unknown else code if code in("WAIT_BUSY","WAIT_DEPENDENCY")else"FAILED",code)
 
-def record_failure(directory,code):
+def record_failure(directory,code,run=None,*,hub=False):
  """One bounded local failure slot; explicitly no claim of remote delivery."""
  directory=private_dir(directory)
  with backup_lock(directory):
   path=directory/"LAST_FAILURE.json"
   raw=read_file(path,65536)if path.exists()else None;old=sha(raw)if raw else None
-  value=dict(state="FAILED",reason=code,at_epoch=time.time(),alarm_delivery="PENDING_DELIVERY")
+  value=dict(state="FAILED",reason=code,at_epoch=time.time(),alarm_delivery="PENDING_DELIVERY",
+   run_id=run if hexval(run,32)else"UNKNOWN",diagnostic=dict(state="UNKNOWN",reason="NO_DIAGNOSTIC_FOR_RUN"))
+  hub=hub or code.startswith('HUB_');source=directory/'hub'if hub else directory
+  value["source"]="hub"if hub else"mini"
+  # A mutable phase slot is evidence only for the explicitly supplied run.
+  if hexval(run,32):
+   for phase in("restore","init","capture"):
+    meta=source/(phase+".stderr.json")
+    if not meta.exists():continue
+    try:
+     diagnostic=decode(read_file(meta,65536))
+     if diagnostic.get("run_id")!=run:continue
+     body=read_file(source/(phase+".stderr.raw"),65536)
+     need(diagnostic.get("phase")==phase and len(body)==diagnostic.get("bytes")
+      and sha(body)==diagnostic.get("sha256"),"FAILURE_DIAGNOSTIC_CHANGED")
+     frozen=directory/"LAST_FAILURE.stderr.raw"
+     cas(frozen,body,sha(read_file(frozen,65536))if frozen.exists()else None)
+     value["diagnostic"]=dict(diagnostic,state="PRESERVED",path=frozen.name)
+    except(OSError,ValueError,Refusal)as error:
+     value["diagnostic"]["reason"]=getattr(error,"code",type(error).__name__)
+    break
   try:
    _,index=read_index(directory);value["last_verified"]=index["history"][0]if index["history"]else index.get("seed")
   except Exception:value["last_verified"]="UNKNOWN"
-  if code.startswith('HUB_'):
+  if hub:
    p=directory/'hub/LATEST_VERIFIED.json'
    value['last_verified']=decode(read_file(p,524288))if p.exists()else None
   prior=decode(raw)if raw else {}
@@ -732,7 +752,7 @@ def notify_failure(directory,gh,runner=None):
   if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return
   need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
   v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
-  diagnostic='hub/capture.stderr.raw'if str(v.get('reason','')).startswith('HUB_')else'capture.stderr.raw'
+  diagnostic="LAST_FAILURE.stderr.raw"if v.get("diagnostic",{}).get("state")=="PRESERVED"else"LAST_FAILURE.json"
   body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
    +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
     if type(v.get("last_verified"))is dict else"UNKNOWN")
@@ -966,7 +986,8 @@ def hub_once(directory,ssh_config,runner=None):
     for key in ('archive','receipt'):
      name=old[key];need(Path(name).name==name,'HUB_RETENTION_SCOPE');(directory/name).unlink();fsync_dir(directory)
    return dict(state='VERIFIED',**row,restore=proof)
-  except Exception:
+  except Exception as error:
+   error.backup_run_id=run
    # A publish may already have replaced the pointer; keep both generations
    # and require inspection, exactly as the existing Mini publication path.
    if decode(read_file(state,524288)).get('state')not in('PROMOTING','VERIFIED'):
@@ -980,17 +1001,19 @@ def main(argv=None):
  parser.add_argument("--agent-plist",required=True,type=Path);parser.add_argument("--backup-dir",required=True,type=Path)
  parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path)
  parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume");args=parser.parse_args(argv)
+ hub_started=False
  try:
   if args.once:notify_failure(args.backup_dir,args.alert_gh)
   v=inspect_backup(args.agent_plist,args.backup_dir,paper_volume=args.paper_volume)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,paper_volume=args.paper_volume)
   if args.hub_ssh_config and args.once and v['state']=='VERIFIED':
+   hub_started=True
    v['hub']=hub_once(args.backup_dir,args.hub_ssh_config)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
     if(hub/name).exists():v['hub'][name]=decode(read_file(hub/name,524288))
   if args.once and v["state"]not in("VERIFIED","WAIT_BUSY","WAIT_DEPENDENCY"):
-   record_failure(args.backup_dir,v.get("reason",v["state"]))
+   record_failure(args.backup_dir,v.get("reason",v["state"]),v.get("run_id"))
    notify_failure(args.backup_dir,args.alert_gh)
   print(json.dumps(v,sort_keys=True));return 0 if v["state"]in("INSPECTED_NO_WRITE","VERIFIED")else 2
  except Exception as e:
@@ -998,7 +1021,7 @@ def main(argv=None):
   delivery="NOT_CONFIGURED"if args.alert_gh is None else"UNKNOWN"
   if args.once:
    try:
-    record_failure(args.backup_dir,code);notify_failure(args.backup_dir,args.alert_gh)
+    record_failure(args.backup_dir,code,getattr(e,"backup_run_id",None),hub=hub_started);notify_failure(args.backup_dir,args.alert_gh)
     receipt=decode(read_file(args.backup_dir/"LAST_FAILURE.json",65536))
     if args.alert_gh and receipt.get("reason")==code:delivery=receipt.get("alarm_delivery","UNKNOWN")
    except Exception:pass  # Printed failure remains nonzero; no false persistence/delivery claim.
