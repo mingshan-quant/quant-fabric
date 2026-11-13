@@ -986,8 +986,9 @@ def hub_once(directory,ssh_config,runner=None):
    with partial.open('xb')as out:
     os.fchmod(out.fileno(),0o600)
     try:
-     # Bound snapshot and transfer together, allowing measured link variance.
-     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=1800)
+     # A 428MB verified archive needs 52–65min at the observed link rate.
+     # Bound total capture/transfer; keep the remote snapshot deadline separate.
+     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=4500)
     except subprocess.TimeoutExpired as e:
      out.flush();diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__)
      diagnostic.update(stdout_bytes=os.fstat(out.fileno()).st_size,timeout_seconds=e.timeout)
