@@ -418,6 +418,7 @@ def _publish_affine(folder, version, body, unchanged):
 def export_loaded_affine(model, dk):
     """Side effect only: bind the actual live loaded model; never call append_trial/render."""
     try:
+        pipelines = {name: getattr(dk, name) for name in ("feature_pipeline", "label_pipeline")}
         parameters = _affine_parameters(model, dk)
         version = dk.model_filename
         folder = Path(dk.data_path).resolve()
@@ -427,11 +428,13 @@ def export_loaded_affine(model, dk):
 
         def binding():
             current, timestamp = model.dd.get_pair_dict_info(dk.pair)
-            cached = model.dd.meta_data_dictionary[dk.pair]
+            # Native cold load fills DK but leaves the metadata cache absent.
+            cached = model.dd.meta_data_dictionary.get(dk.pair, pipelines)
             if (current != version or int(timestamp) != trained
                     or Path(model.dd.pair_dict[dk.pair]["data_path"]).resolve() != folder
                     or dk.data["model_filename"] != version or Path(dk.data["data_path"]).resolve() != folder
                     or model.dd.model_dictionary[dk.pair] is not model.model
+                    or any(getattr(dk, name) is not pipe for name, pipe in pipelines.items())
                     or cached["feature_pipeline"] is not dk.feature_pipeline
                     or cached["label_pipeline"] is not dk.label_pipeline):
                 raise ValueError("affine_loaded_binding_changed")
