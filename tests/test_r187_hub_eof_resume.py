@@ -97,18 +97,51 @@ class HubEofResume(unittest.TestCase):
                 self.assertEqual(self.snapshot(),before);p.unlink()
         self.g['verify_release'].assert_not_called();self.g['event'].assert_not_called()
 
-    def test_wait_reuses_existing_intents_and_failure_without_hold_or_api(self):
+    def test_r258_intent_or_failure_requires_inspection_before_replay(self):
+        self.r254()
+        for name in ('R187_RESUME_R258_INTENT','R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY'):
+            self.write(name,{'state':'unknown'});before=self.snapshot()
+            with self.subTest(name=name),self.assertRaisesRegex(RuntimeError,'R258_ALREADY_ATTEMPTED_INSPECT'):
+                self.recover()
+            self.assertEqual(self.snapshot(),before);(self.root/(name+'.json')).unlink()
+        self.g['verify_release'].assert_not_called();self.g['event'].assert_not_called()
+
+    def test_main_persists_current_attempt_and_failure_without_rewriting_r254(self):
         self.r254();before=self.snapshot();p0={'public':{'state':'held'},'api':{}}
+        spec=importlib.util.spec_from_file_location('r187_event',SOURCE.with_name('OWNER_R187_R166_SPLIT_DRAFT.py'))
+        operator=importlib.util.module_from_spec(spec);spec.loader.exec_module(operator)
         g=dict(self.g,CFGDIR=self.root,existing_lock=lambda p:contextlib.nullcontext(17),window=Mock(),
-            hold_before_post=Mock(),prepare=Mock(),finish_after_post=Mock())
-        with patch.object(self.h,'recover_held',return_value=p0),patch.object(self.h,'ready_frame',return_value={'state':'HUB_HELD_READY_FOR_MINI'}),\
-             patch.object(self.h,'read_publication',side_effect=RuntimeError('PUBLICATION_EOF_INSPECT_NO_REPLAY'))as wait,\
-             patch.object(self.h,'api_adopt')as api,patch.object(self.h,'exact_receipt')as receipt,\
-             contextlib.redirect_stdout(io.StringIO())as output:
-            with self.assertRaisesRegex(RuntimeError,'PUBLICATION_EOF_INSPECT_NO_REPLAY'):self.h.resume(g)
-        self.assertEqual(json.loads(output.getvalue())['state'],'HUB_HELD_READY_FOR_MINI');wait.assert_called_once()
-        for f in (g['event'],g['hold_before_post'],g['prepare'],g['finish_after_post'],api,receipt):f.assert_not_called()
-        self.assertEqual(self.snapshot(),before)
+            event=Mock(wraps=operator.event),hold_before_post=Mock(),prepare=Mock(),finish_after_post=Mock())
+        intent=self.root/'R187_RESUME_R258_INTENT.json';failure=self.root/'R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY.json'
+        for error in ('PUBLICATION_EOF_INSPECT_NO_REPLAY','NEW_UNKNOWN_PUBLICATION_FAILURE'):
+            def wait_after_intent(_fd):
+                self.assertEqual(json.loads(intent.read_bytes())['state'],'held')
+                raise RuntimeError(error)
+            with self.subTest(error=error),patch.object(self.h,'load_operator',return_value=g),\
+                 patch.object(self.h.sys,'argv',['coordinator','--resume']),patch.object(self.h,'recover_held',return_value=p0),\
+                 patch.object(self.h,'ready_frame',return_value={'state':'HUB_HELD_READY_FOR_MINI'}),\
+                 patch.object(self.h,'read_publication',side_effect=wait_after_intent)as wait,\
+                 patch.object(self.h,'api_adopt')as api,patch.object(self.h,'exact_receipt')as receipt,\
+                 contextlib.redirect_stdout(io.StringIO())as output,contextlib.redirect_stderr(io.StringIO())as errors:
+                self.assertEqual(self.h.main(),1)
+            self.assertEqual(json.loads(output.getvalue())['state'],'HUB_HELD_READY_FOR_MINI');wait.assert_called_once()
+            self.assertEqual(json.loads(errors.getvalue())['error'],error)
+            saved=json.loads(failure.read_bytes());self.assertEqual(saved['error_code'],error)
+            self.assertIs(saved['old_parent_auto_restart'],False);self.assertIn('atUTC',saved)
+            self.assertEqual([call.args[1]for call in g['event'].call_args_list],
+                ['R187_RESUME_R258_INTENT','R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY'])
+            for f in (g['hold_before_post'],g['prepare'],g['finish_after_post'],api,receipt):f.assert_not_called()
+            self.assertEqual({name:(self.root/name).read_bytes()for name in before},before)
+            # A second real main-level attempt must stop before publication;
+            # the EXCL error event cannot overwrite this attempt's first error.
+            after=self.snapshot()
+            with patch.object(self.h,'load_operator',return_value=g),patch.object(self.h.sys,'argv',['coordinator','--resume']),\
+                 patch.object(self.h,'helper_source'),patch.object(self.h,'sha',side_effect=lambda b:self.pins[b]),\
+                 patch.object(self.h,'read_publication')as again,contextlib.redirect_stderr(io.StringIO())as blocked:
+                self.assertEqual(self.h.main(),1)
+            again.assert_not_called();self.assertEqual(json.loads(blocked.getvalue())['error'],'R258_ALREADY_ATTEMPTED_INSPECT')
+            self.assertEqual(self.snapshot(),after)
+            intent.unlink();failure.unlink();g['event'].reset_mock()
 
 
 if __name__=='__main__':unittest.main()
