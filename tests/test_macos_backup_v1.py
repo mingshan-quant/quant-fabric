@@ -471,12 +471,46 @@ class Backups(unittest.TestCase):
   self.assertFalse((directory/"LATEST_VERIFIED.json").exists())
 
  def test_cli_capture_failure_updates_existing_alarm_slot(self):
-  directory=self.root/"backups"
-  with patch.object(B,"once",return_value=dict(state="FAILED",reason="CAPTURE_FAILED")),contextlib.redirect_stdout(io.StringIO()):
+  directory=B.private_dir(self.root/"backups");run="a"*32;error=b"capture-original\xff\n"
+  B.phase_stderr(directory,run,"capture",B.stderr_diagnostic(error,2))
+  with patch.object(B,"once",return_value=dict(state="FAILED",reason="CAPTURE_FAILED",run_id=run)),contextlib.redirect_stdout(io.StringIO()):
    rc=B.main(["--once","--agent-plist",str(self.root/"unused.plist"),"--backup-dir",str(directory)])
   self.assertEqual(rc,2)
-  saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  original=(directory/"LAST_FAILURE.json").read_bytes();saved=json.loads(original)
   self.assertEqual(saved["reason"],"CAPTURE_FAILED");self.assertEqual(saved["alarm_delivery"],"PENDING_DELIVERY")
+  self.assertEqual(saved["run_id"],run);self.assertEqual(saved["diagnostic"]["sha256"],B.sha(error))
+  self.assertEqual(saved["diagnostic"]["returncode"],2)
+  B.phase_stderr(directory,"b"*32,"capture",B.stderr_diagnostic(b"",0))
+  self.assertEqual((directory/"capture.stderr.raw").read_bytes(),b"")
+  self.assertEqual((directory/"LAST_FAILURE.json").read_bytes(),original)
+  self.assertEqual((directory/saved["diagnostic"]["path"]).read_bytes(),error)
+
+ def test_failure_without_this_runs_diagnostic_never_borrows_previous_slot(self):
+  directory=B.private_dir(self.root/"backups")
+  B.phase_stderr(directory,"a"*32,"capture",B.stderr_diagnostic(b"previous-error",2))
+  (directory/"RUN_STATE.json").write_bytes(B.wire(dict(run_id="a"*32,state="FAILED")))
+  for run in(None,"b"*32):
+   B.record_failure(directory,"CAPTURE_FAILED",run)
+   saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+   self.assertEqual(saved["run_id"],run or"UNKNOWN")
+   self.assertEqual(saved["diagnostic"]["state"],"UNKNOWN")
+   self.assertNotIn("path",saved["diagnostic"])
+  self.assertFalse((directory/"LAST_FAILURE.stderr.raw").exists())
+
+ def test_hub_exception_binds_own_run_even_without_hub_reason_prefix(self):
+  directory=B.private_dir(self.root/"backups");ssh=self.root/"ssh";ssh.write_bytes(b"inert")
+  B.phase_stderr(directory,"a"*32,"capture",B.stderr_diagnostic(b"mini-old",2))
+  original=B.hub_once
+  def captured(argv,**kw):return subprocess.CompletedProcess(argv,0,b"",b"hub-original")
+  with patch.object(B,"once",return_value=dict(state="VERIFIED",run_id="a"*32)),\
+       patch.object(B,"hub_once",side_effect=lambda d,c:original(d,c,captured)),\
+       patch.object(B,"check_space"),patch.object(B,"hub_archive_pin",side_effect=OSError("archive unreadable")),\
+       contextlib.redirect_stdout(io.StringIO()):
+   rc=B.main(["--once","--agent-plist",str(ssh),"--backup-dir",str(directory),"--hub-ssh-config",str(ssh)])
+  saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(rc,2);self.assertEqual(saved["reason"],"BACKUP_REFUSED");self.assertEqual(saved["source"],"hub")
+  self.assertEqual(saved["run_id"],json.loads((directory/"hub/RUN_STATE.json").read_bytes())["run_id"])
+  self.assertEqual((directory/saved["diagnostic"]["path"]).read_bytes(),b"hub-original")
 
  def test_failure_alert_uses_existing_issue_once_and_preserves_original(self):
   directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND")
