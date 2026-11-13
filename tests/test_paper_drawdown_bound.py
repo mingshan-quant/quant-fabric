@@ -34,7 +34,7 @@ class PaperDrawdownBound(unittest.TestCase):
         self.assertAlmostEqual(out["drawdown_upper_bound"],20/110)
         self.assertNotIn("measured_drawdown",out)
 
-    def test_simultaneous_extrema_is_conservative_even_for_nonoverlapping_rounds(self):
+    def test_nonoverlapping_rounds_keep_realized_profit_and_chronological_peak(self):
         args=self.fixture();second=deepcopy(args["trades"][0]);second["id"]=2
         second.update(open_date="2026-11-12 00:01:05",close_date="2026-11-12 00:01:55")
         args["trades"].append(second)
@@ -44,7 +44,30 @@ class PaperDrawdownBound(unittest.TestCase):
         args["funding_history"]["ETH/USDT:USDT"]["query"]["endTime"]+=60000
         out=drawdown_bound(**args)
         self.assertEqual(out["status"],"KNOWN")
-        self.assertEqual((out["equity_lower_bound"],out["equity_upper_bound"]),(80,120))
+        self.assertEqual((out["equity_lower_bound"],out["equity_upper_bound"]),(90,115))
+        self.assertAlmostEqual(out["drawdown_upper_bound"],20/110)
+
+    def test_closed_profit_survives_idle_minutes_without_double_counting(self):
+        args=self.fixture();second=deepcopy(args["trades"][0]);second["id"]=2
+        second.update(open_date="2026-11-12 00:05:05",close_date="2026-11-12 00:05:55")
+        args["trades"].append(second)
+        args["orders"].extend(dict(o,ft_trade_id=2)for o in list(args["orders"]))
+        args["candles"]["ETH/USDT:USDT"].append(dict(date="2026-11-12T00:05:00+00:00",low=90,high=110))
+        args["end"]="2026-11-12T00:06:00+00:00"
+        args["funding_history"]["ETH/USDT:USDT"]["query"]["endTime"]+=300000
+        out=drawdown_bound(**args)
+        self.assertEqual(out["status"],"KNOWN")
+        self.assertEqual((out["equity_lower_bound"],out["equity_upper_bound"]),(90,115))
+        self.assertAlmostEqual(out["drawdown_upper_bound"],20/110)
+
+    def test_exact_minute_close_is_in_last_active_interval(self):
+        args=self.fixture();row=args["trades"][0]
+        row.update(close_date="2026-11-12 00:01:00",close_rate=80,close_profit_abs=-20,realized_profit=-20)
+        args["candles"][row["pair"]][0].update(low=100,high=100)
+        out=drawdown_bound(**args)
+        self.assertEqual(out["status"],"KNOWN")
+        self.assertEqual((out["equity_lower_bound"],out["equity_upper_bound"]),(80,100))
+        self.assertAlmostEqual(out["drawdown_upper_bound"],.2)
 
     def test_short_round_uses_both_native_extrema(self):
         args=self.fixture();args["trades"][0].update(is_short=1,close_rate=95)
