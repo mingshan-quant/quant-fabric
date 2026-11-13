@@ -79,7 +79,7 @@ def private_dir(p):
  physical(p);s=p.stat();need(stat.S_ISDIR(s.st_mode)and s.st_uid==os.getuid()
   and stat.S_IMODE(s.st_mode)==0o700,"PRIVATE_BACKUP_DIRECTORY");return p
 
-def selector(plist):
+def selector(plist,allow_stopped=False):
  raw=read_file(plist,65536);v=plistlib.loads(raw);a=v.get("ProgramArguments",[])
  need(v.get("Label")=="com.quant-fabric.research01"and len(a)==7 and all(type(x)is str for x in a)
   and a[1:3]==["-I","-B"]and a[4:6]==["run","--config-sha256"]and hexval(a[6]),"AGENT_SHAPE")
@@ -90,24 +90,37 @@ def selector(plist):
   and hexval(c.get("source_manifest_sha256"))and hexval(c.get("host_tool_sha256")),"TEST_SOURCE")
  need(sha(read_file(host,262144))==c["host_tool_sha256"],"HOST_PIN")
  need(Path(c["docker"]).is_absolute(),"DOCKER_PATH")
- adopted=decode(read_file(host.parent/"ADOPTED_CONTAINER.json",65536))
- state=decode(read_file(host.parent/"runtime-state/HOST_STATE.json",65536))
+ adopted_raw=read_file(host.parent/"ADOPTED_CONTAINER.json",65536);adopted=decode(adopted_raw)
+ state_raw=read_file(host.parent/"runtime-state/HOST_STATE.json",65536);state=decode(state_raw)
+ stopped=(re.fullmatch(r"known_container_exit_([1-9][0-9]*)_original_loop_recovery_required",str(state.get("reason","")))
+  if allow_stopped and state.get("state")=="BOUNDED_RESTART_PENDING"
+  and adopted.get("state")=="PREPARED_NOT_STARTED" else None)
  need(hexval(adopted.get("container_id"))and hexval(c.get("creation_commands_sha256"))
   and adopted.get("creation_commands_sha256")==c["creation_commands_sha256"]
   and state.get("container_id")==adopted["container_id"]
-  and state.get("state")in("ATTACH_EXISTING","START_SAME_PREPARED_CONTAINER"),"ADOPTED_INSTANCE")
+  and (state.get("state")in("ATTACH_EXISTING","START_SAME_PREPARED_CONTAINER")or stopped),"ADOPTED_INSTANCE")
  # Never open, return or print host_key_path or arbitrary guest environment values.
- return dict(cid=adopted["container_id"],docker=c["docker"],name=c["container_name"],
+ result=dict(cid=adopted["container_id"],docker=c["docker"],name=c["container_name"],
   source=c["source_commit"],manifest=c["source_manifest_sha256"],selector_pin=sha(raw),
   config_pin=sha(c_raw),host_pin=c["host_tool_sha256"],mounts=c["mount_contract"],subpaths=c["mount_subpaths"],
   source_env={k:c["guest_env"].get(k)for k in("QF_NATIVE_SOURCE_COMMIT","QF_NODE_SOURCE_MANIFEST_SHA256")})
+ if stopped:result.update(capture_mode="OFFLINE_NO_WRITERS",adopted_pin=sha(adopted_raw),
+  host_state_pin=sha(state_raw),exit_code=int(stopped.group(1)))
+ return result
 
 def container_contract(s,v):
  need(v.get("Id")==s["cid"]and v.get("Name")=="/"+s["name"]
   and type(v.get("Image"))is str and re.fullmatch("sha256:[0-9a-f]{64}",v["Image"]),"CONTAINER_IDENTITY")
  st,c,h=v["State"],v["Config"],v["HostConfig"]
- need(st.get("Running")is True and st.get("Status")=="running"and not any(st.get(k)for k in("Paused","Restarting","Dead"))
-  and type(st.get("Pid"))is int and st["Pid"]>0 and type(st.get("StartedAt"))is str,"RUNNING_INSTANCE")
+ offline=s.get("capture_mode")=="OFFLINE_NO_WRITERS"
+ if offline:
+  need(st.get("Running")is False and st.get("Status")=="exited"and type(st.get("Pid"))is int and st["Pid"]==0
+   and type(st.get("ExitCode"))is int and st["ExitCode"]==s["exit_code"]
+   and all(st.get(k)is False for k in("Paused","Restarting","Dead")),"STOPPED_INSTANCE")
+ else:
+  need(st.get("Running")is True and st.get("Status")=="running"and not any(st.get(k)for k in("Paused","Restarting","Dead"))
+   and type(st.get("Pid"))is int and st["Pid"]>0,"RUNNING_INSTANCE")
+ need(type(st.get("StartedAt"))is str,"INSTANCE_START_TIME")
  need(c.get("User")=="1000:1000"and c.get("Entrypoint")==["/usr/local/bin/python3.14"]
   and c.get("Cmd")==NODE_CMD,"NODE_COMMAND")
  need(h.get("NetworkMode")=="bridge"and h.get("ReadonlyRootfs")is True and h.get("Privileged")is False
@@ -131,9 +144,11 @@ def container_contract(s,v):
  need(all(env.get(k)==v for k,v in s["source_env"].items())
   and env.get("QF_NATIVE_SOURCE_COMMIT")==s["source"]
   and env.get("QF_NODE_SOURCE_MANIFEST_SHA256")==s["manifest"],"SOURCE_ENV")
- return dict(cid=s["cid"],image=v["Image"],pid=st["Pid"],started=st["StartedAt"],source=s["source"],
+ result=dict(cid=s["cid"],image=v["Image"],pid=st["Pid"],started=st["StartedAt"],source=s["source"],
   manifest=s["manifest"],selector_pin=s["selector_pin"],config_pin=s["config_pin"],mounts=mounts,subpaths=subs,
   data=mounts["/qf/runtime/state"][0],code=mounts["/qf/runtime"][0],deps=mounts["/qf/deps"][0])
+ if offline:result.update({k:s[k]for k in("capture_mode","adopted_pin","host_state_pin","exit_code")})
+ return result
 
 def safe_name(n):
  need(type(n)is str and n and "\\"not in n and not n.startswith("/")
@@ -449,6 +464,11 @@ def helper_source(action,expected=None,paper_volume=None):
  else:
   need(action=="restore","HELPER_ACTION")
   tail="print(json.dumps(restore_tree(sys.stdin.buffer.read(LIMITS['archive']+1),Path('/restore')),sort_keys=True))"
+ if action in("capture","restore")and expected is not None:
+  # A stopped resident cannot exec the source probe. Keep it inside the same
+  # read-only capture/restore helpers, before Core imports and after their work.
+  probe="verify_source(Path('/code'),*%r)"%(expected,)
+  tail=probe+";"+tail+";"+probe
  return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
@@ -485,19 +505,21 @@ class Docker:
  def current(self,s):
   r=self.call(["inspect",s["cid"]]);need(r.returncode==0,"WAIT_DEPENDENCY");rows=decode(r.stdout)
   need(type(rows)is list and len(rows)==1,"CONTAINER_INSPECT_SHAPE");v=container_contract(s,rows[0])
-  self.unique_writer(v["data"],s["cid"])
+  offline=v.get("capture_mode")=="OFFLINE_NO_WRITERS"
+  self.unique_writer(v["data"],s["cid"],offline=offline)
+  if offline:return v  # Exact source bytes are checked by the existing helpers.
   r=self.call(["exec","--user","1000:1000",s["cid"],"/usr/local/bin/python3.14","-I","-B","-c",
    helper_source("source",(s["manifest"],s["source"],v["image"]))])
   need(r.returncode==0,"SOURCE_UNVERIFIED");proof=decode(r.stdout)
   need(proof.get("source")==s["source"]and proof.get("manifest")==s["manifest"]
    and type(proof.get("members"))is int and proof["members"]>0,"SOURCE_UNVERIFIED")
   return v
- def unique_writer(self,data,cid):
+ def unique_writer(self,data,cid,offline=False):
   # Only public mount metadata of matching running containers: never their Env.
   r=self.call(["ps","--no-trunc","--filter","volume="+data,"--format","{{.ID}}"])
   need(r.returncode==0,"DATA_WRITER_LIST_UNKNOWN")
   ids=r.stdout.decode("ascii").splitlines()
-  need(1<=len(ids)<=64 and len(ids)==len(set(ids))and cid in ids
+  need((0 if offline else 1)<=len(ids)<=64 and len(ids)==len(set(ids))and (offline or cid in ids)
    and all(hexval(x)for x in ids),"DATA_WRITER_LIST_BOUND_OR_UNKNOWN")
   selected_rw=False
   for other in ids:
@@ -507,9 +529,9 @@ class Docker:
    matches=[x for x in mounts if x.get("Name")==data]
    need(matches and all(type(x.get("RW"))is bool for x in matches),"DATA_WRITER_MOUNTS_CHANGED")
    writes=any(x["RW"]for x in matches)
-   need(not writes or other==cid,"OTHER_DATA_WRITER")
+   need(not writes or not offline and other==cid,"OTHER_DATA_WRITER")
    if other==cid:selected_rw=writes
-  need(selected_rw,"SELECTED_DATA_WRITER_NOT_OBSERVED")
+  need(offline or selected_rw,"SELECTED_DATA_WRITER_NOT_OBSERVED")
  def paper_source(self,volume,instance):
   need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
    and all(m[0]!=volume or(path=='/papers'and m[1]is False)
@@ -646,8 +668,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    prior=decode(read_file(statepath,524288))
    need(prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
-  selected=selector(plist);docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d))
+  selected=selector(plist,allow_stopped=True);docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d))
   before=docker.current(selected);paper=docker.paper_source(paper_volume,before)if paper_volume else None;run=uuid.uuid4().hex
+  source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
   if paper:state["paper_source"]=paper
@@ -664,7 +687,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    deps="type=volume,src="+before["deps"]+",dst=/deps,readonly"
    fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
    with os.fdopen(fd,"wb")as out:
-    r=docker.helper(run,"capture",before["image"],[dm,cm,deps]+(["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]if paper else []),helper_source("capture",paper_volume=paper_volume),stdout=out,paper=bool(paper))
+    r=docker.helper(run,"capture",before["image"],[dm,cm,deps]+(["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]if paper else []),helper_source("capture",source_check,paper_volume=paper_volume),stdout=out,paper=bool(paper))
     out.flush();os.fsync(out.fileno())
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
@@ -672,7 +695,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    raw=read_file(partial,LIMITS["archive"]);meta=validate_archive(raw)
    need(meta.get("paper_volume")==paper_volume,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
-   need(docker.current(selector(plist))==before,"INSTANCE_CHANGED_CAPTURE")
+   need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_CAPTURE")
    os.rename(partial,captured);fsync_dir(directory);status("CAPTURED")
    r=docker.call(["volume","inspect",volume])
    if r.returncode==0 or b"no such volume"not in r.stderr.lower():raise Refusal("RESTORE_VOLUME_UNKNOWN",True)
@@ -686,10 +709,10 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
-    helper_source("restore"),input=raw);need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
+    helper_source("restore",source_check),input=raw);need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume,"FULL_RESTORE_REQUIRED")
    docker.remove_volume(volume,run);volume_known=False
-   need(docker.current(selector(plist))==before,"INSTANCE_CHANGED_PROMOTE")
+   need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed)
    return status("VERIFIED")
