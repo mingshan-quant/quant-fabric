@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 import copy
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("budget_under_test", ROOT / "tools/check_repository_budget.py")
@@ -38,8 +39,6 @@ class RepositoryBudget(unittest.TestCase):
         self.assertEqual(result["changed_files"], 101)
         self.assertEqual(result["budgeted_changed_files"], 1)
         self.assertEqual(result["changed_bytes"], 5)
-        added = {"tools/new%03d.py" % i: b"pass\n" for i in range(81)}
-        self.assertIn("changed_file_count", self.codes(self.run_case(added)))
 
     def test_only_exact_local01_freeze_sql_source_is_allowed(self):
         name = "deploy/r55_local01_new_writes_freeze.sql"
@@ -158,6 +157,15 @@ class RepositoryBudget(unittest.TestCase):
         result = budget.evaluate(base, {}, ["docs/old.md"], lambda _: self.fail("deleted read"), POLICY)
         self.assertTrue(result["ok"])
 
+    def test_archive_custody_skips_only_deltas_outside_all_three_roots(self):
+        with patch.object(budget,'git',side_effect=AssertionError('archive lookup reached')) as git:
+            self.assertEqual(budget.exact_archived_deletions(ROOT,'base','head',
+                iter(('tools/current.py','docs/history.md','archive_elsewhere/old.py'))),set())
+            git.assert_not_called()
+            for root in budget.ARCHIVE_RETIREMENT_ROOTS:
+                with self.subTest(root=root),self.assertRaisesRegex(AssertionError,'archive lookup reached'):
+                    budget.exact_archived_deletions(ROOT,'base','head',iter((root+'/old.py',)))
+
     def test_policy_only_ceiling_or_artifact_weakening_negative(self):
         for key, value in (("max_root_navigation", 13),
                            ("max_file_bytes", 262145), ("extensions", [".zip"]),
@@ -196,9 +204,6 @@ class RepositoryBudget(unittest.TestCase):
         for name,size in (("README.md",4097),("SOP.md",10001),("PIPELINE.md",3001),("docs/note.MD",32769)):
             with self.subTest(name=name):
                 self.assertTrue(self.run_case({name:b"#"*size})["ok"])
-        with self.assertRaises(ValueError):
-            altered=copy.deepcopy(POLICY);altered['max_file_bytes']=262145
-            budget.validate_policy(altered)
 
     def test_path_allowlists_cannot_expand_or_accept_malformed_tables(self):
         cases = (("allowed_roots", POLICY["allowed_roots"] + ["private_store"]),

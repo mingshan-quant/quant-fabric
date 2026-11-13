@@ -207,6 +207,9 @@ def exact_archived_deletions(root, base_ref, head_ref, changes):
     Ordinary edits, partial removals, extra paths and a moved tag get no exemption.
     This verifies custody; it does not authorize production or physical deletion.
     """
+    changes = tuple(changes)
+    if not any(name.split('/', 1)[0] in ARCHIVE_RETIREMENT_ROOTS for name in changes):
+        return set()
     def objects(ref):
         result = {}
         for row in git(root, "ls-tree", "-r", "-l", "-z", ref, "--", *ARCHIVE_RETIREMENT_ROOTS).split(b"\0"):

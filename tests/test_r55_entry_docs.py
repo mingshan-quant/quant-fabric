@@ -31,8 +31,6 @@ class CurrentEntry(unittest.TestCase):
                 else:
                     dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
     def issues(self):return E.validate(self.root,check_record=False)['issues']
-    def edit(self,path,old,new):
-        p=self.root/path;s=p.read_text();self.assertIn(old,s);p.write_text(s.replace(old,new))
     def test_current_works_without_retired_api_or_authority_files(self):
         self.assertFalse(self.issues())
         # A standalone import without r53_sop_authority.py must work.
