@@ -18,6 +18,7 @@ NEW_SOURCE='623f5ca8606ee8bd943581096b5f993ec9906255'
 MODEL_SOURCE='qf-r231-paper-code-542428f4'
 MODEL_CONFIG='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71'
 FAILED_START_INTENT='e3740f3f569edac0ce353c4d1316a64f92e25cc1c03ffd7592ea52e4f0a48033'
+FAILED_HOST_STATE='6ebc3640ed3ae58b4b13c8132702bf62f1b979fb4936151130e34e8420541270'
 sha=lambda b:hashlib.sha256(b).hexdigest()
 
 
@@ -229,14 +230,17 @@ def failed_start_precheck():
          'PARTIAL_SWITCH_SUBPATH_CHANGED')
     assets=source_volume_precheck(b,cfg,new)
     host=NEW/'runtime-state/HOST_STATE.json';host_raw=host.read_bytes();state=json.loads(host_raw)
+    need(sha(host_raw)==FAILED_HOST_STATE,'ORIGINAL_HOST_FAILURE_CHANGED')
     need(state['state']=='HOLD_INSPECT_NO_RESTART'and state['reason']=='post_client_exit_transition_unknown'
          and state['container_id']==NEW_ID,'PARTIAL_SWITCH_HOST_STATE_CHANGED')
     paused=json.loads(base64.b64decode(original['mini']['current']['control']));paused['pause_new']=True
-    probe="from pathlib import Path;import hashlib,json; r=Path('/data/runtime');print(json.dumps({'control':json.loads((r/'state/research_control.json').read_bytes()),'policy':hashlib.sha256((r/'freeze/native_test_adoption.json').read_bytes()).hexdigest(),'model':hashlib.sha256((r/'freeze/forward-model-public-config.json').read_bytes()).hexdigest()}))"
+    probe="from pathlib import Path;import hashlib,json; r=Path('/data/runtime');print(json.dumps({'control':json.loads((r/'state/research_control.json').read_bytes()),'policy':hashlib.sha256((r/'freeze/native_test_adoption.json').read_bytes()).hexdigest(),'model':hashlib.sha256((r/'freeze/forward-model-public-config.json').read_bytes()).hexdigest(),'forward_outbox':sorted(p.name for p in (r/'outbox').glob('research-01-forward-*.queued'))}))"
+    need(original['forward_outbox_before']['rows']==[],'ORIGINAL_FORWARD_PREIMAGE_CHANGED')
+    b['call'](b['DOCKER']+['volume','inspect',b['DATA_VOLUME']])
     observed=json.loads(b['call'](b['DOCKER']+['run','--rm','--pull','never','--network','none','--read-only',
         '--user','1000:1000','--cap-drop','ALL','--mount','type=volume,src='+b['DATA_VOLUME']+',dst=/data,readonly',
         '--entrypoint',b['PYTHON'],b['IMAGE'],'-I','-B','-c',probe]))
-    need(observed=={'control':paused,'policy':cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'model':MODEL_CONFIG},
+    need(observed=={'control':paused,'policy':cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'model':MODEL_CONFIG,'forward_outbox':[]},
          'PARTIAL_SWITCH_DATA_CHANGED')
     return {'state':'FAILED_START_RECOVERED_READONLY','resume_existing':True,'new_container_id':NEW_ID,
             'old_container_id':OLD_ID,'plist_sha256':sha(plist_raw),'host_state_sha256':sha(host_raw),

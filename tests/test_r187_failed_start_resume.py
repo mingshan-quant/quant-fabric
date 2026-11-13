@@ -50,7 +50,7 @@ class FailedStartResume(unittest.TestCase):
         self.control = {'schema_version':1, 'pause_new':False, 'pause_upload':False}
         self.current = {'control':encoded(self.control), 'job_count':96,
                         'identity_sha256':'same-identity', 'input_version':'same-input'}
-        intent = json.dumps({'mini':{'current':self.current}}).encode()
+        intent = json.dumps({'mini':{'current':self.current},'forward_outbox_before':{'rows':[]}}).encode()
         (self.root / 'OWNER_R187_RESUME_INTENT.json').write_bytes(intent)
         m.FAILED_START_INTENT = m.sha(intent)
         self.plist = self.root / 'resident.plist'
@@ -59,8 +59,9 @@ class FailedStartResume(unittest.TestCase):
         self.host = m.NEW / 'runtime-state/HOST_STATE.json'
         self.host.write_text(json.dumps({'state':'HOLD_INSPECT_NO_RESTART',
             'reason':'post_client_exit_transition_unknown','container_id':m.NEW_ID,'generation':7}))
+        m.FAILED_HOST_STATE = m.sha(self.host.read_bytes())
         self.observed = {'control':dict(self.control,pause_new=True),
-                         'policy':'policy-pin','model':m.MODEL_CONFIG}
+                         'policy':'policy-pin','model':m.MODEL_CONFIG,'forward_outbox':[]}
         self.old = {'State':{'Status':'exited','ExitCode':0,'Running':False}}
         self.new = {'State':{'Status':'created','Running':False},'Name':'/fixed-new',
             'Mounts':[{'Destination':'/qf/runtime','Name':'source','RW':False}],
@@ -83,7 +84,8 @@ class FailedStartResume(unittest.TestCase):
             for defect, code in (('new_running','PARTIAL_SWITCH_STATE_CHANGED'),
                                   ('mount','PARTIAL_SWITCH_MOUNTS_CHANGED'),
                                   ('control','PARTIAL_SWITCH_DATA_CHANGED'),
-                                  ('host','PARTIAL_SWITCH_HOST_STATE_CHANGED'),
+                                  ('outbox','PARTIAL_SWITCH_DATA_CHANGED'),
+                                  ('host','ORIGINAL_HOST_FAILURE_CHANGED'),
                                   ('intent','ORIGINAL_RESUME_INTENT_CHANGED')):
                 with self.subTest(defect=defect):
                     old_new, old_observed = copy.deepcopy(self.new), copy.deepcopy(self.observed)
@@ -91,8 +93,9 @@ class FailedStartResume(unittest.TestCase):
                     if defect == 'new_running': self.new['State'].update(Status='running',Running=True)
                     elif defect == 'mount': self.new['Mounts'][0]['RW'] = True
                     elif defect == 'control': self.observed['control']['pause_upload'] = True
+                    elif defect == 'outbox': self.observed['forward_outbox'] = ['research-01-forward-before-stop.queued']
                     elif defect == 'host':
-                        state=json.loads(before);state['reason']='different-hold';self.host.write_text(json.dumps(state))
+                        state=json.loads(before);state['generation']+=1;self.host.write_text(json.dumps(state))
                     else: (self.root/'OWNER_R187_RESUME_INTENT.json').write_bytes(b'changed')
                     with self.assertRaisesRegex(RuntimeError,code):
                         self.mini.failed_start_precheck()
@@ -180,8 +183,37 @@ class FailedStartResume(unittest.TestCase):
              patch.object(h,'read_publication',side_effect=RuntimeError('MOCK_READ_BOUNDARY')), \
              contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(RuntimeError,'MOCK_READ_BOUNDARY'): h.resume(g)
-        for key in ('event','hold_before_post','finish_after_post'): g[key].assert_not_called()
+        g['event'].assert_called_once_with(self.root,'R187_RESUME_R254_INTENT',{})
+        for key in ('hold_before_post','finish_after_post'): g[key].assert_not_called()
         api.assert_not_called(); self.assertEqual(p.read_bytes(),b'original hub intent')
+
+    def test_hub_later_stage_or_r254_intent_requires_inspect_before_any_replay(self):
+        h = self.hub; (self.root/'R187_RESUME_INTENT.json').write_bytes(b'original hub intent')
+        g = {'before_post_meta':lambda:({'work':str(self.root)},'meta-pin'),
+             'read':Mock(return_value=b'original'),'META_NAME':'PREPARED_META.json',
+             'verify_release':Mock(),'event':Mock()}
+        pins = ['ae2743688e6f51239bda69877404a59521cb2dde38bcaed693608789a2467710',
+                '7d9310708f875501f920db16fcc807115f60f3a5677aa22b29ee02d9b8554b88',
+                'd6b538fbcc7defe3e897beb7f6013b1d8b8cfccd6a202eed0fd2c60f3ce87391']
+        for name, reason in (('APPLIED.json','LATER_STAGE_EXISTS_INSPECT_NO_REPLAY'),
+                             ('R187_RESUME_R254_INTENT.json','R254_ALREADY_ATTEMPTED_INSPECT')):
+            p = self.root/name; p.write_bytes(b'completed original')
+            with self.subTest(name=name),patch.object(h,'helper_source'),patch.object(h,'sha',side_effect=pins):
+                with self.assertRaisesRegex(RuntimeError,reason): h.recover_held(g)
+            self.assertEqual(p.read_bytes(),b'completed original'); p.unlink()
+        g['verify_release'].assert_not_called(); g['event'].assert_not_called()
+
+    def test_r254_failure_is_separate_from_original_failure(self):
+        h = self.hub; (self.root/'R187_RESUME_R254_INTENT.json').write_bytes(b'r254 attempt')
+        old = self.root/'R187_HUB_RESUME_FAILED_INSPECT_ONLY.json'; old.write_bytes(b'original failure')
+        g = {'event':Mock()}
+        with patch.object(h,'load_operator',return_value=g), \
+             patch.object(h,'resume',side_effect=RuntimeError('NEW_ATTEMPT_FAILED')), \
+             patch.object(h.sys,'argv',['coordinator','--resume']),contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(h.main(),1)
+        g['event'].assert_called_once_with(self.root,'R187_HUB_RESUME_R254_FAILED_INSPECT_ONLY',
+            {'error_code':'NEW_ATTEMPT_FAILED','old_parent_auto_restart':False})
+        self.assertEqual(old.read_bytes(),b'original failure')
 
 
 if __name__ == '__main__': unittest.main()
