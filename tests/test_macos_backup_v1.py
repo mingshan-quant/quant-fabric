@@ -67,6 +67,15 @@ def selector_fixture(root,generation="a",forward=False):
   Mounts=[dict(Destination=k,Name=x[0],RW=x[1])for k,x in mounts.items()])
  return plist,cfg,v
 
+def stopped_fixture(plist,value):
+ host=Path(plistlib.loads(plist.read_bytes())["ProgramArguments"][3]).parent
+ adopted=B.decode((host/"ADOPTED_CONTAINER.json").read_bytes());adopted["state"]="PREPARED_NOT_STARTED"
+ (host/"ADOPTED_CONTAINER.json").write_bytes(B.wire(adopted))
+ (host/"runtime-state/HOST_STATE.json").write_bytes(B.wire(dict(container_id=value["Id"],
+  state="BOUNDED_RESTART_PENDING",reason="known_container_exit_1_original_loop_recovery_required")))
+ value["State"].update(Running=False,Status="exited",Pid=0,ExitCode=1)
+ return host
+
 class FakeDocker:
  """Only the external command boundary is fake; capture/restore and Core are real."""
  def __init__(self,data,value,fail=None):
@@ -78,9 +87,9 @@ class FakeDocker:
   def result(code=0,out=b"",err=b""):return subprocess.CompletedProcess(argv,code,out,err)
   if a[0]=="ps":
    if self.fail=="writer-list":return result(1,err=b"writer metadata permission denied")
-   ids=[self.value["Id"],*self.shared]
+   ids=([self.value["Id"]]if self.value["State"]["Running"]else[])+list(self.shared)
    if self.fail=="writer-bound":ids += [format(i,"064x")for i in range(65)]
-   return result(out=("\n".join(ids)+"\n").encode())
+   return result(out=("\n".join(ids)+("\n"if ids else"")).encode())
   if a[:3]==["inspect","--format","{{json .Mounts}}"]:
    if self.fail=="writer-inspect":return result(1,err=b"mount inspect unavailable")
    return result(out=B.wire(self.value["Mounts"]if a[3]==self.value["Id"]else self.shared[a[3]]))
@@ -104,6 +113,8 @@ class FakeDocker:
    if self.fail==purpose+"-timeout":raise subprocess.TimeoutExpired(argv,kw["timeout"],stderr=b"timeout-partial-"+purpose.encode())
    if self.fail==purpose+"-large":return result(2,err=b"x"*70000)
    if self.fail==purpose:return result(2,err=b"known-failure")
+   if self.fail=="source"and purpose in("capture","restore")and "verify_source(Path('/code')"in a[-1]:
+    return result(2,err=b"SOURCE_MEMBER")
    if purpose=="capture":
     with patch.object(B,"core_modules",return_value=(S,F)):B.capture_consistent(self.data,kw["stdout"])
     return result()
@@ -223,6 +234,7 @@ class Backups(unittest.TestCase):
   raw=B.wire(document)
   (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
   proof=B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST);self.assertEqual(proof["members"],41)
+
   for i in range(29,38):
    name="producer/p%d.py"%i;(root/name).unlink();del files[name]
   raw=B.wire(document);(root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
@@ -251,6 +263,112 @@ class Backups(unittest.TestCase):
   (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
   (root/"producer/p0.py").write_bytes(b"drift")
   with self.assertRaisesRegex(B.Refusal,"SOURCE_MEMBER"):B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST)
+
+ def test_stopped_bound_source_uses_existing_capture_restore_without_start_or_key(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired(4,True);host=stopped_fixture(p,v)
+  host_before={n:(host/n).read_bytes()for n in("ADOPTED_CONTAINER.json","runtime-state/HOST_STATE.json")}
+  directory=self.root/"backups";result=B.once(p,directory,fake)
+  self.assertEqual(result["state"],"VERIFIED")
+  receipt=B.decode((directory/result["last_verified"]["receipt"]).read_bytes())
+  self.assertEqual(receipt["instance"]["capture_mode"],"OFFLINE_NO_WRITERS")
+  self.assertEqual(receipt["instance"]["pid"],0);self.assertEqual(receipt["restore"]["jobs"],4)
+  self.assertEqual(receipt["restore"]["cursor"],cursor)
+  self.assertEqual({n:(host/n).read_bytes()for n in host_before},host_before)
+  self.assertFalse(any(a[3]in("exec","start","stop","restart")for a,k in fake.calls))
+  helpers=[a for a,k in fake.calls if a[3]=="run"]
+  self.assertEqual(len(helpers),3)
+  for args in (a for a in helpers if "qf.backup.purpose=init"not in a):
+   self.assertIn("src="+receipt["instance"]["code"]+",dst=/code,readonly,volume-subpath=runtime"," ".join(args))
+   self.assertNotIn("/FORBIDDEN/PRIVATE"," ".join(args))
+
+ def test_stopped_exported_helpers_reject_source_drift_before_and_after_real_work(self):
+  data=self.root/"data";data.mkdir();data_fixture(data);archive,_=self.archive(data)
+  pins=("a"*64,"b"*40,B.ENGINE_DIGEST)
+  for action in("capture","restore"):
+   for fail_at in(None,1,2):
+    with self.subTest(action=action,fail_at=fail_at):
+     calls=[];namespace={};definition,body=B.helper_source(action,pins).rsplit("\ntry:\n",1)
+     exec(compile(definition,"frozen-helper-definitions","exec"),namespace)
+     def source(path,*expected):
+      calls.append("source");self.assertEqual(path,Path('/code'));self.assertEqual(expected,pins)
+      if fail_at==calls.count("source"):raise B.Refusal("SOURCE_DRIFT")
+     def capture(_,out):
+      calls.append("capture")
+      with patch.object(B,"core_modules",return_value=(S,F)):return B.capture_consistent(data,out)
+     destination=self.root/(action+str(fail_at));destination.mkdir()
+     def restore(raw,_):
+      calls.append("restore");return B.restore_tree(raw,destination,modules=(S,F))
+     namespace.update(verify_source=source,capture_consistent=capture,restore_tree=restore)
+     output=io.BytesIO();stream=io.TextIOWrapper(output,encoding="utf-8");err=io.StringIO()
+     with patch.object(sys,"stdin",SimpleNamespace(buffer=io.BytesIO(archive))),\
+          contextlib.redirect_stdout(stream),contextlib.redirect_stderr(err):
+      if fail_at:
+       with self.assertRaises(SystemExit)as stopped:exec(compile("try:\n"+body,"exported-helper-body","exec"),namespace)
+       self.assertEqual(stopped.exception.code,2)
+      else:exec(compile("try:\n"+body,"exported-helper-body","exec"),namespace)
+     stream.flush()
+     self.assertEqual(calls,["source"]if fail_at==1 else["source",action,"source"])
+     self.assertEqual(err.getvalue(),"SOURCE_DRIFT\n"if fail_at else"")
+     if fail_at==1:self.assertEqual(output.getvalue(),b"")
+     elif action=="capture":self.assertEqual(B.validate_archive(output.getvalue())["schema"],B.SCHEMA)
+     else:self.assertEqual(B.decode(output.getvalue())["state"],"RESTORE_VERIFIED")
+     stream.detach()
+
+ def test_stopped_selector_does_not_accept_unknown_created_or_any_running_writer(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();host=stopped_fixture(p,v)
+  with self.assertRaisesRegex(B.Refusal,"ADOPTED_INSTANCE"):B.selector(p)
+  selected=B.selector(p,allow_stopped=True)
+  for change in ({"Status":"created"},{"Running":True,"Status":"running","Pid":123},
+                 {"Restarting":True},{"ExitCode":2},{"Dead":True}):
+   bad=copy.deepcopy(v);bad["State"].update(change)
+   with self.subTest(change=change),self.assertRaisesRegex(B.Refusal,"STOPPED_INSTANCE"):
+    B.container_contract(selected,bad)
+  original=(host/"runtime-state/HOST_STATE.json").read_bytes()
+  state=B.decode(original);state["reason"]="unexplained failure"
+  (host/"runtime-state/HOST_STATE.json").write_bytes(B.wire(state))
+  with self.assertRaisesRegex(B.Refusal,"ADOPTED_INSTANCE"):B.selector(p,allow_stopped=True)
+  (host/"runtime-state/HOST_STATE.json").write_bytes(original)
+  fake.shared["f"*64]=[dict(Name="data-vol",Destination="/read-only",RW=False)]
+  self.assertEqual(B.Docker(selected,fake).current(selected)["capture_mode"],"OFFLINE_NO_WRITERS")
+  fake.shared["f"*64][0]["RW"]=True
+  with self.assertRaisesRegex(B.Refusal,"OTHER_DATA_WRITER"):B.once(p,self.root/"backups",fake)
+  self.assertFalse((self.root/"backups/RUN_STATE.json").exists())
+  fake.shared.clear();fake.fail="writer-list"
+  with self.assertRaisesRegex(B.Refusal,"DATA_WRITER_LIST_UNKNOWN"):B.once(p,self.root/"backups",fake)
+
+ def test_stopped_source_or_selector_change_never_promotes_over_previous(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
+  self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
+  previous=(directory/"LATEST_VERIFIED.json").read_bytes();host=stopped_fixture(p,v)
+  fake.fail="source";result=B.once(p,directory,fake)
+  self.assertEqual(result["reason"],"CAPTURE_FAILED")
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),previous)
+  self.assertEqual((directory/"capture.stderr.raw").read_bytes(),b"SOURCE_MEMBER")
+  fake.fail=None
+  def changed(argv,**kw):
+   result=fake(argv,**kw)
+   if "qf.backup.purpose=capture"in argv:
+    state=B.decode((host/"runtime-state/HOST_STATE.json").read_bytes());state["at_epoch"]=2
+    (host/"runtime-state/HOST_STATE.json").write_bytes(B.wire(state))
+   return result
+  result=B.once(p,directory,changed)
+  self.assertEqual(result["reason"],"INSTANCE_CHANGED_CAPTURE")
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),previous)
+  self.assertFalse(fake.volumes)
+
+ def test_stopped_new_writer_after_restore_preserves_previous_without_promotion(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
+  self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
+  previous=(directory/"LATEST_VERIFIED.json").read_bytes();stopped_fixture(p,v)
+  def replaced(argv,**kw):
+   result=fake(argv,**kw)
+   if "qf.backup.purpose=restore"in argv:
+    fake.shared["e"*64]=[dict(Name="data-vol",Destination="/qf/runtime/state",RW=True)]
+   return result
+  result=B.once(p,directory,replaced)
+  self.assertEqual(result["reason"],"OTHER_DATA_WRITER")
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),previous)
+  self.assertFalse(fake.volumes)
 
  def test_only_selected_running_container_can_write_data_other_readers_allowed(self):
   p,c,v=selector_fixture(self.root);selected=B.selector(p);fake=FakeDocker(self.root,v);self.addCleanup(fake.close)
