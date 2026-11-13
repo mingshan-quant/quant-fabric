@@ -1003,31 +1003,32 @@ def main(argv=None):
  parser.add_argument("--agent-plist",required=True,type=Path);parser.add_argument("--backup-dir",required=True,type=Path)
  parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path)
  parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume");args=parser.parse_args(argv)
- hub_started=False
+ def report_failure(value,hub=False):
+  code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
+  try:
+   record_failure(args.backup_dir,code,value.get('run_id'),hub=hub);notify_failure(args.backup_dir,args.alert_gh)
+   receipt=decode(read_file(args.backup_dir/'LAST_FAILURE.json',65536))
+   if args.alert_gh and receipt.get('reason')==code:value['alarm_delivery']=receipt.get('alarm_delivery','UNKNOWN')
+  except Exception:pass  # Keep the source failure even if its reporting also fails.
+  return value
  try:
   if args.once:notify_failure(args.backup_dir,args.alert_gh)
   v=inspect_backup(args.agent_plist,args.backup_dir,paper_volume=args.paper_volume)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,paper_volume=args.paper_volume)
-  if args.hub_ssh_config and args.once and v['state']=='VERIFIED':
-   hub_started=True
-   v['hub']=hub_once(args.backup_dir,args.hub_ssh_config)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
     if(hub/name).exists():v['hub'][name]=decode(read_file(hub/name,524288))
-  if args.once and v["state"]not in("VERIFIED","WAIT_BUSY","WAIT_DEPENDENCY"):
-   record_failure(args.backup_dir,v.get("reason",v["state"]),v.get("run_id"))
-   notify_failure(args.backup_dir,args.alert_gh)
-  print(json.dumps(v,sort_keys=True));return 0 if v["state"]in("INSPECTED_NO_WRITE","VERIFIED")else 2
  except Exception as e:
-  code=e.code if isinstance(e,Refusal)else"BACKUP_REFUSED"
-  delivery="NOT_CONFIGURED"if args.alert_gh is None else"UNKNOWN"
-  if args.once:
-   try:
-    record_failure(args.backup_dir,code,getattr(e,"backup_run_id",None),hub=hub_started);notify_failure(args.backup_dir,args.alert_gh)
-    receipt=decode(read_file(args.backup_dir/"LAST_FAILURE.json",65536))
-    if args.alert_gh and receipt.get("reason")==code:delivery=receipt.get("alarm_delivery","UNKNOWN")
-   except Exception:pass  # Printed failure remains nonzero; no false persistence/delivery claim.
-  print(json.dumps(dict(state="INSPECT_REQUIRED",reason=code,
-   alarm_delivery=delivery)));return 2
+  v=dict(state='INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
+   run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
+ if args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY'):report_failure(v)
+ # Serial sources retain their own locks and prerequisites; neither needs the other's success.
+ if args.once and args.hub_ssh_config:
+  try:hub=hub_once(args.backup_dir,args.hub_ssh_config)
+  except Exception as e:
+   hub=report_failure(dict(state='INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
+    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN'),hub=True)
+  v=dict(hub,mini=v,hub=hub)if hub['state']!='VERIFIED'else dict(v,hub=hub)
+ print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED')else 2
 
 if __name__=="__main__":raise SystemExit(main())

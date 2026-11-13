@@ -181,16 +181,42 @@ class HubBackupTests(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,'HUB_CAPTURE_TIMEOUT'):B.hub_once(self.directory,self.config,timeout)
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
   self.assertEqual((hub/'capture.stderr.raw').read_bytes(),b'partial SSH diagnostic')
- def test_existing_cli_runs_hub_only_after_verified_mini_and_inspect_is_local(self):
+ def test_existing_cli_runs_sources_independently_and_inspect_is_local(self):
   args=['--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),'--hub-ssh-config',str(self.config)]
-  with patch.object(B,'notify_failure'),patch.object(B,'once',return_value={'state':'VERIFIED'}),patch.object(B,'hub_once',return_value={'state':'VERIFIED'})as hub,contextlib.redirect_stdout(io.StringIO()):
-   self.assertEqual(B.main(['--once']+args),0);hub.assert_called_once_with(self.directory,self.config)
-  with patch.object(B,'notify_failure'),patch.object(B,'once',return_value={'state':'WAIT_BUSY'}),patch.object(B,'hub_once')as hub,contextlib.redirect_stdout(io.StringIO()):
-   self.assertEqual(B.main(['--once']+args),2);hub.assert_not_called()
+  for state in ('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY','FAILED','INSPECT_REQUIRED'):
+   with self.subTest(state=state),patch.object(B,'notify_failure'),patch.object(B,'once',return_value={'state':state}),patch.object(B,'hub_once',return_value={'state':'VERIFIED'})as hub,contextlib.redirect_stdout(io.StringIO())as out:
+    self.assertEqual(B.main(['--once']+args),0 if state=='VERIFIED'else 2)
+    hub.assert_called_once_with(self.directory,self.config)
+    printed=json.loads(out.getvalue());self.assertEqual(printed['state'],state);self.assertEqual(printed['hub']['state'],'VERIFIED')
+  with patch.object(B,'notify_failure'),patch.object(B,'once',side_effect=B.Refusal('MAC_SPACE_LOW')),patch.object(B,'hub_once',return_value={'state':'VERIFIED'})as hub,contextlib.redirect_stdout(io.StringIO())as out:
+   self.assertEqual(B.main(['--once']+args),2);hub.assert_called_once_with(self.directory,self.config)
+  self.assertEqual(json.loads(out.getvalue())['reason'],'MAC_SPACE_LOW')
   self.archive();B.hub_once(self.directory,self.config,self.runner(self.archive()))
   with patch.object(B,'inspect_backup',return_value={'state':'INSPECTED_NO_WRITE'}),patch.object(B,'hub_once')as hub,contextlib.redirect_stdout(io.StringIO())as out:
    self.assertEqual(B.main(['--inspect']+args),0);hub.assert_not_called()
   self.assertEqual(json.loads(out.getvalue())['hub']['RUN_STATE.json']['state'],'VERIFIED')
+ def test_both_source_failures_keep_each_run_and_notify_before_next_capture(self):
+  mini_run='a'*32;hub_run='b'*32;events=[];sent=[]
+  def mini(*a,**kw):
+   events.append('mini');B.phase_stderr(self.directory,mini_run,'capture',B.stderr_diagnostic(b'mini original',2))
+   return dict(state='FAILED',reason='CAPTURE_FAILED',run_id=mini_run)
+  def hub(*a):
+   events.append('hub');folder=B.private_dir(self.directory/'hub')
+   B.phase_stderr(folder,hub_run,'capture',B.stderr_diagnostic(b'hub original',2))
+   error=B.Refusal('HUB_CAPTURE_FAILED');error.backup_run_id=hub_run;raise error
+  def notify(*a,**kw):
+   saved=B.decode((self.directory/'LAST_FAILURE.json').read_bytes());events.append('notify '+saved['source'])
+   sent.append((saved,(self.directory/'LAST_FAILURE.stderr.raw').read_bytes()))
+   number=len(sent);return subprocess.CompletedProcess([],0,B.wire(dict(id=number,html_url='https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-'+str(number))),b'')
+  with patch.object(B,'once',side_effect=mini),patch.object(B,'hub_once',side_effect=hub),patch.object(B.subprocess,'run',side_effect=notify),contextlib.redirect_stdout(io.StringIO())as out:
+   self.assertEqual(B.main(['--once','--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),'--hub-ssh-config',str(self.config),'--alert-gh','/existing/gh']),2)
+  self.assertEqual(events,['mini','notify mini','hub','notify hub'])
+  self.assertEqual([(x['source'],x['run_id'],raw)for x,raw in sent],[('mini',mini_run,b'mini original'),('hub',hub_run,b'hub original')])
+  result=json.loads(out.getvalue());self.assertNotEqual(result['state'],'VERIFIED')
+  for source,run,reason in [('mini',mini_run,'CAPTURE_FAILED'),('hub',hub_run,'HUB_CAPTURE_FAILED')]:
+   self.assertEqual(result[source]['run_id'],run);self.assertEqual(result[source]['reason'],reason);self.assertEqual(result[source]['alarm_delivery'],'DELIVERED')
+  self.assertEqual((self.directory/'capture.stderr.raw').read_bytes(),b'mini original')
+  self.assertEqual((self.directory/'hub/capture.stderr.raw').read_bytes(),b'hub original')
  def test_unknown_publication_keeps_both_and_does_not_recapture(self):
   raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw));real=B.cas;hub=self.directory/'hub'
   def unknown(path,body,expected):
@@ -217,8 +243,9 @@ class HubBackupTests(unittest.TestCase):
     self.assertEqual(printed['alarm_delivery'],saved['alarm_delivery'])
     self.assertEqual(printed['alarm_delivery'],'DELIVERED'if delivered else'UNKNOWN')
     self.assertEqual(send.call_count,1)
-  with patch.object(B,'once',side_effect=B.Refusal('HUB_CAPTURE_TIMEOUT')),patch.object(B,'record_failure',side_effect=OSError('cannot persist')),contextlib.redirect_stdout(io.StringIO())as out:
+  with patch.object(B,'once',side_effect=B.Refusal('MAC_SPACE_LOW')),patch.object(B,'record_failure',side_effect=OSError('cannot persist')),patch.object(B,'hub_once',return_value={'state':'VERIFIED'})as hub,contextlib.redirect_stdout(io.StringIO())as out:
    self.assertEqual(B.main(args),2)
+  hub.assert_called_once_with(self.directory,self.config)
   self.assertEqual(json.loads(out.getvalue())['alarm_delivery'],'UNKNOWN')
 
 
