@@ -591,6 +591,21 @@ class Backups(unittest.TestCase):
     return outcome
    self.assertEqual(B.reclaim_storage(selected,failed)['state'],'PENDING');self.assertEqual(len(calls),1)
 
+ def test_storage_reclaim_real_child_finds_sibling_lima_with_launchd_path(self):
+  colima=self.root/'colima';lima=self.root/'limactl'
+  colima.write_text('#!/bin/sh\ncommand -v limactl || exit 69\nexec limactl "$QF_RECLAIM_TEST_ENV" "$PATH"\n')
+  lima.write_text('#!/bin/sh\nprintf "%s\\n%s\\n" "$1" "$2"\n')
+  colima.chmod(0o700);lima.chmod(0o700)
+  for path in('/usr/bin:/bin',None,''):
+   with self.subTest(path=path):
+    env={'QF_RECLAIM_TEST_ENV':'retained'}
+    if path is not None:env['PATH']=path
+    with patch.dict(os.environ,env,clear=True):
+     result=B.reclaim_storage({'docker':str(self.root/'docker')})
+     self.assertEqual(dict(os.environ),env)
+    self.assertEqual(result['state'],'COMMAND_SUCCEEDED')
+    self.assertEqual(result['stdout'].splitlines(),[str(lima),'retained',str(self.root)+os.pathsep+(path or os.defpath)])
+
  def test_storage_reclaim_only_after_verified_promotion_and_restore_volume_removed(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';calls=[]
   def cleanup(selected,runner):
