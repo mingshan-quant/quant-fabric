@@ -25,7 +25,7 @@ from metadata_preflight_observability_contract import (
 )
 from safe_task_ingestion import append_jsonl as locked_append_jsonl
 from safe_task_ingestion import ingest_tasks, lookup_deterministic_validator_metadata_contract
-from v7_market_opportunity_engine import observer_candidates as v7_observer_candidates
+from v7_market_opportunity_engine import refresh as refresh_v7_market_state
 from topology_policy import active_worker_nodes, retired_worker_nodes
 from worker_dispatch_gate import classify_task_risk, evaluate_worker_dispatch
 from research_lifecycle_truth import project as project_research_lifecycle_truth
@@ -541,14 +541,6 @@ HANDLER_MAP = {
         'task_type': 'freqtrade_download_sample_data',
         'annotation': 'Check data availability before heavy backtest. check_only mode.',
         'priority': 90,
-    },
-    'v7_asset_data_coverage': {
-        'task_type': 'freqtrade_download_sample_data',
-        'annotation': 'V7 low-cost BTC/ETH futures identity and 1h/4h data gate. It cannot backtest, deploy, dry-run or open trading gates.',
-        'priority': 96,
-        'research_only': True,
-        'v7_asset_gate': True,
-        'pair_whitelist': ['BTC/USDT:USDT', 'ETH/USDT:USDT'],
     },
     'data_backfill_historical': {
         'task_type': 'freqtrade_download_sample_data',
@@ -4186,47 +4178,17 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
             'timeframes': candidate.get('timeframes') or [target_tf],
             'days': 90,
             'timerange': target_timerange,
-            'exchange': 'binanceusdm' if handler_info.get('v7_asset_gate') else 'binanceus',
+            'exchange': 'binanceus',
             'endpoint_preference': 'binance_vision',
             'skip_binance_main_api': True,
             'incremental': True,
             'split_mode': True,
-            'check_only': candidate_key in {'data_coverage_precheck', 'v7_asset_data_coverage'},
+            'check_only': candidate_key == 'data_coverage_precheck',
             'purpose': candidate_key,
             'failure_classification_input': candidate.get('failure_class'),
             'activation_state': candidate.get('activation_state') or {},
             'triggered_by': 'observer_freqai_crosspair_research_only_activation_v1' if handler_info.get('freqai_strategy') else 'observer_organ_v1',
         })
-        if handler_info.get('v7_asset_gate'):
-            v7_historical_ranges = candidate.get('historical_ranges') or {}
-            v7_backfill = bool(v7_historical_ranges)
-            base_params.update({
-                'market_type': 'futures',
-                'trading_mode': 'futures',
-                'margin_mode': 'isolated',
-                'stake_currency': 'USDT',
-                'task_family': 'v7_asset_data_coverage_v1',
-                'research_axis': 'multi_asset_low_cost_data_gate_v1',
-                'lease_id': candidate.get('lease_id'),
-                'opportunity_id': candidate.get('opportunity_id'),
-                'identity_gate': candidate.get('identity_gate') or {},
-                'resource_gate': candidate.get('resource_gate') or {},
-                'value_gate': candidate.get('value_gate') or {},
-                'route_decision': candidate.get('route_decision') or {},
-                'dedup_key': candidate.get('dedup_key') or dedup_key,
-                'historical_ranges': v7_historical_ranges,
-                'range_fingerprint': candidate.get('range_fingerprint') or '',
-                'backfill_mode': 'historical_prepend' if v7_backfill else '',
-                'check_only': not v7_backfill,
-                'days': sum(
-                    (
-                        parse_calendar_date(spec['end_date'])
-                        - parse_calendar_date(spec['start_date'])
-                    ).days + 1
-                    for spec in v7_historical_ranges.values()
-                ) if v7_backfill else 90,
-                'post_coverage_action': 'refresh exact-window readiness; retry the same hash-pinned artifact only after both informative pairs pass',
-            })
         if handler_info.get('historical_backfill'):
             historical_ranges = candidate.get('historical_ranges') or {}
             base_params.update({
@@ -4471,21 +4433,6 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
             'strategy_contract_sha256',
             'no_trading_started',
         ]
-    elif candidate_key == 'v7_asset_data_coverage':
-        task['required_capabilities'] = list(
-            ((candidate.get('route_decision') or {}).get('required_capabilities') or [])
-        )
-        task['expected_evidence'] = [
-            'identity_gate',
-            'binance_vision_downloads',
-            'timeframes',
-            'missing_dates',
-            'coverage_pct',
-            'coverage_fingerprint',
-            'backfill_complete',
-            'freqtrade_version',
-            'no_trading_started',
-        ]
     elif candidate_key == 'bnb_strategy_family_artifact':
         task['expected_evidence'] = [
             'strategy_file_sha256',
@@ -4695,17 +4642,16 @@ def refresh_observer_control_inputs():
     continuity_absorption = refresh_continuity_absorption()
     strategy_backtest_absorption = refresh_strategy_backtest_absorption()
     try:
-        v7_candidates = v7_observer_candidates(refresh_state=True)
+        refresh_v7_market_state(write=True, refresh_market=True)
     except Exception as exc:
-        v7_candidates = []
         record_failure_pattern(
             'V7_MARKET_OPPORTUNITY_REFRESH_FAILED',
             'V7 market opportunity state could not refresh; existing BNB flow continues unchanged.',
             status='degraded_non_blocking',
             error=f'{type(exc).__name__}:{exc}',
-            immunity_rule='V7 multi-asset candidates fail closed without interrupting the canonical BNB evidence chain.',
+            immunity_rule='V7 projection failure does not interrupt the canonical BNB evidence chain.',
         )
-    return v7_candidates, continuity_absorption, strategy_backtest_absorption
+    return continuity_absorption, strategy_backtest_absorption
 
 
 def bnb_temporal_fold_diagnostic_candidate():
@@ -4788,7 +4734,6 @@ def main():
     # Terminal evidence must enter the canonical projection before any
     # candidate/compiler refresh in this cycle.
     (
-        v7_candidates,
         continuity_absorption,
         strategy_backtest_absorption,
     ) = refresh_observer_control_inputs()
@@ -5030,21 +4975,6 @@ def main():
                 v7_owns_research_supply=v7_owns_research_supply,
                 task_owner='observer_candidate_bridge',
             )
-
-    if v7_candidates:
-        candidates = v7_candidates + candidates
-        record_bridge_event(
-            'v7_asset_opportunities_consumed',
-            'observer consumed root-gated low-cost multi-asset evidence gaps',
-            candidates=[
-                {
-                    'pair': item.get('target_pair'),
-                    'opportunity_id': item.get('opportunity_id'),
-                    'lease_id': item.get('lease_id'),
-                }
-                for item in v7_candidates
-            ],
-        )
 
     if hot_lane and resume_requests and os.environ.get('OBSERVER_BRIDGE_IGNORE_HOT_LANE') != '1':
         # Resumed admitted work is distinct from routine candidate supply.  It

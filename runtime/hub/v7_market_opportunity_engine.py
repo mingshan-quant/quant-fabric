@@ -3,7 +3,7 @@
 
 This organ is intentionally small.  It does not own tasks, results, execution
 quality, or trading gates.  It turns official market identity plus bounded
-canonical evidence into low-cost candidates consumed by the existing observer.
+canonical evidence into shared market, role, and research-input projections.
 """
 # LEDGER_READER_MODE: bounded_tail
 
@@ -46,7 +46,6 @@ MARKET_PATH = REPORTS / "binance_usdm_market_capability_v7.json"
 MICROSTRUCTURE_LEDGER_PATH = LEDGERS / "usdm_microstructure_1h.jsonl"
 MICROSTRUCTURE_STATE_PATH = LEDGERS / "usdm_microstructure_1h_state.json"
 MICROSTRUCTURE_LOCK_PATH = LEDGERS / ".usdm_microstructure_1h.lock"
-V81_INFORMATION_GAIN_LATEST = REPORTS / "v81_information_gain_latest.json"
 FRONTEND_STATE_PATH = LEDGERS / "strategy_research_frontend_state.json"
 CANDIDATE_STATE_PATH = LEDGERS / "strategy_family_candidate_state.json"
 TRIAL_STATE_PATH = LEDGERS / "research_trial_ledger_state.json"
@@ -77,7 +76,6 @@ MICROSTRUCTURE_ARCHIVE_REPAIR_DAYS = 7
 MICROSTRUCTURE_ARCHIVE_PUBLICATION_HOUR_UTC = 10
 RATE_LIMIT_DEFAULT_429_SECONDS = 120
 RATE_LIMIT_DEFAULT_418_SECONDS = 6 * 3600
-PASSIVE_COVERAGE_REFRESH_HOURS = 7 * 24
 UNIVERSE = {
     "BNB/USDT:USDT": "BNBUSDT",
     "BTC/USDT:USDT": "BTCUSDT",
@@ -293,11 +291,6 @@ def current_root_identity() -> dict[str, str]:
 
 def is_supported_root_active() -> bool:
     return current_root_version().upper().startswith(("V7", "V8", "V9"))
-
-
-def orthogonal_sample_wait_active() -> bool:
-    report = read_json(V81_INFORMATION_GAIN_LATEST, {}) or {}
-    return str(report.get("status") or "") == "ORTHOGONAL_SAMPLE_WAIT"
 
 
 def microstructure_stream_key(pair: str, metric: str) -> str:
@@ -1674,7 +1667,6 @@ def build_state(
     hot_pair = max(scores, key=scores.get)
     previous_roles = read_json(ROLE_PATH, {})
     role_rows: dict[str, dict[str, Any]] = {}
-    candidates: list[dict[str, Any]] = []
     market_symbols = market.get("symbols") if isinstance(market.get("symbols"), dict) else {}
     active = is_supported_root_active()
     research_requirements = active_research_data_requirements()
@@ -1686,14 +1678,11 @@ def build_state(
         if research_cutoff
         else None
     )
-    start_date = (now - timedelta(days=180)).strftime("%Y%m%d")
     end_date = (now - timedelta(days=2)).strftime("%Y%m%d")
-    timerange = f"{start_date}-{end_date}"
 
     for pair in UNIVERSE:
         identity = market_symbols.get(pair) if isinstance(market_symbols.get(pair), dict) else {}
         required_ranges = research_requirements.get(pair) or {}
-        explicit_research_requirement = bool(required_ranges)
         if pair != hot_pair and not required_ranges:
             required_ranges = {
                 "1h": {
@@ -1741,89 +1730,6 @@ def build_state(
             "compute_budget": "HOT_BOUNDED" if role == "HOT_ALPHA" else "WARM_LOW_COST_ONLY",
             "exit_gate": "lease_expiry_or_higher_information_gain_challenger",
         }
-        if not active or pair == hot_pair or not identity.get("identity_ok"):
-            continue
-        if coverage.get("requested_window_ready"):
-            continue
-        age = coverage.get("age_hours")
-        same_requirement = bool(coverage.get("requirement_already_attempted"))
-        if (
-            orthogonal_sample_wait_active()
-            and not explicit_research_requirement
-            and isinstance(age, (int, float))
-            and float(age) < PASSIVE_COVERAGE_REFRESH_HOURS
-        ):
-            role_rows[pair]["data_coverage_value_gate"] = {
-                "state": "SUPPRESSED_LOW_INFORMATION_REFRESH",
-                "reason": (
-                    "current controller consumes Hub microstructure ledger; "
-                    "passive Freqtrade coverage proof remains fresh for seven days"
-                ),
-                "proof_age_hours": round(float(age), 3),
-                "reopen_after_hours": PASSIVE_COVERAGE_REFRESH_HOURS,
-                "immediate_reopen_conditions": [
-                    "explicit_hash_pinned_research_requirement",
-                    "current_controller_leaves_orthogonal_sample_wait",
-                    "coverage_proof_missing",
-                ],
-            }
-            continue
-        cooldown_open = age is None or float(age) >= 24.0 or not same_requirement
-        if coverage.get("has_active_task") or not cooldown_open:
-            continue
-        if data_route.get("route_gate") != "PASS":
-            role_rows[pair]["data_gate_route"] = data_route
-            role_rows[pair]["data_gate_status"] = "WAIT_WITH_REASON"
-            continue
-        candidate_ranges = required_ranges or {
-            "1h": {
-                "start_date": datetime.strptime(start_date, "%Y%m%d").strftime("%Y-%m-%d"),
-                "end_date": datetime.strptime(end_date, "%Y%m%d").strftime("%Y-%m-%d"),
-            }
-        }
-        candidate_timeframes = sorted(candidate_ranges)
-        starts = sorted(spec["start_date"] for spec in candidate_ranges.values())
-        ends = sorted(spec["end_date"] for spec in candidate_ranges.values())
-        candidate_timerange = (
-            datetime.strptime(starts[0], "%Y-%m-%d").strftime("%Y%m%d")
-            + "-"
-            + datetime.strptime(ends[-1], "%Y-%m-%d").strftime("%Y%m%d")
-        )
-        range_fingerprint = hashlib.sha256(
-            json.dumps(candidate_ranges, sort_keys=True, separators=(",", ":")).encode()
-        ).hexdigest()
-        dedup = "v7-coverage-" + hashlib.sha256(
-            f"{pair}|{','.join(candidate_timeframes)}|{range_fingerprint}".encode()
-        ).hexdigest()[:20]
-        candidates.append({
-            "candidate": "v7_asset_data_coverage",
-            "target_pair": pair,
-            "timeframe": "1h",
-            "timeframes": candidate_timeframes,
-            "timerange": candidate_timerange,
-            "historical_ranges": candidate_ranges,
-            "range_fingerprint": range_fingerprint,
-            "dedup_key": dedup,
-            "target_node": data_route["selected_node"],
-            "route_decision": data_route,
-            "role": role,
-            "lease_id": role_rows[pair]["lease_id"],
-            "opportunity_id": "v7-gap-" + hashlib.sha256(f"{pair}|data_coverage".encode()).hexdigest()[:16],
-            "research_only": True,
-            "live_forbidden": True,
-            "deploy_forbidden": True,
-            "value_gate": {
-                "state": "PASS",
-                "reason": "active hash-pinned research contract requires this exact informative window",
-            },
-            "resource_gate": {
-                "state": "PASS",
-                "mode": "check_only",
-                "maximum_tasks_per_asset_per_24h": 1,
-            },
-            "identity_gate": identity,
-        })
-
     bnb_profile = profiles.get("BNB/USDT:USDT") or {}
     bnb_ready = bool(
         ((market_symbols.get("BNB/USDT:USDT") or {}).get("identity_ok"))
@@ -1950,48 +1856,6 @@ def build_state(
             "historical_research_evidence": False,
         }
 
-    candidate_snapshot = read_json(CANDIDATE_STATE_PATH, {})
-    candidate_counts: dict[str, int] = {}
-    for row in candidate_snapshot.get("candidates") or []:
-        if isinstance(row, dict):
-            asset = str(row.get("hot_asset") or "BNB/USDT:USDT")
-            candidate_counts[asset] = candidate_counts.get(asset, 0) + 1
-    research_supply_candidates = []
-    for pair, role in role_rows.items():
-        profile = role.get("evidence_profile") or {}
-        identity = role.get("identity") or {}
-        input_state = research_input_state.get(
-            f"{pair.split('/', 1)[0].lower()}_ohlcv_1h"
-        ) or {}
-        if (
-            role.get("role") == "WARM_CHALLENGER"
-            and identity.get("identity_ok") is True
-            and input_state.get("ready") is True
-            and candidate_counts.get(pair, 0) < 2
-        ):
-            research_supply_candidates.append({
-                "candidate": "v7_asset_native_research_gap",
-                "target_asset": pair,
-                "role": role.get("role"),
-                "lease_id": role.get("lease_id"),
-                "gap": (
-                    "NO_CANONICAL_ASSET_NATIVE_EQ_EVIDENCE"
-                    if int(profile.get("eq_rows_bounded") or 0) == 0
-                    else "ASSET_NATIVE_REVIEWED_MECHANISM_COVERAGE_INCOMPLETE"
-                ),
-                "existing_candidate_count": candidate_counts.get(pair, 0),
-                "maximum_reviewed_asset_native_candidates": 2,
-                "mechanism_scope": "reviewed_asset_native_mechanisms_only",
-                "evidence_independence_semantics": (
-                    "asset replication does not create a new mechanism family"
-                ),
-                "consumer": "strategy_family_proposer",
-                "direct_task_dispatch_forbidden": True,
-                "research_only": True,
-                "live_forbidden": True,
-            })
-    research_supply_candidates.sort(key=lambda row: str(row["target_asset"]))
-
     hard_gate = read_json(LEDGERS / "level_gate_v2.json", {})
     state = {
         "event": "multi_asset_factory_state_v7",
@@ -2005,10 +1869,10 @@ def build_state(
         "market_type": "Binance USDT-M Futures perpetual",
         "hot_asset": hot_pair,
         "asset_roles": role_rows,
-        "opportunity_candidates": candidates,
-        "candidate_count": len(candidates),
-        "research_supply_candidates": research_supply_candidates,
-        "research_supply_candidate_count": len(research_supply_candidates),
+        "opportunity_candidates": [],
+        "candidate_count": 0,
+        "research_supply_candidates": [],
+        "research_supply_candidate_count": 0,
         "research_input_state": research_input_state,
         "data_proof_registry": {
             "owner": SOURCE,
@@ -2096,16 +1960,6 @@ def refresh(
             "hard_gates": state["hard_gates"],
         })
     return state
-
-
-def observer_candidates(refresh_state: bool = True) -> list[dict[str, Any]]:
-    state = (
-        refresh(write=True, refresh_market=True)
-        if refresh_state
-        else read_json(STATE_PATH, {})
-    )
-    candidates = state.get("opportunity_candidates") if isinstance(state, dict) else []
-    return candidates if isinstance(candidates, list) else []
 
 
 def main() -> int:
