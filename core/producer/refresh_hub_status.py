@@ -762,6 +762,19 @@ def _native_package_rows(root):
                 or prereg.get('result',{}).get('experiment_id')!=experiment
                 or prereg.get('result',{}).get('promotion',{}).get('kind')!=qualification or record_hash!=origin):
             raise ValueError('native_forward_package_original_trial')
+        probe=validation.get('execution_probe')
+        if probe is not None:
+            from producer.forward_paper_eligibility import probe_scope, PROBE_KIND
+            probe_scope(probe)
+            checks=validation.get('comparison_checks',{})
+            if (probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin
+                    or validation.get('economic_qualification')!='NOT_GRANTED' or validation.get('counts_as_trial')is not False
+                    or any(checks.get(k)is not True for k in('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
+                    or any(type(checks.get(k))is not bool for k in('sample_sufficient','net_positive','beats_baseline'))
+                    or validation.get('net_after_cost_positive')is not checks['net_positive']
+                    or validation.get('beats_same_input_rule_baseline')is not checks['beats_baseline']):
+                raise ValueError('native_forward_package_probe_evidence')
+            qualification=PROBE_KIND
         if (validation.get('kind')!=qualification or validation.get('decision')!='TEST'
                 or any(doc.get('experiment_id')!=experiment or doc.get('origin_trial_record_id')!=origin
                     for doc in(validation,deployment))
@@ -782,6 +795,9 @@ def _native_package_rows(root):
                 or evidence.get('qualification')!=qualification or evidence.get('formal_qualification')!='NOT_GRANTED'
                 or evidence.get('forward_refs')!=dict(refs,source_refs=payload_refs)):
             raise ValueError('native_forward_package_evidence_identity')
+        if (evidence.get('execution_probe')!=probe or probe is not None
+                and evidence.get('comparison_checks')!=validation['comparison_checks']):
+            raise ValueError('native_forward_package_probe_evidence')
         archive=P._archive_identity(root,row)
         with zipfile.ZipFile(archive)as z:
             if (sorted(z.namelist())!=sorted(P.FILES+('manifest.json',))

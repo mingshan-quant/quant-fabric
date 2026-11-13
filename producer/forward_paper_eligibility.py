@@ -13,6 +13,17 @@ EXPERIMENT="FREQAI_R160_RIDGE_FORWARD_20261112"
 ORIGIN="8f36a12b78cc095dcc8d00add209075ff5f05a443915d4030e9cfdee03c57b03"
 BASELINE="BASELINE_b659b8cb8c02ffb0a775"
 UNKNOWN="UNKNOWN"
+PROBE_KIND="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC"
+
+
+def probe_scope(value):
+    """Deployment records Owner's authorization; this locator does not grant it."""
+    if value is None:return None
+    _need(type(value)is dict and set(value)=={'purpose','experiment_id','origin_trial_record_id','source'},'execution_probe_scope')
+    _need(value['purpose']==PROBE_KIND and value['experiment_id']==EXPERIMENT
+        and value['origin_trial_record_id']==ORIGIN,'execution_probe_identity')
+    _need(type(value['source'])is str and 0<len(value['source'])<=2000,'execution_probe_source')
+    return copy.deepcopy(value)
 
 
 class MissingOriginal(ValueError):pass
@@ -153,7 +164,7 @@ def _costs(snapshot, commission_sha, pairs):
 
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
               end_path, public_sources_path, commission_path, risk_path=None, equity_history_path=None,
-              price_path=None, funding_history_path=None, profit_for=None):
+              price_path=None, funding_history_path=None, profit_for=None, execution_probe=None):
     """Read named public artifacts; absent/invalid evidence yields no validation.
 
     equity_history_path, when available, contains observations: ORIGINAL native
@@ -174,6 +185,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
     if risk_path is None or (equity_history_path is None and not bounded):
         report["missing"].append("original_drawdown_policy_and_full_equity_observations")
     try:
+        execution_probe=probe_scope(execution_probe)
         chains=_ledger(_rows(ledger_path,refs),record_digest_algorithms);original=chains[EXPERIMENT][0]["result"]
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]
@@ -206,7 +218,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         end=_costs(_boundary(_read(end_path,refs)),commission_sha,pairs)
         if active:_need(_time(end["as_of"])==observed,"active_source_asof_mismatch")
         _need(_time(method["start"])<=_time(start["as_of"])<_time(end["as_of"])<=_time(method["end"]),"comparison_outside_original_window")
-        if active and not checks["sample_sufficient"]:
+        if active and not checks["sample_sufficient"]and execution_probe is None:
             report["state"]="WAIT_SAMPLE";return report
         for arm in ARMS:
             r=records[arm];a=end["arms"][arm]
@@ -247,17 +259,21 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             for ref in refs:
                 if ref.get("path")in(str(Path(public_sources_path).absolute()),str(Path(end_path).absolute())):
                     _need(hashlib.sha256(Path(ref["path"]).read_bytes()).hexdigest()==ref["sha256"],"active_capture_changed")
-        if not report["missing"]and all(checks.values()):
+        ready=all(checks.values())if execution_probe is None else all(checks.get(k)is True
+            for k in('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
+        if not report["missing"]and ready:
             if active:
-                report["state"]="READONLY_ANALYSIS_READY";return report
-            report["state"]="READY_TEST_VALIDATION"
-            report["validation"]=dict(kind=policy["kind"],decision="TEST",experiment_id=EXPERIMENT,
+                report["state"]="READONLY_ANALYSIS_READY"if execution_probe is None else"READONLY_PROBE_ANALYSIS_READY";return report
+            report["state"]="READY_TEST_VALIDATION"if execution_probe is None else"READY_EXECUTION_PROBE"
+            report["validation"]=dict(kind=policy["kind"]if execution_probe is None else PROBE_KIND,decision="TEST",experiment_id=EXPERIMENT,
                 origin_trial_record_id=ORIGIN,completed_paper_round_ids=model["closed_ids"],
-                net_after_cost_positive=True,beats_same_input_rule_baseline=True,cost_complete=True,
+                net_after_cost_positive=checks['net_positive'],beats_same_input_rule_baseline=checks['beats_baseline'],cost_complete=True,
                 maximum_drawdown_source=policy["maximum_drawdown_source"],drawdown_within_frozen_limit=True,
                 same_input_window_verified=True,source_bytes_verified=True,frozen_at=end["as_of"],
                 economic_qualification="NOT_GRANTED",counts_as_trial=False,source_refs=copy.deepcopy(refs),
                 record_digest_algorithms=dict(record_digest_algorithms),**metrics)
+            if execution_probe is not None:
+                report['validation'].update(execution_probe=execution_probe,comparison_checks=copy.deepcopy(checks))
     except Exception as error:
         report["missing"].append(str(error)if isinstance(error,MissingOriginal)else type(error).__name__)
     return report
