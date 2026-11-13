@@ -281,6 +281,25 @@ class Backups(unittest.TestCase):
    self.assertIn("src="+receipt["instance"]["code"]+",dst=/code,readonly,volume-subpath=runtime"," ".join(args))
    self.assertNotIn("/FORBIDDEN/PRIVATE"," ".join(args))
 
+ def test_inspect_stopped_bound_source_is_read_only_but_created_and_unknown_refuse(self):
+  p,c,v=selector_fixture(self.root);host=stopped_fixture(p,v)
+  fake=FakeDocker(self.root,v);self.addCleanup(fake.close);directory=self.root/'not-created-backups'
+  before={x:x.read_bytes()for x in self.root.rglob('*')if x.is_file()}
+  result=B.inspect_backup(p,directory,fake)
+  self.assertEqual(result['state'],'INSPECTED_NO_WRITE')
+  self.assertEqual(result['instance']['capture_mode'],'OFFLINE_NO_WRITERS')
+  self.assertEqual(result['instance']['pid'],0);self.assertFalse(directory.exists())
+  self.assertEqual({x:x.read_bytes()for x in self.root.rglob('*')if x.is_file()},before)
+  self.assertTrue(fake.calls);self.assertTrue(all(a[3]in('inspect','ps')for a,k in fake.calls))
+  v['State']['Status']='created'
+  with self.assertRaisesRegex(B.Refusal,'STOPPED_INSTANCE'):B.inspect_backup(p,directory,fake)
+  v['State']['Status']='exited';statepath=host/'runtime-state/HOST_STATE.json'
+  state=B.decode(statepath.read_bytes());state['reason']='unexplained failure';statepath.write_bytes(B.wire(state))
+  calls=len(fake.calls)
+  with self.assertRaisesRegex(B.Refusal,'ADOPTED_INSTANCE'):B.inspect_backup(p,directory,fake)
+  self.assertEqual(len(fake.calls),calls);self.assertFalse(directory.exists())
+  self.assertTrue(all(a[3]in('inspect','ps')for a,k in fake.calls))
+
  def test_stopped_exported_helpers_reject_source_drift_before_and_after_real_work(self):
   data=self.root/"data";data.mkdir();data_fixture(data);archive,_=self.archive(data)
   pins=("a"*64,"b"*40,B.ENGINE_DIGEST)
