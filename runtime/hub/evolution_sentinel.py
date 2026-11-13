@@ -121,8 +121,7 @@ def legacy_observation(root, name, now):
 def producer_path(root):
     """Prove the known migration edge, not absence of all possible operator paths."""
     root = Path(root)
-    files = [root/'10_scripts/daily_report.sh', root/'10_scripts/daily_report_v6.py',
-             root/'10_scripts/daily_evolution_organ.py']
+    files = [root/'10_scripts/daily_report.sh', root/'10_scripts/daily_report_v6.py']
     out = {'scope': 'CURRENT_DAILY_WRAPPER_AND_PYTHON_MAIN', 'files': []}
     try:
         raw = [bounded_bytes(p) for p in files]
@@ -139,7 +138,7 @@ def producer_path(root):
                        for n in main.body)
         legacy_called = any('daily_evolution_organ' in t or 'daily_report_v5_drilldown' in t for t in commands)
         selected = any('10_scripts/daily_report_v6.py' in t for t in commands)
-        out['status'] = ('PRESENT_NOT_IN_CURRENT_DAILY_PATH' if selected and imported and returned and not legacy_called
+        out['status'] = ('CURRENT_DAILY_PATH_MIGRATED' if selected and imported and returned and not legacy_called
                          else 'MIGRATION_PATH_NOT_PROVEN')
     except (OSError, ValueError, SyntaxError, StopIteration):
         out['status'] = 'MIGRATION_PATH_UNKNOWN'
@@ -175,7 +174,7 @@ def evaluate(root, now, *, report_reader=None, migration_effective_at=None):
     except (OSError, ValueError, KeyError, TypeError):
         result['consumer'] = {'id': JOB_ID, 'status': 'UNKNOWN_OR_INACTIVE'}
         result['issues'].append(issue('EXISTING_RECHECK_CONSUMER_UNAVAILABLE', JOB_ID))
-    if result['producer']['status'] != 'PRESENT_NOT_IN_CURRENT_DAILY_PATH':
+    if result['producer']['status'] != 'CURRENT_DAILY_PATH_MIGRATED':
         result['issues'].append(issue('PRODUCER_MIGRATION_PATH_UNPROVEN', 'daily_report.sh'))
     try:
         if report_reader is None:
@@ -249,7 +248,7 @@ def evaluate(root, now, *, report_reader=None, migration_effective_at=None):
     except (OSError, ValueError, KeyError, TypeError, ImportError):
         code = 'REPORT_PUBLICATION_PENDING' if now < end + timedelta(minutes=10) else 'REPORT_PUBLICATION_MISSING_OR_INVALID'
         result['issues'].append(issue(code, 'operating_daily', 'ATTENTION' if code.endswith('PENDING') else 'ERROR'))
-    migrated = not pending and result['report'] is not None and result['producer']['status'] == 'PRESENT_NOT_IN_CURRENT_DAILY_PATH' and not any(
+    migrated = not pending and result['report'] is not None and result['producer']['status'] == 'CURRENT_DAILY_PATH_MIGRATED' and not any(
         i['code'] in ('OPERATING_DUTY_MIGRATION_INCOMPLETE', 'OPERATING_DUTY_INVALID') for i in result['issues'])
     for legacy in result['legacy_ledgers']:
         if migrated:

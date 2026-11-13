@@ -49,6 +49,23 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_daily_producer_migration_does_not_require_retired_source(self):
+        spec=importlib.util.spec_from_file_location('evolution_retirement',ROOT/'runtime/hub/evolution_sentinel.py')
+        sentinel=importlib.util.module_from_spec(spec);spec.loader.exec_module(sentinel)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);scripts=root/'10_scripts';scripts.mkdir()
+            wrapper=scripts/'daily_report.sh'
+            current=(ROOT/'runtime/hub/daily_report.sh').read_bytes()
+            wrapper.write_bytes(current)
+            (scripts/'daily_report_v6.py').write_bytes((ROOT/'runtime/hub/daily_report_v6.py').read_bytes())
+            self.assertEqual(sentinel.producer_path(root)['status'],'CURRENT_DAILY_PATH_MIGRATED')
+            for legacy in ('daily_evolution_organ.py','daily_report_v5_drilldown.sh'):
+                with self.subTest(legacy=legacy):
+                    wrapper.write_bytes(current+b'\npython /opt/quant-fabric/10_scripts/'+legacy.encode()+b'\n')
+                    self.assertEqual(sentinel.producer_path(root)['status'],'MIGRATION_PATH_NOT_PROVEN')
+            wrapper.unlink()
+            self.assertEqual(sentinel.producer_path(root)['status'],'MIGRATION_PATH_UNKNOWN')
+
     def test_bad_gap_time_stays_visible_while_known_old_gaps_are_counted(self):
         node=next(n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef) and n.name=='_current_window_gaps')
         def stamp(value):
