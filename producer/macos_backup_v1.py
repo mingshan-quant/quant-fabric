@@ -117,14 +117,16 @@ def container_contract(s,v):
   and h.get("Memory")==4*1024**3 and h.get("NanoCpus")==2000000000 and h.get("PidsLimit")==128,"NODE_ISOLATION")
  rows=v["Mounts"];mounts={m["Destination"]:[m.get("Name"),m["RW"]]for m in rows}
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
- need(len(rows)==len(mounts)==13 and mounts==s["mounts"]and set(mounts)==rw|ro
+ extra=set(s["mounts"])-rw-ro
+ need(extra in(set(),{'/papers','/opt/qf'}),"NAMED_MOUNTS");ro|=extra
+ need(len(rows)==len(mounts)==len(rw|ro)and mounts==s["mounts"]and set(mounts)==rw|ro
   and all(mounts[n][1]is True for n in rw)and all(mounts[n][1]is False for n in ro)
   and len({mounts[n][0]for n in rw})==1
-  and all(type(x[0])is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}",x[0])for x in mounts.values()),"THIRTEEN_NAMED_MOUNTS")
+  and all(type(x[0])is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}",x[0])for x in mounts.values()),"NAMED_MOUNTS")
  rows=h["Mounts"];subs={m["Target"]:m.get("VolumeOptions",{}).get("Subpath","")for m in rows}
  expected={"/qf/runtime/"+n:"runtime/"+n for n in RW}
  expected.update({n:"runtime"if n=="/qf/runtime"else""for n in ro})
- need(len(rows)==13 and subs==s["subpaths"]==expected,"SUBPATHS")
+ need(len(rows)==len(expected)and subs==s["subpaths"]==expected,"SUBPATHS")
  env=dict(x.split("=",1)for x in c.get("Env",[]))
  need(all(env.get(k)==v for k,v in s["source_env"].items())
   and env.get("QF_NATIVE_SOURCE_COMMIT")==s["source"]
@@ -510,7 +512,8 @@ class Docker:
   need(selected_rw,"SELECTED_DATA_WRITER_NOT_OBSERVED")
  def paper_source(self,volume,instance):
   need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
-   and volume not in {m[0]for m in instance['mounts'].values()},'PAPER_SEPARATE_VOLUME_REQUIRED')
+   and all(m[0]!=volume or(path=='/papers'and m[1]is False)
+    for path,m in instance['mounts'].items()),'PAPER_SEPARATE_VOLUME_REQUIRED')
   fmt='{"Name":{{json .Name}},"Driver":{{json .Driver}},"CreatedAt":{{json .CreatedAt}}}'
   result=self.call(['volume','inspect','--format',fmt,volume]);need(result.returncode==0,'PAPER_VOLUME_MISSING')
   value=decode(result.stdout);need(value.get('Name')==volume and value.get('Driver')=='local'and type(value.get('CreatedAt'))is str,'PAPER_VOLUME_IDENTITY')
