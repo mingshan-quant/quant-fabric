@@ -35,7 +35,7 @@ def data_fixture(root,count=3,sharded=False,pending=False):
   (runtime/"outbox"/(str(i)+".result-queued")).write_bytes(B.wire(dict(item=str(i),result_sha256=str(i)*64)))
  return runtime,jobs,cursor
 
-def selector_fixture(root,generation="a"):
+def selector_fixture(root,generation="a",forward=False):
  host=root/"host";host.mkdir();(host/"runtime-state").mkdir()
  source=host/"resident_host.py";source.write_bytes(b"# inert installed fixed Host; never imported\n")
  cid=generation*64;commit=generation*40;mp="b"*64;image=B.ENGINE_DIGEST
@@ -44,6 +44,9 @@ def selector_fixture(root,generation="a"):
   "/qf/runtime/config":["public-config",False],"/qf/engineering":["engineering",False]})
  sub={"/qf/runtime/"+n:"runtime/"+n for n in B.RW}
  sub.update({"/qf/runtime":"runtime","/qf/deps":"","/qf/runtime/config":"","/qf/engineering":""})
+ if forward:
+  mounts.update({'/papers':['paper-vol',False],'/opt/qf':['paper-code',False]})
+  sub.update({'/papers':'','/opt/qf':''})
  env={"QF_NATIVE_SOURCE_COMMIT":commit,"QF_NODE_SOURCE_MANIFEST_SHA256":mp}
  cfg=dict(schema_version=1,mode="TEST",live=False,label="com.quant-fabric.research01",
   docker="/inert/docker",container_name="fixed-"+generation,source_commit=commit,
@@ -132,13 +135,37 @@ class Backups(unittest.TestCase):
    with contextlib.redirect_stdout(io.StringIO()),self.assertRaises(SystemExit)as e:m.main(["--help"])
    self.assertEqual(e.exception.code,0)
   self.assertFalse(list(self.root.iterdir()))
- def test_two_generations_real_selector_and_13_mounts(self):
-  for gen in("a","e"):
-   folder=self.root/gen;folder.mkdir();plist,cfg,v=selector_fixture(folder,gen)
+ def test_two_generations_real_selector_and_13_or_15_declared_mounts(self):
+  for gen,forward in(("a",False),("e",True)):
+   folder=self.root/gen;folder.mkdir();plist,cfg,v=selector_fixture(folder,gen,forward)
    selected=B.selector(plist);actual=B.container_contract(selected,v)
-   self.assertEqual(actual["cid"],gen*64);self.assertEqual(len(actual["mounts"]),13)
+   self.assertEqual(actual["cid"],gen*64);self.assertEqual(len(actual["mounts"]),15 if forward else 13)
    self.assertEqual(actual["subpaths"]["/qf/runtime"],"runtime")
    self.assertNotIn("host_key_path",repr(selected))
+ def test_forward_mounts_are_exact_readonly_and_only_papers_may_share_paper_volume(self):
+  p,c,v=selector_fixture(self.root,forward=True);s=B.selector(p)
+  instance=B.container_contract(s,v)
+  metadata=dict(Name='paper-vol',Driver='local',CreatedAt='fixed-original')
+  docker=B.Docker(s,lambda a,**kw:subprocess.CompletedProcess(a,0,B.wire(metadata),b''))
+  self.assertEqual(docker.paper_source('paper-vol',instance),metadata)
+  for name in ('/papers','/opt/qf'):
+   bad=copy.deepcopy(v);declared=copy.deepcopy(s);declared['mounts'][name][1]=True
+   next(m for m in bad['Mounts']if m['Destination']==name)['RW']=True
+   with self.subTest(writable=name),self.assertRaises(B.Refusal):B.container_contract(declared,bad)
+  for declared_extra in (False,True):
+   bad=copy.deepcopy(v);declared=copy.deepcopy(s)
+   bad['Mounts'].append(dict(Destination='/unexpected',Name='paper-vol',RW=False))
+   if declared_extra:declared['mounts']['/unexpected']=['paper-vol',False]
+   with self.subTest(declared_extra=declared_extra),self.assertRaises(B.Refusal):B.container_contract(declared,bad)
+  bad=copy.deepcopy(v);bad['HostConfig']['Mounts'][-1]['VolumeOptions']['Subpath']='wrong'
+  with self.assertRaisesRegex(B.Refusal,'SUBPATHS'):B.container_contract(s,bad)
+  for name in ('/qf/runtime/state','/qf/runtime','/qf/deps','/qf/runtime/config','/qf/engineering','/opt/qf'):
+   with self.subTest(shared=name),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
+    docker.paper_source(instance['mounts'][name][0],instance)
+  for name,writable in (('/papers',True),('/unexpected',False),('/qf/runtime/state',True)):
+   bad=copy.deepcopy(instance);bad['mounts'][name]=['paper-vol',writable]
+   with self.subTest(paper_alias=name),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
+    docker.paper_source('paper-vol',bad)
  def test_selector_hash_symlink_mode_and_mount_counterexamples(self):
   p,c,v=selector_fixture(self.root);s=B.selector(p)
   for target,change in(("Pid",0),("Running",False),("Paused",True)):
