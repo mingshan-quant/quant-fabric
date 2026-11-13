@@ -16,7 +16,7 @@ import json, os, hashlib, re, subprocess, sys, traceback
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from jsonl_safe_reader import iter_jsonl_stream, read_jsonl_tail
-from hypothesis_execution_gate import annotate_task, best_fee_lineage
+from hypothesis_execution_gate import annotate_task
 from research_data_time_contract import exclusive_boundary_after_inclusive_date
 from metadata_preflight_observability_contract import (
     requires_stage_evidence,
@@ -62,7 +62,6 @@ DEDUP_STATE = f'{LEDGER}/observer_bridge_dedup_state.json'
 CAPABILITY_NETWORK = '/opt/quant-fabric/04_reports/bnb_l02_capability_network_latest.json'
 WORKER_MANIFEST = '/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json'
 DATA_COVERAGE_STATE = f'{LEDGER}/bnb_data_coverage_state.json'
-FEE_SENSITIVITY_STATE = f'{LEDGER}/fee_sensitivity_research_state.json'
 STRATEGY_FAMILY_CANDIDATE_STATE = f'{LEDGER}/strategy_family_candidate_state.json'
 SELF_QUESTION_SNAPSHOT = '/opt/quant-fabric/04_reports/five_dimension_self_question_latest.json'
 _REPORTED_JSONL_ERROR_SIGNATURES = set()
@@ -421,14 +420,6 @@ HANDLER_MAP = {
         'priority': 97,
         'research_only': True,
         'fee_efficiency_matrix': True,
-        'pair_whitelist': ['BNB/USDT:USDT'],
-    },
-    'bnb_fee_sensitivity': {
-        'task_type': 'freqtrade_fee_sensitivity',
-        'annotation': 'BNB futures research-only maker/taker fee sensitivity on one reproducible strategy artifact and baseline lineage.',
-        'priority': 99,
-        'research_only': True,
-        'fee_sensitivity': True,
         'pair_whitelist': ['BNB/USDT:USDT'],
     },
     'bnb_exit_signal_parameter_effectiveness': {
@@ -892,106 +883,6 @@ def bnb_fee_efficiency_research_candidate():
                 'authorization_scope_required': True,
                 'ming_shan_approval_required': True,
             },
-        },
-        'resource_state': resource_state,
-    }
-
-
-def fee_sensitivity_retry_block():
-    state = read_json_file(FEE_SENSITIVITY_STATE, {}) or {}
-    updated = parse_ts(state.get('updated_at') if isinstance(state, dict) else '')
-    if not updated or (datetime.now(timezone.utc) - updated).total_seconds() > 15 * 60:
-        os.system(
-            '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python '
-            '/opt/quant-fabric/10_scripts/fee_sensitivity_research_watcher.py '
-            '>/dev/null 2>&1'
-        )
-    state = read_json_file(FEE_SENSITIVITY_STATE, {}) or {}
-    latest = state.get('latest_attempt') if isinstance(state, dict) else {}
-    if not isinstance(latest, dict):
-        return False, '', {}
-    status = str(latest.get('result_status') or latest.get('status') or '').lower()
-    failure_class = str(
-        latest.get('failure_class') or latest.get('failure_reason') or ''
-    )
-    failure_counts = latest.get('failure_counts') or {}
-    if not failure_class and isinstance(failure_counts, dict) and failure_counts:
-        failure_class = sorted(
-            failure_counts.items(), key=lambda item: (item[1], item[0]), reverse=True
-        )[0][0]
-    if status not in {'failed', 'partial'} and not failure_class:
-        return False, '', state
-    ts = parse_ts(latest.get('timestamp') or state.get('updated_at'))
-    age = (
-        (datetime.now(timezone.utc) - ts).total_seconds()
-        if ts
-        else None
-    )
-    cooldown_seconds = 0
-    if failure_class.startswith('exchange_') or failure_class in {
-        'process_timeout',
-        'returncode_nonzero',
-    }:
-        cooldown_seconds = 6 * 3600
-    elif failure_class == 'worker_path_junction_untrusted_mount':
-        cooldown_seconds = 24 * 3600
-    elif failure_class in {'config_error', 'config_schema_error'}:
-        cooldown_seconds = 12 * 3600
-    if cooldown_seconds and (age is None or age < cooldown_seconds):
-        remaining = None if age is None else int(cooldown_seconds - age)
-        return True, (
-            f'fee_sensitivity_retry_blocked:{failure_class}:'
-            f'{remaining if remaining is not None else "unknown"}s_remaining'
-        ), state
-    return False, '', state
-
-
-def bnb_fee_sensitivity_candidate():
-    """Emit one fee-only comparison after artifact and lineage proof exists."""
-    resource_ok, resource_state = l02_resource_gate(
-        required_capability='fee_sensitivity_failure_classifier_v1123_28'
-    )
-    if not resource_ok:
-        return None
-    blocked, reason, state = fee_sensitivity_retry_block()
-    if blocked:
-        record_bridge_event(
-            'fee_sensitivity_retry_cooldown',
-            'fee-sensitivity natural retry is paused until the latest blocker clears',
-            reason=reason,
-            latest_attempt=(state or {}).get('latest_attempt', {}),
-        )
-        return None
-    lineage = best_fee_lineage()
-    if not lineage:
-        return None
-    return {
-        'candidate': 'bnb_fee_sensitivity',
-        'reason': (
-            'A real loadable BNB futures strategy and a reproducible >=30-trade '
-            'baseline exist; isolate maker/taker fee sensitivity before any '
-            'new parent or promotion claim.'
-        ),
-        'target_pair': DEFAULT_HOT_ASSET,
-        'timeframe': lineage.get('timeframe'),
-        'timerange': lineage.get('timerange'),
-        'strategy': lineage.get('strategy'),
-        'strategy_artifact_id': lineage.get('strategy_artifact_id'),
-        'baseline_lineage_id': lineage.get('baseline_lineage_id'),
-        'baseline_total_trades': lineage.get('total_trades'),
-        'baseline_net_pnl': lineage.get('net_pnl'),
-        'baseline_profit_factor': lineage.get('profit_factor'),
-        'samples': [
-            {'sample_id': 'taker_0005', 'label': 'taker', 'fee': 0.0005},
-            {'sample_id': 'maker_0002', 'label': 'maker', 'fee': 0.0002},
-        ],
-        'evidence_gate': {
-            'strategy_artifact_loadable': True,
-            'baseline_reproducible': True,
-            'data_ready': bool(lineage.get('data_ready')),
-            'export_locator': lineage.get('export_locator'),
-            'source_task_id': lineage.get('source_task_id'),
-            'evidence_ref': lineage.get('evidence_ref'),
         },
         'resource_state': resource_state,
     }
@@ -3296,10 +3187,6 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
         pair = candidate.get('target_pair') or 'BNB/USDT:USDT'
         tf = candidate.get('timeframe') or '5m'
         strategy = 'QuantFabricSampleStrategy'
-    elif task_type == 'freqtrade_fee_sensitivity':
-        pair = candidate.get('target_pair') or 'BNB/USDT:USDT'
-        tf = candidate.get('timeframe') or '5m'
-        strategy = candidate.get('strategy') or 'QuantFabricSampleStrategy'
     elif task_type in {
         'freqtrade_min_backtest',
         'freqtrade_bias_analysis',
@@ -3369,8 +3256,6 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
         ])
     else:
         dedup_parts.append(date_tag)
-    if handler_info.get('fee_sensitivity'):
-        dedup_parts.append(str(candidate.get('baseline_lineage_id') or ''))
     dedup_key = str(candidate.get('dedup_key') or '_'.join([p for p in dedup_parts if p]))
     
     worker_target_identity = (
@@ -4001,39 +3886,6 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
                 ),
                 'parameter_sets': parameter_sets,
             })
-    elif task_type == 'freqtrade_fee_sensitivity':
-        base_params.update({
-            'strategy': strategy,
-            'strategy_class': strategy,
-            'strategy_artifact_id': candidate.get('strategy_artifact_id'),
-            'baseline_lineage_id': candidate.get('baseline_lineage_id'),
-            'baseline_total_trades': candidate.get('baseline_total_trades'),
-            'baseline_net_pnl': candidate.get('baseline_net_pnl'),
-            'baseline_profit_factor': candidate.get('baseline_profit_factor'),
-            'baseline_trade_count_tolerance_ratio': 0.10,
-            'pair': pair,
-            'pairs': [pair],
-            'timeframe': tf,
-            'timerange': candidate.get('timerange'),
-            'market_type': 'futures',
-            'trading_mode': 'futures',
-            'margin_mode': 'isolated',
-            'exchange': 'binanceusdm',
-            'stake_currency': 'USDT',
-            'config_profile': 'bnb_usdt_futures_public',
-            'samples': candidate.get('samples') or [],
-            'single_variable': 'fee',
-            'research_axis': 'fee_sensitivity_maker_vs_taker_v1',
-            'task_family': 'bnb_fee_sensitivity_v1',
-            'evidence_gate': candidate.get('evidence_gate') or {},
-            'value_gate': (
-                'one reproducible parent, two fee samples, no strategy or window change'
-            ),
-            'research_only': True,
-            'live_forbidden': True,
-            'deploy_forbidden': True,
-            'dry_run_forbidden': True,
-        })
     elif handler_info.get('strategy_artifact_continuity'):
         requirements = candidate.get('data_requirements') or {}
         base_params.update({
@@ -4634,16 +4486,6 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
             'freqtrade_version',
             'no_trading_started',
         ]
-    elif candidate_key == 'bnb_fee_sensitivity':
-        task['expected_evidence'] = [
-            'samples',
-            'fee_argument_injected',
-            'export_ok',
-            'field_completeness',
-            'baseline_trade_count_match',
-            'structured_backtest_result',
-            'exit_reason_counts',
-        ]
     elif candidate_key == 'bnb_strategy_family_artifact':
         task['expected_evidence'] = [
             'strategy_file_sha256',
@@ -5049,7 +4891,6 @@ def main():
         if strategy_family_radar_bnb
         else bnb_strategy_family_dispatch_wait_state()
     )
-    fee_sensitivity_bnb = bnb_fee_sensitivity_candidate()
     fee_efficiency_bnb = bnb_fee_efficiency_research_candidate()
     targeted_bnb = bnb_signal_exit_research_candidate()
     if parameter_effectiveness_bnb:
@@ -5088,11 +4929,6 @@ def main():
     temporal_fold_bnb = bnb_temporal_fold_diagnostic_candidate()
     if temporal_fold_bnb:
         candidates = [temporal_fold_bnb] + [
-            c for c in candidates
-            if isinstance(c, dict) and c.get('candidate') != 'parameter_sweep'
-        ]
-    elif fee_sensitivity_bnb:
-        candidates = [fee_sensitivity_bnb] + [
             c for c in candidates
             if isinstance(c, dict) and c.get('candidate') != 'parameter_sweep'
         ]
