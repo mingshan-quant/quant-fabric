@@ -146,6 +146,34 @@ class Backups(unittest.TestCase):
    m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
    with contextlib.redirect_stdout(io.StringIO()),self.assertRaises(SystemExit)as e:m.main(["--help"])
    self.assertEqual(e.exception.code,0)
+ def test_shared_host_lock_waits_without_changing_previous_or_capturing(self):
+  directory=self.root/"backups";directory.mkdir(mode=0o700)
+  old={n:b"existing original"for n in("RUN_STATE.json","LAST_FAILURE.json","LATEST_VERIFIED.json")}
+  for name,raw in old.items():(directory/name).write_bytes(raw)
+  with B.backup_lock(directory),patch.object(B,"notify_failure"),\
+       patch.object(B,"selector",side_effect=AssertionError("capture must not start")),\
+       patch.object(B,"record_failure")as failure,contextlib.redirect_stdout(io.StringIO())as out:
+   rc=B.main(["--once","--agent-plist",str(self.root/"unused.plist"),"--backup-dir",str(directory)])
+  self.assertEqual(rc,2);self.assertEqual(json.loads(out.getvalue())["state"],"WAIT_BUSY")
+  self.assertEqual(json.loads(out.getvalue())["reason"],"BACKUP_LOCK_BUSY");failure.assert_not_called()
+  for name,raw in old.items():self.assertEqual((directory/name).read_bytes(),raw)
+ def test_unrelated_blocking_io_and_other_writer_remain_failures(self):
+  for problem in(BlockingIOError("unrelated I/O"),dict(state="FAILED",reason="OTHER_DATA_WRITER",run_id="a"*32)):
+   with patch.object(B,"once",side_effect=problem if isinstance(problem,Exception)else None,
+         return_value=problem),patch.object(B,"notify_failure"),patch.object(B,"record_failure")as failure,\
+        contextlib.redirect_stdout(io.StringIO())as out:
+    rc=B.main(["--once","--agent-plist",str(self.root/"unused"),"--backup-dir",str(self.root/"backups")])
+   self.assertEqual(rc,2);self.assertIn(json.loads(out.getvalue())["state"],("FAILED","INSPECT_REQUIRED"))
+   failure.assert_called_once()
+ def test_hub_host_lock_busy_is_wait_not_mini_success_or_failure(self):
+  with patch.object(B,"once",return_value=dict(state="VERIFIED",run_id="a"*32)),\
+       patch.object(B,"hub_once",side_effect=B.Refusal("BACKUP_LOCK_BUSY")),\
+       patch.object(B,"notify_failure"),patch.object(B,"record_failure")as failure,\
+       contextlib.redirect_stdout(io.StringIO())as out:
+   rc=B.main(["--once","--agent-plist",str(self.root/"unused"),"--backup-dir",str(self.root/"backups"),
+    "--hub-ssh-config",str(self.root/"unused-ssh")])
+  value=json.loads(out.getvalue());self.assertEqual(rc,2);self.assertEqual(value["state"],"WAIT_BUSY")
+  self.assertEqual(value["mini"]["state"],"VERIFIED");failure.assert_not_called()
   self.assertFalse(list(self.root.iterdir()))
  def test_two_generations_real_selector_and_13_or_15_declared_mounts(self):
   for gen,forward in(("a",False),("e",True)):
