@@ -254,7 +254,6 @@ class FileBoundaries(unittest.TestCase):
                         names.add(ast.literal_eval(target.slice))
             elif isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and isinstance(node.func.value,ast.Name) and node.func.value.id=='artifacts' and node.func.attr=='update':
                 names.update(ast.literal_eval(k) for k in node.args[0].keys)
-        self.assertIn('eth_test_short_v3.py',names)
         self.assertEqual(names,ARTIFACT_NAMES)
 
     def test_finite_regular_file_exact_bytes(self):

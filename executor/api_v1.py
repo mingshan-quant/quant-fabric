@@ -196,7 +196,6 @@ def attach(app, project_root, *, research_result_capacity=False):
                     "engineering_client_v1.zip": release / "engineering_client_v1.zip",
                     "source_file_policy.json": release / "source_file_policy.json",
                     "execution_compatibility_v1.json": release / "execution_compatibility_v1.json",
-                    "ENGINEERING_HANDOFF.md": release / "producer/ENGINEERING_HANDOFF.md",
                 })
             # A fixed, bounded release is delivered through the same registered
             # producer GET. Downloading does not install or execute its contents.
@@ -230,7 +229,6 @@ def attach(app, project_root, *, research_result_capacity=False):
                 if (release / "cost_quote_runtime_v2.zip").is_file():
                     artifacts["cost_quote_runtime_v2.zip"] = release / "cost_quote_runtime_v2.zip"
                 artifacts["r41_runtime_policy_v1.json"] = release / "r41_runtime_policy_v1.json"
-                artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
                 artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"
                 artifacts["START_HERE.md"] = release / "START_HERE.md"
                 artifacts["PROJECT_EXPERIENCE.md"] = release / "PROJECT_EXPERIENCE.md"
