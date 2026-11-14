@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -32,7 +33,9 @@ class CurrentEntry(unittest.TestCase):
                     dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
     def issues(self):return E.validate(self.root,check_record=False)['issues']
     def test_current_works_without_retired_api_or_authority_files(self):
-        self.assertFalse(self.issues())
+        with patch.object(E,'source_file',wraps=E.source_file) as reader:
+            self.assertFalse(self.issues())
+        self.assertEqual([call.args[1] for call in reader.call_args_list],list(E.CURRENT_DOCS))
         # A standalone import without r53_sop_authority.py must work.
         script=self.root/'entry.py';shutil.copyfile(ROOT/'tools/validate_current_entry.py',script)
         p=subprocess.run([sys.executable,'-I','-B',str(script),'--root',str(self.root)],capture_output=True,text=True)
