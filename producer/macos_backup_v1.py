@@ -666,8 +666,8 @@ def promote(directory,state,proof,before,index_pin,index,seed=None,expected_arch
  return row
 
 @contextlib.contextmanager
-def backup_lock(directory):
- fd=os.open(directory/"backup.lock",os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+def backup_lock(directory,name="backup.lock"):
+ fd=os.open(directory/name,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
  try:
   s=os.fstat(fd);need(stat.S_ISREG(s.st_mode)and s.st_uid==os.getuid()and s.st_nlink==1
    and stat.S_IMODE(s.st_mode)==0o600,"BACKUP_LOCK")
@@ -847,24 +847,70 @@ def notify_failure(directory,gh,runner=None):
  with backup_lock(directory):
   raw=read_file(path,65536);v=decode(raw)
   if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return
-  need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
-  v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
   diagnostic="LAST_FAILURE.stderr.raw"if v.get("diagnostic",{}).get("state")=="PRESERVED"else"LAST_FAILURE.json"
   body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
    +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
     if type(v.get("last_verified"))is dict else"UNKNOWN")
    +"。上一验证副本保留。机器原件："+str(path)+"；"+str(Path(directory)/diagnostic)+"。此为程序实际告警，非成功备份回证。")
-  try:
-   r=(subprocess.run if runner is None else runner)([str(gh),"api","--method","POST",
-    "repos/aba415319ming/quant-fabric/issues/228/comments","--input","-"],input=wire(dict(body=body)),
-    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
-   receipt=decode(r.stdout)if r.returncode==0 else{}
-   number=receipt.get("id");url=receipt.get("html_url")
-   if type(number)is int and url=="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number):
-    v["alarm_delivery"]="DELIVERED";v["alarm_receipt"]=dict(id=number,url=url,at_epoch=time.time())
-   else:v["alarm_error"]="DELIVERY_UNCONFIRMED"
-  except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
-  cas(path,wire(v),sha(read_file(path,65536)))
+  deliver_alert(path,gh,body,runner)
+
+def deliver_alert(path,gh,body,runner=None):
+ """Caller holds its slot lock; unknown sends are never blindly resent."""
+ raw=read_file(path,65536);v=decode(raw)
+ if gh is None or v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return v
+ need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
+ v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
+ try:
+  r=(subprocess.run if runner is None else runner)([str(gh),"api","--method","POST",
+   "repos/aba415319ming/quant-fabric/issues/228/comments","--input","-"],input=wire(dict(body=body)),
+   stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+  receipt=decode(r.stdout)if r.returncode==0 else{}
+  number=receipt.get("id");url=receipt.get("html_url")
+  if type(number)is int and url=="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number):
+   v["alarm_delivery"]="DELIVERED";v["alarm_receipt"]=dict(id=number,url=url,at_epoch=time.time())
+  else:v["alarm_error"]="DELIVERY_UNCONFIRMED"
+ except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
+ cas(path,wire(v),sha(read_file(path,65536)));return v
+
+def notify_stale_busy(directory,gh,stale_after,*,hub=False,runner=None):
+ """Age the existing verified pointer, not the current busy attempt."""
+ directory=Path(directory)/"hub"if hub else Path(directory);physical(directory)
+ index=directory/"LATEST_VERIFIED.json";now=time.time();last=None
+ if index.exists():
+  value=decode(read_file(index,524288))
+  if hub:last=value
+  else:
+   need(value.get("schema")==SCHEMA and type(value.get("history"))is list,"INDEX_SHAPE")
+   if value["history"]:last=value["history"][0]
+ if last is not None:
+  need(type(last)is dict,"INDEX_SHAPE")
+  since=last.get("source_at_epoch"if hub else"at_epoch")
+  reference=dict(last_verified=last)
+ else:
+  # backup.lock is never written/touched: its mtime survives repeated starts,
+  # including capture WAIT_BUSY runs that replace RUN_STATE.at_epoch.
+  lock=physical(directory/"backup.lock");since=lock.stat().st_mtime
+  reference=dict(no_verified_since_epoch=since)
+ need(type(since)in(int,float)and 0<since<=now,"BACKUP_AGE_UNKNOWN")
+ age=now-since
+ if age<stale_after:return dict(state="FRESH"if last is not None else"WITHIN_GRACE",
+  age_seconds=age,stale_after_seconds=stale_after)
+ # The backup lock is precisely the busy resource. A separate bounded alert
+ # slot/lock preserves its writer's state and the real failure diagnostic.
+ with backup_lock(directory,"WAIT_BUSY_ALERT.lock"):
+  path=directory/"WAIT_BUSY_ALERT.json";raw=read_file(path,65536)if path.exists()else None
+  old=decode(raw)if raw else{};identity=sha(wire(reference))
+  if old.get("reference_sha256")!=identity:
+   old=dict(state="WAIT_BUSY",reason="BACKUP_STALE",source="hub"if hub else"mini",
+    reference_sha256=identity,reference=reference,at_epoch=now,stale_after_seconds=stale_after,
+    alarm_delivery="PENDING_DELIVERY")
+   cas(path,wire(old),sha(raw)if raw else None)
+  body=("【Mini/Hub备份告警】"+old["source"]+" WAIT_BUSY；已连续 "+str(round(age))
+   +" 秒无新验证备份，阈值="+str(stale_after)+" 秒；现有验证副本未改。机器原件："
+   +str(index)+"；"+str(path)+"。忙碌等待不是备份成功或备份失败。")
+  value=deliver_alert(path,gh,body,runner)
+  return dict(state="STALE",age_seconds=age,stale_after_seconds=stale_after,
+   alarm_delivery=value["alarm_delivery"]if gh else"NOT_CONFIGURED")
 
 HUB_SCHEMA = "qf.hub-state-backup.v1"
 HUB_MANIFEST = "_QF_HUB_MANIFEST.json"
@@ -1190,7 +1236,10 @@ def main(argv=None):
  a.add_argument("--inspect",action="store_true");a.add_argument("--once",action="store_true")
  parser.add_argument("--agent-plist",required=True,type=Path);parser.add_argument("--backup-dir",required=True,type=Path)
  parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path)
+ parser.add_argument("--stale-after-seconds",type=int,default=3*3600,
+  help="WAIT_BUSY alarm age; three hourly periods allow two staggered attempts")
  parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume");args=parser.parse_args(argv)
+ if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
   try:
@@ -1198,6 +1247,10 @@ def main(argv=None):
    receipt=decode(read_file(args.backup_dir/'LAST_FAILURE.json',65536))
    if args.alert_gh and receipt.get('reason')==code:value['alarm_delivery']=receipt.get('alarm_delivery','UNKNOWN')
   except Exception:pass  # Keep the source failure even if its reporting also fails.
+  return value
+ def report_busy(value,hub=False):
+  try:value['stale_backup']=notify_stale_busy(args.backup_dir,args.alert_gh,args.stale_after_seconds,hub=hub)
+  except Exception as error:value['stale_backup']=dict(state='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
   return value
  try:
   if args.once:notify_failure(args.backup_dir,args.alert_gh)
@@ -1210,6 +1263,7 @@ def main(argv=None):
   v=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
  if args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY'):report_failure(v)
+ if args.once and v['state']=='WAIT_BUSY':report_busy(v)
  # Serial sources retain their own locks and prerequisites; neither needs the other's success.
  if args.once and args.hub_ssh_config:
   try:hub=hub_once(args.backup_dir,args.hub_ssh_config)
@@ -1217,6 +1271,7 @@ def main(argv=None):
    hub=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',
     reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',run_id=getattr(e,'backup_run_id',None)or'UNKNOWN')
    if hub['state']!='WAIT_BUSY':hub=report_failure(hub,hub=True)
+  if hub['state']=='WAIT_BUSY':report_busy(hub,hub=True)
   v=dict(hub,mini=v,hub=hub)if hub['state']!='VERIFIED'else dict(v,hub=hub)
  print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED')else 2
 
