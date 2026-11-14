@@ -1,11 +1,12 @@
 """Real SQLite/WAL snapshots and cold readbacks; no Hub, credentials or orders."""
 from pathlib import Path
 import ast, contextlib, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from producer import macos_backup_v1 as B
+from test_macos_backup_v1 import channel_runner
 
 
 class HubBackupTests(unittest.TestCase):
@@ -224,8 +225,8 @@ class HubBackupTests(unittest.TestCase):
   def notify(*a,**kw):
    saved=B.decode((self.directory/'LAST_FAILURE.json').read_bytes());events.append('notify '+saved['source'])
    sent.append((saved,(self.directory/'LAST_FAILURE.stderr.raw').read_bytes()))
-   number=len(sent);return subprocess.CompletedProcess([],0,B.wire(dict(id=number,html_url='https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-'+str(number))),b'')
-  with patch.object(B,'once',side_effect=mini),patch.object(B,'hub_once',side_effect=hub),patch.object(B.subprocess,'run',side_effect=notify),contextlib.redirect_stdout(io.StringIO())as out:
+   number=len(sent);return subprocess.CompletedProcess([],0,B.wire(dict(id=number,html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-'+str(number))),b'')
+  with patch.object(B,'once',side_effect=mini),patch.object(B,'hub_once',side_effect=hub),patch.object(B.subprocess,'run',side_effect=channel_runner(notify)),contextlib.redirect_stdout(io.StringIO())as out:
    self.assertEqual(B.main(['--once','--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),'--hub-ssh-config',str(self.config),'--alert-gh','/existing/gh']),2)
   self.assertEqual(events,['mini','notify mini','hub','notify hub'])
   self.assertEqual([(x['source'],x['run_id'],raw)for x,raw in sent],[('mini',mini_run,b'mini original'),('hub',hub_run,b'hub original')])
@@ -358,10 +359,38 @@ class HubBackupTests(unittest.TestCase):
    self.assertEqual(extra.read_bytes(),b'keep');self.assertEqual(meta.read_bytes(),original);extra.unlink()
   self.assertEqual(B.hub_remote_archive(run,'cleanup',expected=pin,root=self.root)['state'],'CLEANED')
   self.assertFalse(folder.exists())
+ def test_known_capture_failure_retries_same_run_and_preserves_previous_archive(self):
+  previous=B.hub_remote_archive('8'*32,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  archive=self.root/'08_backups'/('.qf-transfer-'+'8'*32)/'archive.tar.gz'
+  original=archive.read_bytes();database=self.paths[-1].read_bytes();self.paths[-1].unlink()
+  run='9'*32;folder=self.root/'08_backups'/('.qf-transfer-'+run)
+  with self.assertRaises(FileNotFoundError):
+   B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  self.assertFalse((folder/'archive.partial').exists());self.assertFalse((folder/'archive.json').exists())
+  self.assertEqual(archive.read_bytes(),original);self.assertEqual(B.hub_archive_pin(archive),previous['sha256'])
+  # Repair only the fixture's missing source; no empty archive can pass restore.
+  self.paths[-1].write_bytes(database)
+  result=B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  with (folder/'archive.tar.gz').open('rb')as raw:proof=B.hub_restore(raw,self.directory)
+  self.assertEqual(proof['run_id'],self.run);self.assertEqual(result['sha256'],B.hub_archive_pin(folder/'archive.tar.gz'))
+  self.assertEqual(archive.read_bytes(),original)
+ def test_failed_capture_never_unlinks_a_replaced_partial_or_masks_original_error(self):
+  run='7'*32;folder=self.root/'08_backups'/('.qf-transfer-'+run);failure=OSError('original capture error')
+  def interrupted(stream,*args):
+   stream.write(b'original unfinished bytes');stream.flush()
+   (folder/'archive.partial').rename(folder/'unknown-original')
+   (folder/'archive.partial').write_bytes(b'unknown replacement')
+   raise failure
+  with patch.object(B,'hub_capture',side_effect=interrupted):
+   with self.assertRaises(OSError)as caught:
+    B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  self.assertIs(caught.exception,failure)
+  self.assertEqual((folder/'archive.partial').read_bytes(),b'unknown replacement')
+  self.assertEqual((folder/'unknown-original').read_bytes(),b'original unfinished bytes')
  def test_remote_active_or_incomplete_capture_is_never_deleted_or_restarted(self):
   run='d'*32;folder=B.private_dir(self.root/'08_backups'/('.qf-transfer-'+run));partial=folder/'archive.partial'
   B.exclusive(partial,b'original incomplete bytes')
-  with B.backup_lock(folder),self.assertRaises(BlockingIOError):
+  with B.backup_lock(folder),self.assertRaisesRegex(B.Refusal,'BACKUP_LOCK_BUSY'):
    B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
   with patch.object(B,'hub_capture',side_effect=AssertionError('no recapture')):
    with self.assertRaisesRegex(B.Refusal,'HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT'):
@@ -393,13 +422,13 @@ class HubBackupTests(unittest.TestCase):
  def test_hub_failure_cli_reports_actual_alarm_receipt(self):
   args=['--once','--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),
         '--hub-ssh-config',str(self.config),'--alert-gh','/existing/gh']
-  receipt=B.wire(dict(id=123,html_url='https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-123'))
+  receipt=B.wire(dict(id=123,html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123'))
   for delivered in (True,False):
    with self.subTest(delivered=delivered):
     failure=self.directory/'LAST_FAILURE.json'
     if failure.exists():failure.unlink()
-    response=subprocess.CompletedProcess([],0 if delivered else 1,receipt if delivered else b'',b'')
-    with patch.object(B,'once',return_value={'state':'VERIFIED'}),patch.object(B,'hub_once',side_effect=B.Refusal('HUB_CAPTURE_TIMEOUT')),patch.object(B.subprocess,'run',return_value=response)as send,contextlib.redirect_stdout(io.StringIO())as out:
+    response=subprocess.CompletedProcess([],0 if delivered else 1,receipt if delivered else b'',b'');send=Mock(return_value=response)
+    with patch.object(B,'once',return_value={'state':'VERIFIED'}),patch.object(B,'hub_once',side_effect=B.Refusal('HUB_CAPTURE_TIMEOUT')),patch.object(B.subprocess,'run',side_effect=channel_runner(send)),contextlib.redirect_stdout(io.StringIO())as out:
      self.assertEqual(B.main(args),2)
     saved=B.decode(failure.read_bytes());printed=json.loads(out.getvalue())
     self.assertEqual(printed['reason'],'HUB_CAPTURE_TIMEOUT')
