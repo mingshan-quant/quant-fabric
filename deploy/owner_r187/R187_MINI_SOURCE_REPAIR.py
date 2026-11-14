@@ -5,9 +5,9 @@ one task boundary, same data/execution policy, aligned analysis reader and the
 correct read-only inference source mount. Historical model sources stay intact.
 """
 from pathlib import Path
-import base64,hashlib,json,os,plistlib,runpy,subprocess,time
+import base64,hashlib,json,os,plistlib,runpy,subprocess,sys,time
 
-OUT=Path(__file__).resolve().parent
+OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
 OLD=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-frozen-checkpoint-20261112-r187')
 NEW=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-execution-probe-20261113-r257')
 OLD_ID='f2ffda2c87fda49afcf325d69ce75f98d530e0bca564c31cbfff676ac47f2300'
@@ -217,6 +217,27 @@ def probe_target_precheck(b,prior,prior_container):
     entry=resident_entry_precheck(b,c,a,policy)
     return {'container_id':TARGET_ID,'source':TARGET_SOURCE,'config_sha256':TARGET_CONFIG,'source_assets':assets,
         'policy_sha256':sha(policy),'config_volume':dependency['volume'],'resident_entry':entry}
+
+def running_precheck():
+    """Observe the already repaired publisher; never pause, repair or sign again."""
+    b=base();need=b['need'];raw=(TARGET/'RESIDENT_FIXED.json').read_bytes();cfg=json.loads(raw)
+    need(sha(raw)==TARGET_CONFIG and cfg['source_commit']==cfg['host_source_commit']==TARGET_SOURCE,
+         'RUNNING_TARGET_CONFIG_CHANGED')
+    host=TARGET/'resident_host.py'
+    need(sha(host.read_bytes())==cfg['host_tool_sha256'],'RUNNING_TARGET_HOST_CHANGED')
+    b['call']([sys.executable,'-I','-B',str(host),'verify','--config-sha256',TARGET_CONFIG])
+    actual=b['inspect'](TARGET_ID)
+    need(actual['State']['Running']is True,'EXISTING_PUBLISHER_NOT_RUNNING')
+    need(not b['inspect'](OLD_ID)['State']['Running']and not b['inspect'](NEW_ID)['State']['Running'],
+         'OTHER_PRODUCER_STILL_RUNNING')
+    current=b['probe'](TARGET_ID)
+    need(current['source_commit']==TARGET_SOURCE,'EXISTING_PUBLISHER_SOURCE_CHANGED')
+    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    need(sha(model)==MODEL_CONFIG,'EXISTING_MODEL_CONFIG_CHANGED')
+    return {'state':'EXISTING_PUBLISHER_READONLY_VERIFIED','new_container_id':TARGET_ID,
+        'source_commit':TARGET_SOURCE,'config_sha256':TARGET_CONFIG,'current':current,
+        'model_config_sha256':MODEL_CONFIG,'financial_write':False,'host_started':False}
+
 
 def finish_failed_start(check,*,emit):
     """Owner continuation: replace the failed pre-key release, preserving its failure."""
