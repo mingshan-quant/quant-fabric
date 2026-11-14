@@ -1,5 +1,5 @@
 """Hermetic WAL/original-byte prepare tests; no SDK, real key or publication."""
-import copy, inspect, json, shutil, sqlite3, sys, unittest
+import base64, copy, inspect, json, shutil, sqlite3, sys, unittest
 from unittest.mock import patch
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core/producer')]
@@ -42,6 +42,123 @@ class ForwardPrepare(unittest.TestCase):
     def directory(self):
         checkpoint,_,_=P._checkpoint(self.selection,'TEST_FORWARD','QFThinNRFrozenRidge',self.costs)
         return self.root/'freeze/forward'/(P.E.ORIGIN+'-'+checkpoint)
+
+    def current_commission(self,observed_at=stamp(13),valid_until=stamp(20)):
+        sources=[]
+        for pair in self.f.pairs:
+            raw=P.S.canonical(dict(symbol=pair.split('/')[0]+'USDT',makerCommissionRate='.0004',takerCommissionRate='.0008'))
+            sources.append(dict(endpoint='/fapi/v1/commissionRate',received_at=observed_at,
+                body_base64=base64.b64encode(raw).decode(),bytes=len(raw),sha256=P.S.digest(raw)))
+        path=self.f.write('execution-commission.json',dict(original_sources=sources));sha=P.S.digest(path.read_bytes())
+        costs=copy.deepcopy(self.costs)
+        for row in costs.values():
+            row['60'].update(observed_at=observed_at,valid_until=valid_until,source_ref='TEST_EXECUTION#'+sha)
+            for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
+        return path,costs
+
+    def test_current_execution_fee_does_not_rewrite_historical_comparison_and_caps_expiry(self):
+        historical={p:p.read_bytes()for p in (self.f.commission,self.f.start,self.f.end,self.f.history,self.analysis_path)}
+        path,costs=self.current_commission();raw=path.read_bytes();sha=P.S.digest(raw)
+        with patch.object(P.S,'now',return_value=stamp(14)):
+            result=self.prepare(execution_commission_path=path,commission_observations=costs)
+            self.assertEqual(result['state'],'PREPARED_UNSIGNED',result)
+            kw=result['publish_kwargs'];self.assertEqual(P.E._time(kw['not_after']),P.E._time(stamp(20)))
+            evidence=json.loads(kw['files']['evidence.json'])
+            self.assertEqual(evidence['fee_basis'],self.f.fee_sha)
+            self.assertEqual(evidence['execution_fee_basis'],sha)
+            deployment=json.loads((self.root/kw['outbox_metadata']['deployment_ref']['path']).read_bytes())
+            fee=deployment['execution_commission'];self.assertEqual(fee['observations'],costs)
+            self.assertEqual(fee['prepared_at'],stamp(14));self.assertNotEqual(fee['prepared_at'],self.analysis['as_of'])
+            self.assertEqual((self.root/fee['source_ref']['path']).read_bytes(),raw)
+            self.assertEqual(deployment['original_refs'][str(path)],fee['source_ref'])
+            self.assertEqual({p:p.read_bytes()for p in historical},historical)
+            again=self.prepare(execution_commission_path=path,commission_observations=costs)
+            self.assertTrue(again['reused']);self.assertEqual(again['publish_kwargs'],kw)
+            # Same rates in different original bytes cannot reuse the old identity.
+            path.write_bytes(raw+b' ')
+            stale=self.prepare(execution_commission_path=path,commission_observations=costs)
+            self.assertIn('prepare_execution_commission_projection',stale['missing'])
+            for row in costs.values():row['60']['source_ref']='TEST_EXECUTION#'+P.S.digest(path.read_bytes())
+            changed=self.prepare(execution_commission_path=path,commission_observations=costs)
+            self.assertEqual(changed['state'],'PREPARED_UNSIGNED',changed)
+            self.assertNotEqual(changed['publish_kwargs']['package_id'],kw['package_id'])
+            self.assertEqual((self.root/fee['source_ref']['path']).read_bytes(),raw)
+        with patch.object(P.S,'now',return_value=stamp(20)):
+            expired=self.prepare(execution_commission_path=path,commission_observations=costs)
+        self.assertIn('prepare_execution_commission_projection',expired['missing'])
+        self.assertFalse((self.root/'outbox').exists())
+
+    def test_current_costs_reject_future_expired_maker_only_and_missing_raw_original(self):
+        for defect in('future','expired','maker','raw','received_at','endpoint'):
+            with self.subTest(defect=defect),patch.object(P.S,'now',return_value=stamp(14)):
+                path,costs=self.current_commission()
+                if defect=='future':path,costs=self.current_commission(observed_at=stamp(15))
+                elif defect=='expired':path,costs=self.current_commission(valid_until=stamp(14))
+                elif defect=='maker':costs[self.f.pairs[0]]['60']['long']['entry_fee_rate']=.0004
+                else:
+                    doc=json.loads(path.read_bytes());ref=doc['original_sources'][0]
+                    if defect=='raw':ref['body_base64']=base64.b64encode(b'{}').decode()
+                    elif defect=='received_at':ref['received_at']=stamp(12)
+                    else:ref['endpoint']='/fapi/v1/order'
+                    self.f.write(path.name,doc)
+                    for row in costs.values():row['60']['source_ref']='TEST_EXECUTION#'+P.S.digest(path.read_bytes())
+                result=self.prepare(execution_commission_path=path,commission_observations=costs)
+                self.assertEqual(result['state'],'NEEDS_EVIDENCE',result)
+                self.assertIsNone(result['publish_kwargs']);self.assertFalse((self.root/'freeze').exists())
+
+    def test_current_fee_changed_during_freeze_is_not_published(self):
+        path,costs=self.current_commission();render=P.G.render
+        def change(*args,**kwargs):
+            source=render(*args,**kwargs);path.write_bytes(path.read_bytes()+b' ');return source
+        with patch.object(P.S,'now',return_value=stamp(14)),patch.object(P.G,'render',side_effect=change):
+            result=self.prepare(execution_commission_path=path,commission_observations=costs)
+        self.assertIn('prepare_original_changed',result['missing']);self.assertIsNone(result['publish_kwargs'])
+        self.assertEqual(list((self.root/'freeze/forward').glob('*/PREPARED.json')),[])
+
+    def test_existing_publish_and_reader_use_fee_deadline_and_retain_expired_original(self):
+        import refresh_hub_status as IO,pack_new
+        from datetime import datetime
+        from tests.test_frozen_package_publication import CountedKey
+        path,costs=self.current_commission();key=CountedKey()
+        P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',public_key=IO.C.public_key_hex(key.public_key())))
+        P.S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(self.analysis_path),
+            eligibility_inputs={k:str(v)if isinstance(v,Path)else v for k,v in self.f.args.items()},
+            model_selection=self.selection,commission_observations=costs,package_version='TEST_CURRENT_COST',execution_commission_path=str(path)))
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return P.E._time(stamp(14)).replace(microsecond=400000)
+        # Prepare precedes publish in the same second; manifest drops microseconds.
+        with patch.object(P.S,'now',return_value=P.E._time(stamp(14)).replace(microsecond=200000).isoformat()),patch.object(pack_new,'datetime',Clock):
+            first=IO.native_prepare_forward_paper(self.root,signer=key)
+            self.assertEqual(first['state'],'FORWARD_PACKAGE_QUEUED',first)
+            self.assertEqual(IO.native_prepare_forward_paper(self.root,signer=key)['package_id'],first['package_id'])
+        self.assertEqual(key.calls,1);rows=IO._native_package_rows(self.root);self.assertEqual(len(rows),1)
+        self.assertEqual(P.E._time(rows[0][3]['expires_at']),P.E._time(stamp(20)))
+        with patch.object(P.S,'now',return_value=stamp(21)):
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)  # needed for original receipt GET
+            self.assertEqual(IO.native_prepare_forward_paper(self.root,signer=key)['state'],'NEEDS_EVIDENCE')
+        self.assertEqual(key.calls,1)
+        row=rows[0][1];deployment=P.S.load(self.root/row['deployment_ref']['path'])
+        original=self.root/deployment['execution_commission']['source_ref']['path'];original.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError,'native_forward_package_original_changed'):IO._native_package_rows(self.root)
+
+    def test_execution_fee_preparation_in_later_second_than_manifest_is_rejected(self):
+        import refresh_hub_status as IO,pack_new
+        from datetime import datetime
+        from tests.test_frozen_package_publication import CountedKey
+        path,costs=self.current_commission();key=CountedKey()
+        P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',public_key=IO.C.public_key_hex(key.public_key())))
+        prepared=self.prepare  # actual originals and freeze, never a producer PASS fixture
+        with patch.object(P.S,'now',return_value=stamp(14)):
+            candidate=prepared(execution_commission_path=path,commission_observations=costs)
+        self.assertEqual(candidate['state'],'PREPARED_UNSIGNED',candidate)
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return P.E._time(stamp(13))
+        with patch.object(pack_new,'datetime',Clock):
+            pack_new.publish_frozen(self.root,signer=key,**candidate['publish_kwargs'])
+        with self.assertRaisesRegex(ValueError,'native_forward_package_execution_commission'):IO._native_package_rows(self.root)
+
     def test_real_frozen_recheck_includes_WAL_and_all_tables_without_publication(self):
         self.assertNotIn('signer',inspect.signature(P.prepare).parameters)
         db=Path(self.f.accounts[P.E.ARMS[0]]['active_db_path']);before=db.read_bytes();result=self.prepare()
