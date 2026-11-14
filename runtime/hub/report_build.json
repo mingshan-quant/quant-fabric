@@ -3,7 +3,7 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "21dc22622ac49bee0e619b3588a9b257473e27d9680f31961689aa29b144b720"
+    "sha256": "8eec67b868d2c1b4e5d1637bd54e9b2584025942f47ee5f7fad331df322634c7"
   },
   "external_five": {
     "operating_report.py": {
@@ -23,29 +23,29 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 193210,
-      "sha256": "5b0930411bfd60f0a5d55f4997e8d14fbc53f37dcf8c4d73b802db145b7c527b"
+      "bytes": 193465,
+      "sha256": "1eff0514887940f7e1be501c2737f62d4050561d740bfe0ae4d98c70c6ce764b"
     }
   },
-  "external_spec_id": "4471f483ab243132844724c97a1d9ee9c53f342d810fdd261d8500094f6d3f47",
+  "external_spec_id": "4e152261f8e3760b756b8d6f217def0747cbed21de970299dcecdfa8a5eead04",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 35264,
-        "sha256": "e72ece573cc22b8bf86b082ebb2b2af5ae5c5ac64b75d5b60f5375df764aebf5"
+        "bytes": 39518,
+        "sha256": "39b314db2a65e988c712503ad3f9fbaff40b481d74df0ba2467045cfd9d87d38"
       }
     }
   },
   "limits": {
     "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
     "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
-    "source_delta": "Add one research-output line with explicit UNKNOWN where no Mini same-window source exists; retain all other deployed report sources and readers."
+    "source_delta": "Read original R187 hold/fence with current Parent/Child; show original gate observation and next stage. Report-only: no financial authorization, gate writes, sender or service change."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "599ed31615d7b339d8416a7350f33926bea3c6fca07ee0bb43a8e73d61123381"
+      "sha256": "d32b4bd586b5e7056423139cf7c3ff9ee98a573602ac49aaaad4764a6347bd74"
     },
     "dimensions": {
       "bytes": 42225,
@@ -53,19 +53,19 @@
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "8eec67b868d2c1b4e5d1637bd54e9b2584025942f47ee5f7fad331df322634c7"
+      "sha256": "c036cba72605d238827fbe7887a42fba1c4dcfaac2bee44593532cc783a05c21"
     },
     "operating_report": {
       "bytes": 118055,
       "sha256": "97261ac3d656524965910779043557e61b2d4ea486ef13bd08b891a715d2c6bd"
     },
     "snapshot": {
-      "bytes": 193465,
-      "sha256": "1eff0514887940f7e1be501c2737f62d4050561d740bfe0ae4d98c70c6ce764b"
+      "bytes": 197719,
+      "sha256": "c1336707379ff5d169384e449745056da095200197bdd4760dbe3512e103cfca"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "4e152261f8e3760b756b8d6f217def0747cbed21de970299dcecdfa8a5eead04"
+      "sha256": "03d765c6f775e4c4b8a91a8ff9dedf4438764c9fb2daecb06308081257e7d4de"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",
