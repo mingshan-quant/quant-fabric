@@ -133,7 +133,7 @@ class TargetPolicyPrecheck(unittest.TestCase):
         @contextlib.contextmanager
         def lock(path):
             calls.append('lock');yield 17;calls.append('unlock')
-        g={'CFGDIR':Path('/inert'),'existing_lock':lock,'window':lambda:calls.append('window'),
+        g={'CFGDIR':Path('/inert'),'before_post_meta':lambda:({},'legacy-pin'),'existing_lock':lock,'window':lambda:calls.append('window'),
            'event':lambda *args:calls.append(args[1]),
            'prepare':lambda **kw:calls.append('prepare')or{'held':kw['held']},
            'finish_after_post':lambda p,fd:calls.append(('finish',fd,p['held']['transition_fd']))or{'loaded':True},
@@ -151,10 +151,10 @@ class TargetPolicyPrecheck(unittest.TestCase):
 
     def test_resume_precheck_cannot_mutate_and_refuses_changed_hold(self):
         hub=load('R187_OWNER_HUB_COORDINATE');p0={'public':{'state':'held'},'target_policy':{},'api':{}}
-        g={'event':Mock(),'finish_after_post':Mock(),'hold_before_post':Mock()}
+        g={'before_post_meta':lambda:({},'legacy-pin'),'event':Mock(),'finish_after_post':Mock(),'hold_before_post':Mock()}
         with patch.object(hub,'recover_held',return_value=p0),patch.object(hub,'ready_frame',return_value={}):
             self.assertFalse(hub.resume_precheck(g)['financial_write'])
-        for f in g.values():f.assert_not_called()
+        for key in ('event','finish_after_post','hold_before_post'):g[key].assert_not_called()
         with patch.object(hub,'recover_held',side_effect=RuntimeError('ORIGINAL_START_FENCE_CHANGED')):
             with self.assertRaisesRegex(RuntimeError,'ORIGINAL_START_FENCE_CHANGED'):hub.resume_precheck(g)
 

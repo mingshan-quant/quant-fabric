@@ -4,10 +4,15 @@ from pathlib import Path
 import re
 FIXED={'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b'}
 
-def prepare_exact_unselected(digest, candidate_work):
+def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'
-    assert Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
-    PINS = dict(FIXED, package=digest, work=candidate_work)
+    if target is None:
+        assert predecessor is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
+    else:
+        assert type(target)is dict and set(target)==set(FIXED), 'FIXED_TARGET_REQUIRED'
+        assert type(predecessor)is dict and set(predecessor)=={'old_package_sha256','old_run_id','old_record_sha256'}, 'FAILED_PREDECESSOR_REQUIRED'
+        assert Path(candidate_work)==Path(__file__).resolve().parent and Path(candidate_work).parent==Path('/var/lib/quant-fabric-r51-engineering/candidates'), 'FIXED_WORK_REQUIRED'
+    PINS = dict(FIXED if target is None else target, package=digest, work=candidate_work)
     from dataclasses import replace, asdict
     import sys, json, hashlib, sqlite3, os, datetime
     sys.dont_write_bytecode = True
@@ -45,10 +50,15 @@ def prepare_exact_unselected(digest, candidate_work):
     consumer.intake = intake
     with consumer.connect() as c:
         old = c.execute('SELECT digest,run_id,status,record FROM runs WHERE digest=?', (cfg['selected_package_sha256'],)).fetchone()
-        assert old and old[2] == 'RUNNING'
-        assert c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone() is None, 'UNKNOWN_PREPARATION_INSPECT'
+        assert old and old[2] == ('UNVERIFIED' if predecessor else 'RUNNING')
+        if predecessor:
+            assert old[:2]==(predecessor['old_package_sha256'],predecessor['old_run_id'])and hashlib.sha256(old[3]).hexdigest()==predecessor['old_record_sha256'],'FAILED_PREDECESSOR_CHANGED'
+        existing=c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone()
+        assert existing is None or predecessor and existing==('PREPARED',), 'UNKNOWN_PREPARATION_INSPECT'
     record = consumer.prepare(PINS['package'], native_profile=profile, execution_mode='LIVE')
-    assert record['mode'] == 'LIVE' and record['leverage_max'] == 'EXCHANGE' and (record['pairs'] == ['ETH/USDT:USDT', 'SOL/USDT:USDT'])
+    assert record['mode'] == 'LIVE' and record['leverage_max'] == 'EXCHANGE'
+    assert record['pairs'] and (predecessor is not None or record['pairs'] == ['ETH/USDT:USDT', 'SOL/USDT:USDT'])
+    assert datetime.datetime.now(datetime.timezone.utc)<datetime.datetime.fromisoformat(record['expires_at'].replace('Z','+00:00')),'CANDIDATE_EXPIRED'
     limits = replace(N.NativeLimits(**cfg['limits']), release_root=PINS['release'], collector_source_sha256=hashlib.sha256((manifest.parent / 'executor/freqtrade_supervisor.py').read_bytes()).hexdigest())
     supervisor = N.NativeSupervisor(consumer, limits)
     T._prepare_state(supervisor, record)
