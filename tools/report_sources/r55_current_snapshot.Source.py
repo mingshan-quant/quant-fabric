@@ -244,6 +244,50 @@ def _current_engine(root, observed):
     return result
 
 
+def _current_cutover(root, observed, *, work=None, inspect_unit=None):
+    """Explain the existing R187 fence without refreshing or opening its gate."""
+    import subprocess
+    work=work or Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593')
+    if not (work/'CUTOVER_IN_PROGRESS').exists():return {'status':'NOT_PRESENT'}
+    result={'status':'UNKNOWN','observed_at':iso(observed),'reason':'CUTOVER_BINDING_UNAVAILABLE'}
+    try:
+        marker,mp=_current_document(work/'CUTOVER_IN_PROGRESS',16384)
+        intent,ip=_current_document(work/'ADOPTION_INTENT.json',16384)
+        held,hp=_current_document(work/'BEFORE_POST_PARENT_HELD.json',16384)
+        switch,sp=_current_document(root/'09_configs/research_executor_v1/live_switch.json',16384)
+        run= switch['run_id'];digest=switch['package_sha256']
+        if (re.fullmatch('live-[0-9a-f]{32}',run)is None or marker.get('old')!=digest
+            or intent.get('old_run')!=run or intent.get('old_package_sha256')!=digest
+            or marker.get('source_commit')!=intent.get('source_commit')
+            or not switch.get('manage_existing')or switch.get('phase')!='ON'
+            or not all(held.get(k)is True for k in ('old_parent_stopped','old_child_retained','start_fence_armed'))
+            or held.get('old_new_entries_allowed')is not False
+            or not _ri_time(held['atUTC'])<=observed):raise ValueError('CUTOVER_RUN_CHANGED')
+        if inspect_unit is None:
+            def inspect_unit(unit):
+                q=subprocess.run(['/usr/bin/systemctl','show',unit,'--property=ActiveState,MainPID'],
+                    capture_output=True,text=True,timeout=3)
+                if q.returncode:raise ValueError('CUTOVER_UNIT_UNAVAILABLE')
+                return dict(line.split('=',1)for line in q.stdout.splitlines()if '='in line)
+        parent=inspect_unit('qf-native-supervisor.service');child=inspect_unit('qf-native-'+run+'.service')
+        if parent.get('ActiveState')!='inactive'or parent.get('MainPID')!='0'or child.get('ActiveState')!='active'or int(child.get('MainPID','0'))<=0:
+            raise ValueError('CUTOVER_CURRENT_UNITS_CHANGED')
+        gate,gp=_current_document(root/'14_ledgers/research_live_consumer_v1'/digest/'control/entry_gate.json',50000)
+        if gate.get('run_id')!=run or gate.get('package_sha256')!=digest or gate.get('new_entries_allowed')is not False:
+            raise ValueError('CUTOVER_GATE_CHANGED')
+        stage='WAIT_MINI_HOST_ORIGINAL_PUBLICATION'
+        if(work/'R187_EXACT_PUBLICATION_RECEIVED.json').exists():stage='PUBLICATION_RECORDED_WAIT_HUB_ADOPTION'
+        elif(work/'R187_RESUME_R258_INTENT.json').exists():stage='R258_RESUME_RECORDED_WAIT_PUBLICATION'
+        if _current_document(work/'CUTOVER_IN_PROGRESS',16384)[1]!=mp or _current_document(root/'09_configs/research_executor_v1/live_switch.json',16384)[1]!=sp:
+            raise ValueError('CUTOVER_CHANGED_DURING_READ')
+        result.update(status='ORIGINAL_CUTOVER_HOLD_BOUND',reason=None,run_id=run,stage=stage,
+            hold_started_at=held['atUTC'],gate_observed_at=gate.get('observed_at'),gate_valid_until=gate.get('valid_until'),
+            parent=parent,child=child,next_action='按#233当前唯一行动卡续原Host/签包回执及同digest采用，不重启旧Parent',
+            sources={'marker':mp,'intent':ip,'held':hp,'switch':sp,'gate':gp})
+    except(OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired)as error:result.update(error_class=type(error).__name__)
+    return result
+
+
 def _owner_test_archive(path, scratch, status):
     """Read an unmounted TEST ledger and its WAL from its original state image."""
     import subprocess
@@ -401,6 +445,11 @@ def _owner_scale_markdown(report,current,view,test_draft):
         lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+image_info+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
     gp=engine.get('sources',{}).get('gate',{}).get('path')
     lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
+    cutover=current.get('cutover',{})
+    if cutover.get('status')=='ORIGINAL_CUTOVER_HOLD_BOUND':
+        lines.append('换包｜原hold '+text(cutover['hold_started_at'])+'；旧Parent已停、Child继续管理存量；'+text(cutover['stage'])+'。下一步：'+text(cutover['next_action'])+'。')
+        lines.append('换包源='+text(cutover['sources']['marker']['path'])+'；gate原观测 '+text(cutover.get('gate_observed_at'))+'，不作新boot故障或当前交易所对账；本报不改gate。')
+    elif cutover.get('status')=='UNKNOWN':lines.append('换包｜UNKNOWN：原hold与当前节点绑定未核同，不推断恢复故障或准新开。')
     lines.append('G2｜研究→Hub→成交反馈→Mini决定→后继实跑轮数 UNKNOWN；MATCH/MISMATCH UNKNOWN/UNKNOWN；已采用改进数 UNKNOWN。')
     lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；缺Mini决定/实跑/改进后效的可比关联，ACK不作闭环数。')
     lines.append('研究产出｜新增有效试验 UNKNOWN；成熟对答预测 UNKNOWN；晋级候选 UNKNOWN；Mini磁盘净增（行情/模型/试验结果/日志缓存及可重建部分）UNKNOWN。缺Mini同窗原件，Hub收件数不代产出。')
@@ -443,7 +492,7 @@ def collect_research_operating_v1(root, **kwargs):
             'per_identity':receipts.get('per_identity',{})if capacity is not None else{},
             'receipt_is_economic_qualification':False,'global_trial_denominator':'UNKNOWN'},
         'feedback':_current_feedback(root,observed,capacity)if capacity is not None else {'status':'UNKNOWN','reason':'CAPACITY_NOT_BOUND'},
-        'engine':engine,'report_intervals':_comment_report_intervals(
+        'engine':engine,'cutover':_current_cutover(root,engine_observed),'report_intervals':_comment_report_intervals(
             Path('/var/lib/quant-fabric-r51-engineering/COMMENT_REPORT_TIMES.json'),
             view['window']['start'],view['window']['end'],view['observed_at']),
         'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
