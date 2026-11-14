@@ -42,6 +42,20 @@ class ForwardPrepare(unittest.TestCase):
     def directory(self):
         checkpoint,_,_=P._checkpoint(self.selection,'TEST_FORWARD','QFThinNRFrozenRidge',self.costs)
         return self.root/'freeze/forward'/(P.E.ORIGIN+'-'+checkpoint)
+
+    def native_registry(self):
+        registry={};source_root=self.f.root/'paper-source'
+        for pair,chosen in self.selection['models'].items():
+            old_folder=Path(chosen['export_path']).parent
+            folder=self.f.root/'models/TEST_EXPLICIT'/old_folder.name;shutil.copytree(old_folder,folder)
+            model=json.loads(Path(chosen['export_path']).read_bytes())
+            (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
+            registry[pair]=dict(data_path=str(folder),model_filename=model['model_version'],trained_timestamp=model['trained_timestamp'])
+            for name,path in chosen['source_paths'].items():
+                target=source_root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(Path(path).read_bytes())
+        registry_path=self.f.write('native_registry.json',registry)
+        return dict(registry_path=str(registry_path),source_root=str(source_root),pairs=list(registry),
+            configuration_path=next(iter(self.selection['models'].values()))['configuration_path'])
     def test_real_frozen_recheck_includes_WAL_and_all_tables_without_publication(self):
         self.assertNotIn('signer',inspect.signature(P.prepare).parameters)
         db=Path(self.f.accounts[P.E.ARMS[0]]['active_db_path']);before=db.read_bytes();result=self.prepare()
@@ -137,18 +151,8 @@ class ForwardPrepare(unittest.TestCase):
         self.assertIn('prepare_model_configuration_changed',self.prepare()['missing'])
 
     def test_native_registry_renews_checkpoint_not_latest_directory_and_retry_deduplicates(self):
-        registry={};source_root=self.f.root/'paper-source'
-        for pair,chosen in self.selection['models'].items():
-            old_folder=Path(chosen['export_path']).parent
-            folder=self.f.root/'models/TEST_EXPLICIT'/old_folder.name;shutil.copytree(old_folder,folder)
-            model=json.loads(Path(chosen['export_path']).read_bytes())
-            (folder/(model['model_version']+'_qf_affine_export.json')).write_text(json.dumps(model))
-            registry[pair]=dict(data_path=str(folder),model_filename=model['model_version'],trained_timestamp=model['trained_timestamp'])
-            for name,path in chosen['source_paths'].items():
-                target=source_root/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(Path(path).read_bytes())
-        registry_path=self.f.write('native_registry.json',registry)
-        selection=dict(registry_path=str(registry_path),source_root=str(source_root),pairs=list(registry),
-            configuration_path=next(iter(self.selection['models'].values()))['configuration_path'])
+        selection=self.native_registry();registry_path=Path(selection['registry_path'])
+        registry=json.loads(registry_path.read_bytes())
         legacy=self.root/'freeze/forward'/P.E.ORIGIN;legacy.mkdir(parents=True)
         (legacy/'PREPARED.json').write_bytes(b'ORIGINAL_R178_FREEZE')
         render=P.G.render

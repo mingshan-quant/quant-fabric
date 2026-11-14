@@ -1,4 +1,5 @@
 """Synthetic original DBs and ephemeral TEST signing; no node or venue access."""
+import base64
 import copy
 import json
 from datetime import datetime
@@ -38,6 +39,99 @@ class ForwardExecutionProbe(unittest.TestCase):
 
     def read_ref(self, ref):
         return json.loads((self.case.root / ref['path']).read_bytes())
+
+    def bounded_clock_inputs(self):
+        # These tests isolate capture/selection binding, not the DD algorithm.
+        # The real bound is separately tested; the node's real unsigned capture
+        # also has its own original SDK/price/funding readback.
+        self.f.args.update(price_path=self.f.write('clock-prices.json',{'pairs':{}}),
+            funding_history_path=self.f.write('clock-funding.json',{}),equity_history_path=None)
+        from producer import paper_account_snapshot
+        guard=patch.object(paper_account_snapshot,'drawdown_bound',return_value=dict(status='KNOWN',
+            drawdown_upper_bound=0,scope='CLOCK_FIXTURE_ONLY'))
+        guard.start();self.addCleanup(guard.stop)
+
+    def test_registry_probe_uses_new_measurement_but_keeps_explicit_time_binding(self):
+        self.bounded_clock_inputs()
+        registry=self.case.native_registry()
+        older=json.loads(self.case.analysis_path.read_bytes());older['as_of']=fixture.stamp(11)
+        self.f.write('analysis.json',older);original=self.case.analysis_path.read_bytes()
+        explicit=copy.deepcopy(self.case.selection);explicit['as_of']=older['as_of']
+        self.assertEqual(self.prepare(model_selection=explicit)['missing'],['prepare_capture_time'])
+
+        with patch.object(P.E,'read_plan',wraps=P.E.read_plan)as read:
+            result=self.prepare(model_selection=registry)
+        self.assertEqual(result['state'],'PREPARED_UNSIGNED',result)
+        self.assertEqual(sum('.forward-capture-'in str(call.kwargs['public_sources_path'])
+            for call in read.call_args_list),1)
+        self.assertEqual(self.case.analysis_path.read_bytes(),original)
+        deployment=self.read_ref(result['publish_kwargs']['outbox_metadata']['deployment_ref'])
+        self.assertEqual(deployment['model_selection']['as_of'],fixture.stamp(12))
+        public=json.loads(Path(result['frozen_read_plan_inputs']['public_sources_path']).read_bytes())
+        self.assertEqual(public['at'],fixture.stamp(12))
+        for path,ref in public['capture_originals'].items():
+            raw=base64.b64decode(ref['body_base64'],validate=True)
+            self.assertEqual((len(raw),P.S.digest(raw)),(ref['bytes'],ref['sha256']))
+            self.assertEqual(Path(path).read_bytes(),raw)
+        validation=self.read_ref(result['publish_kwargs']['outbox_metadata']['validation_ref'])
+        self.assertEqual(validation['kind'],P.E.PROBE_KIND)
+        self.assertEqual(validation['economic_qualification'],'NOT_GRANTED')
+        self.assertIs(validation['beats_same_input_rule_baseline'],False)
+        self.assertFalse((self.case.root/'outbox').exists())
+        self.assertFalse((self.case.root/'packages').exists())
+        self.assertEqual(list((self.case.root/'tmp').glob('.forward-capture-*')),[])
+        with patch.object(P,'_probe_capture',side_effect=AssertionError('cached checkpoint must not recapture')):
+            again=self.prepare(model_selection=registry)
+        self.assertTrue(again['reused'])
+        self.assertEqual(again['publish_kwargs']['package_id'],result['publish_kwargs']['package_id'])
+
+    def test_registry_current_capture_does_not_mask_a_later_database_change(self):
+        self.bounded_clock_inputs()
+        registry=self.case.native_registry();capture=P._probe_capture
+        def changed(*args,**kwargs):
+            value=capture(*args,**kwargs)
+            db=self.f.writers[P.E.ARMS[0]]
+            db.execute('UPDATE trades SET close_profit_abs=close_profit_abs+1 WHERE id=1');db.commit()
+            return value
+        with patch.object(P,'_probe_capture',side_effect=changed):result=self.prepare(model_selection=registry)
+        self.assertEqual(result['state'],'NEEDS_EVIDENCE')
+        self.assertIn('prepare_db_changed',result['missing'])
+        self.assertIsNone(result['publish_kwargs'])
+        self.assertFalse((self.case.root/'outbox').exists())
+        self.assertEqual(list((self.case.root/'tmp').glob('.forward-capture-*')),[])
+
+    def test_registry_capture_does_not_launder_old_price_boundary(self):
+        self.bounded_clock_inputs();registry=self.case.native_registry()
+        original=json.loads(self.f.end.read_bytes())
+        for changes in (dict(price_timeframe='1h'),dict(as_of=fixture.stamp(11),price_at=fixture.stamp(11.5)),
+                dict(price_source_ref='UNKNOWN'),dict(prices={self.f.pairs[0]:0})):
+            with self.subTest(changes=changes):
+                self.f.write('end.json',dict(original,**changes))
+                result=self.prepare(model_selection=registry)
+                self.assertEqual(result['state'],'NEEDS_EVIDENCE')
+                self.assertIsNone(result['publish_kwargs'])
+                self.assertFalse((self.case.root/'freeze').exists())
+
+    def test_registry_capture_reads_a_shared_public_endpoint_once(self):
+        self.bounded_clock_inputs();registry=self.case.native_registry()
+        merged=dict(json.loads(self.f.end.read_bytes()),accounts=self.f.accounts,at=fixture.stamp(12))
+        path=self.f.write('public.json',merged);self.f.args['end_path']=path
+        raw=P._raw;calls=[]
+        def counted(value):
+            if Path(value)==path:calls.append(value)
+            return raw(value)
+        with patch.object(P,'_raw',side_effect=counted):result=self.prepare(model_selection=registry)
+        self.assertEqual(result['state'],'PREPARED_UNSIGNED',result)
+        self.assertEqual(len(calls),1)
+
+    def test_registry_probe_does_not_relabel_a_full_equity_history_endpoint(self):
+        registry=self.case.native_registry()
+        older=json.loads(self.case.analysis_path.read_bytes());older['as_of']=fixture.stamp(11)
+        self.f.write('analysis.json',older)
+        with patch.object(P,'_probe_capture',side_effect=AssertionError('frozen trajectory must not recapture')):
+            result=self.prepare(model_selection=registry)
+        self.assertEqual(result['missing'],['prepare_capture_time'])
+        self.assertIsNone(result['publish_kwargs'])
 
     def rewrite_reader_documents(self, row, validation, evidence=None):
         row = copy.deepcopy(row)

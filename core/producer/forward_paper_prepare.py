@@ -122,6 +122,49 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint):
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
 
 
+def _probe_capture(root, inputs, execution_probe, profit_for):
+    """A new measured account view, not a new label on the old qualification.
+
+    Only registry-driven probes using the original price/funding bound use this.
+    A full observed equity history fixes its own terminal capture; explicit
+    selections and economic qualification also keep their original binding.
+    The normal preparer still freezes and rechecks every original and database.
+    """
+    from producer.paper_account_snapshot import capture, native_profit
+    from producer.paper_forward_comparison import _boundary as price_boundary
+    public_path, public_raw=_raw(inputs['public_sources_path'])
+    end_path, end_raw=((public_path,public_raw)if Path(inputs['end_path']).absolute()==public_path
+        else _raw(inputs['end_path']))
+    public=json.loads(public_raw);end=E._boundary(json.loads(end_raw));accounts={}
+    price_boundary(end)  # Do not turn an invalid old price boundary into a new valid capture.
+    for arm in E.ARMS:
+        account=public['accounts'][arm];mark=end['arms'][arm]
+        E._need(account['source_kind']=='ACTIVE_NATIVE_SQLITE','prepare_active_db')
+        accounts[arm]=dict(db_path=account['active_db_path'],initial_wallet=mark['initial_wallet'],
+            source_ref=mark['source_ref'],fee_source_ref=mark['cost_source']['fee_source_ref'],
+            funding_source_ref=mark['cost_source']['funding_source_ref'])
+    observed=S.now()
+    current=capture(accounts,prices=end['prices'],price_at=end['price_at'],as_of=observed,
+        price_source_ref=end['price_source_ref'],profit_for=profit_for or native_profit)
+    current.update(at=observed,accounts=copy.deepcopy(public['accounts']),capture_originals={
+        str(path):dict(bytes=len(raw),sha256=S.digest(raw),body_base64=base64.b64encode(raw).decode())
+        for path,raw in ((public_path,public_raw),(end_path,end_raw))})
+    parent=root/'tmp';parent.mkdir(exist_ok=True)
+    E._need(parent.resolve()==parent,'prepare_root')
+    temporary=tempfile.TemporaryDirectory(prefix='.forward-capture-',dir=parent)
+    try:
+        folder=Path(temporary.name);path=folder/'current.json'
+        S.exclusive(path,S.canonical(current))
+        fresh=dict(inputs,public_sources_path=str(path),end_path=str(path))
+        analysis=E.read_plan(**fresh,profit_for=profit_for,execution_probe=execution_probe)
+        analysis.update(as_of=observed,mutable=True,not_frozen=True,
+            requires_fresh_freeze_before_signing=True,signing_authorization='NOT_GRANTED')
+        analysis_path=folder/'analysis.json';S.exclusive(analysis_path,S.canonical(analysis))
+        return temporary,analysis_path,fresh
+    except BaseException:
+        temporary.cleanup();raise
+
+
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
             execution_probe=None):
@@ -130,11 +173,12 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     Returned files require caller recheck before the existing publisher.
     """
     result=dict(state='NEEDS_EVIDENCE',packages=0,missing=[],publish_kwargs=None)
-    stage=None;created_final=False;completed=False
+    stage=None;created_final=False;completed=False;capture=None
     try:
         execution_probe=E.probe_scope(execution_probe)
         ready='READY_TEST_VALIDATION'if execution_probe is None else'READY_EXECUTION_PROBE'
         root=Path(root).absolute();E._need(root.resolve()==root,'prepare_root')
+        registry_selection=type(model_selection)is dict and 'registry_path'in model_selection
         model_selection,selection_originals=_native_selection(model_selection,analysis_path)
         checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,commission_observations,execution_probe)
         model_originals.update(selection_originals)
@@ -145,9 +189,17 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             if old is not None:return old
         not_after=min(validity.values(),key=E._time)
         E._need(E._time(S.now())<E._time(not_after),'prepare_checkpoint_expired')
+        if (execution_probe is not None and registry_selection
+                and eligibility_inputs.get('price_path') is not None
+                and eligibility_inputs.get('funding_history_path') is not None):
+            capture,analysis_path,eligibility_inputs=_probe_capture(root,eligibility_inputs,execution_probe,profit_for)
+            # These unchanged model bytes were read before the new observation.
+            # Only the derived registry selection gets its actual capture time;
+            # an explicit caller's frozen selection is never relabelled.
+            model_selection=dict(model_selection,as_of=json.loads(_raw(analysis_path)[1])['as_of'])
         analysis_file,analysis_raw=_raw(analysis_path);analysis=json.loads(analysis_raw)
         # A probe re-reads the same originals, never turns a failed comparison into PASS.
-        if execution_probe is not None:
+        if execution_probe is not None and capture is None:
             observed=analysis['as_of']
             analysis=E.read_plan(**eligibility_inputs,profit_for=profit_for,execution_probe=execution_probe)
             analysis['as_of']=observed
@@ -279,4 +331,5 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         if leftover is not None:
             try:shutil.rmtree(leftover)
             except OSError as error:result['missing'].append('prepare_cleanup:'+type(error).__name__)
+        if capture is not None:capture.cleanup()
     return result
