@@ -421,6 +421,30 @@ def _stage_spec(root,job,execution,tag,interval):
  return result
 
 
+def _prune_finished_stage_dirs(stage):
+ """Retire only empty CLI scaffolding after its stage evidence is verified."""
+ import errno
+ def diagnostic(error,name):
+  if error.errno not in(errno.ENOENT,errno.ENOTEMPTY):
+   print('EMPTY_STAGE_DIR_CLEANUP:'+str(error.errno)+':'+str(stage)+'/'+name,file=sys.stderr)
+ def prune(fd,names):
+  for name in names:
+   try:os.rmdir(name,dir_fd=fd)
+   except OSError as error:diagnostic(error,name)
+ flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW;stage_fd=data_fd=None
+ try:
+  stage_fd=os.open(stage,flags);prune(stage_fd,('tmp',))
+  try:data_fd=os.open('user_data',flags,dir_fd=stage_fd)
+  except OSError as error:diagnostic(error,'user_data')
+  if data_fd is not None:
+   prune(data_fd,('data','freqaimodels','hyperopt_results','hyperopts','logs','notebooks','plot','strategies'))
+ except OSError as error:diagnostic(error,'.')
+ finally:
+  for fd in(data_fd,stage_fd):
+   if fd is not None:
+    try:os.close(fd)
+    except OSError as error:diagnostic(error,'close')
+
 def _original_api_stage(root,job,execution,core,tag,interval):
  import copy,resource
  import supply_core as S
@@ -481,6 +505,8 @@ def _original_api_stage(root,job,execution,core,tag,interval):
    analysis_config_policy=policy,strategy=strategy)
  elif original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
   row['metrics'],row['metrics_evidence']=exact_backtest_metrics(rows,spec['validation_invocation'])
+ if original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
+  _prune_finished_stage_dirs(stage)
  return row
 
 
