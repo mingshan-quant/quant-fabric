@@ -11,7 +11,8 @@ class ReadonlyProbe(unittest.TestCase):
             (root/'consumer.sqlite3').touch()
             (inp/'strategies/strategy.py').write_bytes(b'# synthetic strategy\n')
             (inp/'config.json').write_bytes(b'{}')
-            rec={'package_sha256':digest,'params_mode':'DEFAULTS',
+            # Historical prepared-file binding; no native engine or order is run.
+            rec={'package_sha256':digest,'params_mode':'DEFAULTS','mode':'DRYRUN','freqtrade_version_required':'2026.9',
                  'strategy_sha256':hashlib.sha256((inp/'strategies/strategy.py').read_bytes()).hexdigest(),
                  'config_sha256':hashlib.sha256(b'{}').hexdigest()}
             obj=_PreparedReadOnly();obj.directory=root
