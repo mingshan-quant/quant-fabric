@@ -15,7 +15,6 @@ import json
 import os
 import re
 from pathlib import Path
-from executor.position_policy import is_dynamic,LEGACY_POLICY,frozen_stake,native_plan
 import sqlite3
 
 
@@ -138,6 +137,7 @@ class EntryGuard:
             c.close()
 
     def allow(self, *, now=None):
+        from executor.position_policy import is_dynamic, LEGACY_POLICY
         now = now or datetime.now(timezone.utc)
         try:
             c = read_json(self.control)
@@ -228,6 +228,7 @@ class EntryGuard:
     def validate_order(self, kwargs, *, now=None, exchange=None):
         if kwargs.get("reduceOnly") is True:
             return self.validate_exit_order(kwargs, exchange)
+        from executor.position_policy import is_dynamic, LEGACY_POLICY
         if self.binding.get('mode')=='LIVE':
             try:
                 switch=read_json(self.control.parent/'owner_live_switch.json')
@@ -412,6 +413,7 @@ def analysis_cursor(bot, pairs):
 
 def install_hooks(binding, guard, daily=None, ordinary=None):
     """Fixed official engine hooks, not strategy self-attestation."""
+    from executor.position_policy import is_dynamic, frozen_stake, native_plan
     botref=[None]
     import freqtrade
     runtime_identity=verify_engine_runtime(binding)
@@ -790,6 +792,8 @@ def native_support(binding):
             expected.add('executor/account_native_ordinary.py')
         if 'executor/execution_environment.py'in manifest:
             expected.add('executor/execution_environment.py')
+        if 'executor/position_policy.py' in manifest:
+            expected.add('executor/position_policy.py')
         if binding['mode']=='LIVE':
             expected|={'executor/live_credentials_v1.py','executor/live_orders_v1.py'}
     if type(manifest) is not dict or set(manifest) != expected:

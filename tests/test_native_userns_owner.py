@@ -3,6 +3,8 @@ import hashlib
 import os
 from pathlib import Path
 import stat
+import subprocess
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, Mock
@@ -50,10 +52,12 @@ class Mapping(unittest.TestCase):
 
 
 class Support(unittest.TestCase):
-    def support(self, **change):
+    def support(self, *, with_policy=False, **change):
         names = {'executor/__init__.py','executor/daily_probe_ctl.py','executor/daily_native_intents.py',
             'executor/daily_native_bridge.py','qf_daily_readonly_support.py',
             'executor/account_native_client.py','executor/account_native_ordinary.py'}
+        if with_policy:
+            names.add('executor/position_policy.py')
         binding = {'mode':'DRYRUN','daily_support_sha256':{n:hashlib.sha256(b'fixed').hexdigest() for n in names},
                    'account_gate_scope':{'adapter_status':'TEST_NATIVE_SHARED_BRIDGE_V2'}}
         attrs = dict(st_uid=65534,st_mode=stat.S_IFREG|0o444,st_nlink=1,st_size=5)
@@ -63,6 +67,15 @@ class Support(unittest.TestCase):
              patch.object(Path,'resolve',lambda p:p), patch.object(Path,'read_bytes',return_value=b'fixed'):
             return boot.native_support(binding)
     def test_actual_mapped_owner(self):self.assertEqual(self.support()[1],65534)
+    def test_current_policy_support_keeps_original_source_checks(self):
+        self.assertEqual(self.support(with_policy=True)[1], 65534)
+        with self.assertRaisesRegex(RuntimeError, 'support_source'):
+            self.support(with_policy=True, st_mode=stat.S_IFREG|0o666)
+    def test_direct_script_import_needs_no_repository_on_pythonpath(self):
+        result = subprocess.run([sys.executable, '-IB', '-c',
+            'import runpy,sys;runpy.run_path(sys.argv[1],run_name="isolated_bootstrap_import")',
+            str(Path(boot.__file__).resolve())], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
     def test_old_root_assertion_would_reject_real_sample(self):
         self.assertNotEqual(65534,0)
         with self.assertRaisesRegex(RuntimeError,'support_source'):self.support(st_uid=0)
