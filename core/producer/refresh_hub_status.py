@@ -750,10 +750,22 @@ def _native_package_rows(root):
                 or deployment.get('not_after')!=row.get('not_after')
                 or type(deployment.get('model_valid_until'))is not dict
                 or not deployment['model_valid_until']
-                or any(type(t)is not str for t in deployment['model_valid_until'].values())
-                or min(map(lambda t:datetime.fromisoformat(t.replace('Z','+00:00')),deployment['model_valid_until'].values()))!=
-                    datetime.fromisoformat(row['not_after'].replace('Z','+00:00'))):
+                or any(type(t)is not str for t in deployment['model_valid_until'].values())):
             raise ValueError('native_forward_package_checkpoint_binding')
+        execution_commission=deployment.get('execution_commission')
+        if execution_commission is not None:
+            from forward_paper_prepare import _execution_commission
+            fee_ref=execution_commission['source_ref'];original(fee_ref)
+            if checkpoint is None or execution_commission['basis']!='MAX_OBSERVED_MAKER_TAKER_NOT_FILLED_FEES':
+                raise ValueError('native_forward_package_execution_commission')
+            _execution_commission(root/fee_ref['path'],execution_commission['observations'],
+                deployment['model_valid_until'],execution_commission['prepared_at'])
+        if checkpoint is not None:
+            deadlines=list(deployment['model_valid_until'].values())
+            if execution_commission is not None:
+                deadlines.extend(c['60']['valid_until']for c in execution_commission['observations'].values())
+            if min(datetime.fromisoformat(t.replace('Z','+00:00'))for t in deadlines)!=datetime.fromisoformat(row['not_after'].replace('Z','+00:00')):
+                raise ValueError('native_forward_package_checkpoint_binding')
         algorithm=refs['prereg_ref'].get('record_digest_algorithm','FREQAI_DEFAULT_JSON_V1')
         body={k:v for k,v in prereg.items()if k!='record_id'}
         if algorithm=='CORE_CANONICAL_V1':record_hash=S.digest(body)
@@ -792,6 +804,9 @@ def _native_package_rows(root):
         files={name:original(refs['source_refs'][name])for name in P.FILES}
         config=json.loads(files['config_fragment.json'],object_pairs_hook=P._unique_pairs)
         evidence=json.loads(files['evidence.json'],object_pairs_hook=P._unique_pairs)
+        if execution_commission is not None and (evidence.get('execution_fee_basis')!=fee_ref['sha256']
+                or set(config.get('pairs',[]))!=set(execution_commission['observations'])):
+            raise ValueError('native_forward_package_execution_commission')
         if (config.get('timeframe')!=timeframe or evidence.get('timeframe')!=timeframe or type(json.loads(files['params.json'],object_pairs_hook=P._unique_pairs))is not dict
                 or len(files['strategy.py'])>50_000
                 or evidence.get('experiment_id')!=experiment or evidence.get('origin_trial_record_id')!=origin
@@ -833,6 +848,9 @@ def _native_package_rows(root):
                         datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00'))):
                 raise ValueError('native_forward_package_manifest_schema')
             unsigned={k:v for k,v in manifest.items()if k!='signature'}
+            # contract_v1 emits manifest timestamps at whole-second precision.
+            if execution_commission is not None and datetime.fromisoformat(execution_commission['prepared_at'].replace('Z','+00:00')).replace(microsecond=0)>datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00')):
+                raise ValueError('native_forward_package_execution_commission')
             if (checkpoint is not None and datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))>
                     datetime.fromisoformat(row['not_after'].replace('Z','+00:00'))):
                 raise ValueError('native_forward_package_model_expiry')

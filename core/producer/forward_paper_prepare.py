@@ -3,6 +3,8 @@ Selection: experiment_id/origin_trial_record_id/as_of/identifier/models.
 Each pair: export_path/model_version/native_paths/source_paths. Native bytes are
 hashed, never unpickled. Rolling eligibility does not qualify one checkpoint.
 Commission observations are caller-supplied existing renderer projections.
+An optional execution_commission_path is a current venue original, separate
+from the historical comparison's commission_path; it never grants a TTL.
 No signer, ledger/outbox write or publication. Caller rechecks before publish.
 """
 from contextlib import closing
@@ -29,6 +31,34 @@ def _verified(path, refs):
     for r in expected:
         b=raw.splitlines(keepends=True)[r['line']-1]if 'line'in r else raw
         E._need(S.digest(b)==r['sha256']and len(b)==r['bytes'],'prepare_analysis_source_changed')
+    return p,raw
+
+
+def _execution_commission(path, observations, pairs, at):
+    """Verify current execution costs without rewriting historical cost inputs.
+
+    The caller supplies validity; raw GET originals supply observation times
+    and rates. Ordinary limit orders do not prove maker fills, so use the
+    observed worst fee. These rates are estimates, never filled commissions.
+    """
+    p,raw=_raw(path);fee_sha=S.digest(raw);rates={};observed={}
+    for ref in json.loads(raw)['original_sources']:
+        body=base64.b64decode(ref['body_base64'],validate=True)
+        E._need(ref['endpoint']=='/fapi/v1/commissionRate'and ref.get('http_status',200)==200
+            and len(body)==ref['bytes']and S.digest(body)==ref['sha256'],'prepare_execution_commission_original')
+        row=json.loads(body);pair=row['symbol'].removesuffix('USDT')+'/USDT:USDT'
+        E._need(row['symbol'].endswith('USDT')and pair not in rates,'prepare_execution_commission_symbol')
+        rates[pair]=max(E._number(row[k])for k in('makerCommissionRate','takerCommissionRate'))
+        observed[pair]=E._time(ref['received_at'])
+    E._need(type(observations)is dict and set(observations)==set(pairs),'explicit_commission_projection_required')
+    for pair in pairs:
+        cost=observations[pair]['60']
+        E._need(cost['complete']is True and cost['source_ref'].rsplit('#',1)[-1]==fee_sha
+            and E._time(cost['observed_at'])==observed[pair]
+            and observed[pair]<=E._time(at)<E._time(cost['valid_until']),'prepare_execution_commission_projection')
+        for side in('long','short'):
+            E._need(all(E._number(cost[side][k])==rates[pair]for k in('entry_fee_rate','exit_fee_rate')),
+                'prepare_execution_commission_rate')
     return p,raw
 
 
@@ -124,7 +154,7 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint):
 
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
-            execution_probe=None):
+            execution_probe=None, execution_commission_path=None):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -136,14 +166,22 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         ready='READY_TEST_VALIDATION'if execution_probe is None else'READY_EXECUTION_PROBE'
         root=Path(root).absolute();E._need(root.resolve()==root,'prepare_root')
         model_selection,selection_originals=_native_selection(model_selection,analysis_path)
-        checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,commission_observations,execution_probe)
+        current=None;cost_identity=commission_observations;prepared_at=S.now()
+        if execution_commission_path is not None:
+            E._need(type(model_selection)is dict and type(model_selection.get('models'))is dict,'explicit_model_selection_required')
+            current=_execution_commission(execution_commission_path,commission_observations,model_selection['models'],prepared_at)
+            cost_identity=dict(observations=commission_observations,execution_commission_sha256=S.digest(current[1]))
+        checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,cost_identity,execution_probe)
         model_originals.update(selection_originals)
+        if current is not None:model_originals[str(current[0])]=current[1]
         directory=root/'freeze/forward'/(E.ORIGIN+'-'+checkpoint)
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)
             if old is not None:return old
-        not_after=min(validity.values(),key=E._time)
+        deadlines=list(validity.values())
+        if current is not None:deadlines.extend(v['60']['valid_until']for v in commission_observations.values())
+        not_after=min(deadlines,key=E._time)
         E._need(E._time(S.now())<E._time(not_after),'prepare_checkpoint_expired')
         analysis_file,analysis_raw=_raw(analysis_path);analysis=json.loads(analysis_raw)
         # A probe re-reads the same originals, never turns a failed comparison into PASS.
@@ -188,11 +226,12 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         for ref in commission['original_sources']:
             c=json.loads(base64.b64decode(ref['body_base64'],validate=True));rates[c['symbol'].replace('USDT','/USDT:USDT')]={E._number(c[k])for k in('makerCommissionRate','takerCommissionRate')}
         E._need(type(commission_observations)is dict and set(commission_observations)==set(pairs),'explicit_commission_projection_required')
-        for pair in pairs:
-            cost=commission_observations[pair]['60']
-            E._need(cost['complete']is True and fee_sha in cost['source_ref']and E._time(cost['observed_at'])<=E._time(at)<=E._time(cost['valid_until']),'prepare_commission_projection')
-            for side in('long','short'):
-                E._need(all(E._number(cost[side][k])in rates[pair]for k in('entry_fee_rate','exit_fee_rate')),'prepare_commission_rate')
+        if current is None:
+            for pair in pairs:
+                cost=commission_observations[pair]['60']
+                E._need(cost['complete']is True and fee_sha in cost['source_ref']and E._time(cost['observed_at'])<=E._time(at)<=E._time(cost['valid_until']),'prepare_commission_projection')
+                for side in('long','short'):
+                    E._need(all(E._number(cost[side][k])in rates[pair]for k in('entry_fee_rate','exit_fee_rate')),'prepare_commission_rate')
         source=G.render(models,commission_observations,strategy_class=strategy_class,valid_until=validity).encode()
         snapshots={arm:_snapshot(public['accounts'][arm],analysis)for arm in E.ARMS}
         with S.lock(root/'state/.core-pack.lock'):
@@ -243,6 +282,9 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 freqtrade_version=LOCAL_ENGINE['version'],source_refs=payload_refs,model_selection=selection,
                 checkpoint_scope='EXPLICIT_DEPLOYMENT_CHECKPOINT_NOT_ROLLING_TRIAL_COHORT',original_refs=provenance)
             deployment.update(checkpoint_id=checkpoint,model_valid_until=validity,not_after=not_after)
+            if current is not None:
+                deployment['execution_commission']=dict(source_ref=provenance[str(current[0])],observations=commission_observations,
+                    prepared_at=prepared_at,basis='MAX_OBSERVED_MAKER_TAKER_NOT_FILLED_FEES')
             refs['deployment_ref']=document('deployment.json',deployment)
             evidence=dict(freqtrade_version=LOCAL_ENGINE['version'],timeframe='1m',decision='TEST',experiment_id=E.EXPERIMENT,
                 origin_trial_record_id=E.ORIGIN,qualification=frozen['validation']['kind'],formal_qualification='NOT_GRANTED',
@@ -252,6 +294,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 data_sha256={arm:provenance[str(row[0])]['sha256']for arm,row in snapshots.items()},
                 fee_basis=fee_sha,funding_basis='FROZEN_NATIVE_SQLITE_AND_ORIGINAL_HISTORY',
                 profit=frozen['metrics']['full_experiment_net'],max_drawdown=frozen['metrics'].get('drawdown_fraction','UNKNOWN'),generated_at=at)
+            if current is not None:evidence['execution_fee_basis']=S.digest(current[1])
             if execution_probe is not None:
                 evidence.update(execution_probe=execution_probe,comparison_checks=frozen['checks'])
             payload['evidence.json']=S.canonical(evidence);refs['source_refs']=dict(payload_refs,**{'evidence.json':freeze('evidence.json',payload['evidence.json'])})

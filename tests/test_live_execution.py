@@ -253,6 +253,50 @@ class Venue(unittest.TestCase):
         with self.assertRaisesRegex(ReadError,'endpoint'):r.read('/fapi/v1/order/POST')
 
 
+class CommissionRead(unittest.TestCase):
+    def reader(self,values):
+        calls=[];rows=iter(values)
+        class Transport:
+            def open(self,request,timeout):
+                calls.append(request);body=json.dumps(next(rows)).encode()
+                class Response:
+                    status=200
+                    def __enter__(self):return self
+                    def __exit__(self,*args):pass
+                    def read(self,n):return body
+                return Response()
+        with patch('executor.live_venue_v1.load_protected',return_value={
+                'key':'SYNTHETIC_FEE_KEY','secret':'SYNTHETIC_FEE_SECRET'}):
+            client=BinanceReads('/never-real-fee-key',opener=Transport(),clock=lambda:1)
+        return client,calls
+
+    def test_current_commission_keeps_exact_per_symbol_original_without_renewing_history(self):
+        values=[{'symbol':s,'makerCommissionRate':'-0.000100','takerCommissionRate':'0.000500',
+                 'rpiCommissionRate':'0.000050'}for s in('ETHUSDT','SOLUSDT')]
+        client,calls=self.reader(values);first=client.commission('ETHUSDT');second=client.commission('SOLUSDT')
+        self.assertEqual((first['maker_rate'],second['taker_rate']),('-0.000100','0.000500'))
+        self.assertEqual(len(first['sources']),1);self.assertEqual(len(second['sources']),1)
+        import base64
+        self.assertEqual(json.loads(base64.b64decode(second['sources'][0]['body_base64'])),values[1])
+        self.assertTrue(all(request.method=='GET'for request in calls))
+        self.assertTrue(all('/fapi/v1/commissionRate?'in request.full_url for request in calls))
+        self.assertNotIn('valid_until',first);self.assertNotIn('actual_fee',first)
+        self.assertNotIn('SYNTHETIC_FEE',json.dumps([first,second]))
+        self.assertNotIn('signature=',json.dumps(client.sources))
+
+    def test_missing_mismatched_or_nonfinite_fees_do_not_become_a_default_projection(self):
+        valid={'symbol':'ETHUSDT','makerCommissionRate':'0.0002','takerCommissionRate':'0.0005'}
+        for value in ({},dict(valid,symbol='SOLUSDT'),dict(valid,makerCommissionRate='NaN'),
+                      dict(valid,takerCommissionRate='bad'),dict(valid,takerCommissionRate=True)):
+            with self.subTest(value=value):
+                reader,calls=self.reader([value])
+                with self.assertRaises(ReadError):reader.commission('ETHUSDT')
+                self.assertEqual(len(calls),1);self.assertEqual(len(reader.sources),1)
+        reader,calls=self.reader([])
+        with self.assertRaises(ReadError):reader.commission('ETH/USDT')
+        self.assertEqual(calls,[])
+
+
 class OfficialOrmRecovery(unittest.TestCase):
     setUp=Wire.setUp
     tearDown=Wire.tearDown
