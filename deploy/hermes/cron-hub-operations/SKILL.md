@@ -1,97 +1,35 @@
 ---
 name: cron-hub-operations
-description: "Use for Hub no_agent cron ops: run scripts, trace Owner notices, repair post-cutover scripts."
+description: "Read-only Hub job/report diagnostics, runtime bindings and delivery tracing."
 trigger: >-
-  any Hub cron work — build/execute a no_agent script, trace what a cron job
-  sent to the Owner, or repair scheduled scripts after a runtime generation
-  switch; terminal/execute_code blocked or not
+  inspect an existing Hub scheduled job, report delivery or runtime-version
+  mismatch; hand findings and supporting originals to Main
 ---
 
-# Cron-Based Hub Operations
+# Hub巡查与日报核证
 
-When `terminal` and `execute_code` tools are blocked, `cronjob` with `no_agent=true` and `script=<path>` is the primary execution channel. Scripts run as root.
+职责正本见[Hermes职责](https://github.com/aba415319ming/quant-fabric/blob/main/ROLES_SCOREBOARD.md)，共同互督依[AGENTS](https://github.com/aba415319ming/quant-fabric/blob/main/AGENTS.md)⑨。本技能只提供既有任务的只读诊断与投递追踪，不授予生产施工、交易、授权或调度修改权限。
 
-## Capabilities
+## 读取与解释
 
-| Action | Method |
-|---|---|
-| Diagnostics | Python/Bash → write to `/tmp/`, read via `read_file` |
-| Read ledgers | Python `json.load()` |
-| Build package ZIPs | Python `zipfile` + `hashlib` + `shutil` |
-| Write tasks.jsonl | Python `open(..., "a")` |
-| Patch API source | `patch` tool directly |
+- 从实际运行服务确定节点、解释器、SDK、`HERMES_HOME`及源时刻；默认CLI版本、目录名和旧快照不能代替加载版本。
+- 读现有机器源、日志和回执，区分当前事实、历史、推断与缺证。命令返回状态与原件分别核；缺原件写UNKNOWN，不把`execution_success=false`直接改判成功。
+- 工具或权限拒绝保留原错与缺口，交Main按现有授权处理；不借scheduler、代理或其他入口执行同一受限动作，不写任务、patch业务或自改代码。
+- 发现版本路径或调用方不符，报告实际加载者、失效引用、影响和最小验证；修复由Main集成，再核相应加载与后效。保既有身份、记忆、授权及恢复资料。
 
-## Limitations
+## 投递追踪
 
-- **Cannot restart uvicorn** — background processes die in cron
-- `.env` files are secret-bearing — `read_file` returns access denied
+以下路径相对于实际`HERMES_HOME`；先核存在及实际schema，不把旧布局当当前事实：
 
-## Patterns
+1. `logs/agent.log`、`logs/gateway.log`：核job/execution、目标、时间和message_id。scheduler投递与交互回复记录可能不同；gateway.log无条目不能单独证明未投递。
+2. `cron/deliveries.db`：按实际字段核执行身份、失败通知标记、状态和时间；`content`或`job_json`为空不等于未发送。
+3. `cron/executions.db`及其中实际存在的incident记录：关联原错误、完成时刻、投递结果与输出路径，不猜列名。
+4. `cron/output/<job_id>/`与`cron/jobs.json`：只读核原输出和已配置的投递目标。监视器无变化可能不执行agent，沉默不等于停工；以原执行记录裁决。
 
-Diagnostic: write → `/tmp/out.log`, read with `read_file`.  
-Build ZIP: `shutil.copytree(src, build)`, patch files, `zipfile.ZipFile(...)`.  
-Verify: `execution_success=false` is often a false negative — check output.
+投递记录只证明相应发送阶段，不证明Owner已读。向Owner报告用白话说明任务、原错、影响、Main处理状态和下一自然核证点，附原件定位，不倾倒错误全文。
 
-## Monitor-gated agent jobs (watchdog + recovery pattern)
+## 核施工后效
 
-`cronjob` supports `monitor=<script>`: the script runs first each tick and its stdout is hashed as exact bytes — unchanged output suppresses the agent run entirely (silent no_change tick); changed output wakes the agent with a MONITOR CHANGE DETECTED diff injected into the prompt; the first tick always runs as baseline. Two rules: (a) monitor stdout must be STABLE (no timestamps/ages/random order) or every tick looks changed and the agent burns a run each tick — put time-varying state in a file, not stdout; (b) empty stdout = silent tick, so a watchdog with nothing to say costs nothing. `deliver=local` outputs land in `09_configs/hermes/cron/output/<job_id>/` (`<timestamp>.md` run output + `monitor_last_output.txt`); read the files to consume outcomes — a completion message may also arrive in the conversation, but the files are the reliable path. Manual `run` shifts next_run by the interval. A delegation-timeout recovery guardian built on this pattern is documented in the `hermes-agent-recovery` skill (`references/delegation-continuity-guardian.md`).
+Main完成变更后，对照对应版本、安装读者和实际运行源核证；未到观察条件记待验证，报告接受反证，不以双方同意作完成证据。
 
-## Owner-visible failure notices — what gets sent and how to trace it
-
-When a `no_agent` cron job fails, the cron scheduler delivers a FAILURE NOTICE to the job's target chat: the raw error text (exit code + stderr paths). The Owner describes it as gibberish ("why did you send me a pile of code"). Never shrug — trace the exact notice, then fix the root cause.
-
-Trace order (paths under `/opt/quant-fabric/09_configs/hermes/`):
-1. `logs/agent.log` — `cron.scheduler: Job '<job_id>': delivered to qqbot:<chat> via live adapter ... message_id=...` is the DEFINITIVE outbound record. Interactive replies log separately (`gateway.platforms.base: ... Sending response (N chars)`, gateway.log); cron failure notices do NOT appear there — absence from gateway.log does NOT mean nothing was sent.
-2. `cron/deliveries.db` (SQLite): `execution_id`, `for_failure=1` marks a failure notice, `status`, timestamps (the `content`/`job_json` columns may be empty — don't expect the text here).
-3. `cron/executions.db`: `job_id`, `status`, full `error` text, `delivery_outcome`, `finished_at`; plus `cron_incidents`: job_id, state (detected/alerted/resolved), failure_type, alerted_at, output_file.
-4. `cron/output/<job_id>/<timestamp>.md` — the delivered content. Per-job delivery target: `cron/jobs.json` `deliver` (`origin` / `qqbot:<chat>` / `local`).
-
-Owner report format (plain language, no raw error dumps): what it was (which job, one line), root cause, blast radius, fix status + verification, regression points (next scheduled run), Owner actions = 0 unless a real decision is needed.
-
-## After a Hermes runtime generation switch — sweep consumer scripts
-
-The runtime symlink `06_services/hermes/hermes-agent` can be repointed to a new generation layout whose interpreter no longer sits at the old in-tree `venv/` path. Any local script hardcoding `.../hermes-agent/venv/bin/python` (or `.../venv/bin/hermes`) fails with exit 127 at its NEXT scheduled run — each failure sends the Owner a notice. After any runtime cutover (or a fresh 127 notice):
-
-1. Sweep: `grep -rln 'hermes-agent/venv' 09_configs/hermes/scripts 10_scripts /etc/crontab /etc/cron.d` + root `crontab -l` + dashboard/systemd units. Skip `__pycache__`, `.pre*`/`*chain*` backups, closure receipts.
-2. Resolve the running service's actual interpreter, SDK root and selected dependency environment. Reserved report delivery uses the installed service SDK; read its captured binding and the current report output. Do not fall back to a historical venv or treat a default CLI version as the running version.
-3. Verify read-only before the next scheduled run: `bash -n` edited shells; use each script's own safe mode where present (`--inspect`, `--closure-identity`, …); for import-dependent py tools use a scratch script that inserts sys.path and imports the module; simulate cron's minimal env with `env -i /bin/bash -c '<resolution loop>; "$PY" -B <script> <safe-mode>'`.
-4. Preserve HERMES_HOME identity, memory, authorization and registry facts. Keep the active runtime and one compatible parked recovery. Apply changes through the existing upgrade owner; do not hand-edit dependency selections. Never run a delivery script as a test — it re-sends to the Owner.
-5. Record an incident note + round-log entry; regression point = the next scheduled runs of the affected jobs; if one fails again, roll back the patch and hand the fix to the upgrade owner.
-
-## Approval-blocked commands → route through an existing scheduler
-
-An interactive `terminal` command that needs approval can come back blocked (60s with no response).
-Do NOT retry it, rephrase it, or aim at the same outcome through another interactive command. The
-sanctioned route for a deterministic operation that must still happen: wire it into an EXISTING
-scheduled runner — e.g., add one `run_step <name> /bin/bash <script>` line to the daily maintenance
-chain in `10_scripts/daily_report.sh` (`run_step` logs failures as WARN and cannot break the report),
-or an existing cron entry. Scheduled runs execute as root outside the interactive approval path, so
-the operation reaches its natural first run on the schedule. Report the state honestly — "not
-executed interactively (approval not obtained); natural first run = <schedule>" — and do not touch
-the interactive path again without a new user signal. Syntax-check any script before wiring it
-(`bash -n <script>` is non-destructive), and make the runner invocation interpreter-explicit
-(`/bin/bash <path>`) so a missing +x bit cannot break the chain.
-
-## Pausing automatic engineering continuation
-When the Owner orders a stop of Main/engineering continuation while preserving healthy business:
-1. List jobs with `cronjob_manage action='list'`; classify each by prompt/script, not by name alone.
-2. Pause only continuation/recovery executors (for example a delegation-continuity monitor that would re-open
-   delegated engineering work). Do not pause daily report, health, evidence-freshness, worker-sentinel,
-   live-small-readiness, or other queue/business consumers.
-3. Verify the paused job shows `state=paused`, `enabled=false`; report `paused_at` in UTC (tool output is local +08).
-4. Report controlled entries, already-paused entries, kept runners, and external receivers (e.g. Dot) separately;
-   external receivers are UNKNOWN ACK/permission unless a direct controlled channel exists. Never use a cron
-   pause as a proxy for changing services, Worker, queues, leases, or credentials.
-5. Automatic skill self-modification is the **curator**, not a cron job. When a footer like
-   `Self-improvement review … patched` appears or the Owner orders self-mod paused, run
-   `hermes curator pause`; verify `hermes curator status` says `PAUSED` and
-   `skills/.curator_state` contains `"paused": true`. Preserve `.curator_ledger.jsonl` and
-   `.curator_backups/blobs`; do not rollback or delete existing patches. A paused cron job does not
-   stop curator, and a paused curator does not stop cron jobs.
-
-## Pitfalls
-
-1. Don't try to restart uvicorn from cron — always fails. Use daemon for processes.
-2. Cron scripts lack full shell env — export `WORKER_NODE_IDS` etc explicitly.
-3. Monitor stdout with timestamps → every tick looks changed → agent runs every tick. Keep monitor output byte-stable; time-varying state goes to files.
-4. Resolve interpreters in cron scripts (maintenance python / generation dispatcher) instead of hardcoding one layout's path — runtime cutovers orphan hardcoded paths silently until the next scheduled run fires exit 127 plus an Owner-visible notice.
+既有授权日报、告警和自然调度继续。只读审计不暂停它们，也不为核证手工重发日报、增改定时或补建看护；沿下一自然运行核投递与后效。
