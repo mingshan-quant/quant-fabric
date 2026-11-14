@@ -834,14 +834,15 @@ def record_failure(directory,code,run=None,*,hub=False):
   prior_source=prior.get("source","hub"if str(prior.get("reason","")).startswith("HUB_")else"mini")
   if (prior_source==value["source"]and prior.get("reason")==code
       and prior.get("last_verified")==value["last_verified"]):
-   for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error"):
+   for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error",
+    "alarm_target","alarm_body_sha256","alarm_attempt_at_epoch"):
     if key in prior:value[key]=prior[key]
    value.setdefault("first_failure_at_epoch",prior.get("at_epoch"))
   else:value["first_failure_at_epoch"]=value["at_epoch"]
   cas(path,wire(value),old)
 
 def notify_failure(directory,gh,runner=None):
- """Use Main's existing #228 channel; persist unknown sends before any retry."""
+ """Use the existing queue's coordination issue; preserve unknown sends."""
  path=Path(directory)/"LAST_FAILURE.json"
  if gh is None or not path.exists():return
  with backup_lock(directory):
@@ -859,14 +860,36 @@ def deliver_alert(path,gh,body,runner=None):
  raw=read_file(path,65536);v=decode(raw)
  if gh is None or v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return v
  need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
- v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
+ run=subprocess.run if runner is None else runner;repository="aba415319ming/quant-fabric"
  try:
-  r=(subprocess.run if runner is None else runner)([str(gh),"api","--method","POST",
-   "repos/aba415319ming/quant-fabric/issues/228/comments","--input","-"],input=wire(dict(body=body)),
+  target=v.get("alarm_target")
+  if target is None:
+   r=run([str(gh),"api","repos/"+repository+"/issues/233"],
+    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+   need(r.returncode==0 and len(r.stdout)<=524288,"ALERT_QUEUE_UNAVAILABLE")
+   queue=decode(r.stdout);text=queue.get("body");need(type(text)is str,"ALERT_QUEUE_BODY")
+   # Same strict first-line rule as tools/macos_claude_launch.current_issue.
+   header=next((line for line in text.splitlines()if line.strip()),"").replace("**","")
+   fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
+   need(len(fields)==1,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
+   match=re.match(r"\s*(?:\[[^\]]*\]\()?https://github\.com/aba415319ming/quant-fabric/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
+   need(match is not None,"ALERT_QUEUE_ENTRY_MISSING")
+   target=dict(repository=repository,issue_number=int(match[1]))
+  need(type(target)is dict and target.get("repository")==repository
+   and type(target.get("issue_number"))is int and target["issue_number"]>0,"ALERT_TARGET_INVALID")
+ except Exception as error:
+  v["alarm_error"]=getattr(error,"code","ALERT_QUEUE_UNAVAILABLE")
+  cas(path,wire(v),sha(raw));return v
+ v.update(alarm_target=target,alarm_body_sha256=sha(body.encode()),
+  alarm_attempt_at_epoch=time.time(),alarm_delivery="UNKNOWN")
+ cas(path,wire(v),sha(raw));issue=str(target["issue_number"])
+ try:
+  r=run([str(gh),"api","--method","POST",
+   "repos/"+repository+"/issues/"+issue+"/comments","--input","-"],input=wire(dict(body=body)),
    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
   receipt=decode(r.stdout)if r.returncode==0 else{}
   number=receipt.get("id");url=receipt.get("html_url")
-  if type(number)is int and url=="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number):
+  if type(number)is int and number>0 and url=="https://github.com/"+repository+"/issues/"+issue+"#issuecomment-"+str(number):
    v["alarm_delivery"]="DELIVERED";v["alarm_receipt"]=dict(id=number,url=url,at_epoch=time.time())
   else:v["alarm_error"]="DELIVERY_UNCONFIRMED"
  except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
