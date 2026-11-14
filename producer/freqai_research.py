@@ -267,19 +267,207 @@ def append_trial(root, experiment_id, value, *, correction_of=None):
     (Path(root) / "state").mkdir(exist_ok=True)
     with snapshot_writes(root), lock(Path(root) / "state/.core-write.lock"):
         path.parent.mkdir(parents=True, exist_ok=True)
-        prior = [r for r in journal_rows(path) if r.get("experiment_id") == experiment_id] if path.exists() else []
+        first = latest = None
+        if path.exists():
+            for row in journal_rows(path):
+                if row.get("experiment_id") == experiment_id:
+                    if first is None:
+                        first = row
+                    latest = row
         body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
         if correction_of is not None:
-            if not prior or prior[-1]["record_id"] != correction_of:
+            if latest is None or latest["record_id"] != correction_of:
                 raise ValueError("freqai_correction_parent")
             body.update(classification="FREQAI_EXPERIMENT_CORRECTION", correction_of=correction_of)
-        elif prior:
-            if prior[0]["result"] == value:
-                return prior[0]
+        elif first is not None:
+            if first["result"] == value:
+                return first
             raise ValueError("freqai_changed_result_requires_correction")
         body["record_id"] = digest(body)
         append_once(path, body, "record_id", body["record_id"])
         return body
+
+
+OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
+
+
+def _offline_spec_key(spec):
+    """One cached evaluation identity, independent of its name or file location."""
+    import re
+    required = {"hypothesis", "data_use", "source_sha256", "pair", "selected", "as_of", "ready_at", "inputs"}
+    if (type(spec) is not dict or set(spec) != required or spec["data_use"] != "SEEN_DEVELOPMENT"
+            or type(spec["hypothesis"]) is not str or not 0 < len(spec["hypothesis"]) <= 4096
+            or not re.fullmatch(r"[A-Z0-9]{1,30}/USDT:USDT", str(spec["pair"]))
+            or not re.fullmatch(r"[0-9a-f]{64}", str(spec["source_sha256"]))):
+        raise ValueError("offline_evaluation_spec")
+    selected = horizons({"qf_freqai": {"horizons": spec["selected"]}})
+    clocks = [datetime.fromisoformat(spec[k].replace("Z", "+00:00")) for k in ("as_of", "ready_at")]
+    if any(t.tzinfo is None for t in clocks) or clocks[0] > clocks[1]:
+        raise ValueError("offline_evaluation_clock")
+    inputs = spec["inputs"]
+    if type(inputs) is not dict or not {"predictions", "candles"} <= set(inputs) <= {"predictions", "candles", "costs"}:
+        raise ValueError("offline_evaluation_inputs")
+    for role, pin in inputs.items():
+        if (type(pin) is not dict or set(pin) != {"path", "bytes", "sha256"}
+                or type(pin["path"]) is not str or not Path(pin["path"]).is_absolute()
+                or Path(pin["path"]).suffix not in ((".json",) if role == "costs" else (".json", ".feather"))
+                or type(pin["bytes"]) is not int or not 0 < pin["bytes"] <= 64 * 1024 * 1024
+                or not re.fullmatch(r"[0-9a-f]{64}", str(pin["sha256"]))):
+            raise ValueError("offline_input_pin")
+    return digest(dict(kind=OFFLINE_BATCH_KIND, source_sha256=spec["source_sha256"], pair=spec["pair"], selected=sorted(selected),
+        as_of=clocks[0].astimezone(timezone.utc).isoformat(),
+        inputs={k:{n:v for n,v in p.items() if n != "path"} for k,p in inputs.items()}))
+
+
+def _offline_records(root, experiment_ids):
+    from core.producer.supply_core import journal_rows
+    path = Path(root) / "records/qfthin_research.jsonl"
+    records = {}
+    if not path.exists():
+        raise ValueError("offline_experiment_not_registered")
+    transitions = {"READY": {"RUNNING"}, "RUNNING": {"RESULT", "FAILED"}, "RESULT": {"DECIDED"}}
+    for row in journal_rows(path):
+        name = row.get("experiment_id")
+        if name not in experiment_ids:
+            continue
+        previous = records.get(name)
+        body = row["result"]
+        if (digest({k:v for k,v in row.items() if k != "record_id"}) != row["record_id"]
+                or type(body) is not dict or body.get("kind") != OFFLINE_BATCH_KIND
+                or row.get("correction_of") != (previous["latest"]["record_id"] if previous else None)
+                or row["classification"] != ("FREQAI_EXPERIMENT_CORRECTION" if previous else "FREQAI_EXPERIMENT")):
+            raise ValueError("offline_journal_chain")
+        if previous is None:
+            if body.get("state") != "READY" or set(body) != {"kind", "state", "spec"}:
+                raise ValueError("offline_registration_state")
+            records[name] = dict(origin=row, latest=row, result=None)
+        else:
+            if (body.get("state") not in transitions.get(previous["latest"]["result"]["state"], set())
+                    or body.get("registration_record_id") != previous["origin"]["record_id"]
+                    or body.get("recipe_key") != _offline_spec_key(previous["origin"]["result"]["spec"])):
+                raise ValueError("offline_journal_transition")
+            previous["latest"] = row
+            if body["state"] == "RESULT":
+                previous["result"] = row
+            if body["state"] == "DECIDED" and body.get("result_record_id") != previous["result"]["record_id"]:
+                raise ValueError("offline_decision_result")
+    if set(records) != set(experiment_ids):
+        raise ValueError("offline_experiment_not_registered")
+    # Scan all registrations, retaining only the at-most-eight requested keys.
+    keys = {_offline_spec_key(v["origin"]["result"]["spec"]):n for n,v in records.items()}
+    if len(keys) != len(records):
+        raise ValueError("offline_duplicate_recipe")
+    isolated = dict(count=0, examples=[])
+    for row in journal_rows(path):
+        body = row.get("result", {})
+        if row.get("classification") == "FREQAI_EXPERIMENT" and type(body) is dict and body.get("kind") == OFFLINE_BATCH_KIND:
+            try:
+                if row.get("record_id") != digest({k:v for k,v in row.items() if k != "record_id"}):
+                    raise ValueError("offline_registration_digest")
+                key = _offline_spec_key(body["spec"])
+            except (KeyError, TypeError, ValueError, AttributeError) as error:
+                isolated["count"] += 1
+                if len(isolated["examples"]) < 3:
+                    isolated["examples"].append(dict(experiment_id=row.get("experiment_id"), error=str(error)[:256]))
+                continue
+            if key in keys and row["experiment_id"] != keys[key]:
+                raise ValueError("offline_recipe_already_registered")
+    return records, isolated
+
+
+def _offline_evaluate(spec):
+    """The existing evaluator, with hash-bound JSON/Feather only; never pickle/code."""
+    import io
+    import pandas as pd
+    loaded = {}
+    for role, pin in spec["inputs"].items():
+        path = Path(pin["path"])
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != pin["bytes"]:
+            raise ValueError("offline_input_changed")
+        with path.open("rb") as stream:
+            raw = stream.read(pin["bytes"] + 1)
+        if len(raw) != pin["bytes"] or digest(raw) != pin["sha256"]:
+            raise ValueError("offline_input_changed")
+        if role == "costs":
+            loaded[role] = json.loads(raw)
+        elif path.suffix == ".feather":
+            loaded[role] = pd.read_feather(io.BytesIO(raw))
+        elif role == "predictions":
+            loaded[role] = pd.DataFrame(json.loads(raw))
+        else:
+            loaded[role] = pd.DataFrame(json.loads(raw), columns=["date", "open", "high", "low", "close", "volume"])
+            loaded[role]["date"] = pd.to_datetime(loaded[role]["date"], unit="ms", utc=True)
+    predictions = loaded["predictions"]
+    required = {"date_pred", "qf_model_version", "qf_trained_timestamp", "qf_recorded_at", "do_predict"}
+    required.update(f"&-return_{h}m" for h in spec["selected"])
+    if not required <= set(predictions):
+        raise ValueError("offline_prediction_columns")
+    predictions["date_pred"] = pd.to_datetime(predictions["date_pred"], utc=True)
+    if predictions["date_pred"].duplicated().any():
+        raise ValueError("freqai_native_prediction_overlap")
+    return evaluate(predictions, loaded["candles"], spec["pair"], spec["as_of"],
+        mode="backtest", selected=spec["selected"], costs=loaded.get("costs"))
+
+
+def _offline_decision(output):
+    targets = output["targets"].values()
+    observation = ("NEEDS_EVIDENCE" if any(t["pending"] or t["missing_price"] for t in targets) else
+        "DIRECTION_DIAGNOSTIC_ONLY" if any(t["model"]["calls"] for t in targets) else "NO_INFORMATION")
+    return dict(observation=observation, action="CONTINUE_NEXT_READY", economic_qualification="NOT_GRANTED",
+        independent_successes=0, actual_costs="ONLY_MATCHED_RECEIPTS_OTHERWISE_UNKNOWN")
+
+
+def run_registered_batch(root, experiment_ids):
+    """One finite cached batch on the original journal; no native loop, keys or fits.
+
+    Register READY specs with append_trial first. RUNNING after interruption is
+    inspect-only and ends this batch call. A durable RESULT can finish its decision without reevaluation.
+    This is development evaluation, not a natural-forward or economic qualifier.
+    """
+    import re
+    if (type(experiment_ids) not in (list, tuple) or not 1 <= len(experiment_ids) <= 8
+            or any(type(n) is not str or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", n) for n in experiment_ids)
+            or len(set(experiment_ids)) != len(experiment_ids)):
+        raise ValueError("offline_batch_ids")
+    root = Path(root); outcomes = []; parent_decision = None
+    _offline_records(root, experiment_ids)  # Fail changed/duplicate registrations before any work.
+    for name in experiment_ids:
+        records, isolated = _offline_records(root, experiment_ids)
+        current = records[name]; origin = current["origin"]; latest = current["latest"]
+        spec = origin["result"]["spec"]; state = latest["result"]["state"]
+        binding = dict(kind=OFFLINE_BATCH_KIND, registration_record_id=origin["record_id"], recipe_key=_offline_spec_key(spec))
+        if state == "READY":
+            if datetime.now(timezone.utc) < datetime.fromisoformat(spec["ready_at"].replace("Z", "+00:00")):
+                outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
+            if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
+                outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
+            try:
+                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision),
+                    correction_of=latest["record_id"])
+            except ValueError as error:
+                if str(error) != "freqai_correction_parent":
+                    raise
+                outcomes.append(dict(experiment_id=name, state="INSPECT_CONCURRENT_CLAIM")); break
+            try:
+                output = _offline_evaluate(spec)
+            except Exception as error:
+                latest = append_trial(root, name, dict(binding, state="FAILED", error_type=type(error).__name__,
+                    error=str(error)[:512]), correction_of=latest["record_id"])
+                outcomes.append(dict(experiment_id=name, state="FAILED", record_id=latest["record_id"])); continue
+            latest = append_trial(root, name, dict(binding, state="RESULT", output=output), correction_of=latest["record_id"])
+            state = "RESULT"
+        if state == "RESULT":
+            latest = append_trial(root, name, dict(binding, state="DECIDED", result_record_id=latest["record_id"],
+                decision=_offline_decision(latest["result"]["output"])), correction_of=latest["record_id"])
+            state = "DECIDED"
+        if state == "DECIDED":
+            parent_decision = latest["record_id"]
+        outcomes.append(dict(experiment_id=name, state="INSPECT_RUNNING_UNKNOWN" if state == "RUNNING" else state,
+            record_id=latest["record_id"]))
+        if state == "RUNNING":
+            break
+    return dict(scope="SEEN_DEVELOPMENT_OFFLINE_BATCH", experiments=outcomes, isolated_registrations=isolated, fits=0,
+        independent_successes=0, economic_qualification="NOT_GRANTED")
 
 
 def signal_direction(forecast, do_predict, costs, predicted_at):

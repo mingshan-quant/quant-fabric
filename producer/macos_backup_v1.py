@@ -56,6 +56,28 @@ def read_file(p,limit,protected=True):
   raw=b"".join(chunks);need(len(raw)==s.st_size,"FILE_CHANGED");return raw
  finally:os.close(fd)
 
+@contextlib.contextmanager
+def archive_reader(path,hub=False):
+ """Borrow a stable private archive without materializing its bytes."""
+ path=physical(path);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+ with os.fdopen(fd,'rb')as f:
+  before=os.fstat(f.fileno())
+  regular=stat.S_ISREG(before.st_mode)and before.st_nlink==1 and 0<=before.st_size<=LIMITS['archive']
+  if hub:
+   need(regular and before.st_uid==os.getuid()and stat.S_IMODE(before.st_mode)==0o600,'HUB_ARCHIVE_FILE')
+  else:
+   need(regular,'REGULAR_BOUND');need(before.st_uid in(0,os.getuid())and not before.st_mode&0o022,'PROTECTED_FILE')
+  yield f
+  need(ident(before)==ident(os.fstat(f.fileno()))==ident(path.lstat()),'HUB_ARCHIVE_CHANGED'if hub else'FILE_CHANGED')
+
+def archive_pin(path,hub=False):
+ with archive_reader(path,hub)as f:
+  size=0;h=hashlib.sha256()
+  for block in iter(lambda:f.read(1048576),b''):
+   size+=len(block);need(size<=LIMITS['archive'],'COMPRESSED_BOUND');h.update(block)
+  need(size==os.fstat(f.fileno()).st_size,'HUB_ARCHIVE_CHANGED'if hub else'FILE_CHANGED')
+ return dict(bytes=size,sha256=h.hexdigest())
+
 def fsync_dir(p):
  fd=os.open(p,os.O_RDONLY|os.O_DIRECTORY)
  try:os.fsync(fd)
@@ -312,17 +334,18 @@ def pax_path_matches(member):
  return path==member.name or member.isdir()and path==member.name+"/"
 
 def validate_archive(data,limits=None):
- limits=LIMITS if limits is None else limits;need(0<len(data)<=limits["archive"],"COMPRESSED_BOUND");size=0
+ limits=LIMITS if limits is None else limits;data=io.BytesIO(data)if isinstance(data,bytes)else data
+ data.seek(0,os.SEEK_END);need(0<data.tell()<=limits["archive"],"COMPRESSED_BOUND");data.seek(0);size=0
  stream=zlib.decompressobj(16+zlib.MAX_WBITS)
- for start in range(0,len(data),65536):
-  chunk=data[start:start+65536]
+ for chunk in iter(lambda:data.read(65536),b''):
   while chunk:
-   b=stream.decompress(chunk,limits["gzip"]-size+1);size+=len(b)
+   b=stream.decompress(chunk,min(1048576,limits["gzip"]-size+1));size+=len(b)
    need(size<=limits["gzip"],"GZIP_BOUND")
    need(not stream.unused_data,"GZIP_TRAILING_MEMBER")
    chunk=stream.unconsumed_tail
  need(stream.eof,"GZIP_TRUNCATED")
- with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz")as tf:
+ data.seek(0)
+ with tarfile.open(fileobj=data,mode="r:gz")as tf:
   members=tf.getmembers();names=[safe_name(m.name)for m in members]
   need(len(names)==len(set(names))and names and names[-1]==MANIFEST,"ARCHIVE_EXACT_SET")
   need(members[-1].isfile()and members[-1].size<=limits["manifest"],"MANIFEST_TYPE_BOUND")
@@ -352,7 +375,8 @@ def validate_archive(data,limits=None):
   end=max(m.offset_data+((m.size+511)//512)*512 for m in members)
   need(not tf.pax_headers and all(pax_path_matches(m)for m in members),"UNDECLARED_TAR_HEADERS")
  # tarfile stops at the first end marker; a second gzip/tar payload must not hide after it.
- with gzip.GzipFile(fileobj=io.BytesIO(data))as stream:
+ data.seek(0)
+ with gzip.GzipFile(fileobj=data)as stream:
   stream.seek(end);padding=0
   while True:
    block=stream.read(1048576)
@@ -425,7 +449,8 @@ def logical_summary(root,meta,modules=None):
 def restore_tree(data,dest,limits=None,modules=None):
  limits=LIMITS if limits is None else limits;meta=validate_archive(data,limits);dest=Path(dest)
  need(dest.is_dir()and not list(dest.iterdir()),"EMPTY_ISOLATED_RESTORE")
- with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz")as tf:
+ data=io.BytesIO(data)if isinstance(data,bytes)else data;data.seek(0)
+ with tarfile.open(fileobj=data,mode="r:gz")as tf:
   for m in tf.getmembers()[:-1]:
    p=dest/m.name
    if m.isdir():p.mkdir(parents=True,exist_ok=True);continue
@@ -449,9 +474,24 @@ def restore_tree(data,dest,limits=None,modules=None):
   paper=dict(paper_volume=meta['paper_volume'],paper_databases=tables,paper_files=sum(n.startswith('papers/')for n in meta['files']))
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof,**paper)
 
+def restore_stream(source,dest,limits=None,modules=None):
+ """Spool only in the existing isolated volume; never retain a second archive."""
+ limits=LIMITS if limits is None else limits;block=source.read(1048576)
+ need(bool(block),'COMPRESSED_BOUND');dest=Path(dest)
+ need(dest.is_dir()and not list(dest.iterdir()),'EMPTY_ISOLATED_RESTORE')
+ space=os.statvfs(dest)
+ need(space.f_bavail*space.f_frsize>=limits['archive']+limits['data']+limits['manifest'],'VM_SPACE_OR_INIT_FAILED')
+ with tempfile.TemporaryFile(dir=dest)as archive:
+  size=0
+  while block:
+   size+=len(block);need(size<=limits['archive'],'COMPRESSED_BOUND');archive.write(block)
+   block=source.read(1048576)
+  archive.flush();archive.seek(0)
+  return restore_tree(archive,dest,limits,modules)
+
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,safe_name,
   verify_source,paper_path,paper_inventory,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
-  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree)
+  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
 
 def helper_source(action,expected=None,paper_volume=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
@@ -463,7 +503,7 @@ def helper_source(action,expected=None,paper_volume=None):
   tail="capture_consistent(Path('/backup'),sys.stdout.buffer"+(",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)if paper_volume else "")+")"
  else:
   need(action=="restore","HELPER_ACTION")
-  tail="print(json.dumps(restore_tree(sys.stdin.buffer.read(LIMITS['archive']+1),Path('/restore')),sort_keys=True))"
+  tail="print(json.dumps(restore_stream(sys.stdin.buffer,Path('/restore')),sort_keys=True))"
  if action in("capture","restore")and expected is not None:
   # A stopped resident cannot exec the source probe. Keep it inside the same
   # read-only capture/restore helpers, before Core imports and after their work.
@@ -491,8 +531,9 @@ class Docker:
   self.prefix=[selected["docker"],"--context","colima-quant-fabric"];self.runner=subprocess.run if runner is None else runner
   self.phase_sink=phase_sink
  def call(self,args,timeout=30,input=None,stdout=None):
+  incoming={'stdin':input}if input is not None and not isinstance(input,bytes)else{'input':input}
   try:r=self.runner([*self.prefix,*args],stdout=subprocess.PIPE if stdout is None else stdout,
-   stderr=subprocess.PIPE,timeout=timeout,input=input)
+   stderr=subprocess.PIPE,timeout=timeout,**incoming)
   except subprocess.TimeoutExpired as e:
    diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__);diagnostic["timeout_seconds"]=e.timeout
    raise Refusal("DOCKER_RESULT_UNKNOWN",True,diagnostic)from e
@@ -548,9 +589,12 @@ class Docker:
   if paper:
    need(purpose=="capture"and not root,"PAPER_SCRATCH_SCOPE");a += ["--tmpfs","/tmp:rw,nosuid,nodev,noexec,size="+str(2*LIMITS["file"])]
   if input is not None:
-   need(purpose=="restore"and not root and type(input)is bytes
-    and 0<len(input)<=LIMITS["archive"],"RESTORE_STDIN_SCOPE")
-   # subprocess input feeds the CLI; Docker needs -i to forward binary stdin.
+   need(purpose=="restore"and not root,"RESTORE_STDIN_SCOPE")
+   if isinstance(input,bytes):need(0<len(input)<=LIMITS['archive'],'RESTORE_STDIN_SCOPE')
+   else:
+    st=os.fstat(input.fileno());need(stat.S_ISREG(st.st_mode)and 0<st.st_size<=LIMITS['archive']
+     and input.tell()==0,'RESTORE_STDIN_SCOPE')
+   # A borrowed descriptor feeds the CLI; Docker needs -i to forward binary stdin.
    # Never use a TTY, which would alter the archive byte stream.
    a+=["--interactive"]
   if root:a+=["--cap-add","CHOWN"]
@@ -582,8 +626,8 @@ def read_index(directory):
  for row in v["history"]:
   need(hexval(row.get("run_id"),32)and row["archive"]==row["run_id"]+".tar.gz"
    and row["receipt"]==row["run_id"]+".verified.json","MANAGED_ARCHIVE_SCOPE")
-  b=read_file(directory/row["archive"],LIMITS["archive"]);r=decode(read_file(directory/row["receipt"],524288))
-  need(sha(b)==row["sha256"]and r.get("state")=="RESTORE_VERIFIED"and r.get("run_id")==row["run_id"]
+  pin=archive_pin(directory/row["archive"]);r=decode(read_file(directory/row["receipt"],524288))
+  need(pin['sha256']==row["sha256"]and r.get("state")=="RESTORE_VERIFIED"and r.get("run_id")==row["run_id"]
    and r.get("archive_sha256")==row["sha256"],"PREVIOUS_VERIFIED_CHANGED")
  return sha(raw),v
 
@@ -591,42 +635,49 @@ def seed_reference(path):
  if path is None:return None
  v=decode(read_file(path,65536));need(v.get("state")=="CURRENT_MINI_DATA_BACKUP_AND_ISOLATED_RESTORE_PASS"
   and v.get("restore",{}).get("state")=="CURRENT_DATA_RESTORE_HASH_AND_NORMAL_CURSOR_READER_PASS","SEED_RECEIPT")
- raw=read_file(v["archive"],LIMITS["archive"]);need(v.get("archive_pin")==dict(bytes=len(raw),sha256=sha(raw)),"SEED_PIN")
- return dict(receipt=str(path),archive=v["archive"],sha256=sha(raw),verified_at=v.get("at"),external_protected_reference_only=True)
+ pin=archive_pin(v["archive"]);need(v.get("archive_pin")==pin,"SEED_PIN")
+ return dict(receipt=str(path),archive=v["archive"],sha256=pin['sha256'],verified_at=v.get("at"),external_protected_reference_only=True)
 
 def check_space(directory,usage=None):
  s=os.statvfs(directory)if usage is None else usage
  need(s.f_bavail*s.f_frsize>=3*LIMITS["archive"],"MAC_SPACE_LOW")
 
-def promote(directory,state,proof,before,index_pin,index,seed=None):
+def promote(directory,state,proof,before,index_pin,index,seed=None,expected_archive=None):
  run=state["run_id"];captured=directory/(run+".captured.tar.gz");final=directory/(run+".tar.gz")
- raw=read_file(captured,LIMITS["archive"]);need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
- receipt=dict(schema=SCHEMA,state="RESTORE_VERIFIED",run_id=run,archive_sha256=sha(raw),
+ pin=archive_pin(captured);need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
+ need(expected_archive is None or pin==expected_archive,'FILE_CHANGED')
+ receipt=dict(schema=SCHEMA,state="RESTORE_VERIFIED",run_id=run,archive_sha256=pin['sha256'],
   at_epoch=time.time(),instance=before,restore=proof);rn=run+".verified.json";exclusive(directory/rn,wire(receipt))
  need(not final.exists(),"FINAL_ALREADY_EXISTS");os.rename(captured,final);fsync_dir(directory)
- row=dict(run_id=run,archive=final.name,receipt=rn,sha256=sha(raw),bytes=len(raw),at_epoch=receipt["at_epoch"])
+ row=dict(run_id=run,archive=final.name,receipt=rn,sha256=pin['sha256'],bytes=pin['bytes'],at_epoch=receipt["at_epoch"])
  new=dict(schema=SCHEMA,history=[row])
  if seed or index.get("seed"):new["seed"]=seed or index["seed"]
  cas(directory/"LATEST_VERIFIED.json",wire(new),index_pin)
  for old in index["history"]:
-  need(sha(read_file(directory/old["archive"],LIMITS["archive"]))==old["sha256"],"RETENTION_ARCHIVE_CHANGED")
+  need(archive_pin(directory/old["archive"])['sha256']==old["sha256"],"RETENTION_ARCHIVE_CHANGED")
   old_receipt=decode(read_file(directory/old["receipt"],524288))
   need(old_receipt.get("run_id")==old["run_id"]and old_receipt.get("archive_sha256")==old["sha256"]
    and old_receipt.get("state")=="RESTORE_VERIFIED","RETENTION_RECEIPT_CHANGED")
   for name,bound in((old["archive"],LIMITS["archive"]),(old["receipt"],524288)):
-   target=directory/name;read_file(target,bound);target.unlink();fsync_dir(directory)
+   target=directory/name
+   if name==old['archive']:archive_pin(target)
+   else:read_file(target,bound)
+   target.unlink();fsync_dir(directory)
  return row
 
 @contextlib.contextmanager
-def backup_lock(directory):
- fd=os.open(directory/"backup.lock",os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+def backup_lock(directory,name="backup.lock"):
+ fd=os.open(directory/name,os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
  try:
   s=os.fstat(fd);need(stat.S_ISREG(s.st_mode)and s.st_uid==os.getuid()and s.st_nlink==1
-   and stat.S_IMODE(s.st_mode)==0o600,"BACKUP_LOCK");fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);yield
+   and stat.S_IMODE(s.st_mode)==0o600,"BACKUP_LOCK")
+  try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  except BlockingIOError:raise Refusal("BACKUP_LOCK_BUSY")from None
+  yield
  finally:os.close(fd)
 
 def inspect_backup(plist,directory,runner=None,paper_volume=None):
- s=selector(plist);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
+ s=selector(plist,allow_stopped=True);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
   alarm_delivery="NOT_CONFIGURED",limits=LIMITS);directory=Path(directory)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
  if directory.exists():
@@ -660,6 +711,19 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None):
     result["phase_diagnostics"][-1]["integrity"]=len(body)==value.get("bytes")and sha(body)==value.get("sha256")
  return result
 
+def reclaim_storage(selected,runner=None):
+ """One optional discard after verified restore/volume removal, never a retry."""
+ colima=Path(selected['docker']).with_name('colima')
+ try:
+  if not colima.is_file()or not os.access(colima,os.X_OK):return dict(state='PENDING',reason='COLIMA_UNAVAILABLE')
+  env=dict(os.environ);env['PATH']=str(colima.parent)+os.pathsep+(env.get('PATH')or os.defpath)
+  result=(subprocess.run if runner is None else runner)([str(colima),'ssh','--profile','quant-fabric','--',
+   'sudo','-n','fstrim','-v','/var/lib/docker'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=env)
+ except Exception as error:return dict(state='PENDING',reason=type(error).__name__)
+ return dict(state='COMMAND_SUCCEEDED'if result.returncode==0 else'PENDING',returncode=result.returncode,
+  stdout=(result.stdout or b'')[:4096].decode('utf-8','replace'),stderr=(result.stderr or b'')[:4096].decode('utf-8','replace'),
+  physical_reclaimed_bytes='UNKNOWN_NOT_MEASURED')
+
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
  directory=private_dir(directory)
  with backup_lock(directory):
@@ -692,7 +756,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
-   raw=read_file(partial,LIMITS["archive"]);meta=validate_archive(raw)
+   with archive_reader(partial)as source:meta=validate_archive(source)
+   captured_pin=archive_pin(partial)
    need(meta.get("paper_volume")==paper_volume,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_CAPTURE")
@@ -705,16 +770,20 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    # Explicit guards, including under -O; only this newly created, labeled empty volume is mounted.
    init=("from pathlib import Path;import os\np=Path('/restore')\n"
     "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
-    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(LIMITS["data"]+LIMITS["manifest"]))
+    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(LIMITS["archive"]+LIMITS["data"]+LIMITS["manifest"]))
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
-   r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
-    helper_source("restore",source_check),input=raw);need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
+   with archive_reader(captured)as source:
+    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
+     helper_source("restore",source_check),input=source)
+   need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume,"FULL_RESTORE_REQUIRED")
    docker.remove_volume(volume,run);volume_known=False
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
-   state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed)
+   state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
+   status("VERIFIED")
+   state['storage_reclaim']=reclaim_storage(selected,runner)
    return status("VERIFIED")
   except Exception as error:
    unknown=isinstance(error,Refusal)and error.unknown;code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
@@ -725,7 +794,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
      except Exception:unknown=True
     if not unknown:
      for own in(partial,captured):
-      if own.exists():read_file(own,LIMITS["archive"]);own.unlink();fsync_dir(directory)
+      if own.exists():archive_pin(own);own.unlink();fsync_dir(directory)
    return status("INSPECT_REQUIRED"if unknown else code if code in("WAIT_BUSY","WAIT_DEPENDENCY")else"FAILED",code)
 
 def record_failure(directory,code,run=None,*,hub=False):
@@ -765,37 +834,106 @@ def record_failure(directory,code,run=None,*,hub=False):
   prior_source=prior.get("source","hub"if str(prior.get("reason","")).startswith("HUB_")else"mini")
   if (prior_source==value["source"]and prior.get("reason")==code
       and prior.get("last_verified")==value["last_verified"]):
-   for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error"):
+   for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error",
+    "alarm_target","alarm_body_sha256","alarm_attempt_at_epoch"):
     if key in prior:value[key]=prior[key]
    value.setdefault("first_failure_at_epoch",prior.get("at_epoch"))
   else:value["first_failure_at_epoch"]=value["at_epoch"]
   cas(path,wire(value),old)
 
 def notify_failure(directory,gh,runner=None):
- """Use Main's existing #228 channel; persist unknown sends before any retry."""
+ """Use the existing queue's coordination issue; preserve unknown sends."""
  path=Path(directory)/"LAST_FAILURE.json"
  if gh is None or not path.exists():return
  with backup_lock(directory):
   raw=read_file(path,65536);v=decode(raw)
   if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return
-  need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
-  v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
   diagnostic="LAST_FAILURE.stderr.raw"if v.get("diagnostic",{}).get("state")=="PRESERVED"else"LAST_FAILURE.json"
   body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
    +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
     if type(v.get("last_verified"))is dict else"UNKNOWN")
    +"。上一验证副本保留。机器原件："+str(path)+"；"+str(Path(directory)/diagnostic)+"。此为程序实际告警，非成功备份回证。")
-  try:
-   r=(subprocess.run if runner is None else runner)([str(gh),"api","--method","POST",
-    "repos/aba415319ming/quant-fabric/issues/228/comments","--input","-"],input=wire(dict(body=body)),
-    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
-   receipt=decode(r.stdout)if r.returncode==0 else{}
-   number=receipt.get("id");url=receipt.get("html_url")
-   if type(number)is int and url=="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number):
-    v["alarm_delivery"]="DELIVERED";v["alarm_receipt"]=dict(id=number,url=url,at_epoch=time.time())
-   else:v["alarm_error"]="DELIVERY_UNCONFIRMED"
-  except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
-  cas(path,wire(v),sha(read_file(path,65536)))
+  deliver_alert(path,gh,body,runner)
+
+def deliver_alert(path,gh,body,runner=None):
+ """Caller holds its slot lock; unknown sends are never blindly resent."""
+ raw=read_file(path,65536);v=decode(raw)
+ if gh is None or v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return v
+ need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
+ run=subprocess.run if runner is None else runner;repository="aba415319ming/quant-fabric"
+ try:
+  target=v.get("alarm_target")
+  if target is None:
+   r=run([str(gh),"api","repos/"+repository+"/issues/233"],
+    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10)
+   need(r.returncode==0 and len(r.stdout)<=524288,"ALERT_QUEUE_UNAVAILABLE")
+   queue=decode(r.stdout);text=queue.get("body");need(type(text)is str,"ALERT_QUEUE_BODY")
+   # Same strict first-line rule as tools/macos_claude_launch.current_issue.
+   header=next((line for line in text.splitlines()if line.strip()),"").replace("**","")
+   fields=list(re.finditer(r"现役互督入口\s*[:：]",header))
+   need(len(fields)==1,"ALERT_QUEUE_ENTRY_AMBIGUOUS")
+   match=re.match(r"\s*(?:\[[^\]]*\]\()?https://github\.com/aba415319ming/quant-fabric/issues/([1-9][0-9]*)(?:\))?(?=$|[\s。｜|])",header[fields[0].end():])
+   need(match is not None,"ALERT_QUEUE_ENTRY_MISSING")
+   target=dict(repository=repository,issue_number=int(match[1]))
+  need(type(target)is dict and target.get("repository")==repository
+   and type(target.get("issue_number"))is int and target["issue_number"]>0,"ALERT_TARGET_INVALID")
+ except Exception as error:
+  v["alarm_error"]=getattr(error,"code","ALERT_QUEUE_UNAVAILABLE")
+  cas(path,wire(v),sha(raw));return v
+ v.update(alarm_target=target,alarm_body_sha256=sha(body.encode()),
+  alarm_attempt_at_epoch=time.time(),alarm_delivery="UNKNOWN")
+ cas(path,wire(v),sha(raw));issue=str(target["issue_number"])
+ try:
+  r=run([str(gh),"api","--method","POST",
+   "repos/"+repository+"/issues/"+issue+"/comments","--input","-"],input=wire(dict(body=body)),
+   stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+  receipt=decode(r.stdout)if r.returncode==0 else{}
+  number=receipt.get("id");url=receipt.get("html_url")
+  if type(number)is int and number>0 and url=="https://github.com/"+repository+"/issues/"+issue+"#issuecomment-"+str(number):
+   v["alarm_delivery"]="DELIVERED";v["alarm_receipt"]=dict(id=number,url=url,at_epoch=time.time())
+  else:v["alarm_error"]="DELIVERY_UNCONFIRMED"
+ except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
+ cas(path,wire(v),sha(read_file(path,65536)));return v
+
+def notify_stale_busy(directory,gh,stale_after,*,hub=False,runner=None):
+ """Age the existing verified pointer, not the current busy attempt."""
+ directory=Path(directory)/"hub"if hub else Path(directory);physical(directory)
+ index=directory/"LATEST_VERIFIED.json";now=time.time();last=None
+ if index.exists():
+  value=decode(read_file(index,524288))
+  if hub:last=value
+  else:
+   need(value.get("schema")==SCHEMA and type(value.get("history"))is list,"INDEX_SHAPE")
+   if value["history"]:last=value["history"][0]
+ if last is not None:
+  need(type(last)is dict,"INDEX_SHAPE")
+  since=last.get("source_at_epoch"if hub else"at_epoch")
+  reference=dict(last_verified=last)
+ else:
+  # backup.lock is never written/touched: its mtime survives repeated starts,
+  # including capture WAIT_BUSY runs that replace RUN_STATE.at_epoch.
+  lock=physical(directory/"backup.lock");since=lock.stat().st_mtime
+  reference=dict(no_verified_since_epoch=since)
+ need(type(since)in(int,float)and 0<since<=now,"BACKUP_AGE_UNKNOWN")
+ age=now-since
+ if age<stale_after:return dict(state="FRESH"if last is not None else"WITHIN_GRACE",
+  age_seconds=age,stale_after_seconds=stale_after)
+ # The backup lock is precisely the busy resource. A separate bounded alert
+ # slot/lock preserves its writer's state and the real failure diagnostic.
+ with backup_lock(directory,"WAIT_BUSY_ALERT.lock"):
+  path=directory/"WAIT_BUSY_ALERT.json";raw=read_file(path,65536)if path.exists()else None
+  old=decode(raw)if raw else{};identity=sha(wire(reference))
+  if old.get("reference_sha256")!=identity:
+   old=dict(state="WAIT_BUSY",reason="BACKUP_STALE",source="hub"if hub else"mini",
+    reference_sha256=identity,reference=reference,at_epoch=now,stale_after_seconds=stale_after,
+    alarm_delivery="PENDING_DELIVERY")
+   cas(path,wire(old),sha(raw)if raw else None)
+  body=("【Mini/Hub备份告警】"+old["source"]+" WAIT_BUSY；已连续 "+str(round(age))
+   +" 秒无新验证备份，阈值="+str(stale_after)+" 秒；现有验证副本未改。机器原件："
+   +str(index)+"；"+str(path)+"。忙碌等待不是备份成功或备份失败。")
+  value=deliver_alert(path,gh,body,runner)
+  return dict(state="STALE",age_seconds=age,stale_after_seconds=stale_after,
+   alarm_delivery=value["alarm_delivery"]if gh else"NOT_CONFIGURED")
 
 HUB_SCHEMA = "qf.hub-state-backup.v1"
 HUB_MANIFEST = "_QF_HUB_MANIFEST.json"
@@ -889,6 +1027,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   # Hub stdout completion is not Mini receipt; a write still blocked at timeout is uncounted.
   archive_started=time.monotonic();archive_cpu=time.process_time()
   def archive_progress(size,write_seconds,phase='archive_progress'):
+   space=os.statvfs(root/'08_backups');need(space.f_bavail*space.f_frsize>=LIMITS['data'],'HUB_SOURCE_SPACE_LOW')
    stage(phase,size=size,archive_elapsed_seconds=round(time.monotonic()-archive_started,3),
     process_cpu_seconds=round(time.process_time()-archive_cpu,3),write_wall_seconds=round(write_seconds,3))
   output=BoundedWriter(out,LIMITS['archive'],archive_progress);stage('archive_begin')
@@ -946,29 +1085,89 @@ def hub_restore(raw,directory):
   run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
   scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
 
-def hub_helper_source():
- imports='from pathlib import Path\nimport contextlib,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
+def hub_helper_source(request):
+ imports='from pathlib import Path\nimport contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
  constants='LIMITS='+repr(LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
- functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,BoundedWriter,hub_sql_summary,hub_capture))
- return imports+constants+functions+'\ntry:hub_capture(sys.stdout.buffer)\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
+ functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_capture,hub_archive_pin,hub_remote_archive))
+ return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
 def hub_archive_pin(path):
  """Hash a private archive in bounded memory, including the prior generation."""
- path=physical(path);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
- with os.fdopen(fd,'rb')as f:
-  before=os.fstat(f.fileno());h=hashlib.sha256();size=0
-  need(stat.S_ISREG(before.st_mode)and before.st_nlink==1 and before.st_uid==os.getuid()
-   and stat.S_IMODE(before.st_mode)==0o600 and before.st_size<=LIMITS['archive'],'HUB_ARCHIVE_FILE')
-  for b in iter(lambda:f.read(1048576),b''):
-   size+=len(b);need(size<=LIMITS['archive'],'COMPRESSED_BOUND');h.update(b)
-  need(size==before.st_size and ident(before)==ident(os.fstat(f.fileno()))==ident(path.lstat()),'HUB_ARCHIVE_CHANGED')
- return h.hexdigest()
+ return archive_pin(path,hub=True)['sha256']
+
+def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
+ root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
+ """One immutable project archive per original run; no remote daemon or keys."""
+ need(hexval(run,32)and action in('prepare','read','cleanup'),'HUB_TRANSFER_SCOPE')
+ parent=physical(root/'08_backups');folder=parent/('.qf-transfer-'+run)
+ if action=='cleanup'and not folder.exists():return dict(state='CLEANED',run_id=run)
+ need(action=='prepare'or folder.exists(),'HUB_REMOTE_MISSING')
+ folder=private_dir(folder)
+ with backup_lock(folder):
+  final=folder/'archive.tar.gz';partial=folder/'archive.partial';meta=folder/'archive.json'
+  if action=='cleanup':
+   need(type(expected)is dict and set(expected)=={'schema','run_id','bytes','sha256'}
+    and type(expected['schema'])is int and expected['schema']==1 and expected['run_id']==run
+    and type(expected['bytes'])is int and 0<expected['bytes']<=LIMITS['archive']and hexval(expected['sha256']),'HUB_REMOTE_PIN_REQUIRED')
+   names={p.name for p in folder.iterdir()}
+   need(names<={'backup.lock','archive.tar.gz','archive.json'},'HUB_REMOTE_EXTRA_INSPECT')
+   if meta.name in names:need(decode(read_file(meta,4096))==expected,'HUB_REMOTE_CHANGED')
+   if final.name in names:
+    need(hub_archive_pin(final)==expected['sha256']and final.stat().st_size==expected['bytes'],'HUB_REMOTE_CHANGED')
+   # Previous cleanup may have removed any prefix of these same bound objects.
+   for p in(final,meta,folder/'backup.lock'):
+    if p.name in names:p.unlink()
+   fsync_dir(folder);folder.rmdir();fsync_dir(parent)
+   return dict(state='CLEANED',run_id=run)
+  if not final.exists():
+   need(action=='prepare'and expected is None,'HUB_REMOTE_MISSING')
+   need(not partial.exists(),'HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT')
+   with partial.open('xb')as stream:
+    os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)
+    stream.flush();os.fsync(stream.fileno())
+   os.rename(partial,final);fsync_dir(folder)
+  pin=dict(schema=1,run_id=run,bytes=final.stat().st_size,sha256=hub_archive_pin(final))
+  if meta.exists():need(decode(read_file(meta,4096))==pin,'HUB_REMOTE_CHANGED')
+  else:need(action=='prepare'and expected is None,'HUB_REMOTE_DESCRIPTOR_MISSING');exclusive(meta,wire(pin))
+  if expected is not None:need(expected==pin,'HUB_REMOTE_CHANGED')
+  if action=='prepare':return pin
+  need(expected==pin,'HUB_REMOTE_PIN_REQUIRED')
+  need(type(offset)is int and 0<=offset<=pin['bytes']and hexval(prefix),'HUB_TRANSFER_OFFSET')
+  with os.fdopen(os.open(final,os.O_RDONLY|os.O_NOFOLLOW),'rb')as stream:
+   before=ident(os.fstat(stream.fileno()));h=hashlib.sha256();left=offset
+   while left:
+    data=stream.read(min(left,1048576));need(bool(data),'HUB_REMOTE_CHANGED');h.update(data);left-=len(data)
+   need(h.hexdigest()==prefix,'HUB_PARTIAL_CHANGED')
+   left=min(16*1048576,pin['bytes']-offset)
+   while left:
+    data=stream.read(min(left,1048576));need(bool(data),'HUB_REMOTE_CHANGED')
+    need(out.write(data)==len(data),'HUB_TRANSFER_SHORT_WRITE');left-=len(data)
+   out.flush();need(before==ident(os.fstat(stream.fileno()))==ident(final.lstat()),'HUB_REMOTE_CHANGED')
+
+def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,timeout=900):
+ target=subprocess.PIPE if out is None else out
+ try:
+  result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source(request).encode(),stdout=target,stderr=subprocess.PIPE,timeout=timeout)
+ except subprocess.TimeoutExpired as error:
+  if out is not None:out.flush();os.fsync(out.fileno())
+  diagnostic=stderr_diagnostic(error.stderr,None,True,type(error).__name__)
+  diagnostic.update(timeout_seconds=error.timeout,stdout_bytes=os.fstat(out.fileno()).st_size if out is not None else 0)
+  phase_stderr(directory,run,'capture',diagnostic)
+  raise Refusal('HUB_TRANSFER_TIMEOUT'if request['action']=='read'else'HUB_CAPTURE_TIMEOUT')from error
+ phase_stderr(directory,run,'capture',stderr_diagnostic(result.stderr,result.returncode))
+ if result.returncode:
+  try:
+   last=decode((result.stderr or b'').splitlines()[-1]);code=last.get('code')if type(last)is dict else None
+  except (ValueError,IndexError):code=None
+  raise Refusal(code if type(code)is str and re.fullmatch('[A-Z][A-Z0-9_]{0,95}',code)else'HUB_CAPTURE_FAILED')
+ if out is None:
+  need(len(result.stdout)<=4096,'HUB_REMOTE_RESPONSE_BOUND');return decode(result.stdout)
 
 def hub_once(directory,ssh_config,runner=None):
- """Attach to the existing backup schedule; one rolling verified Hub replica."""
+ """One rolling verified replica; resume the same immutable remote archive."""
  directory=private_dir(Path(directory)/'hub');physical(ssh_config)
  with backup_lock(directory):
-  check_space(directory)
+  check_space(directory);deadline=time.monotonic()+4500
   index=directory/'LATEST_VERIFIED.json';state=directory/'RUN_STATE.json'
   old_raw=read_file(index,524288)if index.exists()else None;old=decode(old_raw)if old_raw else None
   if old:
@@ -978,30 +1177,54 @@ def hub_once(directory,ssh_config,runner=None):
    need(previous.get('state')=='RESTORE_VERIFIED'and previous.get('archive_sha256')==old['sha256']
     and hub_archive_pin(directory/old['archive'])==old['sha256'],'HUB_PREVIOUS_CHANGED')
   prior=decode(read_file(state,524288))if state.exists()else{}
-  need(prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
-  run=uuid.uuid4().hex;partial=directory/(run+'.partial');final=directory/(run+'.tar.gz')
-  def status(value):cas(state,wire(dict(state=value,run_id=run,previous_verified_retained=bool(old))),sha(read_file(state,524288))if state.exists()else None)
-  status('CAPTURING')
+  resumed=prior.get('transfer_schema')==1 and prior.get('state')in('CAPTURING','TRANSFERRING')
+  need(resumed or prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
+  # A previously verified publication may only owe remote temporary cleanup.
+  # Never accumulate a second remote archive while that cleanup is unknown.
+  if prior.get('remote_cleanup_pending'):
+   try:
+    cleaned=hub_remote_call(directory,prior['run_id'],ssh_config,
+     dict(run=prior['run_id'],action='cleanup',expected=prior['remote']),runner=runner,timeout=60)
+   except Exception as error:error.backup_run_id=prior['run_id'];raise
+   need(cleaned==dict(state='CLEANED',run_id=prior['run_id']),'HUB_CLEANUP_UNKNOWN')
+   prior['remote_cleanup_pending']=False;cas(state,wire(prior),sha(read_file(state,524288)))
+  run=prior['run_id']if resumed else uuid.uuid4().hex
+  need(hexval(run,32),'HUB_RUN_SCOPE');partial=directory/(run+'.partial');final=directory/(run+'.tar.gz')
+  remote=prior.get('remote')if resumed else None
+  def status(value,**extra):
+   row=dict(state=value,run_id=run,transfer_schema=1,previous_verified_retained=bool(old),**extra)
+   if remote is not None:row['remote']=remote
+   cas(state,wire(row),sha(read_file(state,524288))if state.exists()else None)
   try:
-   with partial.open('xb')as out:
-    os.fchmod(out.fileno(),0o600)
-    try:
-     # A 428MB verified archive needs 52–65min at the observed link rate.
-     # Bound total capture/transfer; keep the remote snapshot deadline separate.
-     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=4500)
-    except subprocess.TimeoutExpired as e:
-     out.flush();diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__)
-     diagnostic.update(stdout_bytes=os.fstat(out.fileno()).st_size,timeout_seconds=e.timeout)
-     phase_stderr(directory,run,'capture',diagnostic)
-     raise Refusal('HUB_CAPTURE_TIMEOUT')from e
-    out.flush();os.fsync(out.fileno())
-   phase_stderr(directory,run,'capture',stderr_diagnostic(result.stderr,result.returncode))
-   need(result.returncode==0,'HUB_CAPTURE_FAILED');archive_sha=hub_archive_pin(partial)
+   if remote is None:
+    status('CAPTURING')
+    remote=hub_remote_call(directory,run,ssh_config,dict(run=run,action='prepare'),runner=runner,timeout=900)
+   need(type(remote)is dict and set(remote)=={'schema','run_id','bytes','sha256'}and type(remote['schema'])is int and remote['schema']==1
+    and remote['run_id']==run and type(remote['bytes'])is int and 0<remote['bytes']<=LIMITS['archive']
+    and hexval(remote['sha256']),'HUB_REMOTE_DESCRIPTOR')
+   status('TRANSFERRING')
+   if not partial.exists():exclusive(partial,b'')
+   while True:
+    prefix=hub_archive_pin(partial);offset=partial.stat().st_size
+    need(offset<=remote['bytes'],'HUB_PARTIAL_CHANGED')
+    if offset==remote['bytes']:break
+    remaining=deadline-time.monotonic()
+    if remaining<=0:
+     status('TRANSFERRING',received_bytes=offset)
+     return dict(state='TRANSFER_PENDING',run_id=run,received_bytes=offset,total_bytes=remote['bytes'],previous_verified_retained=bool(old))
+    with os.fdopen(os.open(partial,os.O_RDWR|os.O_NOFOLLOW),'r+b')as out:
+     need(ident(os.fstat(out.fileno()))==ident(partial.lstat())and os.fstat(out.fileno()).st_size==offset,'HUB_PARTIAL_CHANGED')
+     out.seek(offset)
+     try:
+      hub_remote_call(directory,run,ssh_config,dict(run=run,action='read',expected=remote,offset=offset,prefix=prefix),
+       runner=runner,out=out,timeout=min(900,remaining))
+     finally:out.flush();os.fsync(out.fileno())
+    need(partial.stat().st_size==offset+min(16*1048576,remote['bytes']-offset),'HUB_TRANSFER_SIZE')
+    status('TRANSFERRING',received_bytes=partial.stat().st_size)
+   archive_sha=hub_archive_pin(partial);need(archive_sha==remote['sha256'],'HUB_PARTIAL_CHANGED')
    with partial.open('rb')as raw:proof=hub_restore(raw,directory)
    need(hub_archive_pin(partial)==archive_sha,'HUB_ARCHIVE_CHANGED')
    if old:
-    # Refuse regression, retaining the one known-good generation. No pinning
-    # subsystem or extra backup layer; a deliberate reset needs inspection.
     need(proof['ledger_revision']>=previous['ledger_revision']and set(previous['files'])<=set(proof['files']),'HUB_SOURCE_REGRESSED_INSPECT')
     for name,before_db in previous['files'].items():
      if name!='hermes.sqlite3'and not name.startswith('live_trades.'):continue
@@ -1010,18 +1233,25 @@ def hub_once(directory,ssh_config,runner=None):
    receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run);rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
    status('PROMOTING');os.rename(partial,final);fsync_dir(directory)
    row=dict(archive=final.name,receipt=rn,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])
-   cas(index,wire(row),sha(old_raw)if old_raw else None);status('VERIFIED')
+   cas(index,wire(row),sha(old_raw)if old_raw else None);status('VERIFIED',remote_cleanup_pending=True)
    if old:
     for key in ('archive','receipt'):
      name=old[key];need(Path(name).name==name,'HUB_RETENTION_SCOPE');(directory/name).unlink();fsync_dir(directory)
+   try:
+    cleaned=hub_remote_call(directory,run,ssh_config,dict(run=run,action='cleanup',expected=remote),runner=runner,timeout=60)
+    need(cleaned==dict(state='CLEANED',run_id=run),'HUB_CLEANUP_UNKNOWN');status('VERIFIED',remote_cleanup_pending=False)
+   except Exception:return dict(state='VERIFIED',**row,restore=proof,remote_cleanup='PENDING_SAME_RUN')
    return dict(state='VERIFIED',**row,restore=proof)
   except Exception as error:
    error.backup_run_id=run
-   # A publish may already have replaced the pointer; keep both generations
-   # and require inspection, exactly as the existing Mini publication path.
-   if decode(read_file(state,524288)).get('state')not in('PROMOTING','VERIFIED'):
-    if partial.exists():partial.unlink();fsync_dir(directory)
-    status('FAILED')
+   current=decode(read_file(state,524288))
+   # Transport failures preserve every received byte. A restart revalidates the
+   # same remote object and prefix; it never starts a replacement snapshot.
+   if current.get('state')not in('PROMOTING','VERIFIED'):
+    code=getattr(error,'code','HUB_CAPTURE_FAILED')
+    if code in('HUB_CAPTURE_TIMEOUT','HUB_TRANSFER_TIMEOUT','HUB_CAPTURE_FAILED')or isinstance(error,OSError):
+     status(current['state'],reason=code,received_bytes=partial.stat().st_size if partial.exists()else 0)
+    else:status('INSPECT_REQUIRED',reason=code)
    raise
 
 def main(argv=None):
@@ -1029,7 +1259,10 @@ def main(argv=None):
  a.add_argument("--inspect",action="store_true");a.add_argument("--once",action="store_true")
  parser.add_argument("--agent-plist",required=True,type=Path);parser.add_argument("--backup-dir",required=True,type=Path)
  parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path)
+ parser.add_argument("--stale-after-seconds",type=int,default=3*3600,
+  help="WAIT_BUSY alarm age; three hourly periods allow two staggered attempts")
  parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume");args=parser.parse_args(argv)
+ if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
   try:
@@ -1037,6 +1270,10 @@ def main(argv=None):
    receipt=decode(read_file(args.backup_dir/'LAST_FAILURE.json',65536))
    if args.alert_gh and receipt.get('reason')==code:value['alarm_delivery']=receipt.get('alarm_delivery','UNKNOWN')
   except Exception:pass  # Keep the source failure even if its reporting also fails.
+  return value
+ def report_busy(value,hub=False):
+  try:value['stale_backup']=notify_stale_busy(args.backup_dir,args.alert_gh,args.stale_after_seconds,hub=hub)
+  except Exception as error:value['stale_backup']=dict(state='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
   return value
  try:
   if args.once:notify_failure(args.backup_dir,args.alert_gh)
@@ -1046,15 +1283,18 @@ def main(argv=None):
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
     if(hub/name).exists():v['hub'][name]=decode(read_file(hub/name,524288))
  except Exception as e:
-  v=dict(state='INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
+  v=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
  if args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY'):report_failure(v)
+ if args.once and v['state']=='WAIT_BUSY':report_busy(v)
  # Serial sources retain their own locks and prerequisites; neither needs the other's success.
  if args.once and args.hub_ssh_config:
   try:hub=hub_once(args.backup_dir,args.hub_ssh_config)
   except Exception as e:
-   hub=report_failure(dict(state='INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
-    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN'),hub=True)
+   hub=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',
+    reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',run_id=getattr(e,'backup_run_id',None)or'UNKNOWN')
+   if hub['state']!='WAIT_BUSY':hub=report_failure(hub,hub=True)
+  if hub['state']=='WAIT_BUSY':report_busy(hub,hub=True)
   v=dict(hub,mini=v,hub=hub)if hub['state']!='VERIFIED'else dict(v,hub=hub)
  print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED')else 2
 

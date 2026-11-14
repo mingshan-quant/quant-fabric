@@ -144,6 +144,81 @@ class CurrentDevelopment(unittest.TestCase):
         self.assertEqual(S.jobs(self.root)[:len(self.old_jobs)],self.old_jobs)
         self.assertTrue((self.root/'records/qfthin_research.jsonl').read_bytes().startswith(self.old_journal))
 
+    def test_unsigned_resident_consumes_result_and_reserves_its_successor(self):
+        """Synthetic runner, real native selection, original trial, and local delivery."""
+        from threading import Event
+        root = self.root
+        S.atomic(root/'handoff/HANDOFF.json', {'producer_id': 'fixture-mini'})
+        S.atomic(root/'freeze/result_delivery.json', {
+            'schema_version': 1, 'enabled': True, 'path': '/api/research/result',
+            'compatible_reader_commit': 'a'*40, 'authority_ref': 'SYNTHETIC_TEST',
+            'capacity': {'schema_version': 1, 'results': 8192, 'transports': 16384,
+                         'logical_bytes': 16000000, 'full_retained_bytes': 256000000,
+                         'physical_bytes': 1024000000, 'write_reserve_bytes': 64000000, 'backup_paths': []}})
+        journal = root/'records/qfthin_research.jsonl'
+        ran, queued, ticks = [], [], []
+        stop = Event()
+        original_iteration = L.native_iteration
+
+        def synthetic_runner(root, job, python):
+            self.assertLess(len(ran), 2)
+            decision = R.frozen_job_plan(root, S.state_locked(root), job)['research_decision']
+            C.validate_research_followup(root, S.state_locked(root), decision)
+            if ran:
+                self.assertEqual(decision['parent_attempt_id'], ran[0]['attempt_id'])
+                self.assertEqual(decision['parent_result_sha256'], queued[0]['result']['result_file_sha256'])
+                self.assertEqual(decision['reason'], 'NET_LOSS')
+            result = {k: job[k] for k in ('item','candidate_hash','attempt_id','param_id','stage','timerange')}
+            result.update(input_binding={k: job[k] for k in (
+                'input_version','config_sha256','evaluation_sha256','strategy_sha256','data_sha256')},
+                research_status='LOCAL_UNSIGNED_COMPLETE', completed_at='2026-11-06T15:00:00Z',
+                runs=[{'metrics': {'trades': 40,'Absolute profit': -1.0}} for _ in range(7)])
+            path = root/'items'/job['item']/'result.json'
+            S.atomic(path, result)
+            pin = S.file_hash(path)
+            S.update_job(root, job['candidate_hash'], status='LOCAL_RESULT_READY', result_sha256=pin)
+            S.append_once(journal, dict(classification='RESEARCH_ITEM', item=job['item'],
+                attempt_id=job['attempt_id'], candidate_hash=job['candidate_hash'],
+                research_status=result['research_status'], result_sha256=pin), 'attempt_id', job['attempt_id'])
+            ran.append(job)
+            if len(ran) == 2:
+                S.atomic(root/'state/research_control.json',dict(schema_version=1,pause_new=True,pause_upload=True))
+            return 0
+
+        def tick(root, *, python):
+            state = original_iteration(root, python=python, run=synthetic_runner)
+            ticks.append(state)
+            self.assertEqual(state, 'WAIT_PAUSE' if len(ticks) == 5 else 'PROGRESS')
+            if len(ticks) in (2, 4):
+                job = ran[-1]
+                rows = [S.load(p) for p in (root/'outbox').glob('result-*.result-queued')]
+                row, = [r for r in rows if r['item'] == job['item']]
+                source = root/'items'/job['item']/'result.json'
+                self.assertEqual(row['result']['result_file_sha256'], S.file_hash(source))
+                self.assertEqual(row['status'], 'QUEUED')
+                self.assertEqual(row['attempts'], 0)
+                self.assertEqual(D.queue(root, job['item'], job['param_id'], S.load(source), 'TEST'), row)
+                queued.append(row)
+            if len(ticks) == 5:
+                stop.set()
+            return state
+
+        def no_retry_wait(seconds):
+            self.assertTrue(stop.is_set(), S.state_locked(root).get('observation'))
+
+        with patch.object(stop, 'wait', side_effect=no_retry_wait), \
+             patch.object(L, '_local_runtime'), patch.object(L, 'native_iteration', side_effect=tick), \
+             patch.object(L, 'SideWork', side_effect=AssertionError('unexpected transport')):
+            L.native_resident(root, research_only=True, python=sys.executable, stop=stop)
+        self.assertEqual(len({job['attempt_id'] for job in ran}), 2)
+        self.assertEqual(len({row['result_sha256'] for row in queued}), 2)
+        self.assertEqual(len(list((root/'outbox').glob('result-*.result-queued'))), 2)
+        self.assertFalse(list((root/'outbox/result_receipts').glob('*.json')))
+        self.assertEqual(S.jobs(root)[:len(self.old_jobs)], self.old_jobs)
+        self.assertTrue(journal.read_bytes().startswith(self.old_journal))
+        for job in ran:
+            self.assertEqual(sum(row.get('attempt_id') == job['attempt_id'] for row in S.journal_rows(journal)), 1)
+
     def test_preregistration_crash_reuses_same_immutable_plan(self):
         save=S.save_state
         with patch.object(S,'save_state',side_effect=OSError('after immutable declaration before pointer')):

@@ -31,13 +31,14 @@ OLD_SOURCES = (
     "research_development_supply.py", "research_development_supply_contract.py",
     "research_material_projection.py", "research_proposal_interface.py",
 )
-CURRENT_SOURCES = tuple(sorted(OLD_SOURCES + (
+# Historical custody keeps its original list; current loading excludes retired code.
+CURRENT_SOURCES = tuple(sorted(name for name in OLD_SOURCES + (
     "research_proposal_layout_resume.py", "research_proposal_layout_derivation.py",
     "fresh_behavior_identity.py",
     "research_material_contract.py", "research_supply_versions.py",
     "research_development_finite_allocation.py", "research_proposal_abstention.py",
     "research_proposal_rejection.py", "research_supply_migration.py",
-    "research_consumer_bootstrap.py")))
+    "research_consumer_bootstrap.py") if name != "research_development_successor07.py"))
 
 
 class VersionDrift(RuntimeError):

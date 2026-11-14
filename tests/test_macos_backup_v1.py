@@ -15,6 +15,15 @@ import loop as L
 from producer import closed_jobs_v1 as J
 from test_r41_closed_jobs_v1 import job,proof,Files
 
+def channel_runner(send,issue=412):
+ """Offline fixture: queue resolution is a GET, only sends reach the stub."""
+ def run(argv,**kw):
+  if argv[1:]==['api','repos/aba415319ming/quant-fabric/issues/233']:
+   body='Main232｜现役互督入口：[互督](https://github.com/aba415319ming/quant-fabric/issues/'+str(issue)+')'
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(body=body)),b'')
+  return send(argv,**kw)
+ return run
+
 def data_fixture(root,count=3,sharded=False,pending=False):
  runtime=root/"runtime"
  for n in B.RW:(runtime/n).mkdir(parents=True,exist_ok=True)
@@ -123,8 +132,9 @@ class FakeDocker:
     t=tempfile.TemporaryDirectory();self.temp.append(t)
     # Model the actual Docker CLI boundary, not just subprocess.run(input=...).
     # Without interactive Docker leaves the container stdin at EOF.
-    incoming=kw["input"]if "--interactive"in a or "-i"in a else b""
-    try:proof=B.restore_tree(incoming,Path(t.name).resolve(),modules=(S,F))
+    incoming=kw.get("stdin",kw.get("input"))if "--interactive"in a or "-i"in a else b""
+    incoming=io.BytesIO(incoming)if isinstance(incoming,bytes)else incoming
+    try:proof=B.restore_stream(incoming,Path(t.name).resolve(),modules=(S,F))
     except B.Refusal as error:return result(2,err=(error.code+"\n").encode())
     return result(out=B.wire(proof))
   raise AssertionError("unexpected command "+repr(a))
@@ -145,6 +155,95 @@ class Backups(unittest.TestCase):
    m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
    with contextlib.redirect_stdout(io.StringIO()),self.assertRaises(SystemExit)as e:m.main(["--help"])
    self.assertEqual(e.exception.code,0)
+ def test_shared_host_lock_waits_without_changing_previous_or_capturing(self):
+  directory=self.root/"backups";directory.mkdir(mode=0o700)
+  old={n:b"existing original"for n in("RUN_STATE.json","LAST_FAILURE.json","LATEST_VERIFIED.json")}
+  for name,raw in old.items():(directory/name).write_bytes(raw)
+  with B.backup_lock(directory),patch.object(B,"notify_failure"),\
+       patch.object(B,"selector",side_effect=AssertionError("capture must not start")),\
+       patch.object(B,"record_failure")as failure,contextlib.redirect_stdout(io.StringIO())as out:
+   rc=B.main(["--once","--agent-plist",str(self.root/"unused.plist"),"--backup-dir",str(directory)])
+  self.assertEqual(rc,2);self.assertEqual(json.loads(out.getvalue())["state"],"WAIT_BUSY")
+  self.assertEqual(json.loads(out.getvalue())["reason"],"BACKUP_LOCK_BUSY");failure.assert_not_called()
+  for name,raw in old.items():self.assertEqual((directory/name).read_bytes(),raw)
+ def test_unrelated_blocking_io_and_other_writer_remain_failures(self):
+  for problem in(BlockingIOError("unrelated I/O"),dict(state="FAILED",reason="OTHER_DATA_WRITER",run_id="a"*32)):
+   with patch.object(B,"once",side_effect=problem if isinstance(problem,Exception)else None,
+         return_value=problem),patch.object(B,"notify_failure"),patch.object(B,"record_failure")as failure,\
+        contextlib.redirect_stdout(io.StringIO())as out:
+    rc=B.main(["--once","--agent-plist",str(self.root/"unused"),"--backup-dir",str(self.root/"backups")])
+   self.assertEqual(rc,2);self.assertIn(json.loads(out.getvalue())["state"],("FAILED","INSPECT_REQUIRED"))
+   failure.assert_called_once()
+ def test_busy_stale_uses_existing_channel_once_and_keeps_backup_state(self):
+  directory=B.private_dir(self.root/"backups");now=[20000];calls=[]
+  old={"RUN_STATE.json":b"original in-flight state","LAST_FAILURE.json":b"original failure",
+   "LATEST_VERIFIED.json":B.wire(dict(schema=B.SCHEMA,history=[dict(run_id="a"*32,at_epoch=10000)]))}
+  for name,raw in old.items():(directory/name).write_bytes(raw)
+  def sent(argv,**kw):
+   calls.append((argv,json.loads(kw['input'])))
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123")),b'')
+  args=['--once','--agent-plist',str(self.root/'unused'),'--backup-dir',str(directory),'--alert-gh','/existing/gh']
+  with B.backup_lock(directory),patch.object(B.time,'time',side_effect=lambda:now[0]),\
+       patch.object(B.subprocess,'run',side_effect=channel_runner(sent)),patch.object(B,'once')as capture:
+   for timestamp,expected in [(20000,'FRESH'),(20800,'STALE'),(25000,'STALE')]:
+    now[0]=timestamp
+    with contextlib.redirect_stdout(io.StringIO())as out:rc=B.main(args)
+    value=json.loads(out.getvalue());self.assertEqual(rc,2);self.assertEqual(value['state'],'WAIT_BUSY')
+    self.assertEqual(value['stale_backup']['state'],expected)
+    self.assertEqual(len(calls),0 if expected=='FRESH'else 1)
+   capture.assert_not_called()
+  for name,raw in old.items():self.assertEqual((directory/name).read_bytes(),raw)
+  self.assertEqual(calls[0][0],['/existing/gh','api','--method','POST',
+   'repos/aba415319ming/quant-fabric/issues/412/comments','--input','-'])
+  self.assertIn('WAIT_BUSY',calls[0][1]['body']);self.assertIn('10800',calls[0][1]['body'])
+  alert=B.decode((directory/'WAIT_BUSY_ALERT.json').read_bytes())
+  self.assertEqual(alert['state'],'WAIT_BUSY');self.assertEqual(alert['alarm_delivery'],'DELIVERED')
+
+ def test_busy_without_verified_uses_original_clock_and_unknown_send_is_not_retried(self):
+  directory=B.private_dir(self.root/'backups');calls=[]
+  with B.backup_lock(directory):pass
+  os.utime(directory/'backup.lock',(1000,1000))
+  def timeout(argv,**kw):calls.append(argv);raise subprocess.TimeoutExpired(argv,kw['timeout'])
+  for now in (11000,11800,15000):
+   # A newer attempted run is not the beginning of the no-backup interval.
+   (directory/'RUN_STATE.json').write_bytes(B.wire(dict(state='WAIT_BUSY',at_epoch=now)))
+   with B.backup_lock(directory),patch.object(B.time,'time',return_value=now):
+    value=B.notify_stale_busy(directory,Path('/existing/gh'),10800,runner=channel_runner(timeout))
+   self.assertEqual(value['state'],'WITHIN_GRACE'if now==11000 else'STALE')
+  self.assertEqual(len(calls),1);self.assertEqual(value['alarm_delivery'],'UNKNOWN')
+  alert=B.decode((directory/'WAIT_BUSY_ALERT.json').read_bytes())
+  self.assertEqual(alert['reference'],dict(no_verified_since_epoch=1000))
+  self.assertNotIn('alarm_receipt',alert);self.assertFalse((directory/'LAST_FAILURE.json').exists())
+  self.assertFalse((directory/'LATEST_VERIFIED.json').exists())
+
+ def test_busy_new_verified_resolves_age_and_each_source_uses_its_own_pointer(self):
+  directory=B.private_dir(self.root/'backups');B.private_dir(directory/'hub');calls=[]
+  def sent(argv,**kw):
+   calls.append(json.loads(kw['input']));n=len(calls)
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=n,
+    html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-'+str(n))),b'')
+  for hub in (False,True):
+   source=directory/'hub'if hub else directory
+   for since,now,expected in [(1000,20000,'STALE'),(19500,20000,'FRESH'),(19500,31000,'STALE')]:
+    row=dict(source_at_epoch=since)if hub else dict(schema=B.SCHEMA,history=[dict(at_epoch=since)])
+    (source/'LATEST_VERIFIED.json').write_bytes(B.wire(row))
+    with B.backup_lock(source),patch.object(B.time,'time',return_value=now):
+     value=B.notify_stale_busy(directory,Path('/existing/gh'),10800,hub=hub,runner=channel_runner(sent))
+    self.assertEqual(value['state'],expected)
+   alert=B.decode((source/'WAIT_BUSY_ALERT.json').read_bytes())
+   self.assertEqual(alert['source'],'hub'if hub else'mini')
+  self.assertEqual(len(calls),4)
+
+ def test_hub_host_lock_busy_is_wait_not_mini_success_or_failure(self):
+  with patch.object(B,"once",return_value=dict(state="VERIFIED",run_id="a"*32)),\
+       patch.object(B,"hub_once",side_effect=B.Refusal("BACKUP_LOCK_BUSY")),\
+       patch.object(B,"notify_failure"),patch.object(B,"record_failure")as failure,\
+       contextlib.redirect_stdout(io.StringIO())as out:
+   rc=B.main(["--once","--agent-plist",str(self.root/"unused"),"--backup-dir",str(self.root/"backups"),
+    "--hub-ssh-config",str(self.root/"unused-ssh")])
+  value=json.loads(out.getvalue());self.assertEqual(rc,2);self.assertEqual(value["state"],"WAIT_BUSY")
+  self.assertEqual(value["mini"]["state"],"VERIFIED");failure.assert_not_called()
   self.assertFalse(list(self.root.iterdir()))
  def test_two_generations_real_selector_and_13_or_15_declared_mounts(self):
   for gen,forward in(("a",False),("e",True)):
@@ -281,6 +380,25 @@ class Backups(unittest.TestCase):
    self.assertIn("src="+receipt["instance"]["code"]+",dst=/code,readonly,volume-subpath=runtime"," ".join(args))
    self.assertNotIn("/FORBIDDEN/PRIVATE"," ".join(args))
 
+ def test_inspect_stopped_bound_source_is_read_only_but_created_and_unknown_refuse(self):
+  p,c,v=selector_fixture(self.root);host=stopped_fixture(p,v)
+  fake=FakeDocker(self.root,v);self.addCleanup(fake.close);directory=self.root/'not-created-backups'
+  before={x:x.read_bytes()for x in self.root.rglob('*')if x.is_file()}
+  result=B.inspect_backup(p,directory,fake)
+  self.assertEqual(result['state'],'INSPECTED_NO_WRITE')
+  self.assertEqual(result['instance']['capture_mode'],'OFFLINE_NO_WRITERS')
+  self.assertEqual(result['instance']['pid'],0);self.assertFalse(directory.exists())
+  self.assertEqual({x:x.read_bytes()for x in self.root.rglob('*')if x.is_file()},before)
+  self.assertTrue(fake.calls);self.assertTrue(all(a[3]in('inspect','ps')for a,k in fake.calls))
+  v['State']['Status']='created'
+  with self.assertRaisesRegex(B.Refusal,'STOPPED_INSTANCE'):B.inspect_backup(p,directory,fake)
+  v['State']['Status']='exited';statepath=host/'runtime-state/HOST_STATE.json'
+  state=B.decode(statepath.read_bytes());state['reason']='unexplained failure';statepath.write_bytes(B.wire(state))
+  calls=len(fake.calls)
+  with self.assertRaisesRegex(B.Refusal,'ADOPTED_INSTANCE'):B.inspect_backup(p,directory,fake)
+  self.assertEqual(len(fake.calls),calls);self.assertFalse(directory.exists())
+  self.assertTrue(all(a[3]in('inspect','ps')for a,k in fake.calls))
+
  def test_stopped_exported_helpers_reject_source_drift_before_and_after_real_work(self):
   data=self.root/"data";data.mkdir();data_fixture(data);archive,_=self.archive(data)
   pins=("a"*64,"b"*40,B.ENGINE_DIGEST)
@@ -297,8 +415,8 @@ class Backups(unittest.TestCase):
       with patch.object(B,"core_modules",return_value=(S,F)):return B.capture_consistent(data,out)
      destination=self.root/(action+str(fail_at));destination.mkdir()
      def restore(raw,_):
-      calls.append("restore");return B.restore_tree(raw,destination,modules=(S,F))
-     namespace.update(verify_source=source,capture_consistent=capture,restore_tree=restore)
+      calls.append("restore");return B.restore_stream(raw,destination,modules=(S,F))
+     namespace.update(verify_source=source,capture_consistent=capture,restore_stream=restore)
      output=io.BytesIO();stream=io.TextIOWrapper(output,encoding="utf-8");err=io.StringIO()
      with patch.object(sys,"stdin",SimpleNamespace(buffer=io.BytesIO(archive))),\
           contextlib.redirect_stdout(stream),contextlib.redirect_stderr(err):
@@ -480,7 +598,124 @@ class Backups(unittest.TestCase):
   cases["gzip-corrupt"]=raw[:-8]+b"corrupt!"
   cases["gzip-tail"]=raw+gzip.compress(b"hidden payload")
   for name,data in cases.items():
-   with self.subTest(name=name),self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):B.validate_archive(data)
+   for streamed in(False,True):
+    with self.subTest(name=name,streamed=streamed),self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):
+     B.validate_archive(io.BytesIO(data)if streamed else data)
+
+ def test_actual_exported_restore_spools_bounded_stream_and_preserves_logical_proof(self):
+  source=self.root/'source';source.mkdir();data_fixture(source,3,True,True);raw,meta=self.archive(source)
+  dest=self.root/'stream-restore';dest.mkdir();namespace={}
+  class BoundedInput(io.BytesIO):
+   def read(self,size=-1):
+    if not 0<=size<=1048576:raise AssertionError('whole archive read')
+    return super().read(size)
+  definition,body=B.helper_source('restore').rsplit('\ntry:\n',1)
+  exec(compile(definition,'stream-helper-definitions','exec'),namespace)
+  namespace['Path']=lambda value:dest if str(value)=='/restore'else Path(value)
+  namespace['core_modules']=lambda:(S,F)
+  with patch.object(sys,'stdin',SimpleNamespace(buffer=BoundedInput(raw))),contextlib.redirect_stdout(io.StringIO())as output:
+   exec(compile('try:\n'+body,'stream-helper-body','exec'),namespace)
+  proof=B.decode(output.getvalue());self.assertEqual(proof['state'],'RESTORE_VERIFIED')
+  self.assertEqual(proof['logical_bytes'],meta['logical_bytes']);self.assertEqual(proof['jobs'],3)
+  self.assertEqual(proof['cursor']['pending_ack'],{'event':'original-pending'})
+  self.assertFalse(any(x.name.startswith('tmp')for x in dest.iterdir()))
+  archive=self.root/'input.tar.gz';archive.write_bytes(raw);archive.chmod(0o600)
+  with archive.open('rb')as f:self.assertEqual(B.validate_archive(f),meta)
+
+ def test_restore_spool_failure_or_insufficient_space_leaves_empty_destination(self):
+  source=self.root/'source';source.mkdir();data_fixture(source);raw,_=self.archive(source)
+  class Interrupted(io.BytesIO):
+   def read(self,size=-1):
+    if self.tell():raise OSError('interrupted pipe')
+    return super().read(size)
+  dest=self.root/'restore';dest.mkdir()
+  with self.assertRaisesRegex(OSError,'interrupted pipe'):B.restore_stream(Interrupted(raw),dest,modules=(S,F))
+  self.assertEqual(list(dest.iterdir()),[])
+  with patch.object(B.os,'statvfs',return_value=SimpleNamespace(f_bavail=1,f_frsize=4096)),\
+       self.assertRaisesRegex(B.Refusal,'VM_SPACE_OR_INIT_FAILED'):
+   B.restore_stream(io.BytesIO(raw),dest,modules=(S,F))
+  self.assertEqual(list(dest.iterdir()),[])
+  for altered in(raw[:-9],raw+gzip.compress(b'hidden payload')):
+   with self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):
+    B.restore_stream(io.BytesIO(altered),dest,modules=(S,F))
+   self.assertEqual(list(dest.iterdir()),[])
+
+ def test_archive_descriptor_replacement_and_restore_mutation_keep_previous_verified(self):
+  archive=self.root/'archive';archive.write_bytes(b'original');archive.chmod(0o600)
+  with self.assertRaisesRegex(B.Refusal,'FILE_CHANGED'),B.archive_reader(archive)as stream:
+   self.assertEqual(stream.read(1),b'o');archive.write_bytes(b'changed')
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups'
+  self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED');previous=(directory/'LATEST_VERIFIED.json').read_bytes()
+  def mutate_after_restore(argv,**kw):
+   result=fake(argv,**kw)
+   if argv[3]=='run'and 'qf.backup.purpose=restore'in argv:next(directory.glob('*.captured.tar.gz')).write_bytes(b'changed')
+   return result
+  result=B.once(p,directory,mutate_after_restore)
+  self.assertEqual((result['state'],result['reason']),('FAILED','FILE_CHANGED'))
+  self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),previous)
+
+ def test_full_once_and_retention_never_read_archives_as_bytes(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';original=B.read_file
+  def small_file_only(path,*args,**kw):
+   if str(path).endswith(('.tar.gz','.partial')):raise AssertionError('whole archive read')
+   return original(path,*args,**kw)
+  with patch.object(B,'read_file',side_effect=small_file_only):
+   self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED')
+   self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED')
+   previous=(directory/'LATEST_VERIFIED.json').read_bytes();fake.fail='restore'
+   self.assertEqual(B.once(p,directory,fake)['state'],'FAILED')
+   self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),previous)
+  self.assertEqual(len(list(directory.glob('*.tar.gz'))),1)
+  self.assertFalse(list(directory.glob('*.partial')))
+
+ def test_storage_reclaim_uses_fixed_profile_mount_and_bounded_single_command(self):
+  colima=self.root/'colima';colima.write_text('inert');colima.chmod(0o700);calls=[]
+  def run(argv,**kwargs):
+   calls.append((argv,kwargs));return subprocess.CompletedProcess(argv,0,b'trim reported bytes',b'')
+  result=B.reclaim_storage({'docker':str(self.root/'docker')},run)
+  self.assertEqual(result['state'],'COMMAND_SUCCEEDED');self.assertEqual(len(calls),1)
+  self.assertEqual(calls[0][0],[str(colima),'ssh','--profile','quant-fabric','--','sudo','-n','fstrim','-v','/var/lib/docker'])
+  self.assertEqual(calls[0][1]['timeout'],60);self.assertEqual(result['physical_reclaimed_bytes'],'UNKNOWN_NOT_MEASURED')
+
+ def test_storage_reclaim_missing_tool_failure_and_timeout_are_pending_without_retry(self):
+  selected={'docker':str(self.root/'docker')};run=lambda *a,**k:self.fail('missing tool must not run')
+  self.assertEqual(B.reclaim_storage(selected,run),dict(state='PENDING',reason='COLIMA_UNAVAILABLE'))
+  colima=self.root/'colima';colima.write_text('inert');colima.chmod(0o700)
+  for outcome in(subprocess.CompletedProcess([],1,b'',b'discard unsupported'),subprocess.TimeoutExpired('fixed command',60)):
+   calls=[]
+   def failed(*args,**kwargs):
+    calls.append(args)
+    if isinstance(outcome,Exception):raise outcome
+    return outcome
+   self.assertEqual(B.reclaim_storage(selected,failed)['state'],'PENDING');self.assertEqual(len(calls),1)
+
+ def test_storage_reclaim_real_child_finds_sibling_lima_with_launchd_path(self):
+  colima=self.root/'colima';lima=self.root/'limactl'
+  colima.write_text('#!/bin/sh\ncommand -v limactl || exit 69\nexec limactl "$QF_RECLAIM_TEST_ENV" "$PATH"\n')
+  lima.write_text('#!/bin/sh\nprintf "%s\\n%s\\n" "$1" "$2"\n')
+  colima.chmod(0o700);lima.chmod(0o700)
+  for path in('/usr/bin:/bin',None,''):
+   with self.subTest(path=path):
+    env={'QF_RECLAIM_TEST_ENV':'retained'}
+    if path is not None:env['PATH']=path
+    with patch.dict(os.environ,env,clear=True):
+     result=B.reclaim_storage({'docker':str(self.root/'docker')})
+     self.assertEqual(dict(os.environ),env)
+    self.assertEqual(result['state'],'COMMAND_SUCCEEDED')
+    self.assertEqual(result['stdout'].splitlines(),[str(lima),'retained',str(self.root)+os.pathsep+(path or os.defpath)])
+
+ def test_storage_reclaim_only_after_verified_promotion_and_restore_volume_removed(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';calls=[]
+  def cleanup(selected,runner):
+   calls.append(selected);self.assertFalse(fake.volumes)
+   self.assertEqual(B.decode((directory/'RUN_STATE.json').read_bytes())['state'],'VERIFIED')
+   self.assertEqual(len(B.read_index(directory)[1]['history']),1)
+   return dict(state='PENDING',reason='TimeoutExpired')
+  with patch.object(B,'reclaim_storage',side_effect=cleanup):
+   result=B.once(p,directory,fake);self.assertEqual(result['state'],'VERIFIED')
+   self.assertEqual(result['storage_reclaim']['state'],'PENDING');self.assertEqual(len(calls),1)
+   fake.fail='restore';self.assertEqual(B.once(p,directory,fake)['state'],'FAILED')
+   self.assertEqual(len(calls),1)
 
  def long_real_path_archive(self):
   # Exact ordinary long directory shape observed in the verified seed's PAX
@@ -646,10 +881,15 @@ class Backups(unittest.TestCase):
   directory=B.private_dir(self.root/"backups");ssh=self.root/"ssh";ssh.write_bytes(b"inert")
   B.phase_stderr(directory,"a"*32,"capture",B.stderr_diagnostic(b"mini-old",2))
   original=B.hub_once
-  def captured(argv,**kw):return subprocess.CompletedProcess(argv,0,b"",b"hub-original")
+  def captured(argv,**kw):
+   run=json.loads((directory/'hub/RUN_STATE.json').read_bytes())['run_id']
+   if kw['stdout']==subprocess.PIPE:
+    raw=B.wire(dict(schema=1,run_id=run,bytes=1,sha256=B.sha(b'x')))
+   else:kw['stdout'].write(b'x');raw=b''
+   return subprocess.CompletedProcess(argv,0,raw,b"hub-original")
   with patch.object(B,"once",return_value=dict(state="VERIFIED",run_id="a"*32)),\
        patch.object(B,"hub_once",side_effect=lambda d,c:original(d,c,captured)),\
-       patch.object(B,"check_space"),patch.object(B,"hub_archive_pin",side_effect=OSError("archive unreadable")),\
+       patch.object(B,"check_space"),patch.object(B,"hub_restore",side_effect=OSError("archive unreadable")),\
        contextlib.redirect_stdout(io.StringIO()):
    rc=B.main(["--once","--agent-plist",str(ssh),"--backup-dir",str(directory),"--hub-ssh-config",str(ssh)])
   saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
@@ -663,21 +903,21 @@ class Backups(unittest.TestCase):
   def sent(argv,**kw):
    called.append((argv,json.loads(kw["input"])))
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
-    html_url="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-123")),b"")
-  B.notify_failure(directory,Path("/existing/gh"),sent)
-  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),sent)
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123")),b"")
+  B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
+  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
   v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
   self.assertEqual(len(called),1);self.assertEqual(v["alarm_delivery"],"DELIVERED")
   self.assertEqual(v["alarm_receipt"]["id"],123);self.assertEqual(v["reason"],"DATA_BOUND")
-  self.assertIn("issues/228/comments",called[0][0][-3])
+  self.assertIn("issues/412/comments",called[0][0][-3])
   self.assertIn("DATA_BOUND",called[0][1]["body"])
 
  def test_unknown_alert_is_not_blindly_resent_and_has_no_success_receipt(self):
   directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND");calls=[]
   def timeout(argv,**kw):
    calls.append(argv);raise subprocess.TimeoutExpired(argv,kw["timeout"])
-  B.notify_failure(directory,Path("/existing/gh"),timeout)
-  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),timeout)
+  B.notify_failure(directory,Path("/existing/gh"),channel_runner(timeout))
+  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),channel_runner(timeout))
   v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
   self.assertEqual(len(calls),1);self.assertEqual(v["alarm_delivery"],"UNKNOWN")
   self.assertNotIn("alarm_receipt",v)
@@ -687,9 +927,9 @@ class Backups(unittest.TestCase):
   def sent(argv,**kw):
    calls.append(json.loads(kw["input"]));number=len(calls)
    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=number,
-    html_url="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number))),b"")
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-"+str(number))),b"")
   def report(code,hub=False):
-   B.record_failure(directory,code,hub=hub);B.notify_failure(directory,Path("/existing/gh"),sent)
+   B.record_failure(directory,code,hub=hub);B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
   def legacy():
    path=directory/"LAST_FAILURE.json";raw=path.read_bytes();value=json.loads(raw)
    value.pop("source");B.cas(path,B.wire(value),B.sha(raw))
@@ -701,6 +941,43 @@ class Backups(unittest.TestCase):
   self.assertEqual(saved["last_verified"],None);self.assertEqual(saved["alarm_receipt"]["id"],2)
   report("HUB_CAPTURE_FAILED",hub=True);legacy();report("HUB_CAPTURE_FAILED",hub=True)
   self.assertEqual(len(calls),3)  # Legacy HUB_ records retain same-source deduplication.
+
+ def test_alert_pins_target_and_unknown_send_survives_rotation(self):
+  directory=B.private_dir(self.root/'backups');B.record_failure(directory,'DATA_BOUND');calls=[]
+  path=directory/'LAST_FAILURE.json';queue=[412]
+  def run(argv,**kw):
+   calls.append(argv)
+   if argv[1:]==['api','repos/aba415319ming/quant-fabric/issues/233']:
+    return channel_runner(None,queue[0])(argv,**kw)
+   # A response from another issue cannot certify this send.
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=17,
+    html_url='https://github.com/aba415319ming/quant-fabric/issues/531#issuecomment-17')),b'')
+  B.notify_failure(directory,Path('/existing/gh'),run)
+  first=B.decode(path.read_bytes());self.assertEqual(first['alarm_delivery'],'UNKNOWN')
+  self.assertEqual(first['alarm_target'],dict(repository='aba415319ming/quant-fabric',issue_number=412))
+  self.assertNotIn('alarm_receipt',first);self.assertEqual(len(calls),2)
+  queue[0]=531;B.record_failure(directory,'DATA_BOUND');B.notify_failure(directory,Path('/existing/gh'),run)
+  saved=B.decode(path.read_bytes());self.assertEqual(len(calls),2)
+  for key in('alarm_target','alarm_body_sha256','alarm_attempt_at_epoch','first_failure_at_epoch'):
+   self.assertEqual(saved[key],first[key])
+  self.assertEqual(saved['alarm_delivery'],'UNKNOWN')
+
+ def test_alert_queue_failure_keeps_pending_then_uses_new_current_issue(self):
+  directory=B.private_dir(self.root/'backups');B.record_failure(directory,'DATA_BOUND');path=directory/'LAST_FAILURE.json'
+  original=B.decode(path.read_bytes());queries=[];posts=[]
+  def missing(argv,**kw):queries.append(argv);raise subprocess.TimeoutExpired(argv,kw['timeout'])
+  B.notify_failure(directory,Path('/existing/gh'),missing);pending=B.decode(path.read_bytes())
+  self.assertEqual(pending['alarm_delivery'],'PENDING_DELIVERY');self.assertNotIn('alarm_target',pending)
+  self.assertEqual(pending['first_failure_at_epoch'],original['first_failure_at_epoch'])
+  self.assertEqual(queries[0],['/existing/gh','api','repos/aba415319ming/quant-fabric/issues/233'])
+  def sent(argv,**kw):
+   posts.append(argv)
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=19,
+    html_url='https://github.com/aba415319ming/quant-fabric/issues/531#issuecomment-19')),b'')
+  B.notify_failure(directory,Path('/existing/gh'),channel_runner(sent,531));saved=B.decode(path.read_bytes())
+  self.assertEqual(saved['alarm_delivery'],'DELIVERED');self.assertEqual(saved['alarm_target']['issue_number'],531)
+  self.assertIn('issues/531/comments',posts[0][-3]);self.assertEqual(len(posts),1)
+  B.notify_failure(directory,Path('/existing/gh'),missing);self.assertEqual(len(queries),1)
 
  def test_post_rename_directory_failure_is_unknown_and_last_good_is_kept(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
@@ -773,7 +1050,7 @@ class Backups(unittest.TestCase):
   self.assertEqual(len(restores),1)
   argv,kwargs=restores[0];self.assertIn("--interactive",argv)
   self.assertNotIn("--tty",argv);self.assertNotIn("-t",argv)
-  self.assertIsInstance(kwargs["input"],bytes);self.assertGreater(len(kwargs["input"]),0)
+  self.assertNotIn('input',kwargs);self.assertTrue(hasattr(kwargs['stdin'],'fileno'))
   for a,k in fake.calls:
    if a[3]=="run"and "qf.backup.purpose=restore"not in a:self.assertNotIn("--interactive",a)
   def old_stdin_boundary(argv,**kwargs):

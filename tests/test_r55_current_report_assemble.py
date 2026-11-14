@@ -49,6 +49,48 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_original_cutover_context_preserves_stale_gate_without_calling_it_fresh(self):
+        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)
+               and n.name in ('_current_document','_current_cutover')]
+        ns=dict(Path=Path,os=os,stat=stat,hashlib=hashlib,re=re,_ri_json=_ri_json,_ri_time=_ri_time,
+                iso=lambda t:t.isoformat())
+        exec(compile(ast.Module(body=nodes,type_ignores=[]),'<cutover-context>','exec'),ns)
+        with tempfile.TemporaryDirectory()as tmp:
+            root=Path(tmp).resolve();work=root/'original-transition';work.mkdir()
+            run='live-'+'a'*32;digest='b'*64
+            def put(path,value):
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text(json.dumps(value));path.chmod(0o600)
+            marker=work/'CUTOVER_IN_PROGRESS'
+            put(marker,{'old':digest,'source_commit':'c'*40})
+            put(work/'ADOPTION_INTENT.json',{'old_run':run,'old_package_sha256':digest,'source_commit':'c'*40})
+            put(work/'BEFORE_POST_PARENT_HELD.json',{'atUTC':'2026-11-13T06:17:46Z',
+                'old_parent_stopped':True,'old_child_retained':True,'start_fence_armed':True,'old_new_entries_allowed':False})
+            put(root/'09_configs/research_executor_v1/live_switch.json',
+                {'run_id':run,'package_sha256':digest,'phase':'ON','manage_existing':True})
+            gate=root/'14_ledgers/research_live_consumer_v1'/digest/'control/entry_gate.json'
+            put(gate,{'run_id':run,'package_sha256':digest,'new_entries_allowed':False,
+                'reason':'native_boot_recovery_pending_current_observation',
+                'observed_at':'2026-11-13T06:17:35Z','valid_until':'2026-11-13T06:17:50Z'})
+            original=gate.read_bytes();calls=[]
+            def inspect(unit):
+                calls.append(unit)
+                return {'ActiveState':'inactive','MainPID':'0'}if unit=='qf-native-supervisor.service'else{'ActiveState':'active','MainPID':'123'}
+            now=datetime(2026,11,14,7,tzinfo=timezone.utc)
+            result=ns['_current_cutover'](root,now,work=work,inspect_unit=inspect)
+            self.assertEqual(result['status'],'ORIGINAL_CUTOVER_HOLD_BOUND')
+            self.assertEqual(result['stage'],'WAIT_MINI_HOST_ORIGINAL_PUBLICATION')
+            self.assertEqual(result['gate_observed_at'],'2026-11-13T06:17:35Z')
+            self.assertEqual(gate.read_bytes(),original)
+            self.assertEqual(calls,['qf-native-supervisor.service','qf-native-'+run+'.service'])
+            put(marker,{'old':'d'*64,'source_commit':'c'*40})
+            self.assertEqual(ns['_current_cutover'](root,now,work=work,inspect_unit=inspect)['status'],'UNKNOWN')
+            put(marker,{'old':digest,'source_commit':'c'*40})
+            active=lambda unit:{'ActiveState':'active','MainPID':'123'}
+            self.assertEqual(ns['_current_cutover'](root,now,work=work,inspect_unit=active)['status'],'UNKNOWN')
+            marker.unlink()
+            self.assertEqual(ns['_current_cutover'](root,now,work=work,inspect_unit=active),{'status':'NOT_PRESENT'})
+
     def test_daily_producer_migration_does_not_require_retired_source(self):
         spec=importlib.util.spec_from_file_location('evolution_retirement',ROOT/'runtime/hub/evolution_sentinel.py')
         sentinel=importlib.util.module_from_spec(spec);spec.loader.exec_module(sentinel)
@@ -116,6 +158,7 @@ class CurrentReportBuild(unittest.TestCase):
                    '_capacity_collect_research_operating_v1':base,'_ri_time':lambda v:datetime.fromisoformat(v.replace('Z','+00:00')),
                    '_ri_dump':lambda v:json.dumps(v,sort_keys=True).encode(),
                    '_current_engine':lambda root,at:engine_calls.append(at)or{'status':'UNKNOWN'},'_current_execution_paths':unavailable,
+                   '_current_cutover':lambda root,at:{'status':'NOT_PRESENT'},
                    '_owner_daily_money':lambda *a:{'status':'UNKNOWN'},
                    '_comment_report_intervals':lambda *a:{'status':'UNKNOWN'}}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-wrapper>','exec'),namespace)
