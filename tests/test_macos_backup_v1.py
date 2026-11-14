@@ -165,6 +165,67 @@ class Backups(unittest.TestCase):
     rc=B.main(["--once","--agent-plist",str(self.root/"unused"),"--backup-dir",str(self.root/"backups")])
    self.assertEqual(rc,2);self.assertIn(json.loads(out.getvalue())["state"],("FAILED","INSPECT_REQUIRED"))
    failure.assert_called_once()
+ def test_busy_stale_uses_existing_channel_once_and_keeps_backup_state(self):
+  directory=B.private_dir(self.root/"backups");now=[20000];calls=[]
+  old={"RUN_STATE.json":b"original in-flight state","LAST_FAILURE.json":b"original failure",
+   "LATEST_VERIFIED.json":B.wire(dict(schema=B.SCHEMA,history=[dict(run_id="a"*32,at_epoch=10000)]))}
+  for name,raw in old.items():(directory/name).write_bytes(raw)
+  def sent(argv,**kw):
+   calls.append((argv,json.loads(kw['input'])))
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-123")),b'')
+  args=['--once','--agent-plist',str(self.root/'unused'),'--backup-dir',str(directory),'--alert-gh','/existing/gh']
+  with B.backup_lock(directory),patch.object(B.time,'time',side_effect=lambda:now[0]),\
+       patch.object(B.subprocess,'run',side_effect=sent),patch.object(B,'once')as capture:
+   for timestamp,expected in [(20000,'FRESH'),(20800,'STALE'),(25000,'STALE')]:
+    now[0]=timestamp
+    with contextlib.redirect_stdout(io.StringIO())as out:rc=B.main(args)
+    value=json.loads(out.getvalue());self.assertEqual(rc,2);self.assertEqual(value['state'],'WAIT_BUSY')
+    self.assertEqual(value['stale_backup']['state'],expected)
+    self.assertEqual(len(calls),0 if expected=='FRESH'else 1)
+   capture.assert_not_called()
+  for name,raw in old.items():self.assertEqual((directory/name).read_bytes(),raw)
+  self.assertEqual(calls[0][0],['/existing/gh','api','--method','POST',
+   'repos/aba415319ming/quant-fabric/issues/228/comments','--input','-'])
+  self.assertIn('WAIT_BUSY',calls[0][1]['body']);self.assertIn('10800',calls[0][1]['body'])
+  alert=B.decode((directory/'WAIT_BUSY_ALERT.json').read_bytes())
+  self.assertEqual(alert['state'],'WAIT_BUSY');self.assertEqual(alert['alarm_delivery'],'DELIVERED')
+
+ def test_busy_without_verified_uses_original_clock_and_unknown_send_is_not_retried(self):
+  directory=B.private_dir(self.root/'backups');calls=[]
+  with B.backup_lock(directory):pass
+  os.utime(directory/'backup.lock',(1000,1000))
+  def timeout(argv,**kw):calls.append(argv);raise subprocess.TimeoutExpired(argv,kw['timeout'])
+  for now in (11000,11800,15000):
+   # A newer attempted run is not the beginning of the no-backup interval.
+   (directory/'RUN_STATE.json').write_bytes(B.wire(dict(state='WAIT_BUSY',at_epoch=now)))
+   with B.backup_lock(directory),patch.object(B.time,'time',return_value=now):
+    value=B.notify_stale_busy(directory,Path('/existing/gh'),10800,runner=timeout)
+   self.assertEqual(value['state'],'WITHIN_GRACE'if now==11000 else'STALE')
+  self.assertEqual(len(calls),1);self.assertEqual(value['alarm_delivery'],'UNKNOWN')
+  alert=B.decode((directory/'WAIT_BUSY_ALERT.json').read_bytes())
+  self.assertEqual(alert['reference'],dict(no_verified_since_epoch=1000))
+  self.assertNotIn('alarm_receipt',alert);self.assertFalse((directory/'LAST_FAILURE.json').exists())
+  self.assertFalse((directory/'LATEST_VERIFIED.json').exists())
+
+ def test_busy_new_verified_resolves_age_and_each_source_uses_its_own_pointer(self):
+  directory=B.private_dir(self.root/'backups');B.private_dir(directory/'hub');calls=[]
+  def sent(argv,**kw):
+   calls.append(json.loads(kw['input']));n=len(calls)
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=n,
+    html_url='https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-'+str(n))),b'')
+  for hub in (False,True):
+   source=directory/'hub'if hub else directory
+   for since,now,expected in [(1000,20000,'STALE'),(19500,20000,'FRESH'),(19500,31000,'STALE')]:
+    row=dict(source_at_epoch=since)if hub else dict(schema=B.SCHEMA,history=[dict(at_epoch=since)])
+    (source/'LATEST_VERIFIED.json').write_bytes(B.wire(row))
+    with B.backup_lock(source),patch.object(B.time,'time',return_value=now):
+     value=B.notify_stale_busy(directory,Path('/existing/gh'),10800,hub=hub,runner=sent)
+    self.assertEqual(value['state'],expected)
+   alert=B.decode((source/'WAIT_BUSY_ALERT.json').read_bytes())
+   self.assertEqual(alert['source'],'hub'if hub else'mini')
+  self.assertEqual(len(calls),4)
+
  def test_hub_host_lock_busy_is_wait_not_mini_success_or_failure(self):
   with patch.object(B,"once",return_value=dict(state="VERIFIED",run_id="a"*32)),\
        patch.object(B,"hub_once",side_effect=B.Refusal("BACKUP_LOCK_BUSY")),\
