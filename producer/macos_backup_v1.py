@@ -1123,8 +1123,17 @@ def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
    need(action=='prepare'and expected is None,'HUB_REMOTE_MISSING')
    need(not partial.exists(),'HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT')
    with partial.open('xb')as stream:
-    os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)
-    stream.flush();os.fsync(stream.fileno())
+    created=ident(os.fstat(stream.fileno()))[:2]
+    try:
+     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)
+     stream.flush();os.fsync(stream.fileno())
+    except BaseException:
+     # A known failed capture must not poison its next scheduled attempt.
+     # Unknown/pre-existing partials still require inspection, never replacement.
+     with contextlib.suppress(OSError):
+      if ident(partial.lstat())[:2]==created:
+       partial.unlink();fsync_dir(folder)
+     raise
    os.rename(partial,final);fsync_dir(folder)
   pin=dict(schema=1,run_id=run,bytes=final.stat().st_size,sha256=hub_archive_pin(final))
   if meta.exists():need(decode(read_file(meta,4096))==pin,'HUB_REMOTE_CHANGED')
