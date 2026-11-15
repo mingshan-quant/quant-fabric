@@ -95,11 +95,12 @@ class FixedContracts(unittest.TestCase):
    state=Path(temp).resolve();r=binding();r.update(strategy_class='PublicFixture',pairs=['ETH/USDT:USDT'],leverage_max=1,expires_at='2026-10-24T00:00:00Z')
    with sqlite3.connect(state/'trades.dryrun.sqlite') as c:
     c.execute('CREATE TABLE trades(id INTEGER,strategy TEXT,pair TEXT,is_open INTEGER,is_short INTEGER,amount TEXT,open_rate TEXT,leverage TEXT,fee_open TEXT,fee_close TEXT,funding_fees TEXT,realized_profit TEXT,amount_precision INTEGER,price_precision INTEGER,contract_size TEXT)')
-    c.execute('CREATE TABLE orders(order_id TEXT,ft_trade_id INTEGER,ft_pair TEXT,ft_order_side TEXT,filled TEXT,status TEXT,order_date TEXT)')
+    c.execute('CREATE TABLE orders(order_id TEXT,ft_trade_id INTEGER,ft_pair TEXT,ft_order_side TEXT,filled TEXT,status TEXT,order_date TEXT,ft_is_open INTEGER NOT NULL,amount TEXT NOT NULL)')
     c.execute('INSERT INTO trades VALUES(1,?,?,1,0,?,?,?,?,?,?,?,?,?,?)',('PublicFixture',r['pairs'][0],'0.00900001','2000.12','1','0.0005','0.0007','-0.12345','0.01000',8,2,'1'))
-    c.execute('INSERT INTO orders VALUES(?,1,?,?,?,?,?)',('dry_run_public',r['pairs'][0],'buy','0.00900001','closed',NOW.isoformat()))
+    c.execute('INSERT INTO orders VALUES(?,1,?,?,?,?,?,0,?)',('dry_run_public',r['pairs'][0],'buy','0.00900001','closed',NOW.isoformat(),'0.00900001'))
    snap=collect_native(state,r);t=snap['trades'][0]
    self.assertEqual((t['amount_precision'],t['price_precision'],t['funding_fees'],t['amount']),(8,2,'-0.12345','0.00900001'))
+   self.assertEqual(snap['orders'][0]['ft_is_open'],0)
    gate=risk_control(snap,{r['pairs'][0]:{'mark':'2010.13','observed_at':NOW.isoformat().replace('+00:00','Z')}},r,now=NOW)
    expected=D(500)+(D('2010.13')-D('2000.12'))*D('0.00900001')-D('2000.12')*D('0.00900001')*D('.0005')-D('2010.13')*D('0.00900001')*D('.0007')-D('.12345')+D('.01000')
    self.assertEqual(D(gate['equity']),expected);self.assertEqual(gate['snapshot_sha256'],snap['snapshot_sha256'])

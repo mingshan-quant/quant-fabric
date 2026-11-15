@@ -69,7 +69,9 @@ def validate(root,check_record=True):
                 if name in active and normalized.relative_to(root).as_posix() in ('docs/ENTRY_SOURCE_INDEX.json',):
                     issues.append('retired_entry_dependency:'+name)
                 if parts.fragment:
-                    target_text=source_file(root,normalized.relative_to(root).as_posix()).decode('utf-8')
+                    target_name=normalized.relative_to(root).as_posix()
+                    # Reuse this run's bounded, validated entry text for anchors.
+                    target_text=texts[target_name] if target_name in texts else source_file(root,target_name).decode('utf-8')
                     if unquote(parts.fragment) not in local_anchors(target_text):
                         issues.append('local_link_anchor:'+name+':'+target)
                 elif not(file.is_file() or file.is_dir()):raise ValueError('not_file_or_directory')

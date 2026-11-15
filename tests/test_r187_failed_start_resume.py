@@ -304,7 +304,7 @@ class FailedStartResume(unittest.TestCase):
         m = self.owner
         intent = self.root/'OWNER_R187_RESUME_INTENT.json'; intent.write_bytes(b'original intent')
         old_log = self.root/'OWNER_R187_HUB_RESUME.stderr'; old_log.write_bytes(b'original failure')
-        with patch.object(m,'resume_precheck',return_value={'resume_existing':True}), \
+        with patch.object(m,'resume_precheck',return_value={'state':'SAME_ENVIRONMENT_UNFINISHED_STAGES_READONLY_READY','resume_existing':True}), \
              patch.object(m,'original',return_value={}),patch.object(m,'record') as record, \
              patch.object(m.subprocess,'Popen',side_effect=RuntimeError('MOCK_SESSION_BOUNDARY')) as child:
             with self.assertRaisesRegex(RuntimeError,'MOCK_SESSION_BOUNDARY'): m.adopt(continuation=True)
@@ -330,7 +330,7 @@ class FailedStartResume(unittest.TestCase):
 
     def test_existing_hub_intent_is_not_reemitted_or_hold_repeated(self):
         h = self.hub; p = self.root/'R187_RESUME_INTENT.json'; p.write_bytes(b'original hub intent')
-        g = {'CFGDIR':self.root,'existing_lock':lambda p:contextlib.nullcontext(17),
+        g = {'CFGDIR':self.root,'before_post_meta':lambda:({},'legacy-pin'),'existing_lock':lambda p:contextlib.nullcontext(17),
              'window':Mock(),'event':Mock(),'hold_before_post':Mock(),'finish_after_post':Mock()}
         with patch.object(h,'recover_held',return_value={'public':{},'api':{}}), \
              patch.object(h,'ready_frame',return_value={}),patch.object(h,'api_adopt') as api, \

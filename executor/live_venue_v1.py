@@ -5,7 +5,7 @@ https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/
 """
 import base64
 from datetime import datetime,timezone
-from decimal import Decimal
+from decimal import Decimal,InvalidOperation
 import hashlib
 import hmac
 import json
@@ -26,6 +26,7 @@ ALLOWED={
     '/fapi/v1/multiAssetsMargin':(FAPI,frozenset()),
     '/fapi/v1/openOrders':(FAPI,frozenset()),
     '/fapi/v1/symbolConfig':(FAPI,frozenset({'symbol'})),
+    '/fapi/v1/commissionRate':(FAPI,frozenset({'symbol'})),
     '/fapi/v1/order':(FAPI,frozenset({'symbol','orderId','origClientOrderId'})),
     '/fapi/v1/userTrades':(FAPI,frozenset({'symbol','orderId','fromId','limit'})),
     '/fapi/v1/income':(FAPI,frozenset({'symbol','incomeType','startTime','endTime','page','limit'})),
@@ -108,6 +109,24 @@ class BinanceReads:
         self.sources.append({'endpoint':path,'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
             'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
         return value
+
+    def commission(self,symbol):
+        """Current account fee original only; no TTL or filled-cost claim.
+
+        Historical comparison fees stay bound to their original snapshots.
+        The caller separately freezes any current execution projection.
+        """
+        name=pair(symbol);start=len(self.sources)
+        value=self.read('/fapi/v1/commissionRate',{'symbol':symbol})
+        if type(value)is not dict or value.get('symbol')!=symbol:
+            raise ReadError('live_read_commission_schema')
+        try:
+            maker,taker=(number(value[k])for k in('makerCommissionRate','takerCommissionRate'))
+        except(KeyError,InvalidOperation):
+            raise ReadError('live_read_commission_schema')from None
+        sources=list(self.sources[start:])
+        return {'symbol':symbol,'pair':name,'maker_rate':str(maker),'taker_rate':str(taker),
+                'observed_at':sources[-1]['received_at'],'sources':sources}
 
     def snapshot(self):
         self.sources=[]

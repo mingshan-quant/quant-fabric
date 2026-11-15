@@ -20,6 +20,8 @@ PARENT = 'qf-native-supervisor.service'
 META_NAME = 'OWNER_R187_DYNAMIC_ADOPTION_META.json'
 BEFORE_POST_META_NAME = 'OWNER_R187_BEFORE_POST_META.json'
 SOURCE_BASE = 'df6a8593828941eb58a8693c9ca04b83b562b893'
+CANDIDATES = Path('/var/lib/quant-fabric-r51-engineering/candidates')
+FAILED_BOOTSTRAP_SHA256 = 'd9a30b59376af0d951ef4a127221948d17f68ec3b82309bbbb99c8b02ebf17ea'
 
 
 def need(ok, code):
@@ -29,6 +31,15 @@ def need(ok, code):
 def sha(raw): return hashlib.sha256(raw).hexdigest()
 def wire(value): return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 def blob(value): return value.encode() if isinstance(value,str) else value
+
+def predecessor_status(m):
+    proof=m.get('uninitialized_predecessor')
+    need(proof is None or type(proof)is dict and set(proof)=={'kind','work','selection_sha256','failure_sha256'}
+         and proof['kind']=='R185_EXECUTOR_IMPORT_FAILED'
+         and all(type(proof[k])is str and re.fullmatch('[0-9a-f]{64}',proof[k])
+                 for k in ('selection_sha256','failure_sha256')),'PREDECESSOR_INITIALIZATION_REQUIRED')
+    return 'RUNNING' if proof is None else 'UNVERIFIED'
+
 
 def read(path, maximum=4_000_000, owner=0):
     path=Path(path);need(path.is_absolute() and path.resolve(strict=True)==path,'PHYSICAL_FILE_REQUIRED')
@@ -82,7 +93,7 @@ def meta():
     m=json.loads(raw)
     need(m.get('ready') is True,'META_NOT_FROZEN_INSPECT')
     need(sha(read(Path(__file__),maximum=100_000))==m['operator_sha256'],'OPERATOR_CHANGED')
-    need(m['source_commit']==SOURCE_BASE,'SOURCE_BASE_CHANGED_REVIEW_REQUIRED')
+    need(predecessor_status(m)=='UNVERIFIED' or m['source_commit']==SOURCE_BASE,'SOURCE_BASE_CHANGED_REVIEW_REQUIRED')
     for key in ('source_commit','old_package_sha256','package_sha256','old_record_sha256','record_sha256',
                 'manifest_sha256','old_manifest_sha256','profile_sha256','new_runtime_sha256',
                 'old_policy_hash','new_policy_hash','archive_sha256','standby_profile_sha256'):
@@ -94,7 +105,7 @@ def meta():
     need(Path(m['release'])==releases/m['tag'] and Path(m['old_release']).parent==releases
          and m['standby']==m['release']+'-standby','FIXED_RELEASE_PARENT')
     work=Path(__file__).resolve().parent
-    need(work==Path(m['work']) and work.parent==Path('/var/lib/quant-fabric-r51-engineering/candidates'),'FIXED_CANDIDATE_DIRECTORY')
+    need(work==Path(m['work']) and work.parent==CANDIDATES,'FIXED_CANDIDATE_DIRECTORY')
     return m
 
 
@@ -145,6 +156,9 @@ def read_preimages(m,oldbase,newbase=None,*,held=None,before_post=False):
         oldbase/'control/native_current_start_attempt.json',oldbase/'control/native_rotation_clock.json',
         oldbase/'input/config.json',oldbase/'input/manifest.json'}
     absent_allowed={SELECTION}
+    if predecessor_status(m)=='UNVERIFIED':
+        expected.add(oldbase/'input/qf_runtime_bootstrap.py')
+        absent_allowed.add(oldbase/'control/native_rotation_clock.json')
     if newbase is not None:
         expected|={newbase/'input/binding.json',newbase/'control/owner_live_switch.json'}
         absent_allowed.add(newbase/'control/owner_live_switch.json')
@@ -189,6 +203,28 @@ def no_pending(c,m):
 
 
 def old_flat(p):
+    if predecessor_status(p['m'])=='UNVERIFIED':
+        proof=p['m']['uninitialized_predecessor'];work=Path(proof['work'])
+        need(work.parent==CANDIDATES and work.resolve()==work,
+             'ORIGINAL_FAILED_WORK_REQUIRED')
+        selected=read(work/'SELECTION_COMMITTED.json',maximum=10_000)
+        failed=read(work/'R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY.json',maximum=10_000)
+        need(sha(selected)==proof['selection_sha256'] and sha(failed)==proof['failure_sha256'],
+             'ORIGINAL_FAILED_SELECTION_CHANGED')
+        selected,failed=json.loads(selected),json.loads(failed)
+        need(selected.get('new_run')==p['m']['old_run_id']
+             and failed.get('error_code')=='UNKNOWN_NEW_LOAD_INSPECT_NO_REPEAT'
+             and failed.get('old_parent_auto_restart')is False,'ORIGINAL_FAILED_SELECTION_REQUIRED')
+        # This exact Root-owned bootstrap fails at import before strategy/SDK
+        # initialization. Absence is evidence, never a fabricated empty ledger.
+        need(sha(read(p['oldbase']/'input/qf_runtime_bootstrap.py'))==FAILED_BOOTSTRAP_SHA256,
+             'KNOWN_PREINITIALIZATION_BOOTSTRAP_REQUIRED')
+        need(not os.path.lexists(p['oldbase']/'state/loaded_runtime.json'),'OLD_RUNTIME_ALREADY_INITIALIZED')
+        p['R']._quiet(p['old'],p['oldrec'])
+        states={name:p['R']._logical_database(p['oldbase']/'state'/name,p['old'].limits.uid,optional=True)
+                for name in ('trades.live.sqlite','entry_attempts.sqlite3')}
+        need(all(v=={'absent':True}for v in states.values()),'OLD_TRANSACTION_STATE_REQUIRES_INSPECTION')
+        return {'initialization':'R185_EXECUTOR_IMPORT_FAILED','original_databases':states}
     snap=p['D']['collect_native'](p['oldbase']/'state',p['oldrec'])
     # The frozen R150 source has zero total orders/trades. A newly observed fact
     # defers this fixed migration; it is never discarded or relabelled zero.
@@ -222,12 +258,15 @@ def before_post_meta():
     pin=globals().get('_PINNED_BEFORE_POST_META_SHA256')
     need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin)and sha(raw)==pin,'BEFORE_POST_META_PIN_REQUIRED')
     m=json.loads(raw)
-    need(m.get('ready')is True and m['source_commit']==SOURCE_BASE,'BEFORE_POST_META_NOT_READY')
+    need(m.get('ready')is True and (predecessor_status(m)=='UNVERIFIED' or m['source_commit']==SOURCE_BASE),
+         'BEFORE_POST_META_NOT_READY')
     need(sha(read(Path(__file__),maximum=100_000))==m['operator_sha256'],'OPERATOR_CHANGED')
+    need(type(m['tag'])is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,150}',m['tag']),'FIXED_TAG_REQUIRED')
     need(Path(m['release'])==HOME/'06_services/research-executor-v1/releases'/m['tag']
-         and m['tag']=='r55-frozen-checkpoint-renewal-20261112-r185','FIXED_STAGED_RELEASE_REQUIRED')
+         and (predecessor_status(m)=='UNVERIFIED' or m['tag']=='r55-frozen-checkpoint-renewal-20261112-r185'),
+         'FIXED_STAGED_RELEASE_REQUIRED')
     work=Path(__file__).resolve().parent
-    need(work==Path(m['work'])and work.parent==Path('/var/lib/quant-fabric-r51-engineering/candidates'),
+    need(work==Path(m['work'])and work.parent==CANDIDATES,
          'FIXED_CANDIDATE_DIRECTORY')
     for key in('source_commit','manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):
         need(type(m[key])is str and re.fullmatch('[0-9a-f]{40}'if key=='source_commit'else'[0-9a-f]{64}',m[key]),'BEFORE_POST_HASH_REQUIRED')
@@ -252,7 +291,7 @@ def prepare_before_post():
     need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
          and switch['run_id']==m['old_run_id']and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
     with consumer.connect()as c:
-        oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         no_pending(c,m)
         need(c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()==(m['old_policy_hash'],),
              'POLICY_CHANGED_INSPECT')
@@ -266,20 +305,26 @@ def prepare_before_post():
          'OLD_RELEASE_SOURCE_CHANGED')
     old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']))
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))
-    need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-         and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS'
-         and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
-    loaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
-    need(loaded.get('run_id')==m['old_run_id']and loaded.get('package_sha256')==m['old_package_sha256']and loaded.get('dry_run')is False
-         and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
-         and loaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
+    if predecessor_status(m)=='UNVERIFIED':
+        need(status.get('phase')=='ON'and status.get('actual_loaded_live')is False
+             and status.get('run_id')==m['old_run_id']and status.get('new_entries_allowed')is False,
+             'FAILED_OLD_RUNTIME_FACT_CHANGED')
+    else:
+        need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
+             and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS'
+             and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
+        loaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
+        need(loaded.get('run_id')==m['old_run_id']and loaded.get('package_sha256')==m['old_package_sha256']and loaded.get('dry_run')is False
+             and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
+             and loaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
     work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
          'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     p=locals();p.update(before_post=True,before_post_meta_sha256=meta_pin,post_possible=False,api_adoption_requested=False)
     p['flat']=old_flat(p);p['venue']=venue_flat(p)
     p['public']={'state':'READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN','source_commit':m['source_commit'],
         'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],'flat':p['flat'],'venue':p['venue'],
-        'api_loaded_source_required_later':m['source_commit'],'new_run_not_required':True}
+        'api_loaded_source_required_later':m.get('receiver_source_commit',m['source_commit']),
+        'new_run_not_required':True}
     return p
 
 
@@ -300,12 +345,20 @@ def hold_before_post(p):
             parent=p['old']._inspect(PARENT)
             need(parent is None or parent.get('MainPID')in('0',0,None)and parent.get('ActiveState')not in('active','activating','deactivating'),
                  'OLD_PARENT_NOT_STOPPED_INSPECT')
-            start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat();p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
-            child=p['old']._inspect('qf-native-'+p['m']['old_run_id']+'.service')
-            need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
-                 'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
+            failed=predecessor_status(p['m'])=='UNVERIFIED'
+            if failed:
+                old_flat(p)  # Kernel/journal absence, not a fabricated observer snapshot.
+                gate=json.loads(read(p['oldbase']/'control/entry_gate.json',maximum=50_000))
+                need(gate.get('run_id')==p['m']['old_run_id']and gate.get('package_sha256')==p['m']['old_package_sha256']
+                     and gate.get('new_entries_allowed')is False,'FAILED_OLD_ENTRY_GATE_CHANGED')
+            else:
+                start=datetime.now(timezone.utc);p['entry_closed_at']=start.isoformat()
+                p['R']._gate_closed(p['oldbase'],p['oldrec']);wait_gate_pause(p,start)
+                child=p['old']._inspect('qf-native-'+p['m']['old_run_id']+'.service')
+                need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
+                     'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
             preimages_equal(p,fenced=True);old_flat(p);venue_flat(p)
-            event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':True,
+            event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':not failed,'old_child_quiet':failed,
                 'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False})
             p['before_post_hold_receipt']=read(p['work']/'BEFORE_POST_PARENT_HELD.json')
             p['transition_fd']=transition_fd
@@ -321,19 +374,22 @@ def hold_before_post(p):
 def held_old_management(p):
     """Re-read the same held old child; never infer health from the old ON flag."""
     held=p.get('held')or p
-    need(held.get('before_post')is True and 'entry_closed_at'in held,'HELD_BEFORE_POST_CONTEXT_REQUIRED')
+    failed=predecessor_status(held['m'])=='UNVERIFIED'
+    need(held.get('before_post')is True and (failed or 'entry_closed_at'in held),'HELD_BEFORE_POST_CONTEXT_REQUIRED')
     need(read(held['work']/'BEFORE_POST_PARENT_HELD.json')==held['before_post_hold_receipt'],
          'BEFORE_POST_HOLD_ORIGINAL_CHANGED')
     parent=held['old']._inspect(PARENT)
     need(parent is None or parent.get('MainPID')in('0',0,None)and parent.get('ActiveState')not in('active','activating','deactivating'),
          'OLD_PARENT_NOT_STOPPED_INSPECT')
     child=held['old']._inspect('qf-native-'+held['m']['old_run_id']+'.service')
-    need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
+    if not failed:
+        need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
     gate=json.loads(read(held['oldbase']/'control/entry_gate.json',maximum=50_000))
     need(gate.get('run_id')==held['m']['old_run_id']and gate.get('package_sha256')==held['m']['old_package_sha256']
          and gate.get('new_entries_allowed')is False,'HELD_OLD_ENTRY_GATE_CHANGED')
-    closed=datetime.fromisoformat(held['entry_closed_at']);fresh=datetime.now(timezone.utc)-timedelta(seconds=20)
-    wait_gate_pause(held,max(closed,fresh))
+    if not failed:
+        closed=datetime.fromisoformat(held['entry_closed_at']);fresh=datetime.now(timezone.utc)-timedelta(seconds=20)
+        wait_gate_pause(held,max(closed,fresh))
     old_flat(held);venue_flat(held)
     return child
 
@@ -365,7 +421,7 @@ def prepare(*,held=None):
     need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
          and switch['run_id']==m['old_run_id'] and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
     with consumer.connect()as c:
-        oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         newrec,newrow=record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED')
         need(newrow[2]==m['new_prepared_at'],'NEW_PREPARED_TIME_CHANGED')
         no_pending(c,m)
@@ -375,7 +431,8 @@ def prepare(*,held=None):
     need(blob(oldrow[3])==previous[oldbase/'input/binding.json'] and blob(newrow[3])==previous[newbase/'input/binding.json'],'RECORD_BINDING_BYTES_CHANGED')
     oldrec=consumer._authoritative(oldrec);newrec=consumer._authoritative(newrec)
     need(oldrec['mode']==newrec['mode']=='LIVE' and newrec['leverage_max']=='EXCHANGE','LIVE_EXCHANGE_SUCCESSOR_REQUIRED')
-    need(len(set(newrec['pairs']))==len(newrec['pairs'])>=2,'MULTICOIN_SUCCESSOR_REQUIRED')
+    need(len(set(newrec['pairs']))==len(newrec['pairs'])>=
+         (1 if predecessor_status(m)=='UNVERIFIED'else 2),'MULTICOIN_SUCCESSOR_REQUIRED')
     need(datetime.now(timezone.utc)<datetime.fromisoformat(newrec['expires_at'].replace('Z','+00:00')),'NEW_PACKAGE_EXPIRED')
     oldscope,newscope=[r['account_gate_scope']for r in (oldrec,newrec)]
     need(newscope['source_commit']==m['source_commit'],'NEW_SCOPE_SOURCE_COMMIT_CHANGED')
@@ -419,7 +476,12 @@ def prepare(*,held=None):
     need(unit is None,'NEW_UNIT_DEFINITION_ALREADY_EXISTS_INSPECT')
     ctl=D['Controller'](root=HOME);ctl.intake_ready(m['source_commit'])
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))
-    if held is None:
+    if predecessor_status(m)=='UNVERIFIED':
+        need(status.get('phase')=='ON'and status.get('actual_loaded_live')is False
+             and status.get('run_id')==m['old_run_id']and status.get('new_entries_allowed')is False,
+             'FAILED_OLD_RUNTIME_FACT_CHANGED')
+        if held is not None:held_old_management(held)
+    elif held is None:
         need(status.get('phase')=='ON' and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
              and status.get('engine')=='2026.10' and status.get('reconciliation')=='PASS'
              and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
@@ -427,11 +489,12 @@ def prepare(*,held=None):
         need(status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']and status.get('engine')=='2026.10'
              and status.get('new_entries_allowed')is False,'HELD_OLD_RUNTIME_FACT_CHANGED')
         held_old_management(held)
-    oldloaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
-    need(oldloaded.get('run_id')==m['old_run_id'] and oldloaded.get('package_sha256')==m['old_package_sha256']
-         and oldloaded.get('dry_run')is False and oldloaded.get('pairs')==oldrec['pairs']
-         and oldloaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
-         and oldloaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
+    if predecessor_status(m)!='UNVERIFIED':
+        oldloaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
+        need(oldloaded.get('run_id')==m['old_run_id'] and oldloaded.get('package_sha256')==m['old_package_sha256']
+             and oldloaded.get('dry_run')is False and oldloaded.get('pairs')==oldrec['pairs']
+             and oldloaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
+             and oldloaded.get('account_gate_source_commit')==oldscope['source_commit'],'OLD_LOADED_BINDING_CHANGED')
     newdeployment=dict(deployment,source_commit=m['source_commit'],release_root=m['release'],limits=runtime['limits'])
     need(newdeployment['credentials_file']==newscope['credentials_file'] and newdeployment['credentials_identity']==newscope['credentials_identity'],'DEPLOYMENT_ACCOUNT_BINDING')
     newswitch=dict(switch,source_commit=m['source_commit'],package_sha256=m['package_sha256'],run_id=m['run_id'])
@@ -488,7 +551,7 @@ def all_facts(c,m,*,after=False):
         for row in c.execute('SELECT * FROM "'+table+'" ORDER BY '+','.join('"'+col+'"'for col in columns)):
             values=list(row)
             if table=='runs' and values[columns.index('digest')]==m['old_package_sha256']:
-                need(values[columns.index('status')]==('STOPPED' if after else 'RUNNING'),'OLD_STATUS_CAS_CHANGED');values[columns.index('status')]='AUTHORIZED_OLD_STATUS_CELL'
+                need(values[columns.index('status')]==('STOPPED' if after else predecessor_status(m)),'OLD_STATUS_CAS_CHANGED');values[columns.index('status')]='AUTHORIZED_OLD_STATUS_CELL'
             if table=='account_gate_scope' and values[columns.index('scope')]==m['account_scope']:
                 need(values[columns.index('policy_hash')]==m['new_policy_hash' if after else 'old_policy_hash'],'POLICY_CAS_CHANGED');values[columns.index('policy_hash')]='AUTHORIZED_POLICY_CELL'
             raw=wire([{'blob_hex':x.hex()}if isinstance(x,bytes)else x for x in values]);h.update(len(raw).to_bytes(8,'big'));h.update(raw);count+=1
@@ -588,20 +651,23 @@ def commit_selection(p,old_db,old_signals,venue):
     intent=dict(p['selection'],phase='SELECTION_COMMIT_INTENT')
     publish(p,SELECTION,p['D']['N']._json(intent),p['previous'][SELECTION])
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
-        record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'RUNNING')
+        record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
         facts=all_facts(c,m)
         row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
         need(row is not None and row[0]==m['old_policy_hash'],'POLICY_CHANGED_INSPECT');body=row[1]
         event(p['work'],'QUIET_COMMIT_INTENT',dict(p['public'],scope_body_sha256=sha(blob(body)),consumer_facts=facts,
              old_trades=old_db,old_worker=old_signals,venue=venue))
-        need(c.execute('UPDATE account_gate_scope SET policy_hash=? WHERE scope=? AND policy_hash=? AND body=?',
-            (m['new_policy_hash'],m['account_scope'],m['old_policy_hash'],body)).rowcount==1,'POLICY_CAS_FAILED')
-        need(c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND run_id=? AND status='RUNNING' AND record=?",
-            (m['old_package_sha256'],m['old_run_id'],p['oldrow'][3])).rowcount==1,'OLD_STATUS_CAS_FAILED')
+        if m['new_policy_hash']!=m['old_policy_hash']:
+            need(c.execute('UPDATE account_gate_scope SET policy_hash=? WHERE scope=? AND policy_hash=? AND body=?',
+                (m['new_policy_hash'],m['account_scope'],m['old_policy_hash'],body)).rowcount==1,'POLICY_CAS_FAILED')
+        need(c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND run_id=? AND status=? AND record=?",
+            (m['old_package_sha256'],m['old_run_id'],predecessor_status(m),p['oldrow'][3])).rowcount==1,'OLD_STATUS_CAS_FAILED')
         need(all_facts(c,m,after=True)==facts,'UNAUTHORIZED_CONSUMER_FACT_CHANGE')
         need(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()[0]==body,'RISK_BODY_CHANGED')
-    event(p['work'],'SQL_COMMITTED',{'scope_body_sha256':sha(blob(body)),'only_two_authorized_cells_changed':True})
+    event(p['work'],'SQL_COMMITTED',{'scope_body_sha256':sha(blob(body)),
+        'only_two_authorized_cells_changed':m['new_policy_hash']!=m['old_policy_hash'],
+        'authorized_changed_cells':2 if m['new_policy_hash']!=m['old_policy_hash']else 1})
     marker=p['work']/'CUTOVER_IN_PROGRESS'
     for path,raw in p['updates'].items():
         if path in(CONFIG,SELECTION):continue
@@ -617,8 +683,9 @@ def commit_selection(p,old_db,old_signals,venue):
         need(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()[0]==body,'RISK_BODY_CHANGED')
     for path,raw in p['updates'].items():
         need(read(path)==(fenced_drop(raw,marker)if path==DROP else raw),'COMMITTED_CONFIGURATION_MISMATCH')
-    need(p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)==old_db
-         and p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)==old_signals,'OLD_TRANSACTION_FACTS_CHANGED')
+    optional=predecessor_status(m)=='UNVERIFIED'
+    need(p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid,optional=optional)==old_db
+         and p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid,optional=optional)==old_signals,'OLD_TRANSACTION_FACTS_CHANGED')
     for path in(p['oldbase']/'input/binding.json',p['newbase']/'input/binding.json'):
         need(read(path)==p['previous'][path],'BINDING_BYTES_CHANGED')
     event(p['work'],'SELECTION_COMMITTED',{'old_run':m['old_run_id'],'new_run':m['run_id'],
@@ -682,8 +749,9 @@ def finish_after_post(p,transition_fd):
             child_stop_requested=True
             command(['/usr/bin/systemctl','stop','qf-native-'+m['old_run_id']+'.service'],120)
             p['R']._quiet(p['old'],p['oldrec']);old_flat(p);venue=venue_flat(p)
-            old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid)
-            old_signals=p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid)
+            optional=predecessor_status(m)=='UNVERIFIED'
+            old_db=p['R']._logical_database(p['oldbase']/'state/trades.live.sqlite',p['old'].limits.uid,optional=optional)
+            old_signals=p['R']._logical_database(p['oldbase']/'state/entry_attempts.sqlite3',p['old'].limits.uid,optional=optional)
             with existing_lock(ROOT/'single_bot.lock'):
                 preimages_equal(p,fenced=True);old_flat(p);venue=venue_flat(p)
                 need(datetime.now(timezone.utc)<datetime.fromisoformat(p['newrec']['expires_at'].replace('Z','+00:00')),'NEW_PACKAGE_EXPIRED')

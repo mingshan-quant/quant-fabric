@@ -6,13 +6,13 @@ from pathlib import Path
 from datetime import datetime,timezone
 import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
-WORK=Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593')
+WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256='885338c71aeb8e1b536b33ad5d4a889a7a75be10e9c06f8f348bb0201ffd312d'
-BEFORE_META_SHA256='a3e8d41a3b0070207c38dc5d9864abe751cb4f6fc32f1a59a69c8c4e3d763f7f'
+OPERATOR_SHA256='ba5620ae12725ad5a42c998184f11ee44b9447738db0bb42cdfbc5ce9e903bc1'
+BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
-HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': 'd8ec8ece0be67956eecfbbd52f3ed57f68d2f9fdcd66ca4eee61b14280c286e3'}
+HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': '8bca362c0cdfe1017f6561cc4e1bb0a334fd786cae12f4a575b8d5c2b61f4dc2'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -39,25 +39,45 @@ def helper_source(g,name):
 def prepare_checked(g):
     # These deterministic checks used to run only after hold/API/POST/prepare.
     # Use the same candidate/profile policy before any of those mutations.
-    for name in HELPER_PINS:helper_source(g,name)
     p0=g['prepare_before_post']()
+    helpers=('R187_PREPARE_EXACT_CANDIDATE.py',)if p0['m'].get('uninitialized_predecessor')is not None else HELPER_PINS
+    for name in helpers:helper_source(g,name)
     return check_target(g,p0)
 
 
+def target(p0):
+    if p0['m'].get('uninitialized_predecessor')is None:return FIXED
+    m=p0['m'];keys=('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')
+    need(all(k in m for k in keys),'FAILED_SUCCESSOR_TARGET_REQUIRED')
+    need(m['standby']==m['release']+'-standby','FAILED_SUCCESSOR_STANDBY_REQUIRED')
+    return {k:m[k]for k in keys}
+
+
+def receiver_source(p0):
+    # Receiver and execution releases are separate components. The already
+    # adopted receiver remains pinned; repairing the executor does not adopt it.
+    if p0['m'].get('uninitialized_predecessor')is None:return FIXED['source_commit']
+    commit=p0['m'].get('receiver_source_commit')
+    need(type(commit)is str and re.fullmatch('[0-9a-f]{40}',commit),'FAILED_SUCCESSOR_RECEIVER_SOURCE_REQUIRED')
+    return commit
+
+
 def check_target(g,p0):
+    fixed=target(p0)
     for key in ('source_commit','tag','release','manifest_sha256','profile_sha256'):
-        need(p0['m'][key]==FIXED[key],'FIXED_CANDIDATE_META_CHANGED')
+        need(p0['m'][key]==fixed[key],'FIXED_CANDIDATE_META_CHANGED')
     policy=p0['D']['validate_policy'](p0['D']['policy_for'](p0['profile']))
-    need(policy==FIXED['policy'] and p0['profile']['source_commit']==FIXED['source_commit'],
+    old=p0['D']['policy_for'](p0['oldscope'])
+    need(policy==(old if p0['m'].get('uninitialized_predecessor')else FIXED['policy'])
+         and p0['profile']['source_commit']==fixed['source_commit'],
          'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
-    standby_manifest,standby=g['verify_release'](FIXED['standby'],FIXED['manifest_sha256'],
-        FIXED['source_commit'],FIXED['standby_profile_sha256'])
+    standby_manifest,standby=g['verify_release'](fixed['standby'],fixed['manifest_sha256'],
+        fixed['source_commit'],fixed['standby_profile_sha256'])
     need(p0['D']['validate_policy'](p0['D']['policy_for'](standby))==policy,
          'PARKED_FINANCIAL_POLICY_CHANGED')
-    need(standby_manifest['tag']==p0['manifest']['tag']==FIXED['tag'],'STAGED_TAG_CHANGED')
+    need(standby_manifest['tag']==p0['manifest']['tag']==fixed['tag'],'STAGED_TAG_CHANGED')
     need({k:v for k,v in standby.items()if k!='support_directory'}==
          {k:v for k,v in p0['profile'].items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
-    old=p0['D']['policy_for'](p0['oldscope'])
     need(policy['drawdown_fraction']==old['drawdown_fraction'] and
          p0['D']['digest'](old)==p0['m']['old_policy_hash'],'POLICY_MIGRATION_BINDING')
     p0['target_policy']=policy
@@ -153,6 +173,24 @@ def recover_held(g):
 
 
 def resume_precheck(g):
+    applied=WORK/'APPLIED.json'
+    if os.path.lexists(applied):
+        raw=g['read'](applied,maximum=100000);prior=json.loads(raw)
+        need(prior.get('state')=='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','APPLIED_RESULT_UNKNOWN_INSPECT')
+        status=json.loads(g['command'](['/usr/local/sbin/qf-live','status']))
+        return {'state':'ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY','applied_sha256':sha(raw),
+            'current_status':status,'financial_write':False}
+    m,_=g['before_post_meta']()
+    if m.get('uninitialized_predecessor')is not None:
+        p0=prepare_checked(g)
+        receiver=receiver_source(p0)
+        p0['D']['Controller'](root=g['HOME']).intake_ready(receiver)
+        with p0['consumer'].connect()as c:
+            consumed=[r[0]for r in c.execute("SELECT digest FROM runs WHERE status IN ('STOPPED','RUNNING','STARTING','UNVERIFIED')")]
+        return dict(p0['public'],state='FAILED_SELECTED_READONLY_READY_FOR_EXISTING_MINI',
+            target_policy=p0['target_policy'],receiver_source_commit=receiver,
+            before_post_meta_sha256=p0['before_post_meta_sha256'],operator_sha256=OPERATOR_SHA256,
+            financial_write=False,consumed_digests=consumed)
     p0=recover_held(g)
     return dict(p0['public'],target_policy=p0['target_policy'],financial_write=False,
                 held=ready_frame(g,p0,p0['api']))
@@ -160,6 +198,20 @@ def resume_precheck(g):
 
 def resume(g):
     """Owner-only continuation after the inspected publication timeout."""
+    if os.path.lexists(WORK/'APPLIED.json'):return resume_precheck(g)
+    m,_=g['before_post_meta']()
+    if m.get('uninitialized_predecessor')is not None:
+        p0=prepare_checked(g)
+        p0['D']['Controller'](root=g['HOME']).intake_ready(receiver_source(p0))
+        with g['hold_before_post'](p0)as held:
+            # The existing Mini is already publishing. No API/Host/sign replay.
+            p0['post_possible']=True
+            print(json.dumps(ready_frame(g,p0,None),sort_keys=True),flush=True)
+            packet=read_publication(sys.stdin.fileno())
+            exact_receipt(g,p0,packet);result=prepare_exact(g,packet,p0=p0)
+            bind_dynamic_meta(g,p0,packet,result)
+            loaded=g['finish_after_post'](g['prepare'](held=held),held['transition_fd'])
+            return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
     with g['existing_lock'](g['CFGDIR']/'live_transition.lock')as transition_fd:
         p0=recover_held(g);g['window']()
         if not os.path.lexists(WORK/'R187_RESUME_INTENT.json'):
@@ -215,7 +267,20 @@ def ready_frame(g,p0,api):
     original=json.loads(raw)
     # Current observations, not invented readiness booleans.
     g['held_old_management'](p0)
-    p0['D']['Controller'](root=g['HOME']).intake_ready(FIXED['source_commit'])
+    fixed=target(p0)
+    receiver=receiver_source(p0)
+    p0['D']['Controller'](root=g['HOME']).intake_ready(receiver)
+    if p0['m'].get('uninitialized_predecessor')is not None:
+        answer={'state':'HUB_HELD_READY_FOR_EXISTING_MINI','source_commit':fixed['source_commit'],
+            'old_run_id':p0['m']['old_run_id'],'parent_stopped':original['old_parent_stopped'],
+            'child_quiet':original.get('old_child_quiet'),'child_managing':original['old_child_retained'],
+            'entries_closed':original['old_new_entries_allowed']is False,
+            'start_fence_armed':original['start_fence_armed'],
+            'receiver_source_commit':receiver,'intake_ready':True}
+        need(answer['child_managing']is False and all(answer[k]is True for k in
+            ('parent_stopped','child_quiet','entries_closed','start_fence_armed','intake_ready')),
+            'FAILED_HUB_HOLD_NOT_CONFIRMED_INSPECT')
+        return answer
     answer={'state':'HUB_HELD_READY_FOR_MINI','source_commit':FIXED['source_commit'],
         'old_run_id':p0['m']['old_run_id'],'parent_stopped':original['old_parent_stopped'],
         'child_managing':original['old_child_retained'],'entries_closed':original['old_new_entries_allowed']is False,
@@ -261,12 +326,18 @@ def exact_receipt(g,p0,packet):
     return manifest
 
 
-def prepare_exact(g,packet):
+def prepare_exact(g,packet,*,p0=None):
     path,raw=helper_source(g,'R187_PREPARE_EXACT_CANDIDATE.py')
     namespace={'__name__':'r187_exact_prepare_helper','__file__':str(path)}
     exec(compile(raw,str(path),'exec'),namespace)
-    result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK))
-    need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==FIXED['source_commit'],
+    fixed=target(p0)if p0 is not None else FIXED
+    extra={}
+    if p0 is not None and p0['m'].get('uninitialized_predecessor')is not None:
+        extra={'target':{k:fixed[v]for k,v in (('release','release'),('source','source_commit'),
+                ('manifest','manifest_sha256'),('profile','profile_sha256'))},
+            'predecessor':{k:p0['m'][k]for k in ('old_package_sha256','old_run_id','old_record_sha256')}}
+    result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
+    need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')
     need(result['package_sha256']==packet['digest']and result['receipt_id']==packet['receipt_id']
         and result['archive_sha256']==packet['archive_sha256']and result['record']['expires_at']==packet['expires_at'],
@@ -275,14 +346,18 @@ def prepare_exact(g,packet):
 
 
 def bind_dynamic_meta(g,p0,packet,result):
+    fixed=target(p0)
     scope=result['record']['account_gate_scope'];policy=p0['D']['validate_policy'](p0['D']['policy_for'](scope))
-    need(policy==FIXED['policy']and scope['source_commit']==FIXED['source_commit'],'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
-    need(result['profile_sha256']==FIXED['profile_sha256'],'EXACT_PREPARATION_PROFILE_CHANGED')
-    standby_pin=sha(g['read'](Path(FIXED['standby'])/'live-profile.json',maximum=16384))
-    need(standby_pin==FIXED['standby_profile_sha256'],'PARKED_PROFILE_CHANGED')
+    expected=p0['target_policy']if p0['m'].get('uninitialized_predecessor')is not None else FIXED['policy']
+    need(policy==expected and scope['source_commit']==fixed['source_commit'],'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
+    need(result['profile_sha256']==fixed['profile_sha256'],'EXACT_PREPARATION_PROFILE_CHANGED')
+    standby_pin=sha(g['read'](Path(fixed['standby'])/'live-profile.json',maximum=16384))
+    need(standby_pin==fixed['standby_profile_sha256'],'PARKED_PROFILE_CHANGED')
     keys=('old_release','old_manifest_sha256','old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash')
     m={k:p0['m'][k]for k in keys}
-    m.update({k:FIXED[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    m.update({k:fixed[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    if p0['m'].get('uninitialized_predecessor')is not None:
+        m['uninitialized_predecessor']=p0['m']['uninitialized_predecessor']
     for key in('package_sha256','run_id','producer_id','receipt_id','archive_sha256','record_sha256',
                'new_prepared_at','new_runtime_sha256','new_state_image'):m[key]=result[key]
     # record_sha256 is the helper's actual runs BLOB hash, not result.record re-encoded.
@@ -300,6 +375,7 @@ def bind_dynamic_meta(g,p0,packet,result):
 
 def adopt(g):
     p0=prepare_checked(g)
+    need(p0['m'].get('uninitialized_predecessor')is None,'COMMITTED_SELECTION_REQUIRES_RESUME')
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
         # Mini may sign/POST as soon as its Host starts; set this BEFORE READY.
