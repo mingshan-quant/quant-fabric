@@ -927,6 +927,12 @@ class NativeSupervisor:
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
                 if row is None or row.get("ActiveState") != "active":
+                    if row is not None and row.get("LoadState") == "masked":
+                        # Respect the existing operator mask without disabling
+                        # the parent observer or its commission provider.
+                        self.observe_once(record)
+                        stop_event.wait(5)
+                        continue
                     _need(not warm_mode,"native_warm_same_child_missing_no_start")
                     if record['mode']=='LIVE'and time.time()<retry_at:
                         self.observe_once(record);stop_event.wait(5);continue
