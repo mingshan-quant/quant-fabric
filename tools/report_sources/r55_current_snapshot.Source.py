@@ -175,23 +175,29 @@ def _current_engine(root, observed):
     # Never run a default CLI or infer a live version from a directory name.
     result={'status':'UNKNOWN','live_process_version':None,'loaded_source_version':None,
         'required_version':None,'reason':'CURRENT_ENGINE_NOT_READ','live_authority_granted_by_report':False}
-    connection=None
+    connection=None;sp=None;read_stage='selection'
     try:
         live,selection,consumer=_current_execution_paths(root)
         selected,sp=_current_document(selection,16384)
         digest=selected['selected_package_sha256']
         if type(digest)is not str or re.fullmatch('[0-9a-f]{64}',digest)is None:raise ValueError('CURRENT_SELECTION_DIGEST')
+        result.update(selected_package_sha256=digest,selected_source=sp)
+        read_stage='consumer_run'
         connection=_ri_readonly(consumer/'consumer.sqlite3')
         row=connection.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(digest,)).fetchone()
         if row is None:raise ValueError('CURRENT_RUN_MISSING')
         rid,status_,raw=row;record=_ri_json(raw)
         if record.get('package_sha256')!=digest or record.get('run_id')!=rid or record.get('mode')!=('LIVE'if live else'DRYRUN'):raise ValueError('CURRENT_RECORD_BINDING')
+        result.update(selected_run_id=rid,selected_consumer_status=status_)
         uid=selected['limits']['uid']
         if type(uid)is not int or not 0<uid<2**32:raise ValueError('CURRENT_PROCESS_UID')
         state_owners=(os.geteuid(),uid)
         base=consumer/digest
+        read_stage='loaded_runtime'
         loaded,lp=_current_document(base/'state/loaded_runtime.json',50000,owners=state_owners)
+        read_stage='guardian_heartbeat'
         heartbeat,hp=_current_document(base/'state/guardian_heartbeat.json',16384,owners=state_owners)
+        read_stage='loaded_binding'
         for key in ('run_id','package_sha256','strategy_class','strategy_sha256','params_sha256'):
             if loaded.get(key)!=record.get(key)or loaded.get(key)is None:raise ValueError('CURRENT_LOADED_BINDING')
         if loaded.get('dry_run')is not(not live)or loaded.get('exchange_credentials_present')is not live:raise ValueError('CURRENT_MODE_CONFLICT')
@@ -218,6 +224,7 @@ def _current_engine(root, observed):
             or loaded.get('sdk_sha256')!=engine_profile.get('sdk_sha256')
             or loaded.get('python_entry_sha256')!=engine_profile.get('python_entry_sha256')):
             raise ValueError('CURRENT_FROZEN_ENGINE_PROFILE_BINDING')
+        read_stage='entry_gate'
         gate,gp=_current_document(base/'control/entry_gate.json',50000)
         if (gate.get('run_id')!=rid or gate.get('package_sha256')!=digest
             or not _ri_time(gate['observed_at'])<=observed<_ri_time(gate['valid_until'])
@@ -226,8 +233,10 @@ def _current_engine(root, observed):
             or type(heartbeat.get('new_entries_allowed'))is not bool
             or gate['new_entries_allowed']!=heartbeat['new_entries_allowed']):raise ValueError('CURRENT_GATE_BINDING')
         process=_current_process_identity(loaded,record,uid)
+        read_stage='selection_recheck'
         _,selection_after=_current_document(selection,16384)
         if selection_after!=sp:raise ValueError('CURRENT_SELECTION_CHANGED_DURING_READ')
+        result['selected_stable']=True
         result.update(status='LIVE_PROCESS_BOUND'if process is not None else 'LOADED_SOURCE_BOUND_FRESH_GUARDIAN',reason=None,required_version=required,
             loaded_source_version=version,run_id=rid,producer_id=record.get('producer_id'),package_sha256=digest,
             consumer_status=status_,source_reported_engine_image=loaded.get('engine_image'),
@@ -238,7 +247,11 @@ def _current_engine(root, observed):
             day_halt=gate.get('day_halt'),drawdown_halt=gate.get('drawdown_halt'),
             sources={'selection':sp,'loaded':lp,'guardian':hp,'gate':gp},guardian_age_seconds=age)
     except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error)as error:
-        result.update(reason='CURRENT_ENGINE_SOURCE_OR_BINDING_UNAVAILABLE',error_class=type(error).__name__)
+        result.update(reason='CURRENT_ENGINE_SOURCE_OR_BINDING_UNAVAILABLE',error_class=type(error).__name__,
+            read_failure_stage=read_stage)
+        if sp is not None:
+            try:result['selected_stable']=_current_document(selection,16384)[1]==sp
+            except (OSError,ValueError,TypeError,KeyError):result['selected_stable']=False
     finally:
         if connection is not None:connection.close()
     return result
@@ -445,6 +458,10 @@ def _owner_scale_markdown(report,current,view,test_draft):
         lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+image_info+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
     gp=engine.get('sources',{}).get('gate',{}).get('path')
     lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
+    if engine.get('selected_package_sha256'):
+        label='Hub已选'if engine.get('selected_stable')is True else'Hub选中读取未核稳'
+        failure=text(engine['read_failure_stage'])+'/'+text(engine.get('error_class'))if engine.get('read_failure_stage')else'无'
+        lines.append(label+'｜run '+text(engine.get('selected_run_id'))+'；包 '+text(engine['selected_package_sha256'])+'；库状态 '+text(engine.get('selected_consumer_status'))+'；读失败 '+failure+'；选中不等于加载。')
     cutover=current.get('cutover',{})
     if cutover.get('status')=='ORIGINAL_CUTOVER_HOLD_BOUND':
         lines.append('换包｜原hold '+text(cutover['hold_started_at'])+'；旧Parent已停、Child继续管理存量；'+text(cutover['stage'])+'。下一步：'+text(cutover['next_action'])+'。')
