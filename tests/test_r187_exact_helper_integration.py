@@ -1,0 +1,292 @@
+"""Real exact helper -> Consumer inputs -> operator.prepare, on private fixtures.
+
+No signature assertion, Root/official-engine isolation, ext4 mount, systemd,
+firewall, venue or loaded LIVE evidence. Those external boundaries are inert;
+the helper, support builder, profile/manifest checks and bootstrap copy run.
+"""
+from contextlib import contextmanager, ExitStack
+from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+import zipfile
+
+from producer.contract_v1 import canonical, identity_hash, sha256
+from executor import freqtrade_consumer as C, freqtrade_native_supervisor as N
+from executor import native_test_rotation as T, native_recovery_v1 as R
+from executor import live_ctl, native_prepare_profile as P
+from tools.build_input_support import build
+from test_freqtrade_consumer import IntakeFixture
+from test_native_supervisor import limits
+from test_r55_ft10_execution import profile as execution_profile
+
+SOURCE = Path(__file__).resolve().parents[1]
+
+
+def load(name, folder):
+    spec = importlib.util.spec_from_file_location('exact_integration_' + name, folder / (name + '.py'))
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+class ExactHelperIntegration(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.home = self.root / 'opt/quant-fabric'
+        self.candidates = self.root / 'candidates'
+        self.work = self.candidates / 'successor'
+        self.work.mkdir(parents=True)
+        (self.root / 'systemd').mkdir()
+        self.release = self.home / '06_services/research-executor-v1/releases/synthetic'
+        self.release.mkdir(parents=True)
+        # Freeze real current source bytes; no imports or deployment of the copy.
+        bodies = {}
+        for folder in ('executor', 'producer', 'core', 'tools'):
+            for original in (SOURCE / folder).rglob('*.py'):
+                name = original.relative_to(SOURCE)
+                target = self.release / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                bodies[str(name)] = original.read_bytes()
+                target.write_bytes(bodies[str(name)])
+                target.chmod(0o444)
+        self.commit, self.receiver = 'e' * 40, 'd' * 40
+        manifest = dict(schema_version=1, source_commit=self.commit, tag='synthetic',
+                        files={name: sha256(raw) for name, raw in bodies.items()})
+        (self.release / 'SOURCE_MANIFEST.json').write_bytes(canonical(manifest))
+        support = build(self.release, self.release / 'live-input-support', live=True)
+        self.assertEqual(set(support), P.LIVE_SUPPORT)
+        self.assertEqual(len(support), 11)
+        from executor.position_policy import dynamic_policy
+        self.policy = dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)
+        self.profile = dict(schema_version=1, environment='LIVE', exchange='binance',
+            account_id='SYNTHETIC', source_commit=self.commit, signal_ttl_seconds=60,
+            daily_diagnostic=False, legacy_run_ids=[], support_directory=str(self.release / 'live-input-support'),
+            support_sha256=support, execution_profile=execution_profile(), account_policy=self.policy,
+            credentials_file='/opt/quant-fabric/09_configs/SYNTHETIC_NEVER_READ',
+            credentials_identity=dict(dev=1, ino=2, size=3, mtime_ns='4', ctime_ns='5'),
+            live_switch_file='/opt/quant-fabric/09_configs/SYNTHETIC_SWITCH_NEVER_READ')
+        (self.release / 'live-profile.json').write_bytes(canonical(self.profile))
+        self.standby = Path(str(self.release) + '-standby')
+        shutil.copytree(self.release, self.standby)
+        (self.standby / 'live-profile.json').write_bytes(canonical(dict(self.profile,
+            support_directory=str(self.standby / 'live-input-support'))))
+        self.oldrelease = self.release.with_name('old-synthetic')
+        shutil.copytree(self.release, self.oldrelease)
+        cfgdir = self.home / '09_configs/research_executor_v1'
+        cfgdir.mkdir(parents=True)
+        self.cfgpath = cfgdir / 'native_live_runtime.json'
+        ledger = self.home / '14_ledgers'
+        intake_dir = ledger / 'research_intake_v1'
+        intake_dir.mkdir(parents=True)
+        self.intake = IntakeFixture(intake_dir / 'intake.sqlite3')
+        with self.intake.connect() as c:
+            c.execute('CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT)')
+            c.execute('INSERT INTO producers VALUES(?,?)', ('research-01', 'a' * 64))
+        self.consumer = C.Consumer(self.intake, ledger / 'research_live_consumer_v1')
+        self.verifier = patch.object(C, 'verify')
+        self.verifier.start()
+        self.addCleanup(self.verifier.stop)
+        self.old, _, _ = self.package('old')
+        oldrec = self.consumer.prepare(self.old, native_profile=self.release / 'live-profile.json', execution_mode='LIVE')
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (self.old,))
+            self.oldraw = c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0]
+        self.oldrec = oldrec
+        self.native_limits = limits(uid=os.getuid(), release_root=str(self.oldrelease),
+            python_entry=self.profile['execution_profile']['engine']['python_entry'],
+            readonly_runtime_mounts=tuple(tuple(x) for x in self.profile['execution_profile']['readonly_runtime_mounts']),
+            execution_profile=self.profile['execution_profile'])
+        self.cfgpath.write_bytes(C._json(dict(selected_package_sha256=self.old, limits=asdict(self.native_limits), preflight={})))
+        self.digest, self.signed, self.archive = self.package('new')
+        with self.intake.connect() as c:
+            c.execute('ALTER TABLE packages ADD COLUMN receipt TEXT')
+            c.execute("UPDATE packages SET receipt='package-'||digest")
+        self.fee = dict(producer_id='research-01', account_scope=['LIVE', 'binance', 'SYNTHETIC'],
+            reader_source_commit=self.commit, max_age_seconds=14400,
+            coverage=dict(pairs=['ETH/USDT:USDT', 'SOL/USDT:USDT'], source_refs=[
+                dict(path='SYNTHETIC-node_research.json', bytes=99, sha256='b' * 64)]))
+        for name in ('R187_PREPARE_EXACT_CANDIDATE', 'OWNER_R187_R166_SPLIT_DRAFT'):
+            shutil.copyfile(SOURCE / 'deploy/owner_r187' / (name + '.py'), self.work / (name + '.py'))
+        self.helper = load('R187_PREPARE_EXACT_CANDIDATE', self.work)
+        self.operator = load('OWNER_R187_R166_SPLIT_DRAFT', self.work)
+
+    def package(self, version):
+        digest, manifest, files = self.intake.add()
+        now = datetime.now(timezone.utc)
+        stamp = lambda value: value.isoformat().replace('+00:00', 'Z')
+        fragment = json.loads(files['config_fragment.json'])
+        fragment.update(pairs=['ETH/USDT:USDT', 'SOL/USDT:USDT'], leverage_max='EXCHANGE')
+        files['config_fragment.json'] = canonical(fragment)
+        evidence = json.loads(files['evidence.json'])
+        evidence['freqtrade_version'] = '2026.10'
+        files['evidence.json'] = json.dumps(evidence).encode()
+        manifest.update(producer_id='research-01', package_version=version,
+            generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)),
+            files={name: dict(bytes=len(raw), sha256=sha256(raw)) for name, raw in files.items()})
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w') as z:
+            for name, raw in files.items(): z.writestr(name, raw)
+            z.writestr('manifest.json', canonical(manifest))
+        new = identity_hash(manifest)
+        with self.intake.connect() as c:
+            c.execute('DELETE FROM packages WHERE digest=?', (digest,))
+            c.execute('INSERT INTO packages VALUES(?,?,?,?)',
+                (new, 'VERIFIED', canonical(manifest), out.getvalue()))
+        return new, manifest, out.getvalue()
+
+    def mapped_path(self, *args):
+        path = Path(*args)
+        for original, replacement in ((Path('/opt/quant-fabric'), self.home),
+                (Path('/var/lib/quant-fabric-r51-engineering/candidates'), self.candidates),
+                (Path('/etc/systemd/system'), self.root / 'systemd')):
+            if path.is_relative_to(original): return replacement / path.relative_to(original)
+        return path
+
+    @contextmanager
+    def isolated_host(self):
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(sys, 'dont_write_bytecode', True))
+            stack.enter_context(patch.object(self.helper, 'Path', side_effect=self.mapped_path))
+            stack.enter_context(patch.object(T, 'Path', side_effect=self.mapped_path))
+            stack.enter_context(patch.object(T, 'command'))  # mkfs/systemctl never run
+            stack.enter_context(patch.object(T.os.path, 'ismount', side_effect=lambda p: Path(p).is_relative_to(self.root)))
+            stack.enter_context(patch.object(T.os, 'chown'))  # fixture UID, no privilege assertion
+            stack.enter_context(patch.object(N.NativeLimits, 'validate'))  # official rootfs/host facts
+            stack.enter_context(patch.object(N, '_physical', side_effect=lambda p, **_: Path(p)))
+            for method in ('_network_files', '_quota', '_firewall'):
+                stack.enter_context(patch.object(N.NativeSupervisor, method))
+            stack.enter_context(patch.object(N.NativeSupervisor, '_inspect', return_value=None))
+            # Detect accidental subprocess/network use beyond the named boundaries.
+            stack.enter_context(patch('subprocess.run', side_effect=AssertionError('NO_EXTERNAL_COMMAND')))
+            stack.enter_context(patch('socket.socket.connect', side_effect=AssertionError('NO_NETWORK')))
+            before_path = list(sys.path)
+            stack.callback(lambda: sys.path.__setitem__(slice(None), before_path))
+            stack.enter_context(patch.dict(os.environ, QF_EXECUTION_ENVIRONMENT='LIVE'))
+            yield
+
+    def test_actual_helper_inputs_bootstrap_and_operator_prepare_with_separate_receiver(self):
+        target = dict(release=str(self.release), source=self.commit,
+            manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()),
+            profile=sha256((self.release / 'live-profile.json').read_bytes()))
+        predecessor = dict(old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw))
+        before = self.cfgpath.read_bytes()
+        with self.isolated_host():
+            prepared = self.helper.prepare_exact_unselected(self.digest, str(self.work),
+                target=target, predecessor=predecessor, commission_source=self.fee)
+            record = prepared['record']
+            inp = self.consumer.directory / self.digest / 'input'
+            expected = {'strategies/strategy.py', 'config.json', 'manifest.json', 'binding.json',
+                'account_gate_config.json', 'qf_runtime_bootstrap.py'} | {'qf_daily_support/' + name for name in P.LIVE_SUPPORT}
+            self.assertEqual({str(p.relative_to(inp)) for p in inp.rglob('*') if p.is_file()}, expected)
+            self.assertEqual((inp / 'qf_runtime_bootstrap.py').read_bytes(), (self.release / 'executor/freqtrade_bootstrap.py').read_bytes())
+            self.consumer._authoritative(record)
+            self.assertEqual(self.cfgpath.read_bytes(), before)
+            runtime = json.loads((self.work / 'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())
+            self.assertEqual(runtime['commission_source'], self.fee)
+            self.check_operator(prepared, target)
+            # Actual prepared-file verification detects a changed support member.
+            member = inp / 'qf_daily_support/executor/position_policy.py'
+            member.chmod(0o600)
+            member.write_bytes(member.read_bytes() + b'\n# changed fixture\n')
+            with self.assertRaisesRegex(ValueError, 'native_prepared_source_changed'):
+                self.consumer._authoritative(record)
+
+    def check_operator(self, result, target):
+        o = self.operator
+        for name in ('HOME', 'ROOT', 'CFGDIR', 'CONFIG', 'DEPLOY', 'SWITCH', 'DROP', 'WRAPPER', 'SELECTION', 'CANDIDATES'):
+            setattr(o, name, self.mapped_path(getattr(o, name)))
+        o.DROP, o.WRAPPER = self.root / 'parent.conf', self.root / 'qf-live'
+        m = dict(result)
+        m.update(ready=True, tag='synthetic', release=str(self.release), standby=str(self.standby),
+            manifest_sha256=target['manifest'], profile_sha256=target['profile'],
+            standby_profile_sha256=sha256((self.standby / 'live-profile.json').read_bytes()),
+            old_release=str(self.oldrelease), old_manifest_sha256=target['manifest'],
+            old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw),
+            receiver_source_commit=self.receiver, commission_source=self.fee, operator_sha256=sha256(Path(o.__file__).read_bytes()),
+            uninitialized_predecessor=dict(kind='R185_EXECUTOR_IMPORT_FAILED', work=str(self.work),
+                selection_sha256='a' * 64, failure_sha256='b' * 64))
+        from executor.account_gate_v1 import digest, encoded
+        m.update(account_scope=encoded(['LIVE', 'binance', 'SYNTHETIC']),
+                 old_policy_hash=digest(self.policy), new_policy_hash=digest(self.policy))
+        oldbase = self.consumer.directory / self.old
+        (oldbase / 'control').mkdir()
+        (oldbase / 'control/native_current_start_attempt.json').write_bytes(b'{}')
+        (oldbase / 'input/qf_runtime_bootstrap.py').write_bytes(b'SYNTHETIC failed import')
+        deployment = dict(source_commit=self.commit, release_root=str(self.oldrelease), limits=asdict(self.native_limits),
+            credentials_file=self.profile['credentials_file'], credentials_identity=self.profile['credentials_identity'])
+        switch = dict(schema_version=1, enabled=True, manage_existing=True, phase='ON', source_commit=self.commit,
+            run_id=self.oldrec['run_id'], package_sha256=self.old)
+        for path, raw in ((o.DEPLOY, C._json(deployment)), (o.SWITCH, canonical(switch)),
+                (o.DROP, str(self.oldrelease).encode()), (o.WRAPPER, b'SYNTHETIC wrapper')):
+            path.write_bytes(raw)
+        names = {o.CONFIG, o.DEPLOY, o.SWITCH, o.DROP, o.WRAPPER, o.SELECTION,
+            oldbase / 'input/binding.json', oldbase / 'input/config.json', oldbase / 'input/manifest.json',
+            oldbase / 'input/qf_runtime_bootstrap.py', oldbase / 'control/native_current_start_attempt.json',
+            oldbase / 'control/native_rotation_clock.json', self.consumer.directory / self.digest / 'input/binding.json',
+            self.consumer.directory / self.digest / 'control/owner_live_switch.json'}
+        m['preimages'] = {str(p): sha256(p.read_bytes()) if p.exists() else None for p in names}
+        with self.consumer.connect() as c:
+            c.execute('CREATE TABLE account_gate_scope(scope TEXT,policy_hash TEXT)')
+            c.execute('INSERT INTO account_gate_scope VALUES(?,?)', (m['account_scope'], m['old_policy_hash']))
+            c.execute('CREATE TABLE account_gate_intents(scope TEXT,state TEXT)')
+        raw = C._json(m)
+        (self.work / o.META_NAME).write_bytes(raw)
+        o._PINNED_META_SHA256 = sha256(raw)
+        original_read = o.read
+        original_protected = P.protected
+        @contextmanager
+        def fixture_sql(path, **_):
+            with sqlite3.connect(Path(path).as_uri() + '?mode=ro', uri=True, factory=C._ClosingConnection) as connection:
+                connection.execute('PRAGMA query_only=ON')
+                yield connection
+        # Keep real intake_ready logic; supply only a synthetic /proc environ.
+        environ = self.root / 'api_environ'
+        environ.write_bytes(b'QF_RESEARCH_READ_SOURCE_COMMIT=' + self.receiver.encode() +
+            b'\0QF_RESEARCH_FEEDBACK_V1=1\0QF_RESEARCH_TURNOVER_V1=1\0')
+        def proc_path(*args):
+            path = Path(*args)
+            return environ if str(path) == '/proc/123/environ' else path
+        def status(argv):
+            self.assertEqual(argv, ['/usr/local/sbin/qf-live', 'status'])
+            return canonical(dict(phase='ON', actual_loaded_live=False, run_id=self.oldrec['run_id'], new_entries_allowed=False))
+        with patch.object(o.os, 'geteuid', return_value=0), patch.object(o, 'read', side_effect=lambda p, **kw: original_read(p, **dict(kw, owner=os.getuid()))), \
+                patch.object(P, 'protected', side_effect=lambda p, **kw: original_protected(p, **dict(kw, owner=os.getuid()))), \
+                patch.object(o, 'sql', side_effect=fixture_sql), patch.object(C, 'verify'), patch('producer.contract_v1.verify'), \
+                patch.object(o, 'old_flat', return_value={'fixture_old_execution': 'NOT_OBSERVED'}), \
+                patch.object(o, 'venue_flat', return_value={'fixture_venue': 'NOT_OBSERVED'}), \
+                patch.object(o, 'command', side_effect=status), patch.object(R, '_verify_state_mount'), \
+                patch.object(live_ctl, 'Path', side_effect=proc_path):
+            # Controller.__init__ stores subprocess.run as its default; replace
+            # only construction's runner, without replacing intake_ready itself.
+            original_init = live_ctl.Controller.__init__
+            def init(controller, **kwargs):
+                original_init(controller, **kwargs)
+                controller.run = Mock(return_value=type('Result', (), {'stdout': b'123\n'})())
+            with patch.object(live_ctl.Controller, '__init__', init):
+                prepared = o.prepare()
+            self.assertEqual(prepared['runtime']['commission_source'], self.fee)
+            self.assertEqual(o.receiver_source_commit(prepared['m']), self.receiver)
+            self.assertNotEqual(prepared['m']['source_commit'], self.receiver)
+            self.assertEqual(prepared['public']['state'], 'READ_ONLY_PREPARED_NO_ADOPTION')
+            self.assertEqual(o.CONFIG.read_bytes(), prepared['previous'][o.CONFIG])
+            # A real receiver probe must not substitute the execution commit.
+            environ.write_bytes(environ.read_bytes().replace(self.receiver.encode(), self.commit.encode()))
+            with patch.object(live_ctl.Controller, '__init__', init), \
+                    self.assertRaisesRegex(ValueError, 'intake_live_release_not_loaded'):
+                o.prepare()
+
+
+if __name__ == '__main__':
+    unittest.main()
