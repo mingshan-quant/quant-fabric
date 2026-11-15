@@ -56,6 +56,33 @@ class ForwardPrepare(unittest.TestCase):
             for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
         return path,costs
 
+    def test_current_fee_wire_subset_and_UTC_stay_strict_in_Core_layout(self):
+        path,_=self.current_commission();doc=json.loads(path.read_bytes())
+        scope={'producer_id':'research-01','account_scope':['LIVE','binance','SYNTHETIC'],
+               'reader_source_commit':'5'*40}
+        doc.update(schema_version=1,valid_until=stamp(20).replace('+00:00','Z'),**scope)
+        for ref in doc['original_sources']:ref['received_at']=stamp(13).replace('+00:00','Z')
+        kwargs=dict(template=self.costs,producer='research-01',at=stamp(14),
+                    account_scope=scope['account_scope'],reader_source_commit=scope['reader_source_commit'])
+        raw=P.S.canonical(doc)
+        import contract_v1 as installed_contract
+        self.assertFalse(hasattr(installed_contract,'strict_json'))
+        with patch.dict(sys.modules,{'producer.contract_v1':installed_contract}):
+            self.assertTrue(P.execution_commission_projection(raw,**kwargs))
+        bad=[b'\xef\xbb\xbf'+raw,raw.decode().encode('utf-16'),
+             raw.replace(b'"schema_version":1',b'"schema_version":1,"schema_version":1')]
+        for value in(None,0.25,'\ufdd0'):
+            changed=copy.deepcopy(doc);changed['original_sources'][0]['extra']=value
+            bad.append(json.dumps(changed,ensure_ascii=False).encode())
+        deep=0
+        for _ in range(17):deep=[deep]
+        changed=copy.deepcopy(doc);changed['original_sources'][0]['extra']=deep;bad.append(json.dumps(changed).encode())
+        changed=copy.deepcopy(doc);changed['valid_until']=stamp(20);bad.append(P.S.canonical(changed))
+        bad.append(b' '*50001)
+        for original in bad:
+            with self.subTest(raw_prefix=original[:80]),self.assertRaises(ValueError):
+                P.execution_commission_projection(original,**kwargs)
+
     def test_current_execution_fee_does_not_rewrite_historical_comparison_and_caps_expiry(self):
         historical={p:p.read_bytes()for p in (self.f.commission,self.f.start,self.f.end,self.f.history,self.analysis_path)}
         path,costs=self.current_commission();raw=path.read_bytes();sha=P.S.digest(raw)
