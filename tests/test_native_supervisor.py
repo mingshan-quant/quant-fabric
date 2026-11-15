@@ -275,6 +275,51 @@ class Receipts(Fixture):
         self.assertFalse(any(any(x in str(call) for x in ("kill", "restart", " stop "))
                              for call in self.supervisor.runner.call_args_list))
 
+    def test_inactive_mask_keeps_observation_and_fee_supply_without_start(self):
+        class Stop:
+            count = 0
+            def is_set(inner): return inner.count >= 3
+            def wait(inner, seconds): inner.count += 1
+        for mode in ('LIVE', 'DRYRUN'):
+            for error in (None, n.ContractError('native_ledger_unavailable')):
+                with self.subTest(mode=mode, observation_error=error):
+                    provider = Mock()
+                    with patch.object(self.supervisor, '_inspect', return_value={
+                            'LoadState': 'masked', 'ActiveState': 'inactive', 'MainPID': '0'}), \
+                         patch.object(self.supervisor, 'start_or_resume') as start, \
+                         patch.object(self.supervisor, 'observe_once', side_effect=error,
+                            return_value={'native_snapshot': None}) as observe, \
+                         patch('executor.live_account_v1.CommissionProvider', return_value=provider), \
+                         patch.object(n, '_atomic') as write:
+                        self.supervisor.serve(dict(self.record, mode=mode), Stop(),
+                            local_preflight={}, commission_source={'fixture': True})
+                    start.assert_not_called()
+                    self.assertEqual(observe.call_count, 3)
+                    self.assertEqual(provider.tick.call_count, 3)
+                    faults = [call.args[1] for call in write.call_args_list
+                              if call.args[0].name == 'native_supervisor_fault.json']
+                    self.assertTrue(all(f['start_failures'] == 0 for f in faults))
+
+    def test_unmasked_missing_and_masked_active_units_keep_existing_paths(self):
+        class Stop:
+            count = 0
+            def is_set(inner): return inner.count >= 1
+            def wait(inner, seconds): inner.count += 1
+        for row, expected_start, expected_verify in (
+                (None, 1, 0),
+                ({'LoadState': 'loaded', 'ActiveState': 'inactive'}, 1, 0),
+                ({'LoadState': 'masked', 'ActiveState': 'active'}, 0, 1)):
+            with self.subTest(row=row), \
+                 patch.object(self.supervisor, '_inspect', return_value=row), \
+                 patch.object(self.supervisor, 'start_or_resume') as start, \
+                 patch.object(self.supervisor, 'plan', return_value={}), \
+                 patch.object(self.supervisor, '_verify_unit') as verify, \
+                 patch.object(self.supervisor, 'observe_once', return_value={'native_snapshot': None}), \
+                 patch.object(n, '_atomic'):
+                self.supervisor.serve(dict(self.record, mode='LIVE'), Stop(), local_preflight={})
+            self.assertEqual(start.call_count, expected_start)
+            self.assertEqual(verify.call_count, expected_verify)
+
     def test_known_unbounded_collector_is_explicitly_not_adoptable(self):
         self.assertEqual(n.UNBOUNDED_COLLECTOR_V2, "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3")
 
