@@ -12,7 +12,7 @@ OPERATOR_SHA256 = '3a3ec205e254b953a270c91104db3cbe9b5ecd65cf4855ee4f6657e3f6eab
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
-HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': 'f91be9b3d16aac38fc76aa04bca207bf1db6ae2bc5c2e6b8fd872027eb09d0c6'}
+HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': '5f6d23f95ee7b5beb7fc1ea0d507631e975bc34ab5da3a60c192866934e5ec80', 'R187_PREPARE_EXACT_CANDIDATE.py': 'f91be9b3d16aac38fc76aa04bca207bf1db6ae2bc5c2e6b8fd872027eb09d0c6'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
