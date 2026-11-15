@@ -12,7 +12,7 @@ import threading
 
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
-from executor.account_native_client import read_fixed,read_fixed_bytes
+from executor.account_native_client import read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot
 from executor.execution_environment import environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
@@ -114,7 +114,6 @@ class CommissionProvider:
 
     def publish(self,captured,*,stop=None):
         """Serialize only this cache; never take or upgrade a financial lock."""
-        from executor.native_test_rotation import atomic
         if stop is not None and stop.is_set():return 'STOPPED'
         self.directory.mkdir(parents=True,exist_ok=True,mode=0o700)
         fd=os.open(self.directory/'COMMISSION_CURRENT.lock',os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
@@ -127,8 +126,8 @@ class CommissionProvider:
             if (hashlib.sha256(before).hexdigest()if before is not None else None)!=captured['before_sha256']:
                 return 'WAIT_CURRENT_SOURCE_CHANGED'
             if stop is not None and stop.is_set():return 'STOPPED'
-            if before is not None:atomic(self.directory/'COMMISSION_PREVIOUS.json',before)
-            atomic(self.directory/'COMMISSION_CURRENT.json',captured['raw'])
+            if before is not None:atomic_bytes(self.directory/'COMMISSION_PREVIOUS.json',before,maximum=50_000)
+            atomic_bytes(self.directory/'COMMISSION_CURRENT.json',captured['raw'],maximum=50_000)
             prior={}
             try:prior=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)
             except (OSError,ValueError):pass
@@ -138,7 +137,7 @@ class CommissionProvider:
                 'valid_until':captured['packet']['valid_until'],'obtained_pairs':captured['obtained_pairs'],
                 'missing_pairs':sorted(captured['errors']),'failures':failures,
                 'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)if failures else 0))}
-            save_source(self.directory/'COMMISSION_STATE.json',state)
+            atomic_bytes(self.directory/'COMMISSION_STATE.json',encoded(state).encode(),maximum=50_000)
             return 'RECEIVED'
         finally:os.close(fd)
 
@@ -150,9 +149,10 @@ class CommissionProvider:
                 self.directory.mkdir(parents=True,exist_ok=True,mode=0o700)
                 prior=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)if (self.directory/'COMMISSION_STATE.json').exists()else{}
                 failures=min(prior.get('failures',0)+1,6)
-                save_source(self.directory/'COMMISSION_STATE.json',{**prior,'state':'UNKNOWN_RETAIN_ORIGINAL',
+                state={**prior,'state':'UNKNOWN_RETAIN_ORIGINAL',
                     'context_sha256':context,'failures':failures,'error':type(error).__name__,
-                    'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)))})
+                    'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)))}
+                atomic_bytes(self.directory/'COMMISSION_STATE.json',encoded(state).encode(),maximum=50_000)
             except Exception:pass  # Optional failure reporting cannot touch the financial gate.
 
     def tick(self,record,stop):

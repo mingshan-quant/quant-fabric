@@ -39,8 +39,8 @@ def read_fixed(path,owner,limit=16384):
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(Blocked('account_nonfinite')))
 
 
-def atomic(path,value,*,mode=0o600):
-    raw=encoded(value).encode();need(len(raw)<=16384,'account_message_bound')
+def atomic_bytes(path,raw,*,mode=0o600,maximum=16384):
+    need(type(raw)is bytes and len(raw)<=maximum,'account_message_bound')
     path=Path(path);need(path.parent.resolve()==path.parent,'account_physical_parent')
     fd,name=tempfile.mkstemp(prefix='.account-',dir=path.parent)
     try:
@@ -52,6 +52,10 @@ def atomic(path,value,*,mode=0o600):
         finally:os.close(directory)
     finally:
         if os.path.exists(name):os.unlink(name)
+
+
+def atomic(path,value,*,mode=0o600):
+    atomic_bytes(path,encoded(value).encode(),mode=mode)
 
 
 class WorkerPermit:

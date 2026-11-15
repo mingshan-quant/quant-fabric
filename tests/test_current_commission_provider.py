@@ -112,6 +112,22 @@ class CurrentCommission(unittest.TestCase):
         with self.assertRaisesRegex(ReadError,'commission_source_account_scope'):self.provider.capture(record)
         self.assertEqual(self.calls,[]);self.assertFalse((self.root/'live_sources').exists())
 
+    def test_interrupted_cache_publication_can_retry_without_reusing_fixed_temporary(self):
+        first=self.provider.capture(self.record)
+        self.assertEqual(self.provider.publish(first),'RECEIVED')
+        self.now+=timedelta(seconds=7201)
+        second=self.provider.capture(self.record)
+        with patch('executor.account_native_client.os.replace',side_effect=OSError('SYNTHETIC_RENAME_FAILURE')):
+            with self.assertRaises(OSError):self.provider.publish(second)
+        self.assertEqual((self.root/'live_sources/COMMISSION_CURRENT.json').read_bytes(),first['raw'])
+        self.assertFalse(list((self.root/'live_sources').glob('.account-*')))
+        # A SIGKILL orphan is not a published quote and cannot own future writes.
+        orphan=self.root/'live_sources/.account-interrupted';orphan.write_bytes(b'PARTIAL')
+        self.assertEqual(self.provider.publish(self.provider.capture(self.record)),'RECEIVED')
+        current=(self.root/'live_sources/COMMISSION_CURRENT.json').read_bytes()
+        self.assertNotEqual(current,first['raw'])
+        self.assertEqual(json.loads(current)['original_sources'][0]['received_at'],'2026-11-15T02:00:01Z')
+
     def test_parent_observation_continues_while_quote_read_is_in_flight(self):
         self.block=threading.Event();record=copy.deepcopy(self.record)
         (self.root/record['package_sha256']/'control').mkdir(parents=True)
