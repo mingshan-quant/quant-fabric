@@ -17,6 +17,28 @@ H=importlib.util.module_from_spec(spec);spec.loader.exec_module(H)
 
 
 class Recovery(unittest.TestCase):
+ def test_research_only_host_never_opens_or_feeds_a_key(self):
+  root,c,v=self.fixture();c['research_only']=True
+  c['host_key_path']=str(root/'must-not-read-private-key')
+  v['Config']['Cmd']=list(H.NODE_ARGV)
+  v['Config']['Cmd'][v['Config']['Cmd'].index('--inside-native-resident')]='--inside-native-research'
+  v['State'].update(Running=False,Status='created',ExitCode=0)
+  inspections=[]
+  def call(argv,**kwargs):
+   if argv[3]=='info':return subprocess.CompletedProcess(argv,0,b'29.0\n',b'')
+   if argv[3]=='run':return subprocess.CompletedProcess(argv,0,b'FIXED_PUBLIC_CONFIG_VERIFIED\n',b'')
+   if argv[3]=='inspect':
+    inspections.append(True)
+    if len(inspections)>1:v['State']['Status']='exited'
+    return subprocess.CompletedProcess(argv,0,json.dumps([v]).encode(),b'')
+   self.fail(repr(argv))
+  child=SimpleNamespace(poll=lambda:0)
+  with patch.object(H,'HERE',root),patch.object(H,'cfg',return_value=c),\
+       patch.object(H.subprocess,'run',side_effect=call),patch.object(H.subprocess,'Popen',return_value=child)as start:
+   self.assertEqual(H.run('inert-config-pin'),0)
+  self.assertEqual(start.call_args.args[0],['/inert/docker','--context','colima-quant-fabric','start','--attach',v['Id']])
+  self.assertEqual(start.call_args.kwargs['stdin'],subprocess.DEVNULL)
+
  def test_frozen_research_config_is_in_the_existing_public_probe(self):
   root,c,v=self.fixture()
   c['config_dependency']['volume']='qf-r55-node-research-9b6fd9ce-r1'

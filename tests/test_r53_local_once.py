@@ -97,7 +97,7 @@ def preflight(root,row,module,*,reservation_only=False):
  try:
   with S.lock(r/'state/.core-write.lock',wait=False):raise AssertionError('writer not held')
  except BlockingIOError:pass
- seen['preflight']=True;return {}
+ seen['preflight']=True;return {'guard':{'ok':True,'requested_level':'中','effective_level':'中','cpu_capacity':1}}
 def spawn(argv,**kwargs):
  seen['requested_argv']=argv;seen['attempt']=kwargs['env'].get('QF_JOB_ATTEMPT')
  actual=[sys.executable,'-I','-B','-c','import time; print("INERT_LOOP_CHILD_NO_FT"); time.sleep(.05)']

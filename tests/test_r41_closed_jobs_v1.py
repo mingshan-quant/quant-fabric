@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from producer import closed_jobs_v1 as J
@@ -86,6 +87,46 @@ class ClosedJobs(unittest.TestCase):
         for i in range(3):
             state=self.load();state["checked_at"]=str(i);self.save(state,eligible=None)
         self.assertEqual(list((self.root/"state/closed_jobs_v1/legacy").iterdir()),before)
+        self.assertEqual(self.load()["supply"]["jobs"],self.original["supply"]["jobs"])
+
+    def closed_reads(self, operation):
+        reads=[];read=J._read
+        def counted(path,*args,**kwargs):
+            raw=read(path,*args,**kwargs)
+            if "closed_jobs_v1" in path.parts:reads.append((str(path),len(raw)))
+            return raw
+        with patch.object(J,"_read",side_effect=counted):result=operation()
+        return result,reads
+
+    def test_projection_and_observation_validate_each_closed_original_once(self):
+        self.save(eligible=proof);state=self.load();manifest=self.manifest()
+        pointer=self.wire()["supply"][J.KEY]["manifest"]
+        refs=[("manifests",pointer),("legacy",manifest["legacy"])]
+        refs.extend(("chunks",entry["reference"]) for entry in manifest["chunks"])
+        expected=sorted((str(self.root/"state/closed_jobs_v1"/kind/ref["filename"]),ref["bytes"])
+                        for kind,ref in refs)
+        projected,reads=self.closed_reads(lambda:J.projected(self.root,state))
+        self.assertEqual(projected["document"],self.wire())
+        self.assertEqual(sorted(reads),expected)
+        state["checked_at"]="new observation"
+        _,reads=self.closed_reads(lambda:self.save(state,eligible=None))
+        self.assertEqual(sorted(reads),expected)
+        self.assertEqual(self.load()["supply"]["jobs"],self.original["supply"]["jobs"])
+
+    def test_reuse_is_only_within_operation_and_does_not_hide_corruption(self):
+        self.save(eligible=proof);first=self.load();second=self.load()
+        first["supply"]["jobs"][3]["unknown_original_field"]["preserved"]=False
+        self.assertTrue(second["supply"]["jobs"][3]["unknown_original_field"]["preserved"])
+        J.projected(self.root,second)
+        manifest=self.manifest()
+        refs=[("legacy",manifest["legacy"]),("chunks",manifest["chunks"][0]["reference"])]
+        for kind,ref in refs:
+            path=self.root/"state/closed_jobs_v1"/kind/ref["filename"];raw=path.read_bytes()
+            path.write_bytes(raw+b" ")
+            try:
+                for operation in (lambda:J.projected(self.root,second),lambda:self.save(second,eligible=None)):
+                    with self.assertRaisesRegex(ValueError,"reference_identity"):operation()
+            finally:path.write_bytes(raw)
         self.assertEqual(self.load()["supply"]["jobs"],self.original["supply"]["jobs"])
 
     def test_busy_upload_lock_mode_adds_no_new_shards_or_loses_jobs(self):

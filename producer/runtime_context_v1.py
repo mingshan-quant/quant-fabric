@@ -1146,12 +1146,19 @@ def preregister_fresh(root,input_version):
                 if any(j.get('candidate_hash')==q[0] and type(j.get('data_sha256'))is dict
                     and S.digest(j['data_sha256'])==q[1] and j.get('evaluation_sha256')==q[2]
                     for q in plan['history_queries'])]
-            if plan['history_matches']or local_matches:
+            from producer.freqai_research import completed_joint_main_trial
+            completed=None if plan['history_matches']or local_matches else completed_joint_main_trial(root,plan)
+            if completed and completed['state']=='INSPECT':
+                waits.append(dict(legacy_param_id=member['legacy_param_id'],missing_hours=0,
+                    reason='WAIT_MAIN_JOINT_RESULT_INSPECT',original=completed));continue
+            if plan['history_matches']or local_matches or completed:
                 ref='records/native-history-retests/'+plan['plan_id']+'.json'
-                S.exclusive(C._safe(root,ref),S.canonical({'plan_id':plan['plan_id'],'classification':'RETEST',
+                evidence={'plan_id':plan['plan_id'],'classification':'RETEST',
                     'queries':plan['history_queries'],'original_references':plan['history_matches'],
                     'local_original_jobs':local_matches,
-                    'counts_as_executed_research':False,'global_total_trials':'UNKNOWN_NOT_RESET'})+b'\n')
+                    'counts_as_executed_research':False,'global_total_trials':'UNKNOWN_NOT_RESET'}
+                if completed:evidence['completed_main_experiment']=completed
+                S.exclusive(C._safe(root,ref),S.canonical(evidence)+b'\n')
                 known.append(ref);continue
             if parent is not None:
                 plan.update(parent_feedback=parent,independent_supply_not_feedback_application=False)
@@ -1419,19 +1426,9 @@ def engine_metadata():
 
 
 def execution_guard(root):
-    """Real telemetry, original T decision; unsupported frequency stays UNKNOWN."""
-    import psutil
+    """Read-only current VM/container admission; no key, state write or launch."""
     import throughput as T
-    cpu = psutil.cpu_percent(interval=.5)
-    memory,disk = psutil.virtual_memory(),psutil.disk_usage(str(root))
-    try: frequency = psutil.cpu_freq()
-    except (OSError,RuntimeError,NotImplementedError): frequency = None
-    sample = {"cpu_pct":cpu,"memory_available_fraction":memory.available/memory.total,
-        "disk_free_bytes":disk.free,"disk_total_bytes":disk.total,
-        "frequency_mhz":frequency.current if frequency else "UNKNOWN",
-        "frequency_max_mhz":frequency.max if frequency and frequency.max > 0 else "UNKNOWN",
-        "paging_bytes_per_second":"UNKNOWN","temperature":"UNKNOWN"}
-    return T.decide(sample,S.load(Path(root)/"state/continuation.json",{}).get("guardrails",{}),T.requested(root))
+    return T.guard(root)
 
 
 def local_job_fields(root):
@@ -1528,7 +1525,10 @@ def runner_context(root, job, runner, *, reservation_only=False):
         freeze_sha256=os.environ.get("QF_PUBLIC_FREEZE_SHA256"))
     if cache.sha256 != metadata:raise ValueError("local_public_cache_binding")
     guard = execution_guard(root)
-    if not guard["ok"]:raise BlockingIOError("local_resource_admission_wait:"+guard["reason"])
+    if not guard["ok"]:
+        refusal = BlockingIOError("local_resource_admission_wait:"+guard["reason"])
+        refusal.guard = guard
+        raise refusal
     return {"context":context,"plan":plan,"source":source,"loaded":loaded,"engine":engine,
             "guard":guard,"public_cache":{"sha256":cache.sha256,"bytes":len(cache.raw),
                 "freeze_sha256":cache.freeze_sha256,"ledger_sha256":cache.ledger_sha256}}

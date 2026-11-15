@@ -157,6 +157,8 @@ def complete_native_preheat(root, plan, python, *, run=None):
         if receipt is None:
             if stage_path(root, plan).exists():
                 return {"state": "DOWNLOAD_RECONCILE_REQUIRED", "reason": "unreceipted_stage"}
+            guard = _download_admission(root)
+            if not guard['ok']:return {'state':'WAIT_INPUT_RESOURCES','reason':guard['reason']}
             (run or child)(root, plan, python)
             receipt = S.load(receipt_path)
         if receipt is None or receipt.get("status") != "EXITED":
@@ -1019,10 +1021,8 @@ def child(root, plan, python):
                                download_born=target.create_time() if target else None)
                 S.atomic(receipt_path, receipt)
                 while proc.poll() is None:
-                    memory, disk = psutil.virtual_memory(), psutil.disk_usage(str(root))
-                    if memory.available/memory.total < .25:
-                        receipt["resource_stop"] = "memory_headroom_below_25pct"
-                    elif disk.free < max(5*1024**3, disk.total*.05):
+                    disk = psutil.disk_usage(str(root))
+                    if disk.free < max(5*1024**3, disk.total*.05):
                         receipt["resource_stop"] = "disk_headroom"
                     elif managed_bytes(root) >= DOWNLOAD_LIMIT:
                         receipt["resource_stop"] = "download_new_data_limit"
@@ -1075,6 +1075,13 @@ def child(root, plan, python):
         S.atomic(receipt_path,receipt)
     return code
 
+def _download_admission(root):
+    import throughput as T
+    guard=T.guard(root)
+    S.observe(root,guardrails=guard)
+    return guard
+
+
 def advance(root, python, *, at=None, run=None):
     """One finite data operation inside original iteration; side-work remains alive."""
     root = Path(root)
@@ -1120,6 +1127,8 @@ def advance(root, python, *, at=None, run=None):
                 S.observe(root, input_update=result); return result
             if managed_bytes(root) >= DOWNLOAD_LIMIT:
                 return {"state": "WAIT_DOWNLOAD_LIMIT", "new_download_bytes": managed_bytes(root)}
+            guard = _download_admission(root)
+            if not guard['ok']:return {'state':'WAIT_INPUT_RESOURCES','reason':guard['reason']}
             S.observe(root, input_update={"state": "DOWNLOAD_STARTING", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"], "at": S.now()})
             if run is None:
                 argv = [python, "-B", str(root/"producer/input_versions.py"), "--child", str(root), str(plan_path)]

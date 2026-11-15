@@ -89,7 +89,10 @@ def run(pin):
   try:
    adopted=json.loads((HERE/'ADOPTED_CONTAINER.json').read_bytes());cid=adopted['container_id'];need(re.fullmatch('[0-9a-f]{64}',cid)and adopted['creation_commands_sha256']==c['creation_commands_sha256'],'Main_adopted_container_required')
    value=inspect(cid);need(value['Name']=='/'+c['container_name']and value['Image']==IMAGE,'fixed_container_identity')
-   h=value['HostConfig'];need(value['Config']['User']=='1000:1000'and value['Config']['Entrypoint']==['/usr/local/bin/python3.14']and value['Config']['Cmd']==NODE_ARGV,'fixed_container_command')
+   expected_argv=list(NODE_ARGV)
+   if c.get('research_only')is True:
+    expected_argv[expected_argv.index('--inside-native-resident')]='--inside-native-research'
+   h=value['HostConfig'];need(value['Config']['User']=='1000:1000'and value['Config']['Entrypoint']==['/usr/local/bin/python3.14']and value['Config']['Cmd']==expected_argv,'fixed_container_command')
    need(h['NetworkMode']=='bridge'and h['ReadonlyRootfs']is True and h['Privileged']is False and h['CapDrop']==['ALL']and not h['CapAdd']and h['RestartPolicy']=={'Name':'no','MaximumRetryCount':0}and h['Memory']==4*1024**3 and h['NanoCpus']==2_000_000_000 and h['PidsLimit']==128,'fixed_container_limits')
    actual={x['Destination']:(x.get('Name'),x['RW'])for x in value['Mounts']};need(actual=={k:tuple(v)for k,v in c['mount_contract'].items()},'fixed_named_mounts')
    expected_sub=c['mount_subpaths'];actual_sub={x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in h['Mounts']};need(actual_sub==expected_sub,'fixed_volume_subpaths')
@@ -112,6 +115,9 @@ def run(pin):
    if value['State']['Running']:
     # The original RAM signer/process is still alive. Never start or refeed it.
     proc=subprocess.Popen([*docker,'wait',cid],stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)
+   elif c.get('research_only')is True:
+    if value['State']['Status']not in('created','exited'):return hold('container_state_not_restartable')
+    proc=subprocess.Popen([*docker,'start','--attach',cid],stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)
    else:
     if value['State']['Status']not in('created','exited'):return hold('container_state_not_restartable')
     key=Path(c['host_key_path'])

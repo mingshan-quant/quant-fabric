@@ -281,7 +281,13 @@ class Bridge(unittest.TestCase):
             values=[v for k,v in zip(ret.value.keys,ret.value.values)if isinstance(k,ast.Constant)and k.value=='state']
             self.assertEqual(len(values),1);self.assertIsInstance(values[0],ast.Constant)
             self.assertIs(type(values[0].value),str);states.append(values[0].value)
-        self.assertEqual(set(states),{'PAUSED_NEW_INPUT','DOWNLOAD_RECONCILE_REQUIRED','DOWNLOAD_FAILED','PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT'})
+        self.assertEqual(set(states),{'PAUSED_NEW_INPUT','WAIT_INPUT_RESOURCES','DOWNLOAD_RECONCILE_REQUIRED','DOWNLOAD_FAILED','PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT'})
+        control['pause_new']=False;S.atomic(self.root/'state/research_control.json',control)
+        import throughput as T
+        with patch.object(T,'guard',return_value={'ok':False,'reason':'RAM_HEADROOM_BELOW_25PCT'}),\
+                patch.object(I,'child',side_effect=AssertionError('no new child under pressure')):
+            self.assertEqual(L._native_bo2_preheat(self.root,self.version,sys.executable),
+                             {'state':'WAIT_NATIVE_BO2_RESOURCES','blocks_input':False})
         self.assertEqual(self.downloads,[]);self.assertEqual(self.runs,[]);self.preserved()
 
 if __name__=='__main__':unittest.main(verbosity=2)
