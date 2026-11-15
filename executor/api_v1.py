@@ -178,16 +178,7 @@ def attach(app, project_root, *, research_result_capacity=False):
             from executor.read_projection_v1 import attach_read_routes
             release = Path(__file__).resolve().parents[1]
             artifacts = {
-                "PIPELINE.md": release / "PIPELINE.md",
-                "contract_v1.py": release / "producer/contract_v1.py",
-                "summary_v2.py": release / "producer/summary_v2.py",
-                "contract_vectors_v1.json": release / "producer/contract_vectors_v1.json",
-                "manifest_v1.schema.json": release / "producer/manifest_v1.schema.json",
-                "INTERFACE.md": release / "producer/INTERFACE.md",
-                "git-index.json": release / "git-index.json",
-                "pairing_client_v1.py": release / "producer/pairing_client_v1.py",
                 "cross_contract_vectors_v1.json": release / "producer/cross_contract_vectors_v1.json",
-                "research_activity_v1.py": release / "producer/research_activity_v1.py",
             }
             if os.environ.get("QF_RESEARCH_ENGINEERING_V1") == "1":
                 artifacts.update({
