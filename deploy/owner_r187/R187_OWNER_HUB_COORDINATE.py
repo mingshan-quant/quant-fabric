@@ -8,11 +8,11 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256='ba5620ae12725ad5a42c998184f11ee44b9447738db0bb42cdfbc5ce9e903bc1'
+OPERATOR_SHA256 = 'b6564e3c1809b567b08f19625d55ba1f1e6fa7fc00ab523339d782eff819a8c6'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
-HELPER_PINS={'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': '8bca362c0cdfe1017f6561cc4e1bb0a334fd786cae12f4a575b8d5c2b61f4dc2'}
+HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': '784b1cffd18100e7f16c9e444c1b6ab644d8f9df31fea6e0d1f72b1c8b2198a7', 'R187_PREPARE_EXACT_CANDIDATE.py': 'f91be9b3d16aac38fc76aa04bca207bf1db6ae2bc5c2e6b8fd872027eb09d0c6'}
 
 
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -205,6 +205,8 @@ def resume(g):
         p0['D']['Controller'](root=g['HOME']).intake_ready(receiver_source(p0))
         with g['hold_before_post'](p0)as held:
             # The existing Mini is already publishing. No API/Host/sign replay.
+            if 'commission_source'in p0['m']:
+                g['current_execution_commission'](p0,publish=True)
             p0['post_possible']=True
             print(json.dumps(ready_frame(g,p0,None),sort_keys=True),flush=True)
             packet=read_publication(sys.stdin.fileno())
@@ -220,9 +222,11 @@ def resume(g):
             g['event'](WORK,'R187_RESUME_R254_INTENT',p0['public'])
         else:g['event'](WORK,'R187_RESUME_R258_INTENT',p0['public'])
         p0['transition_fd']=transition_fd
+        if 'commission_source'in p0['m']:
+            g['current_execution_commission'](p0,publish=True)
         print(json.dumps(ready_frame(g,p0,p0['api']),sort_keys=True),flush=True)
         packet=read_publication(sys.stdin.fileno())
-        exact_receipt(g,p0,packet);result=prepare_exact(g,packet)
+        exact_receipt(g,p0,packet);result=prepare_exact(g,packet,p0=p0)
         bind_dynamic_meta(g,p0,packet,result)
         loaded=g['finish_after_post'](g['prepare'](held=p0),transition_fd)
         return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
@@ -280,6 +284,8 @@ def ready_frame(g,p0,api):
         need(answer['child_managing']is False and all(answer[k]is True for k in
             ('parent_stopped','child_quiet','entries_closed','start_fence_armed','intake_ready')),
             'FAILED_HUB_HOLD_NOT_CONFIRMED_INSPECT')
+        if 'commission_source'in p0['m']:
+            answer['current_execution_commission']=p0['public']['current_execution_commission']
         return answer
     answer={'state':'HUB_HELD_READY_FOR_MINI','source_commit':FIXED['source_commit'],
         'old_run_id':p0['m']['old_run_id'],'parent_stopped':original['old_parent_stopped'],
@@ -288,6 +294,8 @@ def ready_frame(g,p0,api):
         'api_candidate_loaded':api['state']=='API_RECEIVER_ADOPTED'and api['source_commit']==FIXED['source_commit']}
     need(all(answer[k]is True for k in('parent_stopped','child_managing','entries_closed','start_fence_armed','api_candidate_loaded')),
         'HUB_HOLD_NOT_CONFIRMED_INSPECT')
+    if 'commission_source'in p0['m']:
+        answer['current_execution_commission']=p0['public']['current_execution_commission']
     return answer
 
 
@@ -336,6 +344,8 @@ def prepare_exact(g,packet,*,p0=None):
         extra={'target':{k:fixed[v]for k,v in (('release','release'),('source','source_commit'),
                 ('manifest','manifest_sha256'),('profile','profile_sha256'))},
             'predecessor':{k:p0['m'][k]for k in ('old_package_sha256','old_run_id','old_record_sha256')}}
+    if p0 is not None and 'commission_source'in p0['m']:
+        extra['commission_source']=p0['m']['commission_source']
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
     need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')
@@ -358,6 +368,7 @@ def bind_dynamic_meta(g,p0,packet,result):
     m.update({k:fixed[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
     if p0['m'].get('uninitialized_predecessor')is not None:
         m['uninitialized_predecessor']=p0['m']['uninitialized_predecessor']
+    if 'commission_source'in p0['m']:m['commission_source']=p0['m']['commission_source']
     for key in('package_sha256','run_id','producer_id','receipt_id','archive_sha256','record_sha256',
                'new_prepared_at','new_runtime_sha256','new_state_image'):m[key]=result[key]
     # record_sha256 is the helper's actual runs BLOB hash, not result.record re-encoded.
@@ -378,12 +389,14 @@ def adopt(g):
     need(p0['m'].get('uninitialized_predecessor')is None,'COMMITTED_SELECTION_REQUIRES_RESUME')
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
+        if 'commission_source'in p0['m']:
+            g['current_execution_commission'](p0,publish=True)
         # Mini may sign/POST as soon as its Host starts; set this BEFORE READY.
         p0['post_possible']=True
         print(json.dumps(ready_frame(g,p0,api),sort_keys=True),flush=True)
         packet=read_publication(sys.stdin.fileno())
         exact_receipt(g,p0,packet)
-        result=prepare_exact(g,packet)
+        result=prepare_exact(g,packet,p0=p0)
         bind_dynamic_meta(g,p0,packet,result)
         p=g['prepare'](held=p0)
         loaded=g['finish_after_post'](p,p0['transition_fd'])
