@@ -242,6 +242,16 @@ def paper_inventory(root):
  need('papers/freqai/trades.dryrun.sqlite'in databases and any(n.startswith('papers/freqai/user_data/models/')for n in paths),'PAPER_NATIVE_MODELS_REQUIRED')
  return paths,dirs,ids,databases
 
+def paper_unchanged(before,after,phase,name=None):
+ if before==after:return
+ if name is None:
+  if isinstance(before,set):
+   name=min(before^after);before,after=name in before,name in after
+  else:
+   name=min(k for k in before.keys()|after.keys()if before.get(k)!=after.get(k))
+   before,after=before.get(name),after.get(name)
+ raise Refusal('PAPER_CHANGED',diagnostic=dict(phase=phase,path=name,before=before,after=after))
+
 def capture_papers(archive,root,volume,meta,limits):
  paths,dirs,ids,databases=paper_inventory(root)
  need(len(paths)<=limits['files'],'DATA_BOUND');meta['directories'].update(dirs)
@@ -261,14 +271,16 @@ def capture_papers(archive,root,volume,meta,limits):
     meta['paper_databases'][name]=hub_sql_summary(target,deadline)
     raw=read_file(target,limits['file'],False)
   else:
-   need(ident(path.lstat())==ids[name],'PAPER_CHANGED');raw=read_file(path,limits['file'],False)
-   need(ident(path.lstat())==ids[name],'PAPER_CHANGED')
+   paper_unchanged(ids[name],ident(path.lstat()),'file_before_read',name);raw=read_file(path,limits['file'],False)
+   paper_unchanged(ids[name],ident(path.lstat()),'file_after_read',name)
   need(b'PRIVATE KEY-----'not in raw and path.suffix.lower()not in('.pem','.key')and path.name not in('.env','auth.json','id_rsa','id_ed25519'),'DATA_SECRET_SCOPE')
   meta['logical_bytes']+=len(raw);need(meta['logical_bytes']<=limits['data']and len(meta['files'])<limits['files'],'DATA_BOUND')
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info=tarfile.TarInfo(name);info.size,info.mode,info.uid,info.gid=len(raw),mode,1000,1000;archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root)
- need(after_ids==ids and after_dirs==dirs and after_db==databases,'PAPER_CHANGED')
+ paper_unchanged(ids,after_ids,'inventory_identity')
+ paper_unchanged(dirs,after_dirs,'inventory_directory')
+ paper_unchanged(databases,after_db,'inventory_database')
  for name,mode in dirs.items():
   info=tarfile.TarInfo(name);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,1000,1000;archive.addfile(info)
 
@@ -490,7 +502,7 @@ def restore_stream(source,dest,limits=None,modules=None):
   return restore_tree(archive,dest,limits,modules)
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,safe_name,
-  verify_source,paper_path,paper_inventory,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  verify_source,paper_path,paper_inventory,paper_unchanged,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
 
 def helper_source(action,expected=None,paper_volume=None):
@@ -509,7 +521,7 @@ def helper_source(action,expected=None,paper_volume=None):
   # read-only capture/restore helpers, before Core imports and after their work.
   probe="verify_source(Path('/code'),*%r)"%(expected,)
   tail=probe+";"+tail+";"+probe
- return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
+ return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)=='PAPER_CHANGED' and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  raw=raw or b""

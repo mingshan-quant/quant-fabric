@@ -1,6 +1,6 @@
 """Existing helper/restore path plus live WAL and opaque paper artifacts; no Docker."""
 from pathlib import Path
-import io, json, sqlite3, subprocess, sys, tarfile, tempfile, unittest
+import contextlib, io, json, sqlite3, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,8 +84,26 @@ class Papers(unittest.TestCase):
             if info.name.endswith("model.bin"):
                 self.model.write_bytes(b"changed during capture")
             return value
-        with patch.object(tarfile.TarFile, "addfile", mutate), self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED"):
+        with patch.object(tarfile.TarFile, "addfile", mutate), self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED") as caught:
             self.capture()
+        detail=caught.exception.diagnostic
+        self.assertEqual(detail['phase'],'inventory_identity')
+        self.assertEqual(detail['path'],'papers/freqai/user_data/models/native-id/subtrain-pair/model.bin')
+        self.assertNotEqual(detail['before'],detail['after'])
+
+    def test_exported_helper_preserves_first_difference_and_terminal_error_code(self):
+        definition,body=B.helper_source('capture',paper_volume=VOLUME).rsplit('\ntry:\n',1)
+        namespace={};exec(compile(definition,'exported-paper-definitions','exec'),namespace)
+        def capture(*args,**kwargs):
+            namespace['paper_unchanged']({'papers/freqai/model.bin':(1,2)},
+                {'papers/freqai/model.bin':(1,3)},'inventory_identity')
+        namespace['capture_consistent']=capture;err=io.StringIO()
+        with contextlib.redirect_stderr(err),self.assertRaises(SystemExit)as stopped:
+            exec(compile('try:\n'+body,'exported-paper-body','exec'),namespace)
+        self.assertEqual(stopped.exception.code,2)
+        lines=err.getvalue().splitlines();self.assertEqual(lines[-1],'PAPER_CHANGED')
+        self.assertEqual(json.loads(lines[0]),dict(phase='inventory_identity',
+            path='papers/freqai/model.bin',before=[1,2],after=[1,3]))
 
     def test_later_pipeline_db_in_same_volume_has_its_own_namespace(self):
         fade = self.papers / "fade"; fade.mkdir()
