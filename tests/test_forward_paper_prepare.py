@@ -88,6 +88,83 @@ class ForwardPrepare(unittest.TestCase):
         self.assertIn('prepare_execution_commission_projection',expired['missing'])
         self.assertFalse((self.root/'outbox').exists())
 
+    def test_native_signed_current_cost_refreshes_twice_preserving_history_and_originals(self):
+        import asyncio,urllib.error
+        from datetime import datetime
+        from email.message import Message
+        import refresh_hub_status as IO,pack_new
+        from tests.test_read_projection_v1 import Fixtures,http
+        from executor.read_projection_v1 import attach_read_routes
+        from fastapi import FastAPI
+        reader=Fixtures();reader.setup_fixture();self.addCleanup(reader.tmp.cleanup)
+        with sqlite3.connect(reader.db)as db:
+            db.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',reader.pub,'SYNTHETIC'))
+        P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',public_key=reader.pub))
+        source=reader.root/'COMMISSION_CURRENT.json';artifact=reader.root/'PIPELINE.md';artifact.write_bytes(b'SYNTHETIC')
+        scope={'account_scope':['LIVE','binance','SYNTHETIC'],'reader_source_commit':'5'*40}
+        config=dict(analysis_path=str(self.analysis_path),eligibility_inputs={k:str(v)if isinstance(v,Path)else v for k,v in self.f.args.items()},
+            model_selection=self.selection,commission_observations=self.costs,package_version='TEST_CURRENT_READ',execution_commission_read=scope)
+        config_path=self.root/'config/forward_prepare.json';P.S.atomic(config_path,config);pinned_config=config_path.read_bytes()
+        history={p:p.read_bytes()for p in(self.f.commission,self.f.start,self.f.end,self.f.history,self.analysis_path)}
+        def packet(observed,until,rate):
+            path,_=self.current_commission();value=json.loads(path.read_bytes())
+            for ref in value['original_sources']:
+                row=json.loads(base64.b64decode(ref['body_base64']));row['takerCommissionRate']=rate
+                raw=P.S.canonical(row);ref.update(received_at=stamp(observed).replace('+00:00','Z'),
+                    body_base64=base64.b64encode(raw).decode(),bytes=len(raw),sha256=P.S.digest(raw))
+            value.update(schema_version=1,producer_id='research-01',valid_until=stamp(until).replace('+00:00','Z'),**scope)
+            source.write_bytes(P.S.canonical(value));return source.read_bytes()
+        app=FastAPI();attach_read_routes(app,reader.db,artifact_files={'PIPELINE.md':artifact},source_commit='1'*40,
+            read_scope_policy={'research-01':['research-01']},clock=lambda:P.E._time(P.S.now()),execution_commission_path=source)
+        class Response:
+            def __init__(self,code,body,headers):
+                self.status=code;self.body=body;self.headers=Message()
+                for k,v in headers.items():self.headers[k.decode()]=v.decode()
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self,n):return self.body[:n]
+        class Opener:
+            def __init__(self):self.requests=[];self.fail=False
+            def open(self,request,timeout):
+                self.requests.append(request)
+                if self.fail:raise urllib.error.URLError('SYNTHETIC_UNAVAILABLE')
+                h={k.lower():v for k,v in request.header_items()}
+                code,body,headers=asyncio.run(http(app,envelope=h['x-qf-read-envelope'].encode(),
+                    extra_headers=((b'accept-encoding',h['accept-encoding'].encode()),)))
+                if code!=200:raise AssertionError((code,body))
+                return Response(code,body,headers)
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return P.E._time(P.S.now())
+        transport=Opener();first_raw=packet(13,20,'.0008')
+        with patch.object(IO,'datetime',Clock),patch.object(pack_new,'datetime',Clock),patch.object(IO.time,'sleep'):
+            with patch.object(P.S,'now',return_value=stamp(14)):
+                first=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(first['state'],'FORWARD_PACKAGE_QUEUED',first)
+                again=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(again['package_id'],first['package_id']);self.assertEqual(len(transport.requests),1)
+            second_raw=packet(20,30,'.0009')
+            with patch.object(P.S,'now',return_value=stamp(21)):
+                second=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(second['state'],'FORWARD_PACKAGE_QUEUED',second)
+                self.assertNotEqual(second['package_id'],first['package_id']);self.assertEqual(len(transport.requests),2)
+            for raw in(first_raw,second_raw):
+                saved=self.root/'inbox/execution_commission'/(P.S.digest(raw)+'.json');self.assertEqual(saved.read_bytes(),raw)
+            cache=P.S.load(self.root/'state/native_execution_commission.json')
+            self.assertEqual(cache['transport_ref']['proof']['http_content_encoding'],'gzip')
+            wire=(self.root/cache['transport_ref']['path']).read_bytes()
+            self.assertEqual(P.S.digest(wire),cache['transport_ref']['sha256'])
+            transport.fail=True
+            with patch.object(P.S,'now',return_value=stamp(31)):
+                failed=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(failed['state'],'NEEDS_EVIDENCE');self.assertEqual(len(transport.requests),3)
+                self.assertEqual(IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)['state'],'NEEDS_EVIDENCE')
+                self.assertEqual(len(transport.requests),3)  # Existing tick does not busy-retry a failed read.
+        self.assertEqual(config_path.read_bytes(),pinned_config)
+        self.assertEqual({p:p.read_bytes()for p in history},history)
+        self.assertEqual(len(IO._native_package_rows(self.root)),2)  # Expired packets retained for receipt lookup.
+        self.assertFalse((self.root/'state/feedback_transport_v1').exists())
+
     def test_current_costs_reject_future_expired_maker_only_and_missing_raw_original(self):
         for defect in('future','expired','maker','raw','received_at','endpoint'):
             with self.subTest(defect=defect),patch.object(P.S,'now',return_value=stamp(14)):

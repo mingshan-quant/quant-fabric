@@ -242,6 +242,8 @@ def attach(app, project_root, *, research_result_capacity=False):
                     raise ValueError("consumer_read_path_boundary")
             index = attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
                                engineering_root=engineering_root,
+                               execution_commission_path=(consumer_db.parent/'live_sources/COMMISSION_CURRENT.json')
+                                   if consumer_db is not None else None,
                                read_scope_policy=feedback.owners if feedback is not None else None,
                                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
             row = index["files"]["cross_contract_vectors_v1.json"]

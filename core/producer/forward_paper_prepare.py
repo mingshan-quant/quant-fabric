@@ -34,14 +34,8 @@ def _verified(path, refs):
     return p,raw
 
 
-def _execution_commission(path, observations, pairs, at):
-    """Verify current execution costs without rewriting historical cost inputs.
-
-    The caller supplies validity; raw GET originals supply observation times
-    and rates. Ordinary limit orders do not prove maker fills, so use the
-    observed worst fee. These rates are estimates, never filled commissions.
-    """
-    p,raw=_raw(path);fee_sha=S.digest(raw);rates={};observed={}
+def _commission_rates(raw):
+    rates={};observed={}
     for ref in json.loads(raw)['original_sources']:
         body=base64.b64decode(ref['body_base64'],validate=True)
         E._need(ref['endpoint']=='/fapi/v1/commissionRate'and ref.get('http_status',200)==200
@@ -50,6 +44,43 @@ def _execution_commission(path, observations, pairs, at):
         E._need(row['symbol'].endswith('USDT')and pair not in rates,'prepare_execution_commission_symbol')
         rates[pair]=max(E._number(row[k])for k in('makerCommissionRate','takerCommissionRate'))
         observed[pair]=E._time(ref['received_at'])
+    return rates,observed
+
+
+def execution_commission_projection(raw, template, *, producer, account_scope, reader_source_commit, at):
+    """Project a supplied current original and its declared expiry, never invent a TTL.
+
+    Historical comparison files and non-commission cost fields are untouched.
+    The provider's expiry is an acceptance policy, not an exchange guarantee.
+    """
+    from producer.contract_v1 import strict_json,utc
+    doc=strict_json(raw)
+    E._need(set(doc)=={'schema_version','producer_id','account_scope','reader_source_commit',
+        'valid_until','original_sources'} and type(doc['schema_version'])is int and doc['schema_version']==1
+        and doc['producer_id']==producer and doc['account_scope']==account_scope
+        and doc['reader_source_commit']==reader_source_commit,'prepare_current_commission_scope')
+    rates,observed=_commission_rates(raw);end=utc(doc['valid_until']);now=E._time(at)
+    for ref in doc['original_sources']:utc(ref['received_at'])
+    E._need(type(template)is dict and template and set(template)<=set(rates),'prepare_current_commission_pairs')
+    costs=copy.deepcopy(template)
+    for pair in costs:
+        E._need(observed[pair]<=now<end,'prepare_current_commission_expired')
+        row=costs[pair]['60'];E._need(row.get('complete')is True,'prepare_current_commission_template')
+        row.update(observed_at=observed[pair].isoformat().replace('+00:00','Z'),
+            valid_until=doc['valid_until'],source_ref='CURRENT_ACCOUNT_COMMISSION#'+S.digest(raw))
+        for side in('long','short'):
+            row[side].update(entry_fee_rate=rates[pair],exit_fee_rate=rates[pair])
+    return costs
+
+
+def _execution_commission(path, observations, pairs, at):
+    """Verify current execution costs without rewriting historical cost inputs.
+
+    The caller supplies validity; raw GET originals supply observation times
+    and rates. Ordinary limit orders do not prove maker fills, so use the
+    observed worst fee. These rates are estimates, never filled commissions.
+    """
+    p,raw=_raw(path);fee_sha=S.digest(raw);rates,observed=_commission_rates(raw)
     E._need(type(observations)is dict and set(observations)==set(pairs),'explicit_commission_projection_required')
     for pair in pairs:
         cost=observations[pair]['60']

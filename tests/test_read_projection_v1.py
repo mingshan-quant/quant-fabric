@@ -310,6 +310,77 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.file_url = f"{ARTIFACT_PATH}/{COMMIT}/PIPELINE.md"
     def tearDown(self): self.tmp.cleanup()
 
+    def test_current_commission_uses_same_actor_signed_read_and_retains_unknown(self):
+        import base64,copy
+        source=self.root/'COMMISSION_CURRENT.json'
+        body=canonical({'symbol':'ETHUSDT','makerCommissionRate':'.0002','takerCommissionRate':'.0005'})
+        packet={'schema_version':1,'producer_id':PRODUCER,'account_scope':['LIVE','binance','SYNTHETIC'],
+            'reader_source_commit':'5'*40,'valid_until':'2026-10-23T12:05:00Z','original_sources':[
+                {'endpoint':'/fapi/v1/commissionRate','received_at':'2026-10-23T11:59:00Z',
+                 'bytes':len(body),'sha256':sha256(body),'body_base64':base64.b64encode(body).decode()}]}
+        original=canonical(packet);source.write_bytes(original)
+        app=FastAPI();attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        self.assertEqual(asyncio.run(http(app))[0],401)
+        code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200);quote=json.loads(raw)['execution_commission']
+        self.assertEqual(quote['state'],'AVAILABLE')
+        self.assertEqual(base64.b64decode(quote['body_base64']),original)
+        self.assertEqual(quote['sha256'],sha256(original));self.assertEqual(source.read_bytes(),original)
+        bad=[]
+        for key,value in [('producer_id','SYNTHETIC-other'),('schema_version',True),
+                          ('valid_until','2026-10-23T12:00:00Z'),('reader_source_commit','unknown')]:
+            doc=copy.deepcopy(packet);doc[key]=value;bad.append(doc)
+        for key,value in [('received_at','2026-10-23T12:00:01Z'),('endpoint','/fapi/v1/account'),
+                          ('headers',{'key':'SYNTHETIC-MUST-NOT-LEAK'}),('sha256','0'*64)]:
+            doc=copy.deepcopy(packet);doc['original_sources'][0][key]=value;bad.append(doc)
+        secret=canonical({'symbol':'ETHUSDT','makerCommissionRate':'SYNTHETIC-MUST-NOT-LEAK','takerCommissionRate':'.0005'})
+        doc=copy.deepcopy(packet);doc['original_sources'][0].update(bytes=len(secret),sha256=sha256(secret),body_base64=base64.b64encode(secret).decode());bad.append(doc)
+        secret=canonical({'symbol':'ETHUSDT','makerCommissionRate':'.0002','takerCommissionRate':'.0005','rpiCommissionRate':'SYNTHETIC-MUST-NOT-LEAK'})
+        doc=copy.deepcopy(packet);doc['original_sources'][0].update(bytes=len(secret),sha256=sha256(secret),body_base64=base64.b64encode(secret).decode());bad.append(doc)
+        for doc in bad:
+            with self.subTest(doc=doc):
+                source.write_bytes(canonical(doc));code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+                self.assertEqual(code,200);self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
+                self.assertNotIn(b'SYNTHETIC-MUST-NOT-LEAK',raw)
+        source.unlink();code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200);self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
+        self.assertFalse(self.consumer.exists())
+
+    def test_current_commission_cannot_displace_existing_status_at_either_byte_boundary(self):
+        import base64,gzip,random
+        from executor.read_projection_v1 import MAX_BYTES,MAX_GZIP_LOGICAL_BYTES,_status_response_bytes
+        from executor.cost_status_v1 import _fits
+        source=self.root/'COMMISSION_CURRENT.json'
+        body=canonical({'symbol':'ETHUSDT','makerCommissionRate':'.0002','takerCommissionRate':'.0005'})
+        packet={'schema_version':1,'producer_id':PRODUCER,'account_scope':['LIVE','binance','SYNTHETIC'],
+            'reader_source_commit':'5'*40,'valid_until':'2026-10-23T12:05:00Z','original_sources':[
+                {'endpoint':'/fapi/v1/commissionRate','received_at':'2026-10-23T11:59:00Z',
+                 'bytes':len(body),'sha256':sha256(body),'body_base64':base64.b64encode(body).decode()}]}
+        source.write_bytes(canonical(packet));app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        seed=base64.b64encode(random.Random(0).randbytes(16000)).decode()
+        for compressed in(False,True):
+            for reserve in(80,2):
+                with self.subTest(compressed=compressed,reserve=reserve):
+                    base={'producer_id':PRODUCER,'generated_at':'2026-10-23T12:00:00Z',
+                          'original_business_rows':[{'id':'SYNTHETIC-PRESERVE','payload':''}]}
+                    limit=MAX_GZIP_LOGICAL_BYTES if compressed else MAX_BYTES
+                    size=limit-reserve-len(_status_response_bytes(base))
+                    base['original_business_rows'][0]['payload']=(seed*((size//len(seed))+1))[:size]
+                    self.assertTrue(_fits(base,compressed))
+                    headers=((b'accept-encoding',b'gzip'),)if compressed else()
+                    with patch.object(ReadProjection,'snapshot',return_value=base):
+                        code,raw,_=asyncio.run(http(app,envelope=self.envelope(),extra_headers=headers))
+                    self.assertEqual(code,200)
+                    result=json.loads(gzip.decompress(raw)if compressed else raw)
+                    self.assertEqual(result['original_business_rows'],base['original_business_rows'])
+                    self.assertEqual({k:v for k,v in result.items()if k!='execution_commission'},
+                                     {k:v for k,v in base.items()if k!='execution_commission'})
+                    if reserve==80:self.assertEqual(result['execution_commission'],{'state':'WAIT_STATUS_RESPONSE_CAPACITY'})
+                    else:self.assertNotIn('execution_commission',result)
+
     def test_core_release_uses_existing_signed_get_and_immutable_byte_limit(self):
         for name in ("producer_core_v1.zip", "feedback_state_component_v1.zip",
                      "outbox_fairness_v1.zip", "outbox_fairness_v1.json"):
