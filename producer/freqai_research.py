@@ -288,6 +288,170 @@ def append_trial(root, experiment_id, value, *, correction_of=None):
         return body
 
 
+def _joint_main_proof(root, entry, plan):
+    """Read the R386 seven-stage contract; an alias is never execution proof."""
+    import continuing_plan as C
+    import supply_core as S
+    from producer import node_runtime_v1 as Node, runtime_context_v1 as R
+    origin, latest, result = entry['origin'], entry['latest'], entry['result']
+    folder = C._safe(root, 'records/'+origin['experiment_id'])
+    def pinned(path, expected):
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= S.MAX_STATE:
+            raise ValueError('main_joint_original_missing_or_bound')
+        raw = path.read_bytes()
+        if {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()} != expected:
+            raise ValueError('main_joint_original_changed')
+        return raw
+    protocol = json.loads(pinned(folder/'frozen/PREREGISTER.json',origin['result']['preregister']))
+    identity = plan['identity']
+    economic = {k:identity[k] for k in ('execution_config','timerange','data_sha256','engine',
+        'engine_manifest_digest','public_market_metadata_sha256') if k in identity}
+    cfg, expected = protocol['research_configuration'], plan['research_configuration']['value']
+    # Use the catalogue's existing mechanism identity, not display aliases.
+    evaluation = lambda value:{k:v for k,v in value.items() if k not in (
+        'coordinates','family_priority','omit_unused_breakout_atr')}
+    if protocol['economic'] != economic or evaluation(cfg) != evaluation(expected):
+        return None
+    source = pinned(folder/'frozen/STRATEGY.py',protocol['recipe_files']['STRATEGY.py'])
+    row = cfg['coordinates'][0]
+    coordinate = dict(param_id=row[1],ema_fast=row[2],ema_slow=row[3],minimal_roi=row[4],stoploss=row[5])
+    rendered = C.research_strategy(coordinate,protocol['strategy_class'][len('QFThin'):],cfg)
+    mechanism = C.H.mechanism_semantic_hash(C.research_strategy(coordinate,'FrozenIdentity',
+        dict(cfg,omit_unused_breakout_atr=False)) if cfg.get('omit_unused_breakout_atr') else rendered)
+    if (source != rendered.encode() or mechanism != identity['mechanism_semantic_sha256']
+            or mechanism != protocol['mechanism_semantic_sha256']
+            or S.digest(dict(economic,pair=identity['pair'],mechanism_semantic_sha256=mechanism))
+                != plan['research_question_sha256']):
+        raise ValueError('main_joint_strategy_or_question_changed')
+    pinned(folder/'frozen/recipe.py',protocol['recipe_files']['recipe.py'])
+    readback = json.loads(pinned(folder/'frozen/INPUT_READBACK.json',protocol['input_readback']))
+    config_raw = S.canonical(readback['config'])+b'\n'
+    if (protocol['base_config_pin'] != dict(bytes=len(config_raw),sha256=hashlib.sha256(config_raw).hexdigest())
+            or readback['candidate_configuration'] != cfg
+            or origin['result']['input_version'] != readback['input_version']
+            or origin['result']['data_sha256'] != economic['data_sha256']):
+        raise ValueError('main_joint_frozen_input_changed')
+    folds = C.research_folds(cfg)
+    if folds != identity['rule']['folds'] or readback['research_folds'] != folds:
+        return None
+    if latest['result'].get('state') != 'DECIDED' or result is None:
+        return dict(state='INSPECT',experiment_id=origin['experiment_id'],reason='main_joint_not_completed')
+    body = result['result']
+    if latest['result'].get('parent_result') != result['record_id'] or body.get('backtests') != 7:
+        raise ValueError('main_joint_result_decision_binding')
+    saved = S.load(folder/'RESULT.json')
+    if (saved.pop('record_id',None) != result['record_id'] or saved != {
+            k:v for k,v in body.items() if k not in ('attempt_id','registration_id')}
+            or S.load(folder/'DECISION.json') != latest):
+        raise ValueError('main_joint_result_original_changed')
+    if body.get('engine') != protocol['engine'] or protocol['engine']['freqtrade'] != economic['engine']:
+        raise ValueError('main_joint_engine_changed')
+    stages = [('main',economic['timerange']),('cost2x',economic['timerange'])]+[
+        ('wf'+str(i),f['validation_interval']) for i,f in enumerate(folds,1)]
+    if len(body['runs']) != len(stages):raise ValueError('main_joint_incomplete_stages')
+    for run,(tag,interval) in zip(body['runs'],stages):
+        stage = folder/'stages'/tag
+        summary = json.loads(pinned(stage/'SUMMARY.json',run['summary']))
+        request, receipt = S.load(stage/'REQUEST.json'), S.load(stage/(tag+'.execution.json'))
+        binding, args = request['binding'], request['argv']
+        if (run['tag'] != tag or run['interval'] != interval or summary['engine_success'] is not True
+                or {k:v for k,v in run.items() if k not in ('tag','interval','summary')} != summary
+                or request['stage'] != str(stage) or request['tag'] != tag
+                or request['strategy_class'] != protocol['strategy_class']
+                or binding['registration_record_id'] != origin['record_id']
+                or binding['attempt_id'] != body['attempt_id'] or binding['stage_tag'] != tag
+                or binding['input_version'] != readback['input_version']
+                or binding['data_sha256'] != economic['data_sha256']
+                or binding['strategy_sha256'] != protocol['recipe_files']['STRATEGY.py']['sha256']
+                or binding['config_sha256'] != request['execution_config_sha256']
+                or binding['recipe_sha256'] != protocol['recipe_files']['recipe.py']['sha256']
+                or binding['source_commit'] != protocol['source_commit']
+                or binding['evaluation_sha256'] != S.digest(dict(configuration=cfg,folds=folds))):
+            raise ValueError('main_joint_stage_binding')
+        for option,value in (('--config',str(stage/'config.json')),('--datadir',readback['data_root']),
+                ('--backtest-directory',str(stage/'user_data/backtest_results'))):
+            if args.count(option)!=1 or args[args.index(option)+1]!=value:
+                raise ValueError('main_joint_stage_location_changed')
+        invocation = dict(argv=args,python=protocol['engine']['executable'],input_binding=binding)
+        if (receipt.get('status') != 'EXITED' or receipt.get('binding') != S.digest(invocation)
+                or receipt.get('result') != summary['runner'] or summary['runner']['exit_code'] != 0
+                or summary['runner']['argv'] != ' '.join(args)
+                or summary['runner']['timed_out'] or summary['runner']['resource_stop']):
+            raise ValueError('main_joint_stage_exit_original')
+        actual_config = S.load(stage/'config.json')
+        expected_config = dict(economic['execution_config'],fee=economic['execution_config']['fee']*(2 if tag=='cost2x' else 1))
+        if R.execution_config(actual_config) != expected_config:
+            raise ValueError('main_joint_stage_economics_changed')
+        parsed, evidence = Node.exact_backtest_metrics(summary['runner']['artifacts'],dict(
+            argv=args,input_binding=binding,execution_config_sha256=request['execution_config_sha256']))
+        if (parsed != summary['metrics'] or evidence != summary['evidence']
+                or evidence['timerange'] != interval):
+            raise ValueError('main_joint_exact_zip_changed')
+    return dict(state='COMPLETED',experiment_id=origin['experiment_id'],
+        registration_id=origin['record_id'],result_id=result['record_id'],decision_id=latest['record_id'])
+
+
+def _joint_main_chain(journal, name, S):
+    """Keep one selected chain's origin/latest/result, not its full history."""
+    import re
+    entry = dict(origin=None,latest=None,result=None)
+    with journal.open('rb') as stream:
+        while raw := stream.readline(S.MAX_STATE+1):
+            if len(raw)>S.MAX_STATE or not raw.endswith(b'\n'):
+                raise ValueError('main_joint_journal_bound_or_tail')
+            identity = re.search(br'"experiment_id"\s*:\s*"([^"\\]*)"',raw)
+            if not identity or identity.group(1) != name.encode():continue
+            row = json.loads(raw);previous = entry['latest']
+            if (row.get('experiment_id') != name
+                    or digest({k:v for k,v in row.items() if k!='record_id'}) != row.get('record_id')
+                    or row.get('correction_of') != (previous['record_id'] if previous else None)
+                    or row.get('classification') != ('FREQAI_EXPERIMENT_CORRECTION' if previous else 'FREQAI_EXPERIMENT')):
+                raise ValueError('main_joint_journal_chain')
+            if previous is None:entry['origin']=row
+            entry['latest']=row
+            if row['result'].get('state')=='RESULT':entry['result']=row
+    return entry
+
+
+def completed_joint_main_trial(root, plan):
+    """Read-only joint seven-stage lookup under caller's existing Core lock.
+
+    Stream exact question metadata, then one matching chain at a time. Pending
+    or bad originals affect only this candidate and never become a retest.
+    """
+    import re
+    import zipfile
+    import supply_core as S
+    cfg = plan.get('research_configuration',{}).get('value',{})
+    if (not cfg.get('execution_pairs') or len(cfg.get('coordinates',[]))!=1
+            or len(plan['identity']['rule']['folds'])!=5):
+        return None
+    question = plan['research_question_sha256']
+    select = re.compile(br'"question_key"\s*:\s*"'+question.encode()+br'"')
+    journal = Path(root)/'records/qfthin_research.jsonl'
+    inspect = None
+    try:
+        with journal.open('rb') as stream:
+            while raw := stream.readline(S.MAX_STATE+1):
+                if len(raw)>S.MAX_STATE or not raw.endswith(b'\n'):
+                    raise ValueError('main_joint_journal_bound_or_tail')
+                if not select.search(raw):continue
+                origin = json.loads(raw);body = origin.get('result',{})
+                if (origin.get('classification')!='FREQAI_EXPERIMENT' or body.get('state')!='READY'
+                        or body.get('question_key')!=question or 'preregister' not in body):continue
+                name = origin['experiment_id']
+                try:
+                    if not re.fullmatch(r'[A-Za-z0-9_-]{1,160}',name):raise ValueError('main_joint_identity')
+                    proof = _joint_main_proof(Path(root),_joint_main_chain(journal,name,S),plan)
+                except (ValueError,OSError,KeyError,TypeError,AttributeError,zipfile.BadZipFile) as error:
+                    proof = dict(state='INSPECT',experiment_id=name,reason=str(error)[:256])
+                if proof and proof['state']=='COMPLETED':return proof
+                if proof:inspect=proof
+    except (ValueError,OSError,KeyError,TypeError,AttributeError) as error:
+        return dict(state='INSPECT',reason=str(error)[:256])
+    return inspect
+
+
 OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
 
 

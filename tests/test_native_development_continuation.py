@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import sys
 import unittest
+import zipfile
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parents[1]
@@ -16,6 +17,7 @@ import loop as L
 import supply_core as S
 import result_delivery as D
 from producer import runtime_context_v1 as R
+from producer import freqai_research as F, node_runtime_v1 as Node
 
 
 class Clock(datetime):
@@ -355,6 +357,160 @@ class ReservationHighWater(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'local_ledger_item'):
             L._local_reserve(self.root,R)
         self.assert_unreserved()
+
+
+class CompletedMainJoint(unittest.TestCase):
+    """Synthetic EXITED/ZIP originals exercise the real completion reader."""
+    def setUp(self):
+        base=CurrentDevelopment('test_negative_results_continue_through_three_distinct_families')
+        base.setUp();self.addCleanup(base.doCleanups);self.root=base.root
+        self.cfg=dict(base.configuration,execution_pairs=base.configuration['pairs'],
+            coordinates=[['mean_reversion','MR1',30,55,'0.015','-0.030']])
+        current=I.current(self.root);S.atomic(self.root/C.NODE_RESEARCH_PATH,self.cfg)
+        planned=I.make_native_plan(self.root,Clock.now(timezone.utc))
+        folder=I.stage_path(self.root,planned)/'futures';folder.mkdir(parents=True)
+        for name in I.input_names(planned):
+            (folder/name).write_bytes((Path(current['config']['datadir'])/'futures'/name).read_bytes())
+        receipt=dict(status='EXITED',exit_code=0,resource_stop=None,engine_version='2026.10',
+            plan_id=planned['plan_id'],execution_id=planned['execution_id'],attempt=1,
+            closed_snapshot=I.freeze_closed_snapshot(self.root,planned))
+        self.version=I.publish(self.root,planned,receipt)
+        self.context=R.local_context(self.root,self.version)
+        catalogue=R._fresh_catalogue(self.root,self.context)
+        self.plan=R._fresh_candidate(self.root,self.context,catalogue,catalogue['identity']['members'][0],
+            S.state_locked(self.root),R._fresh_history(self.root))
+        self.jobs=deepcopy(S.jobs(self.root))
+
+    def main_result(self,state='DECIDED',different=None,name='MAIN_JOINT_ALIAS_FIXTURE'):
+        root=self.root;folder=root/'records'/name
+        bp=lambda raw:dict(bytes=len(raw),sha256=S.digest(raw))
+        context=C.research_pair(self.context,self.cfg['execution_pairs'][0]);cfg=deepcopy(self.cfg)
+        economic={k:self.plan['identity'][k]for k in ('execution_config','timerange','data_sha256',
+            'engine','engine_manifest_digest','public_market_metadata_sha256')if k in self.plan['identity']}
+        if different=='cost':economic=deepcopy(economic);economic['execution_config']['fee']*=2
+        if different=='data':
+            economic=deepcopy(economic);economic['data_sha256'][next(iter(economic['data_sha256']))]='b'*64
+        if different=='evaluation':cfg['criteria']=dict(cfg['criteria'],minimum_trades=31)
+        row=dict(param_id='MR1',ema_fast=30,ema_slow=55,minimal_roi='0.015',stoploss='-0.030')
+        source=C.research_strategy(row,'MainAlias',cfg).encode();strategy='QFThinMainAlias'
+        S.exclusive(folder/'frozen/STRATEGY.py',source)
+        S.exclusive(folder/'frozen/recipe.py',b'Synthetic fixture, not an executable experiment.\n')
+        folds=C.research_folds(cfg)
+        readback=dict(config=context['config'],candidate_configuration=cfg,research_folds=folds,
+            input_version=self.version,data_root=context['config']['datadir'])
+        S.atomic(folder/'frozen/INPUT_READBACK.json',readback)
+        protocol=dict(economic=economic,research_configuration=cfg,strategy_class=strategy,
+            source_commit='c'*40,
+            mechanism_semantic_sha256=C.H.mechanism_semantic_hash(source.decode()),
+            engine={'freqtrade':'2026.10','executable':Node.LOCAL_ENGINE['executable']},
+            input_readback=bp((folder/'frozen/INPUT_READBACK.json').read_bytes()),
+            base_config_pin=bp(S.canonical(readback['config'])+b'\n'),
+            recipe_files={name:bp((folder/'frozen'/name).read_bytes())for name in ('STRATEGY.py','recipe.py')})
+        S.atomic(folder/'frozen/PREREGISTER.json',protocol)
+        origin=F.append_trial(root,folder.name,dict(state='READY',question_key=self.plan['research_question_sha256'],
+            preregister=bp((folder/'frozen/PREREGISTER.json').read_bytes()),input_version=self.version,
+            data_sha256=economic['data_sha256']))
+        if state=='READY':return folder
+        attempt='a'*64
+        latest=F.append_trial(root,folder.name,dict(state='RUNNING',attempt_id=attempt,
+            phase='WAIT_RESOURCE'if state=='REFUSED'else'INSPECT_UNKNOWN'),correction_of=origin['record_id'])
+        if state in ('RUNNING','REFUSED'):return folder
+        runs=[]
+        for tag,interval in [('main',economic['timerange']),('cost2x',economic['timerange'])]+[
+                ('wf'+str(i),f['validation_interval'])for i,f in enumerate(folds,1)]:
+            stage=folder/'stages'/tag;output=stage/'user_data/backtest_results';output.mkdir(parents=True)
+            config=Node.local_backtest_config(context,cost2x=tag=='cost2x')
+            S.atomic(stage/'config.json',config)
+            binding=dict(registration_record_id=origin['record_id'],attempt_id=attempt,stage_tag=tag,
+                input_version=self.version,data_sha256=economic['data_sha256'],strategy_sha256=S.digest(source),
+                recipe_sha256=protocol['recipe_files']['recipe.py']['sha256'],source_commit=protocol['source_commit'],
+                config_sha256=S.file_hash(stage/'config.json'),
+                evaluation_sha256=S.digest(dict(configuration=cfg,folds=folds)))
+            args=['-m','freqtrade','backtesting','--config',str(stage/'config.json'),
+                '--datadir',config['datadir'],'--strategy',strategy,'--timerange',interval,
+                '--timeframe','1h','--cache','none','--backtest-directory',str(output)]
+            request=dict(stage=str(stage),tag=tag,binding=binding,argv=args,strategy_class=strategy,
+                execution_config_sha256=S.file_hash(stage/'config.json'))
+            S.atomic(stage/'REQUEST.json',request)
+            report=dict(strategy_name=strategy,timerange=interval,timeframe='1h',pairlist=self.cfg['pairs'],
+                total_trades=2,trades=[{},{}],profit_total_abs=-1.,profit_factor=0.,max_drawdown_abs=1.,
+                profit_total=-.002,starting_balance=500.,final_balance=499.)
+            archive=output/'synthetic.zip'
+            with zipfile.ZipFile(archive,'w')as zipped:
+                zipped.writestr('result.json',S.canonical({'strategy':{strategy:report}}))
+                zipped.writestr('result_config.json',S.canonical(config))
+                zipped.writestr('result_'+strategy+'.py',source)
+            artifact=dict(path=str(archive),bytes=archive.stat().st_size,sha256=S.file_hash(archive))
+            invocation=dict(argv=args,input_binding=binding,execution_config_sha256=request['execution_config_sha256'])
+            metrics,evidence=Node.exact_backtest_metrics([artifact],invocation)
+            runner=dict(argv=' '.join(args),exit_code=0,timed_out=False,resource_stop=None,artifacts=[artifact])
+            S.atomic(stage/(tag+'.execution.json'),dict(status='EXITED',binding=S.digest(dict(
+                argv=args,python=protocol['engine']['executable'],input_binding=binding)),result=runner))
+            summary=dict(engine_success=True,runner=runner,metrics=metrics,evidence=evidence)
+            S.atomic(stage/'SUMMARY.json',summary)
+            runs.append(dict(tag=tag,interval=interval,summary=bp((stage/'SUMMARY.json').read_bytes()),**summary))
+        output=dict(state='RESULT',backtests=7,engine=protocol['engine'],runs=runs)
+        result=F.append_trial(root,folder.name,dict(output,attempt_id=attempt,registration_id=origin['record_id']),
+            correction_of=latest['record_id'])
+        S.atomic(folder/'RESULT.json',dict(output,record_id=result['record_id']))
+        decision=F.append_trial(root,folder.name,dict(state='DECIDED',parent_result=result['record_id']),
+            correction_of=result['record_id'])
+        S.atomic(folder/'DECISION.json',decision)
+        return folder
+
+    def test_completed_negative_low_sample_originals_prevent_native_reexecution(self):
+        folder=self.main_result();before=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        proof=F.completed_joint_main_trial(self.root,self.plan)
+        self.assertEqual(proof['state'],'COMPLETED')
+        self.assertEqual(proof['decision_id'],S.load(folder/'DECISION.json')['record_id'])
+        registered=R.preregister_fresh(self.root,self.version)
+        self.assertEqual(registered['known_retests'],1)
+        self.assertEqual(registered['state'],'WAIT_NATIVE_FRESH_EXHAUSTED')
+        refs=S.state_locked(self.root)['native_test']['fresh_known_retests']
+        receipt=S.load(self.root/refs[0]);self.assertEqual(receipt['completed_main_experiment'],proof)
+        self.assertFalse(receipt['counts_as_executed_research'])
+        self.assertEqual(S.jobs(self.root),self.jobs)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
+
+    def test_ready_resource_refusal_and_unknown_are_inspect_not_completed(self):
+        self.main_result(state='READY')
+        for phase in ('READY','WAIT_RESOURCE','INSPECT_UNKNOWN'):
+            if phase!='READY':
+                latest=list(S.journal_rows(self.root/'records/qfthin_research.jsonl'))[-1]
+                F.append_trial(self.root,latest['experiment_id'],dict(state='RUNNING',phase=phase),
+                    correction_of=latest['record_id'])
+            with self.subTest(phase=phase):
+                self.assertEqual(F.completed_joint_main_trial(self.root,self.plan)['state'],'INSPECT')
+                registered=R.preregister_fresh(self.root,self.version)
+                self.assertEqual(registered['known_retests'],0)
+                self.assertFalse(registered['global_factory_exhausted'])
+                self.assertEqual(registered['waiting'][0]['reason'],'WAIT_MAIN_JOINT_RESULT_INSPECT')
+                self.assertEqual(S.jobs(self.root),self.jobs)
+
+    def test_same_alias_with_different_cost_is_not_a_completed_match(self):
+        self.main_result(state='READY',different='cost')
+        self.assertIsNone(F.completed_joint_main_trial(self.root,self.plan))
+        self.assertEqual(R.preregister_fresh(self.root,self.version)['state'],'FRESH_NATIVE_PLAN_PREDECLARED')
+
+    def test_same_question_with_different_evaluation_is_not_reused(self):
+        self.main_result(state='READY',different='evaluation')
+        self.assertIsNone(F.completed_joint_main_trial(self.root,self.plan))
+
+    def test_same_alias_with_different_data_is_not_reused(self):
+        self.main_result(state='READY',different='data')
+        self.assertIsNone(F.completed_joint_main_trial(self.root,self.plan))
+
+    def test_ninth_matching_chain_is_not_hidden_by_a_count_or_name_filter(self):
+        for i in range(8):self.main_result(state='READY',different='cost',name='OLDER_ALIAS_'+str(i))
+        self.main_result(name='SYNTHETIC_ALIAS_R336_NOT_MARKET_DATA')
+        self.assertEqual(F.completed_joint_main_trial(self.root,self.plan)['state'],'COMPLETED')
+
+    def test_fake_completion_without_zip_is_not_green(self):
+        folder=self.main_result();next((folder/'stages/main/user_data/backtest_results').glob('*.zip')).unlink()
+        self.assertEqual(F.completed_joint_main_trial(self.root,self.plan)['state'],'INSPECT')
+        registered=R.preregister_fresh(self.root,self.version)
+        self.assertEqual(registered['known_retests'],0)
+        self.assertEqual(S.jobs(self.root),self.jobs)
 
 
 if __name__=='__main__':unittest.main()
