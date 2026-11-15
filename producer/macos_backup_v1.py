@@ -10,6 +10,7 @@ LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
+JOURNAL = "runtime/records/qfthin_research.jsonl"
 RW = ("freeze", "handoff", "inbox", "items", "outbox", "packages", "records", "state", "strategies")
 NODE_CMD = ["-I","-B","-X","pycache_prefix=/qf/runtime/tmp/fresh-pycache",
  "/qf/runtime/producer/node_runtime_v1.py","--inside-native-resident","--root","/qf/runtime",
@@ -55,6 +56,46 @@ def read_file(p,limit,protected=True):
   need(ident(s)==ident(os.fstat(fd))==ident(p.lstat()),"FILE_CHANGED")
   raw=b"".join(chunks);need(len(raw)==s.st_size,"FILE_CHANGED");return raw
  finally:os.close(fd)
+
+class JournalReader:
+ """Hash exact journal bytes with bounded reads and cross-block secret checks."""
+ def __init__(self,source,size,secret_code):
+  self.source,self.size,self.secret_code=source,size,secret_code
+  self.count,self.tail,self.hash=0,b"",hashlib.sha256()
+ def read(self,size=1048576):
+  need(0<=size<=1048576,"JOURNAL_READ_BOUND")
+  block=self.source.read(size);self.count+=len(block)
+  need(self.count<=self.size,"JOURNAL_SIZE")
+  scanned=self.tail+block;marker=b"PRIVATE KEY-----"
+  need(marker not in scanned,self.secret_code)
+  self.tail=scanned[-(len(marker)-1):];self.hash.update(block);return block
+ def pin(self):
+  need(self.count==self.size,"JOURNAL_SIZE")
+  return dict(bytes=self.count,sha256=self.hash.hexdigest())
+
+@contextlib.contextmanager
+def journal_reader(path,limit):
+ path=physical(path);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+ with os.fdopen(fd,'rb')as source:
+  before=os.fstat(source.fileno())
+  need(stat.S_ISREG(before.st_mode)and before.st_nlink==1 and 0<=before.st_size<=limit,"REGULAR_BOUND")
+  reader=JournalReader(source,before.st_size,"PRIVATE_KEY_CONTENT")
+  yield reader
+  reader.pin();need(ident(before)==ident(os.fstat(source.fileno()))==ident(path.lstat()),"FILE_CHANGED")
+
+def consume_journal(reader,out=None):
+ while True:
+  block=reader.read()
+  if not block:break
+  if out is not None:out.write(block)
+ return reader.pin()
+
+def data_file_pin(path,name,limits):
+ # Trial history has no per-file cap; the existing physical data budget applies.
+ if name==JOURNAL:
+  with journal_reader(path,limits['data'])as reader:return consume_journal(reader)
+ raw=read_file(path,limits['file'],False);need(b"PRIVATE KEY-----"not in raw,"PRIVATE_KEY_CONTENT")
+ return dict(bytes=len(raw),sha256=sha(raw))
 
 @contextlib.contextmanager
 def archive_reader(path,hub=False):
@@ -292,9 +333,8 @@ def file_snapshot(root,limits):
   need(stat.S_ISREG(s.st_mode)and s.st_nlink==1,"DATA_REGULAR")
   need(n.startswith("runtime/")and p.suffix.lower()not in(".pem",".key")
    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"DATA_SECRET_SCOPE")
-  b=read_file(p,limits["file"],False);need(b"PRIVATE KEY-----"not in b,"PRIVATE_KEY_CONTENT")
-  total+=len(b);need(total<=limits["data"]and len(files)<limits["files"],"DATA_BOUND")
-  files[n]=dict(bytes=len(b),sha256=sha(b),mode=stat.S_IMODE(s.st_mode))
+  total+=s.st_size;need(total<=limits["data"]and len(files)<limits["files"],"DATA_BOUND")
+  files[n]=dict(**data_file_pin(p,n,limits),mode=stat.S_IMODE(s.st_mode))
  need(files,"EMPTY_BACKUP");return files,dirs,ids,total
 
 class BoundedWriter:
@@ -329,9 +369,14 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
    for n,mode in dirs.items():
     info=tarfile.TarInfo(n);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,1000,1000;tf.addfile(info)
    for n,pin in files.items():
-    path=root/n;need(ident(path.lstat())==ids[n],'SNAPSHOT_CHANGED');raw=read_file(path,limits['file'],False)
-    need(ident(path.lstat())==ids[n]and sha(raw)==pin['sha256'],'SNAPSHOT_CHANGED')
-    info=tarfile.TarInfo(n);info.size,info.mode,info.uid,info.gid=len(raw),pin['mode'],1000,1000;tf.addfile(info,io.BytesIO(raw))
+    path=root/n;need(ident(path.lstat())==ids[n],'SNAPSHOT_CHANGED')
+    info=tarfile.TarInfo(n);info.size,info.mode,info.uid,info.gid=pin['bytes'],pin['mode'],1000,1000
+    if n==JOURNAL:
+     with journal_reader(path,limits['data'])as reader:
+      tf.addfile(info,reader);need(reader.pin()=={k:pin[k]for k in('bytes','sha256')},'SNAPSHOT_CHANGED')
+    else:
+     raw=read_file(path,limits['file'],False)
+     need(ident(path.lstat())==ids[n]and sha(raw)==pin['sha256'],'SNAPSHOT_CHANGED');tf.addfile(info,io.BytesIO(raw))
    need({str(path.relative_to(root))for path in root.rglob('*')}==set(ids),'SNAPSHOT_SET_CHANGED')
    need(all(ident((root/n).lstat())==v for n,v in ids.items()),'SNAPSHOT_CHANGED')
   raw=wire(meta);need(len(raw)<=limits['manifest'],'MANIFEST_BOUND')
@@ -371,12 +416,17 @@ def validate_archive(data,limits=None):
    if m.name in dirs:
     need(m.isdir()and m.mode==dirs[m.name]and not m.mode&~0o777,"ARCHIVE_DIRECTORY");continue
    pin=files[m.name]
-   need(m.isfile()and not m.islnk()and (m.name.startswith("runtime/")or paper_path(m.name))and 0<=m.size<=limits["file"]
+   need(m.isfile()and not m.islnk()and (m.name.startswith("runtime/")or paper_path(m.name))and 0<=m.size<=(limits['data']if m.name==JOURNAL else limits["file"])
     and m.size==pin["bytes"]and m.mode==pin["mode"]and not m.mode&~0o777,"ARCHIVE_FILE_TYPE_BOUND")
-   b=tf.extractfile(m).read(limits["file"]+1);need(len(b)==m.size and sha(b)==pin["sha256"],"ARCHIVE_HASH")
-   p=Path(m.name);need(b"PRIVATE KEY-----"not in b and p.suffix.lower()not in(".pem",".key")
-    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"ARCHIVE_SECRET")
    total+=m.size;need(total<=limits["data"],"ARCHIVE_LOGICAL_BOUND")
+   if m.name==JOURNAL:
+    with tf.extractfile(m)as source:actual=consume_journal(JournalReader(source,m.size,"ARCHIVE_SECRET"))
+    need(actual=={k:pin[k]for k in('bytes','sha256')},"ARCHIVE_HASH")
+   else:
+    b=tf.extractfile(m).read(limits["file"]+1);need(len(b)==m.size and sha(b)==pin["sha256"],"ARCHIVE_HASH")
+    need(b"PRIVATE KEY-----"not in b,"ARCHIVE_SECRET")
+   p=Path(m.name);need(p.suffix.lower()not in(".pem",".key")
+    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"ARCHIVE_SECRET")
   paper={n for n in files if n.startswith('papers/')}
   if paper:
    need(type(meta.get('paper_volume'))is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',meta['paper_volume']),'PAPER_VOLUME')
@@ -469,13 +519,20 @@ def restore_tree(data,dest,limits=None,modules=None):
    # Flush each file with its final mode once. The loop below flushes every
    # directory before verification; a crash before that cannot promote a backup.
    p.parent.mkdir(parents=True,exist_ok=True)
-   exclusive(p,tf.extractfile(m).read(limits["file"]+1),mode=m.mode,sync_parent=False)
+   if m.name==JOURNAL:
+    fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb')as out,tf.extractfile(m)as source:
+     os.fchmod(out.fileno(),m.mode)
+     actual=consume_journal(JournalReader(source,m.size,"ARCHIVE_SECRET"),out)
+     need(actual=={k:meta['files'][m.name][k]for k in('bytes','sha256')},"RESTORE_HASH")
+     out.flush();os.fsync(out.fileno())
+   else:exclusive(p,tf.extractfile(m).read(limits["file"]+1),mode=m.mode,sync_parent=False)
   for n,mode in sorted(meta["directories"].items(),reverse=True):os.chmod(dest/n,mode);fsync_dir(dest/n)
  for n,pin in meta["files"].items():
-  b=read_file(dest/n,limits["file"],False);need(len(b)==pin["bytes"]and sha(b)==pin["sha256"]
+  need(data_file_pin(dest/n,n,limits)=={k:pin[k]for k in('bytes','sha256')}
    and stat.S_IMODE((dest/n).stat().st_mode)==pin["mode"],"RESTORE_HASH")
  fsync_dir(dest);proof=logical_summary(dest/"runtime",meta,modules)
- for n,pin in meta["files"].items():need(sha(read_file(dest/n,limits["file"],False))==pin["sha256"],"READER_CHANGED_ORIGINAL")
+ for n,pin in meta["files"].items():need(data_file_pin(dest/n,n,limits)['sha256']==pin["sha256"],"READER_CHANGED_ORIGINAL")
  actual={str(p.relative_to(dest))for p in dest.rglob("*")}
  expected=set(meta["files"])|set(meta["directories"])
  need(actual-expected <= {"runtime/state/.core-feedback.lock"},"READER_CREATED_UNEXPECTED_FILE")
@@ -501,13 +558,13 @@ def restore_stream(source,dest,limits=None,modules=None):
   archive.flush();archive.seek(0)
   return restore_tree(archive,dest,limits,modules)
 
-HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,safe_name,
+HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,data_file_pin,fsync_dir,exclusive,safe_name,
   verify_source,paper_path,paper_inventory,paper_unchanged,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
 
 def helper_source(action,expected=None,paper_volume=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
-  +"LIMITS="+repr(LIMITS)+"\nMANIFEST="+repr(MANIFEST)+"\nSCHEMA="+repr(SCHEMA)
+  +"LIMITS="+repr(LIMITS)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
