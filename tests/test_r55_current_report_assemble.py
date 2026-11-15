@@ -13,7 +13,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -174,6 +174,54 @@ class CurrentReportBuild(unittest.TestCase):
         explicit=ROOT/'inert-consumer.sqlite3'
         namespace['collect_research_operating_v1'](ROOT,consumer_db=explicit)
         self.assertEqual(calls[-1]['consumer_db'],explicit)
+
+    def failed_selected_engine(self, *, changed_selection=False, changed_record=False, missing_selection=False):
+        node=next(n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name=='_current_engine')
+        selection=ROOT/'synthetic-native-live.json';digest='a'*64;run='live-'+'b'*32
+        selected={'selected_package_sha256':digest,'limits':{'uid':1000}}
+        pin={'path':str(selection),'sha256':'c'*64};reads=[]
+        def document(path,*args,**kwargs):
+            if missing_selection:raise FileNotFoundError(str(path))
+            if path!=selection:raise FileNotFoundError(str(path))
+            reads.append(path)
+            return selected,({**pin,'sha256':'d'*64}if changed_selection and len(reads)>1 else pin)
+        database=Mock();database.execute.return_value.fetchone.return_value=(run,'UNVERIFIED',json.dumps(
+            {'package_sha256':digest,'run_id':'different'if changed_record else run,'mode':'LIVE'}))
+        namespace={'Path':Path,'os':os,'re':re,'sqlite3':sqlite3,'_ri_json':_ri_json,
+                   '_current_document':document,'_current_execution_paths':lambda root:(True,selection,ROOT/'synthetic-consumer'),
+                   '_ri_readonly':lambda path:database}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'<selected-engine>','exec'),namespace)
+        result=namespace['_current_engine'](ROOT,datetime(2026,11,15,tzinfo=timezone.utc))
+        if missing_selection:database.close.assert_not_called()
+        else:database.close.assert_called_once()
+        return result,digest,run
+
+    def test_missing_selection_stays_unknown_without_partial_identity(self):
+        result,_,_=self.failed_selected_engine(missing_selection=True)
+        self.assertEqual((result['status'],result['read_failure_stage']),('UNKNOWN','selection'))
+        self.assertNotIn('selected_package_sha256',result)
+
+    def test_missing_loaded_runtime_preserves_selected_db_identity_not_loading(self):
+        result,digest,run=self.failed_selected_engine()
+        self.assertEqual((result['selected_package_sha256'],result['selected_run_id'],
+                          result['selected_consumer_status']),(digest,run,'UNVERIFIED'))
+        self.assertTrue(result['selected_stable'])
+        self.assertEqual((result['read_failure_stage'],result['error_class']),('loaded_runtime','FileNotFoundError'))
+        self.assertEqual(result['status'],'UNKNOWN');self.assertIsNone(result['live_process_version'])
+        self.assertIsNone(result['loaded_source_version']);self.assertNotIn('run_id',result)
+        self.assertIsNot(result.get('new_entries_allowed'),True);self.assertFalse(result['live_authority_granted_by_report'])
+
+    def test_failed_runtime_read_does_not_label_changed_selection_current(self):
+        result,_,_=self.failed_selected_engine(changed_selection=True)
+        self.assertFalse(result['selected_stable']);self.assertEqual(result['status'],'UNKNOWN')
+        self.assertFalse(result['live_authority_granted_by_report'])
+
+    def test_mismatched_db_record_is_not_selected_run_evidence(self):
+        result,digest,_=self.failed_selected_engine(changed_record=True)
+        self.assertEqual(result['selected_package_sha256'],digest)
+        self.assertNotIn('selected_run_id',result)
+        self.assertEqual(result['read_failure_stage'],'consumer_run')
+        self.assertEqual(result['status'],'UNKNOWN')
 
     def test_source_scope_hooks_change_only_the_actual_collector(self):
         raw = (b"def before(): return 'keep'\n"
@@ -613,6 +661,21 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertEqual(v['status'],'UNKNOWN');self.assertIsNone(v['filled_orders'])
         self.run_database('LIVE',missing=True,status='PREPARED')
         self.assertIsNone(self.read(self.root,'LIVE',self.start,self.end)['net_profit'])
+
+    def test_selected_runtime_failure_is_visible_without_promoting_loading_or_money(self):
+        scale={m:self.read(self.root,m,self.start,self.end)for m in('LIVE','TEST')}
+        engine={'selected_package_sha256':'a'*64,'selected_run_id':'live-'+'b'*32,
+                'selected_consumer_status':'UNVERIFIED','read_failure_stage':'loaded_runtime',
+                'error_class':'FileNotFoundError','live_process_version':None}
+        for stable,label in ((True,'Hub已选'),(False,'Hub选中读取未核稳')):
+            with self.subTest(stable=stable):
+                text=self.render({'scheduled_at':self.end,'report_id':'synthetic-selected'},
+                    {'owner_scale_v1':scale,'engine':{**engine,'selected_stable':stable},'feedback':{}},
+                    {'window':{'start':self.start,'end':self.end}},False)
+                for value in(label,engine['selected_run_id'],engine['selected_package_sha256'],
+                             '库状态 UNVERIFIED','读失败 loaded_runtime/FileNotFoundError',
+                             'Hub实载 UNKNOWN','LIVE：成交单 UNKNOWN','选中不等于加载'):
+                    self.assertIn(value,text)
 
     def test_unmounted_test_archive_includes_fills_in_wal(self):
         from subprocess import CompletedProcess
