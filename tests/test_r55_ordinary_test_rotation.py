@@ -413,9 +413,17 @@ class AutomaticTurnover(unittest.TestCase):
         return supervisor,record,following,observed,before,command,feedback
     def test_full_selection_stops_only_flat_old_writer_then_commits_without_account_reset(self):
         supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        # Rotation carries the protected observation policy; its acceptance is
+        # checked separately by CommissionProvider, never derived from the run.
+        commission={'producer_id':'research-01','account_scope':['LIVE','binance','TEST_ONLY'],
+            'reader_source_commit':'a'*40,'max_age_seconds':14400,
+            'coverage':{'pairs':['ETH/USDT:USDT'],
+                'source_refs':[{'path':'synthetic-node.json','bytes':99,'sha256':'b'*64}]}}
+        self.cfg.write_text(json.dumps(dict(json.loads(self.cfg.read_bytes()),commission_source=commission)))
         selected=self.T.consider(supervisor,record,observed,now=self.now)
         self.assertEqual(selected[0],following)
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
+        self.assertEqual(json.loads(self.cfg.read_bytes())['commission_source'],commission)
         command.assert_called_once_with(['/usr/bin/systemctl','stop','qf-native-'+record['run_id']+'.service'],timeout=120)
         feedback.assert_called_once()
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')

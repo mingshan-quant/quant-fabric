@@ -779,6 +779,11 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     if (type(artifact_files) is not dict or not artifact_files
             or not set(artifact_files) <= ARTIFACT_NAMES):
         raise ContractError("read_artifact_allowlist")
+    if execution_commission_path is not None:
+        execution_commission_path=Path(execution_commission_path)
+        if (not execution_commission_path.is_absolute()
+                and execution_commission_path!=Path('live_sources/COMMISSION_CURRENT.json')):
+            raise ContractError('read_fixed_commission_path')
     frozen = {name: _file_snapshot(path) for name, path in artifact_files.items()}
     urls = {name: f"{ARTIFACT_PATH}/{source_commit}/{name}" for name in frozen}
     paths = {STATUS_PATH, ARTIFACT_PATH, *urls.values()}
@@ -846,7 +851,8 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
             use_gzip = _explicit_gzip(request.scope['headers'])
         except ValueError:
             raise HTTPException(status_code=400, detail='read_accept_encoding') from None
-        result = safe(lambda: selected(raw).snapshot(raw, gzip_transport=use_gzip))
+        projection = safe(lambda: selected(raw))
+        result = safe(lambda: projection.snapshot(raw, gzip_transport=use_gzip))
         if consumer_db is not None:
             # Same immutable attach-time source as the artifact index. This
             # binding alone is not proof of the loaded Root process/code.
@@ -857,7 +863,10 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
         if execution_commission_path is not None:
             # Admit only this optional field AFTER existing rows/costs fit.
             # It cannot evict old business rows or make their response fail.
-            quote=_execution_commission_view(execution_commission_path,result['producer_id'],utc(result['generated_at']))
+            path=execution_commission_path
+            if not path.is_absolute():
+                path=projection.consumer_db.parent/path if projection.consumer_db is not None else None
+            quote=_execution_commission_view(path,result['producer_id'],projection.clock())
             if not _fits({**result,'execution_commission':quote},use_gzip):
                 quote={'state':'WAIT_STATUS_RESPONSE_CAPACITY'}
             if _fits({**result,'execution_commission':quote},use_gzip):result['execution_commission']=quote

@@ -19,7 +19,7 @@ def need(ok,why):
 def h(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
 
 
-def read_fixed(path,owner,limit=16384):
+def read_fixed_bytes(path,owner,limit=16384):
     path=Path(path);need(path.is_absolute() and path.parent.resolve()==path.parent,'account_physical_parent')
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     try:
@@ -27,6 +27,11 @@ def read_fixed(path,owner,limit=16384):
             and not st.st_mode&0o022 and st.st_size<=limit,'account_protected_file')
         raw=os.read(fd,limit+1);need(len(raw)==st.st_size and len(raw)<=limit,'account_file_bound')
     finally:os.close(fd)
+    return raw
+
+
+def read_fixed(path,owner,limit=16384):
+    raw=read_fixed_bytes(path,owner,limit)
     def pairs(rows):
         value={}
         for k,v in rows:need(k not in value,'account_duplicate_key');value[k]=v
