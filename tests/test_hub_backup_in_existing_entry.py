@@ -223,8 +223,9 @@ class HubBackupTests(unittest.TestCase):
    B.phase_stderr(folder,hub_run,'capture',B.stderr_diagnostic(b'hub original',2))
    error=B.Refusal('HUB_CAPTURE_FAILED');error.backup_run_id=hub_run;raise error
   def notify(*a,**kw):
-   saved=B.decode((self.directory/'LAST_FAILURE.json').read_bytes());events.append('notify '+saved['source'])
-   sent.append((saved,(self.directory/'LAST_FAILURE.stderr.raw').read_bytes()))
+   source=self.directory/'hub'if 'HUB_CAPTURE_FAILED'in json.loads(kw['input'])['body']else self.directory
+   saved=B.decode((source/'LAST_FAILURE.json').read_bytes());events.append('notify '+saved['source'])
+   sent.append((saved,(source/'LAST_FAILURE.stderr.raw').read_bytes()))
    number=len(sent);return subprocess.CompletedProcess([],0,B.wire(dict(id=number,html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-'+str(number))),b'')
   with patch.object(B,'once',side_effect=mini),patch.object(B,'hub_once',side_effect=hub),patch.object(B.subprocess,'run',side_effect=channel_runner(notify)),contextlib.redirect_stdout(io.StringIO())as out:
    self.assertEqual(B.main(['--once','--agent-plist',str(self.base/'agent.plist'),'--backup-dir',str(self.directory),'--hub-ssh-config',str(self.config),'--alert-gh','/existing/gh']),2)
@@ -425,7 +426,7 @@ class HubBackupTests(unittest.TestCase):
   receipt=B.wire(dict(id=123,html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123'))
   for delivered in (True,False):
    with self.subTest(delivered=delivered):
-    failure=self.directory/'LAST_FAILURE.json'
+    failure=self.directory/'hub/LAST_FAILURE.json'
     if failure.exists():failure.unlink()
     response=subprocess.CompletedProcess([],0 if delivered else 1,receipt if delivered else b'',b'');send=Mock(return_value=response)
     with patch.object(B,'once',return_value={'state':'VERIFIED'}),patch.object(B,'hub_once',side_effect=B.Refusal('HUB_CAPTURE_TIMEOUT')),patch.object(B.subprocess,'run',side_effect=channel_runner(send)),contextlib.redirect_stdout(io.StringIO())as out:
