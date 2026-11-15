@@ -2,7 +2,7 @@
 """
 PINS = {'target': '/opt/quant-fabric/11_packages/research_intake_v1/r55-frozen-checkpoint-renewal-20261112-r185', 'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'scope_sha256': '77583d981fe9fb1bbfe2b522be6a7ea16a56c07b212245f71f376d5eacdcfec4', 'old_pid': 369086, 'drop': '/etc/systemd/system/cloud-hub-api-tls.service.d/zzzzzzzzzzzz-20261108-reviewed-live-repair.conf', 'drop_sha256': '6ea968ef28997af6a4f7352435331ea8f5a29a901b1c8358fd9aaa1592a6877f', 'old_api_root': '/opt/quant-fabric/11_packages/research_intake_v1/r55-dynamic-account-20261112-r165', 'parent_pid': 0}
 from pathlib import Path
-import subprocess, json, hashlib, os, ssl, urllib.request, time, datetime
+import subprocess, json, hashlib, os, ssl, urllib.request, urllib.error, time, datetime
 
 def live_status_matches(value):
     expected = PINS.get('live_status')
@@ -15,9 +15,9 @@ def live_status_matches(value):
 
 def candidate_drop(raw, base):
     lines = [l for l in raw.decode().splitlines() if not l.startswith('ExecStart=') and (not l.startswith('Environment=QF_RESEARCH_READ_SOURCE_COMMIT='))]
-    if PINS.get('execution_commission_read') is True:
-        lines = [l for l in lines if not l.startswith('Environment=QF_EXECUTION_COMMISSION_READ_V1=')]
-        lines.append('Environment=QF_EXECUTION_COMMISSION_READ_V1=1')
+    if PINS.get('enable_research_read') is True:
+        lines = [l for l in lines if not l.startswith('Environment=QF_RESEARCH_READ_V1=')]
+        lines.append('Environment=QF_RESEARCH_READ_V1=1')
     lines += ['ExecStart=', 'ExecStart=/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B ' + str(base / 'research_api_bootstrap_v1.py') + ' --role tls --release ' + str(base) + ' --scope ' + str(base / 'API_OWNER_SCOPE.json') + ' --scope-sha256 ' + PINS['scope_sha256'], 'Environment=QF_RESEARCH_READ_SOURCE_COMMIT=' + PINS['source_commit']]
     return ('\n'.join(lines) + '\n').encode()
 
@@ -76,6 +76,15 @@ try:
         except (OSError, ValueError):
             time.sleep(0.5)
     assert health and health['status'] == 'ok'
+    if PINS.get('enable_research_read') is True:
+        index = json.loads(urllib.request.urlopen('https://127.0.0.1:18443/api/research/artifacts', context=ctx, timeout=2).read())
+        assert index['source_commit'] == PINS['source_commit'] and 'cross_contract_vectors_v1.json' in index['files']
+        try:
+            urllib.request.urlopen('https://127.0.0.1:18443/api/research/status', context=ctx, timeout=2)
+        except urllib.error.HTTPError as error:
+            assert error.code == 401, 'READ_STATUS_ROUTE_UNAVAILABLE'
+        else:
+            raise AssertionError('READ_STATUS_AUTH_REQUIRED')
     after = json.loads(subprocess.check_output(['/usr/local/sbin/qf-live', 'status']))
     assert live_status_matches(after) and after['run_id'] == before['run_id']
     assert subprocess.check_output(['systemctl', 'show', trading_unit, '--property=MainPID', '--value']) == trading_pid

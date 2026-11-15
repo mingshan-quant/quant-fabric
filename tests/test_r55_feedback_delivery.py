@@ -361,6 +361,39 @@ class Delivery(unittest.TestCase):
         self.assertEqual(app.state.research_feedback_status,'UNAVAILABLE_CHECK_FIXED_POLICY')
         self.assertIn('/api/research/result',app.openapi()['paths'])
 
+    def test_cold_receiver_without_retired_artifacts_registers_status_pairing_and_feedback(self):
+        import types
+        from executor.research_result_v1 import Capacity
+        source=Path(__file__).resolve().parents[1]
+        cold=self.root/'cold-release';(cold/'producer').mkdir(parents=True)
+        for name in ('contract_vectors_v1.json','cross_contract_vectors_v1.json'):
+            (cold/'producer'/name).write_bytes((source/'producer'/name).read_bytes())
+        module=types.ModuleType('cold_receiver_actual_api')
+        module.__file__=str(cold/'executor/api_v1.py')
+        raw=(source/'executor/api_v1.py').read_bytes()
+        exec(compile(raw,module.__file__,'exec'),module.__dict__)
+        directory=self.root/'09_configs/research_executor_v1';directory.mkdir(parents=True)
+        policy=canonical({'schema_version':1,'mode':'TEST','live':False,'read_owners':self.policy})
+        path=directory/'feedback_policy_v1.json';path.write_bytes(policy);path.chmod(0o600)
+        capacity=Capacity(8192,16384,16_000_000,64_000_000,128_000_000,4_000_000,())
+        self.now=datetime.now(timezone.utc);loader=load_policy
+        with patch.dict(os.environ,{'QF_RESEARCH_READ_V1':'1','QF_RESEARCH_FEEDBACK_V1':'1',
+                'QF_RESEARCH_FEEDBACK_POLICY_SHA256':sha256(policy),
+                'QF_RESEARCH_READ_SOURCE_COMMIT':'a'*40},clear=True),patch(
+                'executor.read_delivery_v1.load_policy',side_effect=lambda root:loader(root,owner=os.getuid())):
+            app=FastAPI();module.attach(app,self.root,research_result_capacity=capacity)
+        self.assertEqual(app.state.research_read_status,'READY')
+        self.assertEqual(app.state.research_feedback_status,'READY')
+        with TestClient(app)as client:
+            self.assertEqual(client.get('/api/research/status',headers=self.auth('/api/research/status')).status_code,200)
+            self.assertEqual(client.get('/api/research/feedback/0/2',headers=self.auth('/api/research/feedback/0/2')).status_code,200)
+            pairing=client.get('/api/research/pairing');self.assertEqual(pairing.status_code,200)
+            self.assertEqual(pairing.json()['cross_contract_vectors']['source_commit'],'a'*40)
+            index=client.get('/api/research/artifacts');self.assertEqual(index.status_code,200)
+            self.assertEqual(set(index.json()['files']),{'cross_contract_vectors_v1.json'})
+            self.assertEqual(client.get('/api/research/status').status_code,401)
+            self.assertEqual(client.get('/api/research/feedback/0/2').status_code,401)
+
     def test_original_native_default_intake_loads_same_fixed_capacity_without_mutating_it(self):
         from executor.research_result_v1 import Capacity, LEGACY_CAPACITY
         from executor.freqtrade_consumer import Consumer
