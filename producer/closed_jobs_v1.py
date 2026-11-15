@@ -139,13 +139,14 @@ def _manifest(root,pointer):
     return body,records
 
 
-def load(root,raw):
-    """Validate every referenced byte; absence/corruption is UNKNOWN/error, not []."""
+def _loaded(root,raw):
+    """One validated operation view; no cache survives this call."""
     if type(raw) is not bytes or not 0<len(raw)<=MAX_FILE:raise ValueError("closed_jobs_control_bound")
     state=decoded(raw)
     if type(state) is not dict or CONTEXT in state:raise ValueError("closed_jobs_control_schema")
     supply=state.get("supply",{});jobs=supply.get("jobs",[])
     if type(jobs) is not list:raise ValueError("closed_jobs_plain_list_required")
+    manifest,records=None,{}
     if KEY in supply:
         pointer=supply[KEY]
         if (type(pointer) is not dict or set(pointer)!={"layout","manifest","total_count","archived_count","inline_positions","full_jobs_sha256"}
@@ -154,7 +155,7 @@ def load(root,raw):
             or not 0<=pointer["archived_count"]<=pointer["total_count"]
             or type(pointer.get("inline_positions")) is not list or not _hex(pointer.get("full_jobs_sha256"))):
             raise ValueError("closed_jobs_pointer_schema")
-        _,records=_manifest(root,pointer)
+        manifest,records=_manifest(root,pointer)
         if len(records)!=pointer["archived_count"] or len(jobs)!=len(pointer["inline_positions"]):
             raise ValueError("closed_jobs_count_identity")
         joined=[None]*pointer["total_count"]
@@ -174,14 +175,23 @@ def load(root,raw):
         or len({row[0] for row in identities})!=len(jobs) or len({row[1] for row in identities})!=len(jobs)):
         raise ValueError("closed_jobs_duplicate_or_count")
     state[CONTEXT]=digest(raw)
-    return state
+    return state,manifest,records
+
+
+def load(root,raw):
+    """Validate every referenced byte; absence/corruption is UNKNOWN/error, not []."""
+    return _loaded(root,raw)[0]
+
+
+def _current_snapshot(root):
+    path=_path(root,"state/continuation.json")
+    if not path.exists():return None,{},{},None
+    raw=_read(path);state,manifest,records=_loaded(root,raw)
+    return raw,state,records,manifest
 
 
 def _current(root):
-    path=_path(root,"state/continuation.json")
-    if not path.exists():return None,{},{}
-    raw=_read(path);state=load(root,raw);pointer=state.get("supply",{}).get(KEY)
-    records=_manifest(root,pointer)[1] if pointer else {}
+    raw,state,records,_=_current_snapshot(root)
     return raw,state,records
 
 
@@ -323,7 +333,7 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
     Exact original legacy control is preserved ONCE, not on every checkpoint.
     """
     if type(compact_at) is not int or not 1<=compact_at<=MAX_FILE:raise ValueError("closed_jobs_compaction_threshold")
-    raw,current,previous=_current(root);jobs=_validate_view(state,raw,current)
+    raw,current,previous,manifest=_current_snapshot(root);jobs=_validate_view(state,raw,current)
     result=dict(state);result.pop(CONTEXT,None);supply=dict(result.get("supply",{}));result["supply"]=supply
     records={position:record for position,record in previous.items() if encoded(record["job"])==encoded(jobs[position])}
     # Active pending intent and every candidate in it are protected.
@@ -369,7 +379,7 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
             "scope":"LAST_ELIGIBILITY_CHECK_NOT_BUSINESS_COMPLETION"}
     if records or legacy:
         if legacy:
-            legacy_ref=_manifest(root,legacy)[0]["legacy"]
+            legacy_ref=manifest["legacy"]
         else:
             # Initial creation with no previous control is a valid new state,
             # but only an exact existing legacy byte string is a migration.
