@@ -32,6 +32,11 @@ def sha(raw): return hashlib.sha256(raw).hexdigest()
 def wire(value): return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 def blob(value): return value.encode() if isinstance(value,str) else value
 
+def receiver_source_commit(m):
+    commit=m.get('receiver_source_commit',m['source_commit'])
+    need(type(commit)is str and re.fullmatch('[0-9a-f]{40}',commit),'RECEIVER_SOURCE_REQUIRED')
+    return commit
+
 def predecessor_status(m):
     proof=m.get('uninitialized_predecessor')
     need(proof is None or type(proof)is dict and set(proof)=={'kind','work','selection_sha256','failure_sha256'}
@@ -355,7 +360,7 @@ def prepare_before_post():
     p['flat']=old_flat(p);p['venue']=venue_flat(p)
     p['public']={'state':'READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN','source_commit':m['source_commit'],
         'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],'flat':p['flat'],'venue':p['venue'],
-        'api_loaded_source_required_later':m.get('receiver_source_commit',m['source_commit']),
+        'api_loaded_source_required_later':receiver_source_commit(m),
         'new_run_not_required':True}
     current_execution_commission(p)
     return p
@@ -434,6 +439,7 @@ def prepare(*,held=None):
         for key in('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
                    'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash'):
             need(m[key]==held['m'][key],'HELD_OLD_RECIPE_CHANGED')
+        need(receiver_source_commit(m)==receiver_source_commit(held['m']),'HELD_RECEIVER_SOURCE_CHANGED')
         held_old_management(held)
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
@@ -509,7 +515,7 @@ def prepare(*,held=None):
     need(not os.path.lexists(newbase/'control/native_current_start_attempt.json'),'NEW_START_ALREADY_ATTEMPTED_INSPECT')
     unit=native._inspect('qf-native-'+m['run_id']+'.service')
     need(unit is None,'NEW_UNIT_DEFINITION_ALREADY_EXISTS_INSPECT')
-    ctl=D['Controller'](root=HOME);ctl.intake_ready(m['source_commit'])
+    ctl=D['Controller'](root=HOME);ctl.intake_ready(receiver_source_commit(m))
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))
     if predecessor_status(m)=='UNVERIFIED':
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is False

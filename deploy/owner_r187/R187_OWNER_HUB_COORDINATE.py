@@ -8,7 +8,7 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = 'b6564e3c1809b567b08f19625d55ba1f1e6fa7fc00ab523339d782eff819a8c6'
+OPERATOR_SHA256 = 'b59ddc4f0fa270398eccb9e12d89fa8f9725c881f0aa9450396d433ffacadf6a'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
@@ -365,6 +365,7 @@ def bind_dynamic_meta(g,p0,packet,result):
     need(standby_pin==fixed['standby_profile_sha256'],'PARKED_PROFILE_CHANGED')
     keys=('old_release','old_manifest_sha256','old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash')
     m={k:p0['m'][k]for k in keys}
+    m['receiver_source_commit']=receiver_source(p0)
     m.update({k:fixed[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
     if p0['m'].get('uninitialized_predecessor')is not None:
         m['uninitialized_predecessor']=p0['m']['uninitialized_predecessor']

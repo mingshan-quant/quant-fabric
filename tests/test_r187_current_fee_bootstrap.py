@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
@@ -133,6 +134,59 @@ class OriginalFeeBootstrap(unittest.TestCase):
 
     def test_held_owner_resume_carries_the_published_reader_to_exact_prepare(self):
         self.coordinator_path(True)
+
+    def test_receiver_binding_survives_exact_metadata_and_reaches_real_receiver_check(self):
+        from executor.position_policy import policy_for, validate_policy
+        from executor.account_gate_v1 import digest
+        from executor.live_ctl import Controller
+        h=load('R187_OWNER_HUB_COORDINATE');work=self.f.root/'work';work.mkdir();h.WORK=work
+        fixed={k:v for k,v in h.FIXED.items()if k!='policy'}
+        fixed.update(source_commit='e'*40,release=str(self.f.root/'release'),standby=str(self.f.root/'release-standby'))
+        profile=b'original public profile';standby=Path(fixed['standby']);standby.mkdir()
+        (standby/'live-profile.json').write_bytes(profile)
+        fixed['standby_profile_sha256']=hashlib.sha256(profile).hexdigest()
+        m=dict(fixed,old_release='/old',old_manifest_sha256='1'*64,old_package_sha256='old',
+            old_run_id='old-run',old_record_sha256='2'*64,account_scope='account',old_policy_hash='3'*64,
+            receiver_source_commit='d'*40,uninitialized_predecessor={})
+        record={'account_gate_scope':{'source_commit':'e'*40,'account_policy':h.FIXED['policy'],
+                                    'signal_ttl_seconds':h.FIXED['policy']['signal_ttl_seconds']}}
+        p0={'m':m,'D':{'validate_policy':validate_policy,'policy_for':policy_for,'digest':digest},
+            'target_policy':h.FIXED['policy'],'previous':{}}
+        packet={'digest':'a'*64};base=self.f.root/packet['digest'];(base/'input').mkdir(parents=True)
+        (base/'input/binding.json').write_bytes(b'original binding')
+        result={k:None for k in ('package_sha256','run_id','producer_id','receipt_id','archive_sha256',
+            'new_prepared_at','new_runtime_sha256','new_state_image')}
+        result.update(record=record,record_sha256=hashlib.sha256(b'original binding').hexdigest(),
+                      profile_sha256=fixed['profile_sha256'])
+        def event(folder,name,value):(folder/(name+'.json')).write_text(json.dumps(value))
+        g={'ROOT':self.f.root,'META_NAME':'M.json','event':event,'read':lambda p,**_:Path(p).read_bytes()}
+        persisted=h.bind_dynamic_meta(g,p0,packet,result)
+        self.assertEqual(json.loads((work/'M.json').read_bytes())['receiver_source_commit'],'d'*40)
+        reader=Controller.__new__(Controller)
+        reader.run=Mock(return_value=subprocess.CompletedProcess([],0,b'123\n',b''))
+        environ=self.f.root/'api_environ'
+        environ.write_bytes(b'QF_RESEARCH_READ_SOURCE_COMMIT='+b'd'*40+
+            b'\0QF_RESEARCH_FEEDBACK_V1=1\0QF_RESEARCH_TURNOVER_V1=1\0')
+        with patch('executor.live_ctl.Path',return_value=environ):
+            reader.intake_ready(self.o.receiver_source_commit(persisted))
+            with self.assertRaisesRegex(ValueError,'intake_live_release_not_loaded'):
+                reader.intake_ready(persisted['source_commit'])
+        prepare=next(n for n in ast.parse((SOURCE/'OWNER_R187_R166_SPLIT_DRAFT.py').read_bytes()).body
+                     if isinstance(n,ast.FunctionDef)and n.name=='prepare')
+        call=next(n for n in ast.walk(prepare)if isinstance(n,ast.Call)
+                  and isinstance(n.func,ast.Attribute)and n.func.attr=='intake_ready')
+        self.assertEqual(ast.unparse(call.args[0]),'receiver_source_commit(m)')
+
+    def test_receiver_cannot_change_after_the_original_hold(self):
+        keys=('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
+              'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash')
+        m=dict.fromkeys(keys,'same');m.update(source_commit='e'*40,receiver_source_commit='d'*40)
+        held={'before_post':True,'post_possible':True,'m':dict(m,receiver_source_commit='f'*40)}
+        with patch.object(self.o.os,'geteuid',return_value=0),patch.object(self.o,'meta',return_value=m),\
+             patch.object(self.o,'verify_release')as verify:
+            with self.assertRaisesRegex(RuntimeError,'HELD_RECEIVER_SOURCE_CHANGED'):
+                self.o.prepare(held=held)
+        verify.assert_not_called()
 
 
 if __name__=='__main__':unittest.main()
