@@ -443,7 +443,7 @@ def completed_joint_main_trial(root, plan):
                 try:
                     if not re.fullmatch(r'[A-Za-z0-9_-]{1,160}',name):raise ValueError('main_joint_identity')
                     proof = _joint_main_proof(Path(root),_joint_main_chain(journal,name,S),plan)
-                except (ValueError,OSError,KeyError,TypeError,AttributeError,zipfile.BadZipFile) as error:
+                except (ValueError,OSError,KeyError,IndexError,TypeError,AttributeError,zipfile.BadZipFile) as error:
                     proof = dict(state='INSPECT',experiment_id=name,reason=str(error)[:256])
                 if proof and proof['state']=='COMPLETED':return proof
                 if proof:inspect=proof

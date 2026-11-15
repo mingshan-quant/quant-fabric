@@ -406,6 +406,8 @@ class CompletedMainJoint(unittest.TestCase):
             input_readback=bp((folder/'frozen/INPUT_READBACK.json').read_bytes()),
             base_config_pin=bp(S.canonical(readback['config'])+b'\n'),
             recipe_files={name:bp((folder/'frozen'/name).read_bytes())for name in ('STRATEGY.py','recipe.py')})
+        if different=='short_coordinate':
+            protocol['research_configuration']=dict(cfg,coordinates=[[]])
         S.atomic(folder/'frozen/PREREGISTER.json',protocol)
         origin=F.append_trial(root,folder.name,dict(state='READY',question_key=self.plan['research_question_sha256'],
             preregister=bp((folder/'frozen/PREREGISTER.json').read_bytes()),input_version=self.version,
@@ -511,6 +513,35 @@ class CompletedMainJoint(unittest.TestCase):
         registered=R.preregister_fresh(self.root,self.version)
         self.assertEqual(registered['known_retests'],0)
         self.assertEqual(S.jobs(self.root),self.jobs)
+
+    def test_missing_argument_values_inspect_candidate_and_continue_to_valid_chain(self):
+        folder=self.main_result();path=folder/'stages/main/REQUEST.json'
+        original=S.load(path);before=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        for option in ('--config','--datadir','--backtest-directory'):
+            with self.subTest(option=option):
+                broken=deepcopy(original)
+                broken['argv']=original['argv'][:original['argv'].index(option)+1]
+                S.atomic(path,broken)
+                self.assertEqual(F.completed_joint_main_trial(self.root,self.plan)['state'],'INSPECT')
+                self.assertEqual(R.preregister_fresh(self.root,self.version)['known_retests'],0)
+                self.assertEqual(S.jobs(self.root),self.jobs)
+                self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
+        valid=self.main_result(name='SYNTHETIC_VALID_AFTER_BAD_ARGUMENTS')
+        proof=F.completed_joint_main_trial(self.root,self.plan)
+        self.assertEqual(proof['state'],'COMPLETED')
+        self.assertEqual(proof['decision_id'],S.load(valid/'DECISION.json')['record_id'])
+
+    def test_short_coordinate_inspects_only_bad_candidate(self):
+        self.main_result(different='short_coordinate')
+        before=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        self.assertEqual(F.completed_joint_main_trial(self.root,self.plan)['state'],'INSPECT')
+        self.assertEqual(R.preregister_fresh(self.root,self.version)['known_retests'],0)
+        self.assertEqual(S.jobs(self.root),self.jobs)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
+        valid=self.main_result(name='SYNTHETIC_VALID_AFTER_SHORT_COORDINATE')
+        proof=F.completed_joint_main_trial(self.root,self.plan)
+        self.assertEqual(proof['state'],'COMPLETED')
+        self.assertEqual(proof['decision_id'],S.load(valid/'DECISION.json')['record_id'])
 
 
 if __name__=='__main__':unittest.main()
