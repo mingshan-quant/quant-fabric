@@ -829,8 +829,80 @@ class Backups(unittest.TestCase):
    with B.snapshot_boundary(runtime,timeout=0):self.fail("legacy writer not coordinated")
 
  def test_journal_reader_streams_beyond_old_per_file_cap(self):
-  p=self.root/"history.jsonl";raw=b"{}\n"*(B.LIMITS["file"]//3+1);p.write_bytes(raw+b"{}")
-  self.assertEqual(B.journal_summary(p),dict(rows=raw.count(b"\n")+1,sha256=B.sha(raw+b"{}")))
+  source=self.root/'source';source.mkdir();runtime,_,cursor=data_fixture(source,3,True,True)
+  journal=source/B.JOURNAL;block=b'{}\n'*32768;h=B.hashlib.sha256();rows=0
+  with journal.open('wb')as f:
+   for _ in range(B.LIMITS['file']//len(block)+1):
+    f.write(block);h.update(block);rows+=block.count(b'\n')
+   f.write(b'{}');h.update(b'{}');rows+=1
+  self.assertGreater(journal.stat().st_size,16000000)
+  dest=self.root/'restored';dest.mkdir();raw=None;sizes=[]
+  class BoundedInput(io.BytesIO):
+   def read(self,size=-1):
+    if not 0<=size<=1048576:raise AssertionError('whole archive read')
+    return super().read(size)
+  for action in('capture','restore'):
+   namespace={};definition,body=B.helper_source(action).rsplit('\ntry:\n',1)
+   exec(compile(definition,'journal-helper-definitions','exec'),namespace)
+   namespace['Path']=lambda value:source if str(value)=='/backup'else dest if str(value)=='/restore'else Path(value)
+   namespace['core_modules']=lambda:(S,F)
+   original=namespace['read_file']
+   def small_file(path,*args,**kwargs):
+    if str(path).endswith('/'+B.JOURNAL):raise AssertionError('whole journal read')
+    return original(path,*args,**kwargs)
+   namespace['read_file']=small_file;read=namespace['JournalReader'].read
+   def bounded(reader,size=1048576):sizes.append(size);return read(reader,size)
+   namespace['JournalReader'].read=bounded
+   output=io.BytesIO();text=io.TextIOWrapper(output,encoding='utf-8')
+   with patch.object(sys,'stdin',SimpleNamespace(buffer=BoundedInput(raw or b''))),contextlib.redirect_stdout(text):
+    exec(compile('try:\n'+body,'journal-helper-body','exec'),namespace)
+   text.flush();value=output.getvalue();text.detach()
+   if action=='capture':raw=value
+   else:proof=B.decode(value)
+  self.assertEqual(proof['state'],'RESTORE_VERIFIED');self.assertEqual(proof['cursor'],cursor)
+  self.assertEqual((proof['journal_rows'],proof['journal_sha256']),(rows,h.hexdigest()))
+  self.assertEqual(B.journal_summary(dest/B.JOURNAL),dict(rows=rows,sha256=h.hexdigest()))
+  self.assertEqual((dest/B.JOURNAL).stat().st_size,journal.stat().st_size)
+  self.assertLessEqual(max(sizes),1048576);self.assertIn(16384,sizes)
+
+ def test_journal_secret_marker_spans_capture_and_archive_blocks(self):
+  source=self.root/'source';source.mkdir();data_fixture(source);journal=source/B.JOURNAL
+  marker=b'PRIVATE KEY-----';bad=b'x'*(1048576-7)+marker+b'end'
+  journal.write_bytes(bad)
+  with self.assertRaisesRegex(B.Refusal,'PRIVATE_KEY_CONTENT'):self.archive(source)
+  journal.write_bytes(b'x'*len(bad));raw,_=self.archive(source)
+  def secret(rows):
+   for m,body in rows:
+    if m.name==B.JOURNAL:body=bad
+    elif m.name==B.MANIFEST:
+     meta=B.decode(body);meta['files'][B.JOURNAL]['sha256']=B.sha(bad);body=B.wire(meta);m.size=len(body)
+    yield m,body
+  with self.assertRaisesRegex(B.Refusal,'ARCHIVE_SECRET'):B.validate_archive(self.rewrite_tar(raw,secret))
+  for size in(16384,1048576):
+   body=b'x'*(size-7)+marker;reader=B.JournalReader(io.BytesIO(body),len(body),'SECRET')
+   with self.subTest(size=size),self.assertRaisesRegex(B.Refusal,'SECRET'):
+    while reader.read(size):pass
+
+ def test_only_exact_journal_uses_data_capacity_and_reader_cannot_change_it(self):
+  source=self.root/'source';source.mkdir();data_fixture(source);journal=source/B.JOURNAL
+  journal.write_bytes(b'{}\n'*2000);limits=dict(B.LIMITS,file=4096)
+  raw,meta=self.archive(source,limits=limits);self.assertEqual(B.validate_archive(raw,limits),meta)
+  with self.assertRaisesRegex(B.Refusal,'DATA_BOUND'):self.archive(source,limits=dict(limits,data=journal.stat().st_size-1))
+  with self.assertRaisesRegex(B.Refusal,'ARCHIVE_FILE_TYPE_BOUND'):
+   B.validate_archive(raw,dict(limits,data=journal.stat().st_size-1))
+  for name in('runtime/records/other.jsonl','runtime/items/qfthin_research.jsonl'):
+   p=source/name;p.write_bytes(b'x'*4097)
+   with self.subTest(name=name),self.assertRaisesRegex(B.Refusal,'REGULAR_BOUND'):self.archive(source,limits=limits)
+   other,_=self.archive(source)
+   with self.assertRaisesRegex(B.Refusal,'ARCHIVE_FILE_TYPE_BOUND'):B.validate_archive(other,limits)
+   p.unlink()
+  dest=self.root/'restored';dest.mkdir();original=B.logical_summary
+  def changed(*args):
+   proof=original(*args)
+   with (dest/B.JOURNAL).open('ab')as f:f.write(b'{}\n')
+   return proof
+  with patch.object(B,'logical_summary',side_effect=changed),self.assertRaisesRegex(B.Refusal,'READER_CHANGED_ORIGINAL'):
+   B.restore_tree(raw,dest,limits,modules=(S,F))
  def test_quiescence_uses_actual_core(self):
   source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
   state=S.load(runtime/"state/continuation.json");state["supply"]["jobs"][0]["status"]="RESEARCHING"
