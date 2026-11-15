@@ -4,18 +4,22 @@
 pausing, deployment or financial adoption. No args is the final Owner operation.
 """
 from pathlib import Path
+from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,runpy,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '793541aff403f1f6e8c5403cb0f4e72c731ea660a6ff15d97d8a5796648a40ac', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
-HUB_RESUME_DRIVER_SHA256='c0087d975c9f6778a64603a45b5a63cad5bae6ebc5506eb76ce4ecd2109add47'
+HUB_RESUME_DRIVER_SHA256='9ac3ddbf3676e49ebcab6ac3f3d01dbef780cb62b89dbe671e0d830389150ddb'
 MINI_REPAIR_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
-PINS['R187_MINI_SOURCE_REPAIR.py']='2b6dbd4b78cce7652962f3954cb71519c28acb79a7127a13289e8b7a7c75ff9a'
+PINS['R187_MINI_SOURCE_REPAIR.py']='22f8098748756324a18dc1869d5679c3abae1f01a49e8231d22180be55a73818'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-failed-selected-r359'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
 MODEL_CONFIG_SHA256='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71'
+# Filled only when the existing release builder has produced a verified cold
+# main/tag candidate. None retains the original read-only WAIT behavior.
+HEALTHY_REFRESH_PLAN_SHA256=None
 REMOTE=WORK+'/R187_OWNER_HUB_COORDINATE.py'
 SSH=['/usr/bin/ssh','-F','/Users/macmini/.config/quant-fabric/ssh_config','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','qf-hub-root']
 sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -77,6 +81,39 @@ def unsigned_ready():
     return result
 
 
+def healthy_refresh_plan():
+    if HEALTHY_REFRESH_PLAN_SHA256 is None:return None
+    p=SOURCES/'R187_MINI_HEALTHY_REFRESH_PLAN.json'
+    if p.is_symlink()or p.resolve()!=p or not p.is_file()or not 0<p.stat().st_size<=10000:
+        raise RuntimeError('FIXED_REFRESH_PLAN_REQUIRED')
+    raw=p.read_bytes()
+    if sha(raw)!=HEALTHY_REFRESH_PLAN_SHA256:raise RuntimeError('FIXED_REFRESH_PLAN_CHANGED')
+    profile=json.loads(raw)
+    switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
+    result=original('R187_MINI_SOURCE_REPAIR.py')['healthy_refresh_precheck'](switch,profile)
+    return dict(result,plan_sha256=sha(raw))
+
+
+def refresh_fee_identity(refresh,fee):
+    scope=refresh['commission_read']
+    if (fee.get('producer_id')!=refresh['producer_id']
+        or fee.get('account_scope')!=scope['account_scope']
+        or fee.get('reader_source_commit')!=scope['reader_source_commit']
+        or not set(refresh['pairs'])<=set(fee.get('obtained_pairs',[]))):
+        raise RuntimeError('HEALTHY_REFRESH_FEE_SCOPE_CHANGED')
+
+
+def confirmed_refresh_fee(refresh,hold,*,budget_seconds=0):
+    """Bind the Root-published quote to this cold Mini's existing GET reader."""
+    fee=hold.get('current_execution_commission',{})
+    refresh_fee_identity(refresh,fee)
+    if fee.get('state')!='CURRENT_EXECUTION_FEE_PUBLISHED'or fee.get('cache_published')is not True:
+        raise RuntimeError('HEALTHY_REFRESH_FEE_NOT_PUBLISHED')
+    until=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
+    if until.tzinfo is None or datetime.now(timezone.utc)+timedelta(seconds=budget_seconds)>=until:
+        raise RuntimeError('HEALTHY_REFRESH_FEE_EXPIRES_BEFORE_PUBLICATION_BUDGET')
+
+
 def published_resume_precheck():
     """The first publication/selection already happened; only read its successor."""
     original_receipt=(OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json').read_bytes()
@@ -99,9 +136,21 @@ def published_resume_precheck():
     excluded=sorted(set(h['consumed_digests'])|{prior['digest']})
     rows=pub['read_original_forward_rows'](m['new_container_id'],excluded)
     valid=[x for x in rows['rows']if x['status']=='VERIFIED'and not x['expired']]
-    return {'state':'SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY'if valid else'WAIT_EXISTING_PUBLISHER_RECEIPT',
+    refresh=None if valid else healthy_refresh_plan()
+    if refresh is not None:
+        refresh_fee_identity(refresh,h.get('current_execution_commission',{}))
+        policy=h['target_policy']
+        if (refresh['commission_read']['reader_source_commit']!=h['source_commit']
+            or policy.get('algorithm')!='FORECAST_HORIZON_EXPOSURE_V1'
+            or policy.get('horizon_minutes')!=refresh['trade_horizon']
+            or policy.get('prediction_column')!=f"&-return_{refresh['trade_horizon']}m"):
+            raise RuntimeError('HEALTHY_REFRESH_TARGET_POLICY_OR_READER_CHANGED')
+    answer={'state':'SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY'if valid else
+            'SAME_ENVIRONMENT_HEALTHY_REFRESH_READONLY_READY'if refresh else'WAIT_EXISTING_PUBLISHER_RECEIPT',
         'mini':m,'hub':h,'resume_existing_publisher':True,'consumed_digests':excluded,
         'current_forward_rows':rows,'original_receipt_sha256':sha(original_receipt),'financial_write':False}
+    if refresh is not None:answer['healthy_refresh']=refresh
+    return answer
 
 
 def resume_precheck():
@@ -136,7 +185,8 @@ def adopt(*,continuation=False):
             print(json.dumps(check,ensure_ascii=False));return check
         published=check.get('resume_existing_publisher')is True
         if published:
-            if check['state']!='SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY':
+            if check['state']not in('SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY',
+                                   'SAME_ENVIRONMENT_HEALTHY_REFRESH_READONLY_READY'):
                 raise RuntimeError('ORIGINAL_FORWARD_RECEIPT_NOT_READY_INSPECT')
             folder=OUT/'R187_FAILED_SELECTED_SUCCESSOR';folder.mkdir(mode=0o700,exist_ok=True)
             intent=folder/'OWNER_R187_RESUME_INTENT.json'
@@ -150,9 +200,11 @@ def adopt(*,continuation=False):
                 before=json.loads(intent.read_bytes())
                 def identity(value):
                     h=value['hub'];m=value['mini']
+                    refresh=value.get('healthy_refresh')
                     return(value['original_receipt_sha256'],m['new_container_id'],m['config_sha256'],
                         h['old_run'],h['old_package_sha256'],h['source_commit'],h['receiver_source_commit'],
-                        h['before_post_meta_sha256'],h['operator_sha256'],h['target_policy'])
+                        h['before_post_meta_sha256'],h['operator_sha256'],h['target_policy'],
+                        None if refresh is None else refresh['plan_sha256'])
                 if identity(before)!=identity(check):raise RuntimeError('LOCAL_SUCCESSOR_INTENT_CHANGED_INSPECT')
                 reuse_publisher_intent=True
             else:record('OWNER_R187_RESUME_INTENT.json',check,folder=folder)
@@ -207,8 +259,15 @@ def adopt(*,continuation=False):
             # Hub starts its existing 600s publication wait at this frame.
             # Reserve 30s for the final original read and packet delivery.
             publication_deadline=time.monotonic()+570
-            result=(check['mini']if published else mini['repair'](check['mini'],emit=emit)if continuation else
-                mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
+            refresh=check.get('healthy_refresh')
+            if refresh is not None:
+                confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_deadline-time.monotonic()))
+                switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
+                result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
+                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit)
+            else:
+                result=(check['mini']if published else mini['repair'](check['mini'],emit=emit)if continuation else
+                    mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
             phase='EXISTING_MINI_WAIT_ORIGINAL_RECEIPT'if published else'MINI_SWITCHED_WAIT_ORIGINAL_RECEIPT'
             before=check['consumed_digests']if published else[r['digest']for r in check['forward_outbox_before']['rows']]
             remaining=publication_deadline-time.monotonic()

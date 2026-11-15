@@ -5,7 +5,7 @@ one task boundary, same data/execution policy, aligned analysis reader and the
 correct read-only inference source mount. Historical model sources stay intact.
 """
 from pathlib import Path
-import base64,hashlib,json,os,plistlib,runpy,subprocess,sys,time
+import base64,hashlib,json,os,plistlib,re,runpy,subprocess,sys,time
 
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
 OLD=Path('/Users/macmini/.local/state/quant-fabric/releases/r55-mini-frozen-checkpoint-20261112-r187')
@@ -237,6 +237,56 @@ def running_precheck():
     return {'state':'EXISTING_PUBLISHER_READONLY_VERIFIED','new_container_id':TARGET_ID,
         'source_commit':TARGET_SOURCE,'config_sha256':TARGET_CONFIG,'current':current,
         'model_config_sha256':MODEL_CONFIG,'financial_write':False,'host_started':False}
+
+
+def healthy_refresh_precheck(b,profile):
+    """Read the cold replacement through the same switch and Host contracts.
+
+    b is the coordinator's hash-checked switch source, not the historical
+    failed-start operator loaded by base(). No key/Host run is invoked here.
+    """
+    check=b['mini_preflight'](refresh=profile)
+    b['need'](check['state']=='READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED',
+        'HEALTHY_REFRESH_PREFLIGHT_BLOCKED')
+    target=b['_switch_bindings'](profile)[1]
+    cfg=json.loads((target/'RESIDENT_FIXED.json').read_bytes())
+    model,policy=b['target_freeze'](cfg,refresh=profile)
+    actual=b['inspect'](profile['new_container_id'])
+    assets=source_volume_precheck(b,cfg,actual)
+    host=runpy.run_path(str(target/'resident_host.py'),run_name='r187_refresh_host_readonly')
+    dependency,script=host['configuration_probe'](cfg)
+    b['call'](b['DOCKER']+['volume','inspect',dependency['volume']])
+    # The original Host probe verifies all public configuration bytes first.
+    # Expose only the existing current-fee scope and pair names to the caller.
+    script=('try:\n exec(compile('+repr(script)+',"fixed_Host_public_probe","exec"))\n'
+        'except SystemExit as stop:\n if stop.code not in (None,0):raise\n'
+        'import json\nfrom pathlib import Path\np=json.loads((Path("/qf/config")/'
+        +repr(cfg['forward_prepare']['filename'])+').read_bytes())\n'
+        'print(json.dumps({"scope":p.get("execution_commission_read"),'
+        '"pairs":sorted(p["commission_observations"])}))')
+    raw=b['call'](b['DOCKER']+['run','--rm','--pull','never','--network','none','--read-only',
+        '--user','1000:1000','--cap-drop','ALL','--mount',
+        'type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',
+        '--entrypoint',b['PYTHON'],b['IMAGE'],'-I','-B','-c',script])
+    lines=raw.splitlines()
+    b['need'](len(lines)==2 and lines[0]==b'FIXED_PUBLIC_CONFIG_VERIFIED',
+        'HEALTHY_REFRESH_PUBLIC_CONFIG_CHANGED')
+    public=json.loads(lines[1]);scope=public['scope']
+    b['need'](type(scope)is dict and set(scope)=={'account_scope','reader_source_commit'}
+        and type(scope['account_scope'])is list and len(scope['account_scope'])==3
+        and scope['account_scope'][:2]==['LIVE','binance']
+        and all(type(v)is str and v for v in scope['account_scope'])
+        and type(scope['reader_source_commit'])is str
+        and re.fullmatch('[0-9a-f]{40}',scope['reader_source_commit']),
+        'HEALTHY_REFRESH_CURRENT_FEE_SCOPE_REQUIRED')
+    declaration=json.loads(policy)
+    entry=resident_entry_precheck(b,cfg,actual,policy)
+    return {'state':'HEALTHY_PUBLISHER_COLD_REFRESH_READONLY_READY','profile':profile,
+        'preflight':check,'new_container_id':profile['new_container_id'],
+        'config_sha256':profile['new_config_sha256'],'source_commit':cfg['source_commit'],
+        'producer_id':declaration['producer_id'],'commission_read':scope,'pairs':public['pairs'],
+        'trade_horizon':json.loads(model)['qf_freqai']['trade_horizon'],
+        'source_assets':assets,'resident_entry':entry,'financial_write':False,'host_started':False}
 
 
 def finish_failed_start(check,*,emit):

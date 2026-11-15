@@ -21,6 +21,7 @@ NEW_ID='f2ffda2c87fda49afcf325d69ce75f98d530e0bca564c31cbfff676ac47f2300'
 OLD_POLICY_SHA='b5bc2cdcc485ac83db7fe33dd073e052d116db6c8daa95689189ac11293ddd94'
 NEW_CONFIG_SHA='f2c99f9eeb2156fbe92d7296fa14f8bb3a018eb77c5ffbbeaa47ca83b226d4ce'
 DATA_VOLUME='qf-r55-dc1057d530bad276a572-data'
+ORIGINALS=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
 IMAGE='freqtradeorg/freqtrade@sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
 PYTHON='/usr/local/bin/python3.14'
 
@@ -148,19 +149,56 @@ def mounted_probe(cfg,script,data=None,write=False):
     else:argv+=['--mount','type=volume,src='+codevol+',dst=/code,volume-subpath=runtime,readonly']
     return call(argv+['--entrypoint',PYTHON,IMAGE,'-I','-B','-c',script],data,20)
 
-def target_freeze(cfg):
-    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
-    policy=(OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json').read_bytes()
+def _switch_bindings(refresh=None):
+    if refresh is None:return OLD,NEW,OLD_ID,NEW_ID,NEW_CONFIG_SHA,OLD_POLICY_SHA,None
+    keys={'old_release','new_release','old_container_id','new_container_id',
+          'old_config_sha256','new_config_sha256','old_policy_sha256'}
+    need(type(refresh)is dict and set(refresh)==keys,'refresh_fixed_profile_required')
+    need(all(type(v)is str for v in refresh.values()),'refresh_profile_types')
+    old,new=(Path(refresh[k])for k in ('old_release','new_release'))
+    need(old==OLD.parent/'r55-mini-resident-load-20261113-r258'and new.parent==OLD.parent
+         and re.fullmatch(r'r55-mini-[a-z0-9][a-z0-9.-]{0,90}',new.name)and old!=new,
+         'refresh_project_release_binding')
+    need(old.resolve()==old and new.resolve()==new and old.is_dir()and new.is_dir(),
+         'refresh_physical_releases')
+    for key in keys-{'old_release','new_release'}:
+        need(re.fullmatch('[0-9a-f]{64}',refresh[key]),'refresh_profile_hash_or_container')
+    need(refresh['old_container_id']!=refresh['new_container_id'],'refresh_distinct_container')
+    return old,new,refresh['old_container_id'],refresh['new_container_id'],refresh['new_config_sha256'],\
+        refresh['old_policy_sha256'],refresh['old_config_sha256']
+
+
+def target_freeze(cfg, *, refresh=None):
+    original=OUT if refresh is None else ORIGINALS
+    model=(original/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    policy_path=OUT/'R187_NEXT_NATIVE_TEST_ADOPTION.json'if refresh is None else _switch_bindings(refresh)[1]/'NATIVE_TEST_ADOPTION.json'
+    policy=policy_path.read_bytes()
     need(sha(model)=='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa52f71','fixed_model_public_config_changed')
     need(sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'next_policy_pin')
     return model,policy
 
-def mini_preflight():
+
+def refresh_mounts(old,cfg):
+    changed={'/qf/runtime','/qf/runtime/config'}
+    need(set(old['mount_contract'])==set(cfg['mount_contract'])and
+        all(old['mount_contract'][k][1]is False and cfg['mount_contract'][k][1]is False
+            for k in changed)and
+        {k:v for k,v in old['mount_contract'].items()if k not in changed}==
+        {k:v for k,v in cfg['mount_contract'].items()if k not in changed}and
+        old['mount_subpaths']==cfg['mount_subpaths'],'refresh_existing_data_mounts_changed')
+
+
+def mini_preflight(*, refresh=None):
     """Readonly business/volume operations; no file/control/key mutation."""
+    OLD,NEW,OLD_ID,NEW_ID,NEW_CONFIG_SHA,OLD_POLICY_SHA,old_pin=_switch_bindings(refresh)
     raw=PLIST.read_bytes();v=plistlib.loads(raw);old_raw=(OLD/'RESIDENT_FIXED.json').read_bytes();old=json.loads(old_raw)
+    if refresh is not None:need(sha(old_raw)==old_pin,'refresh_current_config_changed')
     need(v['Label']==LABEL and v['ProgramArguments'][1:]==['-I','-B',str(OLD/'resident_host.py'),'run','--config-sha256',sha(old_raw)],'actual_current_plist_changed')
     new_raw=(NEW/'RESIDENT_FIXED.json').read_bytes();need(sha(new_raw)==NEW_CONFIG_SHA,'staged_config_pin');cfg=json.loads(new_raw)
-    model,policy=target_freeze(cfg)
+    model,policy=target_freeze(cfg)if refresh is None else target_freeze(cfg,refresh=refresh)
+    if refresh is not None:
+        refresh_mounts(old,cfg)
+        need(old['guest_env']['QF_NATIVE_TEST_POLICY_SHA256']==OLD_POLICY_SHA,'refresh_current_policy_changed')
     for release,c in((OLD,old),(NEW,cfg)):
         need(sha((release/'resident_host.py').read_bytes())==c['host_tool_sha256'],'actual_Host_source_changed')
         need(sha((release/'NODE_SOURCE_MANIFEST.json').read_bytes())==c['source_manifest_sha256'],'actual_release_source_changed')
@@ -168,6 +206,13 @@ def mini_preflight():
     old_actual=inspect(OLD_ID);new_actual=inspect(NEW_ID)
     need(old_actual['State']['Running']and old_actual['Name']=='/'+old['container_name'],'old_Core_not_original_running')
     need(new_actual['State']['Status']=='created'and not new_actual['State']['Running']and new_actual['Name']=='/'+cfg['container_name'],'staged_Core_not_stopped_created')
+    if refresh is not None:
+        # Reuse the already healthy command/isolation, before stopping it.
+        # This is the same comparison used by the original source repair.
+        for key in ('Cmd','Entrypoint','User','OpenStdin','Tty'):
+            need(new_actual['Config'].get(key)==old_actual['Config'].get(key),'refresh_actual_command_changed')
+        for key in ('NetworkMode','ReadonlyRootfs','Privileged','CapDrop','CapAdd','RestartPolicy','Memory','NanoCpus','PidsLimit'):
+            need(new_actual['HostConfig'].get(key)==old_actual['HostConfig'].get(key),'refresh_actual_isolation_changed')
     commands_raw=(NEW/'PREPARE_COMMANDS.json').read_bytes();need(sha(commands_raw)==cfg['creation_commands_sha256'],'actual_create_descriptor_changed')
     create=json.loads(commands_raw)['commands'][0];declared_image=create[create.index('--entrypoint')+2]
     need(new_actual['Config']['Image']==declared_image,'actual_Config_Image_declaration_changed')
@@ -191,7 +236,7 @@ def mini_preflight():
         public=public,current=current,old_container_id=OLD_ID,new_container_id=NEW_ID,new_config_sha256=NEW_CONFIG_SHA,
         target_model_sha256=sha(model),target_policy_sha256=sha(policy))
 
-def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=print):
+def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=print,refresh=None):
     """Call ONLY after coordinator validates Hub's exact paused-selection output.
 
     confirmed_hub_pause_sha256 is a Main-fixed binding to that verified output,
@@ -200,11 +245,16 @@ def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=
     phase='PRECHECK'
     def report(name,**fields):emit(json.dumps(dict(phase=name,**fields),ensure_ascii=False))
     try:
+        OLD,NEW,OLD_ID,NEW_ID,NEW_CONFIG_SHA,OLD_POLICY_SHA,_old_pin=_switch_bindings(refresh)
         need(type(hub_paused_original)is bytes and type(confirmed_hub_pause_sha256)is str and len(confirmed_hub_pause_sha256)==64
             and sha(hub_paused_original)==confirmed_hub_pause_sha256,'Main_verified_Hub_pause_original_required')
-        now=mini_preflight();need(now['state']=='READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED','existing_Host_would_refuse_actual_image_inspect')
+        now=mini_preflight()if refresh is None else mini_preflight(refresh=refresh)
+        need(now['state']=='READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED','existing_Host_would_refuse_actual_image_inspect')
         need(now['plist_sha256']==preflight['plist_sha256']and now['old_started_at']==preflight['old_started_at']
             and now['public']==preflight['public'],'preflight_preimage_changed_inspect')
+        if refresh is not None:
+            fields=('old_container_id','new_container_id','new_config_sha256','target_model_sha256','target_policy_sha256')
+            need(all(now[k]==preflight[k]for k in fields),'refresh_profile_changed_after_precheck')
         raw=PLIST.read_bytes();value=plistlib.loads(raw);cfg=json.loads((NEW/'RESIDENT_FIXED.json').read_bytes())
         original_control=base64.b64decode(now['current']['control']);paused=json.loads(original_control)
         need(set(paused)=={'schema_version','pause_new','pause_upload'}and type(paused['schema_version'])is int and paused['schema_version']==1 and type(paused['pause_new'])is bool and type(paused['pause_upload'])is bool,'original_control_unknown')
@@ -227,7 +277,7 @@ def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=
         stopped=inspect(OLD_ID)['State'];need(stopped['Status']=='exited'and stopped['ExitCode']==0,'old_Core_exit_not_clean_inspect')
         need(inspect(NEW_ID)['State']['Status']=='created','new_Core_started_outside_coordinator')
         phase='OLD_CORE_STOPPED';report(phase,old_state=stopped)
-        model,policy=target_freeze(cfg)
+        model,policy=target_freeze(cfg)if refresh is None else target_freeze(cfg,refresh=refresh)
         need(sha(model)==preflight['target_model_sha256'],'target_model_changed_after_precheck')
         need(sha(policy)==preflight['target_policy_sha256'],'target_policy_changed_after_precheck')
         data=wire({'paused_control_sha256':sha(paused_raw),'files':{

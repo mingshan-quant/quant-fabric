@@ -885,7 +885,7 @@ class NativeSupervisor:
             result['feedback'] = feedback
         return result
 
-    def serve(self, record, stop_event, *, local_preflight):
+    def serve(self, record, stop_event, *, local_preflight, commission_source=None):
         """Two total failed start attempts per unchanged proof; observe persists.
 
         Ordinary TEST turnover stops only a reconciled flat run at its frozen
@@ -905,7 +905,25 @@ class NativeSupervisor:
         start_identity = _start_identity(self.limits,local_preflight)
         failures = int(old.get("start_failures", 0)) if old.get("start_identity_sha256") == start_identity else 0
         retry_at=float(old.get('retry_not_before',0))if old.get('start_identity_sha256')==start_identity else 0
+        provider=None
+        if commission_source is not None:
+            try:
+                from executor.live_account_v1 import CommissionProvider
+                provider=CommissionProvider(self.consumer.directory,commission_source,
+                    current_policy=lambda:_configuration().get('commission_source'))
+            except Exception as error:
+                logging.getLogger(__name__).error('optional_commission_source_policy_unavailable error_type=%s',type(error).__name__)
         while not stop_event.is_set():
+            if provider is not None:
+                try:
+                    provider.tick(record,stop_event)
+                    self._commission_error=None
+                except Exception as error:
+                    # A quote read cannot mark the run UNVERIFIED, close its
+                    # gate, delay child exits or enter the start/retry branch.
+                    if getattr(self,'_commission_error',None)!=type(error).__name__:
+                        logging.getLogger(__name__).error('optional_commission_source_unavailable error_type=%s',type(error).__name__)
+                    self._commission_error=type(error).__name__
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
                 if row is None or row.get("ActiveState") != "active":
@@ -1043,7 +1061,7 @@ def _configuration():
           "native_protected_main_config_required")
     cfg = json.loads(_read(CONFIG))
     required = {"selected_package_sha256", "limits", "preflight"}
-    _need(set(cfg) in (required, required | {'recovery_policy'}), "native_config_fields")
+    _need(required<=set(cfg)<=required|{'recovery_policy','commission_source'}, "native_config_fields")
     _need(type(cfg["selected_package_sha256"]) is str and HEX.fullmatch(cfg["selected_package_sha256"]),
           "native_selected_package_identity")
     if EXECUTION_ENVIRONMENT=='TEST' and ('recovery_policy' in cfg or os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json'))):
@@ -1190,7 +1208,7 @@ def main():
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    supervisor.serve(record, stop, local_preflight=cfg["preflight"])
+    supervisor.serve(record, stop, local_preflight=cfg["preflight"],commission_source=cfg.get('commission_source'))
 
 
 def supervise_fixed():

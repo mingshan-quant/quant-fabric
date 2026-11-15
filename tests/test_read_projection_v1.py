@@ -310,6 +310,125 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.file_url = f"{ARTIFACT_PATH}/{COMMIT}/PIPELINE.md"
     def tearDown(self): self.tmp.cleanup()
 
+    def commission_packet(self,producer=PRODUCER,rate='.0005',observed='2026-10-23T11:59:00Z'):
+        import base64
+        body=canonical({'symbol':'ETHUSDT','makerCommissionRate':'.0002','takerCommissionRate':rate})
+        return canonical({'schema_version':1,'producer_id':producer,'account_scope':['LIVE','binance','SYNTHETIC'],
+            'reader_source_commit':'5'*40,'valid_until':'2026-10-23T12:05:00Z','original_sources':[
+                {'endpoint':'/fapi/v1/commissionRate','received_at':observed,
+                 'bytes':len(body),'sha256':sha256(body),'body_base64':base64.b64encode(body).decode()}]})
+
+    def test_current_commission_uses_same_actor_signed_read_and_retains_unknown(self):
+        import base64,copy
+        source=self.root/'COMMISSION_CURRENT.json'
+        original=self.commission_packet();packet=json.loads(original);source.write_bytes(original)
+        app=FastAPI();attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        self.assertEqual(asyncio.run(http(app))[0],401)
+        code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200);quote=json.loads(raw)['execution_commission']
+        self.assertEqual(quote['state'],'AVAILABLE')
+        self.assertEqual(base64.b64decode(quote['body_base64']),original)
+        self.assertEqual(quote['sha256'],sha256(original));self.assertEqual(source.read_bytes(),original)
+        bad=[]
+        for key,value in [('producer_id','SYNTHETIC-other'),('schema_version',True),
+                          ('valid_until','2026-10-23T12:00:00Z'),('reader_source_commit','unknown')]:
+            doc=copy.deepcopy(packet);doc[key]=value;bad.append(doc)
+        for key,value in [('received_at','2026-10-23T12:00:01Z'),('endpoint','/fapi/v1/account'),
+                          ('headers',{'key':'SYNTHETIC-MUST-NOT-LEAK'}),('sha256','0'*64)]:
+            doc=copy.deepcopy(packet);doc['original_sources'][0][key]=value;bad.append(doc)
+        secret=canonical({'symbol':'ETHUSDT','makerCommissionRate':'SYNTHETIC-MUST-NOT-LEAK','takerCommissionRate':'.0005'})
+        doc=copy.deepcopy(packet);doc['original_sources'][0].update(bytes=len(secret),sha256=sha256(secret),body_base64=base64.b64encode(secret).decode());bad.append(doc)
+        secret=canonical({'symbol':'ETHUSDT','makerCommissionRate':'.0002','takerCommissionRate':'.0005','rpiCommissionRate':'SYNTHETIC-MUST-NOT-LEAK'})
+        doc=copy.deepcopy(packet);doc['original_sources'][0].update(bytes=len(secret),sha256=sha256(secret),body_base64=base64.b64encode(secret).decode());bad.append(doc)
+        for doc in bad:
+            with self.subTest(doc=doc):
+                source.write_bytes(canonical(doc));code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+                self.assertEqual(code,200);self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
+                self.assertNotIn(b'SYNTHETIC-MUST-NOT-LEAK',raw)
+        source.unlink();code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200);self.assertEqual(json.loads(raw)['execution_commission'],{'state':'UNKNOWN'})
+        self.assertFalse(self.consumer.exists())
+
+    def test_current_commission_cannot_displace_existing_status_at_either_byte_boundary(self):
+        import base64,gzip,random
+        from executor.read_projection_v1 import MAX_BYTES,MAX_GZIP_LOGICAL_BYTES,_status_response_bytes
+        from executor.cost_status_v1 import _fits
+        source=self.root/'COMMISSION_CURRENT.json'
+        source.write_bytes(self.commission_packet());app=FastAPI()
+        attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        seed=base64.b64encode(random.Random(0).randbytes(16000)).decode()
+        for compressed in(False,True):
+            for reserve in(80,2):
+                with self.subTest(compressed=compressed,reserve=reserve):
+                    base={'producer_id':PRODUCER,'generated_at':'2026-10-23T12:00:00Z',
+                          'original_business_rows':[{'id':'SYNTHETIC-PRESERVE','payload':''}]}
+                    limit=MAX_GZIP_LOGICAL_BYTES if compressed else MAX_BYTES
+                    size=limit-reserve-len(_status_response_bytes(base))
+                    base['original_business_rows'][0]['payload']=(seed*((size//len(seed))+1))[:size]
+                    self.assertTrue(_fits(base,compressed))
+                    headers=((b'accept-encoding',b'gzip'),)if compressed else()
+                    with patch.object(ReadProjection,'snapshot',return_value=base):
+                        code,raw,_=asyncio.run(http(app,envelope=self.envelope(),extra_headers=headers))
+                    self.assertEqual(code,200)
+                    result=json.loads(gzip.decompress(raw)if compressed else raw)
+                    self.assertEqual(result['original_business_rows'],base['original_business_rows'])
+                    self.assertEqual({k:v for k,v in result.items()if k!='execution_commission'},
+                                     {k:v for k,v in base.items()if k!='execution_commission'})
+                    if reserve==80:self.assertEqual(result['execution_commission'],{'state':'WAIT_STATUS_RESPONSE_CAPACITY'})
+                    else:self.assertNotIn('execution_commission',result)
+
+    def test_original_api_fees_follow_effective_consumer_across_selection_changes(self):
+        import base64,copy
+        from executor.api_v1 import attach
+        self.add_package();self.add_consumer();actor='local-01-qfthin'
+        ledger=self.root/'14_ledgers/research_intake_v1';ledger.mkdir(parents=True)
+        self.db.rename(ledger/'intake.sqlite3')
+        test=self.root/'14_ledgers/research_consumer_v1/consumer.sqlite3';test.parent.mkdir()
+        self.consumer.rename(test)
+        with sqlite3.connect(ledger/'intake.sqlite3')as db:
+            db.execute('UPDATE producers SET producer=?',(actor,));db.execute('UPDATE packages SET producer=?',(actor,))
+        with sqlite3.connect(test)as db:
+            record=json.loads(db.execute('SELECT record FROM runs').fetchone()[0]);record['producer_id']=actor
+            db.execute('UPDATE runs SET record=?',(encoded(record),))
+        live=self.root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3';live.parent.mkdir()
+        with sqlite3.connect(test)as src,sqlite3.connect(live)as dst:src.backup(dst)
+        with sqlite3.connect(live)as db:
+            record=copy.deepcopy(record);record['run_id']='SYNTHETIC-live-selected'
+            db.execute('UPDATE runs SET run_id=?,record=?',(record['run_id'],encoded(record)))
+            event=json.loads(db.execute('SELECT body FROM order_events WHERE event_id=?',('e'*64,)).fetchone()[0])
+            event['run_id']=record['run_id'];db.execute('UPDATE order_events SET run_id=?,body=? WHERE event_id=?',(record['run_id'],encoded(event),'e'*64))
+        sources={}
+        for mode,path,rate in(('TEST',test,'.0005'),('LIVE',live,'.0008')):
+            source=path.parent/'live_sources/COMMISSION_CURRENT.json';source.parent.mkdir()
+            sources[mode]=self.commission_packet(producer=actor,rate=rate);source.write_bytes(sources[mode])
+        selected=['TEST'];original_snapshot=_file_snapshot;app=FastAPI()
+        def snapshot(path):
+            return original_snapshot(path)if Path(path).name=='COMMISSION_CURRENT.json'else b'SYNTHETIC fixed artifact'
+        with patch.dict(os.environ,{'QF_RESEARCH_READ_V1':'1','QF_RESEARCH_READ_SOURCE_COMMIT':COMMIT,
+                'QF_RESEARCH_CONSUMER_DB':str(test)}),patch('executor.read_projection_v1._file_snapshot',side_effect=snapshot),patch(
+                'executor.live_selection_v1.environment',side_effect=lambda root:selected[0]),patch('executor.read_projection_v1.datetime')as clock:
+            clock.now.return_value=NOW;clock.fromisoformat=datetime.fromisoformat;attach(app,self.root)
+            for mode in('TEST','LIVE','TEST'):
+                selected[0]=mode;code,raw,_=asyncio.run(http(app,envelope=self.envelope(producer_id=actor)))
+                self.assertEqual(code,200);doc=json.loads(raw)
+                self.assertEqual(doc['simulation']['prepared_runs'][0]['run_id'],
+                    'SYNTHETIC-run'if mode=='TEST'else'SYNTHETIC-live-selected')
+                self.assertEqual(base64.b64decode(doc['execution_commission']['body_base64']),sources[mode])
+
+    def test_fee_uses_own_observation_time_not_earlier_status_generation(self):
+        source=self.root/'COMMISSION_CURRENT.json'
+        source.write_bytes(self.commission_packet(observed='2026-10-23T12:00:00Z'))
+        app=FastAPI();attach_read_routes(app,self.db,producer_id=PRODUCER,artifact_files={'PIPELINE.md':self.file},
+            source_commit=COMMIT,clock=lambda:NOW,execution_commission_path=source)
+        earlier={'producer_id':PRODUCER,'generated_at':'2026-10-23T11:59:58Z'}
+        with patch.object(ReadProjection,'snapshot',return_value=earlier):
+            code,raw,_=asyncio.run(http(app,envelope=self.envelope()))
+        self.assertEqual(code,200);doc=json.loads(raw)
+        self.assertEqual(doc['generated_at'],earlier['generated_at'])
+        self.assertEqual(doc['execution_commission']['state'],'AVAILABLE')
+
     def test_core_release_uses_existing_signed_get_and_immutable_byte_limit(self):
         for name in ("producer_core_v1.zip", "feedback_state_component_v1.zip",
                      "outbox_fairness_v1.zip", "outbox_fairness_v1.json"):

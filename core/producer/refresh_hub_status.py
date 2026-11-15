@@ -141,7 +141,7 @@ def _native_json(raw):
 def native_signed_get(path, *, signer, opener_factory, missing=False, missing_proof=None, proof=None):
     """Existing read authentication, literal full path and no query/proxy fallback."""
     import re
-    if not (re.fullmatch(r'/api/research/feedback/[0-9]+/[0-9]+',path)
+    if not (path=='/api/research/status' or re.fullmatch(r'/api/research/feedback/[0-9]+/[0-9]+',path)
             or re.fullmatch(r'/api/research/(?:result_receipt|package_receipt)/(?:research-01|local-01-qfthin)/[0-9a-f]{64}',path)):
         raise ValueError('native_read_path')
     generated = datetime.now(timezone.utc)
@@ -151,7 +151,9 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
     env['signature']=signer.sign(C.canonical_bytes(env)).hex()
     if proof is not None:
         proof.update(path=path, generated_at=env['generated_at'], request_sha256=S.digest(C.canonical_bytes(env)))
-    request=urllib.request.Request(HUB+path,method='GET',headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()})
+    headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()}
+    if path=='/api/research/status':headers['Accept-Encoding']='gzip'
+    request=urllib.request.Request(HUB+path,method='GET',headers=headers)
     # Keep the actual generation timestamp and one nonce/signature. Waiting at
     # most one second avoids a fractional clock lead crossing Hub's strict
     # no-future boundary; it does not loosen expiry or retry a rejected read.
@@ -159,8 +161,16 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
     try:
         with opener_factory().open(request,timeout=20) as response:
             raw=response.read(MAX_RESPONSE+1)
-            if response.status!=200 or len(raw)>MAX_RESPONSE or _content_encoding(response)!='identity':
+            encoding=_content_encoding(response)
+            if response.status!=200 or len(raw)>MAX_RESPONSE or (encoding!='identity'and path!='/api/research/status'):
                 raise ValueError('native_read_status_or_bound')
+            if path=='/api/research/status':
+                import base64
+                if proof is not None:proof.update(http_wire_body_base64=base64.b64encode(raw).decode(),
+                    http_content_encoding=encoding,http_wire_sha256=S.digest(raw),http_wire_bytes=len(raw))
+                if encoding=='gzip':
+                    raw=_decode_gzip(raw)
+                    if raw!=S.canonical(_native_json(raw))+b'\n':raise ValueError('status_gzip_not_canonical_json')
             return raw
     except urllib.error.HTTPError as exc:
         if missing and exc.code==404:
@@ -437,7 +447,71 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def native_prepare_forward_paper(root, *, signer=None):
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory):
+    """Due-only original read inside the existing cycle; never rewrite pinned config."""
+    import base64,re
+    import forward_paper_prepare as P
+    scope=inputs.pop('execution_commission_read',None)
+    if scope is None:return inputs
+    if 'execution_commission_path'in inputs:raise ValueError('native_current_commission_ambiguous')
+    if (type(scope)is not dict or set(scope)!={'account_scope','reader_source_commit'}
+            or type(scope['account_scope'])is not list or len(scope['account_scope'])!=3
+            or scope['account_scope'][:2]!=['LIVE','binance']
+            or not all(type(x)is str and x for x in scope['account_scope'])
+            or not re.fullmatch('[0-9a-f]{40}',scope['reader_source_commit'])):
+        raise ValueError('native_current_commission_read_scope')
+    root=Path(root);template=inputs['commission_observations'];at=S.now()
+    actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
+    key=S.digest({'scope':scope,'producer_id':actor,'template':template})
+    state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
+    def projected(raw):
+        return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
+    if prior.get('scope_sha256')==key and prior.get('original_ref'):
+        try:
+            ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
+            _,raw=P._raw(path)
+            if len(raw)!=ref['bytes']or S.digest(raw)!=ref['sha256']:raise ValueError('native_current_commission_original_changed')
+            costs=projected(raw);S.sync_file(path,raw)
+            return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+        except (OSError,ValueError,KeyError):pass
+    if prior.get('scope_sha256')==key and prior.get('next_attempt_epoch',0)>time.time():
+        raise ValueError('native_current_commission_backoff')
+    try:
+        if signer is None:raise ValueError('native_current_commission_missing_signed_read')
+        proof={};response=native_signed_get('/api/research/status',signer=signer,
+            opener_factory=opener_factory or opener,proof=proof)
+        document=_native_json(response)
+        if document.get('producer_id')!=actor:raise ValueError('native_current_commission_read_actor')
+        source=document.get('execution_commission',{})
+        if source.get('state')!='AVAILABLE':raise ValueError('native_current_commission_unavailable')
+        raw=base64.b64decode(source['body_base64'],validate=True)
+        if len(raw)>MAX_RESPONSE or len(raw)!=source['bytes']or S.digest(raw)!=source['sha256']:
+            raise ValueError('native_current_commission_read_original')
+        at=S.now()  # Includes source observations made while the GET was in flight.
+        costs=projected(raw);path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
+        wire=base64.b64decode(proof.pop('http_wire_body_base64'),validate=True)
+        wire_path=root/'inbox/execution_commission'/(S.digest(wire)+'.http.'+
+            ('gz'if proof['http_content_encoding']=='gzip'else'json'))
+        with S.lock(root/'state/.core-pack.lock'):
+            for target,body in ((path,raw),(wire_path,wire)):
+                if target.exists():S.sync_file(target,body)
+                else:S.atomic_bytes(target,body,MAX_RESPONSE)
+            S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
+                'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':{
+                    'path':str(wire_path.relative_to(root)),'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}})
+        return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+    except Exception as error:
+        if isinstance(error,S.LockBusy):raise
+        failures=prior.get('failures',0)+1 if prior.get('scope_sha256')==key else 1
+        S.atomic(state_path,{**prior,'state':'UNKNOWN_RETAIN_ORIGINALS','scope_sha256':key,
+            'failures':failures,'error':type(error).__name__,
+            'error_code':str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',str(error))else type(error).__name__,
+            'at':S.now(),
+            'next_attempt_epoch':int(time.time()+min(3600,60*2**min(failures-1,6)))})
+        raise
+
+
+def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
     """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
     try:
@@ -445,6 +519,7 @@ def native_prepare_forward_paper(root, *, signer=None):
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory)
         prepared=P.prepare(root,**inputs)
         if inputs.get('execution_probe')is not None:
             P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
@@ -499,7 +574,8 @@ def native_cycle(root, *, signer, opener_factory):
         else:
             upload=native_replay_saved_result(root,opener_factory=opener_factory)
             if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
-        forward_prepare=native_prepare_forward_paper(root,signer=None if S.control(root)['pause_upload']else signer)
+        forward_prepare=native_prepare_forward_paper(root,signer=None if S.control(root)['pause_upload']else signer,
+            opener_factory=opener_factory)
         package=native_prepare_h9_package(root,signer=signer)
         if not S.control(root)['pause_upload']and packages['complete']:
             package_upload=native_upload_h9_package(root,opener_factory=opener_factory)

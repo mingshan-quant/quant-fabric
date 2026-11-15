@@ -32,6 +32,11 @@ def sha(raw): return hashlib.sha256(raw).hexdigest()
 def wire(value): return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 def blob(value): return value.encode() if isinstance(value,str) else value
 
+def receiver_source_commit(m):
+    commit=m.get('receiver_source_commit',m['source_commit'])
+    need(type(commit)is str and re.fullmatch('[0-9a-f]{40}',commit),'RECEIVER_SOURCE_REQUIRED')
+    return commit
+
 def predecessor_status(m):
     proof=m.get('uninitialized_predecessor')
     need(proof is None or type(proof)is dict and set(proof)=={'kind','work','selection_sha256','failure_sha256'}
@@ -143,12 +148,45 @@ def modules(m):
     from executor.freqtrade_supervisor import collect_native
     from executor.native_prepare_profile import check_profile,require_runtime_adapter
     from executor.live_venue_v1 import BinanceReads
+    if 'commission_source' in m:
+        from executor.live_account_v1 import CommissionProvider,commission_policy
+        commission_source=commission_policy(m['commission_source'])
+        need(commission_source['reader_source_commit']==m['source_commit'],
+             'CURRENT_FEE_READER_SOURCE_CHANGED')
     from executor.intake_v1 import unpack,validate_contents
     from producer.contract_v1 import canonical,identity_hash,validate_manifest,verify
     class ReadOnlyConsumer(Consumer):
         def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3'
         def connect(self):return sql(self.db)
     return locals()
+
+
+def current_execution_commission(p, *, publish=False):
+    """Use the verified release's reader before any new Child/trade DB exists.
+
+    Precheck captures only. Only the existing Owner continuation publishes;
+    no signed package, gate, permit or financial record is changed here.
+    """
+    if 'commission_source' not in p['m']:return None
+    policy=p['D']['commission_source']
+    provider=p.get('_current_fee_provider')
+    if provider is None:
+        provider=p['D']['CommissionProvider'](p['consumer'].directory,policy)
+        p['_current_fee_provider']=provider
+    captured=p.get('_current_fee_capture')
+    if captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
+            captured['packet']['valid_until'].replace('Z','+00:00')):
+        captured=provider.capture(p['oldrec']);p['_current_fee_capture']=captured
+    if publish:
+        need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
+    result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',
+        'sha256':sha(captured['raw']),'valid_until':captured['packet']['valid_until'],
+        'observed_at':captured['observed_at'],'reader_source_commit':policy['reader_source_commit'],
+        'producer_id':captured['packet']['producer_id'],'account_scope':captured['packet']['account_scope'],
+        'obtained_pairs':captured['obtained_pairs'],'missing_pairs':sorted(captured['errors']),
+        'financial_write':False,'cache_published':publish}
+    p['public']['current_execution_commission']=result
+    return result
 
 
 def read_preimages(m,oldbase,newbase=None,*,held=None,before_post=False):
@@ -323,8 +361,9 @@ def prepare_before_post():
     p['flat']=old_flat(p);p['venue']=venue_flat(p)
     p['public']={'state':'READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN','source_commit':m['source_commit'],
         'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],'flat':p['flat'],'venue':p['venue'],
-        'api_loaded_source_required_later':m.get('receiver_source_commit',m['source_commit']),
+        'api_loaded_source_required_later':receiver_source_commit(m),
         'new_run_not_required':True}
+    current_execution_commission(p)
     return p
 
 
@@ -401,6 +440,7 @@ def prepare(*,held=None):
         for key in('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
                    'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash'):
             need(m[key]==held['m'][key],'HELD_OLD_RECIPE_CHANGED')
+        need(receiver_source_commit(m)==receiver_source_commit(held['m']),'HELD_RECEIVER_SOURCE_CHANGED')
         held_old_management(held)
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
@@ -462,7 +502,9 @@ def prepare(*,held=None):
          and 'dry_run_wallet'not in newconfig and newconfig['max_open_trades']==-1,'DYNAMIC_NATIVE_CONFIG_CHANGED')
     staged=Path(m['work'])/'PREPARED_NATIVE_LIVE_RUNTIME.json';runtime_raw=read(staged)
     need(sha(runtime_raw)==m['new_runtime_sha256'],'PREPARED_RUNTIME_CHANGED');runtime=json.loads(runtime_raw)
-    need(set(runtime)=={'selected_package_sha256','limits','preflight'} and runtime['selected_package_sha256']==m['package_sha256'],'PREPARED_RUNTIME_FIELDS')
+    required={'selected_package_sha256','limits','preflight'}|({'commission_source'}if 'commission_source'in m else set())
+    need(set(runtime)==required and runtime['selected_package_sha256']==m['package_sha256']
+         and runtime.get('commission_source')==D.get('commission_source'),'PREPARED_RUNTIME_FIELDS')
     limits=N.NativeLimits(**runtime['limits']);need(limits.release_root==m['release']
         and limits.collector_source_sha256==sha(read(Path(m['release'])/'executor/freqtrade_supervisor.py')),'PREPARED_RELEASE_LIMITS')
     old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']));native=N.NativeSupervisor(consumer,limits)
@@ -474,7 +516,7 @@ def prepare(*,held=None):
     need(not os.path.lexists(newbase/'control/native_current_start_attempt.json'),'NEW_START_ALREADY_ATTEMPTED_INSPECT')
     unit=native._inspect('qf-native-'+m['run_id']+'.service')
     need(unit is None,'NEW_UNIT_DEFINITION_ALREADY_EXISTS_INSPECT')
-    ctl=D['Controller'](root=HOME);ctl.intake_ready(m['source_commit'])
+    ctl=D['Controller'](root=HOME);ctl.intake_ready(receiver_source_commit(m))
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))
     if predecessor_status(m)=='UNVERIFIED':
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is False

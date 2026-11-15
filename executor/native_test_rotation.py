@@ -379,6 +379,7 @@ def consider(supervisor, record, observed, *, now=None):
         limits = replace(limits, local_preflight_sha256=sha256(_json(proof)))
         nextcfg = {'selected_package_sha256': following['package_sha256'],
                    'limits': asdict(limits), 'preflight': proof}
+        if 'commission_source'in cfg:nextcfg['commission_source']=cfg['commission_source']
         next_supervisor.limits = limits
         if not live:nextcfg['recovery_policy'] = _policy(next_supervisor, nextcfg, following, plan, cfg)
     except Exception as error:

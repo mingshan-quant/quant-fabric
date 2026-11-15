@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 import asyncio
+import base64
 import gzip
 import json
 import os
@@ -23,7 +24,7 @@ import stat
 from producer.contract_v1 import (ContractError, IDENTIFIER, canonical, sha256,
                                   strict_json, utc, verify)
 
-from executor.cost_status_v1 import collect, attach
+from executor.cost_status_v1 import collect, attach, _fits
 
 STATUS_PATH = "/api/research/status"
 ARTIFACT_PATH = "/api/research/artifacts"
@@ -727,9 +728,44 @@ def engineering_receipts(directory, producer_id):
         return {**empty, "state": "UNAVAILABLE"}
 
 
+def _execution_commission_view(path, producer, at):
+    """Read one fixed protected original; never obtain credentials or call a venue."""
+    unavailable={'state':'UNKNOWN'}
+    if path is None:return unavailable
+    try:
+        raw=_file_snapshot(path);doc=strict_json(raw)
+        if (set(doc)!={'schema_version','producer_id','account_scope','reader_source_commit',
+                     'valid_until','original_sources'} or type(doc['schema_version'])is not int or doc['schema_version']!=1
+                or doc['producer_id']!=producer or type(doc['account_scope'])is not list
+                or len(doc['account_scope'])!=3 or doc['account_scope'][:2]!=['LIVE','binance']
+                or not all(type(x)is str and x for x in doc['account_scope'])
+                or not re.fullmatch('[0-9a-f]{40}',doc['reader_source_commit'])
+                or not utc(doc['valid_until'])>at
+                or type(doc['original_sources'])is not list or not doc['original_sources']):
+            return unavailable
+        for ref in doc['original_sources']:
+            # Only original fee bodies may leave this protected file, never
+            # headers, URLs, paths, credentials or unrelated account originals.
+            if (set(ref)-{'endpoint','http_status','received_at','bytes','sha256','body_base64'}
+                    or ref['endpoint']!='/fapi/v1/commissionRate' or ref.get('http_status',200)!=200
+                    or utc(ref['received_at'])>at):return unavailable
+            body=base64.b64decode(ref['body_base64'],validate=True);row=strict_json(body)
+            if (len(body)!=ref['bytes'] or sha256(body)!=ref['sha256']
+                    or set(row)-{'symbol','makerCommissionRate','takerCommissionRate','rpiCommissionRate'}
+                    or not {'symbol','makerCommissionRate','takerCommissionRate'}<=set(row)):
+                return unavailable
+            fields=('makerCommissionRate','takerCommissionRate')+(('rpiCommissionRate',)if 'rpiCommissionRate'in row else())
+            if (not re.fullmatch('[A-Z0-9]+USDT',row['symbol']) or not all(
+                    type(row[k])is str and Decimal(row[k]).is_finite() for k in fields)):
+                return unavailable
+        return {'state':'AVAILABLE','bytes':len(raw),'sha256':sha256(raw),
+                'body_base64':base64.b64encode(raw).decode()}
+    except (OSError,ValueError,KeyError,TypeError,ArithmeticError):return unavailable
+
+
 def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
                        producer_id="local-01-qfthin", consumer_db=None, engineering_root=None, clock=None,
-                       read_scope_policy=None):
+                       read_scope_policy=None, execution_commission_path=None):
     """Main opts into its original app; freeze only exact approved artifact names.
 
     Artifact index is public metadata. File bytes require the same registered
@@ -743,6 +779,11 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     if (type(artifact_files) is not dict or not artifact_files
             or not set(artifact_files) <= ARTIFACT_NAMES):
         raise ContractError("read_artifact_allowlist")
+    if execution_commission_path is not None:
+        execution_commission_path=Path(execution_commission_path)
+        if (not execution_commission_path.is_absolute()
+                and execution_commission_path!=Path('live_sources/COMMISSION_CURRENT.json')):
+            raise ContractError('read_fixed_commission_path')
     frozen = {name: _file_snapshot(path) for name, path in artifact_files.items()}
     urls = {name: f"{ARTIFACT_PATH}/{source_commit}/{name}" for name in frozen}
     paths = {STATUS_PATH, ARTIFACT_PATH, *urls.values()}
@@ -810,7 +851,8 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
             use_gzip = _explicit_gzip(request.scope['headers'])
         except ValueError:
             raise HTTPException(status_code=400, detail='read_accept_encoding') from None
-        result = safe(lambda: selected(raw).snapshot(raw, gzip_transport=use_gzip))
+        projection = safe(lambda: selected(raw))
+        result = safe(lambda: projection.snapshot(raw, gzip_transport=use_gzip))
         if consumer_db is not None:
             # Same immutable attach-time source as the artifact index. This
             # binding alone is not proof of the loaded Root process/code.
@@ -818,6 +860,16 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
         if engineering_root is not None:
             result["engineering_receipts"] = engineering_receipts(engineering_root, result['producer_id'])
         attach(result,None,use_gzip)
+        if execution_commission_path is not None:
+            # Admit only this optional field AFTER existing rows/costs fit.
+            # It cannot evict old business rows or make their response fail.
+            path=execution_commission_path
+            if not path.is_absolute():
+                path=projection.consumer_db.parent/path if projection.consumer_db is not None else None
+            quote=_execution_commission_view(path,result['producer_id'],projection.clock())
+            if not _fits({**result,'execution_commission':quote},use_gzip):
+                quote={'state':'WAIT_STATUS_RESPONSE_CAPACITY'}
+            if _fits({**result,'execution_commission':quote},use_gzip):result['execution_commission']=quote
         body = _status_response_bytes(result)
         headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
         if use_gzip:

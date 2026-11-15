@@ -1,12 +1,18 @@
 """LIVE account source for the existing native supervisor and account gate."""
-from datetime import datetime,timezone
+from datetime import datetime,timezone,timedelta
 from decimal import Decimal
+import copy
+import fcntl
+import hashlib
 import json
+import os
 from pathlib import Path
+import re
+import threading
 
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
 from executor.position_policy import policy_for,is_dynamic
-from executor.account_native_client import read_fixed
+from executor.account_native_client import read_fixed,read_fixed_bytes,atomic_bytes
 from executor.account_native_root import NativeAccountRoot
 from executor.execution_environment import environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
@@ -17,6 +23,161 @@ def save_source(path,value):
     raw=encoded(value).encode()
     if len(raw)>4_000_000:raise ReadError('live_source_capacity')
     atomic(path,raw)
+
+
+def commission_policy(value):
+    """Explicit observation acceptance policy, not a venue rate guarantee.
+
+    Coverage is a frozen Mini research-pool superset, not a trading whitelist.
+    There is deliberately no implicit age derived from orders, models or gates.
+    """
+    keys={'producer_id','account_scope','reader_source_commit','max_age_seconds','coverage'}
+    if (type(value)is not dict or set(value)!=keys
+            or type(value['producer_id'])is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,79}',value['producer_id'])
+            or type(value['account_scope'])is not list or len(value['account_scope'])!=3
+            or value['account_scope'][:2]!=['LIVE','binance']
+            or not all(type(x)is str and x for x in value['account_scope'])
+            or type(value['reader_source_commit'])is not str or not re.fullmatch('[0-9a-f]{40}',value['reader_source_commit'])
+            or type(value['max_age_seconds'])is not int or value['max_age_seconds']<=0):
+        raise ReadError('commission_source_policy')
+    timedelta(seconds=value['max_age_seconds'])
+    coverage=value['coverage']
+    if (type(coverage)is not dict or set(coverage)!={'pairs','source_refs'}
+            or type(coverage['pairs'])is not list or not coverage['pairs']
+            or len(coverage['pairs'])!=len(set(coverage['pairs']))
+            or any(type(x)is not str or not re.fullmatch('[A-Z0-9]+/USDT:USDT',x)for x in coverage['pairs'])
+            or type(coverage['source_refs'])is not list or not coverage['source_refs']):
+        raise ReadError('commission_source_coverage')
+    for ref in coverage['source_refs']:
+        if (set(ref)!={'path','bytes','sha256'}or type(ref['path'])is not str or not ref['path']
+                or type(ref['bytes'])is not int or ref['bytes']<=0
+                or not re.fullmatch('[0-9a-f]{64}',str(ref['sha256']))):
+            raise ReadError('commission_source_coverage')
+    if len(encoded(value).encode())>50_000:raise ReadError('commission_source_policy_bound')
+    return copy.deepcopy(value)
+
+
+class CommissionProvider:
+    """Optional GET-only work in the existing Parent, independent of child DBs.
+
+    One in-flight reader never waits on the Parent's order/exit observation.
+    The same capture is usable by readonly bootstrap; only publish writes the
+    active carrier. Current and previous cache bytes are bounded, while used
+    originals remain in Mini's durable HTTP/frozen inputs and existing backup.
+    """
+    def __init__(self,directory,policy,*,reader_factory=BinanceReads,clock=None,current_policy=None):
+        self.directory=Path(directory)/'live_sources';self.policy=commission_policy(policy)
+        self.reader_factory=reader_factory;self.clock=clock or(lambda:datetime.now(timezone.utc))
+        self.current_policy=current_policy;self.thread=None
+
+    def _raw(self,name):
+        path=self.directory/name
+        if not path.exists():return None
+        return read_fixed_bytes(path,os.geteuid(),limit=50_000)
+
+    def _context(self,record):
+        cfg=record['account_gate_scope']
+        if (record.get('mode')!='LIVE' or cfg.get('environment')!='LIVE'
+                or [cfg.get('environment'),cfg.get('exchange'),cfg.get('account_id')]!=self.policy['account_scope']):
+            raise ReadError('commission_source_account_scope')
+        return cfg,digest([self.policy,cfg['credentials_file'],cfg['credentials_identity']])
+
+    def capture(self,record,*,stop=None):
+        """GET/validate only: no cache, DB, gate, permit, signing or order write."""
+        cfg,context=self._context(record);before=self._raw('COMMISSION_CURRENT.json')
+        reader=self.reader_factory(cfg['credentials_file'],credential_identity=cfg['credentials_identity'])
+        sources=[];obtained=[];errors={}
+        for name in self.policy['coverage']['pairs']:
+            if stop is not None and stop.is_set():raise ReadError('commission_source_stopped')
+            try:
+                row=reader.commission(name.split('/')[0]+'USDT')
+                if row['pair']!=name:raise ReadError('commission_source_pair')
+                sources.extend(row['sources']);obtained.append(name)
+                if len(encoded(sources).encode())>50_000:raise ReadError('commission_source_capacity')
+            except ReadError as error:
+                if str(error)=='commission_source_capacity':raise
+                errors[name]=str(error)if re.fullmatch('[a-z0-9_]+',str(error))else type(error).__name__
+            finally:
+                reader.sources.clear()  # Keep one HTTP response plus the bounded successful set.
+        if not sources:raise ReadError('commission_source_no_current_rates')
+        from producer.contract_v1 import utc
+        observed=[utc(x['received_at'])for x in sources];now=self.clock()
+        end=min(observed)+timedelta(seconds=self.policy['max_age_seconds'])
+        if max(observed)>now or end<=now:raise ReadError('commission_source_observation_time')
+        packet={'schema_version':1,'producer_id':self.policy['producer_id'],
+            'account_scope':self.policy['account_scope'],'reader_source_commit':self.policy['reader_source_commit'],
+            'valid_until':stamp(end),'original_sources':sources}
+        raw=encoded(packet).encode()
+        if len(raw)>50_000:raise ReadError('commission_source_capacity')
+        return {'packet':packet,'raw':raw,'context_sha256':context,'before_sha256':hashlib.sha256(before).hexdigest()if before is not None else None,
+                'obtained_pairs':obtained,'errors':errors,'observed_at':stamp(min(observed))}
+
+    def publish(self,captured,*,stop=None):
+        """Serialize only this cache; never take or upgrade a financial lock."""
+        if stop is not None and stop.is_set():return 'STOPPED'
+        self.directory.mkdir(parents=True,exist_ok=True,mode=0o700)
+        fd=os.open(self.directory/'COMMISSION_CURRENT.lock',os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
+        try:
+            try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:return 'WAIT_CURRENT_SOURCE_WRITER'
+            if self.current_policy is not None and commission_policy(self.current_policy())!=self.policy:
+                return 'WAIT_PROVIDER_CONFIGURATION_CHANGED'
+            before=self._raw('COMMISSION_CURRENT.json')
+            if (hashlib.sha256(before).hexdigest()if before is not None else None)!=captured['before_sha256']:
+                return 'WAIT_CURRENT_SOURCE_CHANGED'
+            if stop is not None and stop.is_set():return 'STOPPED'
+            if before is not None:atomic_bytes(self.directory/'COMMISSION_PREVIOUS.json',before,maximum=50_000)
+            atomic_bytes(self.directory/'COMMISSION_CURRENT.json',captured['raw'],maximum=50_000)
+            prior={}
+            try:prior=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)
+            except (OSError,ValueError):pass
+            failures=min(prior.get('failures',0)+1,6)if captured['errors']else 0
+            state={'state':'RECEIVED','context_sha256':captured['context_sha256'],
+                'sha256':hashlib.sha256(captured['raw']).hexdigest(),'observed_at':captured['observed_at'],
+                'valid_until':captured['packet']['valid_until'],'obtained_pairs':captured['obtained_pairs'],
+                'missing_pairs':sorted(captured['errors']),'failures':failures,
+                'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)if failures else 0))}
+            atomic_bytes(self.directory/'COMMISSION_STATE.json',encoded(state).encode(),maximum=50_000)
+            return 'RECEIVED'
+        finally:os.close(fd)
+
+    def _run(self,record,stop,context):
+        try:self.publish(self.capture(record,stop=stop),stop=stop)
+        except Exception as error:
+            if stop.is_set():return
+            try:
+                self.directory.mkdir(parents=True,exist_ok=True,mode=0o700)
+                prior=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)if (self.directory/'COMMISSION_STATE.json').exists()else{}
+                failures=min(prior.get('failures',0)+1,6)
+                state={**prior,'state':'UNKNOWN_RETAIN_ORIGINAL',
+                    'context_sha256':context,'failures':failures,'error':type(error).__name__,
+                    'next_attempt_at':stamp(self.clock()+timedelta(seconds=min(300,5*2**failures)))}
+                atomic_bytes(self.directory/'COMMISSION_STATE.json',encoded(state).encode(),maximum=50_000)
+            except Exception:pass  # Optional failure reporting cannot touch the financial gate.
+
+    def tick(self,record,stop):
+        if stop.is_set():return 'STOPPED'
+        if self.thread is not None and self.thread.is_alive():return 'READ_IN_FLIGHT'
+        if self.current_policy is not None:
+            latest=self.current_policy()
+            if latest is None:return 'DISABLED'
+            latest=commission_policy(latest)
+            if latest['reader_source_commit']!=self.policy['reader_source_commit']:return 'WAIT_READER_RELEASE'
+            self.policy=latest
+        _,context=self._context(record)
+        from producer.contract_v1 import utc
+        now=self.clock();state={}
+        try:state=read_fixed(self.directory/'COMMISSION_STATE.json',os.geteuid(),limit=50_000)
+        except (OSError,ValueError):pass
+        if state.get('context_sha256')==context:
+            if state.get('next_attempt_at')and now<utc(state['next_attempt_at']):return 'BACKOFF'
+            raw=self._raw('COMMISSION_CURRENT.json')
+            if state.get('state')=='RECEIVED'and raw is not None and hashlib.sha256(raw).hexdigest()==state.get('sha256'):
+                due=utc(state['observed_at'])+timedelta(seconds=self.policy['max_age_seconds']/2)
+                if now<due and not state.get('missing_pairs'):return 'CURRENT'
+        self.thread=threading.Thread(target=self._run,args=(copy.deepcopy(record),stop,context),
+            name='qf-current-commission-read',daemon=True)
+        self.thread.start();return 'READ_STARTED'
 
 
 class LiveAccountRoot(NativeAccountRoot):

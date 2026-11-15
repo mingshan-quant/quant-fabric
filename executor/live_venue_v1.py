@@ -121,7 +121,12 @@ class BinanceReads:
         if type(value)is not dict or value.get('symbol')!=symbol:
             raise ReadError('live_read_commission_schema')
         try:
-            maker,taker=(number(value[k])for k in('makerCommissionRate','takerCommissionRate'))
+            fields=('makerCommissionRate','takerCommissionRate')+(('rpiCommissionRate',)if 'rpiCommissionRate'in value else())
+            if (set(value)-{'symbol','makerCommissionRate','takerCommissionRate','rpiCommissionRate'}
+                    or any(type(value[k])is not str for k in fields)):
+                raise ReadError('live_read_commission_schema')
+            parsed={k:number(value[k])for k in fields}
+            maker,taker=(parsed[k]for k in('makerCommissionRate','takerCommissionRate'))
         except(KeyError,InvalidOperation):
             raise ReadError('live_read_commission_schema')from None
         sources=list(self.sources[start:])
