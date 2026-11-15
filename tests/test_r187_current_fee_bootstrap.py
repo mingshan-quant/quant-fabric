@@ -135,7 +135,7 @@ class OriginalFeeBootstrap(unittest.TestCase):
     def test_held_owner_resume_carries_the_published_reader_to_exact_prepare(self):
         self.coordinator_path(True)
 
-    def test_receiver_binding_survives_exact_metadata_and_reaches_real_receiver_check(self):
+    def test_real_exact_prepare_wrapper_carries_two_sources_and_fee_to_metadata(self):
         from executor.position_policy import policy_for, validate_policy
         from executor.account_gate_v1 import digest
         from executor.live_ctl import Controller
@@ -148,20 +148,54 @@ class OriginalFeeBootstrap(unittest.TestCase):
         m=dict(fixed,old_release='/old',old_manifest_sha256='1'*64,old_package_sha256='old',
             old_run_id='old-run',old_record_sha256='2'*64,account_scope='account',old_policy_hash='3'*64,
             receiver_source_commit='d'*40,uninitialized_predecessor={})
+        m['commission_source']=dict(self.f.policy,reader_source_commit='e'*40)
         record={'account_gate_scope':{'source_commit':'e'*40,'account_policy':h.FIXED['policy'],
-                                    'signal_ttl_seconds':h.FIXED['policy']['signal_ttl_seconds']}}
+                                    'signal_ttl_seconds':h.FIXED['policy']['signal_ttl_seconds']},
+                'expires_at':'2099-01-01T00:00:00Z'}
         p0={'m':m,'D':{'validate_policy':validate_policy,'policy_for':policy_for,'digest':digest},
             'target_policy':h.FIXED['policy'],'previous':{}}
-        packet={'digest':'a'*64};base=self.f.root/packet['digest'];(base/'input').mkdir(parents=True)
+        packet={'digest':'a'*64,'receipt_id':'package-'+'a'*64,
+                'archive_sha256':'9'*64,'expires_at':record['expires_at']}
+        base=self.f.root/packet['digest'];(base/'input').mkdir(parents=True)
         (base/'input/binding.json').write_bytes(b'original binding')
-        result={k:None for k in ('package_sha256','run_id','producer_id','receipt_id','archive_sha256',
-            'new_prepared_at','new_runtime_sha256','new_state_image')}
-        result.update(record=record,record_sha256=hashlib.sha256(b'original binding').hexdigest(),
-                      profile_sha256=fixed['profile_sha256'])
+        result=dict(state='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED',source_commit='e'*40,
+            package_sha256=packet['digest'],run_id='live-'+'b'*32,producer_id='research-01',
+            receipt_id=packet['receipt_id'],archive_sha256=packet['archive_sha256'],
+            new_prepared_at='2026-11-15T00:00:00Z',new_runtime_sha256='8'*64,
+            new_state_image={'bytes':4096,'dev':1,'inode':2},record=record,
+            record_sha256=hashlib.sha256(b'original binding').hexdigest(),
+            profile_sha256=fixed['profile_sha256'])
         def event(folder,name,value):(folder/(name+'.json')).write_text(json.dumps(value))
         g={'ROOT':self.f.root,'META_NAME':'M.json','event':event,'read':lambda p,**_:Path(p).read_bytes()}
-        persisted=h.bind_dynamic_meta(g,p0,packet,result)
+        # Run prepare_exact and its source/receipt guards, with only the external
+        # preparation helper inert. Its required kwargs expose the historical
+        # lost-p0/fee regression without making a Consumer, mount, venue or run.
+        expected=(packet['digest'],str(work),
+            {k:fixed[v]for k,v in (('release','release'),('source','source_commit'),
+                ('manifest','manifest_sha256'),('profile','profile_sha256'))},
+            {k:m[k]for k in ('old_package_sha256','old_run_id','old_record_sha256')},
+            m['commission_source'])
+        helper=work/'R187_PREPARE_EXACT_CANDIDATE.py'
+        raw=('EXPECTED='+repr(expected)+'\nRESULT='+repr(result)+'\n'
+            'def prepare_exact_unselected(digest,candidate_work,*,target,predecessor,commission_source):\n'
+            '    if (digest,candidate_work,target,predecessor,commission_source)!=EXPECTED:\n'
+            '        raise ValueError("EXACT_HELPER_ARGUMENT_BINDING")\n'
+            '    return RESULT\n').encode()
+        helper.write_bytes(raw)
+        with patch.dict(h.HELPER_PINS,{helper.name:hashlib.sha256(raw).hexdigest()}):
+            prepared=h.prepare_exact(g,packet,p0=p0)
+            self.assertEqual(prepared,result)
+            for field in ('receipt_id','archive_sha256','expires_at'):
+                with self.subTest(field=field),self.assertRaisesRegex(RuntimeError,'EXACT_PREPARATION_RECEIPT_CHANGED'):
+                    h.prepare_exact(g,dict(packet,**{field:'different'}),p0=p0)
+            helper.write_bytes(raw+b'# changed after its pin\n')
+            with self.assertRaisesRegex(RuntimeError,'FIXED_HELPER_CHANGED'):
+                h.prepare_exact(g,packet,p0=p0)
+        helper.write_bytes(raw)
+        persisted=h.bind_dynamic_meta(g,p0,packet,prepared)
         self.assertEqual(json.loads((work/'M.json').read_bytes())['receiver_source_commit'],'d'*40)
+        self.assertEqual(persisted['source_commit'],'e'*40)
+        self.assertEqual(persisted['commission_source'],m['commission_source'])
         reader=Controller.__new__(Controller)
         reader.run=Mock(return_value=subprocess.CompletedProcess([],0,b'123\n',b''))
         environ=self.f.root/'api_environ'
