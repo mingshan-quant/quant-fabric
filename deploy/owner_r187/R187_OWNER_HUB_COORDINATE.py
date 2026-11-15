@@ -8,7 +8,7 @@ import base64,hashlib,json,os,re,select,subprocess,sys,time
 sys.dont_write_bytecode=True
 WORK=Path(__file__).resolve().parent
 OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
-OPERATOR_SHA256 = 'b59ddc4f0fa270398eccb9e12d89fa8f9725c881f0aa9450396d433ffacadf6a'
+OPERATOR_SHA256 = '3a3ec205e254b953a270c91104db3cbe9b5ecd65cf4855ee4f6657e3f6eab593'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
@@ -205,7 +205,7 @@ def resume(g):
         p0['D']['Controller'](root=g['HOME']).intake_ready(receiver_source(p0))
         with g['hold_before_post'](p0)as held:
             # The existing Mini is already publishing. No API/Host/sign replay.
-            if 'commission_source'in p0['m']:
+            if 'commission_source'in m:
                 g['current_execution_commission'](p0,publish=True)
             p0['post_possible']=True
             print(json.dumps(ready_frame(g,p0,None),sort_keys=True),flush=True)
@@ -222,7 +222,7 @@ def resume(g):
             g['event'](WORK,'R187_RESUME_R254_INTENT',p0['public'])
         else:g['event'](WORK,'R187_RESUME_R258_INTENT',p0['public'])
         p0['transition_fd']=transition_fd
-        if 'commission_source'in p0['m']:
+        if 'commission_source'in m:
             g['current_execution_commission'](p0,publish=True)
         print(json.dumps(ready_frame(g,p0,p0['api']),sort_keys=True),flush=True)
         packet=read_publication(sys.stdin.fileno())

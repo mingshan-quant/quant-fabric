@@ -182,6 +182,7 @@ def current_execution_commission(p, *, publish=False):
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',
         'sha256':sha(captured['raw']),'valid_until':captured['packet']['valid_until'],
         'observed_at':captured['observed_at'],'reader_source_commit':policy['reader_source_commit'],
+        'producer_id':captured['packet']['producer_id'],'account_scope':captured['packet']['account_scope'],
         'obtained_pairs':captured['obtained_pairs'],'missing_pairs':sorted(captured['errors']),
         'financial_write':False,'cache_published':publish}
     p['public']['current_execution_commission']=result
