@@ -866,15 +866,44 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
       if own.exists():archive_pin(own);own.unlink();fsync_dir(directory)
    return status("INSPECT_REQUIRED"if unknown else code if code in("WAIT_BUSY","WAIT_DEPENDENCY")else"FAILED",code)
 
+def failure_path(directory,hub=False):
+ return (Path(directory)/'hub'if hub else Path(directory))/'LAST_FAILURE.json'
+
+def migrate_hub_failure(directory):
+ """Caller holds root lock; preserve the legacy Hub slot before Mini can write."""
+ path=failure_path(directory)
+ if not path.exists():return
+ raw=read_file(path,65536);value=decode(raw)
+ if value.get('source','hub'if str(value.get('reason','')).startswith('HUB_')else'mini')!='hub':return
+ source=private_dir(Path(directory)/'hub');target=failure_path(directory,True)
+ with backup_lock(source):
+  if target.exists():need(decode(read_file(target,65536))==value,'FAILURE_SLOT_MIGRATION_CONFLICT')
+  if value.get('diagnostic',{}).get('state')=='PRESERVED':
+   diagnostic=value['diagnostic'];body=read_file(Path(directory)/'LAST_FAILURE.stderr.raw',65536)
+   need(diagnostic.get('path')=='LAST_FAILURE.stderr.raw'and len(body)==diagnostic.get('bytes')
+    and sha(body)==diagnostic.get('sha256'),'FAILURE_DIAGNOSTIC_CHANGED')
+   frozen=source/'LAST_FAILURE.stderr.raw'
+   if frozen.exists():need(read_file(frozen,65536)==body,'FAILURE_SLOT_MIGRATION_CONFLICT')
+   else:cas(frozen,body,None)
+  if not target.exists():cas(target,raw,None)
+  # Target and diagnostic are durable before retiring the old mutable JSON slot.
+  fsync_dir(source);path.unlink();fsync_dir(directory)
+
 def record_failure(directory,code,run=None,*,hub=False):
- """One bounded local failure slot; explicitly no claim of remote delivery."""
- directory=private_dir(directory)
+ """One bounded slot per existing source; no claim of remote delivery."""
+ directory=private_dir(directory);hub=hub or code.startswith('HUB_')
  with backup_lock(directory):
-  path=directory/"LAST_FAILURE.json"
+  migrate_hub_failure(directory)
+  source=private_dir(directory/'hub')if hub else directory
+  with backup_lock(source)if hub else contextlib.nullcontext():
+   return record_source_failure(directory,source,code,run,hub=hub)
+
+def record_source_failure(directory,source,code,run,*,hub):
+  # Caller holds root, then Hub when applicable, matching migration lock order.
+  path=source/"LAST_FAILURE.json"
   raw=read_file(path,65536)if path.exists()else None;old=sha(raw)if raw else None
   value=dict(state="FAILED",reason=code,at_epoch=time.time(),alarm_delivery="PENDING_DELIVERY",
    run_id=run if hexval(run,32)else"UNKNOWN",diagnostic=dict(state="UNKNOWN",reason="NO_DIAGNOSTIC_FOR_RUN"))
-  hub=hub or code.startswith('HUB_');source=directory/'hub'if hub else directory
   value["source"]="hub"if hub else"mini"
   # A mutable phase slot is evidence only for the explicitly supplied run.
   if hexval(run,32):
@@ -887,7 +916,7 @@ def record_failure(directory,code,run=None,*,hub=False):
      body=read_file(source/(phase+".stderr.raw"),65536)
      need(diagnostic.get("phase")==phase and len(body)==diagnostic.get("bytes")
       and sha(body)==diagnostic.get("sha256"),"FAILURE_DIAGNOSTIC_CHANGED")
-     frozen=directory/"LAST_FAILURE.stderr.raw"
+     frozen=source/"LAST_FAILURE.stderr.raw"
      cas(frozen,body,sha(read_file(frozen,65536))if frozen.exists()else None)
      value["diagnostic"]=dict(diagnostic,state="PRESERVED",path=frozen.name)
     except(OSError,ValueError,Refusal)as error:
@@ -900,7 +929,7 @@ def record_failure(directory,code,run=None,*,hub=False):
    p=directory/'hub/LATEST_VERIFIED.json'
    value['last_verified']=decode(read_file(p,524288))if p.exists()else None
   prior=decode(raw)if raw else {}
-  prior_source=prior.get("source","hub"if str(prior.get("reason","")).startswith("HUB_")else"mini")
+  prior_source=prior.get("source",value['source'])
   if (prior_source==value["source"]and prior.get("reason")==code
       and prior.get("last_verified")==value["last_verified"]):
    for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error",
@@ -910,19 +939,24 @@ def record_failure(directory,code,run=None,*,hub=False):
   else:value["first_failure_at_epoch"]=value["at_epoch"]
   cas(path,wire(value),old)
 
-def notify_failure(directory,gh,runner=None):
+def notify_failure(directory,gh,runner=None,*,hub=None):
  """Use the existing queue's coordination issue; preserve unknown sends."""
- path=Path(directory)/"LAST_FAILURE.json"
- if gh is None or not path.exists():return
+ directory=Path(directory);sources=(False,True)if hub is None else(hub,)
+ if gh is None or not any(failure_path(directory,source).exists()for source in(False,True)):return
  with backup_lock(directory):
-  raw=read_file(path,65536);v=decode(raw)
-  if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return
-  diagnostic="LAST_FAILURE.stderr.raw"if v.get("diagnostic",{}).get("state")=="PRESERVED"else"LAST_FAILURE.json"
-  body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
-   +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
+  migrate_hub_failure(directory)
+  for source in sources:
+   path=failure_path(directory,source)
+   if not path.exists():continue
+   with backup_lock(path.parent)if source else contextlib.nullcontext():
+    raw=read_file(path,65536);v=decode(raw)
+    if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):continue
+    diagnostic="LAST_FAILURE.stderr.raw"if v.get("diagnostic",{}).get("state")=="PRESERVED"else"LAST_FAILURE.json"
+    body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
+     +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
     if type(v.get("last_verified"))is dict else"UNKNOWN")
-   +"。上一验证副本保留。机器原件："+str(path)+"；"+str(Path(directory)/diagnostic)+"。此为程序实际告警，非成功备份回证。")
-  deliver_alert(path,gh,body,runner)
+     +"。上一验证副本保留。机器原件："+str(path)+"；"+str(path.parent/diagnostic)+"。此为程序实际告警，非成功备份回证。")
+    deliver_alert(path,gh,body,runner)
 
 def deliver_alert(path,gh,body,runner=None):
  """Caller holds its slot lock; unknown sends are never blindly resent."""
@@ -1343,9 +1377,10 @@ def main(argv=None):
  if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
+  hub=hub or code.startswith('HUB_')
   try:
-   record_failure(args.backup_dir,code,value.get('run_id'),hub=hub);notify_failure(args.backup_dir,args.alert_gh)
-   receipt=decode(read_file(args.backup_dir/'LAST_FAILURE.json',65536))
+   record_failure(args.backup_dir,code,value.get('run_id'),hub=hub);notify_failure(args.backup_dir,args.alert_gh,hub=hub)
+   receipt=decode(read_file(failure_path(args.backup_dir,hub),65536))
    if args.alert_gh and receipt.get('reason')==code:value['alarm_delivery']=receipt.get('alarm_delivery','UNKNOWN')
   except Exception:pass  # Keep the source failure even if its reporting also fails.
   return value
@@ -1353,8 +1388,12 @@ def main(argv=None):
   try:value['stale_backup']=notify_stale_busy(args.backup_dir,args.alert_gh,args.stale_after_seconds,hub=hub)
   except Exception as error:value['stale_backup']=dict(state='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
   return value
+ startup_alarm=None
+ if args.once:
+  try:notify_failure(args.backup_dir,args.alert_gh)
+  except Exception as error:
+   startup_alarm=dict(alarm_delivery='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
  try:
-  if args.once:notify_failure(args.backup_dir,args.alert_gh)
   v=inspect_backup(args.agent_plist,args.backup_dir,paper_volume=args.paper_volume)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,paper_volume=args.paper_volume)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
@@ -1374,6 +1413,7 @@ def main(argv=None):
    if hub['state']!='WAIT_BUSY':hub=report_failure(hub,hub=True)
   if hub['state']=='WAIT_BUSY':report_busy(hub,hub=True)
   v=dict(hub,mini=v,hub=hub)if hub['state']!='VERIFIED'else dict(v,hub=hub)
+ if startup_alarm is not None:v['startup_alarm']=startup_alarm
  print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED')else 2
 
 if __name__=="__main__":raise SystemExit(main())

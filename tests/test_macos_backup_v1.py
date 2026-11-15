@@ -174,6 +174,26 @@ class Backups(unittest.TestCase):
     rc=B.main(["--once","--agent-plist",str(self.root/"unused"),"--backup-dir",str(self.root/"backups")])
    self.assertEqual(rc,2);self.assertIn(json.loads(out.getvalue())["state"],("FAILED","INSPECT_REQUIRED"))
    failure.assert_called_once()
+ def test_startup_alarm_conflict_does_not_block_sources_or_replace_backup_result(self):
+  directory=B.private_dir(self.root/'backups');B.private_dir(directory/'hub')
+  originals={'LAST_FAILURE.json':B.wire(dict(source='hub',reason='OLD_HUB',alarm_delivery='UNKNOWN')),
+   'hub/LAST_FAILURE.json':B.wire(dict(source='hub',reason='OTHER_HUB',alarm_delivery='PENDING_DELIVERY')),
+   'LAST_FAILURE.stderr.raw':b'old diagnostic','RUN_STATE.json':b'old backup state'}
+  for name,raw in originals.items():(directory/name).write_bytes(raw)
+  for state in('VERIFIED','FAILED'):
+   mini=dict(state=state,run_id='a'*32)
+   if state=='FAILED':mini['reason']='CAPTURE_FAILED'
+   with self.subTest(state=state),patch.object(B,'notify_failure',side_effect=B.Refusal('FAILURE_SLOT_MIGRATION_CONFLICT')),\
+        patch.object(B,'once',return_value=mini)as once,patch.object(B,'hub_once',return_value=dict(state='VERIFIED'))as hub,\
+        patch.object(B,'record_failure',wraps=B.record_failure)as failure,contextlib.redirect_stdout(io.StringIO())as output:
+    rc=B.main(['--once','--agent-plist',str(self.root/'unused'),'--backup-dir',str(directory),
+     '--hub-ssh-config',str(self.root/'unused-ssh'),'--alert-gh','/existing/gh'])
+   value=B.decode(output.getvalue());once.assert_called_once();hub.assert_called_once()
+   self.assertEqual(value['state'],state);self.assertEqual(value['hub']['state'],'VERIFIED')
+   self.assertEqual(rc,0 if state=='VERIFIED'else 2);self.assertEqual(failure.call_count,0 if state=='VERIFIED'else 1)
+   self.assertEqual(value['startup_alarm'],dict(alarm_delivery='UNKNOWN',reason='FAILURE_SLOT_MIGRATION_CONFLICT'))
+   if state=='FAILED':self.assertEqual(value['reason'],'CAPTURE_FAILED')
+   for name,raw in originals.items():self.assertEqual((directory/name).read_bytes(),raw)
  def test_busy_stale_uses_existing_channel_once_and_keeps_backup_state(self):
   directory=B.private_dir(self.root/"backups");now=[20000];calls=[]
   old={"RUN_STATE.json":b"original in-flight state","LAST_FAILURE.json":b"original failure",
@@ -185,14 +205,14 @@ class Backups(unittest.TestCase):
     html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-123")),b'')
   args=['--once','--agent-plist',str(self.root/'unused'),'--backup-dir',str(directory),'--alert-gh','/existing/gh']
   with B.backup_lock(directory),patch.object(B.time,'time',side_effect=lambda:now[0]),\
-       patch.object(B.subprocess,'run',side_effect=channel_runner(sent)),patch.object(B,'once')as capture:
+       patch.object(B.subprocess,'run',side_effect=channel_runner(sent)),patch.object(B,'once',wraps=B.once)as capture:
    for timestamp,expected in [(20000,'FRESH'),(20800,'STALE'),(25000,'STALE')]:
     now[0]=timestamp
     with contextlib.redirect_stdout(io.StringIO())as out:rc=B.main(args)
     value=json.loads(out.getvalue());self.assertEqual(rc,2);self.assertEqual(value['state'],'WAIT_BUSY')
     self.assertEqual(value['stale_backup']['state'],expected)
     self.assertEqual(len(calls),0 if expected=='FRESH'else 1)
-   capture.assert_not_called()
+   self.assertEqual(capture.call_count,3)  # Each original attempt independently observes the busy lock.
   for name,raw in old.items():self.assertEqual((directory/name).read_bytes(),raw)
   self.assertEqual(calls[0][0],['/existing/gh','api','--method','POST',
    'repos/aba415319ming/quant-fabric/issues/412/comments','--input','-'])
@@ -964,10 +984,10 @@ class Backups(unittest.TestCase):
        patch.object(B,"check_space"),patch.object(B,"hub_restore",side_effect=OSError("archive unreadable")),\
        contextlib.redirect_stdout(io.StringIO()):
    rc=B.main(["--once","--agent-plist",str(ssh),"--backup-dir",str(directory),"--hub-ssh-config",str(ssh)])
-  saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  saved=json.loads((directory/"hub/LAST_FAILURE.json").read_bytes())
   self.assertEqual(rc,2);self.assertEqual(saved["reason"],"BACKUP_REFUSED");self.assertEqual(saved["source"],"hub")
   self.assertEqual(saved["run_id"],json.loads((directory/"hub/RUN_STATE.json").read_bytes())["run_id"])
-  self.assertEqual((directory/saved["diagnostic"]["path"]).read_bytes(),b"hub-original")
+  self.assertEqual((directory/'hub'/saved["diagnostic"]["path"]).read_bytes(),b"hub-original")
 
  def test_failure_alert_uses_existing_issue_once_and_preserves_original(self):
   directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND")
@@ -1002,17 +1022,82 @@ class Backups(unittest.TestCase):
     html_url="https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-"+str(number))),b"")
   def report(code,hub=False):
    B.record_failure(directory,code,hub=hub);B.notify_failure(directory,Path("/existing/gh"),channel_runner(sent))
-  def legacy():
-   path=directory/"LAST_FAILURE.json";raw=path.read_bytes();value=json.loads(raw)
+  def legacy(hub=False):
+   path=B.failure_path(directory,hub);raw=path.read_bytes();value=json.loads(raw)
    value.pop("source");B.cas(path,B.wire(value),B.sha(raw))
   report("BACKUP_REFUSED");legacy();report("BACKUP_REFUSED")
   self.assertEqual(len(calls),1)  # The old source-less generic failure is Mini.
   report("BACKUP_REFUSED",hub=True);report("BACKUP_REFUSED",hub=True)
   self.assertEqual(len(calls),2)  # First Hub failure is sent; its repeat is not.
-  saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  saved=json.loads((directory/"hub/LAST_FAILURE.json").read_bytes())
   self.assertEqual(saved["last_verified"],None);self.assertEqual(saved["alarm_receipt"]["id"],2)
-  report("HUB_CAPTURE_FAILED",hub=True);legacy();report("HUB_CAPTURE_FAILED",hub=True)
+  report("HUB_CAPTURE_FAILED",hub=True);legacy(True);report("HUB_CAPTURE_FAILED",hub=True)
   self.assertEqual(len(calls),3)  # Legacy HUB_ records retain same-source deduplication.
+
+ def test_source_slots_preserve_unknown_or_delivered_and_original_diagnostics(self):
+  for mini_delivery,hub_delivery in(('UNKNOWN','DELIVERED'),('DELIVERED','UNKNOWN')):
+   directory=self.root/mini_delivery;hub=B.private_dir(B.private_dir(directory)/'hub');calls=[]
+   def sent(argv,**kw):
+    body=json.loads(kw['input'])['body'];is_hub='HUB_CAPTURE_FAILED'in body;calls.append(body)
+    if (hub_delivery if is_hub else mini_delivery)=='UNKNOWN':raise subprocess.TimeoutExpired(argv,kw['timeout'])
+    return subprocess.CompletedProcess(argv,0,B.wire(dict(id=17,
+     html_url='https://github.com/aba415319ming/quant-fabric/issues/412#issuecomment-17')),b'')
+   for source,run,code,raw in((False,'a'*32,'CAPTURE_FAILED',b'mini original'),(True,'b'*32,'HUB_CAPTURE_FAILED',b'hub original')):
+    folder=hub if source else directory;B.phase_stderr(folder,run,'capture',B.stderr_diagnostic(raw,2))
+    B.record_failure(directory,code,run,hub=source);B.notify_failure(directory,Path('/existing/gh'),channel_runner(sent),hub=source)
+    if not source:mini=(directory/'LAST_FAILURE.json').read_bytes()
+   self.assertEqual((directory/'LAST_FAILURE.json').read_bytes(),mini);self.assertEqual(len(calls),2)
+   for source,delivery,code,raw in((False,mini_delivery,'CAPTURE_FAILED',b'mini original'),(True,hub_delivery,'HUB_CAPTURE_FAILED',b'hub original')):
+    path=B.failure_path(directory,source);before=B.decode(path.read_bytes())
+    self.assertEqual(before['alarm_delivery'],delivery);self.assertEqual((path.parent/before['diagnostic']['path']).read_bytes(),raw)
+    B.record_failure(directory,code,hub=source);after=B.decode(path.read_bytes())
+    for key in('alarm_delivery','alarm_target','alarm_body_sha256','alarm_attempt_at_epoch','first_failure_at_epoch','alarm_receipt'):
+     self.assertEqual(after.get(key),before.get(key))
+   B.notify_failure(directory,Path('/existing/gh'),runner=lambda *a,**kw:self.fail('source delivery repeated'))
+
+ def test_legacy_global_hub_slot_migrates_without_resending_or_losing_identity(self):
+  for delivery in('UNKNOWN','DELIVERED'):
+   directory=B.private_dir(self.root/delivery);hub=B.private_dir(directory/'hub');run='b'*32
+   code='HUB_CAPTURE_FAILED'if delivery=='UNKNOWN'else'BACKUP_REFUSED'
+   B.phase_stderr(hub,run,'capture',B.stderr_diagnostic(b'legacy hub original',2))
+   B.record_failure(directory,code,run,hub=True);path=B.failure_path(directory,True)
+   value=B.decode(path.read_bytes());value.update(alarm_delivery=delivery,first_failure_at_epoch=1,
+    alarm_target=dict(repository='aba415319ming/quant-fabric',issue_number=228),alarm_body_sha256='c'*64,alarm_attempt_at_epoch=2)
+   if delivery=='DELIVERED':value['alarm_receipt']=dict(id=7,url='original receipt',at_epoch=3)
+   else:value.pop('source')  # Original source-less HUB_ records are also Hub.
+   legacy=B.wire(value);(directory/'LAST_FAILURE.json').write_bytes(legacy);path.unlink()
+   (hub/'LAST_FAILURE.stderr.raw').replace(directory/'LAST_FAILURE.stderr.raw')
+   forbidden=lambda *a,**kw:self.fail('migration must not query or send')
+   B.notify_failure(directory,Path('/existing/gh'),forbidden,hub=True)
+   self.assertEqual(path.read_bytes(),legacy);self.assertFalse((directory/'LAST_FAILURE.json').exists())
+   self.assertEqual((hub/'LAST_FAILURE.stderr.raw').read_bytes(),b'legacy hub original')
+   # Interrupted retirement may leave the same old slot; migration is idempotent.
+   (directory/'LAST_FAILURE.json').write_bytes(legacy)
+   B.record_failure(directory,'CAPTURE_FAILED','a'*32)
+   self.assertEqual(path.read_bytes(),legacy);mini=(directory/'LAST_FAILURE.json').read_bytes()
+   B.record_failure(directory,code,run,hub=True);B.notify_failure(directory,Path('/existing/gh'),forbidden,hub=True)
+   self.assertEqual((directory/'LAST_FAILURE.json').read_bytes(),mini)
+   after=B.decode(path.read_bytes())
+   for key in('alarm_delivery','alarm_target','alarm_body_sha256','alarm_attempt_at_epoch','first_failure_at_epoch','alarm_receipt'):
+    self.assertEqual(after.get(key),value.get(key))
+
+ def test_legacy_hub_migration_busy_or_conflicting_destination_keeps_both_originals(self):
+  directory=B.private_dir(self.root/'backups');hub=B.private_dir(directory/'hub')
+  path=directory/'LAST_FAILURE.json';original=B.wire(dict(source='hub',reason='BACKUP_REFUSED',alarm_delivery='UNKNOWN'))
+  path.write_bytes(original)
+  with B.backup_lock(hub),self.assertRaisesRegex(B.Refusal,'BACKUP_LOCK_BUSY'):B.record_failure(directory,'CAPTURE_FAILED')
+  self.assertEqual(path.read_bytes(),original);self.assertFalse((hub/'LAST_FAILURE.json').exists())
+  (hub/'LAST_FAILURE.json').write_bytes(original)  # Copy exists, retirement was interrupted.
+  synced=B.fsync_dir
+  def failed_sync(folder):
+   if Path(folder)==hub:raise OSError('migration durability unknown')
+   return synced(folder)
+  with patch.object(B,'fsync_dir',side_effect=failed_sync),self.assertRaisesRegex(OSError,'durability unknown'):
+   B.record_failure(directory,'CAPTURE_FAILED')
+  self.assertEqual(path.read_bytes(),original);self.assertEqual((hub/'LAST_FAILURE.json').read_bytes(),original)
+  other=B.wire(dict(source='hub',reason='DIFFERENT',alarm_delivery='DELIVERED'));(hub/'LAST_FAILURE.json').write_bytes(other)
+  with self.assertRaisesRegex(B.Refusal,'FAILURE_SLOT_MIGRATION_CONFLICT'):B.record_failure(directory,'CAPTURE_FAILED')
+  self.assertEqual(path.read_bytes(),original);self.assertEqual((hub/'LAST_FAILURE.json').read_bytes(),other)
 
  def test_alert_pins_target_and_unknown_send_survives_rotation(self):
   directory=B.private_dir(self.root/'backups');B.record_failure(directory,'DATA_BOUND');calls=[]
