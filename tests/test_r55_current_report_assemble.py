@@ -49,6 +49,39 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_paired_retirement_stops_old_reader_without_clearing_current_unknowns(self):
+        source = b"""from pathlib import Path
+def before(): return 'unchanged'
+def read_paired_receipts(root, observed):
+    raise AssertionError('historical program replay must not run')
+def collect_snapshot(root, observed):
+    result = {'events':[{'kind':'current'}], 'operating_input':{},
+              'source_watermarks':{'venue':{'status':'UNKNOWN'}},
+              'coverage_complete':False, 'gaps':[{'source':'venue'}]}
+    paired_events, paired_source = witnessed(read_paired_receipts, root, observed)
+    result['events'].extend(paired_events)
+    result['operating_input']['paired_receipts'] = {'schema': 'paired_report_receipts_v1', 'source': paired_source}
+    result['source_watermarks']['paired_receipts'] = paired_source
+    return result
+def after(): return 'unchanged'
+"""
+        rewritten = B.compose_paired_retirement(source)
+        ns = {'witnessed':Mock(side_effect=AssertionError('no historical reader call'))}
+        exec(compile(rewritten, '<retired-paired-collection>', 'exec'), ns)
+        result = ns['collect_snapshot'](Path('/not-read'), None)
+        self.assertNotIn('read_paired_receipts', ns)
+        ns['witnessed'].assert_not_called()
+        self.assertEqual(result['events'], [{'kind':'current'}])
+        self.assertEqual(result['operating_input'], {})
+        self.assertFalse(result['coverage_complete'])
+        self.assertEqual(result['gaps'], [{'source':'venue'}])
+        self.assertEqual(result['source_watermarks']['venue'], {'status':'UNKNOWN'})
+        retired = result['source_watermarks']['paired_receipts']
+        self.assertEqual(retired['status'], 'NOT_APPLICABLE')
+        self.assertFalse(retired['read_attempted'])
+        self.assertEqual(retired['historical_registry_path'], '/not-read/09_configs/research_programs_v1.json')
+        self.assertEqual(ns['before'](), ns['after']())
+
     def test_original_cutover_context_preserves_stale_gate_without_calling_it_fresh(self):
         nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)
                and n.name in ('_current_document','_current_cutover')]

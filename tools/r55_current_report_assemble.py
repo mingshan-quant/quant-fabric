@@ -180,6 +180,33 @@ def compose_source_scopes(snapshot):
     return result
 
 
+def compose_paired_retirement(snapshot):
+    """Stop the historical paired replay at its current collection caller."""
+    tree = ast.parse(snapshot)
+    readers = [n for n in tree.body if isinstance(n, ast.FunctionDef)
+               and n.name == 'read_paired_receipts']
+    collectors = [n for n in tree.body if isinstance(n, ast.FunctionDef)
+                  and n.name == 'collect_snapshot']
+    need(len(readers) == len(collectors) == 1, 'EXACT_PAIRED_READER_AND_CALLER')
+    lines = snapshot.decode().splitlines(True)
+    body = ''.join(lines[collectors[0].lineno-1:collectors[0].end_lineno])
+    old = ("    paired_events, paired_source = witnessed(read_paired_receipts, root, observed)\n"
+           "    result['events'].extend(paired_events)\n"
+           "    result['operating_input']['paired_receipts'] = {'schema': 'paired_report_receipts_v1', 'source': paired_source}\n"
+           "    result['source_watermarks']['paired_receipts'] = paired_source\n")
+    new = ("    result['source_watermarks']['paired_receipts'] = {\n"
+           "        'status': 'NOT_APPLICABLE',\n"
+           "        'reason': 'RETIRED_HISTORICAL_PAIRED_RECOMPUTATION_NOT_CURRENT_RESEARCH',\n"
+           "        'read_attempted': False,\n"
+           "        'historical_registry_path': str(root/'09_configs/research_programs_v1.json')}\n")
+    need(body.count(old) == 1, 'EXACT_PAIRED_COLLECTION_CALL')
+    lines[collectors[0].lineno-1:collectors[0].end_lineno] = [body.replace(old, new, 1)]
+    del lines[readers[0].lineno-1:readers[0].end_lineno]
+    result = ''.join(lines).encode()
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_service_sender(source, sender):
     """Rebind the installed sender to the selected Hermes SDK and interpreter."""
     assignments = []
@@ -260,6 +287,9 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
     if manifest.get('current_source_scopes') is True:
         need(update == 'current_view', 'SOURCE_SCOPE_UPDATE_MODE')
         snapshot = compose_source_scopes(snapshot)
+    if manifest.get('retire_paired_recomputation') is True:
+        need(update == 'current_view', 'PAIRED_RETIREMENT_UPDATE_MODE')
+        snapshot = compose_paired_retirement(snapshot)
     need(pin(snapshot) == manifest['outputs']['snapshot'], 'FIXED_SNAPSHOT_OUTPUT_PIN')
     tree = ast.parse(shim); constants = {}
     for n in tree.body:
