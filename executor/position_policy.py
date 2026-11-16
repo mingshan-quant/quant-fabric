@@ -246,6 +246,21 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
             liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
                 is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
                 leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
+            if (horizon is not None and type(liquidation) is float and liquidation < 0 and side == 'long' and leverage == 1
+                    and bot.exchange.margin_mode == 'isolated' and bot.exchange.trading_mode == 'futures'
+                    and margin == amount * rate):
+                ratio, maintenance = bot.exchange.get_maintenance_ratio_and_amt(pair, float(margin))
+                if decimal(maintenance) == 0 and 0 <= decimal(ratio) < 1:
+                    # The pinned SDK's isolated formula is exactly zero with full
+                    # collateral. Require its same float result; no epsilon or
+                    # permission for arbitrary negative liquidation observations.
+                    expected = (float(margin) - float(amount) * float(rate)) / (
+                        float(amount) * ratio - float(amount))
+                    if liquidation == expected:
+                        attempt['liquidation_zero_adjustment'] = dict(raw_sdk=str(liquidation),
+                            basis='ISOLATED_1X_LONG_EXACT_ZERO', maintenance_amount=str(maintenance),
+                            maintenance_margin_rate=str(ratio))
+                        liquidation = 0.0
             from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
             # Exact native Trade.adjust_stop_loss semantics: capital ratio / leverage,
             # then short rounds DOWN and long rounds UP. No invented adverse-tick guard.

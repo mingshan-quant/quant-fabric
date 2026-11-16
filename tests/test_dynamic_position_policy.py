@@ -405,6 +405,37 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertEqual(order['amount'],again['amount']);self.assertEqual(order['notional'],again['notional'])
         bot.exchange.create_order.assert_not_called()
 
+    def test_official_one_x_long_float_cancellation_keeps_exact_zero_and_strict_gate(self):
+        from freqtrade.exchange.binance import Binance
+        from freqtrade.enums import TradingMode, MarginMode
+        bot, binding, control, frame = self.fixture()
+        control['account_gate'].update(equity='653', available_balance='653', unreflected_reservations='0')
+        bot.wallets.get_available_stake_amount.return_value = 653
+        bot.exchange.get_max_leverage.return_value = 1
+        bot.exchange.amount_to_precision.side_effect = None
+        bot.exchange.amount_to_precision.return_value = '.046'
+        bot.exchange.margin_mode = MarginMode.ISOLATED
+        bot.exchange.trading_mode = TradingMode.FUTURES
+        native = SimpleNamespace(margin_mode=MarginMode.ISOLATED, trading_mode=TradingMode.FUTURES,
+            get_maintenance_ratio_and_amt=lambda pair, stake: (.004, 0))
+        bot.exchange.get_maintenance_ratio_and_amt = Mock(side_effect=native.get_maintenance_ratio_and_amt)
+        bot.exchange.dry_run_liquidation_price.side_effect = lambda **kw: Binance.dry_run_liquidation_price(native, **kw)
+        order, result = P.native_plan(bot, binding, control, PAIR, '2400', 'long', 'market')
+        adjustment = result['leverage_attempts'][-1]['liquidation_zero_adjustment']
+        self.assertLess(Decimal(adjustment['raw_sdk']), 0)
+        self.assertEqual(result['liquidation_price'], '0.0')
+        self.assertEqual((order['amount'], result['notional'], result['margin']), ('0.046', '110.400', '110.400'))
+        self.assertFalse(P.liquidation_outside_stop(price='2400', stop=result['stop_price'],
+            liquidation=adjustment['raw_sdk'], side='long'))  # AccountGate still refuses a negative plan.
+        self.assertTrue(P.liquidation_outside_stop(price='2400', stop=result['stop_price'],
+            liquidation=result['liquidation_price'], side='long'))
+        for invalid in (-1., float('nan')):
+            bot.exchange.dry_run_liquidation_price.side_effect = None
+            bot.exchange.dry_run_liquidation_price.return_value = invalid
+            with self.assertRaises(ValueError):
+                P.native_plan(bot, binding, control, PAIR, '2400', 'long', 'market')
+        bot.exchange.create_order.assert_not_called()
+
     def test_forecast_keeps_minimum_balance_and_actual_liquidation_rejections(self):
         for failure in ('minimum', 'balance', 'liquidation'):
             with self.subTest(failure=failure):
