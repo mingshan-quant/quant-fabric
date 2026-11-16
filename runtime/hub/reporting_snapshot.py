@@ -18,113 +18,6 @@ UNKNOWN = "UNKNOWN"
 PAIRED_SAMPLE = 'DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS'
 
 
-def read_paired_receipts(root, observed):
-    """Reuse the Hub's authenticated, recomputing consumer, never producer summaries.
-
-    This does not call observer_candidate, authorize a task, or read arbitrary
-    performance payloads. Expired/disabled registered programs remain reportable.
-    """
-    root = Path(root).resolve()
-    path = root / '09_configs/research_programs_v1.json'
-    source = {'path': str(path), 'status': UNKNOWN, 'source_observed_at': iso(observed),
-        'scope': 'HASH_BOUND_REGISTERED_MISSION_PAIRED_DEVELOPMENT_RECEIPTS',
-        'coverage': 'CURRENT_REGISTRY_NOT_ALL_HISTORICAL_PROGRAMS', 'programs': []}
-    started = time.monotonic()
-    events = {}
-    try:
-        with path.open('rb') as stream:
-            raw = stream.read(1024 * 1024 + 1)
-        if len(raw) > 1024 * 1024:
-            raise ValueError('PAIRED_REGISTRY_SIZE')
-        registry = json.loads(raw)
-        refs = registry.get('programs')
-        if registry.get('schema_version') != 'governed_research_program_registry_v1' or not isinstance(refs, list) or len(refs) > 64:
-            raise ValueError('PAIRED_REGISTRY_SCHEMA_OR_LIMIT')
-        source.update(sha256=hashlib.sha256(raw).hexdigest(), registry_entries=len(refs))
-        seen = {}
-        for ref in refs:
-            p = (root / ref['path']).resolve(strict=True)
-            p.relative_to(root / '11_packages/research_programs')
-            with p.open('rb') as stream:
-                raw = stream.read(1024 * 1024 + 1)
-            if len(raw) > 1024 * 1024 or hashlib.sha256(raw).hexdigest() != ref['sha256']:
-                raise ValueError('PAIRED_PROGRAM_HASH_OR_LIMIT')
-            program = json.loads(raw)
-            if program.get('execution_task_type') != 'research_paired_calibration':
-                continue
-            if program.get('parent_mission', program.get('owner_contract')) != MISSION:
-                continue
-            if program.get('sample_class') != PAIRED_SAMPLE or any(program.get(k) is not True for k in
-                    ('research_only', 'no_real_funds', 'no_automatic_promotion')):
-                raise ValueError('PAIRED_NOT_DEVELOPMENT')
-            pid = program['program_id']
-            if pid in seen:
-                if seen[pid] != ref['sha256']:
-                    raise ValueError('PAIRED_CONFLICTING_PROGRAM_REVISION')
-                continue
-            seen[pid] = ref['sha256']
-            if len(seen) > 4 or time.monotonic() - started > 40:
-                raise ValueError('PAIRED_READER_BUDGET')
-            from research_program_controller import program_runtime
-            selection, receipts = program_runtime(program, root, deadline_monotonic=started + 40)
-            source['programs'].append({'program_id': pid, 'path': str(p), 'sha256': ref['sha256'],
-                                      'status': selection['status']})
-            for trial_id, receipt in receipts.items():
-                outcome = receipt['development_interpretation']
-                # These fields are returned only after Hub attestation/claim checks
-                # and core.verify_report. Reading mutable research_program_state is insufficient.
-                identity = {k: receipt[k] for k in ('task_id', 'claim_id', 'research_program_id', 'trial_id')}
-                if identity['research_program_id'] != pid or identity['trial_id'] != trial_id or not all(identity.values()):
-                    raise ValueError('PAIRED_RECEIPT_IDENTITY')
-                received, committed = iso(receipt['received_at']), iso(receipt['committed_at'])
-                if stamp(committed) < stamp(received) or stamp(received) > stamp(observed):
-                    raise ValueError('PAIRED_RECEIPT_CLOCK')
-                seq = receipt['kernel_commit_seq']
-                if type(seq) is not int or seq <= 0:
-                    raise ValueError('PAIRED_RECEIPT_SEQUENCE')
-                event = {'event_id': 'paired:' + digest(identity), 'identity': identity,
-                    'kind': 'paired_development_receipt', 'event_time': received, 'received_at': received,
-                    'committed_at': committed, 'commit_seq': seq, 'payload_sha256': receipt['sha256'],
-                    'event_time_semantics': 'AUTHENTICATED_RESULT_RECEIPT_NOT_EXECUTION_END',
-                    'economic_level': 'DEVELOPMENT_ONLY', 'status': outcome['status'],
-                    'independent_mechanism_increment': False, 'formal_acceptance': False,
-                    'receipt_identity': {k: receipt.get(k, UNKNOWN) for k in ('receipt_task_id', 'receipt_claim_id')},
-                    'evidence_ref': {k: receipt.get(k) for k in ('path', 'sha256', 'evidence_id')},
-                    'program_sha256': ref['sha256']}
-                if outcome['status'] == 'COMPLETED':
-                    if outcome.get('recomputed') is not True or outcome.get('classification') != PAIRED_SAMPLE:
-                        raise ValueError('PAIRED_NOT_RECOMPUTED')
-                    envelope = outcome['report']
-                    result = envelope['result']
-                    if envelope['result_sha256'] != outcome['result_sha256'] or result.get('classification') != PAIRED_SAMPLE or any(
-                            result.get(k) is not False for k in ('formal_acceptance', 'independent_mechanism_increment', 'native_freqtrade_export', 'live_execution')):
-                        raise ValueError('PAIRED_RESULT_BOUNDARY')
-                    event['paired_cashflow'] = {'result_sha256': outcome['result_sha256'],
-                        'recomputed': True, 'arms': result['quality']['arms'],
-                        'event_count': result['quality']['events'],
-                        'legs_per_arm': result['quality']['legs_per_arm'],
-                        'unit': 'USDT', 'trade_fill_status': 'THEORETICAL_NOT_BROKER_FILLS',
-                        'cases': {k: {field: result['cases'][k][field] for field in
-                            ('arm_totals', 'second_minus_first_net', 'reconciled_exactly')} for k in ('base', 'stress')}}
-                elif outcome.get('economic_evidence') is not False:
-                    raise ValueError('PAIRED_FAILURE_NOT_ECONOMIC_REJECT')
-                previous = events.get(event['event_id'])
-                if previous and previous.get('paired_cashflow') != event.get('paired_cashflow'):
-                    raise ValueError('PAIRED_CONFLICTING_RECEIPTS')
-                if previous is None or seq < previous['commit_seq']:
-                    events[event['event_id']] = event
-        source.update(status='READ', selected_programs=len(seen), outcome_count=len(events))
-        return sorted(events.values(), key=lambda e: e['commit_seq']), source
-    except Exception as exc:
-        # Missing/old consumer, bad custody, or computation failure is observable
-        # UNKNOWN, never zero valid results and never a reason to suppress the daily.
-        source.update(status=UNKNOWN, reason='PAIRED_CONSUMER_UNAVAILABLE_OR_VERIFICATION_FAILED',
-                      error_class=type(exc).__name__)
-        return [], source
-    finally:
-        source['runtime_ms'] = round((time.monotonic() - started) * 1000, 3)
-
-
 def stamp(value):
     if isinstance(value, datetime):
         parsed = value
@@ -1107,9 +1000,10 @@ def collect_snapshot(root, *, window_end, observed_at):
         'lifecycle': lifecycle_records(rows), 'all_event_gaps': all_event_gaps,
         'auxiliary': auxiliary, 'sources': auxiliary_sources}
     result['source_watermarks'].update(auxiliary_sources)
-    paired_events, paired_source = read_paired_receipts(root, observed)
-    result['events'].extend(paired_events)
-    result['operating_input']['paired_receipts'] = {'schema': 'paired_report_receipts_v1', 'source': paired_source}
-    result['source_watermarks']['paired_receipts'] = paired_source
+    result['source_watermarks']['paired_receipts'] = {
+        'status': 'NOT_APPLICABLE',
+        'reason': 'RETIRED_HISTORICAL_PAIRED_RECOMPUTATION_NOT_CURRENT_RESEARCH',
+        'read_attempted': False,
+        'historical_registry_path': str(root/'09_configs/research_programs_v1.json')}
     result['source_identity'] = digest(result['source_watermarks'])
     return result
