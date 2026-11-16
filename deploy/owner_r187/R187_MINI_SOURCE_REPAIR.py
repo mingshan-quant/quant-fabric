@@ -89,6 +89,29 @@ def source_volume_precheck(b,cfg,actual):
         '--entrypoint',b['PYTHON'],cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'],'-I','-B','-c',script]))
 
 
+PARTIAL_PROFILE={'old_release': '/Users/macmini/.local/state/quant-fabric/releases/r55-mini-native-research-20261116-r392-fee-r412', 'new_release': '/Users/macmini/.local/state/quant-fabric/releases/r55-mini-native-research-20261116-r417-dns', 'old_container_id': 'b3b7377ce6aafd0f7cdba5663963a95f53a8d82904486cd45688771a98e7be2a', 'new_container_id': '841286ae9daf9cbce0b14cd90f0ff0c04e01ee15ec0b002a69ed5fee2479b718', 'old_config_sha256': '93241adbd3c53af896dd366d7af15930c0d0928cd9706ff122ccc8e4bd89754c', 'new_config_sha256': '1eb798e6bf25821f6db70995d6a557a32c9ab46225451eb0eb536903c02d9f39', 'old_policy_sha256': '8c8abd2a00791445f64855b55ec609d9914bc031b1fc19742be6e36a1e954c00'}
+PARTIAL_BINDING={'intent_sha256': '2f5eb0174987dc62ee053cb79aa0dce4b3ca9a7c0fc663d23635d4d96268d41e', 'phase_prefix_bytes': 3359, 'phase_prefix_sha256': '507b0f17adc53d797f3e8e9b635599d875c63aef958d153ffa21bd1800498fa1', 'host_state_sha256': '67ee1c137a4860db2c7bd3872ffda4cb04a76c4fad7a7eb5689612e1ead2600e', 'plist_sha256': 'bc5bd24d19aec945e89b5cb05beb84c042475e20e162ad84bf70cbd6d9fd9935', 'source_commit': 'f0ea32a4d6c74ccf10fa1bd4e4b89bed456f5130'}
+
+PARTIAL_EVIDENCE_DIR=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK/R263_OWNER_CONTINUOUS/R268_LIGHT_HUB/R411_PORTABLE_COMMISSION_READER/CURRENT_R412_OWNER_ATTEMPT_0924/R418_PARTIAL_RECOVERY')
+PARTIAL_EVIDENCE_PINS={'FULL_ACTUAL_COMPARISON_RESULT.json': '14ba24f2cc5dd24de757811f628eaf1a0835c8a0f9f20767a21b6e0f332e059b', 'POSTKEY_ACTUAL_COVERAGE.json': '5a1d4601b64f694b55f75f8d881d32dba84e7957a8971d906d7cb3f62cb62d5c', 'POSTKEY_T4_PLAN.json': '274a113a0f231e875e306c7c8cc3523790cb50ed1a737f6cbd0d904143fd2682'}
+
+def runtime_readonly(b,cfg,script,data=None,*,isolated=True):
+    volumes=sorted({v[0]for v in cfg['mount_contract'].values()})
+    rows=json.loads(b['call'](b['DOCKER']+['volume','inspect',*volumes]))
+    b['need']({v['Name']for v in rows}==set(volumes),'ORIGINAL_VOLUMES_REQUIRED')
+    argv=b['DOCKER']+['run','--rm','--pull','never','--platform','linux/arm64','--network','none',
+        '--read-only','--user','1000:1000','--cap-drop','ALL','--memory','256m','--pids-limit','16','-i']
+    for target,(volume,_)in cfg['mount_contract'].items():
+        mount='type=volume,src='+volume+',dst='+target+',readonly,volume-nocopy'
+        sub=cfg['mount_subpaths'][target]
+        if sub:mount+=',volume-subpath='+sub
+        argv+=['--mount',mount]
+    for key,value in cfg['guest_env'].items():argv+=['--env',key+'='+value]
+    flags=['-I','-B']if isolated else['-B']
+    return b['call'](argv+['--entrypoint',b['PYTHON'],cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'],
+        *flags,'-c',script],data,30)
+
+
 def native_loopback_host_args(actual):
     aliases=actual.get('HostConfig',{}).get('ExtraHosts')
     if aliases!=['qf-public-egress:127.0.0.1']:
@@ -267,6 +290,15 @@ def healthy_refresh_precheck(b,profile):
     cfg=json.loads((target/'RESIDENT_FIXED.json').read_bytes())
     model,policy=b['target_freeze'](cfg,refresh=profile)
     actual=b['inspect'](profile['new_container_id'])
+    details=cold_refresh_details(b,target,cfg,model,policy,actual)
+    return dict(details,state='HEALTHY_PUBLISHER_COLD_REFRESH_READONLY_READY',profile=profile,
+        preflight=check,new_container_id=profile['new_container_id'],
+        config_sha256=profile['new_config_sha256'],source_commit=cfg['source_commit'],
+        financial_write=False,host_started=False)
+
+
+def cold_refresh_details(b,target,cfg,model,policy,actual):
+    """Read verified cold source/config/entry; caller owns state-specific guards."""
     assets=source_volume_precheck(b,cfg,actual)
     host=runpy.run_path(str(target/'resident_host.py'),run_name='r187_refresh_host_readonly')
     dependency,script=host['configuration_probe'](cfg)
@@ -296,12 +328,170 @@ def healthy_refresh_precheck(b,profile):
         'HEALTHY_REFRESH_CURRENT_FEE_SCOPE_REQUIRED')
     declaration=json.loads(policy)
     entry=resident_entry_precheck(b,cfg,actual,policy)
-    return {'state':'HEALTHY_PUBLISHER_COLD_REFRESH_READONLY_READY','profile':profile,
-        'preflight':check,'new_container_id':profile['new_container_id'],
-        'config_sha256':profile['new_config_sha256'],'source_commit':cfg['source_commit'],
-        'producer_id':declaration['producer_id'],'commission_read':scope,'pairs':public['pairs'],
+    return {'producer_id':declaration['producer_id'],'commission_read':scope,'pairs':public['pairs'],
         'trade_horizon':json.loads(model)['qf_freqai']['trade_horizon'],
-        'source_assets':assets,'resident_entry':entry,'financial_write':False,'host_started':False}
+        'source_assets':assets,'resident_entry':entry}
+
+
+
+
+def partial_originals():
+    """The completed attempt is immutable; later phases are never its preimage."""
+    folder=OUT/'R187_FAILED_SELECTED_SUCCESSOR'
+    def fixed(path,pin,limit=100000):
+        if path.is_symlink()or path.resolve()!=path:raise RuntimeError('PARTIAL_ORIGINAL_ALIAS')
+        raw=path.read_bytes()
+        if not 0<len(raw)<=limit or sha(raw)!=pin:raise RuntimeError('PARTIAL_ORIGINAL_CHANGED:'+path.name)
+        return raw
+    raw=fixed(folder/'OWNER_R187_RESUME_INTENT.json',PARTIAL_BINDING['intent_sha256'])
+    phasepath=folder/'OWNER_R187_COORDINATED_PHASES.jsonl'
+    if phasepath.is_symlink()or phasepath.resolve()!=phasepath:raise RuntimeError('PARTIAL_PHASE_ALIAS')
+    with phasepath.open('rb')as source:prefix=source.read(PARTIAL_BINDING['phase_prefix_bytes'])
+    if sha(prefix)!=PARTIAL_BINDING['phase_prefix_sha256']:raise RuntimeError('PARTIAL_COMPLETED_PHASES_CHANGED')
+    rows=[json.loads(line)for line in prefix.splitlines()]
+    required=['OLD_HOST_DETACHED','OLD_CORE_STOPPED','FREEZE_REPLACED','NEW_PLIST','MINI_SWITCHED']
+    names=[r['phase']for r in rows if 'phase'in r]
+    if any(names.count(n)!=1 for n in required)or [names.index(n)for n in required]!=sorted(names.index(n)for n in required):
+        raise RuntimeError('PARTIAL_COMPLETED_PHASES_AMBIGUOUS')
+    intent=json.loads(raw);switched=next(r['loaded']for r in rows if r.get('phase')=='MINI_SWITCHED')
+    return intent,switched
+
+
+def partial_evidence_precheck(cfgraw,commands,actual):
+    values={}
+    for name,pin in PARTIAL_EVIDENCE_PINS.items():
+        path=PARTIAL_EVIDENCE_DIR/name
+        if path.resolve()!=path or path.is_symlink():raise RuntimeError('PARTIAL_EVIDENCE_ALIAS')
+        raw=path.read_bytes()
+        if not 0<len(raw)<=100000 or sha(raw)!=pin:raise RuntimeError('PARTIAL_EVIDENCE_CHANGED:'+name)
+        values[name]=json.loads(raw)
+    config=values['FULL_ACTUAL_COMPARISON_RESULT.json']['pins']['cold841']
+    snapshot=json.dumps({k:actual[k]for k in ('Id','Config','HostConfig')},sort_keys=True,indent=2).encode()
+    if (sha(snapshot)!=config['inspect_sha256']or sha(cfgraw)!=config['config_sha256']
+            or sha(commands)!=config['create_descriptor_sha256']):
+        raise RuntimeError('PARTIAL_ACTUAL_CREATION_CHANGED_AFTER_TEST')
+    public=values['POSTKEY_T4_PLAN.json']['original_public_pins']
+    if public!={'RESIDENT_FIXED.json':sha(cfgraw),'PREPARE_COMMANDS.json':sha(commands)}:
+        raise RuntimeError('PARTIAL_POSTKEY_CREATION_SCOPE_CHANGED')
+    coverage=values['POSTKEY_ACTUAL_COVERAGE.json']
+    required=('cache_http_and_alias','dependencies_and_loop_preflight','key_identity_CA_returned',
+        'loaded_execution','research_body_blocked','sidework_entered','source_check','test_stdin_key_installed')
+    if (coverage['state']!='POSTKEY_FIRST_EXTERNAL_HTTP_BLOCKED'or coverage['exit']!=0
+            or coverage['sent_http']is not False or not all(coverage['stages'].get(k)is True for k in required)):
+        raise RuntimeError('PARTIAL_POSTKEY_REQUIRED_BOUNDARY_NOT_PROVED')
+    return dict(PARTIAL_EVIDENCE_PINS)
+
+
+def partial_refresh_precheck(b,pub,consumed_digests):
+    """Inspect the observed failed publisher and cold repair; no signer or writes."""
+    need=b['need'];profile=PARTIAL_PROFILE;oldrel,newrel=(Path(profile[k])for k in ('old_release','new_release'))
+    intent,switched=partial_originals();prior=intent['healthy_refresh']['profile']
+    need(all(prior['new_'+k]==profile['old_'+k]for k in ('release','container_id','config_sha256')),
+         'PARTIAL_ORIGINAL_SUCCESSOR_CHANGED')
+    oldraw,newraw=((p/'RESIDENT_FIXED.json').read_bytes()for p in (oldrel,newrel))
+    need(sha(oldraw)==profile['old_config_sha256']and sha(newraw)==profile['new_config_sha256'],'PARTIAL_CONFIG_PINS')
+    old,cfg=json.loads(oldraw),json.loads(newraw)
+    for p,c in ((oldrel,old),(newrel,cfg)):
+        need(p.resolve()==p and sha((p/'resident_host.py').read_bytes())==c['host_tool_sha256']
+             and sha((p/'NODE_SOURCE_MANIFEST.json').read_bytes())==c['source_manifest_sha256'],'PARTIAL_HOST_OR_SOURCE_CHANGED')
+    allowed={'container_name','creation_commands_sha256','host_tool_sha256','host_render_bindings'}
+    need({k:v for k,v in old.items()if k not in allowed}=={k:v for k,v in cfg.items()if k not in allowed},'PARTIAL_UNRELATED_CONFIG_CHANGE')
+    need(cfg['source_commit']==PARTIAL_BINDING['source_commit']and cfg['guest_env']==old['guest_env']
+         and cfg['mount_contract']==old['mount_contract']and cfg['mount_subpaths']==old['mount_subpaths']
+         and len(cfg['mount_contract'])==15,'PARTIAL_SAME_SOURCE_DATA_REQUIRED')
+    failed,target,prior8c=(b['inspect'](cid)for cid in (profile['old_container_id'],profile['new_container_id'],prior['old_container_id']))
+    need(failed['State']['Status']=='exited'and failed['State']['ExitCode']==1 and not failed['State']['Running']and failed['State']['Pid']==0,'PARTIAL_FAILED_CONTAINER_CHANGED')
+    need(prior8c['State']['Status']=='exited'and prior8c['State']['ExitCode']==0 and not prior8c['State']['Running'],'PARTIAL_OLD_PUBLISHER_NOT_QUIET')
+    need(target['State']['Status']=='created'and not target['State']['Running']and target['State']['Pid']==0,'PARTIAL_COLD_ALREADY_USED_INSPECT')
+    hostraw=(oldrel/'runtime-state/HOST_STATE.json').read_bytes();hold=json.loads(hostraw)
+    need(sha(hostraw)==PARTIAL_BINDING['host_state_sha256']and hold['state']=='HOLD_INSPECT_NO_RESTART'
+         and type(hold['failures'])is int and hold['failures']==4 and hold['container_id']==profile['old_container_id'],
+         'PARTIAL_FAILED_HOST_PREIMAGE_CHANGED')
+    plist=b['PLIST'].read_bytes();value=plistlib.loads(plist)
+    need(sha(plist)==PARTIAL_BINDING['plist_sha256']and value['ProgramArguments'][1:]==['-I','-B',str(oldrel/'resident_host.py'),'run','--config-sha256',profile['old_config_sha256']],
+         'PARTIAL_ORIGINAL_PLIST_CHANGED')
+    for actual,c in ((failed,old),(target,cfg)):
+        need(actual['Name']=='/'+c['container_name']and {x['Destination']:[x.get('Name'),x['RW']]for x in actual['Mounts']}==c['mount_contract'],'PARTIAL_ACTUAL_NAME_OR_MOUNTS')
+        need({x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in actual['HostConfig']['Mounts']}==c['mount_subpaths'],'PARTIAL_ACTUAL_SUBPATHS')
+    need(failed['Image']==target['Image'],'PARTIAL_IMAGE_CHANGED')
+    comparison=b['compare_container_configs'](failed,target,b['refresh_container_differences'](failed,target,old,cfg,repair_alias=True))
+    native_loopback_host_args(target)
+    commands=(newrel/'PREPARE_COMMANDS.json').read_bytes();adopted=json.loads((newrel/'ADOPTED_CONTAINER.json').read_bytes())
+    need(sha(commands)==cfg['creation_commands_sha256']and adopted=={'container_id':profile['new_container_id'],'creation_commands_sha256':sha(commands)},'PARTIAL_COLD_RECORD_CHANGED')
+    evidence=partial_evidence_precheck(newraw,commands,target)
+    b['call']([sys.executable,'-I','-B',str(newrel/'resident_host.py'),'verify','--config-sha256',sha(newraw)])
+    model=(OUT/'R187_MINI_FIXED_CANDIDATE/forward-model-public-config.json').read_bytes()
+    policy=(newrel/'NATIVE_TEST_ADOPTION.json').read_bytes()
+    need(sha(model)==MODEL_CONFIG and sha(policy)==profile['old_policy_sha256'],'PARTIAL_MODEL_POLICY_CHANGED')
+    public=json.loads(b['mounted_probe'](cfg,b['PUBLIC_READ'].replace('MANIFEST_SHA',repr(cfg['source_manifest_sha256'])).replace('OLD_POLICY_SHA',repr(profile['old_policy_sha256']))))
+    need(public['model_previous_sha256']==MODEL_CONFIG,'PARTIAL_LOADED_MODEL_CHANGED')
+    details=cold_refresh_details(b,newrel,cfg,model,policy,target)
+    current=json.loads(runtime_readonly(b,cfg,b['READ_CORE'],isolated=False))
+    need(all(current[k]==switched[k]for k in ('job_count','identity_sha256','input_version'))
+         and current['source_commit']==PARTIAL_BINDING['source_commit'],'PARTIAL_RESEARCH_IDENTITY_CHANGED')
+    # MINI_SWITCHED emits the paused readback after restoring the original bytes.
+    need(current['control']==intent['mini']['current']['control'],'PARTIAL_RESTORED_CONTROL_CHANGED')
+    need(not current['active']and not current['input_active']and current['reservation_intent']is None
+         and not current['research_children']and all(v!='BUSY'for v in current['locks'].values()),'PARTIAL_INFLIGHT_OR_LOCK_BUSY')
+    forward=json.loads(runtime_readonly(b,cfg,pub['READ'],json.dumps(consumed_digests).encode()))
+    need(type(forward.get('rows'))is list,'PARTIAL_FORWARD_READ_UNKNOWN')
+    need(all(r.get('status')=='VERIFIED'and r.get('expired')is True for r in forward['rows']),
+         'PARTIAL_CURRENT_OR_UNKNOWN_PUBLICATION_INSPECT')
+    return dict(details,state='PARTIAL_PUBLISHER_READONLY_PRECHECKED_NOT_STARTED',profile=profile,
+        preflight={'plist_sha256':sha(plist),'host_state_sha256':sha(hostraw),'core':current,'public':public},
+        container_comparison=comparison,validation_proofs=evidence,new_container_id=profile['new_container_id'],
+        config_sha256=profile['new_config_sha256'],source_commit=cfg['source_commit'],
+        original_intent_sha256=PARTIAL_BINDING['intent_sha256'],forward_rows=forward['rows'],
+        financial_write=False,host_started=False)
+
+
+def partial_refresh_switch(check,*,b,pub,consumed_digests,hub_paused_original,confirmed_hub_pause_sha256,emit):
+    """Original explicit Owner coordinator only; never repeat hold/freeze/control."""
+    need=b['need'];now=partial_refresh_precheck(b,pub,consumed_digests)
+    fields=('profile','preflight','new_container_id','config_sha256','source_commit','forward_rows','original_intent_sha256')
+    need(all(now[k]==check[k]for k in fields),'PARTIAL_CHANGED_AFTER_PREFLIGHT')
+    need(type(hub_paused_original)is bytes and sha(hub_paused_original)==confirmed_hub_pause_sha256,
+         'PARTIAL_ORIGINAL_COORDINATOR_HELD_FRAME_REQUIRED')
+    frame=json.loads(hub_paused_original)
+    need(frame['state']=='HUB_HELD_READY_FOR_EXISTING_MINI'and all(frame[k]is True for k in
+         ('parent_stopped','child_quiet','entries_closed','start_fence_armed','intake_ready'))
+         and frame.get('child_managing')is False,'PARTIAL_ROOT_HOLD_NOT_CONFIRMED')
+    profile=now['profile'];oldrel=Path(profile['old_release']);newrel=Path(profile['new_release'])
+    # Only detach the known exhausted Host. Its failure file is left untouched.
+    label='gui/'+str(os.getuid())+'/com.quant-fabric.research01'
+    loaded=subprocess.run(['/bin/launchctl','print',label],capture_output=True,timeout=5)
+    if loaded.returncode==0:
+        need(str(oldrel/'resident_host.py').encode()in loaded.stdout and profile['old_config_sha256'].encode()in loaded.stdout,
+             'PARTIAL_LOADED_HOST_CHANGED')
+        b['call'](['/bin/launchctl','bootout','gui/'+str(os.getuid()),str(b['PLIST'])])
+    else:need(b'Could not find service'in loaded.stderr,'PARTIAL_HOST_LOAD_STATE_UNKNOWN')
+    detached=subprocess.run(['/bin/launchctl','print',label],capture_output=True,timeout=5)
+    need(detached.returncode!=0 and b'Could not find service'in detached.stderr,'PARTIAL_FAILED_HOST_NOT_DETACHED')
+    emit(json.dumps({'phase':'PARTIAL_OLD_FAILED_HOST_DETACHED'}))
+    path=b['PLIST'];before=path.read_bytes();need(sha(before)==now['preflight']['plist_sha256'],'PARTIAL_PLIST_CAS')
+    value=plistlib.loads(before);value['ProgramArguments'][3]=str(newrel/'resident_host.py')
+    value['ProgramArguments'][-1]=profile['new_config_sha256']
+    value['StandardOutPath']=str(newrel/'launchagent.stdout');value['StandardErrorPath']=str(newrel/'launchagent.stderr')
+    raw=plistlib.dumps(value,sort_keys=True);tmp=path.with_name('.'+path.name+'.r418.tmp')
+    fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,path.stat().st_mode&0o777)
+    with os.fdopen(fd,'wb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    os.replace(tmp,path);fd=os.open(path.parent,os.O_RDONLY);os.fsync(fd);os.close(fd)
+    emit(json.dumps({'phase':'PARTIAL_NEW_PLIST','plist_sha256':sha(raw)}))
+    b['call'](['/bin/launchctl','bootstrap','gui/'+str(os.getuid()),str(path)])
+    emit(json.dumps({'phase':'PARTIAL_NEW_HOST_BOOTSTRAP_REQUESTED'}))
+    until=time.monotonic()+60
+    while True:
+        if b['inspect'](profile['new_container_id'])['State']['Running']:
+            current=b['probe'](profile['new_container_id'])
+            if all(current[k]==now['preflight']['core'][k]for k in ('job_count','identity_sha256','input_version','control','source_commit')):break
+        need(time.monotonic()<until,'PARTIAL_START_UNKNOWN_INSPECT_NO_REPLAY');time.sleep(2)
+    intent,_=partial_originals();old8c=intent['healthy_refresh']['profile']['old_container_id']
+    need(not b['inspect'](old8c)['State']['Running']and not b['inspect'](profile['old_container_id'])['State']['Running'],'PARTIAL_SINGLE_PUBLISHER_REQUIRED')
+    need(sha((oldrel/'runtime-state/HOST_STATE.json').read_bytes())==now['preflight']['host_state_sha256'],
+         'PARTIAL_FAILURE_ORIGINAL_CHANGED')
+    result={'state':'PARTIAL_MINI_STARTED_ORIGINAL_RECEIPT_CONTINUATION_REQUIRED',
+        'new_container_id':profile['new_container_id'],'config_sha256':profile['new_config_sha256']}
+    emit(json.dumps({'phase':'PARTIAL_MINI_SWITCHED','loaded':current}));return result
 
 
 def finish_failed_start(check,*,emit):
