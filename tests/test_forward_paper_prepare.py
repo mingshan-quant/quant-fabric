@@ -71,7 +71,7 @@ class ForwardPrepare(unittest.TestCase):
             self.assertTrue(P.execution_commission_projection(raw,**kwargs))
         bad=[b'\xef\xbb\xbf'+raw,raw.decode().encode('utf-16'),
              raw.replace(b'"schema_version":1',b'"schema_version":1,"schema_version":1')]
-        for value in(None,0.25,'\ufdd0'):
+        for value in(None,0.25,'\ufdd0',2**53,float('nan')):
             changed=copy.deepcopy(doc);changed['original_sources'][0]['extra']=value
             bad.append(json.dumps(changed,ensure_ascii=False).encode())
         deep=0
@@ -82,6 +82,20 @@ class ForwardPrepare(unittest.TestCase):
         for original in bad:
             with self.subTest(raw_prefix=original[:80]),self.assertRaises(ValueError):
                 P.execution_commission_projection(original,**kwargs)
+
+    def test_shared_projection_preserves_prepare_errors_and_historical_rates_parser(self):
+        path,_=self.current_commission()
+        from producer import freqai_research as F
+        self.assertEqual(P._commission_rates(path.read_bytes()),F._commission_rates(path.read_bytes()))
+        with self.assertRaises(P.E.MissingOriginal) as error:
+            P._commission_document(b"\xef\xbb\xbf{}")
+        self.assertEqual(str(error.exception),"prepare_current_commission_json")
+        changed=json.loads(path.read_bytes());changed['original_sources'][0]['sha256']='0'*64
+        with self.assertRaises(P.E.MissingOriginal) as error:
+            P._commission_rates(json.dumps(changed).encode())
+        self.assertEqual(str(error.exception),"prepare_execution_commission_original")
+        for key in ('non_ascii_é','bad_\ud800'):
+            with self.assertRaises(ValueError):F._commission_document(json.dumps({key:1}).encode())
 
     def test_current_execution_fee_does_not_rewrite_historical_comparison_and_caps_expiry(self):
         historical={p:p.read_bytes()for p in (self.f.commission,self.f.start,self.f.end,self.f.history,self.analysis_path)}

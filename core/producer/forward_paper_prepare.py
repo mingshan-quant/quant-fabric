@@ -12,8 +12,7 @@ from datetime import datetime, timedelta, timezone
 import base64, copy, json, os, re, shutil, sqlite3, tempfile
 from pathlib import Path
 import supply_core as S
-import contract_v1 as C
-from producer import forward_paper_eligibility as E, freqai_frozen_strategy as G
+from producer import forward_paper_eligibility as E, freqai_frozen_strategy as G, freqai_research as F
 from producer.node_runtime_v1 import LOCAL_ENGINE
 
 PATHS = ('ledger_path','registration_path','start_path','end_path','public_sources_path',
@@ -36,65 +35,21 @@ def _verified(path, refs):
 
 
 def _commission_rates(raw):
-    rates={};observed={}
-    for ref in json.loads(raw)['original_sources']:
-        body=base64.b64decode(ref['body_base64'],validate=True)
-        E._need(ref['endpoint']=='/fapi/v1/commissionRate'and ref.get('http_status',200)==200
-            and len(body)==ref['bytes']and S.digest(body)==ref['sha256'],'prepare_execution_commission_original')
-        row=json.loads(body);pair=row['symbol'].removesuffix('USDT')+'/USDT:USDT'
-        E._need(row['symbol'].endswith('USDT')and pair not in rates,'prepare_execution_commission_symbol')
-        rates[pair]=max(E._number(row[k])for k in('makerCommissionRate','takerCommissionRate'))
-        observed[pair]=E._time(ref['received_at'])
-    return rates,observed
+    return F._commission_rates(raw, _need=E._need)
 
 
 def _commission_document(raw):
-    # The installed 38-file producer contract is Core's contract_v1, not the
-    # repository's Hub-side producer.contract_v1. Keep the existing wire subset.
-    from feedback_state import _json
-    E._need(type(raw)is bytes and len(raw)<=50000 and not raw.startswith(b'\xef\xbb\xbf'),
-        'prepare_current_commission_json')
-    doc=_json(raw.decode('utf-8'))
-    def subset(value, depth=0):
-        E._need(depth<=16 and value is not None,'prepare_current_commission_json_subset')
-        if type(value)is str:
-            E._need(not any(0xD800<=ord(c)<=0xDFFF or 0xFDD0<=ord(c)<=0xFDEF
-                or ord(c)&0xFFFF in (0xFFFE,0xFFFF)for c in value),'prepare_current_commission_unicode')
-        elif type(value)in (dict,list):
-            for child in (value.values()if type(value)is dict else value):subset(child,depth+1)
-    subset(doc);C.canonical_bytes(doc)  # ASCII keys, safe integers and no floats.
-    return doc
+    return F._commission_document(raw, _need=E._need)
 
 
 def _commission_utc(value):
-    E._need(type(value)is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',value),
-        'prepare_current_commission_utc')
-    return E._time(value)
+    return F._commission_utc(value, _need=E._need)
 
 
 def execution_commission_projection(raw, template, *, producer, account_scope, reader_source_commit, at):
-    """Project a supplied current original and its declared expiry, never invent a TTL.
-
-    Historical comparison files and non-commission cost fields are untouched.
-    The provider's expiry is an acceptance policy, not an exchange guarantee.
-    """
-    doc=_commission_document(raw)
-    E._need(set(doc)=={'schema_version','producer_id','account_scope','reader_source_commit',
-        'valid_until','original_sources'} and type(doc['schema_version'])is int and doc['schema_version']==1
-        and doc['producer_id']==producer and doc['account_scope']==account_scope
-        and doc['reader_source_commit']==reader_source_commit,'prepare_current_commission_scope')
-    rates,observed=_commission_rates(raw);end=_commission_utc(doc['valid_until']);now=E._time(at)
-    for ref in doc['original_sources']:_commission_utc(ref['received_at'])
-    E._need(type(template)is dict and template and set(template)<=set(rates),'prepare_current_commission_pairs')
-    costs=copy.deepcopy(template)
-    for pair in costs:
-        E._need(observed[pair]<=now<end,'prepare_current_commission_expired')
-        row=costs[pair]['60'];E._need(row.get('complete')is True,'prepare_current_commission_template')
-        row.update(observed_at=observed[pair].isoformat().replace('+00:00','Z'),
-            valid_until=doc['valid_until'],source_ref='CURRENT_ACCOUNT_COMMISSION#'+S.digest(raw))
-        for side in('long','short'):
-            row[side].update(entry_fee_rate=rates[pair],exit_fee_rate=rates[pair])
-    return costs
+    """Shared portable projection; preserve the prepare API and MissingOriginal errors."""
+    return F.execution_commission_projection(raw, template, producer=producer,
+        account_scope=account_scope, reader_source_commit=reader_source_commit, at=at, _need=E._need)
 
 
 def _execution_commission(path, observations, pairs, at):

@@ -26,6 +26,47 @@ def position(total,*,rate=2400.):
 
 
 class PaperComparison(unittest.TestCase):
+    def test_observer_current_signal_quote_does_not_replace_DB_fees_or_old_boundary(self):
+        import json, tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import pandas as pd
+        from producer import paper_forward_comparison as P
+        from tests.test_freqai_research import commission_fixture
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary).resolve();now=pd.Timestamp(START)
+            account=dict(dry_run=True,exchange={},db_url="sqlite:////SYNTHETIC/native.sqlite",dry_run_wallet=1000,
+                qf_freqai=dict(signal_costs={"ETH/USDT:USDT":{"60":dict(complete=True,source_ref="EXPIRED_STATIC",
+                    long={},short={})}}))
+            _,_,_,original,_=commission_fixture(self,account,now)
+            configfile=root/"account.json";configfile.write_text(json.dumps(account))
+            registration=dict(record_id="b"*64, pairs=["ETH/USDT:USDT"],account_configs={arm:str(configfile) for arm in ARMS},
+                method=dict(start=START,end=END))
+            (root/"COMPARISON_PREREGISTER.json").write_text(json.dumps(registration))
+            model=root/"model";model.mkdir()
+            drawer=SimpleNamespace(historic_predictions_path=model/"historic.pkl", historic_predictions={"ETH/USDT:USDT":pd.DataFrame(
+                dict(date_pred=[now-pd.Timedelta(minutes=1)],close_price=[2400.]))})
+            captured=[]
+            def capture(accounts,**kwargs):
+                captured.append(copy.deepcopy(accounts))
+                result=snapshot(kwargs["as_of"])
+                for arm in ARMS:
+                    result["arms"][arm]["cost_source"]["fee_source_ref"]=accounts[arm]["fee_source_ref"]
+                return result
+            with patch.dict(sys.modules,{"freqtrade":SimpleNamespace(__version__="SYNTHETIC")}),patch("producer.paper_account_snapshot.capture",side_effect=capture):
+                paths=P.observe(drawer,dict(user_data_dir=str(root/"user_data")),now)
+                start=paths[0].read_bytes();current=json.loads(paths[1].read_bytes())
+                self.assertEqual(current["signal_fee_source"][ARMS[0]]["ETH/USDT:USDT"]["state"],"RECEIVED")
+                self.assertNotIn("CURRENT_ACCOUNT_COMMISSION",captured[0][ARMS[0]]["fee_source_ref"])
+                self.assertIn("fee_open_cost,fee_close_cost",captured[0][ARMS[0]]["fee_source_ref"])
+                original.unlink()
+                paths=P.observe(drawer,dict(user_data_dir=str(root/"user_data")),now+pd.Timedelta(minutes=1))
+            self.assertEqual(paths[0].read_bytes(),start)
+            current=json.loads(paths[1].read_bytes())
+            self.assertEqual(current["signal_fee_source"][ARMS[0]]["ETH/USDT:USDT"]["state"],"WAIT")
+            result=json.loads(paths[2].read_bytes());self.assertEqual(result["relative_return_difference"],0.)
+            self.assertEqual(current["arms"][ARMS[0]]["closed_profit_abs"],0.)
+
     def test_normalizes_actual_start_equity_not_seed_or_closed_count(self):
         start=snapshot(START,closed=(100.,0.));end=snapshot(END,closed=(111.,10.))
         end["arms"][ARMS[0]]["closed_count"]=7;end["arms"][ARMS[1]]["closed_count"]=2
