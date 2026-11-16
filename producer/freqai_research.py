@@ -452,6 +452,272 @@ def completed_joint_main_trial(root, plan):
     return inspect
 
 
+def _joint_once_inputs(root, study, source):
+    """R386 frozen contract, parameterized without consulting native mutable state."""
+    import re
+    import sys
+    import continuing_plan as C
+    import historical_research_v1 as H
+    import input_versions as I
+    import research_item as Core
+    import supply_core as S
+    import throughput as T
+    from producer import node_runtime_v1 as Node, runtime_context_v1 as R, public_market_proxy_v1 as Public
+
+    def pinned(base, name, expected):
+        path = base / name
+        if (Path(name).is_absolute() or '..' in Path(name).parts or path.resolve() != path
+                or not path.is_file() or path.stat().st_size != expected['bytes']
+                or S.file_hash(path) != expected['sha256']):
+            raise ValueError('joint_once_pin_changed:'+name)
+        return path
+
+    raw = (study/'PREREGISTER.json').read_bytes()
+    if len(raw) > S.MAX_STATE:raise ValueError('joint_once_protocol_bound')
+    plan = json.loads(raw)
+    if (not re.fullmatch(r'[A-Za-z0-9_-]{1,160}',plan['experiment_id'])
+            or plan['state'] != 'PREREGISTERED_NOT_EXECUTED'
+            or not re.fullmatch('[0-9a-f]{40}',plan['source_commit']) or not sys.dont_write_bytecode
+            or set(plan['recipe_files']) != {'recipe.py','STRATEGY.py'}):
+        raise ValueError('joint_once_frozen_protocol')
+    for base, entries in ((study,plan['recipe_files']),(source,plan['source_files'])):
+        for name, expected in entries.items():pinned(base,name,expected)
+    for module in (sys.modules[__name__],C,H,I,Core,S,T,Node,R,Public):
+        name = Path(module.__file__).resolve().relative_to(source).as_posix()
+        pinned(source,name,plan['source_files'][name])
+    readback = json.loads(pinned(study,'INPUT_READBACK.json',plan['input_readback']).read_bytes())
+    cfg = C.research_configuration(plan['research_configuration'])
+    if (cfg != readback['candidate_configuration'] or len(cfg['coordinates']) != 1
+            or not cfg.get('execution_pairs') or cfg['criteria']['walk_forward_folds'] != 5):
+        raise ValueError('joint_once_single_joint_seven_stages')
+    folds = C.research_folds(cfg)
+    config, version, economic = readback['config'], readback['input_version'], plan['economic']
+    data = root/'state/native_input_versions'/version
+    if (not re.fullmatch('[0-9a-f]{64}',version) or readback['native_published'] is not False
+            or readback['data_root'] != str(data) or config['datadir'] != str(data)
+            or folds != readback['research_folds']
+            or plan['base_config_pin'] != dict(bytes=len(S.canonical(config)+b'\n'),
+                sha256=S.digest(S.canonical(config)+b'\n'))):
+        raise ValueError('joint_once_input_binding')
+    names = {p.replace('/','_').replace(':','_')+'-1h-'+kind+'.json'
+             for p in cfg['pairs'] for kind in ('futures','mark','funding_rate')}
+    if len(readback['files']) != len(names) or {Path(p['path']).name for p in readback['files']} != names:
+        raise ValueError('joint_once_input_coverage')
+    data_pins = {}
+    for entry in readback['files']:
+        name = Path(entry['path']).name
+        if entry['path'] != str(data/'futures'/name):raise ValueError('joint_once_data_path')
+        pinned(data/'futures',name,{k:entry[k] for k in ('bytes','sha256')})
+        data_pins[name] = entry['sha256']
+    context = I.resolve(root,{'input_version':version})
+    I.validate_data_batch(data/'futures',context['manifest'])
+    if (context['manifest']['identity']['timerange'] != cfg['training_interval']
+            or context['manifest']['identity']['preheat_days']*24 != cfg['preheat_hours']
+            or context['data_sha256'] != data_pins or economic['data_sha256'] != data_pins
+            or R.execution_config(config) != economic['execution_config']
+            or config['exchange']['pair_whitelist'] != cfg['execution_pairs']
+            or config['fee'] != cfg['fee_per_side'] or config['dry_run'] is not True
+            or any(config[k] != v for k,v in dict(dry_run_wallet=500,available_capital=500,
+                stake_amount=20,max_open_trades=-1,trading_mode='futures',margin_mode='isolated').items())
+            or economic['timerange'] != cfg['training_interval'] or economic['engine'] != '2026.10'
+            or economic['engine_manifest_digest'] != Node.LOCAL_EXECUTION_ID):
+        raise ValueError('joint_once_economic_input')
+    row = cfg['coordinates'][0]
+    if not re.fullmatch(r'QFThin[A-Za-z0-9_]{1,40}',plan['strategy_class']):raise ValueError('joint_once_class')
+    spec = dict(param_id=row[1],ema_fast=row[2],ema_slow=row[3],minimal_roi=row[4],stoploss=row[5])
+    rendered = C.research_strategy(spec,plan['strategy_class'][len('QFThin'):],cfg)
+    mechanism = H.mechanism_semantic_hash(C.research_strategy(spec,'FrozenIdentity',
+        dict(cfg,omit_unused_breakout_atr=False)) if cfg.get('omit_unused_breakout_atr') else rendered)
+    if ((study/'STRATEGY.py').read_bytes() != rendered.encode()
+            or mechanism != plan['mechanism_semantic_sha256']
+            or S.digest(dict(economic,pair=cfg['execution_pairs'][0],mechanism_semantic_sha256=mechanism))
+                != plan['research_question_sha256'] or R.engine_metadata() != plan['engine']):
+        raise ValueError('joint_once_mechanism_or_engine')
+    refs = readback['public_source']
+    cache_dir = Path(readback.get('public_cache_dir','/qf-source/runtime/public-cache')).resolve()
+    for base,name,key in ((root,'freeze/public_egress.json','/qf/runtime/freeze/public_egress.json'),
+            (cache_dir,'ledger.json','/qf/runtime/public-cache/ledger.json'),
+            (cache_dir,'exchangeInfo.json','/qf/runtime/public-cache/exchangeInfo.json')):
+        pinned(base,name,refs[key])
+    cache = Public.FrozenPublicCache(cache_dir,root/'freeze/public_egress.json',
+        ledger_sha256=refs['/qf/runtime/public-cache/ledger.json']['sha256'],
+        freeze_sha256=refs['/qf/runtime/freeze/public_egress.json']['sha256'])
+    if cache.sha256 != economic['public_market_metadata_sha256']:raise ValueError('joint_once_public_cache')
+    payload = {name:(study/name).read_bytes() for name in ('INPUT_READBACK.json','STRATEGY.py','recipe.py')}
+    for name, data_raw in payload.items():
+        if dict(bytes=len(data_raw),sha256=S.digest(data_raw)) != (plan['input_readback'] if name=='INPUT_READBACK.json'
+                else plan['recipe_files'][name]):raise ValueError('joint_once_frozen_payload_changed')
+    return plan, raw, readback, cache, dict(payload,**{'PREREGISTER.json':raw})
+
+
+def _joint_once_loopback():
+    import socket
+    if (sorted(p.name for p in Path('/sys/class/net').iterdir()) != ['lo']
+            or {r[4][0] for r in socket.getaddrinfo('qf-public-egress',8080,type=socket.SOCK_STREAM)} != {'127.0.0.1'}):
+        raise ValueError('joint_once_loopback_only')
+
+
+def run_registered_joint_once(root, study, source):
+    """One records-only R386-shaped study; no native selection or implicit retry.
+
+    Call in the existing isolated no-key, loopback-only finite process with -B.
+    Main supplies four frozen files and the existing source/input pins. The
+    only persistent writes are records/EID, the F journal and original locks.
+    """
+    import os
+    import re
+    import sys
+    import threading
+    import zipfile
+    import research_item as Core
+    import supply_core as S
+    import throughput as T
+    from producer import node_runtime_v1 as Node, runtime_context_v1 as R, public_market_proxy_v1 as Public
+    root, study, source = (Path(p).resolve() for p in (root,study,source))
+    raw = (study/'PREREGISTER.json').read_bytes()
+    if len(raw)>S.MAX_STATE:raise ValueError('joint_once_protocol_bound')
+    plan = json.loads(raw)
+    eid, question = plan['experiment_id'], plan['research_question_sha256']
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,160}',eid) or not re.fullmatch('[0-9a-f]{64}',question):
+        raise ValueError('joint_once_identity')
+    folder = R.C._safe(root,'records/'+eid)
+    with S.lock(root/'state/.core-research.lock',wait=False):
+        journal = root/'records/qfthin_research.jsonl'
+        with S.lock(root/'state/.core-write.lock',wait=False):
+            entry = _joint_main_chain(journal,eid,S) if journal.exists() else dict(origin=None,latest=None)
+            if entry['origin']:
+                if (entry['latest']['result'].get('state')=='DECIDED' and entry['result']
+                        and entry['origin']['result'].get('preregister')==dict(bytes=len(raw),sha256=S.digest(raw))):
+                    cfg = plan['research_configuration']
+                    frozen = dict(identity=dict(plan['economic'],pair=cfg['execution_pairs'][0],
+                        mechanism_semantic_sha256=plan['mechanism_semantic_sha256'],rule={'folds':R.C.research_folds(cfg)}),
+                        research_configuration={'value':cfg},research_question_sha256=question)
+                    try:proof = _joint_main_proof(root,entry,frozen)
+                    except (ValueError,OSError,KeyError,TypeError,IndexError,zipfile.BadZipFile):proof = None
+                    if proof and proof['state']=='COMPLETED':
+                        return dict(proof,state='COMPLETED_REUSED_NO_EXECUTION',new_backtests=0)
+                return dict(state='INSPECT_EXISTING_NO_EXECUTION',experiment_id=eid,new_backtests=0)
+            if folder.exists():
+                return dict(state='INSPECT_EXISTING_NO_EXECUTION',experiment_id=eid,new_backtests=0)
+            if journal.exists():
+                with journal.open('rb') as stream:
+                    while line := stream.readline(S.MAX_STATE+1):
+                        if len(line)>S.MAX_STATE or not line.endswith(b'\n'):raise ValueError('joint_once_journal_tail')
+                        if re.search(br'"(?:question_key|research_question_sha256)"\s*:\s*"'+question.encode()+br'"',line):
+                            return dict(state='INSPECT_SAME_QUESTION_NO_EXECUTION',new_backtests=0)
+        plan, raw, readback, cache, payload = _joint_once_inputs(root,study,source)
+        _joint_once_loopback()
+        guard = R.execution_guard(root)
+        if not guard['ok']:return dict(state='WAIT_RESOURCE_NO_EXECUTION',guard=guard,new_backtests=0)
+        def store(path, value, binary=False):
+            with S.snapshot_writes(root):S.exclusive(path,value if binary else S.canonical(value)+b'\n')
+        for name in ('PREREGISTER.json','INPUT_READBACK.json','STRATEGY.py','recipe.py'):
+            store(folder/'frozen'/name,payload[name],True)
+        latest = append_trial(root,eid,dict(state='READY',question=plan['question'],question_key=question,
+            preregister=dict(bytes=len(raw),sha256=S.digest(raw)),input_version=readback['input_version'],
+            data_sha256=plan['economic']['data_sha256'],planned_backtests=7,fits=0,
+            scientific_questions=1,prescreen=plan['prescreen'],registeredUTC=S.now(),production_adoption=False))
+        registration = latest['record_id']
+        attempt = S.digest(dict(experiment_id=eid,registration_id=registration,preregister=latest['result']['preregister']))
+        def append(value):
+            nonlocal latest
+            latest = append_trial(root,eid,dict(value,attempt_id=attempt,registration_id=registration),
+                                  correction_of=latest['record_id'])
+            return latest
+        def finish(value, failed=False):
+            row = append(dict(value,state='FAILED' if failed else 'RESULT',completedUTC=S.now()))
+            store(folder/('FAILURE.json' if failed else 'RESULT.json'),dict(value,state=row['result']['state'],
+                completedUTC=row['result']['completedUTC'],record_id=row['record_id']))
+            decision = append(dict(state='DECIDED',atUTC=S.now(),parent_result=row['record_id'],
+                decision='NO_CHANGE_RECORDED_FAILURE' if failed else 'NO_CHANGE_SEVEN_STAGE_DEVELOPMENT',
+                production_adoption=False,independent_successes=0,no_automatic_next_trial=True))
+            store(folder/'DECISION.json',decision)
+            return dict(state='FAILED_AND_DECIDED' if failed else 'RESULT_AND_DECISION_PERSISTED',
+                        result_id=row['record_id'],decision_id=decision['record_id'])
+        append(dict(state='RUNNING',phase='BEFORE_FIRST_STAGE',startedUTC=S.now()))
+        server = Public.Server(('127.0.0.1',8080),cache)
+        thread = threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        runs = []
+        cfg = plan['research_configuration']
+        folds = R.C.research_folds(cfg)
+        stages = [('main',cfg['training_interval']),('cost2x',cfg['training_interval'])]+[
+            ('wf'+str(i),f['validation_interval']) for i,f in enumerate(folds,1)]
+        try:
+            for tag, interval in stages:
+                guard = R.execution_guard(root)
+                if not guard['ok']:
+                    append(dict(state='RUNNING',phase='WAIT_RESOURCE',stage=tag,guard=guard))
+                    return dict(state='WAIT_RESOURCE_NO_NEW_CHILD',new_backtests=len(runs))
+                stage = folder/'stages'/tag
+                threads = T.child_environment(root,admission=guard)
+                config = Node.local_backtest_config(dict(config=readback['config']),cost2x=tag=='cost2x')
+                config.update(strategy_path=str(stage/'strategies'),user_data_dir=str(stage/'user_data'),
+                              db_url='sqlite:///'+str(stage/'research.sqlite'))
+                with S.snapshot_writes(root):
+                    (stage/'user_data/backtest_results').mkdir(parents=True,exist_ok=False)
+                    S.exclusive(stage/'strategies/STRATEGY.py',payload['STRATEGY.py'])
+                    S.exclusive(stage/'config.json',S.canonical(config)+b'\n')
+                binding = dict(experiment_id=eid,registration_record_id=registration,attempt_id=attempt,stage_tag=tag,
+                    input_version=readback['input_version'],data_sha256=plan['economic']['data_sha256'],
+                    strategy_sha256=plan['recipe_files']['STRATEGY.py']['sha256'],config_sha256=S.file_hash(stage/'config.json'),
+                    recipe_sha256=plan['recipe_files']['recipe.py']['sha256'],source_commit=plan['source_commit'],
+                    evaluation_sha256=S.digest(dict(configuration=cfg,folds=folds)))
+                args = ['-m','freqtrade','backtesting','--config',str(stage/'config.json'),'--datadir',readback['data_root'],
+                    '--data-format-ohlcv','json','--userdir',str(stage/'user_data'),'--strategy-path',str(stage/'strategies'),
+                    '--strategy',plan['strategy_class'],'--timeframe','1h','--timerange',interval,'--cache','none',
+                    '--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
+                request = dict(root=str(root),stage=str(stage),tag=tag,argv=args,binding=binding,
+                    strategy_class=plan['strategy_class'],execution_config_sha256=binding['config_sha256'])
+                store(stage/'REQUEST.json',request)
+                append(dict(state='RUNNING',phase='STAGE_START_INTENT',stage=tag,guard=guard,threads=threads))
+                prior = {k:(hasattr(Core,k),getattr(Core,k,None)) for k in ('ROOT','PY','INPUT_BINDING')}
+                environment = {k:os.environ.get(k) for k in threads}
+                try:
+                    if Core.HISTORICAL_JOB is not None:raise ValueError('joint_once_not_historical_job')
+                    Core.ROOT,Core.PY,Core.INPUT_BINDING = str(stage),sys.executable,binding
+                    os.environ.update(threads)
+                    with S.snapshot_writes(root):runner = Core.run_freqtrade(args,tag,str(stage))
+                except Exception as error:
+                    append(dict(state='RUNNING',phase='INSPECT_UNKNOWN',stage=tag,error=str(error)[:256]))
+                    return dict(state='INSPECT_UNKNOWN_NO_REPLAY',new_backtests=len(runs))
+                finally:
+                    for key,(existed,value) in prior.items():
+                        if existed:setattr(Core,key,value)
+                        else:delattr(Core,key)
+                    for key,value in environment.items():
+                        if value is None:os.environ.pop(key,None)
+                        else:os.environ[key]=value
+                receipt = S.load(stage/(tag+'.execution.json'),{})
+                if (receipt.get('status')!='EXITED' or receipt.get('binding')!=S.digest(dict(argv=args,
+                        python=sys.executable,input_binding=binding)) or receipt.get('result')!=runner
+                        or runner['argv']!=' '.join(args)):
+                    append(dict(state='RUNNING',phase='INSPECT_CHECKPOINT',stage=tag))
+                    return dict(state='INSPECT_UNKNOWN_NO_REPLAY',new_backtests=len(runs))
+                if runner['exit_code'] or runner['timed_out'] or runner['resource_stop']:
+                    return finish(dict(stage=tag,reason='FAILED_BACKTEST',runner=runner,backtests=len(runs)+1,fits=0),True)
+                try:
+                    metrics,evidence = Node.exact_backtest_metrics(runner['artifacts'],dict(argv=args,
+                        input_binding=binding,execution_config_sha256=binding['config_sha256']))
+                except (ValueError,OSError,KeyError,zipfile.BadZipFile) as error:
+                    return finish(dict(stage=tag,reason='INVALID_EXACT_ZIP',error=str(error)[:256],
+                                       backtests=len(runs)+1,fits=0),True)
+                summary = dict(runner=runner,engine_success=True,metrics=metrics,evidence=evidence)
+                store(stage/'SUMMARY.json',summary)
+                runs.append(dict(tag=tag,interval=interval,summary=dict(bytes=len(S.canonical(summary)+b'\n'),
+                    sha256=S.file_hash(stage/'SUMMARY.json')),**summary))
+                append(dict(state='RUNNING',phase='STAGE_EXITED',stage=tag,completed_backtests=len(runs)))
+            return finish(dict(engine=plan['engine'],runs=runs,backtests=7,fits=0,scientific_questions=1,
+                independent_successes=0,data_use='SEEN_DEVELOPMENT_JOINT_BUDGET_DIAGNOSTIC',
+                candidate_sample_adequate=all(r['metrics']['trades']>=cfg['criteria']['minimum_trades'] for r in runs),
+                candidate_cost2x_positive=runs[1]['metrics']['Absolute profit']>0,
+                candidate_positive_folds=sum(r['metrics']['Absolute profit']>0 for r in runs[2:]),
+                lookahead='NOT_EXECUTED',recursive='NOT_EXECUTED',actual_cash='NOT_MEASURED',
+                economic_qualification='NOT_EVALUATED',production_adoption=False,new_native_autonomy=False))
+        finally:
+            server.shutdown();server.server_close();thread.join(timeout=3)
+
+
 OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
 
 
