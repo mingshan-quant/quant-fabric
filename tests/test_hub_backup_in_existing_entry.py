@@ -1,6 +1,6 @@
 """Real SQLite/WAL snapshots and cold readbacks; no Hub, credentials or orders."""
 from pathlib import Path
-import ast, contextlib, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
+import ast, base64, contextlib, copy, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
@@ -52,6 +52,124 @@ class HubBackupTests(unittest.TestCase):
   self.selection.write_bytes(B.wire(dict(run_id=self.run,package_sha256=self.digest,phase='ON')))
   return old_run,old_digest,policy
  def unloaded_observe(self):return dict(self.observe(),actual_loaded_live=False,new_entries_allowed=False)
+ def retired_fixture(self,kind='R187_IMPORT_FAILED'):
+  old,old_digest,_=self.select_unloaded_fixture();run='live-'+'b'*32;digest=self.digest
+  record=B.wire(dict(run_id=run,package_sha256=digest,mode='LIVE',loaded_runtime='UNKNOWN'));rh=B.sha(record)
+  with sqlite3.connect(self.paths[1])as c:c.execute('UPDATE runs SET run_id=?,record=?,status=? WHERE run_id=?',(run,record,'STOPPED',self.run))
+  def ref(body):
+   raw=B.wire(body);return dict(bytes=len(raw),sha256=B.sha(raw),raw_b64=base64.b64encode(raw).decode())
+  newrun='live-'+'c'*32;newdigest='c'*64;scope='d'*64;at='2026-11-16T00:00:00Z'
+  if kind=='R187_IMPORT_FAILED':
+   meta=dict(old_run_id=run,old_package_sha256=digest,old_record_sha256=rh,old_policy_hash=scope,
+    uninitialized_predecessor=dict(kind='R185_EXECUTOR_IMPORT_FAILED',selection_sha256=scope,failure_sha256=scope),
+    preimages={'/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/input/binding.json':rh})
+   quiet=dict(atUTC=at,old_run=run,new_run=newrun,package_sha256=newdigest,record_rewritten=False,policy_hash=scope,scope_body_sha256=scope,
+    flat=dict(initialization='R185_EXECUTOR_IMPORT_FAILED',original_databases={'entry_attempts.sqlite3':{'absent':True},'trades.live.sqlite':{'absent':True}}),old_trades={'absent':True},old_worker={'absent':True},venue=dict(position_count=0,open_order_count=0))
+   done=dict(atUTC=at,old_run=run,new_run=newrun,scope_body_sha256=scope,old_record_preserved=True,new_record_preserved=True,scope_body_preserved=True,old_facts_retained=True,direct_order_commands=0)
+   originals=dict(meta=ref(meta),quiet=ref(quiet),sql=ref(dict(atUTC=at,scope_body_sha256=scope,authorized_changed_cells=1,only_two_authorized_cells_changed=False)),selection=ref(done))
+  else:
+   preflight=dict(run_id=run,package_sha256=digest,plan_sha256=scope)
+   before=dict(selected_package_sha256=digest,preflight=preflight);after=dict(selected_package_sha256=newdigest,preflight=dict(run_id=newrun,package_sha256=newdigest))
+   attempt=ref(dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=run,package_sha256=digest,plan_sha256=scope,preflight_sha256=B.sha(B.wire(preflight)[:-1])))
+   fault=ref(dict(run_id=run,preflight_sha256=B.sha(B.wire(preflight)[:-1]),reason='native_start_attempt_budget_exhausted',start_branch_paused=True,start_failures=2))
+   sources=[]
+   for endpoint,body in [('/fapi/v3/positionRisk',[]),('/fapi/v1/openOrders',[]),('/fapi/v1/positionSide/dual',{'dualSidePosition':False}),('/fapi/v1/multiAssetsMargin',{'multiAssetsMargin':False}),('/fapi/v3/account',{})]:
+    r=ref(body);sources.append(dict(endpoint=endpoint,body_base64=r['raw_b64'],bytes=r['bytes'],sha256=r['sha256']))
+   venue=ref(dict(original_sources=sources));event=dict(phase='SELECTED',reason=kind,old=digest,next=newdigest,before=base64.b64encode(B.wire(before)[:-1]).decode(),after=base64.b64encode(B.wire(after)[:-1]).decode(),retained_attempt_sha256=attempt['sha256'],retained_fault_sha256=fault['sha256'],venue_original=dict(path='/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/control/failed_uninitialized_venue.json',bytes=venue['bytes'],sha256=venue['sha256']))
+   originals=dict(rotation=ref(event),attempt=attempt,fault=fault,venue=venue)
+  packet=dict(schema='qf.backup-never-loaded-retirement.v1',kind=kind,run_id=run,package_sha256=digest,record_sha256=rh,originals=originals)
+  path=self.missing.parent.parent/'control/backup_never_loaded_retirement.json';path.parent.mkdir();path.write_bytes(B.wire(packet));path.chmod(0o600)
+  self.run,self.digest=old,old_digest
+  return path,packet,ref
+ def test_only_both_original_never_loaded_retirements_capture_and_restore_without_empty_db(self):
+  for kind in ('R187_IMPORT_FAILED','FAILED_UNINITIALIZED_START'):
+   with self.subTest(kind=kind):
+    # Separate real SQLite/filesystem fixture for each original protocol.
+    f=HubBackupTests();f.setUp()
+    try:
+     path,packet,_=f.retired_fixture(kind);raw=f.archive();proof=B.hub_restore(raw,f.directory)
+     retired=proof['never_loaded_retirements'][packet['package_sha256']]
+     self.assertEqual(B.sha(base64.b64decode(retired['packet']['raw_b64'])),B.sha(path.read_bytes()))
+     self.assertNotIn('live_trades.'+packet['package_sha256']+'.sqlite3',proof['files']);self.assertFalse(f.missing.exists())
+     self.assertEqual(proof['files']['live_trades.'+f.digest+'.sqlite3']['tables']['trades'],1)
+     self.assertEqual(proof['files']['live_consumer.sqlite3']['tables']['account_gate_intents'],1)
+    finally:f.doCleanups()
+ def test_stopped_without_certificate_or_with_changed_original_or_commit_still_refuses(self):
+  path,packet,ref=self.retired_fixture();original=path.read_bytes();path.unlink()
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN'):self.archive()
+  for edit in [lambda p:p.update(kind='UNKNOWN'),lambda p:p.update(record_sha256='0'*64),lambda p:p['originals']['meta'].update(sha256='0'*64),lambda p:p['originals'].update(selection=ref(dict(old_run=packet['run_id'],new_run='live-'+'c'*32)))]:
+   changed=copy.deepcopy(packet);edit(changed);path.write_bytes(B.wire(changed));path.chmod(0o600)
+   with self.assertRaises(B.Refusal):self.archive()
+  path.write_bytes(original);path.chmod(0o600)
+  for name in ('loaded_runtime.json','guardian_heartbeat.json','trades.live.sqlite-wal','entry_attempts.sqlite3'):
+   marker=self.missing.with_name(name);marker.write_bytes(b'retained load evidence')
+   with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOAD_EVIDENCE'):self.archive()
+   marker.unlink()
+  with sqlite3.connect(self.paths[1])as c:c.execute('INSERT INTO order_events VALUES(?,?,?)',('original-order',packet['run_id'],b'{}'))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_ORDER_EVIDENCE'):self.archive()
+ def test_e15_retirement_requires_original_selected_hashes_and_before_after_identity(self):
+  path,packet,ref=self.retired_fixture('FAILED_UNINITIALIZED_START')
+  event=B.decode(base64.b64decode(packet['originals']['rotation']['raw_b64']))
+  for change in [dict(phase='SELECTION_COMMIT_INTENT'),dict(old='e'*64),dict(retained_fault_sha256='0'*64),dict(next='e'*64)]:
+   altered=copy.deepcopy(packet);altered['originals']['rotation']=ref(dict(event,**change));path.write_bytes(B.wire(altered));path.chmod(0o600)
+   with self.assertRaises(B.Refusal):self.archive()
+ def test_retirement_packet_is_restored_consumer_bound_and_change_during_capture_refuses(self):
+  path,packet,ref=self.retired_fixture();raw=self.archive()
+  def change(files):
+   m=B.decode(files[B.HUB_MANIFEST]);r=m['never_loaded_retirements'][packet['package_sha256']];r['record_sha256']='0'*64;files[B.HUB_MANIFEST]=B.wire(m)
+  with self.assertRaises(B.Refusal):B.hub_restore(self.rewrite(raw,change),self.directory)
+  calls=[];out=io.BytesIO()
+  def observe():
+   calls.append(True)
+   if len(calls)==2:path.write_bytes(path.read_bytes()+b' ')
+   return self.observe()
+  with self.assertRaisesRegex(B.Refusal,'HUB_RETIREMENT_CHANGED'):B.hub_capture(out,self.root,self.ledger,observe)
+  self.assertEqual(out.getvalue(),b'')
+ def test_retirement_never_replaces_a_real_database_in_previous_verified_copy(self):
+  path,packet,_=self.retired_fixture();self.missing.write_bytes(self.paths[-1].read_bytes())
+  one=B.hub_once(self.directory,self.config,self.runner(self.archive()));hub=self.directory/'hub'
+  index=(hub/'LATEST_VERIFIED.json').read_bytes();self.missing.unlink()
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index);self.assertTrue((hub/one['archive']).exists())
+ def test_valid_retirement_does_not_override_current_intent_or_funding_history(self):
+  path,packet,_=self.retired_fixture();body=B.wire(dict(run_id=packet['run_id'],package_sha256=packet['package_sha256']))
+  with sqlite3.connect(self.paths[1])as c:c.execute('INSERT INTO account_gate_intents VALUES(?)',(body,))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_ORDER_EVIDENCE'):self.archive()
+  with sqlite3.connect(self.paths[1])as c:
+   c.execute('DELETE FROM account_gate_intents WHERE body=?',(body,));c.execute('CREATE TABLE live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT)')
+   c.execute('INSERT INTO live_funding_v1 VALUES(?,?,?)',(packet['run_id'],1,b'{}'))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_ORDER_EVIDENCE'):self.archive()
+ def refused_source_fixture(self):
+  def refuse(argv,**kw):
+   req=self.request(kw);self.assertEqual(req['action'],'prepare')
+   folder=B.private_dir(self.root/'08_backups'/('.qf-transfer-'+req['run']));B.exclusive(folder/'backup.lock',b'')
+   raw=B.wire(dict(code='HUB_MISSING_TRADES_LOADED_OR_UNKNOWN',error_class='Refusal',frames=[dict(function=n)for n in ('hub_remote_archive','hub_capture','hub_unloaded_binding')]))
+   return subprocess.CompletedProcess(argv,2,stdout=b'',stderr=raw)
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN'):B.hub_once(self.directory,self.config,refuse)
+  hub=self.directory/'hub';return hub,B.decode((hub/'RUN_STATE.json').read_bytes())
+ def test_proven_refusal_recaptures_same_id_only_after_remote_empty_check(self):
+  hub,state=self.refused_source_fixture();run=state['run_id'];diagnostic=B.sha((hub/'capture.stderr.raw').read_bytes());runner=self.remote_runner()
+  answer=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(runner.calls[0],dict(run=run,action='prepare',empty_capture_only=True));self.assertEqual(answer['archive'],run+'.tar.gz')
+  self.assertEqual(B.decode((hub/'RUN_STATE.json').read_bytes())['source_refusal_retry_of']['diagnostic_sha256'],diagnostic)
+ def test_unknown_diagnostic_or_local_partial_does_not_reenter_source_refusal(self):
+  hub,state=self.refused_source_fixture();meta=B.decode((hub/'capture.stderr.json').read_bytes());state_raw=(hub/'RUN_STATE.json').read_bytes()
+  for change in [dict(partial=True),dict(truncated=True),dict(returncode=None),dict(run_id='e'*32),dict(sha256='0'*64)]:
+   B.cas(hub/'capture.stderr.json',B.wire(dict(meta,**change)),B.sha((hub/'capture.stderr.json').read_bytes()))
+   with patch.object(B,'hub_remote_call',side_effect=AssertionError('unknown must not contact remote')):
+    with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):B.hub_once(self.directory,self.config)
+   self.assertEqual((hub/'RUN_STATE.json').read_bytes(),state_raw)
+  B.cas(hub/'capture.stderr.json',B.wire(meta),B.sha((hub/'capture.stderr.json').read_bytes()));partial=hub/(state['run_id']+'.partial');partial.write_bytes(b'unknown local bytes')
+  with self.assertRaisesRegex(B.Refusal,'HUB_PRIOR_UNKNOWN_INSPECT_ONLY'):B.hub_once(self.directory,self.config)
+  self.assertEqual(partial.read_bytes(),b'unknown local bytes')
+ def test_refusal_remote_archive_meta_or_partial_are_not_replaced(self):
+  for name,code in [('archive.tar.gz','HUB_SOURCE_REFUSAL_REMOTE_NOT_EMPTY'),('archive.json','HUB_SOURCE_REFUSAL_REMOTE_NOT_EMPTY'),('archive.partial','HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT')]:
+   f=HubBackupTests();f.setUp()
+   try:
+    hub,state=f.refused_source_fixture();p=f.root/'08_backups'/('.qf-transfer-'+state['run_id'])/name;p.write_bytes(b'unknown remote original')
+    with self.assertRaisesRegex(B.Refusal,code):B.hub_once(f.directory,f.config,f.remote_runner())
+    self.assertEqual(p.read_bytes(),b'unknown remote original')
+   finally:f.doCleanups()
  def test_uncreated_selected_db_retains_closed_history_policy_and_explicit_unknown(self):
   _,old,policy=self.select_unloaded_fixture();raw=self.archive(self.unloaded_observe)
   proof=B.hub_restore(raw,self.directory);missing=proof['selected_trades_missing']

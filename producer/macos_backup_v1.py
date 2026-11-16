@@ -1,6 +1,6 @@
 """Import-safe one-shot Mini backups; no scheduler, signer or VM lifecycle."""
 from pathlib import Path, PurePosixPath
-import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
+import argparse, base64, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uuid, zlib
 
 # Measured 2026-11-09: 5.334GB / 259,947 files. Keep bounded capture and
@@ -1074,10 +1074,71 @@ def hub_sql_summary(path,deadline):
   names=[r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")]
   return {n:c.execute('SELECT count(*) FROM "'+n.replace('"','""')+'"').fetchone()[0]for n in names}
 
-def hub_unloaded_binding(c,run,digest):
+def hub_retirement_proof(raw,run,digest,record_sha):
+ """Two retained Root retirement protocols, not a STOPPED/absence heuristic."""
+ from datetime import datetime
+ packet=decode(raw)
+ need(type(packet)is dict and set(packet)=={'schema','kind','run_id','package_sha256','record_sha256','originals'}
+  and packet['schema']=='qf.backup-never-loaded-retirement.v1'and packet['run_id']==run
+  and packet['package_sha256']==digest and packet['record_sha256']==record_sha and type(packet['originals'])is dict,'HUB_RETIREMENT_BINDING')
+ def original(name):
+  ref=packet['originals'][name];need(type(ref)is dict and set(ref)=={'bytes','sha256','raw_b64'},'HUB_RETIREMENT_ORIGINAL')
+  body=base64.b64decode(ref['raw_b64'],validate=True)
+  need(len(body)==ref['bytes']and 0<len(body)<=LIMITS['file']and sha(body)==ref['sha256'],'HUB_RETIREMENT_ORIGINAL')
+  return decode(body),ref
+ if packet['kind']=='R187_IMPORT_FAILED':
+  need(set(packet['originals'])=={'meta','quiet','sql','selection'},'HUB_RETIREMENT_ORIGINAL')
+  m,_=original('meta');q,_=original('quiet');s,_=original('sql');done,_=original('selection')
+  need(m['old_package_sha256']==digest and m['old_run_id']==run and m['old_record_sha256']==record_sha
+   and m['uninitialized_predecessor']['kind']=='R185_EXECUTOR_IMPORT_FAILED'
+   and hexval(m['uninitialized_predecessor']['selection_sha256'])and hexval(m['uninitialized_predecessor']['failure_sha256'])
+   and m['preimages']['/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/input/binding.json']==record_sha,'HUB_RETIREMENT_BINDING')
+  need(q['old_run']==done['old_run']==run and q['new_run']==done['new_run']and q['new_run']!=run
+   and re.fullmatch('live-[0-9a-f]{32}',q['new_run'])is not None and hexval(q['package_sha256'])and q['package_sha256']!=digest and q['record_rewritten']is False
+   and q['flat']==dict(initialization='R185_EXECUTOR_IMPORT_FAILED',original_databases={'entry_attempts.sqlite3':{'absent':True},'trades.live.sqlite':{'absent':True}})
+   and q['old_trades']=={'absent':True}and q['old_worker']=={'absent':True},'HUB_RETIREMENT_PREINITIALIZATION')
+  need(hexval(q['scope_body_sha256'])and q['scope_body_sha256']==s['scope_body_sha256']==done['scope_body_sha256']
+   and s['authorized_changed_cells']==(2 if m['old_policy_hash']!=q['policy_hash']else 1)
+   and s['only_two_authorized_cells_changed']is(m['old_policy_hash']!=q['policy_hash'])
+   and all(done[k]is True for k in ('old_record_preserved','new_record_preserved','scope_body_preserved','old_facts_retained'))
+   and done['direct_order_commands']==0 and q['venue']['position_count']==q['venue']['open_order_count']==0,'HUB_RETIREMENT_COMMIT')
+  times=[datetime.fromisoformat(d['atUTC'].replace('Z','+00:00'))for d in(q,s,done)]
+  need(all(t.tzinfo is not None for t in times)and times[0]<=times[1]<=times[2],'HUB_RETIREMENT_COMMIT')
+ elif packet['kind']=='FAILED_UNINITIALIZED_START':
+  need(set(packet['originals'])=={'rotation','attempt','fault','venue'},'HUB_RETIREMENT_ORIGINAL')
+  event,_=original('rotation');attempt,ap=original('attempt');fault,fp=original('fault');venue,vp=original('venue')
+  before=decode(base64.b64decode(event['before'],validate=True));after=decode(base64.b64decode(event['after'],validate=True))
+  need(event['phase']=='SELECTED'and event['reason']=='FAILED_UNINITIALIZED_START'and event['old']==digest
+   and hexval(event['next'])and event['next']!=digest and before['selected_package_sha256']==digest
+   and before['preflight']['run_id']==run and before['preflight']['package_sha256']==digest
+   and after['selected_package_sha256']==after['preflight']['package_sha256']==event['next']
+   and after['preflight']['run_id']!=run and re.fullmatch('live-[0-9a-f]{32}',after['preflight']['run_id'])is not None,'HUB_RETIREMENT_COMMIT')
+  need(event['retained_attempt_sha256']==ap['sha256']and event['retained_fault_sha256']==fp['sha256']
+   and event['venue_original']==dict(path='/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/control/failed_uninitialized_venue.json',bytes=vp['bytes'],sha256=vp['sha256'])
+   and attempt==dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=run,package_sha256=digest,
+    plan_sha256=before['preflight']['plan_sha256'],preflight_sha256=sha(wire(before['preflight'])[:-1]))
+   and attempt['preflight_sha256']==fault['preflight_sha256']
+   and fault['run_id']==run and fault['reason']=='native_start_attempt_budget_exhausted'
+   and fault['start_branch_paused']is True and type(fault['start_failures'])is int and fault['start_failures']>=2,'HUB_RETIREMENT_START_PROOF')
+  sources={}
+  for ref in venue['original_sources']:
+   body=base64.b64decode(ref['body_base64'],validate=True)
+   need(len(body)==ref['bytes']and sha(body)==ref['sha256']and ref['endpoint']not in sources,'HUB_RETIREMENT_ORIGINAL')
+   sources[ref['endpoint']]=decode(body)
+  need(set(sources)=={'/fapi/v3/positionRisk','/fapi/v1/openOrders','/fapi/v1/positionSide/dual','/fapi/v1/multiAssetsMargin','/fapi/v3/account'}
+   and type(sources['/fapi/v3/account'])is dict and sources.get('/fapi/v3/positionRisk')==[]and sources.get('/fapi/v1/openOrders')==[]
+   and sources.get('/fapi/v1/positionSide/dual',{}).get('dualSidePosition')is False
+   and sources.get('/fapi/v1/multiAssetsMargin',{}).get('multiAssetsMargin')is False,'HUB_RETIREMENT_VENUE')
+ else:need(False,'HUB_RETIREMENT_KIND')
+ return packet
+
+def hub_unloaded_binding(c,run,digest,retirement=None):
  """Retained consumer evidence only; absence never establishes an empty account."""
  row=c.execute('SELECT digest,status,record FROM runs WHERE run_id=?',(run,)).fetchone()
- need(row is not None and row[0]==digest and row[1]in('PREPARED','STARTING','UNVERIFIED'),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
+ need(row is not None and row[0]==digest and(row[1]in('PREPARED','STARTING','UNVERIFIED')or row[1]=='STOPPED'and retirement is not None),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
+ if row[1]=='STOPPED':
+  try:hub_retirement_proof(retirement,run,digest,sha(row[2].encode()if type(row[2])is str else row[2]))
+  except (ValueError,KeyError,TypeError):raise Refusal('HUB_RETIREMENT_ORIGINAL')from None
  record=decode(row[2]);need(record.get('run_id')==run and record.get('package_sha256')==digest
   and record.get('mode')=='LIVE'and record.get('loaded_runtime')=='UNKNOWN','HUB_MISSING_TRADES_BINDING')
  need(c.execute('SELECT 1 FROM order_events WHERE run_id=? LIMIT 1',(run,)).fetchone()is None,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
@@ -1091,6 +1152,15 @@ def hub_unloaded_binding(c,run,digest):
    need(type(body)is dict,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
    need(body.get('run_id')!=run and body.get('package_sha256')!=digest,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
  return dict(run_id=run,package_sha256=digest,status=row[1],record_sha256=sha(row[2].encode()if type(row[2])is str else row[2]))
+
+def hub_retired_missing(root,c,run,digest):
+ base=root/'14_ledgers/research_live_consumer_v1'/digest;physical(base/'state')
+ for name in ('loaded_runtime.json','guardian_heartbeat.json','trades.live.sqlite','trades.dryrun.sqlite','entry_attempts.sqlite3'):
+  for suffix in ('','-wal','-shm','-journal'):need(not os.path.lexists(base/'state'/(name+suffix)),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+ path=base/'control/backup_never_loaded_retirement.json';need(os.path.lexists(path),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
+ raw=read_file(path,LIMITS['file'])
+ binding=hub_unloaded_binding(c,run,digest,raw)
+ return dict(binding,packet=dict(bytes=len(raw),sha256=sha(raw),raw_b64=base64.b64encode(raw).decode()))
 
 def hub_selected_missing(root,consumer,observation,run,digest):
  need(observation.get('phase')=='ON'and observation.get('run_id')==run and observation.get('actual_loaded_live')is False
@@ -1127,7 +1197,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
   'test_consumer.sqlite3':root/'14_ledgers/research_consumer_v1/consumer.sqlite3',
   'hermes.sqlite3':root/'09_configs/hermes/state.db'}
- missing=None
+ missing=None;retirements={}
  with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
   c.execute('PRAGMA query_only=ON');active_found=run is None
   for row in c.execute('SELECT run_id,record FROM runs'):
@@ -1141,7 +1211,9 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
     else:physical(source)
    elif not os.path.lexists(source):
     # A missing historical loaded DB must not silently disappear from this set.
-    hub_unloaded_binding(c,row[0],digest)
+    status=c.execute('SELECT status FROM runs WHERE run_id=?',(row[0],)).fetchone()
+    if status==('STOPPED',):retirements[digest]=hub_retired_missing(root,c,row[0],digest)
+    else:hub_unloaded_binding(c,row[0],digest)
     for name in ('trades.live.sqlite-wal','trades.live.sqlite-shm','trades.live.sqlite-journal','loaded_runtime.json','guardian_heartbeat.json'):
      need(not os.path.lexists(source.parent/name),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
    if os.path.lexists(source):sources['live_trades.'+digest+'.sqlite3']=source
@@ -1153,6 +1225,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
  if missing:
   need(any(n.startswith('live_trades.')for n in sources),'HUB_MISSING_TRADES_HISTORY_REQUIRED')
   manifest['selected_trades_missing']=missing
+ if retirements:manifest['never_loaded_retirements']=retirements
  space=os.statvfs(root/'08_backups')
  estimated=sum(p.stat().st_size+(p.with_name(p.name+'-wal').stat().st_size if p.with_name(p.name+'-wal').exists()else 0)for p in sources.values())+len(original)
  # Reuse the existing 8GB data bound as a reserve; leave it free for live writers.
@@ -1194,6 +1267,10 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   stage('status_check_begin')
   after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')
   if missing:need(hub_selected_missing(root,sources['live_consumer.sqlite3'],after,run,missing['package_sha256'])==missing,'HUB_MISSING_TRADES_CHANGED')
+  if retirements:
+   with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
+    c.execute('PRAGMA query_only=ON');c.execute('BEGIN')
+    need({d:hub_retired_missing(root,c,r['run_id'],d)for d,r in retirements.items()}==retirements,'HUB_RETIREMENT_CHANGED')
   stage('status_check_done')
   # Reduce transfer bytes while retaining the existing gzip archive format.
   # Hub stdout completion is not Mini receipt; a write still blocked at timeout is uncounted.
@@ -1266,16 +1343,28 @@ def hub_restore(raw,directory):
    if name.startswith('live_trades.'):
     digest=name.split('.')[1];source=Path(pin['source'])
     need(source.parts[-5:]==('14_ledgers','research_live_consumer_v1',digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
+  if 'never_loaded_retirements'in manifest:
+   retired=manifest['never_loaded_retirements'];need(type(retired)is dict and retired,'HUB_RETIREMENT_BINDING')
+   with contextlib.closing(sqlite3.connect((tmp/'live_consumer.sqlite3').as_uri()+'?mode=ro&immutable=1',uri=True))as c:
+    c.execute('PRAGMA query_only=ON')
+    for digest,r in retired.items():
+     need(hexval(digest)and type(r)is dict and set(r)=={'run_id','package_sha256','status','record_sha256','packet'}
+      and r['run_id']!=manifest.get('run_id')and 'live_trades.'+digest+'.sqlite3'not in manifest['files'],'HUB_RETIREMENT_BINDING')
+     pin=r['packet'];need(type(pin)is dict and set(pin)=={'bytes','sha256','raw_b64'},'HUB_RETIREMENT_ORIGINAL')
+     raw=base64.b64decode(pin['raw_b64'],validate=True)
+     need(0<len(raw)<=LIMITS['file']and len(raw)==pin['bytes']and sha(raw)==pin['sha256'],'HUB_RETIREMENT_ORIGINAL')
+     need(dict(hub_unloaded_binding(c,r['run_id'],digest,raw),packet=pin)==r and r['status']=='STOPPED','HUB_RETIREMENT_BINDING')
  result=dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
   run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
   scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
  if 'selected_trades_missing'in manifest:result['selected_trades_missing']=manifest['selected_trades_missing']
+ if 'never_loaded_retirements'in manifest:result['never_loaded_retirements']=manifest['never_loaded_retirements']
  return result
 
 def hub_helper_source(request):
- imports='from pathlib import Path\nimport contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
+ imports='from pathlib import Path\nimport base64,contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
  constants='LIMITS='+repr(LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
- functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_unloaded_binding,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
+ functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
  return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
 def hub_archive_pin(path):
@@ -1283,7 +1372,7 @@ def hub_archive_pin(path):
  return archive_pin(path,hub=True)['sha256']
 
 def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
- root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
+ root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None,empty_capture_only=False):
  """One immutable project archive per original run; no remote daemon or keys."""
  need(hexval(run,32)and action in('prepare','read','cleanup'),'HUB_TRANSFER_SCOPE')
  parent=physical(root/'08_backups');folder=parent/('.qf-transfer-'+run)
@@ -1292,6 +1381,11 @@ def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
  folder=private_dir(folder)
  with backup_lock(folder):
   final=folder/'archive.tar.gz';partial=folder/'archive.partial';meta=folder/'archive.json'
+  need(type(empty_capture_only)is bool,'HUB_TRANSFER_SCOPE')
+  if empty_capture_only:
+   need(action=='prepare'and expected is None,'HUB_TRANSFER_SCOPE')
+   need(not os.path.lexists(partial),'HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT')
+   need({p.name for p in folder.iterdir()}<={'backup.lock'},'HUB_SOURCE_REFUSAL_REMOTE_NOT_EMPTY')
   if action=='cleanup':
    need(type(expected)is dict and set(expected)=={'schema','run_id','bytes','sha256'}
     and type(expected['schema'])is int and expected['schema']==1 and expected['run_id']==run
@@ -1359,6 +1453,23 @@ def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,time
  if out is None:
   need(len(result.stdout)<=4096,'HUB_REMOTE_RESPONSE_BOUND');return decode(result.stdout)
 
+def hub_source_refusal_retry(directory,prior):
+ """Only one completely observed pre-descriptor source refusal; never a reset."""
+ if not(prior.get('state')=='INSPECT_REQUIRED'and prior.get('transfer_schema')==1
+  and prior.get('reason')=='HUB_MISSING_TRADES_LOADED_OR_UNKNOWN'and hexval(prior.get('run_id'),32)
+  and prior.get('remote')is None and not prior.get('remote_cleanup_pending')):return None
+ run=prior['run_id']
+ if any(os.path.lexists(directory/(run+s))for s in('.partial','.tar.gz','.verified.json')):return None
+ try:
+  meta=decode(read_file(directory/'capture.stderr.json',65536));raw=read_file(directory/'capture.stderr.raw',65536);last=decode(raw.splitlines()[-1])
+  need(meta.get('run_id')==run and meta.get('phase')=='capture'and meta.get('returncode')==2
+   and meta.get('partial')is False and meta.get('truncated')is False and meta.get('exception_type')is None
+   and meta.get('bytes')==meta.get('observed_bytes')==len(raw)and meta.get('sha256')==meta.get('observed_sha256')==sha(raw)
+   and last.get('code')==prior['reason']and last.get('error_class')=='Refusal'
+   and {'hub_capture','hub_unloaded_binding','hub_remote_archive'}<={f['function']for f in last['frames']},'HUB_SOURCE_REFUSAL_UNPROVEN')
+  return dict(run_id=run,reason=prior['reason'],diagnostic_sha256=sha(raw))
+ except (Refusal,OSError,ValueError,KeyError,TypeError,IndexError):return None
+
 def hub_once(directory,ssh_config,runner=None):
  """One rolling verified replica; resume the same immutable remote archive."""
  directory=private_dir(Path(directory)/'hub');physical(ssh_config)
@@ -1373,7 +1484,8 @@ def hub_once(directory,ssh_config,runner=None):
    need(previous.get('state')=='RESTORE_VERIFIED'and previous.get('archive_sha256')==old['sha256']
     and hub_archive_pin(directory/old['archive'])==old['sha256'],'HUB_PREVIOUS_CHANGED')
   prior=decode(read_file(state,524288))if state.exists()else{}
-  resumed=prior.get('transfer_schema')==1 and prior.get('state')in('CAPTURING','TRANSFERRING')
+  refusal_retry=hub_source_refusal_retry(directory,prior)
+  resumed=prior.get('transfer_schema')==1 and prior.get('state')in('CAPTURING','TRANSFERRING')or bool(refusal_retry)
   need(resumed or prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
   # A previously verified publication may only owe remote temporary cleanup.
   # Never accumulate a second remote archive while that cleanup is unknown.
@@ -1389,12 +1501,15 @@ def hub_once(directory,ssh_config,runner=None):
   remote=prior.get('remote')if resumed else None
   def status(value,**extra):
    row=dict(state=value,run_id=run,transfer_schema=1,previous_verified_retained=bool(old),**extra)
+   if refusal_retry:row['source_refusal_retry_of']=refusal_retry
    if remote is not None:row['remote']=remote
    cas(state,wire(row),sha(read_file(state,524288))if state.exists()else None)
   try:
    if remote is None:
     status('CAPTURING')
-    remote=hub_remote_call(directory,run,ssh_config,dict(run=run,action='prepare'),runner=runner,timeout=900)
+    request=dict(run=run,action='prepare')
+    if refusal_retry:request['empty_capture_only']=True
+    remote=hub_remote_call(directory,run,ssh_config,request,runner=runner,timeout=900)
    need(type(remote)is dict and set(remote)=={'schema','run_id','bytes','sha256'}and type(remote['schema'])is int and remote['schema']==1
     and remote['run_id']==run and type(remote['bytes'])is int and 0<remote['bytes']<=LIMITS['archive']
     and hexval(remote['sha256']),'HUB_REMOTE_DESCRIPTOR')
