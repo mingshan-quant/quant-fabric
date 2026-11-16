@@ -231,6 +231,62 @@ class CurrentDevelopment(unittest.TestCase):
         one=L._local_reserve(self.root,R);self.assertEqual(L._local_reserve(self.root,R),one)
         self.assertEqual(R.preregister_fresh(self.root,self.version)['plan_id'],registered['plan_id'])
 
+    def test_terminal_decision_survives_resume_and_remains_in_the_original_child_plan(self):
+        ran=[]
+        def execute(root,job,python):
+            ran.append(job);return self.finish(root,job,python)
+        with patch.object(L,'_local_runtime'),patch.object(D,'_capacity',return_value={}),patch.object(D,'_budget'):
+            for _ in range(2):self.assertEqual(L.native_iteration(self.root,run=execute),'PROGRESS')
+        state=S.state_locked(self.root);before=state['native_test']['terminal_research_decision']
+        self.assertEqual(before['parent_attempt_id'],ran[0]['attempt_id'])
+        path=self.root/state['native_test']['active_plan']['manifest'];original=path.read_bytes()
+        self.assertEqual(S.load(path)['research_decision'],before)
+        jobs=deepcopy(S.jobs(self.root));journal=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        S.atomic(self.root/'state/research_control.json',dict(schema_version=1,pause_new=True,pause_upload=False))
+        state['native_test']['terminal_research_decision']=dict(before,reason='UNTRACED_DECISION')
+        S.save_state(self.root,state)
+        with self.assertRaisesRegex(ValueError,'terminal_decision_unconsumed'):
+            L.native_iteration(self.root,run=lambda *a:self.fail('paused child'))
+        self.assertEqual(S.state_locked(self.root)['native_test']['terminal_research_decision']['reason'],'UNTRACED_DECISION')
+        state=S.state_locked(self.root);state['native_test']['terminal_research_decision']=before;S.save_state(self.root,state)
+        self.assertEqual(L.native_iteration(self.root,run=lambda *a:self.fail('paused child')),'WAIT_PAUSE')
+        decision=S.state_locked(self.root)['native_test']['terminal_research_decision']
+        self.assertEqual(decision,C.research_followup(self.root,S.state_locked(self.root),ran[1]['local_plan_id']))
+        with patch.object(S,'save_state',wraps=S.save_state)as save:
+            for _ in range(2):self.assertEqual(L.native_iteration(self.root),'WAIT_PAUSE')
+            save.assert_not_called()
+        self.assertEqual(S.jobs(self.root),jobs);self.assertEqual(path.read_bytes(),original)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),journal)
+
+    def test_unknown_or_changed_parent_cannot_publish_a_terminal_decision(self):
+        R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        waiting=S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED')
+        with patch.object(L,'recover',return_value=waiting):
+            self.assertEqual(L.native_iteration(self.root),'WAIT_RECOVERY')
+        self.assertNotIn('terminal_research_decision',S.state_locked(self.root)['native_test'])
+        self.finish(self.root,job,sys.executable)
+        (self.root/'items'/job['item']/'result.json').write_bytes(b'{}')
+        with self.assertRaisesRegex(ValueError,'research_parent_result_changed'):L.native_iteration(self.root)
+        self.assertNotIn('terminal_research_decision',S.state_locked(self.root)['native_test'])
+
+    def test_existing_feedback_replay_precedes_bad_or_unconsumed_parent_decision(self):
+        R.preregister_fresh(self.root,self.version);job=L._local_reserve(self.root,R)
+        self.finish(self.root,job,sys.executable)
+        path=self.root/'items'/job['item']/'result.json';original=path.read_bytes()
+        journal=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        for cause in ('changed_result','unconsumed_decision'):
+            with self.subTest(cause=cause):
+                state=S.state_locked(self.root);state['native_test'].pop('terminal_research_decision',None)
+                if cause=='changed_result':path.write_bytes(b'{}')
+                else:
+                    path.write_bytes(original);state['native_test']['terminal_research_decision']={'original':'unconsumed'}
+                S.save_state(self.root,state);before=deepcopy(S.state_locked(self.root)['native_test'])
+                with patch('consume_feedback.advance_bar_replay',return_value='PROGRESS')as replay:
+                    self.assertEqual(L.native_iteration(self.root,run=lambda *a:self.fail('replay owns this turn')),'PROGRESS')
+                    replay.assert_called_once_with(self.root,python=L.PY)
+                self.assertEqual(S.state_locked(self.root)['native_test'],before)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),journal)
+
     def test_reservation_intent_crash_recovers_one_attempt(self):
         R.preregister_fresh(self.root,self.version);save=S.save_state;seen=[]
         def crash(root,state):
@@ -380,6 +436,30 @@ class CompletedMainJoint(unittest.TestCase):
         self.plan=R._fresh_candidate(self.root,self.context,catalogue,catalogue['identity']['members'][0],
             S.state_locked(self.root),R._fresh_history(self.root))
         self.jobs=deepcopy(S.jobs(self.root))
+
+    def test_fixed_catalogue_exhaustion_persists_its_own_decision_without_another_trial(self):
+        cfg=dict(self.cfg,training_clock='FIXED_CLOSED_UTC_WINDOW');S.atomic(self.root/C.NODE_RESEARCH_PATH,cfg)
+        planned=I.make_native_plan(self.root,Clock.now(timezone.utc));folder=I.stage_path(self.root,planned)/'futures'
+        folder.mkdir(parents=True);current=I.current(self.root)
+        for name in I.input_names(planned):
+            (folder/name).write_bytes((Path(current['config']['datadir'])/'futures'/name).read_bytes())
+        receipt=dict(status='EXITED',exit_code=0,resource_stop=None,engine_version='2026.10',
+            plan_id=planned['plan_id'],execution_id=planned['execution_id'],attempt=1,
+            closed_snapshot=I.freeze_closed_snapshot(self.root,planned))
+        version=I.publish(self.root,planned,receipt)
+        with patch.object(L,'_local_runtime'),patch.object(D,'_capacity',return_value={}),patch.object(D,'_budget'):
+            self.assertEqual(L.native_iteration(self.root,run=lambda *args:CurrentDevelopment.finish(self,*args)),'PROGRESS')
+            job=S.jobs(self.root)[-1];jobs=deepcopy(S.jobs(self.root))
+            journal=(self.root/'records/qfthin_research.jsonl').read_bytes()
+            self.assertEqual(L.native_iteration(self.root,run=lambda *a:self.fail('exhausted child')),
+                'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
+        state=S.state_locked(self.root);decision=state['native_test']['terminal_research_decision']
+        self.assertEqual(decision,C.research_followup(self.root,state,job['local_plan_id']))
+        self.assertEqual((decision['parent_attempt_id'],decision['parent_result_sha256']),
+            (job['attempt_id'],job['result_sha256']))
+        self.assertEqual(decision['reason'],'NET_LOSS');self.assertEqual(state['input_version_current'],version)
+        self.assertEqual(S.jobs(self.root),jobs)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),journal)
 
     def main_result(self,state='DECIDED',different=None,name='MAIN_JOINT_ALIAS_FIXTURE'):
         root=self.root;folder=root/'records'/name
