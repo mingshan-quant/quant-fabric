@@ -182,13 +182,28 @@ class ForwardPrepare(unittest.TestCase):
             with patch.object(P.S,'now',return_value=stamp(14)):
                 first=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
                 self.assertEqual(first['state'],'FORWARD_PACKAGE_QUEUED',first)
+                public=self.root/'public-cache/execution_commission/CURRENT.json'
+                self.assertEqual(public.read_bytes(),first_raw)
+                self.assertEqual([p.name for p in public.parent.iterdir()],['CURRENT.json'])
                 again=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
                 self.assertEqual(again['package_id'],first['package_id']);self.assertEqual(len(transport.requests),1)
+                state_path=self.root/'state/native_execution_commission.json'
+                unknown=P.S.load(state_path);unknown['state']='UNKNOWN_RETAIN_ORIGINALS';P.S.atomic(state_path,unknown)
+                state_before=state_path.read_bytes();public.unlink()
+                reused=IO._native_execution_commission_inputs(self.root,copy.deepcopy(config),signer=None,
+                    opener_factory=lambda:transport)
+                self.assertEqual(public.read_bytes(),first_raw);self.assertEqual(state_path.read_bytes(),state_before)
+                self.assertEqual(len(transport.requests),1);self.assertEqual(reused['commission_observations'],P.execution_commission_projection(
+                    first_raw,self.costs,producer='research-01',at=stamp(14),**scope))
+                old_inode=public.open('rb');self.addCleanup(old_inode.close)
             second_raw=packet(20,30,'.0009')
             with patch.object(P.S,'now',return_value=stamp(21)):
                 second=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
                 self.assertEqual(second['state'],'FORWARD_PACKAGE_QUEUED',second)
                 self.assertNotEqual(second['package_id'],first['package_id']);self.assertEqual(len(transport.requests),2)
+                self.assertEqual(old_inode.read(),first_raw)  # A single-file bind would retain these old bytes.
+                self.assertEqual(public.read_bytes(),second_raw)  # Directory reader sees atomic replacement.
+                self.assertEqual([p.name for p in public.parent.iterdir()],['CURRENT.json'])
             for raw in(first_raw,second_raw):
                 saved=self.root/'inbox/execution_commission'/(P.S.digest(raw)+'.json');self.assertEqual(saved.read_bytes(),raw)
             cache=P.S.load(self.root/'state/native_execution_commission.json')
@@ -201,6 +216,10 @@ class ForwardPrepare(unittest.TestCase):
                 self.assertEqual(failed['state'],'NEEDS_EVIDENCE');self.assertEqual(len(transport.requests),3)
                 self.assertEqual(IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)['state'],'NEEDS_EVIDENCE')
                 self.assertEqual(len(transport.requests),3)  # Existing tick does not busy-retry a failed read.
+                self.assertEqual(public.read_bytes(),second_raw)
+                paper=dict(dry_run=True,timeframe='1m',qf_freqai=dict(signal_costs=self.costs,
+                    execution_commission_read=dict(root=str(public.parent),producer='research-01',**scope)))
+                self.assertEqual(P.F.paper_commission_costs(paper,at=stamp(31))['state'],'WAIT')
         self.assertEqual(config_path.read_bytes(),pinned_config)
         self.assertEqual({p:p.read_bytes()for p in history},history)
         self.assertEqual(len(IO._native_package_rows(self.root)),2)  # Expired packets retained for receipt lookup.

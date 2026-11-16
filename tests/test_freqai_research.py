@@ -27,10 +27,9 @@ def commission_fixture(test, config, now):
         reader_source_commit=scope["reader_source_commit"], valid_until=(now+pd.Timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         original_sources=[dict(endpoint="/fapi/v1/commissionRate", received_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
             body_base64=base64.b64encode(body).decode(), bytes=len(body), sha256=F.digest(body))])
-    raw = json.dumps(doc).encode(); original = root/"inbox/execution_commission"/(F.digest(raw)+".json")
-    original.parent.mkdir(parents=True); original.write_bytes(raw)
-    state = root/"state/native_execution_commission.json"; state.parent.mkdir()
-    state.write_text(json.dumps(dict(state="RECEIVED", original_ref=dict(bytes=len(raw), sha256=F.digest(raw)))))
+    raw = json.dumps(doc).encode(); original = root/"CURRENT.json"
+    original.write_bytes(raw)
+    state = root/"UNMOUNTED_NATIVE_STATE.json"
     config["timeframe"]="1m"
     config["qf_freqai"]["execution_commission_read"]=dict(root=str(root), **scope)
     return root, doc, raw, original, state
@@ -58,7 +57,7 @@ class CommissionReader(unittest.TestCase):
             self.assertIsNone(row[side]["funding_cost_rate"])
         self.assertEqual(self.config,config);self.assertEqual(before,{p:p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
-    def test_explicit_missing_bad_scope_unknown_hash_and_expiry_never_fall_back(self):
+    def test_explicit_missing_bad_scope_body_hash_and_expiry_never_fall_back(self):
         original=copy.deepcopy(self.config)
         for key,value in (("producer","OTHER"),("account_scope",["LIVE","binance","OTHER"]),("reader_source_commit","b"*40)):
             self.config=copy.deepcopy(original);self.config["qf_freqai"]["execution_commission_read"][key]=value
@@ -66,18 +65,16 @@ class CommissionReader(unittest.TestCase):
         self.config=copy.deepcopy(original)
         self.assertEqual(self.read(self.now-pd.Timedelta(seconds=1))["state"],"WAIT")
         self.assertEqual(self.read(self.now+pd.Timedelta(minutes=10))["state"],"WAIT")
-        self.original.write_bytes(self.raw+b" ");self.assertEqual(self.read()["state"],"WAIT")
-        self.original.write_bytes(self.raw)
-        state=json.loads(self.state.read_bytes());state["state"]="UNKNOWN_RETAIN_ORIGINALS";self.state.write_text(json.dumps(state))
-        self.assertEqual(self.read()["state"],"WAIT")
-        self.state.unlink();self.assertEqual(self.read()["state"],"WAIT")
+        changed=copy.deepcopy(self.doc);changed["original_sources"][0]["sha256"]="0"*64
+        self.original.write_text(json.dumps(changed));self.assertEqual(self.read()["state"],"WAIT")
+        self.original.unlink();self.assertEqual(self.read()["state"],"WAIT")
         self.config["qf_freqai"]["execution_commission_read"]=None;self.assertEqual(self.read()["state"],"WAIT")
         del self.config["qf_freqai"]["execution_commission_read"]
         self.assertEqual(self.read()["state"],"LEGACY_STATIC")
 
-    def test_hash_path_is_derived_and_symlink_or_nonpaper_cannot_be_used(self):
-        state=json.loads(self.state.read_bytes());state["original_ref"]["path"]="/handoff/NEVER_READ"
-        self.state.write_text(json.dumps(state));self.assertEqual(self.read()["state"],"RECEIVED")
+    def test_public_directory_only_CURRENT_and_symlink_or_nonpaper_cannot_be_used(self):
+        self.assertEqual([p.name for p in self.root.iterdir()],["CURRENT.json"])
+        self.assertEqual(self.read()["state"],"RECEIVED")
         saved=self.original.with_suffix(".saved");self.original.rename(saved);self.original.symlink_to(saved)
         self.assertEqual(self.read()["state"],"WAIT")
         self.original.unlink();saved.rename(self.original)
@@ -389,6 +386,8 @@ class PaperSignalWiring(unittest.TestCase):
         for path in paths:
             report=json.loads(path.read_bytes())
             self.assertEqual(report["signal_fee_source"]["state"],"RECEIVED")
+            self.assertEqual(report["signal_fee_source"]["scope"],"CURRENT_ENTRY_QUOTE_NOT_HISTORICAL_FEE_BASIS")
+            self.assertEqual(report["signal_fee_source"]["as_of"],self.now.isoformat())
             self.assertEqual(report["forecast"]["actual_net"],"UNKNOWN")
         self.assertTrue(all(call.kwargs["costs"] is None for call in evaluate.call_args_list))
         self.assertEqual(self.config,before)

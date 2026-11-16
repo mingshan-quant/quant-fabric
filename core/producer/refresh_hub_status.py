@@ -472,6 +472,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory)
             _,raw=P._raw(path)
             if len(raw)!=ref['bytes']or S.digest(raw)!=ref['sha256']:raise ValueError('native_current_commission_original_changed')
             costs=projected(raw);S.sync_file(path,raw)
+            with S.lock(root/'state/.core-pack.lock'):
+                S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
             return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
         except (OSError,ValueError,KeyError):pass
     if prior.get('scope_sha256')==key and prior.get('next_attempt_epoch',0)>time.time():
@@ -499,6 +501,7 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory)
             S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
                 'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':{
                     'path':str(wire_path.relative_to(root)),'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}})
+            S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
         return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
     except Exception as error:
         if isinstance(error,S.LockBusy):raise

@@ -302,10 +302,11 @@ def observe(drawer, config, now):
             raise ValueError("paper_comparison_keyless_native_config_required")
         current_read = "execution_commission_read" in account.get("qf_freqai", {})
         signal_fees[name] = signal_fee_source(account, at=now.isoformat(), pairs=registration["pairs"])
-        refs = sorted({account["qf_freqai"]["signal_costs"][pair]["60"]["source_ref"] for pair in registration["pairs"]}) if not current_read else []
+        refs = sorted({account["qf_freqai"]["signal_costs"][pair]["60"]["source_ref"] for pair in registration["pairs"]})
         accounts[name] = dict(db_path=account["db_url"].removeprefix("sqlite:///"), initial_wallet=account["dry_run_wallet"],
             source_ref=account["db_url"]+"#native_trades",
             fee_source_ref=(account["db_url"]+"#trades.fee_open_cost,fee_close_cost_NATIVE_SIMULATION_ASOF"
+                +"; HISTORICAL_CONFIGURED_COMMISSION="+str(path)+"#qf_freqai.signal_costs; "+",".join(refs)
                 if current_read else str(path)+"#qf_freqai.signal_costs; "+",".join(refs)),
             funding_source_ref=account["db_url"]+"#trades.funding_fees_NATIVE_SIMULATION_ASOF")
         if qualification_enabled:

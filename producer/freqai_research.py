@@ -130,7 +130,7 @@ def execution_commission_projection(raw, template, *, producer, account_scope, r
 
 
 def paper_commission_costs(config, *, at, pairs=None):
-    """Read protected SideWork originals via a read-only public mount; never fetch/write.
+    """Read the protected SideWork CURRENT packet via a read-only directory mount.
 
     Hashes bind local bytes, not signatures. The frozen mount/scope remains the
     trust boundary. This quote is for a current entry, never historical fills.
@@ -158,22 +158,17 @@ def paper_commission_costs(config, *, at, pairs=None):
                 raw = stream.read(limit+1)
             _commission_need(len(raw) <= limit, "paper_current_commission_size")
             return raw
-        state = _commission_json(read(root/"state/native_execution_commission.json", 524288))
-        _commission_need(state.get("state") == "RECEIVED", "paper_current_commission_not_received")
-        ref = state["original_ref"]
-        _commission_need(type(ref["sha256"]) is str and re.fullmatch("[0-9a-f]{64}", ref["sha256"])
-            and type(ref["bytes"]) is int and 0 < ref["bytes"] <= 50000, "paper_current_commission_reference")
-        raw = read(root/"inbox/execution_commission"/(ref["sha256"]+".json"), 50000)
-        _commission_need(len(raw) == ref["bytes"] and digest(raw) == ref["sha256"], "paper_current_commission_original_changed")
+        raw = read(root/"CURRENT.json", 50000)
         template = setting["signal_costs"]
         if pairs is not None:
             template = {pair: template[pair] for pair in pairs}
         costs = execution_commission_projection(raw, template, at=at,
             **{key: scope[key] for key in ("producer", "account_scope", "reader_source_commit")})
         return dict(state="RECEIVED", costs=costs, original_ref=dict(bytes=len(raw), sha256=digest(raw)),
-            source_ref="CURRENT_ACCOUNT_COMMISSION#"+digest(raw), as_of=at)
+            source_ref="CURRENT_ACCOUNT_COMMISSION#"+digest(raw), as_of=at,
+            scope="CURRENT_ENTRY_QUOTE_NOT_HISTORICAL_FEE_BASIS")
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
-        return dict(state="WAIT", as_of=at, reason=str(error) if isinstance(error, ValueError) else type(error).__name__)
+        return dict(state="WAIT", as_of=at, scope="CURRENT_ENTRY_QUOTE_NOT_HISTORICAL_FEE_BASIS", reason=str(error) if isinstance(error, ValueError) else type(error).__name__)
 
 
 def horizons(config):
