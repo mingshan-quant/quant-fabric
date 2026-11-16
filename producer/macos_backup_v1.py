@@ -158,6 +158,11 @@ def selector(plist,allow_stopped=False):
  stopped=(re.fullmatch(r"known_container_exit_([1-9][0-9]*)_original_loop_recovery_required",str(state.get("reason","")))
   if allow_stopped and state.get("state")=="BOUNDED_RESTART_PENDING"
   and adopted.get("state")=="PREPARED_NOT_STARTED" else None)
+ if (allow_stopped and state.get("state")=="HOLD_INSPECT_NO_RESTART"
+   and type(state.get("failures"))is int and state["failures"]==4
+   and set(adopted)=={"container_id","creation_commands_sha256"}):
+  stopped=re.fullmatch(r"known_container_exit_(1)_original_loop_recovery_required:restart_budget_exhausted",
+   str(state.get("reason","")))
  need(hexval(adopted.get("container_id"))and hexval(c.get("creation_commands_sha256"))
   and adopted.get("creation_commands_sha256")==c["creation_commands_sha256"]
   and state.get("container_id")==adopted["container_id"]

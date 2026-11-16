@@ -76,12 +76,16 @@ def selector_fixture(root,generation="a",forward=False):
   Mounts=[dict(Destination=k,Name=x[0],RW=x[1])for k,x in mounts.items()])
  return plist,cfg,v
 
-def stopped_fixture(plist,value):
+def stopped_fixture(plist,value,budget_exhausted=False):
  host=Path(plistlib.loads(plist.read_bytes())["ProgramArguments"][3]).parent
- adopted=B.decode((host/"ADOPTED_CONTAINER.json").read_bytes());adopted["state"]="PREPARED_NOT_STARTED"
+ adopted=B.decode((host/"ADOPTED_CONTAINER.json").read_bytes())
+ if not budget_exhausted:adopted["state"]="PREPARED_NOT_STARTED"
  (host/"ADOPTED_CONTAINER.json").write_bytes(B.wire(adopted))
- (host/"runtime-state/HOST_STATE.json").write_bytes(B.wire(dict(container_id=value["Id"],
-  state="BOUNDED_RESTART_PENDING",reason="known_container_exit_1_original_loop_recovery_required")))
+ state=dict(container_id=value["Id"],state="BOUNDED_RESTART_PENDING",
+  reason="known_container_exit_1_original_loop_recovery_required")
+ if budget_exhausted:state.update(state="HOLD_INSPECT_NO_RESTART",
+  reason=state["reason"]+":restart_budget_exhausted",failures=4)
+ (host/"runtime-state/HOST_STATE.json").write_bytes(B.wire(state))
  value["State"].update(Running=False,Status="exited",Pid=0,ExitCode=1)
  return host
 
@@ -161,9 +165,9 @@ class Backups(unittest.TestCase):
   t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
  def archive(self,root,**kw):
   out=io.BytesIO();meta=B.capture_tree(root,out,**kw);return out.getvalue(),meta
- def paired(self,count=3,pending=False):
+ def paired(self,count=3,pending=False,forward=False):
   d=self.root/"data";d.mkdir();runtime,jobs,cursor=data_fixture(d,count,True,pending)
-  plist,cfg,v=selector_fixture(self.root)
+  plist,cfg,v=selector_fixture(self.root,forward=forward)
   fake=FakeDocker(d,v);self.addCleanup(fake.close)
   return d,runtime,jobs,cursor,plist,cfg,v,fake
  def test_import_and_help_no_actions(self):
@@ -416,6 +420,59 @@ class Backups(unittest.TestCase):
   for args in (a for a in helpers if "qf.backup.purpose=init"not in a):
    self.assertIn("src="+receipt["instance"]["code"]+",dst=/code,readonly,volume-subpath=runtime"," ".join(args))
    self.assertNotIn("/FORBIDDEN/PRIVATE"," ".join(args))
+
+ def test_budget_exhausted_started_host_uses_offline_restore_without_rewriting_hold(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired(4,True,True);host=stopped_fixture(p,v,True)
+  originals={x:x.read_bytes()for base in(d,host)for x in base.rglob('*')if x.is_file()}
+  self.assertNotIn('state',B.decode((host/'ADOPTED_CONTAINER.json').read_bytes()))
+  result=B.once(p,self.root/'backups',fake)
+  self.assertEqual(result['state'],'VERIFIED')
+  receipt=B.decode((self.root/'backups'/result['last_verified']['receipt']).read_bytes())
+  self.assertEqual(receipt['instance']['capture_mode'],'OFFLINE_NO_WRITERS')
+  self.assertEqual(receipt['restore']['jobs'],4);self.assertEqual(receipt['restore']['cursor'],cursor)
+  self.assertEqual({x:x.read_bytes()for x in originals},originals)
+  self.assertFalse(any(a[3]in('exec','start','stop','restart')for a,k in fake.calls))
+
+ def test_budget_exhausted_hold_rejects_other_states_writers_and_exit_mismatch(self):
+  p,c,v=selector_fixture(self.root);host=stopped_fixture(p,v,True)
+  statepath=host/'runtime-state/HOST_STATE.json';adoptedpath=host/'ADOPTED_CONTAINER.json'
+  state,adopted=statepath.read_bytes(),adoptedpath.read_bytes()
+  for change in({'state':'BOUNDED_RESTART_PENDING'},{'reason':'unknown'},
+    {'reason':'known_container_exit_2_original_loop_recovery_required:restart_budget_exhausted'},
+    {'failures':3},{'failures':5},{'failures':True},{'failures':'4'}):
+   statepath.write_bytes(B.wire(dict(B.decode(state),**change)))
+   with self.subTest(change=change),self.assertRaisesRegex(B.Refusal,'ADOPTED_INSTANCE'):
+    B.selector(p,allow_stopped=True)
+  statepath.write_bytes(state)
+  for extra in({'state':'PREPARED_NOT_STARTED'},{'unknown':'unbound'}):
+   adoptedpath.write_bytes(B.wire(dict(B.decode(adopted),**extra)))
+   with self.subTest(extra=extra),self.assertRaisesRegex(B.Refusal,'ADOPTED_INSTANCE'):
+    B.selector(p,allow_stopped=True)
+  adoptedpath.write_bytes(adopted)
+  with self.assertRaisesRegex(B.Refusal,'ADOPTED_INSTANCE'):B.selector(p)
+  selected=B.selector(p,allow_stopped=True)
+  for change in({'Status':'created'},{'Running':True,'Status':'running','Pid':123},
+    {'Pid':1},{'ExitCode':2},{'Restarting':True}):
+   bad=copy.deepcopy(v);bad['State'].update(change)
+   with self.subTest(change=change),self.assertRaisesRegex(B.Refusal,'STOPPED_INSTANCE'):
+    B.container_contract(selected,bad)
+  fake=FakeDocker(self.root,v);self.addCleanup(fake.close)
+  fake.shared['f'*64]=[dict(Name='data-vol',Destination='/other',RW=True)]
+  with self.assertRaisesRegex(B.Refusal,'OTHER_DATA_WRITER'):B.Docker(selected,fake).current(selected)
+
+ def test_budget_exhausted_host_change_during_capture_retains_previous_verified(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();host=stopped_fixture(p,v,True)
+  directory=self.root/'backups';self.assertEqual(B.once(p,directory,fake)['state'],'VERIFIED')
+  previous=(directory/'LATEST_VERIFIED.json').read_bytes()
+  def changed(argv,**kw):
+   result=fake(argv,**kw)
+   if 'qf.backup.purpose=capture'in argv:
+    path=host/'runtime-state/HOST_STATE.json';state=B.decode(path.read_bytes());state['at_epoch']=2
+    path.write_bytes(B.wire(state))
+   return result
+  self.assertEqual(B.once(p,directory,changed)['reason'],'INSTANCE_CHANGED_CAPTURE')
+  self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),previous)
+  self.assertFalse(fake.volumes)
 
  def test_inspect_stopped_bound_source_is_read_only_but_created_and_unknown_refuse(self):
   p,c,v=selector_fixture(self.root);host=stopped_fixture(p,v)
