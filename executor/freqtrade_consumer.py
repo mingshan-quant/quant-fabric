@@ -55,13 +55,18 @@ def _policy_strategy(source, strategy_class, scope):
         classes = [n for n in ast.parse(source).body
                    if isinstance(n, ast.ClassDef) and n.name == strategy_class]
         body = classes[0].body if len(classes) == 1 else []
+        def writes_horizon(target):
+            return any(isinstance(n, ast.Name) and n.id == 'trade_horizon'
+                       and isinstance(n.ctx, (ast.Store, ast.Del)) for n in ast.walk(target))
         declarations = [(n.value, n.targets if isinstance(n, ast.Assign) else [n.target])
                         for n in body if isinstance(n, (ast.Assign, ast.AnnAssign))]
+        if any(writes_horizon(t) and not isinstance(t, ast.Name) for _, targets in declarations for t in targets):
+            raise ValueError('unsupported horizon assignment target')
         values = [ast.literal_eval(value) for value, targets in declarations
-                  if any(isinstance(t, ast.Name) and t.id == 'trade_horizon' for t in targets)]
+                  if any(writes_horizon(t) for t in targets)]
         if any((isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.name == 'trade_horizon')
-               or (isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name) and n.target.id == 'trade_horizon')
-               or (isinstance(n, ast.Delete) and any(isinstance(t, ast.Name) and t.id == 'trade_horizon' for t in n.targets))
+               or (isinstance(n, ast.AugAssign) and writes_horizon(n.target))
+               or (isinstance(n, ast.Delete) and any(writes_horizon(t) for t in n.targets))
                for n in body):
             values = []
     except (SyntaxError, ValueError, TypeError):

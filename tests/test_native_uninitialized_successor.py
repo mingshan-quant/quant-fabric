@@ -31,6 +31,8 @@ class ForecastDeclaration(unittest.TestCase):
                      'trade_horizon = 60\n    trade_horizon: int = 15',
                      'trade_horizon = 60\n    trade_horizon += 15',
                      'trade_horizon = 60\n    del trade_horizon',
+                     'trade_horizon = 60\n    (trade_horizon, other) = (15, 0)',
+                     'trade_horizon = 60\n    del (trade_horizon, other)',
                      'trade_horizon = 60\n    def trade_horizon(self): return 15'):
             with self.subTest(body=body), self.assertRaisesRegex(ContractError, 'policy_strategy_mismatch'):
                 C._policy_strategy('class Actual:\n    '+body, 'Actual', scope)
