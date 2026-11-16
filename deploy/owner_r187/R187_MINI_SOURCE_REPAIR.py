@@ -24,6 +24,7 @@ TARGET_ID='8c8c1bc3c64d4cab5aa37fb8e5968a013f79ca5c038ad7b3207d92a7ec978f3a'
 TARGET_CONFIG='5b795e970ea1a7a050dfb3f816f5f6104cf6b134829f62deb80e42b5c6b014ff'
 TARGET_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
 sha=lambda b:hashlib.sha256(b).hexdigest()
+SWITCH_COMPARISON_SHA256='8b386b0eb9d12388bf21a91e59e1f6c9aa030ba651e43efa7c45e081b9a1963e'
 
 
 def base():
@@ -31,6 +32,12 @@ def base():
     if sha(p.read_bytes())!='3a20ea8eda2a5b54f2da1028d1776bc61fdd8792c565f42a8a1ea52e7a6c96d0':
         raise RuntimeError('ORIGINAL_MINI_OPERATOR_CHANGED')
     return runpy.run_path(str(p),run_name='r187_source_repair_import')
+
+
+def container_comparison():
+    p=Path(__file__).with_name('R187_MINI_OWNER_SWITCH_DRAFT.py')
+    if sha(p.read_bytes())!=SWITCH_COMPARISON_SHA256:raise RuntimeError('CONTAINER_COMPARISON_SOURCE_CHANGED')
+    return runpy.run_path(str(p),run_name='r187_container_comparison')
 
 
 def source_assets(root,cfg,tmpfs_targets):
@@ -205,10 +212,9 @@ def probe_target_precheck(b,prior,prior_container):
     need(a['Image']==prior_container['Image'] and {x['Destination']:[x.get('Name'),x['RW']]for x in a['Mounts']}==c['mount_contract'],
         'PROBE_ACTUAL_IMAGE_OR_MOUNTS')
     need({x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in a['HostConfig']['Mounts']}==c['mount_subpaths'],'PROBE_ACTUAL_SUBPATHS')
-    for k in ('Cmd','Entrypoint','User','OpenStdin','Tty'):
-        need(a['Config'].get(k)==prior_container['Config'].get(k),'PROBE_ACTUAL_COMMAND')
-    for k in ('NetworkMode','ReadonlyRootfs','Privileged','CapDrop','CapAdd','RestartPolicy','Memory','NanoCpus','PidsLimit'):
-        need(a['HostConfig'].get(k)==prior_container['HostConfig'].get(k),'PROBE_ACTUAL_ISOLATION')
+    compare=container_comparison()
+    comparison=compare['compare_container_configs'](prior_container,a,
+        compare['refresh_container_differences'](prior_container,a,prior,c))
     actual_env=dict(x.split('=',1)for x in a['Config']['Env'])
     need({k:v for k,v in actual_env.items()if k.startswith('QF_')}=={k:v for k,v in env.items()if k.startswith('QF_')},'PROBE_ACTUAL_ENV')
     descriptor=(TARGET/'PREPARE_COMMANDS.json').read_bytes();record=json.loads((TARGET/'ADOPTED_CONTAINER.json').read_bytes())
@@ -224,7 +230,8 @@ def probe_target_precheck(b,prior,prior_container):
     need(observed.strip()==b'FIXED_PUBLIC_CONFIG_VERIFIED','PROBE_PUBLIC_CONFIG_CHANGED')
     entry=resident_entry_precheck(b,c,a,policy)
     return {'container_id':TARGET_ID,'source':TARGET_SOURCE,'config_sha256':TARGET_CONFIG,'source_assets':assets,
-        'policy_sha256':sha(policy),'config_volume':dependency['volume'],'resident_entry':entry}
+        'policy_sha256':sha(policy),'config_volume':dependency['volume'],'resident_entry':entry,
+        'container_comparison':comparison}
 
 def running_precheck():
     """Observe the already repaired publisher; never pause, repair or sign again."""

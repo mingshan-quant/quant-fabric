@@ -172,6 +172,90 @@ def recover_held(g):
     return check_target(g,p0)
 
 
+def failed_selected_hold_exists():
+    return any(os.path.lexists(WORK/name)for name in
+        ('ADOPTION_INTENT.json','CUTOVER_IN_PROGRESS','BEFORE_POST_PARENT_HELD.json',
+         'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json','R187_HUB_RESUME_FAILED_INSPECT_ONLY.json',
+         'R187_HELD_RESUME_INTENT.json','R187_HELD_RESUME_FAILED_INSPECT_ONLY.json'))
+
+
+def recover_failed_selected_hold(g):
+    """Reconstruct the known held UNVERIFIED predecessor; never repeat hold/API.
+
+    EOF does not prove Mini never uploaded. The original receipt lookup and
+    exact-package path remain responsible for reusing any durable publication.
+    """
+    m,meta_pin=g['before_post_meta']();work=Path(m['work'])
+    need(work==WORK and g['predecessor_status'](m)=='UNVERIFIED','FAILED_HELD_SCOPE_REQUIRED')
+    for name in ('R187_EXACT_PUBLICATION_RECEIVED.json',g['META_NAME'],
+                 'PREPARED_NATIVE_LIVE_RUNTIME.json','PREPARATION_RESULT.json','FAILED_POST_INSPECT_ONLY.json',
+                 'QUIET_COMMIT_INTENT.json','SQL_COMMITTED.json','SELECTION_COMMITTED.json',
+                 'START_FENCE_CLEAR_INTENT.json','FAILED_INSPECT_ONLY.json','APPLIED.json',
+                 'R187_HELD_RESUME_INTENT.json','R187_HELD_RESUME_FAILED_INSPECT_ONLY.json'):
+        need(not os.path.lexists(work/name),'LATER_HELD_STAGE_EXISTS_INSPECT_NO_REPLAY')
+    originals={name:g['read'](work/name,maximum=100000)for name in
+        ('ADOPTION_INTENT.json','BEFORE_POST_PARENT_HELD.json',
+         'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json','R187_HUB_RESUME_FAILED_INSPECT_ONLY.json')}
+    intent,hold,failed,eof=(json.loads(raw)for raw in originals.values())
+    need(intent.get('state')=='READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN'
+         and all(intent.get(k)==m[v]for k,v in
+             (('source_commit','source_commit'),('old_run','old_run_id'),('old_package_sha256','old_package_sha256'))),
+         'FAILED_HELD_INTENT_CHANGED')
+    need(all(hold.get(k)is True for k in ('old_parent_stopped','old_child_quiet','start_fence_armed'))
+         and all(hold.get(k)is False for k in ('old_child_retained','old_new_entries_allowed','new_run_required')),
+         'FAILED_HELD_RECEIPT_CHANGED')
+    need(failed.get('error_type')=='RuntimeError'and failed.get('possible_post')is True
+         and failed.get('api_adoption_requested')is False and failed.get('old_parent_auto_restart')is False
+         and eof.get('error_code')=='PUBLICATION_EOF_INSPECT_NO_REPLAY'
+         and eof.get('old_parent_auto_restart')is False,'FAILED_HELD_EOF_REQUIRED')
+    times=[datetime.fromisoformat(v['atUTC'])for v in (intent,hold,failed,eof)]
+    need(all(t.tzinfo is not None for t in times)and times==sorted(times),'FAILED_HELD_TIME_ORDER')
+    helper_source(g,'R187_PREPARE_EXACT_CANDIDATE.py')
+    manifest,profile=g['verify_release'](m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
+    old_manifest,_=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
+    D=g['modules'](m);consumer=D['ReadOnlyConsumer']();oldbase=g['ROOT']/m['old_package_sha256']
+    drop=g['read'](g['DROP']);suffix=b'\n\n[Unit]\nConditionPathExists=!'+str(work/'CUTOVER_IN_PROGRESS').encode()+b'\n'
+    need(drop.endswith(suffix),'FAILED_HELD_FENCE_CHANGED');logical=drop[:-len(suffix)]+b'\n'
+    need(sha(logical)==m['preimages'][str(g['DROP'])]
+         and g['fenced_drop'](logical,work/'CUTOVER_IN_PROGRESS')==drop,'FAILED_HELD_LOGICAL_PREIMAGE_CHANGED')
+    physical=dict(m,preimages=dict(m['preimages'],**{str(g['DROP']):sha(drop)}))
+    previous=g['read_preimages'](physical,oldbase,before_post=True);previous[g['DROP']]=logical
+    cfg=json.loads(previous[g['CONFIG']]);deployment=json.loads(previous[g['DEPLOY']]);switch=json.loads(previous[g['SWITCH']])
+    need(cfg['selected_package_sha256']==m['old_package_sha256']and cfg['limits']['release_root']==m['old_release'],
+         'OLD_SELECTION_CHANGED')
+    need(switch['enabled']is True and switch['manage_existing']is True and switch['phase']=='ON'
+         and switch['run_id']==m['old_run_id']and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
+    with consumer.connect()as c:
+        oldrec,oldrow=g['record'](c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],'UNVERIFIED')
+        g['no_pending'](c,m)
+        need(c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()==
+             (m['old_policy_hash'],),'POLICY_CHANGED_INSPECT')
+        need(not c.execute("SELECT 1 FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",
+             (m['old_run_id'],)).fetchone(),'OTHER_LIVE_SLOT_OCCUPIED')
+    need(g['blob'](oldrow[3])==previous[oldbase/'input/binding.json'],'OLD_RECORD_BINDING_BYTES_CHANGED')
+    oldrec=consumer._authoritative(oldrec);scope=oldrec['account_gate_scope']
+    need(oldrec['mode']=='LIVE'and D['encoded']([scope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
+         'OLD_ACCOUNT_SCOPE_CHANGED')
+    need(scope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+         'OLD_RELEASE_SOURCE_CHANGED')
+    old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
+    p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,
+        old=old,oldbase=oldbase,oldrec=oldrec,oldscope=scope,previous=previous,
+        before_post=True,before_post_meta_sha256=meta_pin,post_possible=True,api_adoption_requested=False,
+        before_post_hold_receipt=originals['BEFORE_POST_PARENT_HELD.json'],recovered_failed_hold=True)
+    need(g['read'](work/'CUTOVER_IN_PROGRESS')==g['marker_bytes'](p0),'ORIGINAL_START_MARKER_CHANGED')
+    p0['start_fence_marker_bytes']=g['marker_bytes'](p0)
+    p0=check_target(g,p0);g['preimages_equal'](p0,fenced=True);g['held_old_management'](p0)
+    p0['flat']=g['old_flat'](p0);p0['venue']=g['venue_flat'](p0)
+    p0['public']={'state':'FAILED_SELECTED_HELD_RECOVERED_READONLY','source_commit':m['source_commit'],
+        'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],
+        'flat':p0['flat'],'venue':p0['venue'],'completed_hold_reused':True,
+        'publication_outcome':'INSPECT_ORIGINAL_RECEIPT_NOT_PROVEN_ABSENT',
+        'api_repeated':False,'parent_or_child_restarted':False}
+    g['current_execution_commission'](p0)
+    return p0
+
+
 def resume_precheck(g):
     applied=WORK/'APPLIED.json'
     if os.path.lexists(applied):
@@ -182,7 +266,10 @@ def resume_precheck(g):
             'current_status':status,'financial_write':False}
     m,_=g['before_post_meta']()
     if m.get('uninitialized_predecessor')is not None:
-        p0=prepare_checked(g)
+        if failed_selected_hold_exists():
+            with g['existing_lock'](g['CFGDIR']/'live_transition.lock'):
+                p0=recover_failed_selected_hold(g)
+        else:p0=prepare_checked(g)
         receiver=receiver_source(p0)
         p0['D']['Controller'](root=g['HOME']).intake_ready(receiver)
         with p0['consumer'].connect()as c:
@@ -201,9 +288,17 @@ def resume(g):
     if os.path.lexists(WORK/'APPLIED.json'):return resume_precheck(g)
     m,_=g['before_post_meta']()
     if m.get('uninitialized_predecessor')is not None:
-        p0=prepare_checked(g)
-        p0['D']['Controller'](root=g['HOME']).intake_ready(receiver_source(p0))
-        with g['hold_before_post'](p0)as held:
+        recovered=failed_selected_hold_exists()
+        p0=None if recovered else prepare_checked(g)
+        if not recovered:p0['D']['Controller'](root=g['HOME']).intake_ready(receiver_source(p0))
+        context=g['existing_lock'](g['CFGDIR']/'live_transition.lock')if recovered else g['hold_before_post'](p0)
+        with context as held:
+            if recovered:
+                p0=recover_failed_selected_hold(g);p0['transition_fd']=held
+                p0['D']['Controller'](root=g['HOME']).intake_ready(receiver_source(p0))
+                g['window']()
+                g['event'](WORK,'R187_HELD_RESUME_INTENT',p0['public'])
+                held=p0
             # The existing Mini is already publishing. No API/Host/sign replay.
             if 'commission_source'in m:
                 g['current_execution_commission'](p0,publish=True)
@@ -420,7 +515,8 @@ def main():
             try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass
         if g is not None and sys.argv[1:]==['--resume']:
-            failure=('R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_RESUME_R258_INTENT.json')else
+            failure=('R187_HELD_RESUME_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_HELD_RESUME_INTENT.json')else
+                     'R187_HUB_RESUME_R258_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_RESUME_R258_INTENT.json')else
                      'R187_HUB_RESUME_R254_FAILED_INSPECT_ONLY'if os.path.lexists(WORK/'R187_RESUME_R254_INTENT.json')else'R187_HUB_RESUME_FAILED_INSPECT_ONLY')
             try:g['event'](WORK,failure,{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass

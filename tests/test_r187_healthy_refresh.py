@@ -108,10 +108,49 @@ class HealthyRefreshBindings(unittest.TestCase):
                  patch.object(self.m,'inspect',side_effect=[actual,candidate]),\
                  patch.object(self.m,'call',return_value=b'')as command,\
                  patch.object(self.m,'control')as control:
-                with self.assertRaisesRegex(RuntimeError,'refresh_actual_'+reason+'_changed'):
+                with self.assertRaisesRegex(RuntimeError,'UNDECLARED_CONTAINER_DIFFERENCES:'+group+'/'+key):
                     self.m.mini_preflight(refresh=self.profile)
                 control.assert_not_called()
                 self.assertTrue(all(call.args[0][4]=='verify'for call in command.call_args_list))
+
+    def test_full_inspect_comparison_rejects_unlisted_settings_and_never_discloses_values(self):
+        before={'Id':'a'*64,'Config':{'Env':['UNCHANGED=1','PUBLIC=2'],'WorkingDir':'/qf'},
+            'HostConfig':{'ExtraHosts':['qf-public-egress:127.0.0.1'],
+                'Dns':[],'PortBindings':{},'SecurityOpt':[],'ShmSize':65536,'Init':None,
+                'IpcMode':'private','DeviceRequests':None,'Sysctls':{},'FutureDockerField':False}}
+        reordered=copy.deepcopy(before);reordered['Config']['Env'].reverse()
+        result=self.m.compare_container_configs(before,reordered,{})
+        self.assertEqual(result['scope'],'FULL_CONFIG_AND_HOSTCONFIG')
+        self.assertEqual(result['allowed_differences'],[])
+        changes=[('Config','WorkingDir','/other'),('Config','Env',['UNCHANGED=secret-value','PUBLIC=2'])]
+        changes += [('HostConfig',key,value)for key,value in {
+            'ExtraHosts':None,'Dns':['1.1.1.1'],'PortBindings':{'80/tcp':[{'HostPort':'80'}]},
+            'SecurityOpt':['seccomp=unconfined'],'ShmSize':131072,'Init':False,
+            'IpcMode':'host','DeviceRequests':[{}],'Sysctls':{'key':'value'},'FutureDockerField':0}.items()]
+        for group,key,value in changes:
+            changed=copy.deepcopy(before);changed[group][key]=value
+            with self.subTest(group=group,key=key),self.assertRaisesRegex(RuntimeError,'UNDECLARED_CONTAINER_DIFFERENCES')as error:
+                self.m.compare_container_configs(before,changed,{})
+            self.assertNotIn('secret-value',str(error.exception))
+        duplicate=copy.deepcopy(before);duplicate['Config']['Env'].append('PUBLIC=other')
+        with self.assertRaisesRegex(RuntimeError,'CONTAINER_ENV_DUPLICATE'):
+            self.m.compare_container_configs(before,duplicate,{})
+        changed=copy.deepcopy(before);changed['HostConfig']['UnknownNewField']=True
+        with self.assertRaisesRegex(RuntimeError,'UnknownNewField'):
+            self.m.compare_container_configs(before,changed,{})
+
+    def test_full_inspect_allowance_is_exact_and_reasoned_not_a_field_wildcard(self):
+        before={'Config':{'User':'1000:1000'},'HostConfig':{'ExtraHosts':None}}
+        after=copy.deepcopy(before);after['HostConfig']['ExtraHosts']=['qf-public-egress:127.0.0.1']
+        rule={('HostConfig','ExtraHosts'):{'before':None,'after':list(after['HostConfig']['ExtraHosts']),
+            'reason':'Restore the observed original loopback alias'}}
+        self.assertEqual(len(self.m.compare_container_configs(before,after,rule)['allowed_differences']),1)
+        after['HostConfig']['ExtraHosts'].append('other:8.8.8.8')
+        with self.assertRaisesRegex(RuntimeError,'HostConfig/ExtraHosts'):
+            self.m.compare_container_configs(before,after,rule)
+        after['HostConfig']['ExtraHosts']=['qf-public-egress:127.0.0.1'];rule[('HostConfig','ExtraHosts')]['reason']=''
+        with self.assertRaisesRegex(RuntimeError,'HostConfig/ExtraHosts'):
+            self.m.compare_container_configs(before,after,rule)
 
     def test_original_host_public_probe_must_exit_successfully_before_reading_the_fee_scope(self):
         import subprocess,sys

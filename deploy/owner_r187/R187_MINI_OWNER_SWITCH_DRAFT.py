@@ -188,6 +188,74 @@ def refresh_mounts(old,cfg):
         old['mount_subpaths']==cfg['mount_subpaths'],'refresh_existing_data_mounts_changed')
 
 
+def compare_container_configs(before,after,allowed):
+    """Compare every Config/HostConfig field; Env order alone has no meaning.
+
+    Allowed leaf changes bind exact before/after values and a written reason.
+    Future Docker fields are compared without extending a selected-field list.
+    """
+    import copy
+    def normalized(value):
+        result=copy.deepcopy({name:value[name]for name in ('Config','HostConfig')})
+        need(all(type(v)is dict for v in result.values()),'CONTAINER_CONFIG_SHAPE')
+        env=result['Config'].get('Env')
+        if env is not None:
+            need(type(env)is list and all(type(s)is str and '='in s for s in env),'CONTAINER_ENV_SHAPE')
+            pairs=[s.split('=',1)for s in env]
+            need(len({k for k,_ in pairs})==len(pairs),'CONTAINER_ENV_DUPLICATE')
+            result['Config']['Env']=dict(pairs)
+        return result
+    missing=object();changes=[];compared=0
+    def walk(a,b,path):
+        nonlocal compared
+        if type(a)is dict and type(b)is dict:
+            for key in sorted(a.keys()|b.keys()):walk(a.get(key,missing),b.get(key,missing),path+(key,))
+        elif type(a)is list and type(b)is list and len(a)==len(b):
+            for index,(x,y)in enumerate(zip(a,b)):walk(x,y,path+(str(index),))
+        else:
+            compared+=1
+            if type(a)is not type(b)or a!=b:changes.append((path,a,b))
+    walk(normalized(before),normalized(after),())
+    accepted=[];rejected=[]
+    for path,a,b in changes:
+        rule=allowed.get(path)
+        if (rule is None or not rule.get('reason')or a is missing or b is missing
+            or wire(a)!=wire(rule['before'])or wire(b)!=wire(rule['after'])):
+            rejected.append('/'.join(path));continue
+        accepted.append({'path':'/'.join(path),'reason':rule['reason'],
+            'before_sha256':sha(wire(a)),'after_sha256':sha(wire(b))})
+    need(not rejected,'UNDECLARED_CONTAINER_DIFFERENCES:'+','.join(rejected))
+    return {'scope':'FULL_CONFIG_AND_HOSTCONFIG','compared_leaves':compared,
+        'env_alignment':'unique-key map, duplicate keys rejected','allowed_differences':accepted,
+        'unlisted_differences':[]}
+
+
+def refresh_container_differences(before,after,old,cfg,*,repair_alias=False):
+    """One explicit policy for the same-image, same-data source/config refresh."""
+    allowed={}
+    def permit(path,a,b,reason):allowed[path]={'before':a,'after':b,'reason':reason}
+    permit(('Config','Hostname'),before.get('Id','')[:12],after.get('Id','')[:12],
+        'Docker generated hostname follows the exact old/new container IDs')
+    for key in ('QF_NATIVE_SOURCE_COMMIT','QF_NATIVE_SOURCE_TAG',
+                'QF_NATIVE_TEST_POLICY_SHA256','QF_NODE_SOURCE_MANIFEST_SHA256'):
+        if key in old['guest_env']and key in cfg['guest_env']:
+            permit(('Config','Env',key),old['guest_env'][key],cfg['guest_env'][key],
+                'Pinned source/config refresh declaration: '+key)
+    a=before['HostConfig'].get('Mounts',[]);b=after['HostConfig'].get('Mounts',[])
+    for index,(x,y)in enumerate(zip(a,b)):
+        target=x.get('Target')
+        if target in ('/qf/runtime','/qf/runtime/config')and y.get('Target')==target:
+            permit(('HostConfig','Mounts',str(index),'Source'),old['mount_contract'][target][0],
+                cfg['mount_contract'][target][0],'Pinned readonly code/config volume; all other mount fields still compared')
+    # Explicitly permit this daemon representation change, not general null/false normalization.
+    # https://docs.docker.com/engine/containers/run/ : --oom-kill-disable=false.
+    permit(('HostConfig','OomKillDisable'),None,False,'No --oom-kill-disable in either creation descriptor; explicit default false')
+    if repair_alias:
+        permit(('HostConfig','ExtraHosts'),None,['qf-public-egress:127.0.0.1'],
+            'Known R412 failed-create repair restores original loopback alias; native guard remains')
+    return allowed
+
+
 def mini_preflight(*, refresh=None):
     """Readonly business/volume operations; no file/control/key mutation."""
     OLD,NEW,OLD_ID,NEW_ID,NEW_CONFIG_SHA,OLD_POLICY_SHA,old_pin=_switch_bindings(refresh)
@@ -207,12 +275,8 @@ def mini_preflight(*, refresh=None):
     need(old_actual['State']['Running']and old_actual['Name']=='/'+old['container_name'],'old_Core_not_original_running')
     need(new_actual['State']['Status']=='created'and not new_actual['State']['Running']and new_actual['Name']=='/'+cfg['container_name'],'staged_Core_not_stopped_created')
     if refresh is not None:
-        # Reuse the already healthy command/isolation, before stopping it.
-        # This is the same comparison used by the original source repair.
-        for key in ('Cmd','Entrypoint','User','OpenStdin','Tty'):
-            need(new_actual['Config'].get(key)==old_actual['Config'].get(key),'refresh_actual_command_changed')
-        for key in ('NetworkMode','ReadonlyRootfs','Privileged','CapDrop','CapAdd','RestartPolicy','Memory','NanoCpus','PidsLimit'):
-            need(new_actual['HostConfig'].get(key)==old_actual['HostConfig'].get(key),'refresh_actual_isolation_changed')
+        comparison=compare_container_configs(old_actual,new_actual,
+            refresh_container_differences(old_actual,new_actual,old,cfg))
     commands_raw=(NEW/'PREPARE_COMMANDS.json').read_bytes();need(sha(commands_raw)==cfg['creation_commands_sha256'],'actual_create_descriptor_changed')
     create=json.loads(commands_raw)['commands'][0];declared_image=create[create.index('--entrypoint')+2]
     need(new_actual['Config']['Image']==declared_image,'actual_Config_Image_declaration_changed')
@@ -232,7 +296,7 @@ def mini_preflight(*, refresh=None):
     adopted=json.loads((NEW/'ADOPTED_CONTAINER.json').read_bytes());need(adopted['container_id']==NEW_ID and adopted['creation_commands_sha256']==cfg['creation_commands_sha256'],'Main_adoption_record_changed')
     public=json.loads(mounted_probe(cfg,PUBLIC_READ.replace('MANIFEST_SHA',repr(cfg['source_manifest_sha256'])).replace('OLD_POLICY_SHA',repr(OLD_POLICY_SHA))))
     current=probe(OLD_ID)
-    return dict(state=('READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED'if image_readback['existing_Host_accepts_actual_Image']else'READONLY_MINI_PREFLIGHT_BLOCKED_EXISTING_HOST_IMAGE_GUARD'),image=image_readback,plist_sha256=sha(raw),old_started_at=old_actual['State']['StartedAt'],
+    return dict(state=('READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED'if image_readback['existing_Host_accepts_actual_Image']else'READONLY_MINI_PREFLIGHT_BLOCKED_EXISTING_HOST_IMAGE_GUARD'),image=image_readback,container_comparison=(comparison if refresh is not None else None),plist_sha256=sha(raw),old_started_at=old_actual['State']['StartedAt'],
         public=public,current=current,old_container_id=OLD_ID,new_container_id=NEW_ID,new_config_sha256=NEW_CONFIG_SHA,
         target_model_sha256=sha(model),target_policy_sha256=sha(policy))
 
