@@ -793,6 +793,22 @@ def reclaim_storage(selected,runner=None):
   stdout=(result.stdout or b'')[:4096].decode('utf-8','replace'),stderr=(result.stderr or b'')[:4096].decode('utf-8','replace'),
   physical_reclaimed_bytes='UNKNOWN_NOT_MEASURED')
 
+def captured_inventory(meta):
+ """Attribute the already validated manifest, without another filesystem pass."""
+ import heapq
+ groups={};overflow=False
+ for name,entry in meta['files'].items():
+  namespace='/'.join(name.split('/')[:2])
+  if namespace not in groups and len(groups)>=64:
+   namespace='OTHER_NAMESPACES';overflow=True
+  group=groups.setdefault(namespace,dict(files=0,logical_bytes=0))
+  group['files']+=1;group['logical_bytes']+=entry['bytes']
+ largest=heapq.nlargest(20,((entry['bytes'],name)for name,entry in meta['files'].items()))
+ return dict(scope='CAPTURED_MANIFEST_LOGICAL_BYTES_NOT_DISK_OR_COMPRESSED_BYTES',
+  files=len(meta['files']),logical_bytes=meta['logical_bytes'],
+  namespaces=dict(sorted(groups.items())),namespace_overflow=overflow,
+  largest_files=[dict(path=name,bytes=size)for size,name in largest])
+
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
  directory=private_dir(directory)
  with backup_lock(directory):
@@ -826,6 +842,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
     reason=r.stderr.strip().splitlines()[-1:]
     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
    with archive_reader(partial)as source:meta=validate_archive(source)
+   state['captured_inventory']=captured_inventory(meta)
    captured_pin=archive_pin(partial)
    need(meta.get("paper_volume")==paper_volume,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
