@@ -246,7 +246,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
             liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
                 is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
                 leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
-            if (type(liquidation) is float and liquidation < 0 and side == 'long' and leverage == 1
+            if (horizon is not None and type(liquidation) is float and liquidation < 0 and side == 'long' and leverage == 1
                     and bot.exchange.margin_mode == 'isolated' and bot.exchange.trading_mode == 'futures'
                     and margin == amount * rate):
                 ratio, maintenance = bot.exchange.get_maintenance_ratio_and_amt(pair, float(margin))
