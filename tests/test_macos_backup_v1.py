@@ -140,6 +140,23 @@ class FakeDocker:
   raise AssertionError("unexpected command "+repr(a))
 
 class Backups(unittest.TestCase):
+ def test_inventory_uses_only_validated_manifest_and_keeps_bounded_totals(self):
+  entries={'runtime/items/a':dict(bytes=30),'runtime/state/b':dict(bytes=7),
+   'papers/freqai/c':dict(bytes=11)}
+  for i in range(80):entries['runtime/ns%03d/a'%i]=dict(bytes=i+1)
+  meta=dict(files=entries,logical_bytes=sum(v['bytes']for v in entries.values()))
+  before=copy.deepcopy(meta)
+  with patch.object(Path,'rglob',side_effect=AssertionError('extra scan')), \
+       patch.object(Path,'read_bytes',side_effect=AssertionError('extra read')):
+   value=B.captured_inventory(meta)
+  self.assertEqual(meta,before)
+  self.assertEqual(sum(v['files']for v in value['namespaces'].values()),len(entries))
+  self.assertEqual(sum(v['logical_bytes']for v in value['namespaces'].values()),meta['logical_bytes'])
+  self.assertLessEqual(len(value['namespaces']),65)
+  self.assertTrue(value['namespace_overflow'])
+  self.assertEqual(value['largest_files'][0],dict(path='runtime/ns079/a',bytes=80))
+  self.assertEqual(len(value['largest_files']),20)
+
  def setUp(self):
   t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
  def archive(self,root,**kw):
@@ -1165,6 +1182,11 @@ class Backups(unittest.TestCase):
   for _ in range(3):
    result=B.once(p,directory,fake,seed);self.assertEqual(result["state"],"VERIFIED")
   _,index=B.read_index(directory);self.assertEqual(len(index["history"]),1)
+  proof=B.decode((directory/index["history"][0]["receipt"]).read_bytes())["restore"]
+  inventory=result["captured_inventory"]
+  self.assertEqual(inventory["files"],proof["files"])
+  self.assertEqual(inventory["logical_bytes"],proof["logical_bytes"])
+  self.assertEqual(sum(x["logical_bytes"]for x in inventory["namespaces"].values()),proof["logical_bytes"])
   self.assertEqual(len(list(directory.glob("*.tar.gz"))),1);self.assertTrue(outside.exists())
   self.assertFalse(fake.volumes);self.assertEqual(index["seed"]["archive"],str(outside))
   self.assertEqual({str(x.relative_to(d)):x.read_bytes()for x in d.rglob("*")if x.is_file()},original)
