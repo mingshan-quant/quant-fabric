@@ -1,6 +1,8 @@
 """Private deterministic tests; no systemd/firewall/Root/strategy execution."""
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+import ast
+import hashlib
 import importlib
 import json
 import os
@@ -229,6 +231,11 @@ class Kernel(Fixture):
 
 
 class Receipts(Fixture):
+    class Stop:
+        def __init__(self, iterations=6): self.count, self.iterations = 0, iterations
+        def is_set(self): return self.count >= self.iterations
+        def wait(self, seconds): self.count += 1
+
     def test_symlink_fifo_and_large_receipt_rejected(self):
         regular = self.root/"regular"; regular.write_text("{}")
         link = self.root/"link"; link.symlink_to(regular)
@@ -257,23 +264,121 @@ class Receipts(Fixture):
         self.assertNotEqual(n._start_identity(lim,{'observed_at':'actual-fresh'}),old)
 
     def test_only_two_start_attempts_then_keep_observing(self):
-        class Stop:
-            count = 0
-            def is_set(inner): return inner.count >= 6
-            def wait(inner, seconds): inner.count += 1
-        writes = []
-        with patch.object(self.supervisor, "_inspect", return_value=None), \
-             patch.object(self.supervisor, "start_or_resume", side_effect=n.ContractError("native_start_failed")) as start, \
-             patch.object(self.supervisor, "observe_once") as observe, \
-             patch.object(n, "_atomic", side_effect=lambda path, value: writes.append((path.name, value))):
-            self.supervisor.serve(self.record, Stop(), local_preflight={})
-        self.assertEqual(start.call_count, 2)
-        self.assertGreaterEqual(observe.call_count, 1)
-        faults = [v for name,v in writes if name == "native_supervisor_fault.json"]
-        self.assertTrue(faults[-1]["start_branch_paused"])
-        self.assertEqual(faults[-1]["start_failures"], 2)
+        for mode in ('LIVE', 'DRYRUN'):
+            with self.subTest(mode=mode):
+                writes, attempts, stop, provider = [], [], self.Stop(), Mock()
+                def fail_start(*args, **kwargs):
+                    attempts.append(1)
+                    if mode == 'LIVE':
+                        self.assertEqual(writes[-1][1]['reason'], 'live_same_run_restart_intent')
+                        self.assertEqual(writes[-1][1]['start_failures'], len(attempts))
+                    raise n.ContractError('native_start_failed' if len(attempts) == 1 else 'native_unit_not_running')
+                with patch.object(self.supervisor, "_inspect", return_value=None), \
+                     patch.object(self.supervisor, "start_or_resume", side_effect=fail_start) as start, \
+                     patch.object(self.supervisor, "observe_once") as observe, \
+                     patch('executor.live_account_v1.CommissionProvider', return_value=provider), \
+                     patch.object(n.time, 'time', side_effect=lambda: 1000+400*stop.count), \
+                     patch.object(n, "_atomic", side_effect=lambda path, value: writes.append((path.name, value))):
+                    self.supervisor.serve(dict(self.record, mode=mode), stop, local_preflight={},
+                        commission_source={'fixture': True})
+                self.assertEqual(start.call_count, 2)
+                self.assertGreaterEqual(observe.call_count, 4)
+                self.assertEqual(provider.tick.call_count, 6)
+                faults = [v for name,v in writes if name == "native_supervisor_fault.json"]
+                self.assertTrue(faults[-1]["start_branch_paused"])
+                self.assertEqual(faults[-1]["start_failures"], 2)
         self.assertFalse(any(any(x in str(call) for x in ("kill", "restart", " stop "))
                              for call in self.supervisor.runner.call_args_list))
+
+    def test_live_budget_reloads_only_for_same_run_and_start_identity(self):
+        record = dict(self.record, mode='LIVE')
+        fault = self.base/'control/native_supervisor_fault.json'
+        identity = n._start_identity(self.supervisor.limits, {})
+        for change, expected in (({}, 0), ({'run_id': 'live-'+'9'*32}, 1),
+                                 ({'start_identity_sha256': 'f'*64}, 1)):
+            with self.subTest(change=change):
+                old = dict(run_id=record['run_id'], start_identity_sha256=identity,
+                    start_failures=2, retry_not_before=10**12)
+                n._atomic(fault, dict(old, **change))
+                with patch.object(n, '_read', side_effect=lambda path, **_: Path(path).read_bytes()), \
+                     patch.object(self.supervisor, '_inspect', return_value=None), \
+                     patch.object(self.supervisor, 'start_or_resume') as start, \
+                     patch.object(self.supervisor, 'observe_once', return_value={'native_snapshot': None}) as observe:
+                    self.supervisor.serve(record, self.Stop(1), local_preflight={})
+                self.assertEqual(start.call_count, expected)
+                observe.assert_called_once_with(record)
+                state = json.loads(fault.read_bytes())
+                self.assertEqual(state['start_failures'], 2 if expected == 0 else 1)
+                self.assertEqual(state['start_branch_paused'], expected == 0)
+
+    def test_live_transient_retry_keeps_original_backoff(self):
+        stop = self.Stop(3)
+        with patch.object(self.supervisor, '_inspect', return_value=None), \
+             patch.object(self.supervisor, 'start_or_resume', side_effect=n.ContractError('native_start_failed')) as start, \
+             patch.object(self.supervisor, 'observe_once') as observe, \
+             patch.object(n.time, 'time', return_value=1000), patch.object(n, '_atomic') as write:
+            self.supervisor.serve(dict(self.record, mode='LIVE'), stop, local_preflight={})
+        start.assert_called_once()
+        self.assertEqual(observe.call_count, 2)
+        intents = [c.args[1] for c in write.call_args_list if c.args[1].get('reason') == 'live_same_run_restart_intent']
+        self.assertEqual(intents[0]['retry_not_before'], 1010)
+
+    def test_active_live_child_health_reset_survives_parent_restart(self):
+        record = dict(self.record, mode='LIVE')
+        fault = self.base/'control/native_supervisor_fault.json'
+        n._atomic(fault, dict(run_id=record['run_id'], start_identity_sha256=n._start_identity(self.supervisor.limits, {}),
+            start_failures=2, retry_not_before=10**12, start_branch_paused=True))
+        (self.base/'state/loaded_runtime.json').write_text(json.dumps({
+            'started_at': (datetime.now(timezone.utc)-timedelta(seconds=600)).isoformat().replace('+00:00', 'Z')}))
+        with patch.object(n, '_read', side_effect=lambda path, **_: Path(path).read_bytes()), \
+             patch.object(self.supervisor, '_inspect', return_value={'ActiveState': 'active'}), \
+             patch.object(self.supervisor, 'plan', return_value={}), patch.object(self.supervisor, '_verify_unit') as verify, \
+             patch.object(self.supervisor, 'start_or_resume') as start, \
+             patch.object(self.supervisor, 'observe_once', return_value={
+                 'native_snapshot': {}, 'control': {'reconciliation': 'PASS'}}), \
+             patch.object(n, '_atomic', wraps=n._atomic) as write:
+            self.supervisor.serve(record, self.Stop(2), local_preflight={})
+        start.assert_not_called(); self.assertEqual(verify.call_count, 2)
+        self.assertEqual(sum(c.args[0] == fault for c in write.call_args_list), 1)
+        self.assertEqual(json.loads(fault.read_bytes())['start_failures'], 0)
+        restarted = n.NativeSupervisor(self.consumer, self.supervisor.limits, runner=Mock())
+        with patch.object(n, '_read', side_effect=lambda path, **_: Path(path).read_bytes()), \
+             patch.object(restarted, '_inspect', return_value=None), \
+             patch.object(restarted, 'start_or_resume') as start, \
+             patch.object(restarted, 'observe_once', return_value={'native_snapshot': None}):
+            restarted.serve(record, self.Stop(1), local_preflight={})
+        start.assert_called_once()
+        self.assertEqual(json.loads(fault.read_bytes())['start_failures'], 1)
+
+    def test_bootstrap_verifies_real_support_before_project_imports(self):
+        source = (HERE.parents[1]/'executor/freqtrade_bootstrap.py').read_text()
+        tree = ast.parse(source)
+        def ordered(parsed):
+            if any(isinstance(n, ast.ImportFrom) and (n.module or '').startswith('executor') for n in parsed.body):
+                return False
+            main = next(n for n in parsed.body if isinstance(n, ast.FunctionDef) and n.name == 'main')
+            calls = {ast.unparse(n.func): n.lineno for n in ast.walk(main) if isinstance(n, ast.Call)}
+            bridge = next(n.lineno for n in ast.walk(main) if isinstance(n, ast.ImportFrom)
+                and n.module == 'executor.daily_native_bridge')
+            return calls['native_support'] < calls['sys.path.insert'] < bridge < calls['install_hooks']
+        self.assertTrue(ordered(tree))
+        self.assertFalse(ordered(ast.parse('from executor.position_policy import is_dynamic\n'+source)))
+        support = self.root/'support'; support.mkdir()
+        names = ('executor/__init__.py', 'executor/daily_probe_ctl.py', 'executor/daily_native_intents.py',
+                 'executor/daily_native_bridge.py', 'qf_daily_readonly_support.py')
+        manifest = {}
+        for name in names:
+            path = support/name; path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b'# trusted synthetic support\n'); path.chmod(0o444)
+            manifest[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'native_support')
+        namespace = dict(Path=lambda _: support, hashlib=hashlib, native_control_owner=os.getuid)
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), '<real native_support>', 'exec'), namespace)
+        binding = {'daily_support_sha256': manifest}
+        self.assertEqual(namespace['native_support'](binding), (support, os.getuid()))
+        path.chmod(0o600); path.write_bytes(b'# source changed\n')
+        with self.assertRaisesRegex(RuntimeError, 'daily_support_source_changed'):
+            namespace['native_support'](binding)
 
     def test_inactive_mask_keeps_observation_and_fee_supply_without_start(self):
         class Stop:
