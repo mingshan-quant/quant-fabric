@@ -35,6 +35,115 @@ class HubBackupTests(unittest.TestCase):
  def observe(self):return dict(run_id=self.run,engine='2026.10',phase='ON')
  def archive(self,observe=None):
   out=io.BytesIO();B.hub_capture(out,self.root,self.ledger,observe or self.observe);return out.getvalue()
+ def select_unloaded_fixture(self):
+  # Real SQLite schema/evidence and tar readback; only transport/status are mocked.
+  old_run,old_digest=self.run,self.digest;self.run='live-not-created';self.digest='b'*64
+  self.missing=self.root/'14_ledgers/research_live_consumer_v1'/self.digest/'state/trades.live.sqlite'
+  self.missing.parent.mkdir(parents=True)
+  with sqlite3.connect(self.paths[1])as c:
+   c.execute('ALTER TABLE runs ADD COLUMN digest TEXT');c.execute('ALTER TABLE runs ADD COLUMN status TEXT')
+   c.execute('UPDATE runs SET digest=?,status=?',(old_digest,'STOPPED'))
+   c.execute('CREATE TABLE order_events(event_id TEXT PRIMARY KEY,run_id TEXT,body BLOB)')
+   c.execute('CREATE TABLE account_gate_intents(body TEXT)')
+   policy=dict(run_id=old_run,package_sha256=old_digest,position_plan=dict(policy={'horizon_minutes':60}),policy_sha256='c'*64)
+   c.execute('INSERT INTO account_gate_intents VALUES(?)',(B.wire(policy),))
+   c.execute('INSERT INTO runs VALUES(?,?,?,?)',(self.run,B.wire(dict(run_id=self.run,mode='LIVE',package_sha256=self.digest,loaded_runtime='UNKNOWN')),self.digest,'UNVERIFIED'))
+  self.selection=self.root/'09_configs/research_executor_v1/live_switch.json';self.selection.parent.mkdir(parents=True)
+  self.selection.write_bytes(B.wire(dict(run_id=self.run,package_sha256=self.digest,phase='ON')))
+  return old_run,old_digest,policy
+ def unloaded_observe(self):return dict(self.observe(),actual_loaded_live=False,new_entries_allowed=False)
+ def test_uncreated_selected_db_retains_closed_history_policy_and_explicit_unknown(self):
+  _,old,policy=self.select_unloaded_fixture();raw=self.archive(self.unloaded_observe)
+  proof=B.hub_restore(raw,self.directory);missing=proof['selected_trades_missing']
+  self.assertEqual(proof['state'],'RESTORE_VERIFIED');self.assertEqual(missing['trading_state'],'UNKNOWN')
+  self.assertEqual((missing['run_id'],missing['package_sha256']),(self.run,self.digest))
+  self.assertNotIn('live_trades.'+self.digest+'.sqlite3',proof['files']);self.assertFalse(self.missing.exists())
+  self.assertEqual(proof['files']['live_trades.'+old+'.sqlite3']['tables']['trades'],1)
+  with tarfile.open(fileobj=io.BytesIO(raw),mode='r:gz')as archive:
+   restored=self.base/'consumer-cold.sqlite3';restored.write_bytes(archive.extractfile('live_consumer.sqlite3').read())
+  with sqlite3.connect(restored)as c:self.assertEqual(B.decode(c.execute('SELECT body FROM account_gate_intents').fetchone()[0]),policy)
+  # No new archive member or empty trades DB is fabricated for the selected run.
+  self.assertEqual(set(proof['files']),{'intake.sqlite3','live_consumer.sqlite3','test_consumer.sqlite3','hermes.sqlite3','hermes_memory.md','hermes_user.md','OPERATING_LEDGER.json','live_trades.'+old+'.sqlite3'})
+ def test_selected_missing_rejects_loaded_unknown_and_wrong_selection(self):
+  self.select_unloaded_fixture()
+  for status in ('RUNNING','STOPPED','UNKNOWN'):
+   with self.subTest(status=status),sqlite3.connect(self.paths[1])as c:
+    c.execute('UPDATE runs SET status=? WHERE run_id=?',(status,self.run));c.commit()
+    with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN'):self.archive(self.unloaded_observe)
+  with sqlite3.connect(self.paths[1])as c:c.execute('UPDATE runs SET status=? WHERE run_id=?',('UNVERIFIED',self.run))
+  for field,value in (('actual_loaded_live',True),('actual_loaded_live',None),('new_entries_allowed',True)):
+   with self.subTest(field=field,value=value),self.assertRaises((B.Refusal,FileNotFoundError)):
+    self.archive(lambda:dict(self.unloaded_observe(),**{field:value}))
+  self.selection.write_bytes(B.wire(dict(run_id=self.run,package_sha256='d'*64,phase='ON')))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_SELECTION'):self.archive(self.unloaded_observe)
+ def test_missing_selected_sidecars_loaded_markers_and_order_evidence_refuse(self):
+  self.select_unloaded_fixture()
+  for name in ('trades.live.sqlite-wal','trades.live.sqlite-shm','trades.live.sqlite-journal','loaded_runtime.json','guardian_heartbeat.json'):
+   p=self.missing.with_name(name);p.write_bytes(b'original evidence')
+   with self.subTest(name=name),self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOAD_EVIDENCE'):self.archive(self.unloaded_observe)
+   p.unlink()
+  # A dangling sidecar symlink is evidence too, not absence.
+  p=self.missing.with_name('trades.live.sqlite-wal');p.symlink_to(self.base/'absent')
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOAD_EVIDENCE'):self.archive(self.unloaded_observe)
+  p.unlink()
+  with sqlite3.connect(self.paths[1])as c:c.execute('INSERT INTO order_events VALUES(?,?,?)',('e',self.run,b'{}'))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_ORDER_EVIDENCE'):self.archive(self.unloaded_observe)
+  with sqlite3.connect(self.paths[1])as c:
+   c.execute('DELETE FROM order_events');c.execute('INSERT INTO account_gate_intents VALUES(?)',(B.wire(dict(run_id=self.run,package_sha256=self.digest)),))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_ORDER_EVIDENCE'):self.archive(self.unloaded_observe)
+  with sqlite3.connect(self.paths[1])as c:
+   c.execute('DELETE FROM account_gate_intents WHERE body=?',(B.wire(dict(run_id=self.run,package_sha256=self.digest)),))
+   c.execute('CREATE TABLE live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT)')
+   c.execute('INSERT INTO live_funding_v1 VALUES(?,?,?)',(self.run,1,b'{}'))
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_ORDER_EVIDENCE'):self.archive(self.unloaded_observe)
+ def test_uncreated_selection_rechecks_before_archive_and_historical_loss_refuses(self):
+  self.select_unloaded_fixture();calls=[];out=io.BytesIO()
+  def observe():
+   calls.append(True)
+   if len(calls)==2:self.missing.write_bytes(b'created concurrently')
+   return self.unloaded_observe()
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOAD_EVIDENCE'):B.hub_capture(out,self.root,self.ledger,observe)
+  self.assertEqual(out.getvalue(),b'');self.missing.unlink();self.paths[-1].unlink()
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN'):self.archive(self.unloaded_observe)
+  self.paths[-1].symlink_to(self.base/'missing-historical-db')
+  with self.assertRaises((B.Refusal,FileNotFoundError)):self.archive(self.unloaded_observe)
+ def test_missing_selected_manifest_is_not_a_legacy_or_forged_bypass(self):
+  self.select_unloaded_fixture();raw=self.archive(self.unloaded_observe)
+  def edit(files,mutate):
+   manifest=B.decode(files[B.HUB_MANIFEST]);mutate(manifest);files[B.HUB_MANIFEST]=B.wire(manifest)
+  for field,value in (('package_sha256','d'*64),('record_sha256','d'*64),('status','PREPARED'),('trading_state','EMPTY')):
+   with self.subTest(field=field),self.assertRaises(B.Refusal):
+    B.hub_restore(self.rewrite(raw,lambda f:edit(f,lambda m:m['selected_trades_missing'].update({field:value}))),self.directory)
+  with self.assertRaisesRegex(B.Refusal,'HUB_TRADES_BINDING'):
+   B.hub_restore(self.rewrite(raw,lambda f:edit(f,lambda m:m.pop('selected_trades_missing'))),self.directory)
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_MANIFEST'):
+   B.hub_restore(self.rewrite(raw,lambda f:edit(f,lambda m:m.update(selected_trades_missing=None))),self.directory)
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_BINDING'):
+   B.hub_restore(self.rewrite(raw,lambda f:edit(f,lambda m:m['selected_trades_missing']['observation'].update(actual_loaded_live=0))),self.directory)
+  with self.assertRaisesRegex(B.Refusal,'HUB_MISSING_TRADES_HISTORY_REQUIRED'):
+   def remove(files):
+    m=B.decode(files[B.HUB_MANIFEST]);name=next(n for n in m['files']if n.startswith('live_trades.'))
+    del files[name];del m['files'][name];files[B.HUB_MANIFEST]=B.wire(m)
+   B.hub_restore(self.rewrite(raw,remove),self.directory)
+ def test_missing_selection_promotes_only_after_restore_and_keeps_previous_on_regression(self):
+  one=B.hub_once(self.directory,self.config,self.runner(self.archive()));hub=self.directory/'hub'
+  _,old,_=self.select_unloaded_fixture();two=B.hub_once(self.directory,self.config,self.runner(self.archive(self.unloaded_observe)))
+  self.assertIn('live_trades.'+old+'.sqlite3',two['restore']['files']);self.assertFalse((hub/one['archive']).exists())
+  index=(hub/'LATEST_VERIFIED.json').read_bytes();archive=(hub/two['archive']).read_bytes();receipt=(hub/two['receipt']).read_bytes()
+  # A second retained DB prevents the history-required check from masking the
+  # original files-superset guard when a coherent archive drops the first DB.
+  other='d'*64;p=self.missing.parents[2]/other/'state/trades.live.sqlite';p.parent.mkdir(parents=True)
+  p.write_bytes(self.paths[-1].read_bytes())
+  with sqlite3.connect(self.paths[1])as c:
+   c.execute('INSERT INTO runs VALUES(?,?,?,?)',('live-other',B.wire(dict(run_id='live-other',mode='LIVE',package_sha256=other)),other,'STOPPED'))
+  raw=self.archive(self.unloaded_observe)
+  def regress(files):
+   m=B.decode(files[B.HUB_MANIFEST]);name='live_trades.'+old+'.sqlite3'
+   del files[name];del m['files'][name];files[B.HUB_MANIFEST]=B.wire(m)
+  regressed=self.rewrite(raw,regress);self.assertEqual(B.hub_restore(regressed,self.directory)['state'],'RESTORE_VERIFIED')
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(regressed))
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+  self.assertEqual((hub/two['archive']).read_bytes(),archive);self.assertEqual((hub/two['receipt']).read_bytes(),receipt)
  def runner(self,raw,code=0):
   def call(argv,**kw):
    self.assertEqual(argv[:3],['/usr/bin/ssh','-T','-F']);self.assertIn('StrictHostKeyChecking=yes',argv)

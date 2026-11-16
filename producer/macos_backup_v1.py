@@ -1074,6 +1074,39 @@ def hub_sql_summary(path,deadline):
   names=[r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")]
   return {n:c.execute('SELECT count(*) FROM "'+n.replace('"','""')+'"').fetchone()[0]for n in names}
 
+def hub_unloaded_binding(c,run,digest):
+ """Retained consumer evidence only; absence never establishes an empty account."""
+ row=c.execute('SELECT digest,status,record FROM runs WHERE run_id=?',(run,)).fetchone()
+ need(row is not None and row[0]==digest and row[1]in('PREPARED','STARTING','UNVERIFIED'),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
+ record=decode(row[2]);need(record.get('run_id')==run and record.get('package_sha256')==digest
+  and record.get('mode')=='LIVE'and record.get('loaded_runtime')=='UNKNOWN','HUB_MISSING_TRADES_BINDING')
+ need(c.execute('SELECT 1 FROM order_events WHERE run_id=? LIMIT 1',(run,)).fetchone()is None,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+ tables={r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+ if 'live_funding_v1'in tables:
+  need(c.execute('SELECT 1 FROM live_funding_v1 WHERE run_id=? LIMIT 1',(run,)).fetchone()is None,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+ for table in ('account_gate_intents','live_venue_orders_v1','live_funding_v1'):
+  if table not in tables:continue
+  for raw, in c.execute('SELECT body FROM '+table):
+   body=decode(raw)
+   need(type(body)is dict,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+   need(body.get('run_id')!=run and body.get('package_sha256')!=digest,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+ return dict(run_id=run,package_sha256=digest,status=row[1],record_sha256=sha(row[2].encode()if type(row[2])is str else row[2]))
+
+def hub_selected_missing(root,consumer,observation,run,digest):
+ need(observation.get('phase')=='ON'and observation.get('run_id')==run and observation.get('actual_loaded_live')is False
+  and observation.get('new_entries_allowed')is False,'HUB_MISSING_TRADES_STATUS')
+ selected=read_file(root/'09_configs/research_executor_v1/live_switch.json',LIMITS['file']);value=decode(selected)
+ need(value.get('run_id')==run and value.get('package_sha256')==digest
+  and value.get('phase')==observation.get('phase'),'HUB_MISSING_TRADES_SELECTION')
+ base=root/'14_ledgers/research_live_consumer_v1'/digest/'state';physical(base)
+ for name in ('trades.live.sqlite','trades.live.sqlite-wal','trades.live.sqlite-shm','trades.live.sqlite-journal','loaded_runtime.json','guardian_heartbeat.json'):
+  need(not os.path.lexists(base/name),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+ with contextlib.closing(sqlite3.connect(physical(consumer).as_uri()+'?mode=ro',uri=True))as c:
+  c.execute('PRAGMA query_only=ON');c.execute('BEGIN');binding=hub_unloaded_binding(c,run,digest)
+ return dict(**binding,source=str(base/'trades.live.sqlite'),selection_sha256=sha(selected),
+  observation={k:observation[k]for k in ('run_id','phase','actual_loaded_live','new_entries_allowed')},
+  evidence='SELECTED_DATABASE_ABSENT_NO_RETAINED_LOAD_OR_ORDER_EVIDENCE',trading_state='UNKNOWN')
+
 def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
  """One current-state replica, SQLite backup API includes committed WAL pages.
 
@@ -1094,19 +1127,32 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
   'test_consumer.sqlite3':root/'14_ledgers/research_consumer_v1/consumer.sqlite3',
   'hermes.sqlite3':root/'09_configs/hermes/state.db'}
+ missing=None
  with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
   c.execute('PRAGMA query_only=ON');active_found=run is None
   for row in c.execute('SELECT run_id,record FROM runs'):
    record=decode(row[1]);digest=record.get('package_sha256')
    need(record.get('run_id')==row[0]and record.get('mode')=='LIVE'and hexval(digest),'HUB_RUN_BINDING')
    source=root/'14_ledgers/research_live_consumer_v1'/digest/'state/trades.live.sqlite'
-   if row[0]==run:active_found=True;physical(source)
-   if source.exists():sources['live_trades.'+digest+'.sqlite3']=source
+   if row[0]==run:
+    active_found=True
+    if not os.path.lexists(source)and before.get('actual_loaded_live')is False:
+     missing=hub_selected_missing(root,sources['live_consumer.sqlite3'],before,run,digest)
+    else:physical(source)
+   elif not os.path.lexists(source):
+    # A missing historical loaded DB must not silently disappear from this set.
+    hub_unloaded_binding(c,row[0],digest)
+    for name in ('trades.live.sqlite-wal','trades.live.sqlite-shm','trades.live.sqlite-journal','loaded_runtime.json','guardian_heartbeat.json'):
+     need(not os.path.lexists(source.parent/name),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+   if os.path.lexists(source):sources['live_trades.'+digest+'.sqlite3']=source
   need(active_found,'HUB_RUN_MISSING')
  original=read_file(ledger,LIMITS['manifest']);ledger_value=decode(original)
  need(type(ledger_value.get('revision'))is int,'HUB_LEDGER_REVISION')
  manifest=dict(schema=HUB_SCHEMA,source_at_epoch=time.time(),run_id=run,engine=before.get('engine'),
   ledger_revision=ledger_value['revision'],scope='DATABASES_EXTANT_LIVE_TRADES_AND_HERMES_MEMORY_NOT_FULL_HOST',files={})
+ if missing:
+  need(any(n.startswith('live_trades.')for n in sources),'HUB_MISSING_TRADES_HISTORY_REQUIRED')
+  manifest['selected_trades_missing']=missing
  space=os.statvfs(root/'08_backups')
  estimated=sum(p.stat().st_size+(p.with_name(p.name+'-wal').stat().st_size if p.with_name(p.name+'-wal').exists()else 0)for p in sources.values())+len(original)
  # Reuse the existing 8GB data bound as a reserve; leave it free for live writers.
@@ -1146,7 +1192,8 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   exclusive(tmp/'OPERATING_LEDGER.json',original)
   manifest['files']['OPERATING_LEDGER.json']=dict(bytes=len(original),sha256=sha(original),source=str(ledger))
   stage('status_check_begin')
-  need(observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
+  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')
+  if missing:need(hub_selected_missing(root,sources['live_consumer.sqlite3'],after,run,missing['package_sha256'])==missing,'HUB_MISSING_TRADES_CHANGED')
   stage('status_check_done')
   # Reduce transfer bytes while retaining the existing gzip archive format.
   # Hub stdout completion is not Mini receipt; a write still blocked at timeout is uncounted.
@@ -1201,19 +1248,34 @@ def hub_restore(raw,directory):
     c.execute('PRAGMA query_only=ON');row=c.execute('SELECT record FROM runs WHERE run_id=?',(manifest['run_id'],)).fetchone()
    need(row is not None,'HUB_RUN_MISSING');record=decode(row[0]);digest=record.get('package_sha256')
    need(record.get('mode')=='LIVE'and record.get('run_id')==manifest['run_id']and hexval(digest),'HUB_RUN_BINDING')
-   need('live_trades.'+digest+'.sqlite3'in manifest['files'],'HUB_TRADES_BINDING')
+   missing=manifest.get('selected_trades_missing')
+   if 'selected_trades_missing'not in manifest:need('live_trades.'+digest+'.sqlite3'in manifest['files'],'HUB_TRADES_BINDING')
+   else:
+    need(type(missing)is dict and set(missing)=={'run_id','package_sha256','status','record_sha256','source','selection_sha256','observation','evidence','trading_state'},'HUB_MISSING_TRADES_MANIFEST')
+    with contextlib.closing(sqlite3.connect((tmp/'live_consumer.sqlite3').as_uri()+'?mode=ro&immutable=1',uri=True))as c:
+     c.execute('PRAGMA query_only=ON');binding=hub_unloaded_binding(c,manifest['run_id'],digest)
+    need(all(missing.get(k)==v for k,v in binding.items())and hexval(missing.get('selection_sha256'))
+     and missing['observation']==dict(run_id=manifest['run_id'],phase='ON',actual_loaded_live=False,new_entries_allowed=False)
+     and missing['observation']['actual_loaded_live']is False and missing['observation']['new_entries_allowed']is False
+     and missing['evidence']=='SELECTED_DATABASE_ABSENT_NO_RETAINED_LOAD_OR_ORDER_EVIDENCE'
+     and missing['trading_state']=='UNKNOWN','HUB_MISSING_TRADES_BINDING')
+    need('live_trades.'+digest+'.sqlite3'not in manifest['files']and any(n.startswith('live_trades.')for n in manifest['files']),'HUB_MISSING_TRADES_HISTORY_REQUIRED')
+    need(Path(missing['source']).parts[-5:]==('14_ledgers','research_live_consumer_v1',digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
+  else:need('selected_trades_missing'not in manifest,'HUB_MISSING_TRADES_BINDING')
   for name,pin in manifest['files'].items():
    if name.startswith('live_trades.'):
     digest=name.split('.')[1];source=Path(pin['source'])
     need(source.parts[-5:]==('14_ledgers','research_live_consumer_v1',digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
- return dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
+ result=dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
   run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
   scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
+ if 'selected_trades_missing'in manifest:result['selected_trades_missing']=manifest['selected_trades_missing']
+ return result
 
 def hub_helper_source(request):
  imports='from pathlib import Path\nimport contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
  constants='LIMITS='+repr(LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
- functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_capture,hub_archive_pin,hub_remote_archive))
+ functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_unloaded_binding,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
  return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
 def hub_archive_pin(path):
