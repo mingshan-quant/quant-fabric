@@ -109,4 +109,3 @@ class PartialCoordinator(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'HUB_HOLD_NOT_CONFIRMED_INSPECT'):
                 self.o.adopt(continuation=True)
         self.f.mini['partial_refresh_switch'].assert_not_called()
-
