@@ -68,6 +68,7 @@ def atomic(path, raw, *, before=None, mode=0o600):
     temporary = path.with_name('.' + path.name + '.rotation-next')
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
     try:
+        os.fchmod(fd, mode)
         with os.fdopen(fd, 'wb', closefd=False) as stream:
             stream.write(raw); stream.flush(); os.fsync(stream.fileno())
         if before is not None:
