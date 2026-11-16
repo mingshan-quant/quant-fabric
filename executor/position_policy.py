@@ -198,11 +198,17 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
                 risk_distance_kind='HOLDING_RETURN_VOLATILITY_ESTIMATE', strength_basis='GROSS_FROZEN_PREDICTION',
                 last_candle_at=dates[-1].isoformat(),
                 model_version=str(row.get('qf_frozen_model_version', 'UNKNOWN')))
-            context = row.get('qf_frozen_signal_context')
-            if type(context) is str and context and len(context.encode()) <= 16_000:
-                signal_inputs[name].update(signal_context_json=context,
-                    signal_context_sha256=hashlib.sha256(context.encode()).hexdigest())
-            else:
+            try:
+                context = row.get('qf_frozen_signal_context')
+                if type(context) is str and context and len(context.encode()) <= 16_000:
+                    signal_inputs[name]['signal_context_sha256'] = hashlib.sha256(context.encode()).hexdigest()
+                    if name == pair:
+                        signal_inputs[name]['signal_context_json'] = context
+                    else:
+                        signal_inputs[name]['signal_context_status'] = 'HASH_ONLY'
+                else:
+                    signal_inputs[name]['signal_context_status'] = 'UNKNOWN'
+            except Exception:
                 signal_inputs[name]['signal_context_status'] = 'UNKNOWN'
         weights[name] = decimal(strength) / (decimal(vol) + risk_distance)
         if name == pair:

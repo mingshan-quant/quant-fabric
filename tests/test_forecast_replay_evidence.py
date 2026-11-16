@@ -7,7 +7,7 @@ import json
 import sqlite3
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pandas as pd
@@ -25,7 +25,9 @@ def rendered():
     fixture = frozen.FrozenStrategy(); fixture.setUp()
     end = (frozen.NOW + timedelta(hours=1)).isoformat()
     validity = {p: end for p in frozen.FROZEN_EXPORTS}
-    scope = frozen.load_logic(G.render(frozen.FROZEN_EXPORTS, frozen.commission(), valid_until=validity))
+    commission = frozen.commission()
+    for value in commission.values(): value['60']['source_ref'] += '-测试'
+    scope = frozen.load_logic(G.render(frozen.FROZEN_EXPORTS, commission, valid_until=validity))
     strategy = scope['QFThinNRFrozenRidge'].__new__(scope['QFThinNRFrozenRidge'])
     strategy.dp = SimpleNamespace(funding_rate=Mock(return_value={
         'fundingTimestamp': int((frozen.NOW + timedelta(hours=2)).timestamp() * 1000)}))
@@ -44,7 +46,7 @@ class RenderedEvidence(unittest.TestCase):
                 out = signal_frame(strategy, fixture.bars, pair); row = out.iloc[-1]
                 self.assertEqual(int(out.enter_long.sum() + out.enter_short.sum()), 1)
                 raw = row['qf_frozen_signal_context']; context = json.loads(raw)
-                self.assertEqual(raw, json.dumps(context, separators=(',', ':'), ensure_ascii=False, allow_nan=False))
+                self.assertEqual(raw, json.dumps(context, separators=(',', ':'), sort_keys=True, ensure_ascii=True, allow_nan=False))
                 self.assertEqual(context.get('schema_version', context.get('schema')), 1)
                 self.assertEqual((context['pair'], context['model_version']), (pair, model['model_version']))
                 self.assertEqual(context['feature_columns'], list(F.AFFINE_FEATURES))
@@ -57,6 +59,7 @@ class RenderedEvidence(unittest.TestCase):
                 self.assertEqual(pd.Timestamp(context['candle_closed_at']), closed)
                 costs = strategy._signal_costs(pair, closed)
                 self.assertEqual(context['commission_funding_observation'], costs)
+                self.assertIn('\\u6d4b', raw)
                 self.assertEqual(context['decision_observed_at'], costs['funding_observed_at'])
                 self.assertEqual(context['entry_side'], 'long' if row.enter_long else 'short')
                 self.assertEqual(context['model_valid_until'], validity[pair])
@@ -75,6 +78,15 @@ class RenderedEvidence(unittest.TestCase):
                 self.assertEqual(int(out.enter_long.sum() + out.enter_short.sum()), 0)
                 self.assertTrue(out['qf_frozen_signal_context'].eq('').all())
 
+    def test_optional_serialization_exception_preserves_entry_and_exit(self):
+        fixture, strategy, _ = rendered(); pair = fixture.pair
+        frame = strategy.populate_indicators(fixture.bars.copy(), {'pair': pair})
+        before = strategy.populate_entry_trend(frame.copy(), {'pair': pair})
+        with patch.object(json, 'dumps', side_effect=RuntimeError('optional serializer')):
+            after = strategy.populate_entry_trend(frame.copy(), {'pair': pair})
+        pd.testing.assert_frame_equal(before[['enter_long','enter_short','enter_tag']], after[['enter_long','enter_short','enter_tag']])
+        trade = SimpleNamespace(open_date_utc=frozen.NOW-timedelta(minutes=61), enter_tag='freqai_frozen_60m')
+        self.assertEqual(strategy.custom_exit(pair, trade, frozen.NOW, 100, 0), 'freqai_horizon_due')
 
 class PlannerEvidence(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec('freqtrade') and importlib.util.find_spec('ccxt'), 'official SDK fixture required')
@@ -97,6 +109,14 @@ class PlannerEvidence(unittest.TestCase):
             for entry in plan['signal_inputs'].values():
                 for key in ('signal_context_json', 'signal_context_sha256', 'signal_context_status'): entry.pop(key, None)
         self.assertEqual(before, after); bot.exchange.create_order.assert_not_called()
+        for count in (7, 12):
+            binding['pairs'] = [pair] + [f'COIN{i}/USDT:USDT' for i in range(count-1)]
+            bot.exchange.markets.update({p: deepcopy(bot.exchange.markets[pair]) for p in binding['pairs']})
+            _, joint = allocation.P.native_plan(bot, binding, control, pair, '100', 'long', 'market')
+            self.assertEqual(len(joint['signal_inputs']), count)
+            for name, item in joint['signal_inputs'].items():
+                self.assertEqual(item['signal_context_sha256'], sha(raw))
+                self.assertEqual('signal_context_json' in item, name == pair)
         bot, binding, control = allocation.native_fixture()
         original = allocation.plan(bot, binding, control)
         bot.dataprovider.get_analyzed_dataframe.return_value[0]['qf_frozen_signal_context'] = raw
@@ -134,19 +154,25 @@ class SnapshotEvidence(unittest.TestCase):
         self.assertEqual(json.loads(recovered)['pair'], pair); self.assertEqual(recovered, raw_context)
         self.assertEqual(self.fixture.guard.db.read_bytes(), before)
         for key in ('trades','orders','snapshot_sha256'): self.assertEqual(actual[key], old[key])
-        for field, value in (('run_id', 'dry-'+'b'*32), ('pair', 'SOL/USDT:USDT'), ('package_sha256', 'c'*64)):
+        for field, value in (('run_id', 'dry-'+'b'*32), ('pair', 'SOL/USDT:USDT'), ('package_sha256', 'c'*64), ('signal_at', (self.fixture.now+timedelta(seconds=1)).isoformat()), ('duplicate', None)):
             with self.subTest(wrong_binding=field):
                 other = dict(body); other[field] = value
+                bad = json.dumps(other) if field != 'duplicate' else '{"run_id":'+json.dumps(body['run_id'])+','+json.dumps(dict(body, run_id='dry-'+'b'*32))[1:]
                 with sqlite3.connect(self.fixture.guard.db) as c:
-                    c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (json.dumps(other), client))
+                    c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (bad, client))
                 mismatched = self.snapshot()
                 self.assertEqual(mismatched['entry_request_originals'], [])
-                self.assertEqual(mismatched['entry_request_evidence_status'], 'AVAILABLE')
+                self.assertEqual(mismatched['entry_request_evidence_status'], 'UNKNOWN')
                 for key in ('trades','orders','snapshot_sha256'): self.assertEqual(mismatched[key], old[key])
         with sqlite3.connect(self.fixture.guard.db) as c:
             c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (raw, client))
 
     def test_old_request_table_absence_is_unknown_without_blocking_original_reconciliation(self):
+        with sqlite3.connect(self.fixture.db) as c:
+            c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)', ('dry_run_missing',1,ordinary.PAIR,'buy','0','.01','canceled',0,self.fixture.now.isoformat()))
+        with sqlite3.connect(self.fixture.guard.db) as c:
+            c.execute('INSERT INTO order_bindings VALUES(?,?,?,?,?)', (ordinary.PAIR,'dry_run_missing',self.fixture.now.isoformat(),'ENTRY',self.fixture.now.isoformat()))
+        self.assertEqual(self.snapshot()['entry_request_evidence_status'], 'PARTIAL')
         old = self.snapshot()
         with sqlite3.connect(self.fixture.guard.db) as c: c.execute('DROP TABLE account_native_requests')
         actual = self.snapshot()
@@ -158,5 +184,77 @@ class SnapshotEvidence(unittest.TestCase):
                                                self.fixture.last, now=self.fixture.now)
         self.assertEqual(view(actual), view(old))
 
+    def test_optional_busy_and_source_budget_leave_base_and_risk_unchanged(self):
+        old = self.snapshot(); connect = sqlite3.connect
+        class Busy(sqlite3.Connection):
+            def execute(self, sql, *args, **kw):
+                if 'account_native_requests' in sql: raise sqlite3.OperationalError('synthetic busy')
+                return super().execute(sql, *args, **kw)
+        for context in (patch.object(S.sqlite3, 'connect', side_effect=lambda *a, **kw: connect(*a, **dict(kw, factory=Busy))),
+                        patch.object(S, '_FEEDBACK_TABLE_SOURCE_BYTES', 1, create=True)):
+            with context: actual = self.snapshot()
+            self.assertEqual(actual['entry_request_evidence_status'], 'UNKNOWN')
+            self.assertEqual(actual['entry_request_originals'], [])
+            for key in ('trades','orders','events','snapshot_sha256','filled_positions'): self.assertEqual(actual[key], old[key])
+            view = lambda s: S.risk_control(s, self.fixture.quotes([ordinary.PAIR]), self.fixture.record, self.fixture.last, now=self.fixture.now)
+            self.assertEqual(view(actual), view(old))
+
+class RequestAndDocumentEvidence(unittest.TestCase):
+    def test_original_16kb_handoff_budget(self):
+        from executor import account_native_client as A
+        from tests import test_dynamic_requested_recovery as requested
+        f = requested.Requested(); f.setUp(); self.addCleanup(f.doCleanups)
+        limit = getattr(A, 'MAX_MESSAGE_BYTES', 16384); self.assertEqual(limit, 16384)
+        for count in (7, 12):
+            client = 'qf-budget'+str(count); plan = deepcopy(f.position)
+            plan['signal_inputs'] = {str(i): dict(prediction='0.003', signal_context_sha256='a'*64) for i in range(count)}
+            plan['signal_inputs']['0']['signal_context_json'] = 'x'*15000
+            original = deepcopy(plan)
+            body = f.account.expected(client, requested.stamp(requested.NOW), requested.PAIR, position_plan=plan)
+            with sqlite3.connect(f.db) as c: self.assertFalse(f.account.predispatch(c, client_id=client, slot=requested.stamp(requested.NOW), pair=requested.PAIR, position_plan=plan))
+            self.assertLessEqual(len(requested.encoded({'schema_version':1,'intent':body}).encode()), limit)
+            self.assertLessEqual(f.account.request.stat().st_size, limit); self.assertEqual(plan, original)
+            self.assertEqual({k:v for k,v in body['position_plan'].items() if k!='signal_inputs'}, f.position)
+            with sqlite3.connect(f.db) as c: c.execute('DELETE FROM account_native_requests')
+
+    def test_metadata_only_retry_preserves_body_permit_and_financial_changes_refuse(self):
+        from executor import account_native_client as A
+        from tests import test_dynamic_requested_recovery as requested
+        f = requested.Requested(); f.setUp(); self.addCleanup(f.doCleanups); limit = 16384
+        f.position['signal_inputs'] = {'current': dict(prediction='0.003', signal_context_json='ctx', signal_context_sha256=sha('ctx'))}
+        client = 'qf-retry'; raw = f.seed(client); first = f.account.request.read_bytes(); f.grant(client); permit = f.account.permit.read_bytes()
+        changed = deepcopy(f.position); changed['signal_inputs']['current']['signal_context_json'] = 'y'*15000
+        with patch.object(A, 'MAX_MESSAGE_BYTES', 900, create=True), sqlite3.connect(f.db) as c:
+            self.assertTrue(f.account.predispatch(c, client_id=client, slot=requested.stamp(requested.NOW), pair=requested.PAIR, notional=f.plan['notional'], fee_rate=f.plan['fee_rate'], order_plan=f.plan, position_plan=changed))
+        self.assertEqual(f.row(client), (raw,'ARMED',None)); self.assertEqual(f.account.request.read_bytes(), first)
+        self.assertEqual(f.account.permit.read_bytes(), permit)
+        with sqlite3.connect(f.db) as c: c.execute("UPDATE account_native_requests SET phase='REQUESTED'")
+        changed['margin'] = '215'
+        with sqlite3.connect(f.db) as c, self.assertRaisesRegex(requested.Blocked, 'account_frozen_intent_changed'):
+            f.account.predispatch(c, client_id=client, slot=requested.stamp(requested.NOW), pair=requested.PAIR, position_plan=changed)
+        # A base request at the original byte boundary must shed all three optional keys.
+        base = deepcopy(f.position); base['signal_inputs'] = {'current': dict(prediction='0.003')}; base['padding'] = ''
+        size = lambda p: len(requested.encoded({'schema_version':1,'intent':f.account.expected('qf-edge',requested.stamp(requested.NOW),requested.PAIR,position_plan=p)}).encode())
+        base['padding'] = 'z'*(limit-size(base)); self.assertEqual(size(base), limit)
+        extra = deepcopy(base); extra['signal_inputs']['current'].update(signal_context_json='ctx',signal_context_sha256='a'*64,signal_context_status='AVAILABLE')
+        self.assertEqual(size(extra), limit); self.assertEqual(extra['padding'], base['padding'])
+        A.atomic(f.account.request, dict(schema_version=1,intent=f.account.expected('qf-edge',requested.stamp(requested.NOW),requested.PAIR,position_plan=extra)))
+        self.assertEqual(f.account.request.stat().st_size, limit)
+        self.assertEqual(f.account.expected('qf-edge',requested.stamp(requested.NOW),requested.PAIR,position_plan=extra)['position_plan'], base)
+
+    def test_feedback_optional_document_sheds_only_new_fields_and_base_still_refuses(self):
+        from executor import feedback_v1 as B
+        from tests import test_r55_feedback_delivery as delivery
+        f = delivery.Delivery(); f.setUp(); self.addCleanup(f.doCleanups)
+        record, snapshot, control = delivery.native(); base = deepcopy(snapshot)
+        doc = dict(snapshot=base, control=control, record=record); size = len(B.native_bytes(doc))
+        snapshot.update(entry_request_originals=[dict(body='x'*500)],entry_request_evidence_status='AVAILABLE',entry_request_evidence_reason=None,entry_request_missing=[])
+        original = deepcopy(snapshot)
+        self.assertEqual(getattr(B,'MAX_SOURCE_DOCUMENT',4100000),4100000)
+        with patch.object(B, 'MAX_SOURCE_DOCUMENT', size, create=True): self.assertEqual(f.service.publish(record,snapshot,control)['persisted'], 1)
+        with f.store.connect() as c: actual = json.loads(c.execute('SELECT body FROM research_feedback_sources_v1').fetchone()[0])
+        self.assertEqual(actual, doc); self.assertEqual(snapshot, original)
+        with patch.object(B, 'MAX_SOURCE_DOCUMENT', size-1, create=True), self.assertRaisesRegex(delivery.ContractError,'feedback_source_document_bound'):
+            f.service.publish(record,snapshot,control)
 
 if __name__ == '__main__': unittest.main()

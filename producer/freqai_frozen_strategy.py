@@ -111,7 +111,10 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
     def populate_entry_trend(self, dataframe, metadata):
         dataframe["enter_long"] = 0
         dataframe["enter_short"] = 0
-        dataframe["qf_frozen_signal_context"] = ""
+        try:
+            dataframe["qf_frozen_signal_context"] = ""
+        except Exception:
+            pass  # Optional evidence cannot change an original entry/exit.
         if dataframe.empty or metadata["pair"] not in self.model_exports:
             return dataframe
         index, row = dataframe.index[-1], dataframe.iloc[-1]
@@ -142,9 +145,12 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
                         entry_side="long" if side > 0 else "short",
                         commission_funding_observation=costs, model_valid_until=until)
                     evidence = json.dumps(context,sort_keys=True,separators=(",",":"),allow_nan=False)
-                except (KeyError,TypeError,ValueError,OverflowError):
-                    evidence = '{"schema_version":1,"status":"UNKNOWN","reason":"signal_context_unavailable"}'
-                dataframe.loc[index,"qf_frozen_signal_context"] = evidence
+                    dataframe.loc[index,"qf_frozen_signal_context"] = evidence
+                except Exception:
+                    try:
+                        dataframe.loc[index,"qf_frozen_signal_context"] = '{"schema_version":1,"status":"UNKNOWN","reason":"signal_context_unavailable"}'
+                    except Exception:
+                        pass
         return dataframe
 
     def populate_exit_trend(self, dataframe, metadata):
