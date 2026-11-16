@@ -8,11 +8,12 @@ from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,runpy,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '793541aff403f1f6e8c5403cb0f4e72c731ea660a6ff15d97d8a5796648a40ac', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '8b386b0eb9d12388bf21a91e59e1f6c9aa030ba651e43efa7c45e081b9a1963e', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 HUB_RESUME_DRIVER_SHA256='8b8c66fc3da1761dcb8241473e28947e372a488b79e329adcec07051b861064d'
+HUB_RESUME_DRIVER_NAME='R187_OWNER_HUB_RESUME.py'
 MINI_REPAIR_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
-PINS['R187_MINI_SOURCE_REPAIR.py']='22f8098748756324a18dc1869d5679c3abae1f01a49e8231d22180be55a73818'
+PINS['R187_MINI_SOURCE_REPAIR.py']='a03f51703896b4113edef8a536ef0f4bd3a39a18e6b58b482aca4ef0881241bd'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-failed-selected-r359'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -32,7 +33,7 @@ def original(name):
 def remote_argv(mode):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
-    path,pin=(WORK+'/R187_OWNER_HUB_RESUME.py',HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume')else(REMOTE,HUB_DRIVER_SHA256)
+    path,pin=(WORK+'/'+HUB_RESUME_DRIVER_NAME,HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume')else(REMOTE,HUB_DRIVER_SHA256)
     code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__")'
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
 
@@ -132,8 +133,24 @@ def published_resume_precheck():
             or h['old_package_sha256']!=prior['digest']):
         raise RuntimeError('ORIGINAL_PUBLICATION_SELECTION_MISMATCH')
     mini=original('R187_MINI_SOURCE_REPAIR.py');pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
-    m=mini['running_precheck']()
     excluded=sorted(set(h['consumed_digests'])|{prior['digest']})
+    failed_intent=OUT/'R187_FAILED_SELECTED_SUCCESSOR/OWNER_R187_RESUME_INTENT.json'
+    if 'PARTIAL_BINDING'in mini and failed_intent.exists():
+        if sha(failed_intent.read_bytes())!=mini['PARTIAL_BINDING']['intent_sha256']:
+            raise RuntimeError('PARTIAL_ORIGINAL_LOCAL_INTENT_CHANGED_INSPECT')
+        m=mini['partial_refresh_precheck'](original('R187_MINI_OWNER_SWITCH_DRAFT.py'),pub,excluded)
+        refresh_fee_identity(m,h.get('current_execution_commission',{}))
+        policy=h['target_policy']
+        if (m['commission_read']['reader_source_commit']!=h['source_commit']
+            or policy.get('algorithm')!='FORECAST_HORIZON_EXPOSURE_V1'
+            or policy.get('horizon_minutes')!=m['trade_horizon']
+            or policy.get('prediction_column')!=f"&-return_{m['trade_horizon']}m"):
+            raise RuntimeError('PARTIAL_TARGET_POLICY_OR_READER_CHANGED')
+        return {'state':'SAME_ENVIRONMENT_PARTIAL_PUBLISHER_READONLY_READY','mini':m,'hub':h,
+            'resume_existing_publisher':True,'consumed_digests':excluded,
+            'current_forward_rows':{'rows':m['forward_rows']},'partial_refresh':m,
+            'original_receipt_sha256':sha(original_receipt),'financial_write':False}
+    m=mini['running_precheck']()
     rows=pub['read_original_forward_rows'](m['new_container_id'],excluded)
     valid=[x for x in rows['rows']if x['status']=='VERIFIED'and not x['expired']]
     refresh=None if valid else healthy_refresh_plan()
@@ -186,11 +203,20 @@ def adopt(*,continuation=False):
         published=check.get('resume_existing_publisher')is True
         if published:
             if check['state']not in('SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY',
-                                   'SAME_ENVIRONMENT_HEALTHY_REFRESH_READONLY_READY'):
+                                   'SAME_ENVIRONMENT_HEALTHY_REFRESH_READONLY_READY',
+                                   'SAME_ENVIRONMENT_PARTIAL_PUBLISHER_READONLY_READY'):
                 raise RuntimeError('ORIGINAL_FORWARD_RECEIPT_NOT_READY_INSPECT')
             folder=OUT/'R187_FAILED_SELECTED_SUCCESSOR';folder.mkdir(mode=0o700,exist_ok=True)
             intent=folder/'OWNER_R187_RESUME_INTENT.json'
-            if intent.exists():
+            if check.get('partial_refresh')is not None:
+                # Preserve the completed attempt. A new partial attempt is one
+                # explicit operation; unknown progress must be inspected first.
+                if any((folder/name).exists()for name in ('OWNER_R187_PARTIAL_RESUME_INTENT.json',
+                        'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json')):
+                    raise RuntimeError('PARTIAL_ATTEMPT_ALREADY_EXISTS_INSPECT_NO_REPLAY')
+                record('OWNER_R187_PARTIAL_RESUME_INTENT.json',check,folder=folder)
+                reuse_publisher_intent=True
+            elif intent.exists():
                 # The fresh Root precheck above proves no Root intent/fence was
                 # created. A local SSH launch failure may reuse its same intent;
                 # any already-sent/unknown packet remains inspect-only.
@@ -227,7 +253,9 @@ def adopt(*,continuation=False):
         if append:
             emit(json.dumps({'phase':'CONTINUE_INSPECTED_FAILED_START',
                 'stderr_prior_bytes':stderr_path.stat().st_size if stderr_path.exists()else 0}))
-        if reuse_publisher_intent:emit(json.dumps({'phase':'ROOT_CONFIRMED_NO_EFFECT_SAME_INTENT','precheck':check}))
+        if reuse_publisher_intent:
+            emit(json.dumps({'phase':('CONTINUE_ORIGINAL_HELD_PARTIAL_ATTEMPT'if check.get('partial_refresh')is not None
+                else'ROOT_CONFIRMED_NO_EFFECT_SAME_INTENT'),'precheck':check}))
         with stderr_path.open('ab'if append else'xb')as errorlog:
             process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
             # The original hold may use stop=120s and API=180s; do not cut
@@ -260,7 +288,13 @@ def adopt(*,continuation=False):
             # Reserve 30s for the final original read and packet delivery.
             publication_deadline=time.monotonic()+570
             refresh=check.get('healthy_refresh')
-            if refresh is not None:
+            partial=check.get('partial_refresh')
+            if partial is not None:
+                confirmed_refresh_fee(partial,hold,budget_seconds=max(0,publication_deadline-time.monotonic()))
+                result=mini['partial_refresh_switch'](partial,b=original('R187_MINI_OWNER_SWITCH_DRAFT.py'),
+                    pub=pub,consumed_digests=check['consumed_digests'],hub_paused_original=raw,
+                    confirmed_hub_pause_sha256=sha(raw),emit=emit)
+            elif refresh is not None:
                 confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_deadline-time.monotonic()))
                 switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
                 result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],

@@ -101,6 +101,11 @@ class FailedStartResume(unittest.TestCase):
         self.target['State']={'Status':'created','Running':False}
         self.target['Mounts']=[{'Destination':k,'Name':v[0],'RW':v[1]}for k,v in target['mount_contract'].items()]
         self.target['Config']['Env']=[k+'='+v for k,v in target['guest_env'].items()]
+        self.new['Id']=m.NEW_ID;self.target['Id']=m.TARGET_ID
+        self.new['Config']['Env']=[k+'='+v for k,v in cfg['guest_env'].items()]
+        for container,definition in ((self.new,cfg),(self.target,target)):
+            for mount in container['HostConfig']['Mounts']:
+                mount['Source']=definition['mount_contract'][mount['Target']][0]
         self.trace=[];self.public_config_result=b'FIXED_PUBLIC_CONFIG_VERIFIED'
         self.launch_loaded=('gui/501/com.quant-fabric.research01 = {\n'
             '\tactive count = 0\n\tstate = not running\n\targuments = {\n\t\t'
@@ -287,7 +292,7 @@ class FailedStartResume(unittest.TestCase):
             original=copy.deepcopy(self.target)
             for defect,reason in (('running','PROBE_ALREADY_STARTED_INSPECT'),
                                   ('mount','PROBE_ACTUAL_IMAGE_OR_MOUNTS'),
-                                  ('env','PROBE_ACTUAL_ENV'),('source','SOURCE_FILE_CHANGED'),
+                                  ('env','UNDECLARED_CONTAINER_DIFFERENCES'),('source','SOURCE_FILE_CHANGED'),
                                   ('public','PROBE_PUBLIC_CONFIG_CHANGED')):
                 self.target=copy.deepcopy(original);self.public_config_result=b'FIXED_PUBLIC_CONFIG_VERIFIED'
                 read_assets.side_effect=None
