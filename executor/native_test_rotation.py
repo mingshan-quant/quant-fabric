@@ -310,6 +310,120 @@ def finish_committed_selection(consumer):
     sync_live_selection(consumer,event['next'])
 
 
+def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=None):
+    """Retire an uninitialized, quiet LIVE failure through the original selection.
+
+    Never reset its budget or reuse its start intent. A loaded run, any native
+    journal, unknown exchange state or unresolved intent stays on its old path.
+    """
+    from executor import freqtrade_native_supervisor as N
+    from executor.native_recovery_v1 import _quiet
+    from executor.live_account_v1 import LiveAccountRoot
+    from executor.live_selection_v1 import selection_lock
+    from executor.live_ctl import Controller
+    now = now or datetime.now(timezone.utc)
+    if (record.get('mode') != 'LIVE' or record.get('account_execution_role') != 'ORIGINAL_STRATEGY'
+            or now.timestamp() < getattr(supervisor, '_rotation_retry_at', 0)):
+        return None
+    supervisor._rotation_retry_at = now.timestamp()+300
+    base = supervisor.consumer.directory/record['package_sha256']
+    def has_native_history():
+        return any(os.path.lexists(str(base/'state'/name)+suffix)
+                   for name in ('loaded_runtime.json', 'trades.live.sqlite', 'trades.dryrun.sqlite', 'entry_attempts.sqlite3')
+                   for suffix in ('', '-wal', '-shm', '-journal'))
+    if has_native_history():return None
+    fs = os.statvfs(supervisor.consumer.directory)
+    if fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:return None
+    fault = json.loads(N._read(base/'control/native_supervisor_fault.json'))
+    need(fault.get('run_id') == record['run_id'] and fault.get('start_branch_paused') is True
+         and fault.get('start_failures', 0) >= 2
+         and fault.get('start_identity_sha256') == N._start_identity(supervisor.limits, local_preflight),
+         'failed_start_identity_changed')
+    cfgraw = N._read(N.CONFIG); cfg = json.loads(cfgraw)
+    need(cfg['selected_package_sha256'] == record['package_sha256'], 'selection_changed')
+
+    def unused():
+        _quiet(supervisor, record)
+        supervisor._quota(base/'state')  # A missing mount cannot hide an old DB.
+        need(not has_native_history(), 'failed_start_has_native_history')
+        attempt_raw = N._read(base/'control/native_current_start_attempt.json')
+        attempt = json.loads(attempt_raw)
+        need(attempt == {'schema_version': 1, 'reason': 'CURRENT_TEST_PACKAGE',
+             'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
+             'plan_sha256': local_preflight['plan_sha256'],
+             'preflight_sha256': sha256(N._json(local_preflight))}, 'failed_start_attempt_changed')
+        return sha256(attempt_raw)
+
+    attempt_sha = unused()
+    with supervisor.consumer.connect() as c:
+        need(c.execute('SELECT status FROM runs WHERE digest=?', (record['package_sha256'],)).fetchone()
+             == ('UNVERIFIED',), 'failed_start_slot_changed')
+        need(c.execute('SELECT COUNT(*) FROM order_events WHERE run_id=?', (record['run_id'],)).fetchone()[0] == 0,
+             'failed_start_has_order_history')
+    path = transition_path(supervisor.consumer.directory)
+    prior = json.loads(N._read(path)) if path.exists() else {}
+    rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
+    profile = Path(Controller(root=N.ROOT).deployment()['release_root'])/'live-profile.json'
+    prepared = _candidate(supervisor.consumer, profile, now, rejected, execution_mode='LIVE')
+    if prepared is None:
+        waiting = dict(old=record['package_sha256'], phase='WAIT_PACKAGE',
+                       reason='FAILED_UNINITIALIZED_START', rejected=rejected)
+        if waiting != prior:save(path, waiting)
+        return None
+    following = supervisor.consumer._authoritative(prepared)
+    need(following['account_gate_scope'] == dict(record['account_gate_scope'],
+         package_sha256=following['package_sha256'], run_id=following['run_id']),
+         'failed_start_account_policy_changed')
+    source = Path(__file__).resolve().parent.parent
+    limits = replace(supervisor.limits, release_root=str(source),
+                     collector_source_sha256=sha256((source/'executor/freqtrade_supervisor.py').read_bytes()))
+    next_supervisor = N.NativeSupervisor(supervisor.consumer, limits)
+    _prepare_state(next_supervisor, following)
+    plan = next_supervisor.plan(following)
+    proof = runtime_configuration(following, plan, limits)
+    limits = replace(limits, local_preflight_sha256=sha256(N._json(proof)))
+    nextcfg = dict(selected_package_sha256=following['package_sha256'], limits=asdict(limits), preflight=proof)
+    if 'commission_source' in cfg:nextcfg['commission_source'] = cfg['commission_source']
+    with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, selection_lock(N.ROOT):
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        need(N._read(N.CONFIG) == cfgraw and unused() == attempt_sha, 'failed_start_CAS_changed')
+        account = LiveAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
+        need(account.enabled(), 'live_failed_start_not_armed')
+        def no_intents():
+            with account.gate.tx() as c:
+                need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",
+                               (account.gate.scope,)).fetchone()[0] == 0, 'live_unsettled_intent_blocks_rotation')
+                need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND (json_extract(body,'$.run_id')=? OR json_extract(body,'$.package_sha256')=?)",
+                               (account.gate.scope, record['run_id'], record['package_sha256'])).fetchone()[0] == 0,
+                     'failed_start_has_intent_history')
+        no_intents()
+        reader = account.reader_factory(account.cfg['credentials_file'],
+                                        credential_identity=account.cfg['credentials_identity'])
+        venue = reader.snapshot()  # Original GET-only client; absence is not a zero.
+        need(venue['modes_ok'] is True and not venue['positions'] and not venue['open_orders'],
+             'live_failed_start_venue_not_flat')
+        no_intents()
+        need(unused() == attempt_sha and N._read(N.CONFIG) == cfgraw, 'failed_start_CAS_changed')
+        venue_raw = N._json(dict(observed_at=venue['observed_at'], original_sources=reader.sources))
+        venue_path = base/'control/failed_uninitialized_venue.json'
+        atomic(venue_path, venue_raw)
+        event = dict(old=record['package_sha256'], next=following['package_sha256'],
+                     reason='FAILED_UNINITIALIZED_START', at=now.isoformat(), phase='SELECTION_COMMIT_INTENT',
+                     before=base64.b64encode(cfgraw).decode(), after=base64.b64encode(N._json(nextcfg)).decode(),
+                     retained_attempt_sha256=attempt_sha, retained_fault_sha256=sha256(N._read(base/'control/native_supervisor_fault.json')),
+                     venue_original=dict(path=str(venue_path), bytes=len(venue_raw), sha256=sha256(venue_raw)))
+        save(path, event)
+        with supervisor.consumer.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='UNVERIFIED'",
+                                (record['package_sha256'],)).rowcount
+            need(changed == 1, 'failed_start_slot_changed')
+        atomic(N.CONFIG, N._json(nextcfg), before=cfgraw)
+        sync_live_selection(supervisor.consumer, following['package_sha256'])
+        save(path, dict(event, phase='SELECTED'))
+    return following, nextcfg
+
+
 def consider(supervisor, record, observed, *, now=None):
     """Return a selected successor, or keep the exact current run unchanged."""
     from executor import freqtrade_native_supervisor as N
