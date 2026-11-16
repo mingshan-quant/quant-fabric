@@ -93,7 +93,8 @@ class SourceVolumeAssets(unittest.TestCase):
         actual={'Config':{'Entrypoint':['/usr/local/bin/python3.14'],
             'Cmd':['-I','-B','-X','pycache_prefix=/qf/runtime/tmp/fresh-pycache',
                 '/qf/runtime/producer/node_runtime_v1.py','--inside-native-resident','--root','/qf/runtime']},
-            'HostConfig':{'NetworkMode':'bridge','Tmpfs':{'/qf/runtime/tmp':'rw,size=64m,uid=1000,gid=1000'}}}
+            'HostConfig':{'NetworkMode':'bridge','ExtraHosts':['qf-public-egress:127.0.0.1'],
+                'Tmpfs':{'/qf/runtime/tmp':'rw,size=64m,uid=1000,gid=1000'}}}
         def need(ok,reason):
             if not ok:raise RuntimeError(reason)
         b={'need':need,'DOCKER':['docker','--context','fixture-not-a-node'],'PYTHON':'python',
@@ -106,6 +107,7 @@ class SourceVolumeAssets(unittest.TestCase):
         b['call'].assert_called_once();call=b['call'].call_args;argv,payload=call.args
         self.assertEqual(call.kwargs,{'timeout':60});self.assertIn('--read-only',argv)
         self.assertEqual(argv[argv.index('--network')+1],actual['HostConfig']['NetworkMode'])
+        self.assertEqual(argv[argv.index('--add-host')+1],'qf-public-egress:127.0.0.1')
         self.assertEqual(argv[argv.index('--user')+1],'1000:1000')
         mounts=[argv[i+1]for i,v in enumerate(argv)if v=='--mount']
         self.assertEqual(len(mounts),len(cfg['mount_contract']))
