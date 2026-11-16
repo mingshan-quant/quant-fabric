@@ -527,6 +527,7 @@ class NativeSupervisor:
         if target.exists():
             _need(not target.is_symlink() and (target.read_bytes()==bootstrap or
                   record.get('freqtrade_version_required','2026.9')=='2026.9' and sha256(target.read_bytes())=='726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a'), "native_trusted_bootstrap_changed")
+            if stat.S_IMODE(target.stat().st_mode) != 0o444: target.chmod(0o444)
         else:
             _write(target, bootstrap)
         (base/"state/tmp").mkdir(mode=0o700, exist_ok=True)

@@ -1,5 +1,5 @@
 """Ordinary signed TEST lifecycle contracts; synthetic DB, no actual orders."""
-import copy, json, sqlite3, sys, tempfile, unittest
+import copy, json, os, sqlite3, stat, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
@@ -8,6 +8,45 @@ sys.path[:0]=[str(ROOT),str(ROOT/'tests')]
 from producer.contract_v1 import ContractError, canonical, sha256
 from executor import account_native_root as A, freqtrade_native_supervisor as N, native_recovery_v1 as R
 from test_r55_ft10_execution import binding
+
+
+class AtomicPublication(unittest.TestCase):
+    def test_requested_mode_survives_private_umask_and_cas(self):
+        from executor import native_test_rotation as T
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary).resolve();public=root/'bootstrap.py';private=root/'selection.json'
+            raw=b'# immutable bootstrap fixture\n';previous=os.umask(0o077)
+            try:
+                T.atomic(public,raw,mode=0o444)
+                T.atomic(private,b'{}')
+                self.assertEqual(stat.S_IMODE(public.stat().st_mode),0o444)
+                self.assertEqual(stat.S_IMODE(private.stat().st_mode),0o600)
+                T.atomic(public,raw,before=raw,mode=0o444)
+                self.assertEqual(public.read_bytes(),raw)
+                self.assertEqual(stat.S_IMODE(public.stat().st_mode),0o444)
+                with self.assertRaisesRegex(ContractError,'configuration_CAS_changed'):
+                    T.atomic(public,b'changed',before=b'wrong',mode=0o444)
+                self.assertEqual(public.read_bytes(),raw)
+            finally:os.umask(previous)
+
+    @unittest.skipUnless(sys.platform=='linux' and os.geteuid()==0,
+                         'requires isolated Linux root to drop to sandbox UID 65532')
+    def test_sandbox_uid_reads_bootstrap_but_not_default_private_publication(self):
+        from executor import native_test_rotation as T
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary).resolve();root.chmod(0o755)
+            public=root/'bootstrap.py';private=root/'selection.json';previous=os.umask(0o077)
+            try:
+                T.atomic(public,b'bootstrap fixture',mode=0o444)
+                T.atomic(private,b'private fixture')
+            finally:os.umask(previous)
+            script=('import os,pathlib,sys\nassert os.geteuid()==os.getegid()==65532\n'
+                    'assert pathlib.Path(sys.argv[1]).read_bytes()==b"bootstrap fixture"\n'
+                    'try: pathlib.Path(sys.argv[2]).read_bytes()\n'
+                    'except PermissionError: pass\nelse: raise AssertionError("private publication readable")\n')
+            result=subprocess.run([sys.executable,'-I','-B','-c',script,str(public),str(private)],
+                                  user=65532,group=65532,extra_groups=[],capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
 
 
 class OrdinaryRotation(unittest.TestCase):

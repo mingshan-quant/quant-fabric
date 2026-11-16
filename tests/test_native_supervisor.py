@@ -236,6 +236,49 @@ class Receipts(Fixture):
         def is_set(self): return self.count >= self.iterations
         def wait(self, seconds): self.count += 1
 
+    def bootstrap_start(self):
+        from executor import freqtrade_supervisor as reviewed
+        self.record['freqtrade_version_required']='2026.10'
+        self.supervisor.limits=limits(collector_source_sha256=n.sha256(Path(reviewed.__file__).read_bytes()))
+        original_read=n._read
+        with patch.object(self.supervisor,'plan',return_value={}), \
+             patch.object(self.supervisor,'_preflight'),patch.object(self.supervisor,'_firewall'), \
+             patch.object(self.supervisor,'_quota'),patch.object(n,'_host_memory',return_value=(2**40,2**40)), \
+             patch.object(n,'_read',side_effect=lambda p:original_read(p,owner=os.getuid())), \
+             patch.object(n.os,'fchown'),patch.object(self.supervisor,'_start_current_test',return_value='checked') as start:
+            try:return self.supervisor.start_or_resume(self.record,local_preflight={})
+            finally:self.bootstrap_launches=start.call_count
+
+    def test_existing_umask_restricted_bootstrap_recovers_only_mode_after_integrity_check(self):
+        raw=(HERE.parents[1]/'executor/freqtrade_bootstrap.py').read_bytes()
+        target=self.base/'input/qf_runtime_bootstrap.py';previous=os.umask(0o077)
+        try:
+            fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o444)
+            with os.fdopen(fd,'wb') as stream:stream.write(raw)
+        finally:os.umask(previous)
+        before=target.stat();self.assertEqual(before.st_mode&0o777,0o400)
+        attempt=self.base/'control/native_current_start_attempt.json';attempt.write_bytes(b'original identity')
+        self.assertEqual(self.bootstrap_start(),'checked')
+        self.assertEqual(target.stat().st_mode&0o777,0o444)
+        self.assertEqual((target.stat().st_dev,target.stat().st_ino),(before.st_dev,before.st_ino))
+        self.assertEqual(target.read_bytes(),raw)
+        self.assertEqual(attempt.read_bytes(),b'original identity')
+        self.assertEqual(self.bootstrap_launches,1)
+
+    def test_changed_or_symlink_bootstrap_is_rejected_without_permission_repair(self):
+        target=self.base/'input/qf_runtime_bootstrap.py';other=self.root/'unknown'
+        other.write_bytes(b'unknown bootstrap');other.chmod(0o400)
+        for symlink in (False,True):
+            with self.subTest(symlink=symlink):
+                if symlink:target.symlink_to(other)
+                else:target.write_bytes(other.read_bytes());target.chmod(0o400)
+                with self.assertRaisesRegex(n.ContractError,'native_trusted_bootstrap_changed'):
+                    self.bootstrap_start()
+                self.assertEqual(target.stat().st_mode&0o777,0o400)
+                self.assertEqual(target.read_bytes(),b'unknown bootstrap')
+                self.assertEqual(self.bootstrap_launches,0)
+                target.unlink()
+
     def test_symlink_fifo_and_large_receipt_rejected(self):
         regular = self.root/"regular"; regular.write_text("{}")
         link = self.root/"link"; link.symlink_to(regular)
