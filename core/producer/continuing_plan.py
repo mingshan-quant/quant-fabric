@@ -236,6 +236,26 @@ class {cls}(IStrategy):
 '''
 
 
+def _momentum_score_mode(cross, preheat):
+    base = {"lookback_hours", "rebalance_utc_hour"}
+    if (type(cross) is not dict or not base <= set(cross)
+            or set(cross)-base-{"score_mode", "volatility_lookback_hours"}
+            or type(cross["lookback_hours"]) is not int
+            or not 1 <= cross["lookback_hours"] < preheat
+            or type(cross["rebalance_utc_hour"]) is not int
+            or not 0 <= cross["rebalance_utc_hour"] < 24):
+        raise ValueError("research_cross_sectional_configuration")
+    mode = cross.get("score_mode", "RAW")
+    if mode == "RAW" and "volatility_lookback_hours" not in cross:
+        return mode
+    # One fixed development question, not a volatility/window search grid.
+    if (mode != "LAGGED_RETURN_STD" or cross["lookback_hours"] != 24
+            or type(cross.get("volatility_lookback_hours")) is not int
+            or cross["volatility_lookback_hours"] != 168 or preheat < 24+168):
+        raise ValueError("research_cross_sectional_normalization")
+    return mode
+
+
 def research_configuration(value):
     """Closed, pre-outcome node input; no return, rank or adaptive window field."""
     fields = {"schema_version", "purpose", "training_interval", "reserved_intervals",
@@ -352,13 +372,9 @@ def research_configuration(value):
             or 24 % funding["settlement_hours"] or len(pairs) < 2):
         raise ValueError("research_funding_configuration")
     cross = value.get("cross_sectional_momentum")
-    if cross is not None and (type(cross) is not dict
-            or set(cross) != {"lookback_hours", "rebalance_utc_hour"}
-            or type(cross["lookback_hours"]) is not int
-            or not 1 <= cross["lookback_hours"] < value["preheat_hours"]
-            or type(cross["rebalance_utc_hour"]) is not int
-            or not 0 <= cross["rebalance_utc_hour"] < 24 or len(pairs) < 2):
-        raise ValueError("research_cross_sectional_configuration")
+    if cross is not None:
+        if len(pairs) < 2:raise ValueError("research_cross_sectional_configuration")
+        _momentum_score_mode(cross, value["preheat_hours"])
     for row in rows:
         if (type(row) is not list or len(row) != 6 or row[0] not in {"trend", "breakout", "mean_reversion"}
                 or type(row[1]) is not str or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", row[1])
@@ -423,6 +439,7 @@ def research_strategy(row, name, configuration):
             informative=repr([(p,"1h","funding_rate") for p in sorted(configuration["pairs"])]))
     if row["param_id"].startswith("CSM"):
         cross = configuration.get("cross_sectional_momentum")
+        mode = _momentum_score_mode(cross, configuration["preheat_hours"])
         if (type(cross) is not dict or row["ema_fast"] != cross["lookback_hours"]
                 or row["ema_slow"] != 24 or str(row["minimal_roi"]) != "0"
                 or not re.fullmatch(r"-0\.\d+", str(row["stoploss"]))
@@ -432,11 +449,26 @@ def research_strategy(row, name, configuration):
             "        candles = self.dp.get_pair_dataframe(pair="+repr(pair)+", timeframe=self.timeframe).reindex(columns=['date','close','volume'])\n"
             "        panel["+repr(pair)+"] = pd.Series(candles['close'].where(candles['volume'] > 0).to_numpy(), index=pd.DatetimeIndex(pd.to_datetime(candles['date'], utc=True))).reindex(dates)"
             for pair in sorted(configuration["pairs"]))
-        return CROSS_SECTIONAL_MOMENTUM.format(cls="QFThin"+name,
+        source = CROSS_SECTIONAL_MOMENTUM.format(cls="QFThin"+name,
             lookback=cross["lookback_hours"], rebalance_hour=cross["rebalance_utc_hour"],
             pairs=repr(sorted(configuration["pairs"])), stop=row["stoploss"], panel_lines=panel_lines,
             informative=repr([(pair,"1h") for pair in sorted(configuration["pairs"])] )).replace(
                 "startup_candle_count = 40", "startup_candle_count = " + str(configuration["preheat_hours"]))
+        if mode == "LAGGED_RETURN_STD":
+            original = ('        winner = returns.abs().fillna(-1).idxmax(axis=1)\n'
+                        '        selected = winner.eq(metadata["pair"]) & complete\n')
+            if source.count(original) != 1:raise ValueError("research_cross_sectional_template")
+            source = source.replace(original, '''        # Each scale uses only 168 prior complete, closed 24-hour returns.
+        prior = returns.where(complete, np.nan).where(np.isfinite(returns)).shift(1)
+        scale = prior.rolling(168, min_periods=168).std(ddof=0)
+        scale = scale.where((scale > 0) & np.isfinite(scale))
+        ranked = returns / scale
+        valid = complete & np.isfinite(ranked).all(axis=1)
+        winner = pd.Series(None, index=dates, dtype=object)
+        winner.loc[valid] = ranked.loc[valid].abs().idxmax(axis=1)
+        selected = winner.eq(metadata["pair"]) & valid
+''')
+        return source
     original = S.render(row, name)  # reuse the existing coordinate/literal contract
     crash = row["param_id"].startswith("BOCR")
     if crash:
