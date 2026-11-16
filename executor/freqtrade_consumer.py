@@ -54,9 +54,16 @@ def _policy_strategy(source, strategy_class, scope):
     try:
         classes = [n for n in ast.parse(source).body
                    if isinstance(n, ast.ClassDef) and n.name == strategy_class]
-        values = [ast.literal_eval(n.value) for n in classes[0].body
-                  if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name)
-                  and t.id == 'trade_horizon' for t in n.targets)] if len(classes) == 1 else []
+        body = classes[0].body if len(classes) == 1 else []
+        declarations = [(n.value, n.targets if isinstance(n, ast.Assign) else [n.target])
+                        for n in body if isinstance(n, (ast.Assign, ast.AnnAssign))]
+        values = [ast.literal_eval(value) for value, targets in declarations
+                  if any(isinstance(t, ast.Name) and t.id == 'trade_horizon' for t in targets)]
+        if any((isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.name == 'trade_horizon')
+               or (isinstance(n, ast.AugAssign) and isinstance(n.target, ast.Name) and n.target.id == 'trade_horizon')
+               or (isinstance(n, ast.Delete) and any(isinstance(t, ast.Name) and t.id == 'trade_horizon' for t in n.targets))
+               for n in body):
+            values = []
     except (SyntaxError, ValueError, TypeError):
         values = []
     if (len(values) != 1 or type(values[0]) is not int

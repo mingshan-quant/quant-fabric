@@ -27,10 +27,17 @@ class ForecastDeclaration(unittest.TestCase):
     def test_missing_wrong_dynamic_or_duplicate_horizon_is_not_a_forecast(self):
         scope = {'account_policy': dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)}
         for body in ('pass', 'trade_horizon = 15', 'trade_horizon = True',
-                     'trade_horizon = int("60")', 'trade_horizon = 60\n    trade_horizon = 15'):
+                     'trade_horizon = int("60")', 'trade_horizon = 60\n    trade_horizon = 15',
+                     'trade_horizon = 60\n    trade_horizon: int = 15',
+                     'trade_horizon = 60\n    trade_horizon += 15',
+                     'trade_horizon = 60\n    del trade_horizon',
+                     'trade_horizon = 60\n    def trade_horizon(self): return 15'):
             with self.subTest(body=body), self.assertRaisesRegex(ContractError, 'policy_strategy_mismatch'):
                 C._policy_strategy('class Actual:\n    '+body, 'Actual', scope)
         C._policy_strategy('class Actual:\n    trade_horizon = 60', 'Actual', scope)
+        C._policy_strategy('class Actual:\n    trade_horizon: int = 60', 'Actual', scope)
+        with self.assertRaisesRegex(ContractError,'policy_strategy_mismatch'):
+            C._policy_strategy('class Other:\n    trade_horizon = 60', 'Actual', scope)
         C._policy_strategy('class Rule:\n    pass', 'Rule', {'account_policy': dynamic_policy()})
 
     def test_actual_prepare_rejects_before_filesystem_or_run_insert_without_import(self):
