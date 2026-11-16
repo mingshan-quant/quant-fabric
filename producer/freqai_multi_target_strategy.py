@@ -4,7 +4,7 @@ from datetime import timedelta
 from datetime import datetime, timezone
 from copy import deepcopy
 import logging
-from producer.freqai_research import features, horizons, signal_direction, targets, write_scorecards
+from producer.freqai_research import features, horizons, paper_commission_costs, signal_direction, targets, write_scorecards
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,12 @@ class QFMinuteMultiTarget(IStrategy):
     def _paper_signal_costs(self, pair, horizon, predicted_at):
         """Frozen account commission plus a freshly observed settlement-free interval."""
         import pandas as pd
-        configured = self.config.get("qf_freqai", {}).get("signal_costs", {}).get(pair, {}).get(str(horizon))
+        decision_at = datetime.now(timezone.utc)
+        quote = paper_commission_costs(self.config, at=decision_at.isoformat(), pairs=[pair])
+        if quote["state"] == "WAIT":
+            logger.warning("Paper signal fee WAIT pair=%s reason=%s", pair, quote["reason"])
+            return None
+        configured = quote["costs"].get(pair, {}).get(str(horizon))
         if configured is None:
             return None  # config.fee alone is a simulator setting, not commission evidence.
         try:
@@ -95,6 +100,10 @@ class QFMinuteMultiTarget(IStrategy):
             # fundingTimestamp is the next settlement; nextFundingTimestamp can be later.
             if (predicted_at > observed_at or not next_at > observed_at + pd.Timedelta(minutes=horizon)
                     or not next_at > predicted_at + pd.Timedelta(minutes=horizon)):
+                return None
+            if quote["state"] == "RECEIVED" and not (
+                    pd.Timestamp(configured["observed_at"]) <= observed_at < pd.Timestamp(configured["valid_until"])):
+                logger.warning("Paper signal fee WAIT pair=%s reason=prepare_current_commission_expired", pair)
                 return None
             costs = deepcopy(configured)
             for side in ("long", "short"):

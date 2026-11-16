@@ -16,6 +16,81 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from producer import freqai_research as F
 
 
+def commission_fixture(test, config, now):
+    """SYNTHETIC public fixture only; no real account/venue observation."""
+    import base64
+    temporary = tempfile.TemporaryDirectory(); test.addCleanup(temporary.cleanup)
+    root = Path(temporary.name).resolve()
+    scope = dict(producer="SYNTHETIC", account_scope=["LIVE", "binance", "SYNTHETIC"], reader_source_commit="a"*40)
+    body = json.dumps(dict(symbol="ETHUSDT", makerCommissionRate=".0003", takerCommissionRate=".0008")).encode()
+    doc = dict(schema_version=1, producer_id=scope["producer"], account_scope=scope["account_scope"],
+        reader_source_commit=scope["reader_source_commit"], valid_until=(now+pd.Timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        original_sources=[dict(endpoint="/fapi/v1/commissionRate", received_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            body_base64=base64.b64encode(body).decode(), bytes=len(body), sha256=F.digest(body))])
+    raw = json.dumps(doc).encode(); original = root/"CURRENT.json"
+    original.write_bytes(raw)
+    state = root/"UNMOUNTED_NATIVE_STATE.json"
+    config["timeframe"]="1m"
+    config["qf_freqai"]["execution_commission_read"]=dict(root=str(root), **scope)
+    return root, doc, raw, original, state
+
+
+class CommissionReader(unittest.TestCase):
+    def setUp(self):
+        self.now=pd.Timestamp("2026-11-11T19:00:01Z")
+        self.config=dict(dry_run=True, qf_freqai=dict(signal_costs={"ETH/USDT:USDT":{"60":dict(
+            complete=True, source_ref="EXPIRED_SYNTHETIC_STATIC", observed_at="2026-11-01T00:00:00Z", valid_until="2026-11-02T00:00:00Z",
+            long=dict(entry_fee_rate=.01,exit_fee_rate=.01,funding_cost_rate=None),
+            short=dict(entry_fee_rate=.01,exit_fee_rate=.01,funding_cost_rate=None))}}))
+        self.root,self.doc,self.raw,self.original,self.state=commission_fixture(self,self.config,self.now)
+
+    def read(self, at=None):
+        return F.paper_commission_costs(self.config, at=(at or self.now).isoformat())
+
+    def test_current_original_projects_both_sides_without_writes_or_static_expiry(self):
+        before={p:p.read_bytes() for p in self.root.rglob("*") if p.is_file()};config=copy.deepcopy(self.config)
+        result=self.read();self.assertEqual(result["state"],"RECEIVED",result)
+        row=result["costs"]["ETH/USDT:USDT"]["60"]
+        self.assertEqual(row["source_ref"],"CURRENT_ACCOUNT_COMMISSION#"+F.digest(self.raw))
+        for side in ("long","short"):
+            self.assertEqual((row[side]["entry_fee_rate"],row[side]["exit_fee_rate"]),(.0008,.0008))
+            self.assertIsNone(row[side]["funding_cost_rate"])
+        self.assertEqual(self.config,config);self.assertEqual(before,{p:p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
+
+    def test_explicit_missing_bad_scope_body_hash_and_expiry_never_fall_back(self):
+        original=copy.deepcopy(self.config)
+        for key,value in (("producer","OTHER"),("account_scope",["LIVE","binance","OTHER"]),("reader_source_commit","b"*40)):
+            self.config=copy.deepcopy(original);self.config["qf_freqai"]["execution_commission_read"][key]=value
+            self.assertEqual(self.read()["state"],"WAIT")
+        self.config=copy.deepcopy(original)
+        self.assertEqual(self.read(self.now-pd.Timedelta(seconds=1))["state"],"WAIT")
+        self.assertEqual(self.read(self.now+pd.Timedelta(minutes=10))["state"],"WAIT")
+        changed=copy.deepcopy(self.doc);changed["original_sources"][0]["sha256"]="0"*64
+        self.original.write_text(json.dumps(changed));self.assertEqual(self.read()["state"],"WAIT")
+        self.original.unlink();self.assertEqual(self.read()["state"],"WAIT")
+        self.config["qf_freqai"]["execution_commission_read"]=None;self.assertEqual(self.read()["state"],"WAIT")
+        del self.config["qf_freqai"]["execution_commission_read"]
+        self.assertEqual(self.read()["state"],"LEGACY_STATIC")
+
+    def test_public_directory_only_CURRENT_and_symlink_or_nonpaper_cannot_be_used(self):
+        self.assertEqual([p.name for p in self.root.iterdir()],["CURRENT.json"])
+        self.assertEqual(self.read()["state"],"RECEIVED")
+        saved=self.original.with_suffix(".saved");self.original.rename(saved);self.original.symlink_to(saved)
+        self.assertEqual(self.read()["state"],"WAIT")
+        self.original.unlink();saved.rename(self.original)
+        self.config["dry_run"]=False;self.assertEqual(self.read()["state"],"WAIT")
+        self.config["dry_run"]=True;self.config["timeframe"]="5m";self.assertEqual(self.read()["state"],"WAIT")
+
+    def test_installed_producer_only_projection_has_no_Core_or_flat_dependency(self):
+        import shutil
+        package=self.root/"portable/producer";package.mkdir(parents=True)
+        (package/"__init__.py").write_text("")
+        shutil.copyfile(Path(F.__file__),package/"freqai_research.py")
+        code="import sys;sys.path.insert(0,sys.argv[1]);from producer import freqai_research as F;import json; c=json.loads(sys.argv[2]);r=F.paper_commission_costs(c,at=sys.argv[3]);assert r['state']=='RECEIVED',r;assert not any(n.startswith('core') or n in ('supply_core','contract_v1','feedback_state') for n in sys.modules)"
+        run=subprocess.run([sys.executable,"-I","-B","-c",code,str(package.parent),json.dumps(self.config),self.now.isoformat()],capture_output=True,text=True)
+        self.assertEqual(run.returncode,0,run.stderr)
+
+
 class Forecast(unittest.TestCase):
     def test_each_prediction_uses_loaded_native_pair_model_not_empty_fit_filename(self):
         calls=[]
@@ -283,6 +358,53 @@ class PaperSignalWiring(unittest.TestCase):
 
     def enter(self):
         return self.strategy.populate_entry_trend(self.frame.copy(),dict(pair=self.pair))
+
+    def test_partial_current_quote_isolates_missing_pair_without_weakening_full_projection(self):
+        root,doc,raw,original,state=commission_fixture(self,self.config,self.now)
+        missing="SOL/USDT:USDT"
+        self.config["qf_freqai"]["signal_costs"][missing]=copy.deepcopy(self.config["qf_freqai"]["signal_costs"][self.pair])
+        before=copy.deepcopy(self.config)
+        # Core still requires every requested package pair; only paper scopes a current decision.
+        self.assertEqual(F.paper_commission_costs(self.config,at=self.now.isoformat())["state"],"WAIT")
+        self.assertEqual(F.paper_commission_costs(self.config,at=self.now.isoformat(),pairs=[self.pair])["state"],"RECEIVED")
+        self.assertEqual(F.paper_commission_costs(self.config,at=self.now.isoformat(),pairs=[missing])["state"],"WAIT")
+        self.assertEqual(self.enter().enter_long.tolist(),[0,1])
+        missing_result=self.strategy.populate_entry_trend(self.frame.copy(),dict(pair=missing))
+        self.assertEqual(missing_result.enter_long.tolist(),[0,0])
+        from producer.paper_forward_comparison import signal_fee_source
+        sources=signal_fee_source(self.config,at=self.now.isoformat(),pairs=[self.pair,missing])
+        self.assertEqual(sources[self.pair]["state"],"RECEIVED")
+        self.assertEqual(sources[self.pair]["source_ref"],"CURRENT_ACCOUNT_COMMISSION#"+F.digest(raw))
+        self.assertEqual(sources[missing]["state"],"WAIT")
+        self.assertNotIn("source_ref",sources[missing])
+        history=pd.DataFrame(dict(date_pred=[self.now-pd.Timedelta(minutes=1)],close_price=[100.]))
+        drawer=SimpleNamespace(historic_predictions={self.pair:history},historic_predictions_path=root/"historic.pkl")
+        candles=pd.DataFrame(dict(date=history.date_pred,close=history.close_price))
+        config=dict(self.config,freqai=dict(identifier="SYNTHETIC_EXISTING_MODEL"))
+        with patch.object(F,"evaluate",return_value=dict(actual_net="UNKNOWN")) as evaluate,patch.object(F,"paper_account",return_value={}):
+            paths=F.write_scorecards(drawer,candles,self.pair,config,self.now)
+        for path in paths:
+            report=json.loads(path.read_bytes())
+            self.assertEqual(report["signal_fee_source"]["state"],"RECEIVED")
+            self.assertEqual(report["signal_fee_source"]["scope"],"CURRENT_ENTRY_QUOTE_NOT_HISTORICAL_FEE_BASIS")
+            self.assertEqual(report["signal_fee_source"]["as_of"],self.now.isoformat())
+            self.assertEqual(report["forecast"]["actual_net"],"UNKNOWN")
+        self.assertTrue(all(call.kwargs["costs"] is None for call in evaluate.call_args_list))
+        self.assertEqual(self.config,before)
+
+    def test_current_quote_after_prediction_uses_decision_time_latest_only_and_WAIT_preserves_exit(self):
+        root,doc,raw,original,state=commission_fixture(self,self.config,self.now)
+        self.frame["qf_recorded_at"]=self.now.timestamp()-2
+        before=self.frame.copy();config=copy.deepcopy(self.config)
+        self.assertEqual(self.enter().enter_long.tolist(),[0,1])
+        self.frame["&-return_60m"]=-.002;self.assertEqual(self.enter().enter_short.tolist(),[0,1])
+        original.unlink()
+        with self.assertLogs(self.ns["logger"],level="WARNING") as logs:
+            result=self.enter()
+        self.assertIn("WAIT",str(logs.output));self.assertEqual(int(result.enter_long.sum()+result.enter_short.sum()),0)
+        self.assertEqual(self.config,config)
+        self.assertEqual(self.strategy.custom_exit(self.pair,SimpleNamespace(enter_tag="freqai_60m",open_date_utc=self.now-pd.Timedelta(hours=1)),self.now,1,0),"freqai_horizon_due")
+        pd.testing.assert_frame_equal(result[before.columns.drop("&-return_60m")],before.drop(columns="&-return_60m"))
 
     def test_default_60m_latest_only_known_bilateral_fees_and_no_settlement(self):
         before=copy.deepcopy(self.config);original=self.frame.copy()

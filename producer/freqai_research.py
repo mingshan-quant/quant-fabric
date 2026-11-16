@@ -1,5 +1,8 @@
 """Small FreqAI 2026.10 adapter. Forecast scores are not portfolio/backtest PnL."""
 from datetime import datetime, timezone
+import base64
+import copy
+import re
 import hashlib
 import json
 import math
@@ -12,6 +15,160 @@ VERSION = "QF_MINUTE_MULTI_RIDGE_V1"
 def digest(value):
     raw = value if isinstance(value, bytes) else json.dumps(value, sort_keys=True, allow_nan=False).encode()
     return hashlib.sha256(raw).hexdigest()
+
+
+def _commission_need(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def _commission_time(value):
+    at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
+
+
+def _commission_number(value, *, _need=None):
+    _need = _need or _commission_need
+    _need(not isinstance(value, bool), "boolean_amount")
+    value = float(value)
+    _need(math.isfinite(value), "nonfinite_amount")
+    return value
+
+
+def _commission_json(raw):
+    def pairs(items):
+        out = {}
+        for key, value in items:
+            if key in out:
+                raise ValueError("feedback_source_duplicate_key")
+            out[key] = value
+        return out
+    def invalid(value):
+        raise ValueError("feedback_source_nonfinite")
+    try:
+        return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
+    except (UnicodeError, RecursionError):
+        raise ValueError("feedback_source_json") from None
+
+
+def _commission_document(raw, *, _need=None):
+    """Original Core current-commission wire subset; stdlib only, no signing."""
+    _need = _need or _commission_need
+    _need(type(raw) is bytes and len(raw) <= 50000 and not raw.startswith(b"\xef\xbb\xbf"),
+          "prepare_current_commission_json")
+    doc = _commission_json(raw.decode("utf-8"))
+    def subset(value, depth=0):
+        _need(depth <= 16 and value is not None, "prepare_current_commission_json_subset")
+        if type(value) is str:
+            _need(not any(0xD800 <= ord(c) <= 0xDFFF or 0xFDD0 <= ord(c) <= 0xFDEF
+                or ord(c) & 0xFFFF in (0xFFFE, 0xFFFF) for c in value), "prepare_current_commission_unicode")
+        elif type(value) in (dict, list):
+            for child in (value.values() if type(value) is dict else value):
+                subset(child, depth+1)
+    subset(doc)
+    # Equivalent canonical subset, without importing Core's signing contract.
+    def canonical_subset(value):
+        if type(value) is dict:
+            for key, child in value.items():
+                key.encode("ascii")
+                canonical_subset(child)
+        elif type(value) is list:
+            for child in value:
+                canonical_subset(child)
+        elif type(value) is int and abs(value) > 2**53-1:
+            raise ValueError("integer outside safe range")
+        elif type(value) is float:
+            raise ValueError("float not allowed in signed payload")
+    canonical_subset(doc)
+    return doc
+
+
+def _commission_utc(value, *, _need=None):
+    (_need or _commission_need)(type(value) is str and re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z", value), "prepare_current_commission_utc")
+    return _commission_time(value)
+
+
+def _commission_rates(raw, *, _need=None):
+    _need = _need or _commission_need
+    rates={};observed={}
+    for ref in json.loads(raw)['original_sources']:
+        body=base64.b64decode(ref['body_base64'],validate=True)
+        _need(ref['endpoint']=='/fapi/v1/commissionRate'and ref.get('http_status',200)==200
+            and len(body)==ref['bytes']and digest(body)==ref['sha256'],'prepare_execution_commission_original')
+        row=json.loads(body);pair=row['symbol'].removesuffix('USDT')+'/USDT:USDT'
+        _need(row['symbol'].endswith('USDT')and pair not in rates,'prepare_execution_commission_symbol')
+        rates[pair]=max(_commission_number(row[k], _need=_need)for k in('makerCommissionRate','takerCommissionRate'))
+        observed[pair]=_commission_time(ref['received_at'])
+    return rates,observed
+
+
+def execution_commission_projection(raw, template, *, producer, account_scope, reader_source_commit, at, _need=None):
+    """Project a supplied current original and its declared expiry, never invent a TTL.
+
+    Historical comparison files and non-commission cost fields are untouched.
+    The provider's expiry is an acceptance policy, not an exchange guarantee.
+    """
+    _need = _need or _commission_need
+    doc=_commission_document(raw, _need=_need)
+    _need(set(doc)=={'schema_version','producer_id','account_scope','reader_source_commit',
+        'valid_until','original_sources'} and type(doc['schema_version'])is int and doc['schema_version']==1
+        and doc['producer_id']==producer and doc['account_scope']==account_scope
+        and doc['reader_source_commit']==reader_source_commit,'prepare_current_commission_scope')
+    rates,observed=_commission_rates(raw, _need=_need);end=_commission_utc(doc['valid_until'], _need=_need);now=_commission_time(at)
+    for ref in doc['original_sources']:_commission_utc(ref['received_at'], _need=_need)
+    _need(type(template)is dict and template and set(template)<=set(rates),'prepare_current_commission_pairs')
+    costs=copy.deepcopy(template)
+    for pair in costs:
+        _need(observed[pair]<=now<end,'prepare_current_commission_expired')
+        row=costs[pair]['60'];_need(row.get('complete')is True,'prepare_current_commission_template')
+        row.update(observed_at=observed[pair].isoformat().replace('+00:00','Z'),
+            valid_until=doc['valid_until'],source_ref='CURRENT_ACCOUNT_COMMISSION#'+digest(raw))
+        for side in('long','short'):
+            row[side].update(entry_fee_rate=rates[pair],exit_fee_rate=rates[pair])
+    return costs
+
+
+def paper_commission_costs(config, *, at, pairs=None):
+    """Read the protected SideWork CURRENT packet via a read-only directory mount.
+
+    Hashes bind local bytes, not signatures. The frozen mount/scope remains the
+    trust boundary. This quote is for a current entry, never historical fills.
+    """
+    setting = config.get("qf_freqai", {})
+    if "execution_commission_read" not in setting:
+        return dict(state="LEGACY_STATIC", costs=setting.get("signal_costs", {}))
+    try:
+        scope = setting["execution_commission_read"]
+        _commission_need(config.get("dry_run") is True and config.get("timeframe") == "1m"
+            and setting.get("trade_horizon", 60) == 60, "paper_current_commission_dryrun_1m_60m")
+        _commission_need(type(scope) is dict and set(scope) ==
+            {"root", "producer", "account_scope", "reader_source_commit"}, "paper_current_commission_scope")
+        _commission_need(type(scope["producer"]) is str and bool(scope["producer"])
+            and type(scope["account_scope"]) is list and len(scope["account_scope"]) == 3
+            and scope["account_scope"][:2] == ["LIVE", "binance"]
+            and all(type(x) is str and x for x in scope["account_scope"])
+            and type(scope["reader_source_commit"]) is str
+            and re.fullmatch("[0-9a-f]{40}", scope["reader_source_commit"]), "paper_current_commission_scope")
+        root = Path(scope["root"])
+        _commission_need(root.is_absolute() and root.resolve() == root, "paper_current_commission_root")
+        def read(path, limit):
+            _commission_need(path.resolve() == path and path.is_file(), "paper_current_commission_path")
+            with path.open("rb") as stream:
+                raw = stream.read(limit+1)
+            _commission_need(len(raw) <= limit, "paper_current_commission_size")
+            return raw
+        raw = read(root/"CURRENT.json", 50000)
+        template = setting["signal_costs"]
+        if pairs is not None:
+            template = {pair: template[pair] for pair in pairs}
+        costs = execution_commission_projection(raw, template, at=at,
+            **{key: scope[key] for key in ("producer", "account_scope", "reader_source_commit")})
+        return dict(state="RECEIVED", costs=costs, original_ref=dict(bytes=len(raw), sha256=digest(raw)),
+            source_ref="CURRENT_ACCOUNT_COMMISSION#"+digest(raw), as_of=at,
+            scope="CURRENT_ENTRY_QUOTE_NOT_HISTORICAL_FEE_BASIS")
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
+        return dict(state="WAIT", as_of=at, scope="CURRENT_ENTRY_QUOTE_NOT_HISTORICAL_FEE_BASIS", reason=str(error) if isinstance(error, ValueError) else type(error).__name__)
 
 
 def horizons(config):
@@ -245,6 +402,9 @@ def write_scorecards(drawer, candles, pair, config, now, *, costs=None):
             generated_at=now.isoformat(), native_predictions=str(drawer.historic_predictions_path),
             forecast=evaluate(predictions, prices, pair, now, selected=horizons(config), costs=costs),
             paper_account=paper_account(config, pair, start, end, now))
+        if "execution_commission_read" in config.get("qf_freqai", {}):
+            signal_fee = paper_commission_costs(config, at=now.isoformat(), pairs=[pair])
+            report["signal_fee_source"] = {k: v for k, v in signal_fee.items() if k != "costs"}
         target = folder / f"qf_scorecard_{safe_pair}_{start.date().isoformat()}.json"
         temporary = None
         try:

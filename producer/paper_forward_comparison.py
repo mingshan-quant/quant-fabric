@@ -256,6 +256,21 @@ def _observe_qualification(profile, registration, start, current, target, as_of,
     return target
 
 
+def signal_fee_source(account, *, at, pairs=None):
+    """Current entry quote only; never the native ledger's historical fee evidence."""
+    from producer.freqai_research import paper_commission_costs
+    if "execution_commission_read" not in account.get("qf_freqai", {}):
+        quote = paper_commission_costs(account, at=at)
+        return dict(state="LEGACY_STATIC", source_refs=sorted({row["source_ref"]
+            for pair in (pairs if pairs is not None else quote["costs"])
+            for row in (quote["costs"][pair]["60"],)}))
+    sources = {}
+    for pair in (pairs if pairs is not None else account["qf_freqai"]["signal_costs"]):
+        quote = paper_commission_costs(account, at=at, pairs=[pair])
+        sources[pair] = {key: value for key, value in quote.items() if key != "costs"}
+    return sources
+
+
 def observe(drawer, config, now):
     """Read-only native account marks on the existing new-candle callback, no promotion."""
     import pandas as pd
@@ -277,7 +292,7 @@ def observe(drawer, config, now):
     common = set.intersection(*(set(values.index) for values in series.values()))
     if not common: return []
     price_at = max(common); prices = {pair:float(values.loc[price_at]) for pair,values in series.items()}
-    accounts = {}; public_accounts = {}
+    accounts = {}; public_accounts = {}; signal_fees = {}
     qualification_profile = registration_file.with_name("QUALIFICATION_INPUTS.json")
     qualification_enabled = qualification_profile.is_file()
     for name, filename in registration["account_configs"].items():
@@ -285,10 +300,14 @@ def observe(drawer, config, now):
         if (account["dry_run"] is not True or account["exchange"].get("key") or account["exchange"].get("secret")
                 or not account["db_url"].startswith("sqlite:///")):
             raise ValueError("paper_comparison_keyless_native_config_required")
+        current_read = "execution_commission_read" in account.get("qf_freqai", {})
+        signal_fees[name] = signal_fee_source(account, at=now.isoformat(), pairs=registration["pairs"])
         refs = sorted({account["qf_freqai"]["signal_costs"][pair]["60"]["source_ref"] for pair in registration["pairs"]})
         accounts[name] = dict(db_path=account["db_url"].removeprefix("sqlite:///"), initial_wallet=account["dry_run_wallet"],
             source_ref=account["db_url"]+"#native_trades",
-            fee_source_ref=str(path)+"#qf_freqai.signal_costs; "+",".join(refs),
+            fee_source_ref=(account["db_url"]+"#trades.fee_open_cost,fee_close_cost_NATIVE_SIMULATION_ASOF"
+                +"; HISTORICAL_CONFIGURED_COMMISSION="+str(path)+"#qf_freqai.signal_costs; "+",".join(refs)
+                if current_read else str(path)+"#qf_freqai.signal_costs; "+",".join(refs)),
             funding_source_ref=account["db_url"]+"#trades.funding_fees_NATIVE_SIMULATION_ASOF")
         if qualification_enabled:
             public_config = {k: account[k] for k in ("dry_run", "timeframe", "dry_run_wallet", "stake_amount", "max_open_trades", "tradable_balance_ratio") if k in account}
@@ -297,7 +316,7 @@ def observe(drawer, config, now):
                 pairs=registration["pairs"], public_config=public_config)
     snapshot = capture(accounts, prices=prices, price_at=price_at.isoformat(), as_of=now.isoformat(),
         price_source_ref=str(drawer.historic_predictions_path)+"#date_pred_PLUS_1m_close_price", profit_for=native_profit)
-    snapshot.update(registration_record_id=registration["record_id"], native_engine=native_version,
+    snapshot.update(signal_fee_source=signal_fees, registration_record_id=registration["record_id"], native_engine=native_version,
         scope="NATIVE_PAPER_SIMULATION_CURRENT_EXIT_FEE_ESTIMATE_NOT_CASH")
     if qualification_enabled:
         snapshot.update(at=snapshot["as_of"], accounts=public_accounts)

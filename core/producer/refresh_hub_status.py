@@ -447,7 +447,7 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory):
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
@@ -466,12 +466,21 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory)
     state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
     def projected(raw):
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
+    def public(raw, *, locked=False):
+        try:
+            if locked:S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
+            else:
+                with S.lock(root/'state/.core-pack.lock',wait=False):
+                    S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
+        except (OSError,ValueError) as error:
+            if diagnostics is not None:diagnostics['public_cache_error']=type(error).__name__
     if prior.get('scope_sha256')==key and prior.get('original_ref'):
         try:
             ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
             _,raw=P._raw(path)
             if len(raw)!=ref['bytes']or S.digest(raw)!=ref['sha256']:raise ValueError('native_current_commission_original_changed')
             costs=projected(raw);S.sync_file(path,raw)
+            public(raw)
             return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
         except (OSError,ValueError,KeyError):pass
     if prior.get('scope_sha256')==key and prior.get('next_attempt_epoch',0)>time.time():
@@ -499,6 +508,7 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory)
             S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
                 'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':{
                     'path':str(wire_path.relative_to(root)),'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}})
+            public(raw,locked=True)
         return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
     except Exception as error:
         if isinstance(error,S.LockBusy):raise
@@ -519,7 +529,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
-        inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory)
+        inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
         prepared=P.prepare(root,**inputs)
         if inputs.get('execution_probe')is not None:
             P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND

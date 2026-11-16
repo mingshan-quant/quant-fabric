@@ -26,6 +26,88 @@ def position(total,*,rate=2400.):
 
 
 class PaperComparison(unittest.TestCase):
+    def test_observer_current_signal_quote_does_not_replace_DB_fees_or_old_boundary(self):
+        import json, tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import pandas as pd
+        from producer import paper_forward_comparison as P
+        from tests.test_freqai_research import commission_fixture
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary).resolve();now=pd.Timestamp(START)
+            account=dict(dry_run=True,exchange={},db_url="sqlite:////SYNTHETIC/native.sqlite",dry_run_wallet=1000,
+                qf_freqai=dict(signal_costs={"ETH/USDT:USDT":{"60":dict(complete=True,source_ref="EXPIRED_STATIC",
+                    long={},short={})}}))
+            _,_,_,original,_=commission_fixture(self,account,now)
+            configfile=root/"account.json";configfile.write_text(json.dumps(account))
+            registration=dict(record_id="b"*64, pairs=["ETH/USDT:USDT"],account_configs={arm:str(configfile) for arm in ARMS},
+                method=dict(start=START,end=END))
+            (root/"COMPARISON_PREREGISTER.json").write_text(json.dumps(registration))
+            model=root/"model";model.mkdir()
+            drawer=SimpleNamespace(historic_predictions_path=model/"historic.pkl", historic_predictions={"ETH/USDT:USDT":pd.DataFrame(
+                dict(date_pred=[now-pd.Timedelta(minutes=1)],close_price=[2400.]))})
+            captured=[]
+            def capture(accounts,**kwargs):
+                captured.append(copy.deepcopy(accounts))
+                result=snapshot(kwargs["as_of"])
+                for arm in ARMS:
+                    result["arms"][arm]["cost_source"]["fee_source_ref"]=accounts[arm]["fee_source_ref"]
+                return result
+            with patch.dict(sys.modules,{"freqtrade":SimpleNamespace(__version__="SYNTHETIC")}),patch("producer.paper_account_snapshot.capture",side_effect=capture):
+                paths=P.observe(drawer,dict(user_data_dir=str(root/"user_data")),now)
+                start=paths[0].read_bytes();current=json.loads(paths[1].read_bytes())
+                self.assertEqual(current["signal_fee_source"][ARMS[0]]["ETH/USDT:USDT"]["state"],"RECEIVED")
+                self.assertNotIn("CURRENT_ACCOUNT_COMMISSION",captured[0][ARMS[0]]["fee_source_ref"])
+                self.assertIn("fee_open_cost,fee_close_cost",captured[0][ARMS[0]]["fee_source_ref"])
+                original.unlink()
+                paths=P.observe(drawer,dict(user_data_dir=str(root/"user_data")),now+pd.Timedelta(minutes=1))
+            self.assertEqual(paths[0].read_bytes(),start)
+            current=json.loads(paths[1].read_bytes())
+            self.assertEqual(current["signal_fee_source"][ARMS[0]]["ETH/USDT:USDT"]["state"],"WAIT")
+            result=json.loads(paths[2].read_bytes());self.assertEqual(result["relative_return_difference"],0.)
+            self.assertEqual(current["arms"][ARMS[0]]["closed_profit_abs"],0.)
+
+    def test_real_DB_capture_and_full_eligibility_keep_historical_commission_with_current_quotes(self):
+        import json
+        import pandas as pd
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from producer import paper_forward_comparison as P
+        from tests.test_forward_paper_eligibility import ForwardEligibility, stamp
+        from tests.test_freqai_research import commission_fixture
+        f=ForwardEligibility();f.setUp();self.addCleanup(f.doCleanups)
+        now=pd.Timestamp(stamp(12));configs={}
+        for arm,source in f.accounts.items():
+            cfg=dict(source["public_config"],exchange={},db_url="sqlite:///"+source["snapshot_path"])
+            cfg["qf_freqai"]=copy.deepcopy(cfg["qf_freqai"])
+            cfg["qf_freqai"]["signal_costs"]={pair:{"60":dict(complete=True,
+                source_ref="HISTORICAL_COMMISSION#"+f.fee_sha,long={},short={})} for pair in f.pairs}
+            commission_fixture(self,cfg,now)  # Different current rate; not the historical DB's fee basis.
+            configs[arm]=str(f.write(arm+"_config.json",cfg))
+        reg=json.loads(f.registration.read_bytes());reg.update(record_id="c"*64,pairs=f.pairs,account_configs=configs)
+        f.write("COMPARISON_PREREGISTER.json",reg)
+        folder=f.root/"model";folder.mkdir();start=folder/("qf_forward_start_"+reg["record_id"][:16]+".json")
+        initial=f.snapshot(1);initial["registration_record_id"]=reg["record_id"];start.write_text(json.dumps(initial));original_start=start.read_bytes()
+        drawer=SimpleNamespace(historic_predictions_path=folder/"historic.pkl",historic_predictions={pair:pd.DataFrame(
+            dict(date_pred=[now-pd.Timedelta(minutes=1)],close_price=[100.])) for pair in f.pairs})
+        # All fixture trades are closed: actual SQLite capture requires no SDK profit callback.
+        with patch.dict(sys.modules,{"freqtrade":SimpleNamespace(__version__="SYNTHETIC")}):
+            paths=P.observe(drawer,dict(user_data_dir=str(f.root/"user_data")),now)
+        end=json.loads(paths[1].read_bytes())
+        for arm in ARMS:
+            self.assertEqual(end["signal_fee_source"][arm][f.pairs[0]]["state"],"RECEIVED")
+            self.assertEqual(end["signal_fee_source"][arm][f.pairs[1]]["state"],"WAIT")
+            ref=end["arms"][arm]["cost_source"]["fee_source_ref"]
+            self.assertIn("HISTORICAL_CONFIGURED_COMMISSION",ref);self.assertIn(f.fee_sha,ref)
+        history=json.loads(f.history.read_bytes());history["observations"][-1]=end
+        history_path=f.write("observed_equity_history.json",history)
+        result=f.evaluate(start_path=start,end_path=paths[1],equity_history_path=history_path)
+        self.assertEqual(result["state"],"READY_TEST_VALIDATION",result)
+        self.assertEqual(start.read_bytes(),original_start)
+        f.change_db("UPDATE trades SET fee_open=.0009 WHERE id=1")
+        bad=f.evaluate(start_path=start,end_path=paths[1],equity_history_path=history_path)
+        self.assertIn("commission_original_mismatch",bad["missing"])  # The SHA alone cannot green a different DB rate.
+
     def test_normalizes_actual_start_equity_not_seed_or_closed_count(self):
         start=snapshot(START,closed=(100.,0.));end=snapshot(END,closed=(111.,10.))
         end["arms"][ARMS[0]]["closed_count"]=7;end["arms"][ARMS[1]]["closed_count"]=2
