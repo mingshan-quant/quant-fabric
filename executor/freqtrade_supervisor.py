@@ -211,6 +211,8 @@ def collect_native(state, binding, *, limit=5000):
     snapshot_sha = sha256(_json(snapshot))
     # Binding DB is produced by trusted engine hooks, never substituted orders.
     signal_map = {}
+    entry_request_originals = []
+    entry_request_evidence_status, entry_request_evidence_reason = 'UNKNOWN', 'NO_ENTRY_GUARD_DB'
     signal_db = state / "entry_attempts.sqlite3"
     if signal_db.exists() and not signal_db.is_symlink():
         with closing(sqlite3.connect(signal_db.as_uri() + "?mode=ro", uri=True, timeout=5)) as c:
@@ -219,6 +221,31 @@ def collect_native(state, binding, *, limit=5000):
             c.set_progress_handler(lambda: 1, 2_000_000)
             for pair, oid, signal, kind in c.execute("SELECT pair,order_id,signal_at,kind FROM order_bindings LIMIT ?", (limit + 1,)):
                 signal_map[(pair, oid)] = (signal, kind)
+            # Optional original request evidence shares the existing source
+            # budget. Failure here must not disable exits or reconciliation.
+            try:
+                if c.execute("SELECT 1 FROM sqlite_schema WHERE name='account_native_requests' AND type='table'").fetchone() is None:
+                    entry_request_evidence_reason = 'NO_ACCOUNT_NATIVE_REQUESTS_TABLE'
+                else:
+                    budget = max(0, 2_000_000 - len(_json(snapshot)))
+                    used = 2
+                    for pair, oid in sorted({(o['ft_pair'], str(o['order_id'])) for o in orders}):
+                        for client, body in c.execute("SELECT client_id,body FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=? AND json_extract(body,'$.run_id')=? AND json_extract(body,'$.package_sha256')=?", (oid, pair, binding['run_id'], binding['package_sha256'])):
+                            if type(body) is not str:
+                                raise ValueError('entry_request_original_text')
+                            original = json.loads(body)
+                            if type(original) is not dict or original.get('client_order_id') != client:
+                                raise ValueError('entry_request_client_binding')
+                            item = dict(pair=pair, order_id=oid, client_id=client, body=body,
+                                        body_sha256=sha256(body.encode()))
+                            used += len(_json(item)) + 1
+                            if used > budget:
+                                raise ValueError('entry_request_source_budget')
+                            entry_request_originals.append(item)
+                    entry_request_evidence_status, entry_request_evidence_reason = 'AVAILABLE', None
+            except (sqlite3.Error, ValueError, TypeError, UnicodeError) as exc:
+                entry_request_originals = []
+                entry_request_evidence_status, entry_request_evidence_reason = 'UNKNOWN', type(exc).__name__
         if len(signal_map) > limit:
             raise ContractError("signal_collection_capacity_no_truncation")
     for event in events:
@@ -226,6 +253,9 @@ def collect_native(state, binding, *, limit=5000):
         event.update({"package_sha256": binding["package_sha256"], "run_id": binding["run_id"],
                       "strategy_class": binding["strategy_class"], "snapshot_sha256": snapshot_sha})
     return {"trades": trades, "orders": orders, "events": events, "snapshot_sha256": snapshot_sha,
+            "entry_request_originals": entry_request_originals,
+            "entry_request_evidence_status": entry_request_evidence_status,
+            "entry_request_evidence_reason": entry_request_evidence_reason,
             "filled_positions": filled_positions, "filled_positions_sha256": sha256(_json(filled_positions)),
             "closed_trades": sum(not bool(t["is_open"]) for t in trades), "completed_rounds": completed_rounds,
             "canceled_orders": sum(str(o["status"]) == "canceled" for o in orders),

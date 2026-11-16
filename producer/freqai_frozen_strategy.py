@@ -111,6 +111,7 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
     def populate_entry_trend(self, dataframe, metadata):
         dataframe["enter_long"] = 0
         dataframe["enter_short"] = 0
+        dataframe["qf_frozen_signal_context"] = ""
         if dataframe.empty or metadata["pair"] not in self.model_exports:
             return dataframe
         index, row = dataframe.index[-1], dataframe.iloc[-1]
@@ -125,6 +126,25 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
             if side:
                 dataframe.loc[index,"enter_long" if side > 0 else "enter_short"] = 1
                 dataframe.loc[index,"enter_tag"] = "freqai_frozen_60m"
+                # Retain the inputs actually seen by this callback. This is
+                # evidence for a later conditional replay, not a new signal.
+                try:
+                    columns = self.model_exports[metadata["pair"]]["features"]
+                    context = dict(schema_version=1, pair=metadata["pair"],
+                        model_version=str(row["qf_frozen_model_version"]),
+                        feature_columns=list(columns),
+                        feature_values=[float(row[name]) for name in columns],
+                        prediction_column="&-return_60m", prediction=float(row["&-return_60m"]),
+                        do_predict=int(row["do_predict"]),
+                        candle_open_at=pd.Timestamp(row["date"]).isoformat(),
+                        candle_closed_at=predicted_at.isoformat(),
+                        decision_observed_at=costs["funding_observed_at"],
+                        entry_side="long" if side > 0 else "short",
+                        commission_funding_observation=costs, model_valid_until=until)
+                    evidence = json.dumps(context,sort_keys=True,separators=(",",":"),allow_nan=False)
+                except (KeyError,TypeError,ValueError,OverflowError):
+                    evidence = '{"schema_version":1,"status":"UNKNOWN","reason":"signal_context_unavailable"}'
+                dataframe.loc[index,"qf_frozen_signal_context"] = evidence
         return dataframe
 
     def populate_exit_trend(self, dataframe, metadata):
