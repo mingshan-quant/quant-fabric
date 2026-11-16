@@ -180,14 +180,28 @@ class ForwardPrepare(unittest.TestCase):
         transport=Opener();first_raw=packet(13,20,'.0008')
         with patch.object(IO,'datetime',Clock),patch.object(pack_new,'datetime',Clock),patch.object(IO.time,'sleep'):
             with patch.object(P.S,'now',return_value=stamp(14)):
-                first=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
-                self.assertEqual(first['state'],'FORWARD_PACKAGE_QUEUED',first)
                 public=self.root/'public-cache/execution_commission/CURRENT.json'
+                original_atomic=P.S.atomic_bytes
+                def unavailable(path,*args,**kwargs):
+                    if Path(path)==public:raise PermissionError('SYNTHETIC_PUBLIC_READONLY')
+                    return original_atomic(path,*args,**kwargs)
+                with patch.object(P.S,'atomic_bytes',side_effect=unavailable):
+                    first=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(first['state'],'FORWARD_PACKAGE_QUEUED',first)
+                self.assertEqual(first['public_cache_error'],'PermissionError')
+                state_path=self.root/'state/native_execution_commission.json'
+                self.assertEqual(P.S.load(state_path)['state'],'RECEIVED');self.assertFalse(public.exists())
+                received=state_path.read_bytes()
+                with patch.object(P.S,'atomic_bytes',side_effect=unavailable):
+                    cached=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(cached['state'],'FORWARD_PACKAGE_QUEUED',cached)
+                self.assertEqual(cached['public_cache_error'],'PermissionError')
+                self.assertEqual(state_path.read_bytes(),received);self.assertEqual(len(transport.requests),1)
+                IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
                 self.assertEqual(public.read_bytes(),first_raw)
                 self.assertEqual([p.name for p in public.parent.iterdir()],['CURRENT.json'])
                 again=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
                 self.assertEqual(again['package_id'],first['package_id']);self.assertEqual(len(transport.requests),1)
-                state_path=self.root/'state/native_execution_commission.json'
                 unknown=P.S.load(state_path);unknown['state']='UNKNOWN_RETAIN_ORIGINALS';P.S.atomic(state_path,unknown)
                 state_before=state_path.read_bytes();public.unlink()
                 reused=IO._native_execution_commission_inputs(self.root,copy.deepcopy(config),signer=None,
