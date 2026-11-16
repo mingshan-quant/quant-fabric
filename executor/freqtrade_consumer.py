@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from contextlib import closing
 from datetime import datetime, timezone
+import ast
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,28 @@ class _ClosingConnection(sqlite3.Connection):
 def _json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
                       separators=(",", ":"), allow_nan=False).encode()
+
+
+def _policy_strategy(source, strategy_class, scope):
+    """Reject a known incompatible forecast contract without importing signed code.
+
+    This checks the declared holding horizon, not prediction quality or signals;
+    the existing native planner still checks the actual analyzed frame.
+    """
+    policy = scope.get('account_policy', {})
+    if policy.get('algorithm') != 'FORECAST_HORIZON_EXPOSURE_V1':
+        return
+    try:
+        classes = [n for n in ast.parse(source).body
+                   if isinstance(n, ast.ClassDef) and n.name == strategy_class]
+        values = [ast.literal_eval(n.value) for n in classes[0].body
+                  if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name)
+                  and t.id == 'trade_horizon' for t in n.targets)] if len(classes) == 1 else []
+    except (SyntaxError, ValueError, TypeError):
+        values = []
+    if (len(values) != 1 or type(values[0]) is not int
+            or values[0] != policy['horizon_minutes']):
+        raise ContractError('native_forecast_policy_strategy_mismatch')
 
 
 def _directory(path):
@@ -204,7 +227,7 @@ class Consumer:
         now = now or datetime.now(timezone.utc)
         with self.connect() as c:
             c.execute("BEGIN IMMEDIATE")
-            old = c.execute("SELECT prepared_at,record FROM runs WHERE digest=?", (digest,)).fetchone()
+            old = c.execute("SELECT prepared_at,record,status FROM runs WHERE digest=?", (digest,)).fetchone()
             with closing(self.intake.connect()) as ic:
                 row = ic.execute("SELECT status,manifest,archive FROM packages WHERE digest=?", (digest,)).fetchone()
                 if row is not None and row[2] == b"":
@@ -232,6 +255,9 @@ class Consumer:
                     if sha256(protected(native_profile, owner=self.db.stat().st_uid, maximum=16384)) != record.get("native_profile_sha256"):
                         raise ContractError("existing_run_native_profile_immutable")
                 self._check_prepared(record)
+                if old[2] == 'PREPARED':
+                    _policy_strategy(files['strategy.py'], manifest['strategy_class'],
+                                     record.get('account_gate_scope', {}))
                 return {**record, "resumed": True, "new_entries_allowed": new_entries}
             if execution_mode=='LIVE' and native_profile is None:
                 raise ContractError('consumer_live_protected_profile_required')
@@ -253,6 +279,7 @@ class Consumer:
                         "mode":execution_mode,"freqtrade_version_required":version,
                         "expires_at":manifest["expires_at"],"pairs":fragment["pairs"]},
                     manifest=manifest, now=now)
+                _policy_strategy(files['strategy.py'], cls, profile_extra['account_gate_scope'])
             run = self.directory / digest
             if run.exists():
                 # Interrupted filesystem preparation is not silently adopted.

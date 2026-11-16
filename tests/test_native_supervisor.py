@@ -1,5 +1,5 @@
 """Private deterministic tests; no systemd/firewall/Root/strategy execution."""
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 import ast
 import hashlib
@@ -353,6 +353,49 @@ class Receipts(Fixture):
                 state = json.loads(fault.read_bytes())
                 self.assertEqual(state['start_failures'], 2 if expected == 0 else 1)
                 self.assertEqual(state['start_branch_paused'], expected == 0)
+
+    def test_paused_unused_predecessor_moves_to_new_budget_without_resetting_old_fault(self):
+        from executor import native_test_rotation as rotation
+        record=dict(self.record,mode='LIVE');proof={}
+        fault=self.base/'control/native_supervisor_fault.json'
+        n._atomic(fault,dict(run_id=record['run_id'],start_failures=8,start_branch_paused=True,
+            start_identity_sha256=n._start_identity(self.supervisor.limits,proof)))
+        original=fault.read_bytes();following=dict(record,package_sha256='b'*64,run_id='live-new')
+        control=self.consumer.directory/following['package_sha256']/'control';control.mkdir(parents=True)
+        cfg={'limits':asdict(self.supervisor.limits),'preflight':{'new':'actual-new-proof'}}
+        with patch.object(n,'_read',side_effect=lambda path,**_:Path(path).read_bytes()), \
+             patch.object(self.supervisor,'_inspect',return_value=None), \
+             patch.object(self.supervisor,'observe_once',return_value={'native_snapshot':None}), \
+             patch.object(rotation,'consider_uninitialized_failure',return_value=(following,cfg)) as select, \
+             patch.object(self.supervisor,'start_or_resume') as start:
+            self.supervisor.serve(record,self.Stop(2),local_preflight=proof)
+        select.assert_called_once_with(self.supervisor,record,proof)
+        start.assert_called_once_with(following,local_preflight=cfg['preflight'])
+        self.assertEqual(fault.read_bytes(),original)
+        self.assertEqual(json.loads((control/'native_supervisor_fault.json').read_bytes())['start_failures'],1)
+
+    def test_unknown_selection_boundary_never_resurrects_retired_predecessor(self):
+        from executor import native_test_rotation as rotation
+        record=dict(self.record,mode='LIVE');proof={}
+        fault=self.base/'control/native_supervisor_fault.json'
+        n._atomic(fault,dict(run_id=record['run_id'],start_failures=8,start_branch_paused=True,
+            start_identity_sha256=n._start_identity(self.supervisor.limits,proof)))
+        original=fault.read_bytes()
+        def interrupted(*args):
+            with self.consumer.connect()as c:
+                c.execute("UPDATE runs SET status='STOPPED' WHERE digest=?",(record['package_sha256'],))
+            raise OSError('unknown after original selection SQL commit')
+        with patch.object(n,'_read',side_effect=lambda path,**_:Path(path).read_bytes()), \
+             patch.object(self.supervisor,'_inspect',return_value=None), \
+             patch.object(self.supervisor,'observe_once'), \
+             patch.object(rotation,'consider_uninitialized_failure',side_effect=interrupted), \
+             patch.object(rotation,'finish_committed_selection',side_effect=OSError('inspect original boundary')):
+            with self.assertRaisesRegex(OSError,'inspect original boundary'):
+                self.supervisor.serve(record,self.Stop(1),local_preflight=proof)
+        self.assertEqual(fault.read_bytes(),original)
+        with self.consumer.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',
+                (record['package_sha256'],)).fetchone()[0],'STOPPED')
 
     def test_live_transient_retry_keeps_original_backoff(self):
         stop = self.Stop(3)

@@ -947,6 +947,28 @@ class NativeSupervisor:
                                 'retry_not_before': retry_at, 'new_entries_allowed': False})
                             budget_paused = True
                         self.observe_once(record)  # still closes gate / reads retained ledger
+                        if record['mode'] == 'LIVE':
+                            from executor.native_test_rotation import consider_uninitialized_failure, finish_committed_selection
+                            try:
+                                selected = consider_uninitialized_failure(self, record, local_preflight)
+                            except Exception:
+                                # Use the existing SQL/config boundary recovery,
+                                # never erase the old attempt or reset its budget.
+                                finish_committed_selection(self.consumer)
+                                actual = _configuration()
+                                if actual['selected_package_sha256'] == record['package_sha256']:
+                                    raise
+                                selected = (self.consumer._authoritative(self.consumer.prepare(
+                                    actual['selected_package_sha256'], execution_mode='LIVE')), actual)
+                            if selected is not None:
+                                record, nextcfg = selected
+                                self.limits = NativeLimits(**nextcfg['limits'])
+                                local_preflight = nextcfg['preflight']
+                                base = self.consumer.directory/record['package_sha256']
+                                fault = base/'control/native_supervisor_fault.json'
+                                proof_hash = sha256(_json(local_preflight))
+                                start_identity = _start_identity(self.limits, local_preflight)
+                                failures = 0; retry_at = 0; budget_paused = False
                         stop_event.wait(5)
                         continue
                     if record['mode']=='LIVE'and time.time()<retry_at:
@@ -1051,6 +1073,13 @@ class NativeSupervisor:
                                     start_identity = _start_identity(self.limits, local_preflight)
                                     failures = 0; retry_at = 0; budget_paused = False
             except Exception as exc:
+                # An unknown selection commit must not resurrect its retired
+                # predecessor. Startup reconciles the existing durable intent.
+                with self.consumer.connect() as c:
+                    retired = c.execute('SELECT status FROM runs WHERE digest=?',
+                                        (record['package_sha256'],)).fetchone() == ('STOPPED',)
+                if retired:
+                    raise
                 # Sanitized fixed fault, no command output or credentials.
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
                 _atomic(fault, {"reason": reason, "run_id": record["run_id"],

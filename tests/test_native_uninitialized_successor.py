@@ -1,0 +1,230 @@
+"""Original selection/CAS with real files/SQLite; host and venue are isolated seams."""
+from contextlib import ExitStack, nullcontext
+from copy import deepcopy
+from dataclasses import asdict
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT/'tests')]
+from executor import freqtrade_consumer as C, freqtrade_native_supervisor as N
+from executor import native_test_rotation as T, native_recovery_v1 as R
+from executor import live_account_v1 as L, live_selection_v1 as S, live_ctl
+from executor.position_policy import dynamic_policy
+from producer.contract_v1 import ContractError, canonical, sha256
+from test_native_supervisor import limits
+
+
+class ForecastDeclaration(unittest.TestCase):
+    def test_missing_wrong_dynamic_or_duplicate_horizon_is_not_a_forecast(self):
+        scope = {'account_policy': dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)}
+        for body in ('pass', 'trade_horizon = 15', 'trade_horizon = True',
+                     'trade_horizon = int("60")', 'trade_horizon = 60\n    trade_horizon = 15'):
+            with self.subTest(body=body), self.assertRaisesRegex(ContractError, 'policy_strategy_mismatch'):
+                C._policy_strategy('class Actual:\n    '+body, 'Actual', scope)
+        C._policy_strategy('class Actual:\n    trade_horizon = 60', 'Actual', scope)
+        C._policy_strategy('class Rule:\n    pass', 'Rule', {'account_policy': dynamic_policy()})
+
+    def test_actual_prepare_rejects_before_filesystem_or_run_insert_without_import(self):
+        from test_freqtrade_consumer import IntakeFixture, NOW
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve(); intake = IntakeFixture(root/'intake.db')
+            consumer = C.Consumer(intake, root/'consumer')
+            source = b'raise RuntimeError("MUST_NOT_EXECUTE")\nclass DiagnosticStrategy:\n    pass\n'
+            digest, _, _ = intake.add(strategy=source)
+            scope = {'account_policy': dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)}
+            with patch.object(C, 'verify'), patch('executor.native_prepare_profile.prepare_profile',
+                    return_value=({'account_gate_scope': scope}, {})):
+                with self.assertRaisesRegex(ContractError, 'native_forecast_policy_strategy_mismatch'):
+                    consumer.prepare(digest, now=NOW, native_profile=root/'protected-profile')
+            self.assertFalse((consumer.directory/digest).exists())
+            with consumer.connect() as c:self.assertEqual(c.execute('SELECT count(*) FROM runs').fetchone()[0], 0)
+
+    def test_preexisting_prepared_mismatch_is_not_reused_but_loaded_history_stays_manageable(self):
+        from test_freqtrade_consumer import IntakeFixture, NOW
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve();intake=IntakeFixture(root/'intake.db')
+            consumer=C.Consumer(intake,root/'consumer')
+            digest,_,_=intake.add(strategy=b'class DiagnosticStrategy:\n    pass\n')
+            with patch.object(C,'verify'):
+                record=consumer.prepare(digest,now=NOW)
+                record['account_gate_scope']={'environment':'TEST','account_policy':dynamic_policy(
+                    algorithm='FORECAST_HORIZON_EXPOSURE_V1',horizon_minutes=60)}
+                with consumer.connect()as c:
+                    c.execute('UPDATE runs SET record=? WHERE digest=?',(json.dumps(record),digest))
+                before=(consumer.directory/digest/'input/strategies/strategy.py').read_bytes()
+                with self.assertRaisesRegex(ContractError,'policy_strategy_mismatch'):
+                    consumer.prepare(digest,now=NOW)
+                with consumer.connect()as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(digest,))
+                self.assertTrue(consumer.prepare(digest,now=NOW)['resumed'])
+                self.assertEqual((consumer.directory/digest/'input/strategies/strategy.py').read_bytes(),before)
+
+
+class FailedUninitializedSelection(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve(); self.db = self.root/'consumer.sqlite3'
+        self.old, self.new = 'a'*64, 'b'*64
+        self.record = dict(mode='LIVE', account_execution_role='ORIGINAL_STRATEGY', package_sha256=self.old,
+                           run_id='live-old', account_gate_scope=dict(environment='LIVE', exchange='binance',
+                           account_id='same', source_commit='c'*40, package_sha256=self.old, run_id='live-old',
+                           account_policy=dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)))
+        self.following = dict(deepcopy(self.record), package_sha256=self.new, run_id='live-new')
+        self.following['account_gate_scope'].update(package_sha256=self.new, run_id='live-new')
+        db, root = self.db, self.root
+        class Consumer:
+            directory = root
+            def connect(self):return sqlite3.connect(db)
+            def _authoritative(self, value):return value
+        self.c = Consumer()
+        with self.c.connect() as c:
+            c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, status TEXT, record BLOB)')
+            for r,status in ((self.record,'UNVERIFIED'), (self.following,'PREPARED')):
+                c.execute('INSERT INTO runs VALUES(?,?,?)', (r['package_sha256'],status,canonical(r)))
+            c.execute('CREATE TABLE order_events(run_id TEXT, body TEXT)')
+            c.execute('CREATE TABLE account_gate_intents(scope TEXT, state TEXT, body TEXT)')
+            c.execute('CREATE TABLE retained(value BLOB)'); c.execute('INSERT INTO retained VALUES(?)', (b'unchanged account/failed denominator',))
+        self.base = self.root/self.old
+        (self.base/'control').mkdir(parents=True); (self.base/'state').mkdir()
+        (self.root/'single_bot.lock').write_bytes(b'original lock')
+        self.limits = N.NativeLimits(**asdict(limits()))
+        self.supervisor = N.NativeSupervisor(self.c, self.limits)
+        self.supervisor._quota = Mock()
+        self.proof = dict(schema='native_current_LIVE_runtime_v1', plan_sha256='d'*64)
+        self.attempt = self.base/'control/native_current_start_attempt.json'
+        self.attempt.write_bytes(N._json(dict(schema_version=1, reason='CURRENT_TEST_PACKAGE',
+            run_id='live-old', package_sha256=self.old, plan_sha256=self.proof['plan_sha256'],
+            preflight_sha256=sha256(N._json(self.proof)))))
+        self.fault = self.base/'control/native_supervisor_fault.json'
+        self.fault.write_bytes(N._json(dict(run_id='live-old', start_failures=8, start_branch_paused=True,
+            start_identity_sha256=N._start_identity(self.limits,self.proof))))
+        self.before_attempt, self.before_fault = self.attempt.read_bytes(), self.fault.read_bytes()
+        self.cfg = self.root/'runtime.json'
+        self.before_cfg = N._json(dict(selected_package_sha256=self.old, limits=asdict(self.limits),
+                                    preflight=self.proof, commission_source={'preserve':True}))
+        self.cfg.write_bytes(self.before_cfg)
+        self.now = datetime(2026,11,17,tzinfo=timezone.utc)
+        self.reader = NS(snapshot=Mock(return_value=dict(modes_ok=True, positions=[], open_orders=[],
+            observed_at=self.now.isoformat())), sources=[dict(endpoint='TEST_GET_ONLY', body_base64='W10=')])
+        self.account = NS(enabled=Mock(return_value=True), cfg=dict(credentials_file='TEST_NOT_OPENED',
+            credentials_identity={}), gate=NS(scope='same', tx=self.c.connect), reader_factory=Mock(return_value=self.reader))
+        self.next_supervisor = NS(plan=Mock(return_value={'plan_sha256':'e'*64}))
+        stack = ExitStack(); self.addCleanup(stack.close)
+        for target,value in ((N,'CONFIG'),):stack.enter_context(patch.object(target,value,self.cfg))
+        stack.enter_context(patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()))
+        self.quiet = stack.enter_context(patch.object(R,'_quiet',return_value={'uid_empty':True}))
+        self.candidate = stack.enter_context(patch.object(T,'_candidate',return_value=self.following))
+        self.prepare = stack.enter_context(patch.object(T,'_prepare_state'))
+        stack.enter_context(patch.object(N,'NativeSupervisor',return_value=self.next_supervisor))
+        stack.enter_context(patch.object(L,'LiveAccountRoot',return_value=self.account))
+        stack.enter_context(patch.object(live_ctl.Controller,'deployment',return_value={'release_root':str(ROOT)}))
+        stack.enter_context(patch.object(S,'selection_lock',return_value=nullcontext()))
+        self.sync = stack.enter_context(patch.object(T,'sync_live_selection'))
+
+    def call(self):return T.consider_uninitialized_failure(self.supervisor,self.record,self.proof,now=self.now)
+    def assert_retained(self, selected=False):
+        self.assertEqual(self.attempt.read_bytes(),self.before_attempt)
+        self.assertEqual(self.fault.read_bytes(),self.before_fault)
+        with self.c.connect() as c:
+            self.assertEqual(c.execute('SELECT value FROM retained').fetchone()[0],b'unchanged account/failed denominator')
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(self.old,)).fetchone()[0],
+                             'STOPPED' if selected else 'UNVERIFIED')
+        self.assertFalse((self.base/'state/loaded_runtime.json').exists())
+        if not selected:self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
+
+    def test_real_sql_config_selection_preserves_old_attempt_fault_and_account(self):
+        record,cfg = self.call()
+        self.assertEqual(record,self.following); self.assertEqual(cfg['commission_source'],{'preserve':True})
+        self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],self.new)
+        event=json.loads(T.transition_path(self.root).read_bytes())
+        self.assertEqual(event['phase'],'SELECTED'); self.assertEqual(event['reason'],'FAILED_UNINITIALIZED_START')
+        raw=Path(event['venue_original']['path']).read_bytes()
+        self.assertEqual(sha256(raw),event['venue_original']['sha256'])
+        self.sync.assert_called_once_with(self.c,self.new)
+        self.assert_retained(selected=True)
+
+    def test_any_existing_native_fact_or_sidecar_keeps_failed_slot(self):
+        for name in ('loaded_runtime.json','trades.live.sqlite','trades.live.sqlite-wal',
+                     'entry_attempts.sqlite3-shm','trades.dryrun.sqlite-journal'):
+            with self.subTest(name=name):
+                path=self.base/'state'/name;path.write_bytes(b'preserved unknown fact')
+                self.assertIsNone(self.call());self.candidate.assert_not_called()
+                path.unlink();self.supervisor._rotation_retry_at=0
+        self.assert_retained()
+
+    def test_missing_mount_current_writer_or_changed_attempt_never_selects(self):
+        for failure in ('mount','writer','attempt'):
+            with self.subTest(failure=failure):
+                self.supervisor._quota.side_effect=ContractError('mount missing') if failure=='mount' else None
+                self.quiet.side_effect=ContractError('writer alive') if failure=='writer' else None
+                if failure=='attempt':self.attempt.write_bytes(b'{}')
+                with self.assertRaises((ContractError,KeyError)):self.call()
+                self.candidate.assert_not_called();self.attempt.write_bytes(self.before_attempt)
+                self.supervisor._rotation_retry_at=0
+        self.assert_retained()
+
+    def test_unknown_or_nonempty_venue_and_account_mode_never_means_flat(self):
+        for value in (None,{},dict(modes_ok=False,positions=[],open_orders=[]),
+                      dict(modes_ok=True,positions=[{'real':'position'}],open_orders=[]),
+                      dict(modes_ok=True,positions=[],open_orders=[{'unknown':'order'}])):
+            with self.subTest(value=value):
+                self.reader.snapshot.return_value=value
+                with self.assertRaises((ContractError,TypeError,KeyError)):self.call()
+                self.assert_retained();self.supervisor._rotation_retry_at=0
+        self.sync.assert_not_called()
+
+    def test_even_terminal_intent_for_old_run_proves_it_was_not_unused(self):
+        with self.c.connect() as c:
+            c.execute('INSERT INTO account_gate_intents VALUES(?,?,?)',
+                      ('same','RELEASED',json.dumps({'run_id':'live-old','package_sha256':self.old})))
+        with self.assertRaisesRegex(ContractError,'has_intent_history'):self.call()
+        self.reader.snapshot.assert_not_called();self.assert_retained()
+
+    def test_foreign_pending_intent_blocks_and_late_intent_is_rechecked(self):
+        for late in (False,True):
+            with self.subTest(late=late):
+                def add():
+                    with self.c.connect() as c:c.execute('INSERT INTO account_gate_intents VALUES(?,?,?)',
+                        ('same','UNKNOWN',json.dumps({'run_id':'other'})))
+                    return dict(modes_ok=True,positions=[],open_orders=[],observed_at=self.now.isoformat())
+                if late:self.reader.snapshot.side_effect=add
+                else:add()
+                with self.assertRaisesRegex(ContractError,'unsettled_intent'):self.call()
+                self.assert_retained();self.supervisor._rotation_retry_at=0
+                with self.c.connect() as c:c.execute('DELETE FROM account_gate_intents')
+
+    def test_no_package_waits_without_retiring_or_resetting(self):
+        self.candidate.return_value=None
+        self.assertIsNone(self.call());self.assert_retained()
+        self.assertEqual(json.loads(T.transition_path(self.root).read_bytes())['phase'],'WAIT_PACKAGE')
+        self.reader.snapshot.assert_not_called()
+
+    def test_repair_cannot_migrate_account_policy_or_arming_source(self):
+        self.following['account_gate_scope']['source_commit']='f'*40
+        with self.assertRaisesRegex(ContractError,'account_policy_changed'):self.call()
+        self.prepare.assert_not_called();self.assert_retained()
+
+    def test_original_sql_config_recovery_after_rename_failure_does_not_resend(self):
+        real_atomic=T.atomic
+        def fail(path,raw,**kw):
+            if Path(path)==self.cfg:raise OSError('known config rename failure')
+            return real_atomic(path,raw,**kw)
+        with patch.object(T,'atomic',side_effect=fail):
+            with self.assertRaises(OSError):self.call()
+        self.assert_retained(selected=True)
+        self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
+        T.finish_committed_selection(self.c)
+        self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],self.new)
+        self.assertEqual(self.reader.snapshot.call_count,1)
+        self.assert_retained(selected=True)
+
+
+if __name__ == '__main__':unittest.main()
