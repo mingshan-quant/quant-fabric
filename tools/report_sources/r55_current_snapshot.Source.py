@@ -355,6 +355,97 @@ def _owner_test_archive(path, scratch, status):
     return image
 
 
+def _owner_venue_original(receipt, endpoint):
+    """Read the already retained response body, never a quote or network source."""
+    import base64
+    found = None
+    for source in receipt['sources']:
+        if source['endpoint'] != endpoint:continue
+        raw = base64.b64decode(source['body_base64'],validate=True)
+        if (len(raw) != source['bytes'] or len(raw) > 4_000_000
+                or hashlib.sha256(raw).hexdigest() != source['sha256']):
+            raise ValueError('MONEY_VENUE_SOURCE_CHANGED')
+        value = _ri_json(raw,limit=4_000_000)
+        if found is not None and value != found:raise ValueError('MONEY_VENUE_SOURCE_CONFLICT')
+        found = value  # Repeated identical source receipts do not add another fill.
+    if found is None:raise ValueError('MONEY_VENUE_SOURCE_MISSING')
+    return found
+
+
+def _owner_live_round_cost(consumer, db, record, trade, seen_fills):
+    """One native closed trade, joined to original paid USDT fills/funding."""
+    from decimal import Decimal, InvalidOperation
+    def number(value):
+        if type(value) not in (str,int,float):raise ValueError('MONEY_VENUE_NUMBER')
+        try:value = Decimal(str(value))
+        except InvalidOperation:raise ValueError('MONEY_VENUE_NUMBER')from None
+        if not value.is_finite() or abs(value) >= Decimal('1e100'):raise ValueError('MONEY_VENUE_NUMBER')
+        return value
+    tid,pair,native_funding = trade
+    run = record['run_id'];symbol = pair.split('/')[0]+'USDT'
+    if type(tid) is not int or tid <= 0 or not run or re.fullmatch('[A-Z0-9]+/USDT:USDT',pair) is None:
+        raise ValueError('MONEY_VENUE_TRADE_BINDING')
+    fills = {};orders = set();balance = Decimal(0);fees = gross = Decimal(0)
+    for oid,ft_pair,filled in db.execute('SELECT order_id,ft_pair,filled FROM orders WHERE ft_trade_id=?',(tid,)):
+        oid = str(oid)
+        if ft_pair != pair or re.fullmatch('[0-9]{1,32}',oid)is None:raise ValueError('MONEY_VENUE_ORDER_BINDING')
+        if oid in orders:continue
+        orders.add(oid)
+        row = consumer.execute('SELECT body FROM live_venue_orders_v1 WHERE pair=? AND order_id=?',(pair,oid)).fetchone()
+        if row is None:raise ValueError('MONEY_VENUE_ORDER_MISSING')
+        receipt = _ri_json(row[0],limit=4_000_000);order = receipt['order']
+        if (receipt['complete'] is not True or str(order['orderId']) != oid or order['symbol'] != symbol
+                or order['status'] not in ('FILLED','CANCELED','EXPIRED','EXPIRED_IN_MATCH','REJECTED')
+                or _owner_venue_original(receipt,'/fapi/v1/order') != order
+                or _owner_venue_original(receipt,'/fapi/v1/userTrades') != receipt['fills']
+                or len(receipt['fills']) >= 1000):raise ValueError('MONEY_VENUE_ORDER_INCOMPLETE')
+        unique = {}
+        for fill in receipt['fills']:
+            if type(fill['id'])not in(int,str)or re.fullmatch('[0-9]{1,32}',str(fill['id']))is None:raise ValueError('MONEY_VENUE_FILL_BINDING')
+            key = (pair,str(int(fill['id'])))
+            if (str(fill['orderId']) != oid or fill['symbol'] != symbol or fill['side'] != order['side']
+                    or type(fill['time']) is not int or fill['time'] < 0
+                    or fill['commissionAsset'] != 'USDT' or number(fill['qty']) <= 0
+                    or number(fill['price']) <= 0 or number(fill['commission']) < 0):
+                raise ValueError('MONEY_VENUE_FILL_BINDING')
+            if key in unique and unique[key] != fill:raise ValueError('MONEY_VENUE_FILL_CONFLICT')
+            unique[key] = fill
+        quantity = sum((number(f['qty'])for f in unique.values()),Decimal(0))
+        if abs(quantity-number(order['executedQty'])) > Decimal('.00000001') or abs(quantity-number(filled)) > Decimal('.00000001'):
+            raise ValueError('MONEY_VENUE_PARTIAL_FILL')
+        for key,fill in unique.items():
+            if key in fills or key in seen_fills:raise ValueError('MONEY_VENUE_FILL_REUSED')
+            if fill['side'] not in ('BUY','SELL'):raise ValueError('MONEY_VENUE_FILL_BINDING')
+            balance += number(fill['qty'])*(1 if fill['side']=='BUY'else -1)
+            fees += number(fill['commission']);gross += number(fill['realizedPnl']);fills[key] = fill
+    if not fills or abs(balance) > Decimal('.00000001'):raise ValueError('MONEY_VENUE_ROUND_INCOMPLETE')
+    seen_fills.update(fills)
+    result = dict(fees=fees,funding=None,net_profit=None)
+    try:
+        row = consumer.execute('SELECT body FROM live_funding_v1 WHERE run_id=? AND trade_id=?',(run,tid)).fetchone()
+        if row is None:raise ValueError('MONEY_VENUE_FUNDING_MISSING')
+        funding = _ri_json(row[0],limit=4_000_000)
+        first,last = min(f['time']for f in fills.values()),max(f['time']for f in fills.values())
+        if (funding['complete'] is not True or funding['native_agrees'] is not True or funding['currency'] != 'USDT'
+                or funding['basis'] != 'EXCHANGE_INCOME_HISTORY_AT_COLLECTION'
+                or type(funding['start_time'])is not int or type(funding['end_time'])is not int
+                or funding['start_time'] != first or funding['end_time'] != last):raise ValueError('MONEY_VENUE_FUNDING_BINDING')
+        incomes = _owner_venue_original(funding,'/fapi/v1/income')
+        if type(incomes) is not list or len(incomes) >= 1000:raise ValueError('MONEY_VENUE_FUNDING_INCOMPLETE')
+        total = Decimal(0);income_ids = set()
+        for income in incomes:
+            if (income['symbol'] != symbol or income['incomeType'] != 'FUNDING_FEE' or income['asset'] != 'USDT'
+                    or type(income['time']) is not int or not first <= income['time'] <= last):raise ValueError('MONEY_VENUE_FUNDING_BINDING')
+            identity = json.dumps(income,sort_keys=True,separators=(',',':'))
+            if identity in income_ids:raise ValueError('MONEY_VENUE_FUNDING_DUPLICATE')
+            income_ids.add(identity);total += number(income['income'])
+        if abs(total-number(funding['amount'])) > Decimal('.00000001') or abs(total-number(native_funding)) > Decimal('.00000001'):
+            raise ValueError('MONEY_VENUE_FUNDING_DISAGREES')
+        result.update(funding=total,net_profit=gross-fees+total)
+    except (ValueError,TypeError,KeyError,sqlite3.Error)as error:result['reason'] = str(error)[:100]
+    return result
+
+
 def _owner_daily_money(root, mode, start, end):
     """Recorded fills and closed-round costs, streamed across actual native runs."""
     from contextlib import ExitStack, closing
@@ -365,6 +456,8 @@ def _owner_daily_money(root, mode, start, end):
         'funding':None,'net_profit':None,'source':str(consumer), 'databases':[],
         'cost_scope':'ROUNDS_CLOSED_IN_WINDOW_NET_ALREADY_INCLUDES_FEES_AND_FUNDING'}
     connection=None;totals=[0,0,0.0,0.0,0.0];seen=False
+    live_totals={k:0 for k in ('fees','funding','net_profit')};coverage={k:0 for k in live_totals}
+    gaps=[];seen_fills=set();counts_complete=True
     try:
         connection=_ri_readonly(consumer/'consumer.sqlite3')
         for digest,status_,raw in connection.execute('SELECT digest,status,record FROM runs ORDER BY digest'):
@@ -380,26 +473,48 @@ def _owner_daily_money(root, mode, start, end):
                         source=_owner_test_archive(path,scratch,status_)
                         if source is None:continue
                         path=scratch/path.name
-                    elif status_=='PREPARED':continue
+                    else:
+                        counts_complete=False;gaps.append(dict(package_sha256=digest,reason='MONEY_TRADE_DATABASE_MISSING'));continue
                 db=stack.enter_context(closing(_ri_readonly(path)))
                 if db.execute('SELECT 1 FROM orders WHERE filled>0 AND julianday(order_filled_date) IS NULL LIMIT 1').fetchone():raise ValueError('MONEY_UNDATED_FILL')
+                if mode=='LIVE'and db.execute('SELECT 1 FROM trades WHERE is_open=0 AND julianday(close_date) IS NULL LIMIT 1').fetchone():raise ValueError('MONEY_UNDATED_CLOSE')
                 count=db.execute('SELECT COUNT(*) FROM orders WHERE filled>0 AND julianday(order_filled_date)>=julianday(?) AND julianday(order_filled_date)<julianday(?)',(start,end)).fetchone()[0]
-                rows=db.execute('SELECT fee_open_cost,fee_open_currency,fee_close_cost,fee_close_currency,funding_fees,close_profit_abs FROM trades WHERE is_open=0 AND julianday(close_date)>=julianday(?) AND julianday(close_date)<julianday(?)',(start,end))
                 totals[0]+=count
+                closed=db.execute('SELECT COUNT(*) FROM trades WHERE is_open=0 AND julianday(close_date)>=julianday(?) AND julianday(close_date)<julianday(?)',(start,end)).fetchone()[0]
+                totals[1]+=closed;seen=True;result['databases'].append(str(source))
+                if mode=='LIVE':
+                    try:
+                        rows=db.execute('SELECT id,pair,funding_fees FROM trades WHERE is_open=0 AND julianday(close_date)>=julianday(?) AND julianday(close_date)<julianday(?)',(start,end))
+                        for trade in rows:
+                            try:cost=_owner_live_round_cost(connection,db,record,trade,seen_fills)
+                            except (ValueError,TypeError,KeyError,sqlite3.Error)as error:cost={'reason':str(error)[:100]}
+                            for key in live_totals:
+                                if cost.get(key)is not None:live_totals[key]+=cost[key];coverage[key]+=1
+                            if cost.get('reason'):gaps.append(dict(package_sha256=digest,trade_id=trade[0],reason=cost['reason']))
+                    except sqlite3.Error as error:gaps.append(dict(package_sha256=digest,reason=str(error)[:100]))
+                    continue
+                rows=db.execute('SELECT fee_open_cost,fee_open_currency,fee_close_cost,fee_close_currency,funding_fees,close_profit_abs FROM trades WHERE is_open=0 AND julianday(close_date)>=julianday(?) AND julianday(close_date)<julianday(?)',(start,end))
                 for a,ac,b,bc,funding,net in rows:
-                    totals[1]+=1
                     values=(a+b if type(a)in(int,float)and type(b)in(int,float)and ac==bc=='USDT'else None,funding,net)
                     for i,value in enumerate(values,2):
                         if mode=='LIVE' or type(value)not in(int,float)or not(-1e100<value<1e100):totals[i]=None
                         elif totals[i]is not None:totals[i]+=value
-                seen=True;result['databases'].append(str(source))
         if not seen:raise ValueError('MONEY_NO_EXECUTED_LEDGER')
         result.update(status='READ',**dict(zip(('filled_orders','closed_rounds','fees','funding','net_profit'),totals)))
-        if mode=='LIVE':result.update(fees=None,funding=None,net_profit=None,cost_reason='VENUE_COST_RECEIPTS_NOT_JOINED')
     except (OSError,ValueError,TypeError,KeyError,sqlite3.Error)as error:
+        counts_complete=False
         result.update(reason=str(error)[:100],error_class=type(error).__name__)
     finally:
         if connection is not None:connection.close()
+    if mode=='LIVE':
+        result.update(known_costs={k:str(v)if coverage[k]else None for k,v in live_totals.items()},
+            covered_rounds=coverage,cost_gaps=gaps,cost_basis='EXCHANGE_FILLS_MINUS_USDT_COMMISSION_PLUS_FUNDING')
+        for key in live_totals:
+            result[key]=str(live_totals[key])if seen and counts_complete and coverage[key]==totals[1]else None
+        if not counts_complete:
+            result.update(status='UNKNOWN',filled_orders=None,closed_rounds=None)
+            result.setdefault('reason','MONEY_TRADE_DATABASE_MISSING')
+        if gaps:result['cost_reason']='VENUE_COST_COVERAGE_INCOMPLETE'
     return result
 
 
@@ -452,6 +567,9 @@ def _owner_scale_markdown(report,current,view,test_draft):
     for mode in('LIVE','TEST'):
         m=scale[mode];reconcile=engine.get('reconciliation')if engine.get('execution_mode')==mode else None
         lines.append(mode+'：成交单 '+text(m['filled_orders'])+'，平仓 '+text(m['closed_rounds'])+'，费用 '+text(m['fees'])+'，资金费 '+text(m['funding'])+'，扣费净盈亏 '+text(m['net_profit'])+'，对账 '+text(reconcile)+'。源 '+mode+'。')
+        if mode=='LIVE'and any(m.get('covered_rounds',{}).values()):
+            k=m['known_costs'];c=m['covered_rounds']
+            lines.append('LIVE实付已核小计：费用 '+text(k['fees'])+'（'+str(c['fees'])+'回合），资金费 '+text(k['funding'])+'（'+str(c['funding'])+'回合），净盈亏 '+text(k['net_profit'])+'（'+str(c['net_profit'])+'回合）；缺库/缺证时上述日合计仍UNKNOWN，不以小计补齐。')
         suffix='/state/'+('trades.live.sqlite'if mode=='LIVE'else'trades.dryrun.sqlite')
         archived=sum(path.endswith('/state.ext4') for path in m.get('databases', []))
         image_info='（另读状态镜像 '+str(archived)+'）' if archived else ''

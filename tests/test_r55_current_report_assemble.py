@@ -662,8 +662,8 @@ class RetiredReportSources(unittest.TestCase):
 class OwnerDailyScale(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
-        ns={'Path':Path,'sqlite3':sqlite3,'re':re,'os':os,'stat':stat,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
-        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_test_archive','_owner_daily_money','_owner_scale_markdown')]
+        ns={'Path':Path,'sqlite3':sqlite3,'re':re,'os':os,'stat':stat,'json':json,'hashlib':hashlib,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
+        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_test_archive','_owner_venue_original','_owner_live_round_cost','_owner_daily_money','_owner_scale_markdown')]
         exec(compile(ast.Module(body=nodes,type_ignores=[]),'<owner-scale>','exec'),ns)
         self.read=ns['_owner_daily_money'];self.render=ns['_owner_scale_markdown']
         self.start,self.end='2026-11-08T00:00:00Z','2026-11-09T00:00:00Z'
@@ -748,6 +748,95 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertIsNone(self.read(self.root,'TEST',self.start,self.end)['fees'])
         v=self.read(self.root,'LIVE',self.start,self.end)
         self.assertEqual(v['filled_orders'],1);self.assertIsNone(v['fees']);self.assertIsNone(v['net_profit'])
+
+    def live_receipts(self,digest='a'*64,close=None,zero=False):
+        """Real temp SQLite + retained response bytes; no venue/financial import."""
+        import base64
+        p=self.run_database('LIVE',digest=digest);run='live-'+digest[:16];pair='SOL/USDT:USDT'
+        consumer=p.parents[2]/'consumer.sqlite3';seed=int(digest[0],16)*100
+        def original(endpoint,body):
+            raw=json.dumps(body,sort_keys=True,separators=(',',':')).encode()
+            return dict(endpoint=endpoint,body_base64=base64.b64encode(raw).decode(),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),received_at=self.end)
+        left=int(_ri_time(self.start).timestamp()*1000);right=left+60000
+        receipts=[]
+        for i,(side,at,price,pnl,fee)in enumerate([('BUY',left,'100','0','0'if zero else'.01'),('SELL',right,'102','4','0'if zero else'.02')]):
+            oid=str(seed+i);fill=dict(id=seed+i,orderId=seed+i,symbol='SOLUSDT',side=side,time=at,qty='2',price=price,commission=fee,commissionAsset='USDT',realizedPnl=pnl)
+            order=dict(orderId=seed+i,symbol='SOLUSDT',side=side,status='FILLED',executedQty='2')
+            receipts.append(dict(order=order,fills=[fill],complete=True,sources=[original('/fapi/v1/order',order),original('/fapi/v1/userTrades',[fill])]))
+        incomes=[]if zero else[dict(symbol='SOLUSDT',incomeType='FUNDING_FEE',asset='USDT',time=left+1000,income='-.002',tranId=123)]
+        funding=dict(amount='0'if zero else'-.002',currency='USDT',start_time=left,end_time=right,basis='EXCHANGE_INCOME_HISTORY_AT_COLLECTION',complete=True,native_agrees=True,sources=[original('/fapi/v1/income',incomes)])
+        with sqlite3.connect(consumer)as db:
+            db.execute('UPDATE runs SET record=? WHERE digest=?',(json.dumps(dict(mode='LIVE',package_sha256=digest,run_id=run)),digest))
+            db.executescript('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT,PRIMARY KEY(pair,order_id)); CREATE TABLE IF NOT EXISTS live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT,PRIMARY KEY(run_id,trade_id));')
+            for r in receipts:db.execute('INSERT INTO live_venue_orders_v1 VALUES(?,?,?)',(pair,str(r['order']['orderId']),json.dumps(r)))
+            db.execute('INSERT INTO live_funding_v1 VALUES(?,?,?)',(run,1,json.dumps(funding)))
+        with sqlite3.connect(p)as db:
+            db.executescript('ALTER TABLE orders ADD COLUMN ft_trade_id INTEGER; ALTER TABLE orders ADD COLUMN ft_pair TEXT; ALTER TABLE orders ADD COLUMN order_id TEXT; ALTER TABLE trades ADD COLUMN id INTEGER; ALTER TABLE trades ADD COLUMN pair TEXT; DELETE FROM orders;')
+            for i,r in enumerate(receipts):db.execute('INSERT INTO orders VALUES(?,?,?,?,?)',(2,self.start if i==0 else'2026-11-08T00:01:00Z',1,pair,str(r['order']['orderId'])))
+            db.execute('UPDATE trades SET id=1,pair=?,close_date=?,funding_fees=?,fee_open_cost=99,fee_close_cost=99,close_profit_abs=-999',(pair,close or'2026-11-08T00:01:00Z',0 if zero else-.002))
+        return consumer,p,run,pair,receipts,funding,original
+
+    def test_live_paid_sources_window_zero_and_no_native_estimated_cost_substitution(self):
+        self.live_receipts();self.live_receipts(digest='b'*64,close=self.end)
+        value=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertEqual((value['status'],value['filled_orders'],value['closed_rounds']),('READ',4,1))
+        self.assertEqual((value['fees'],value['funding'],value['net_profit']),('0.03','-0.002','3.968'))
+        self.assertEqual(value['covered_rounds'],dict(fees=1,funding=1,net_profit=1))
+
+    def test_live_missing_old_stopped_database_preserves_known_subtotal_and_renderer(self):
+        self.live_receipts();self.run_database('LIVE',digest='b'*64,missing=True,status='STOPPED')
+        value=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertEqual(value['status'],'UNKNOWN');self.assertIsNone(value['filled_orders']);self.assertIsNone(value['fees'])
+        self.assertEqual(value['known_costs'],dict(fees='0.03',funding='-0.002',net_profit='3.968'))
+        scale={'LIVE':value,'TEST':self.read(self.root,'TEST',self.start,self.end)}
+        text=self.render({'scheduled_at':self.end,'report_id':'synthetic'},dict(owner_scale_v1=scale,engine={},feedback={}),{'window':dict(start=self.start,end=self.end)},False)
+        for label in('LIVE：成交单 UNKNOWN','LIVE实付已核小计：费用 0.03','净盈亏 3.968','日合计仍UNKNOWN'):self.assertIn(label,text)
+
+    def test_live_duplicate_sources_partial_cancelled_fill_and_no_double_charging(self):
+        c,p,run,pair,receipts,funding,original=self.live_receipts()
+        r=receipts[0];r['order'].update(status='CANCELED',origQty='3')
+        a=copy.deepcopy(r['fills'][0]);b=copy.deepcopy(a);a.update(qty='.5',commission='.0025');b.update(id=a['id']+50,qty='1.5',commission='.0075')
+        r['fills']=[a,b,a];r['sources']=[original('/fapi/v1/order',r['order']),original('/fapi/v1/userTrades',r['fills'])]*2
+        funding['sources']*=2
+        with sqlite3.connect(c)as db:
+            db.execute('UPDATE live_venue_orders_v1 SET body=? WHERE pair=? AND order_id=?',(json.dumps(r),pair,str(r['order']['orderId'])))
+            db.execute('UPDATE live_funding_v1 SET body=? WHERE run_id=?',(json.dumps(funding),run))
+        value=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertEqual((value['fees'],value['funding'],value['net_profit']),('0.0300','-0.002','3.9680'))
+        # An in-flight partial quantity with incomplete original evidence is unknown.
+        r['complete']=False
+        with sqlite3.connect(c)as db:db.execute('UPDATE live_venue_orders_v1 SET body=? WHERE order_id=?',(json.dumps(r),str(r['order']['orderId'])))
+        value=self.read(self.root,'LIVE',self.start,self.end);self.assertIsNone(value['fees']);self.assertIsNone(value['net_profit'])
+
+    def test_live_missing_changed_or_foreign_fill_original_is_unknown(self):
+        c,p,run,pair,receipts,funding,original=self.live_receipts();before=copy.deepcopy(receipts[0])
+        for mutate in [lambda r:r.update(sources=[]),lambda r:r['sources'][0].update(sha256='0'*64),lambda r:r['fills'][0].update(commissionAsset='BNB'),lambda r:r['order'].update(executedQty='3')]:
+            r=copy.deepcopy(before);mutate(r)
+            with sqlite3.connect(c)as db:db.execute('UPDATE live_venue_orders_v1 SET body=? WHERE order_id=?',(json.dumps(r),str(r['order']['orderId'])))
+            value=self.read(self.root,'LIVE',self.start,self.end)
+            self.assertIsNone(value['fees']);self.assertIsNone(value['net_profit']);self.assertEqual(value['closed_rounds'],1)
+        r=copy.deepcopy(before);r['order']['executedQty']='3';r['sources'][0]=original('/fapi/v1/order',r['order'])
+        with sqlite3.connect(c)as db:db.execute('UPDATE live_venue_orders_v1 SET body=? WHERE order_id=?',(json.dumps(r),str(r['order']['orderId'])))
+        value=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertEqual(value['cost_gaps'][0]['reason'],'MONEY_VENUE_PARTIAL_FILL')
+
+    def test_live_funding_missing_anonymous_wrong_run_or_scope_keeps_paid_fees_only(self):
+        c,p,run,pair,receipts,funding,original=self.live_receipts()
+        for mutate in [lambda f:f.update(sources=[]),lambda f:f.update(native_agrees=False),lambda f:f.update(currency='UNKNOWN'),lambda f:f.update(end_time=f['end_time']+1),lambda f:f.update(amount='0'),lambda f:f.update(sources=[original('/fapi/v1/income',[dict(symbol='SOLUSDT',incomeType='FUNDING_FEE',asset='UNKNOWN',time=f['start_time'],income='-.002')])])]:
+            f=copy.deepcopy(funding);mutate(f)
+            with sqlite3.connect(c)as db:db.execute('UPDATE live_funding_v1 SET body=? WHERE run_id=?',(json.dumps(f),run))
+            value=self.read(self.root,'LIVE',self.start,self.end)
+            self.assertEqual(value['fees'],'0.03');self.assertIsNone(value['funding']);self.assertIsNone(value['net_profit'])
+        with sqlite3.connect(c)as db:db.execute('UPDATE live_funding_v1 SET run_id=?',('foreign-run',))
+        self.assertIsNone(self.read(self.root,'LIVE',self.start,self.end)['funding'])
+
+    def test_live_explicit_complete_zero_cost_is_known_but_absence_is_not_zero(self):
+        c,p,run,pair,receipts,funding,original=self.live_receipts(zero=True)
+        value=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertEqual((value['fees'],value['funding'],value['net_profit']),('0','0','4'))
+        with sqlite3.connect(c)as db:db.execute('DELETE FROM live_venue_orders_v1')
+        value=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertIsNone(value['fees']);self.assertIsNone(value['net_profit'])
 
     def test_undated_fill_is_visible_unknown_and_report_has_three_scales(self):
         p=self.run_database();c=sqlite3.connect(p);c.execute('INSERT INTO orders VALUES(1,"bad")');c.commit();c.close()

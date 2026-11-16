@@ -3,7 +3,7 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "2e8bd762d03071f25f5ebafbe9547e5db6010638be3e9687b76367789fb501b1"
+    "sha256": "9a8b4b841a41946c2019ac364878e0af11399491c126ccb11f86bc53fa36871b"
   },
   "external_five": {
     "operating_report.py": {
@@ -23,29 +23,29 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 198912,
-      "sha256": "c511d35b1d45a12c51d9886ed94d7ec436ebcf54bd52a12d2d7c29b82ab364b0"
+      "bytes": 191738,
+      "sha256": "850bc4aba96e050de24ba8951867942d268cf2631c6d903f54cc4fac2b52e008"
     }
   },
-  "external_spec_id": "89d299e4a0725d5881fab8c07bddca39e079864e7ea867cadff8246cccf8b45a",
+  "external_spec_id": "378bdfcb3ec20fc41e2482743c1e489d3df93bfa8aa19e5bbac0abce09be8fed",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 40711,
-        "sha256": "0980f02cb37c089efb7f9011b8e5e3e8ff175eab34097ecc8d9262f63092ba81"
+        "bytes": 49569,
+        "sha256": "5d02913f382d06a82f98d098929c4a985715c32ca23a60fa9f6903de4321cd5e"
       }
     }
   },
   "limits": {
     "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
     "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
-    "source_delta": "Retire only historical paired program replay from current daily collection, retaining its source watermark as NOT_APPLICABLE/read_attempted=false. Original registries, records, failed-trial denominator, reports, current account/fees/feedback, sender/job and schedule unchanged."
+    "source_delta": "Only current read-only LIVE closed-round cost projection joins retained exchange order/fill/funding originals and displays covered subtotal separately from unknown daily totals. Current actual five+shim captured18:51Z. Paired replay already retired, not replayed. No sender/job/schedule, trade/authorization writes."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "8a5ede06efa71d45b75e92e232cad46ac6519490d6db03e76dc74f9fcc3e878b"
+      "sha256": "445d1b58e94a4b943c9a6bf362e1a0f49b1830debabea751c9bf2580b270312d"
     },
     "dimensions": {
       "bytes": 42225,
@@ -53,22 +53,21 @@
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "9a8b4b841a41946c2019ac364878e0af11399491c126ccb11f86bc53fa36871b"
+      "sha256": "9d7635e4f0b030024d152da651bdf3c8554d6c75fad67d7df08ab2fc477a1b2d"
     },
     "operating_report": {
       "bytes": 118055,
       "sha256": "97261ac3d656524965910779043557e61b2d4ea486ef13bd08b891a715d2c6bd"
     },
     "snapshot": {
-      "bytes": 191738,
-      "sha256": "850bc4aba96e050de24ba8951867942d268cf2631c6d903f54cc4fac2b52e008"
+      "bytes": 200596,
+      "sha256": "d8d340d3cb499d00816952e89ac037ec7b6c8edefa31fc9033ac10d6cb047cef"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "378bdfcb3ec20fc41e2482743c1e489d3df93bfa8aa19e5bbac0abce09be8fed"
+      "sha256": "89f869a4d3f227439570b7d19fb1e28bb694b635ca7a89a36b92efc03d525ad7"
     }
   },
-  "retire_paired_recomputation": true,
   "schema": "qf.fixed-current-report-release.v1",
   "source_update": "current_view",
   "state": "FIXED_SOURCE_RECIPE_NOT_RUNTIME_ADOPTION_PROOF"
