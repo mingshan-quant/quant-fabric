@@ -739,6 +739,22 @@ def native_iteration(root, *, python=PY, run=run_research):
         S.observe(root,feedback_replay={'state':'INCOMPLETE','error_type':type(exc).__name__,'independent_supply_continues':True})
         replay=None
     if replay is not None:return replay
+    # Finish attribution even when no successor is available or new work pauses.
+    with S.lock(root/"state/.core-write.lock"):
+        state=S.state_locked(root);pointer=R.local_pointer(state)
+        if pointer is not None:
+            plan=R.native_active_plan(root,state)
+            parents=[j for j in state['supply']['jobs']if j.get('local_plan_id')==pointer['plan_id']]
+            if (plan.get('research_configuration',{}).get('value',{}).get('schema_version')==2
+                    and len(parents)==1 and parents[0]['status']in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}):
+                decision=R.C.research_followup(root,state,pointer['plan_id'])
+                R.C.validate_research_followup(root,state,decision)
+                previous=state['native_test'].get('terminal_research_decision')
+                if previous!=decision:
+                    if previous is not None and previous!=plan.get('research_decision'):
+                        raise ValueError('research_terminal_decision_unconsumed')
+                    state['native_test']['terminal_research_decision']=decision
+                    S.save_state(root,state)
     queued={S.load(p).get("item") for p in (root/"outbox").glob("*.result-queued")}
     for job in S.jobs(root)[96:]:
         if job["status"] in {"LOCAL_RESULT_READY","FAILED"} and job.get("result_sha256") and job["item"] not in queued:
