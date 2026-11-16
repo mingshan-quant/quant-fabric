@@ -12,6 +12,18 @@ SOURCE=Path(__file__).resolve().parents[1]/'deploy/owner_r187/R187_MINI_OWNER_SW
 
 
 class HealthyRefreshBindings(unittest.TestCase):
+    def test_loopback_alias_missing_or_conflicting_refuses_before_policy_or_commands(self):
+        spec=importlib.util.spec_from_file_location('cache_alias_repair',SOURCE.with_name('R187_MINI_SOURCE_REPAIR.py'))
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        command=Mock()
+        for aliases in (None,[],['qf-public-egress:172.17.0.1'],
+                ['qf-public-egress:127.0.0.1','qf-public-egress:172.17.0.1']):
+            with self.subTest(aliases=aliases),self.assertRaisesRegex(RuntimeError,'NATIVE_CACHE_LOOPBACK_ALIAS_REQUIRED'):
+                m.resident_entry_precheck({'call':command},{},{'HostConfig':{'ExtraHosts':aliases}},b'')
+        command.assert_not_called()
+        self.assertEqual(m.native_loopback_host_args({'HostConfig':{'ExtraHosts':['qf-public-egress:127.0.0.1']}}),
+            ['--add-host','qf-public-egress:127.0.0.1'])
+
     def setUp(self):
         spec=importlib.util.spec_from_file_location('mini_healthy_refresh',SOURCE)
         self.m=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.m)

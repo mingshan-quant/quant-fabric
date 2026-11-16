@@ -82,6 +82,13 @@ def source_volume_precheck(b,cfg,actual):
         '--entrypoint',b['PYTHON'],cfg['guest_env']['QF_NATIVE_ENGINE_IMAGE'],'-I','-B','-c',script]))
 
 
+def native_loopback_host_args(actual):
+    aliases=actual.get('HostConfig',{}).get('ExtraHosts')
+    if aliases!=['qf-public-egress:127.0.0.1']:
+        raise RuntimeError('NATIVE_CACHE_LOOPBACK_ALIAS_REQUIRED')
+    return ['--add-host',aliases[0]]
+
+
 def resident_entry_precheck(b,cfg,actual,policy):
     """Run the actual resident up to its empty-key boundary, on read-only data.
 
@@ -89,12 +96,13 @@ def resident_entry_precheck(b,cfg,actual,policy):
     in tmpfs; existing volumes are read-only. The unchanged native entry uses
     its existing network, but stops before key loading or any network request.
     """
+    host_args=native_loopback_host_args(actual)
     b['need'](sha(policy)==cfg['guest_env']['QF_NATIVE_TEST_POLICY_SHA256'],'ENTRY_POLICY_CHANGED')
     command=actual['Config']['Entrypoint']+actual['Config']['Cmd']
     b['need']('--inside-native-resident'in command,'ENTRY_NOT_RESIDENT')
     args=b['DOCKER']+['run','--rm','--pull','never','--platform','linux/arm64',
         '--network',actual['HostConfig']['NetworkMode'],'--read-only','--user','1000:1000','--cap-drop','ALL',
-        '--memory','1g','--cpus','0.75','--pids-limit','32','-i']
+        '--memory','1g','--cpus','0.75','--pids-limit','32','-i',*host_args]
     for target,(volume,_)in cfg['mount_contract'].items():
         destination='/original-freeze'if target=='/qf/runtime/freeze'else target
         mount='type=volume,src='+volume+',dst='+destination+',readonly'
