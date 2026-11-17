@@ -160,6 +160,37 @@ class Wire(unittest.TestCase):
 
 
 class ActualVendorContract(unittest.TestCase):
+    def test_live_market_loading_uses_only_usdm_in_actual_sync_and_async_ccxt(self):
+        import asyncio
+        from ccxt import binance
+        from ccxt.async_support import binance as AsyncBinance
+        from executor.freqtrade_consumer import config_for
+        options=config_for({'timeframe':'1h','pairs':[PAIR]},'LIVE')['exchange']['ccxt_config']
+        def response(url,method='GET',headers=None,body=None):
+            seen.append((method,url))
+            return {'symbols':[],'serverTime':1234567890000}
+        async def asynchronous(config):
+            api=AsyncBinance(config)
+            async def fetch(*a,**k):return response(*a,**k)
+            api.fetch=fetch
+            try:await api.fetch_markets()
+            finally:await api.close()
+        for asynchronous_mode in (False,True):
+            for old_defaults in (True,False):
+                config=json.loads(json.dumps(options));seen=[]
+                if old_defaults:config['options'].pop('fetchMarkets')
+                if asynchronous_mode:asyncio.run(asynchronous(config))
+                else:
+                    api=binance(config);api.fetch=response;api.fetch_markets()
+                markets=[url for method,url in seen if url.endswith('/exchangeInfo')]
+                if old_defaults:
+                    self.assertEqual(len(markets),3)
+                    self.assertIn('https://dapi.binance.com/dapi/v1/exchangeInfo',markets)
+                else:
+                    self.assertEqual(markets,['https://fapi.binance.com/fapi/v1/exchangeInfo'])
+                    self.assertTrue(all(method=='GET' and url.startswith('https://fapi.binance.com/')
+                                        for method,url in seen))
+
     def test_official_stdin_configuration_keeps_frozen_exchange_and_account_limits(self):
         import io
         from freqtrade.configuration.load_config import load_from_files

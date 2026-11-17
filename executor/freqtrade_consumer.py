@@ -164,7 +164,8 @@ def config_for(fragment, execution_mode='DRYRUN', *, account_policy=None, simula
         result.pop('dry_run_wallet')
         if not dynamic:result.update(available_capital=500)
         result['exchange'].update(enable_ws=False,ccxt_config={'maxRetriesOnFailure':0,
-            'options':{'defaultType':'future','adjustForTimeDifference':True,'recvWindow':5000,'maxRetriesOnFailure':0}})
+            'options':{'defaultType':'future','fetchMarkets':{'types':['linear']},
+                       'adjustForTimeDifference':True,'recvWindow':5000,'maxRetriesOnFailure':0}})
     return result
 
 
