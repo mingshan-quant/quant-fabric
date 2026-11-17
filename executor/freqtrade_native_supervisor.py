@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import fcntl
 import ipaddress
 import json
@@ -27,7 +28,7 @@ import sqlite3
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 
 from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, _json, _write
@@ -611,6 +612,56 @@ class NativeSupervisor:
                 c.execute("UPDATE runs SET status='STARTING' WHERE digest=?", (record["package_sha256"],))
             return result
 
+    def _existing_live_management(self, record, row, local_preflight):
+        """A failed, quiet original writer may resume its proven remaining duty.
+
+        Clean inactive/missing units have no stop provenance: keep them paused.
+        A missing/unbound ledger is UNKNOWN, never evidence of an empty account.
+        No venue operation, new permission or order identity is produced here.
+        """
+        if (record.get('mode') != 'LIVE' or record.get('account_execution_role') != 'ORIGINAL_STRATEGY'
+                or record.get('freqtrade_version_required') != '2026.10'
+                or local_preflight.get('schema') != 'native_current_LIVE_runtime_v1'
+                or row is None or row.get('LoadState') != 'loaded' or row.get('ActiveState') != 'failed'):
+            return False
+        from executor.account_native_root import ordinary_slot, connect_ro
+        from executor.account_native_client import read_fixed
+        from executor.native_recovery_v1 import _quiet
+        record = self.consumer._authoritative(record)
+        base = self.consumer.directory/record['package_sha256']
+        if not os.path.lexists(base/'state/loaded_runtime.json'):
+            return False  # Preserve the separate never-loaded candidate path.
+        cfg = _configuration()
+        _need(cfg['selected_package_sha256'] == record['package_sha256']
+              and cfg['preflight'] == local_preflight and NativeLimits(**cfg['limits']) == self.limits,
+              'native_management_current_selection_changed')
+        scope = record['account_gate_scope']
+        switch = read_fixed(scope['live_switch_file'], 0)
+        _need(switch.get('manage_existing') is True and switch.get('source_commit') == scope['source_commit']
+              and all(switch.get(k) == record[k] for k in ('run_id', 'package_sha256')),
+              'native_management_not_armed')
+        _quiet(self, record)
+        with self.consumer.connect() as c:
+            c.execute('BEGIN')
+            ordinary_slot(self.consumer, record, c)
+        loaded = json.loads(_read(base/'state/loaded_runtime.json', owner=self.limits.uid))
+        _need(all(loaded.get(k) == record[k] for k in ('run_id', 'package_sha256', 'strategy_class',
+                  'strategy_sha256', 'params_sha256', 'account_gate_config_sha256', 'daily_support_sha256',
+                  'account_execution_role', 'execution_profile_sha256'))
+              and loaded.get('account_gate_source_commit') == scope['source_commit']
+              and loaded.get('freqtrade_version') == '2026.10' and loaded.get('dry_run') is False
+              and loaded.get('exchange_credentials_present') is True, 'native_management_loaded_identity')
+        with closing(connect_ro(base/'state/trades.live.sqlite', self.limits.uid)):
+            snapshot = collect_native(base/'state', record)
+        duties = {t['id'] for t in snapshot['trades'] if t['is_open'] and
+                  (any(o['ft_trade_id'] == t['id'] and o['ft_is_open'] for o in snapshot['orders'])
+                   or Decimal(snapshot['filled_positions'][str(t['id'])]['amount']) > 0)}
+        if not duties:
+            return False
+        _need(all(e['kind'] in ('ENTRY', 'EXIT') and e['signal_at'] != 'UNKNOWN'
+                  for e in snapshot['events'] if e['trade_id'] in duties), 'native_management_order_identity')
+        return True
+
     def _start_current_test(self, record, plan, local_preflight):
         """One current TEST/LIVE package; preserve the account and old runs."""
         from executor.account_native_root import ordinary_slot
@@ -662,6 +713,12 @@ class NativeSupervisor:
                 started = self._command(plan['argv'])
                 _need(started.returncode == 0, 'native_current_start_unknown_inspect_only')
             elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
+                fault = base/'control/native_supervisor_fault.json'
+                if fault.exists() and json.loads(_read(fault)).get('existing_management_restart') is True:
+                    # Recheck the exception under the original single-writer
+                    # flock, immediately before the original start operation.
+                    _need(self._existing_live_management(record, row, local_preflight),
+                          'native_management_duty_changed')
                 _need(_read(attempt)==raw,'native_live_same_start_binding')
                 _quiet(self,record)
                 self._firewall()
@@ -887,7 +944,7 @@ class NativeSupervisor:
         return result
 
     def serve(self, record, stop_event, *, local_preflight, commission_source=None):
-        """Two starts per unchanged run/deployment proof; observe persists.
+        """Two starts per unchanged proof, except proven failed LIVE management.
 
         LIVE counts the durable intent before start, not equal-cause failures.
 
@@ -910,6 +967,11 @@ class NativeSupervisor:
         failures = int(old.get("start_failures", 0)) if same_start else 0
         retry_at = float(old.get('retry_not_before', 0)) if same_start else 0
         budget_paused = same_start and old.get('start_branch_paused') is True
+        exhausted_fault = old.get('exhausted_start_fault') if same_start else None
+        def write_fault(value):
+            if exhausted_fault is not None:
+                value['exhausted_start_fault'] = exhausted_fault
+            _atomic(fault, value)
         provider=None
         if commission_source is not None:
             try:
@@ -939,14 +1001,19 @@ class NativeSupervisor:
                         stop_event.wait(5)
                         continue
                     _need(not warm_mode,"native_warm_same_child_missing_no_start")
-                    if failures >= 2:
+                    if failures >= 2 and exhausted_fault is None and fault.exists():
+                        # Preserve the original failure even when the new duty
+                        # probe itself fails on missing/corrupt identities.
+                        exhausted_fault = json.loads(_read(fault))
+                    management_restart = failures >= 2 and self._existing_live_management(record, row, local_preflight)
+                    if failures >= 2 and not management_restart:
                         if not budget_paused:
-                            _atomic(fault, {'reason': 'native_start_attempt_budget_exhausted', 'run_id': record['run_id'],
+                            write_fault({'reason': 'native_start_attempt_budget_exhausted', 'run_id': record['run_id'],
                                 'preflight_sha256': proof_hash, 'start_identity_sha256': start_identity,
                                 'start_failures': failures, 'start_branch_paused': True,
                                 'retry_not_before': retry_at, 'new_entries_allowed': False})
                             budget_paused = True
-                        self.observe_once(record)  # still closes gate / reads retained ledger
+                        self.observe_once(record)  # Closes the gate; inactive unit cannot reconcile.
                         if record['mode'] == 'LIVE':
                             from executor.native_test_rotation import consider_uninitialized_failure, finish_committed_selection
                             try:
@@ -968,17 +1035,20 @@ class NativeSupervisor:
                                 fault = base/'control/native_supervisor_fault.json'
                                 proof_hash = sha256(_json(local_preflight))
                                 start_identity = _start_identity(self.limits, local_preflight)
-                                failures = 0; retry_at = 0; budget_paused = False
+                                failures = 0; retry_at = 0; budget_paused = False; exhausted_fault = None
                         stop_event.wait(5)
                         continue
                     if record['mode']=='LIVE'and time.time()<retry_at:
                         self.observe_once(record);stop_event.wait(5);continue
                     try:
                         if record['mode']=='LIVE':
+                            if management_restart:
+                                self.observe_once(record)  # Preserve the original fail-closed entry gate.
                             failures+=1;retry_at=time.time()+min(300,5*2**min(failures,6))
-                            _atomic(fault,{'reason':'live_same_run_restart_intent','run_id':record['run_id'],
+                            write_fault({'reason':'live_same_run_restart_intent','run_id':record['run_id'],
                                 'start_identity_sha256':start_identity,'start_failures':failures,
                                 'start_branch_paused':failures >= 2,
+                                'existing_management_restart': bool(management_restart),
                                 'retry_not_before':retry_at,'new_entries_allowed':False})
                             budget_paused = failures >= 2
                         policy=CONFIG.with_name('native_boot_recovery_v1.json')
@@ -1007,7 +1077,7 @@ class NativeSupervisor:
                         loaded=json.loads(_read(base/'state/loaded_runtime.json',owner=self.limits.uid))
                         if (failures or retry_at) and (datetime.now(timezone.utc)-utc(loaded['started_at'])).total_seconds()>=300:
                             failures=0;retry_at=0;budget_paused=False
-                            _atomic(fault, {'reason': 'native_start_health_reset', 'run_id': record['run_id'],
+                            write_fault({'reason': 'native_start_health_reset', 'run_id': record['run_id'],
                                 'preflight_sha256': proof_hash, 'start_identity_sha256': start_identity,
                                 'start_failures': 0, 'start_branch_paused': False,
                                 'retry_not_before': 0, 'new_entries_allowed': False})
@@ -1048,7 +1118,7 @@ class NativeSupervisor:
                                     fault = base/'control/native_supervisor_fault.json'
                                     proof_hash = sha256(_json(local_preflight))
                                     start_identity = _start_identity(self.limits, local_preflight)
-                                    failures = 0; retry_at = 0; budget_paused = False
+                                    failures = 0; retry_at = 0; budget_paused = False; exhausted_fault = None
                             except Exception as rotation_error:
                                 rotation_failures = min(getattr(self, '_rotation_failures', 0)+1, 6)
                                 self._rotation_failures = rotation_failures
@@ -1071,7 +1141,7 @@ class NativeSupervisor:
                                     fault = base/'control/native_supervisor_fault.json'
                                     proof_hash = sha256(_json(local_preflight))
                                     start_identity = _start_identity(self.limits, local_preflight)
-                                    failures = 0; retry_at = 0; budget_paused = False
+                                    failures = 0; retry_at = 0; budget_paused = False; exhausted_fault = None
             except Exception as exc:
                 # An unknown selection commit must not resurrect its retired
                 # predecessor. Startup reconciles the existing durable intent.
@@ -1082,7 +1152,7 @@ class NativeSupervisor:
                     raise
                 # Sanitized fixed fault, no command output or credentials.
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
-                _atomic(fault, {"reason": reason, "run_id": record["run_id"],
+                write_fault({"reason": reason, "run_id": record["run_id"],
                     "preflight_sha256": proof_hash, "start_identity_sha256":start_identity, "start_failures": failures,
                     "start_branch_paused": failures >= 2,
                     "retry_not_before":retry_at,"new_entries_allowed": False})
