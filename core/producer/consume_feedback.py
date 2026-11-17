@@ -1889,9 +1889,9 @@ def _perform_nr_signal_replay(root, payload, rule):
             closed=at(context['candle_closed_at']);observed=at(context['decision_observed_at'])
             if (closed-at(context['candle_open_at'])!=60
                     or not model['trained_timestamp']<=closed<=observed<at(context['model_valid_until'])
-                    or not at(rule['declared_at'])<=closed<=at(body['signal_at'])<=at(execution['opened_at'])
-                    or at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']
-                    or observed>at(body['signal_at'])):
+                    or closed!=at(body['signal_at'])
+                    or not at(rule['declared_at'])<=closed<=observed<=at(execution['opened_at'])
+                    or at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']):
                 raise ValueError('NR_INPUT_AVAILABLE_TIME_UNKNOWN')
             costs=context['commission_funding_observation'];base=copy.deepcopy(frozen['COMMISSION_OBSERVATIONS'][pair]['60'])
             for side in ('long','short'):base[side]['funding_cost_rate']=0.0

@@ -74,7 +74,8 @@ class NRReplay(unittest.TestCase):
         pair=payload['event']['pair'];raw=json.dumps(context,sort_keys=True,separators=(',',':'))
         plan=dict(side='long',signal_inputs={pair:dict(signal_context_json=raw,
             signal_context_sha256=S.digest(raw.encode()))})
-        request=original(payload,position_plan=plan,signal_at=stamp(14.02))
+        # The real bootstrap's slot is candle.date + timeframe, not wall time.
+        request=original(payload,position_plan=plan,signal_at=stamp(14))
         attach(payload,[request]);return request
 
     def test_actual_publish_registers_before_outbox_and_recovers_without_refreezing(self):
@@ -118,6 +119,29 @@ class NRReplay(unittest.TestCase):
         result=F._perform_nr_signal_replay(self.root,payload,self.rule)
         self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','INCONSISTENT'),result)
         self.assertFalse(result['signal_checks'][0]['prediction_consistent'])
+
+    def test_real_bootstrap_closed_slot_allows_later_observation_before_fill(self):
+        self.publish();payload,context=self.event()
+        body=json.loads(payload['round_execution']['entry_request_evidence']['requests'][0]['body'])
+        self.assertEqual(body['signal_at'],context['candle_closed_at'])
+        self.assertGreater(context['decision_observed_at'],body['signal_at'])
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual(result['signal_comparison'],'CONSISTENT',result)
+        context['decision_observed_at']=stamp(14.06)
+        context['commission_funding_observation']['funding_observed_at']=stamp(14.06)
+        self.attach_context(payload,context)
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual(result['signal_comparison'],'UNKNOWN',result)
+        self.assertEqual(result['input_gap'],'NR_INPUT_AVAILABLE_TIME_UNKNOWN')
+
+    def test_closed_slot_does_not_remove_one_bar_entry_boundary(self):
+        self.publish();payload,_=self.event();execution=payload['round_execution']
+        for opened,expected in [(stamp(15),'CONSISTENT'),(stamp(15.001),'UNKNOWN')]:
+            execution['opened_at']=opened
+            execution['holding_seconds']=str((datetime.fromisoformat(execution['closed_at'])-
+                datetime.fromisoformat(opened)).total_seconds())
+            result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+            self.assertEqual(result['signal_comparison'],expected,result)
 
     def test_missing_hash_future_inputs_costs_and_context_remain_unknown(self):
         self.publish();payload,context=self.event()
