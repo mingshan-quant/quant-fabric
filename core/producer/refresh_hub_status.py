@@ -536,9 +536,15 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
         report.update(state=prepared['state'],missing=prepared['missing'],
             package_id=prepared.get('package_id')or(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
         if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
-            import pack_new
-            row=pack_new.publish_frozen(root,signer=signer,**prepared['publish_kwargs'])
+            import pack_new,consume_feedback
+            registration={}
+            def before_outbox(directory, manifest, digest):
+                registration.update(consume_feedback.freeze_forward_package_replay(
+                    root,prepared,directory,manifest,digest))
+            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,
+                **prepared['publish_kwargs'])
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
+            report['replay_registration']=registration
     except Exception as error:
         report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
     return report
