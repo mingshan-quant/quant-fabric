@@ -405,7 +405,8 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
              == ('UNVERIFIED',), 'failed_start_slot_changed')
         need(c.execute('SELECT COUNT(*) FROM order_events WHERE run_id=?', (record['run_id'],)).fetchone()[0] == 0,
              'failed_start_has_order_history')
-        old_record_raw=c.execute('SELECT record FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()[0]
+        old_record_db=c.execute('SELECT record FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()[0]
+        old_record_raw=old_record_db
         if isinstance(old_record_raw,str):old_record_raw=old_record_raw.encode()
     path = transition_path(supervisor.consumer.directory)
     prior = json.loads(N._read(path)) if path.exists() else {}
@@ -469,8 +470,8 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         save(path, event)
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='UNVERIFIED'",
-                                (record['package_sha256'],)).rowcount
+            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='UNVERIFIED' AND record=?",
+                                (record['package_sha256'],old_record_db)).rowcount
             need(changed == 1, 'failed_start_slot_changed')
         atomic(N.CONFIG, N._json(nextcfg), before=cfgraw)
         sync_live_selection(supervisor.consumer, following['package_sha256'])
