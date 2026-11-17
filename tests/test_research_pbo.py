@@ -77,7 +77,7 @@ class CSCVTests(unittest.TestCase):
                         self.assertEqual(result['net_pnl_usdt'], expected)
                         self.assertFalse(result['comparison_config']['applied'])
                         self.assertEqual(result['comparison_config']['protocol']['state'], 'DRAFT_NOT_FROZEN')
-                        self.assertIn('SHARPE_LOWER_BOUND_OR_DSR_NOT_IMPLEMENTED', result['missing'])
+                        self.assertIn('CANDIDATE_SHARPE_LOWER_BOUND_NOT_VERIFIED', result['missing'])
                         if label == 'gapped_calendar':
                             self.assertEqual(len(result['equity_path']), 11)
                             self.assertEqual(result['equity_path'][2]['equity_usdt'], 'UNKNOWN')
@@ -99,6 +99,42 @@ class CSCVTests(unittest.TestCase):
         result = json.loads(run.stdout)
         self.assertEqual((result['status'], result['error']), ('UNKNOWN', 'duplicate_json_key'))
         self.assertFalse(result['ranking_allowed'])
+
+    def test_calendar_statistics_use_existing_cli_and_declared_draft_sampling(self):
+        from tests.test_research_evaluation import document, fill, event
+        from datetime import datetime, timedelta, timezone
+        from decimal import Decimal, localcontext
+        from math import sqrt
+        root = Path(__file__).resolve().parents[1]
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        events = [fill('entry', 0, 'BUY', '1', '100', '1')]
+        with localcontext() as context:
+            context.prec = 50
+            equity = Decimal('1000')
+            for i in range(1, 49):
+                equity *= Decimal('1.1') if i % 2 else Decimal('.95')
+                row = event('MARK', 'mark-'+str(i), 0, symbol='ETHUSDT',
+                    price=str(Decimal('101')+equity-Decimal('1000')), source_ref='SYNTHETIC/oracle')
+                row['at'] = (start+timedelta(hours=i)).isoformat()
+                events.append(row)
+        end = (start+timedelta(hours=48)).isoformat()
+        data = document(events, valuation_grid=dict(start=start.isoformat(), end=end, step_seconds=3600))
+        data['as_of'] = end
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'synthetic.json'
+            path.write_text(json.dumps(data), encoding='utf-8')
+            run = subprocess.run([sys.executable, '-I', '-B', str(root / 'tools/research_pbo.py'),
+                str(path), '--mode', 'execution-events', '--comparison-config',
+                str(root / 'producer/node_research_current.json')], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        result = json.loads(run.stdout); stats = result['path_statistics']
+        self.assertEqual((stats['status'], stats['observations']), ('SUPPLIED_PATH_STATISTICS_ONLY', 48))
+        expected = .025 / (.075*sqrt(48/47)) * sqrt(8760)
+        self.assertAlmostEqual(stats['point_sharpe'], expected, places=12)
+        self.assertAlmostEqual(stats['sharpe_lower_5pct'], expected, places=12)
+        self.assertAlmostEqual(stats['max_drawdown_on_grid'], .05, places=12)
+        self.assertFalse(result['ranking_allowed'])
+        self.assertFalse(result['comparison_config']['applied'])
 
 
 if __name__ == '__main__':

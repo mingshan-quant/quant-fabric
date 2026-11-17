@@ -39,7 +39,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 import json
+import math
+import random
 import re
+import statistics
 
 
 UNKNOWN = "UNKNOWN"
@@ -48,7 +51,7 @@ LIMITATIONS = (
     "TARGET_VOLATILITY_SCALING_NOT_IMPLEMENTED",
     "OOS_PROTOCOL_AND_SEALED_WINDOW_NOT_VERIFIED",
     "FULL_EXECUTION_COST_AND_EVENT_STREAM_COMPLETENESS_NOT_VERIFIED",
-    "SHARPE_LOWER_BOUND_OR_DSR_NOT_IMPLEMENTED",
+    "CANDIDATE_SHARPE_LOWER_BOUND_NOT_VERIFIED",
 )
 
 
@@ -174,6 +177,7 @@ def _evaluate(document):
     unknown_positions, financial_order, settlements = set(), {}, set()
     cash = initial
     realized_total = fees_total = funding_total = Decimal(0)
+    turnover = positive_realized_gains = Decimal(0)
     duplicates = 0
     previous_at = None
     equity_path, previous_equity = [], None
@@ -271,6 +275,7 @@ def _evaluate(document):
                       "filled_exceeds_requested")
             delta = quantity if event["side"] == "BUY" else -quantity
             realized = position.fill(delta, price)
+            turnover += quantity * price
             delta_cash = realized - fee
             effect["slippage_diagnostic_usdt"] = UNKNOWN
             if "slippage_reference" in event:
@@ -310,6 +315,7 @@ def _evaluate(document):
         realized_total += realized
         fees_total += fee
         funding_total += funding
+        positive_realized_gains += max(realized, Decimal(0)) + max(funding, Decimal(0))
         effect.update(cash_delta_usdt=_number(delta_cash), realized_price_pnl_usdt=_number(realized),
                       fee_usdt=_number(fee), funding_cash_usdt=_number(funding))
         records.append(dict(original=json.loads(encoded), effect=effect))
@@ -327,6 +333,13 @@ def _evaluate(document):
         initial_capital_usdt=_number(initial), recorded_cash_usdt=_number(cash),
         realized_price_pnl_usdt=_number(realized_total), fees_usdt=_number(fees_total),
         funding_cash_usdt=_number(funding_total),
+        executed_notional_usdt=_number(turnover),
+        turnover_on_initial_committed_capital=_number(turnover/initial),
+        fees_on_executed_notional=_number(fees_total/turnover) if turnover else UNKNOWN,
+        fees_on_positive_realized_gains=(_number(fees_total/positive_realized_gains)
+            if positive_realized_gains else UNKNOWN),
+        fee_ratio_scope="USDT_COMMISSION; POSITIVE_REALIZED_PRICE_AND_FUNDING_GAINS_EXCLUDE_UNREALIZED",
+        cumulative_trial_count="UNKNOWN_REQUIRES_ORIGINAL_EXPERIMENT_LEDGER",
         equity_usdt=_number(equity) if equity is not None else UNKNOWN,
         net_pnl_usdt=_number(equity-initial) if equity is not None else UNKNOWN,
         return_on_committed_capital=_number((equity-initial)/initial) if equity is not None else UNKNOWN,
@@ -359,3 +372,101 @@ def _valuation(positions, marks, unknown_positions, cash, at, order_missing):
             unrealized_pnl_usdt=_number(pnl) if complete else UNKNOWN))
     equity = cash + unrealized if not missing else None
     return equity, position_rows, missing
+
+
+def path_statistics(equity_path, *, grid_step_seconds, block_periods, bootstrap_samples, seed):
+    """Conditional supplied-path statistics, never a ranking or OOS proof.
+
+    Recompute simple returns from TOTAL committed equity, including idle cash;
+    never use trade margins, recorded cash alone, or caller-provided returns.
+    Every calendar point is required. Annualization is 365 UTC days, risk-free
+    return zero. Drawdown is only on this grid, not an intrabar/tick guarantee.
+
+    Moving blocks preserve their internal time order; uniformly sample starts
+    from 0..N-L, concatenate blocks and cut the last one to N. Lower bound is
+    the type-7 linear empirical 5% quantile of ALL bootstrap Sharpe scores.
+    Undefined samples make the bound UNKNOWN; they are never deleted. This
+    estimator does not apply target-volatility sizing or verify input coverage,
+    stationarity, frozen selection, future availability, costs or independence.
+    """
+    result = dict(status=UNKNOWN, ranking_allowed=False,
+        scope="SUPPLIED_PATH_STATISTICS_ONLY_NOT_RISK_NORMALIZED_OR_OOS_VERIFIED",
+        method="MOVING_BLOCK_BOOTSTRAP_ANNUALIZED_SHARPE",
+        grid_step_seconds=grid_step_seconds if type(grid_step_seconds) is int else UNKNOWN,
+        block_periods=block_periods if type(block_periods) is int else UNKNOWN,
+        bootstrap_samples=bootstrap_samples if type(bootstrap_samples) is int else UNKNOWN,
+        seed=seed if type(seed) is int else UNKNOWN, risk_free_return=0,
+        point_sharpe=UNKNOWN, sharpe_lower_5pct=UNKNOWN,
+        max_drawdown_on_grid=UNKNOWN, undefined_bootstrap_samples=0)
+    try:
+        _need(type(grid_step_seconds) is int and 1 <= grid_step_seconds <= 86400,
+              "SHARPE_GRID_STEP")
+        _need(type(block_periods) is int and block_periods >= 1, "SHARPE_BLOCK_PERIODS")
+        _need(type(bootstrap_samples) is int and 2 <= bootstrap_samples <= 10000,
+              "SHARPE_BOOTSTRAP_SAMPLES")
+        _need(type(seed) is int and 0 <= seed < 2**64, "SHARPE_SEED")
+        _need(type(equity_path) is list and 2 <= len(equity_path) <= 100001,
+              "SHARPE_PATH_LENGTH")
+        times, values = [], []
+        for index, row in enumerate(equity_path):
+            _need(type(row) is dict and type(row.get("missing")) is list
+                  and not row["missing"] and row.get("equity_usdt") != UNKNOWN,
+                  "EQUITY_PATH_GAP")
+            expected = "PRE_INITIAL_EVENTS_FLAT_CAPITAL" if index == 0 else "POST_ALL_EVENTS_AT_GRID_TIME"
+            _need(row.get("basis") == expected, "SHARPE_BOUNDARY_BASIS")
+            at = _time(row["at"], "SHARPE_POINT_TIME")
+            _need(not times or at-times[-1] == timedelta(seconds=grid_step_seconds),
+                  "SHARPE_CALENDAR_GAP_OR_ORDER")
+            times.append(at)
+            values.append(_decimal(row["equity_usdt"], "SHARPE_EQUITY_NOT_POSITIVE", positive=True))
+        # Same precision as event replay; keep all timestamps and returns.
+        with localcontext() as context:
+            context.prec = 50
+            returns = [float(b/a-1) for a,b in zip(values, values[1:])]
+            peak = values[0]
+            drawdown = Decimal(0)
+            for equity in values:
+                peak = max(peak, equity)
+                drawdown = max(drawdown, (peak-equity)/peak)
+        _need(all(math.isfinite(x) for x in returns), "SHARPE_NONFINITE_RETURNS")
+        n = len(returns)
+        annual_periods = 365 * 86400 / grid_step_seconds
+        result.update(observations=n, annual_periods=annual_periods,
+            nonoverlapping_blocks=n//block_periods, max_drawdown_on_grid=float(drawdown),
+            start=times[0].isoformat(), end=times[-1].isoformat())
+        if not any(returns):
+            result["reason"] = "FLAT_CASH_BASELINE_EXCLUDED"
+            return result
+        _need(n >= 2*block_periods and n >= 2, "INSUFFICIENT_BLOCK_COVERAGE")
+
+        def sharpe(rows):
+            scale = statistics.stdev(rows)
+            return (statistics.fmean(rows) / scale * math.sqrt(annual_periods)
+                    if scale > 0 else None)
+
+        point = sharpe(returns)
+        _need(point is not None and math.isfinite(point), "ZERO_SAMPLE_VARIANCE")
+        result["point_sharpe"] = point
+        generator, scores = random.Random(seed), []
+        for _ in range(bootstrap_samples):
+            draw = []
+            while len(draw) < n:
+                left = generator.randrange(n-block_periods+1)
+                draw.extend(returns[left:left+block_periods])
+            score = sharpe(draw[:n])
+            if score is None or not math.isfinite(score):
+                result["undefined_bootstrap_samples"] += 1
+            else:
+                scores.append(score)
+        if result["undefined_bootstrap_samples"]:
+            result["reason"] = "BOOTSTRAP_UNDEFINED_SAMPLES"
+            return result
+        scores.sort()
+        rank = (bootstrap_samples-1)*.05
+        left = math.floor(rank)
+        lower = scores[left] + (scores[min(left+1,bootstrap_samples-1)]-scores[left])*(rank-left)
+        result.update(status="SUPPLIED_PATH_STATISTICS_ONLY", sharpe_lower_5pct=lower)
+        return result
+    except (EvidenceError, KeyError, TypeError, ValueError, OverflowError) as error:
+        result["reason"] = str(error)
+        return result

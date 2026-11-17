@@ -12,12 +12,28 @@
     },
     "metric": {
       "primary": "OOS_ALL_COST_SHARPE_LOWER_BOUND_AT_SAME_TARGET_VOLATILITY",
-      "lower_bound_method": "BOOTSTRAP_5_PERCENTILE_OR_DEFLATED_SHARPE_TO_FREEZE_BY_D2",
+      "lower_bound_method": "MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT_DRAFT",
       "capital_basis": "ALL_COMMITTED_ACCOUNT_CAPITAL",
       "target_volatility": null,
-      "return_grid_and_resampling": null,
+      "return_grid_and_resampling": {
+        "method": "MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT",
+        "grid_step_seconds": 3600,
+        "block_periods": 24,
+        "bootstrap_samples": 2000,
+        "seed": 20261118,
+        "quantile": "TYPE7_LINEAR_5_PERCENT",
+        "annualization": "365_UTC_DAYS_ZERO_RISK_FREE_RETURN",
+        "undefined_samples": "UNKNOWN_KEEP_ALL_NO_DROPPING",
+        "scope": "DRAFT_DIAGNOSTIC_NOT_OOS_PROOF_OR_VOLATILITY_NORMALIZATION"
+      },
       "costs": ["FEES", "SYMBOL_ACTUAL_SETTLEMENT_FUNDING", "SLIPPAGE", "UNFILLED_OPPORTUNITIES"],
       "also_report": ["MAX_DRAWDOWN", "TURNOVER", "FEE_SHARE", "CUMULATIVE_TRIALS"],
+      "auxiliary_definitions": {
+        "drawdown": "COMMON_EQUITY_GRID_NOT_INTRABAR",
+        "turnover": "EXECUTED_NOTIONAL_OVER_INITIAL_COMMITTED_CAPITAL",
+        "fee_share": ["PAID_COMMISSION_OVER_EXECUTED_NOTIONAL", "PAID_COMMISSION_OVER_POSITIVE_REALIZED_PRICE_AND_FUNDING_GAINS"],
+        "trial_count": "EXISTING_EXPERIMENT_LEDGER_NOT_FILLS_OR_BOOTSTRAP_DRAWS"
+      },
       "flat_cash": "BASELINE_EXCLUDED_FROM_RANKING"
     },
     "data": {

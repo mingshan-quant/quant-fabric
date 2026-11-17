@@ -70,7 +70,7 @@ def main(argv=None):
     if args.mode == 'execution-events':
         # The CLI is also used with -I; import only this checkout's supplied core.
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from producer.research_evaluation import EvidenceError, evaluate_events
+        from producer.research_evaluation import EvidenceError, evaluate_events, path_statistics
         def unique_object(pairs):
             result = {}
             for key, value in pairs:
@@ -91,6 +91,15 @@ def main(argv=None):
                 result['comparison_config'] = dict(
                     sha256=hashlib.sha256(config_raw).hexdigest(),
                     protocol=draft, applied=False)
+                sampling = draft.get('metric', {}).get('return_grid_and_resampling')
+                if (type(sampling) is dict
+                        and sampling.get('method') == 'MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT'):
+                    result['path_statistics'] = path_statistics(result['equity_path'],
+                        **{k:sampling.get(k) for k in ('grid_step_seconds', 'block_periods',
+                            'bootstrap_samples', 'seed')})
+                else:
+                    result['path_statistics'] = dict(status='UNKNOWN', ranking_allowed=False,
+                        reason='COMPARISON_RESAMPLING_NOT_CONFIGURED')
         except (ValueError, KeyError, AttributeError, TypeError) as error:
             result = dict(status='UNKNOWN', ranking_allowed=False,
                           error=str(error), input_sha256=hashlib.sha256(raw).hexdigest())
