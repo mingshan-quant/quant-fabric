@@ -38,9 +38,9 @@ def path(returns, *, step=3600, capital=Fraction(1000)):
     return rows
 
 
-def stats(rows, *, step=3600, block=2, samples=64, seed=20261118):
+def stats(rows, *, step=3600, block=2, samples=64, seed=20261118, **kwargs):
     return evaluation.path_statistics(rows, grid_step_seconds=step, block_periods=block,
-                                      bootstrap_samples=samples, seed=seed)
+                                      bootstrap_samples=samples, seed=seed, **kwargs)
 
 
 class ResearchSharpe(unittest.TestCase):
@@ -113,6 +113,7 @@ class ResearchSharpe(unittest.TestCase):
         rows = deepcopy(original); del rows[2]["at"]; variants["missing_time"] = rows
         rows = deepcopy(original); rows[2]["equity_usdt"] = "UNKNOWN"; variants["unknown_equity"] = rows
         rows = deepcopy(original); rows[2]["missing"] = ["MARK_ORIGINAL_MISSING"]; variants["missing_evidence"] = rows
+        rows = deepcopy(original); rows[2]["gaps"] = ["COMMON_TIME_OPEN_PRICE_MISSING"]; variants["native_gap"] = rows
         rows = deepcopy(original); rows[-1]["at"] = "2099-01-01T00:08:00Z"; variants["future_grid_jump"] = rows
         rows = deepcopy(original); rows[0]["basis"] = "POST_ALL_EVENTS_AT_GRID_TIME"; variants["missing_initial_basis"] = rows
         for value in ("0", "-1"):
@@ -136,6 +137,65 @@ class ResearchSharpe(unittest.TestCase):
     def test_insufficient_coverage_does_not_silently_shorten_blocks(self):
         result = stats(path([Fraction(1, 10), Fraction(-1, 20), Fraction(1, 10)]))
         self.assert_unknown(result, "INSUFFICIENT_BLOCK_COVERAGE")
+
+    def test_is_scale_uses_committed_equity_sample_volatility_and_only_plans_quantity(self):
+        # Sample variance=9/1400; hourly annual variance=(9/1400)*8760=1971/35.
+        # The multiplier plans a NEW engine execution, never a scaled realized PnL.
+        with localcontext() as context:
+            context.prec = 60
+            volatility = (Decimal(1971)/Decimal(35)).sqrt()
+            multiplier = Decimal("0.2")/volatility
+        for capital, use in ((Fraction(1000), "IS_ENGINEERING"), (Fraction(7000), "PREREGISTERED_IS")):
+            with self.subTest(capital=capital, data_use=use):
+                rows = path([Fraction(1, 10), Fraction(-1, 20)]*4, capital=capital)
+                original = deepcopy(rows)
+                result = evaluation.is_risk_scale(rows, grid_step_seconds=3600,
+                    target_annual_volatility="0.2", data_use=use)
+                self.assertEqual(result["status"], "IS_SCALE_PLAN_ONLY")
+                self.assertAlmostEqual(float(result["observed_annualized_volatility"]), float(volatility), places=10)
+                self.assertEqual(Decimal(str(result["target_annualized_volatility"])), Decimal("0.2"))
+                self.assertAlmostEqual(float(result["planned_multiplier"]), float(multiplier), places=12)
+                self.assertFalse(result["applied"]); self.assertFalse(result["ranking_allowed"])
+                self.assertEqual(rows, original)
+
+    def test_native_prebar_and_terminal_force_exit_require_their_explicit_convention(self):
+        convention = "NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT"
+        rows = path([Fraction(1, 10), Fraction(-1, 20)]*4)
+        for row in rows[1:-1]:
+            row["basis"] = "PRE_CURRENT_TIME_EVENTS_AT_OPEN"
+        rows[-1]["basis"] = "POST_NATIVE_FORCE_EXIT_AT_END"
+        self.assert_unknown(stats(rows))  # Default POST_ALL_GRID_EVENTS cannot relabel these points.
+        native = stats(rows, valuation_convention=convention)
+        self.assertEqual(native["status"], "SUPPLIED_PATH_STATISTICS_ONLY")
+        self.assertEqual(native["valuation_convention"], convention)
+        self.assertAlmostEqual(float(native["point_sharpe"]), math.sqrt(float(Fraction(7, 72))*8760), places=10)
+        options = dict(grid_step_seconds=3600, target_annual_volatility="0.2", valuation_convention=convention)
+        planned = evaluation.is_risk_scale(rows, **options)
+        self.assertEqual(planned["status"], "IS_SCALE_PLAN_ONLY")
+        self.assertEqual(planned["valuation_convention"], convention)
+        rows[-1]["basis"] = "POST_ALL_EVENTS_AT_GRID_TIME"
+        self.assert_unknown(stats(rows, valuation_convention=convention))
+        self.assertEqual(evaluation.is_risk_scale(rows, **options)["status"], "UNKNOWN")
+
+    def test_is_scale_rejects_oos_cash_gaps_and_invalid_target_without_a_multiplier(self):
+        good = path([Fraction(1, 10), Fraction(-1, 20)]*4)
+        gap = deepcopy(good); del gap[2]
+        unknown = deepcopy(good); unknown[2]["equity_usdt"] = "UNKNOWN"
+        missing = deepcopy(good); missing[2]["missing"] = ["OBSERVATION_MISSING"]
+        native_gap = deepcopy(good); native_gap[2]["gaps"] = ["COMMON_TIME_OPEN_PRICE_MISSING"]
+        cases = [(good, {"data_use": use}) for use in ("OOS", "SHADOW")]
+        cases += [(rows, {}) for rows in (path([Fraction(0)]*8), path([Fraction(1, 10)]*8),
+                                          gap, unknown, missing, native_gap)]
+        cases += [(good, {"target_annual_volatility": target}) for target in ("0", "NaN")]
+        for index, (rows, options) in enumerate(cases):
+            with self.subTest(case=index):
+                parameters = dict(grid_step_seconds=3600, target_annual_volatility="0.2")
+                parameters.update(options)
+                result = evaluation.is_risk_scale(rows, **parameters)
+                self.assertEqual(result["status"], "UNKNOWN")
+                self.assertTrue(result["reason"])
+                self.assertEqual(result["planned_multiplier"], "UNKNOWN")
+                self.assertFalse(result["applied"]); self.assertFalse(result["ranking_allowed"])
 
 
 if __name__ == "__main__":

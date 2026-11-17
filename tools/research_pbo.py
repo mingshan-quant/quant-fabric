@@ -18,6 +18,60 @@ from pathlib import Path
 import sys
 
 
+def native_is_diagnostic(spec, draft):
+    """Consume the existing native sidecar without relabelling it OOS or LIVE."""
+    from datetime import datetime
+    from producer.backtest_observation import MAX_BYTES, read_observation
+    from producer.research_evaluation import is_risk_scale, path_statistics
+    if (type(spec) is not dict or set(spec) != {'observation','binding','initial_capital_usdt',
+            'final_balance_usdt','data_use'} or spec['data_use'] != 'IS_ENGINEERING'):
+        raise ValueError('native_diagnostic_is_engineering_only')
+    pin=spec['observation'];path=Path(pin['path'])
+    if (set(pin) != {'path','bytes','sha256'} or not path.is_absolute() or path.resolve()!=path
+            or path.name!='observations.jsonl' or path.is_symlink()
+            or type(pin['bytes'])is not int or not 0<pin['bytes']<=MAX_BYTES
+            or path.stat().st_size!=pin['bytes']):
+        raise ValueError('native_observation_pin')
+    with path.open('rb')as stream:
+        if hashlib.file_digest(stream,'sha256').hexdigest()!=pin['sha256']:
+            raise ValueError('native_observation_changed')
+        stream.seek(0);header=json.loads(stream.readline(1024*1024+1),object_pairs_hook=unique_object)
+    # Only inspect the bound HEADER before the permitted-window test. In
+    # particular, rejected sealed-window records must never reach the decoder.
+    start,end=[datetime.fromisoformat(header[k].replace('Z','+00:00'))for k in ('start','end')]
+    sealed=datetime.fromisoformat(draft['data']['sealed_interval_utc'][0].replace('Z','+00:00'))
+    if (start.tzinfo is None or end.tzinfo is None or sealed.tzinfo is None
+            or not start<end<=sealed or header['binding']!=spec['binding']):
+        raise ValueError('native_is_window_sealed_or_unbound')
+    view=read_observation(path,binding=spec['binding'],initial_capital=spec['initial_capital_usdt'],
+        final_balance=spec['final_balance_usdt'])
+    sampling=draft['metric']['return_grid_and_resampling']
+    if sampling.get('method') != 'MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT':
+        raise ValueError('native_comparison_method_not_implemented')
+    convention=sampling.get('native_valuation_convention')
+    if convention != 'NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT':
+        raise ValueError('native_comparison_valuation_convention')
+    if view['grid_step_seconds'] != sampling['grid_step_seconds']:
+        raise ValueError('native_comparison_grid_mismatch')
+    parameters={k:sampling[k]for k in ('grid_step_seconds','block_periods','bootstrap_samples','seed')}
+    result={k:v for k,v in view.items()if k!='equity_path'}
+    result.update(scope='SUPPLIED_NATIVE_SEEN_IS_DIAGNOSTIC_NOT_OOS_OR_CANDIDATE_RANKING',
+        observation=pin,valuation_convention=convention,
+        path_statistics=path_statistics(view['equity_path'],**parameters,valuation_convention=convention),
+        risk_scale=is_risk_scale(view['equity_path'],grid_step_seconds=view['grid_step_seconds'],
+            target_annual_volatility=draft['metric']['target_volatility'],
+            valuation_convention=convention,data_use=spec['data_use']))
+    return result
+
+
+def unique_object(pairs):
+    result = {}
+    for key,value in pairs:
+        if key in result:raise ValueError('duplicate_json_key')
+        result[key]=value
+    return result
+
+
 def cscv(returns, *, partitions=8):
     if (type(partitions) is not int or partitions < 2 or partitions % 2
             or len(returns) < partitions or len(returns) % partitions):
@@ -59,27 +113,31 @@ def cscv(returns, *, partitions=8):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('matrix', help='JSON matrix, or supplied events with --mode execution-events')
-    parser.add_argument('--mode', choices=('cscv', 'execution-events'), default='cscv')
+    parser.add_argument('--mode', choices=('cscv', 'execution-events', 'native-backtest'), default='cscv')
     parser.add_argument('--partitions', type=int, default=8)
     parser.add_argument('--comparison-config', type=Path,
                         help='Existing node config: offline sprint draft only, never a runtime adoption')
     args = parser.parse_args(argv)
-    if args.comparison_config and args.mode != 'execution-events':
-        parser.error('--comparison-config requires --mode execution-events')
+    if args.comparison_config and args.mode not in ('execution-events','native-backtest'):
+        parser.error('--comparison-config requires an offline accounting mode')
     raw = Path(args.matrix).read_bytes()
-    if args.mode == 'execution-events':
+    if args.mode in ('execution-events','native-backtest'):
         # The CLI is also used with -I; import only this checkout's supplied core.
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from producer.research_evaluation import EvidenceError, evaluate_events, path_statistics
-        def unique_object(pairs):
-            result = {}
-            for key, value in pairs:
-                if key in result:
-                    raise EvidenceError('duplicate_json_key')
-                result[key] = value
-            return result
         try:
             matrix = json.loads(raw, object_pairs_hook=unique_object)
+            if args.mode == 'native-backtest':
+                if not args.comparison_config:raise EvidenceError('native_comparison_config_required')
+                config_raw=args.comparison_config.read_bytes()
+                draft=json.loads(config_raw,object_pairs_hook=unique_object)['comparison_sprint']
+                if (draft.get('state')!='DRAFT_NOT_FROZEN' or draft.get('execution_scope')!='OFFLINE_EVALUATOR_ONLY'
+                        or draft.get('rankings_enabled')is not False):
+                    raise EvidenceError('comparison_draft_scope')
+                result=native_is_diagnostic(matrix,draft)
+                result.update(input_sha256=hashlib.sha256(raw).hexdigest(),
+                    comparison_config=dict(sha256=hashlib.sha256(config_raw).hexdigest(),protocol=draft,applied=False))
+                print(json.dumps(result,allow_nan=False,sort_keys=True));return 0
             result = evaluate_events(matrix)
             if args.comparison_config:
                 config_raw = args.comparison_config.read_bytes()
@@ -100,7 +158,7 @@ def main(argv=None):
                 else:
                     result['path_statistics'] = dict(status='UNKNOWN', ranking_allowed=False,
                         reason='COMPARISON_RESAMPLING_NOT_CONFIGURED')
-        except (ValueError, KeyError, AttributeError, TypeError) as error:
+        except (ValueError, KeyError, AttributeError, TypeError, OSError) as error:
             result = dict(status='UNKNOWN', ranking_allowed=False,
                           error=str(error), input_sha256=hashlib.sha256(raw).hexdigest())
             print(json.dumps(result, allow_nan=False, sort_keys=True))
