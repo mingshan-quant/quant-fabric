@@ -13,7 +13,6 @@ ACK_DOMAIN = 'qf.research.feedback.ack.v1'
 ACK_ACTOR = 'research-01'
 MAX_PAGE = 128
 MAX_EVENTS = 65536
-MAX_BYTES = 16_000_000
 MAX_SOURCE = 2_000_000
 MAX_SOURCE_DOCUMENT = 4_100_000
 MIN_UNACKED_DAYS = 7
@@ -310,7 +309,8 @@ class Feedback:
         count = c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
         if (size+(0 if ack else added)>=12_000_000*0.8
                 or ack_size+(added if ack else 0)>=4_000_000*0.8 or count>=MAX_EVENTS*0.8):
-            LOG.warning('research_feedback_capacity_pressure bytes=%d events=%d',size+added,count)
+            LOG.warning('research_feedback_capacity_pressure event_bytes=%d ack_bytes=%d events=%d',
+                        size+(0 if ack else added),ack_size+(added if ack else 0),count)
         # Reserved ACK space means a full event outbox cannot prevent a client
         # from durably confirming already received events. No events are GCed.
         need(size+(0 if ack else added) <= 12_000_000
