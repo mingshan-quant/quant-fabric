@@ -1,12 +1,13 @@
 """Import-safe one-shot Mini backups; no scheduler, signer or VM lifecycle."""
 from pathlib import Path, PurePosixPath
-import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
+import argparse, base64, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uuid, zlib
 
-# Measured 2026-11-09: 5.334GB / 259,947 files. Keep bounded capture and
-# restore under the same limits, with room for growth; never drop trial data.
-LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
+# Keep the deployed Hub helper and live-writer reserve byte-identical.
+HUB_LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
  files=500000, gzip=10000000000, archive=7000000000)
+# Mini/local capture and restore remain bounded while retaining trial data.
+LIMITS = dict(HUB_LIMITS, data=12000000000, gzip=16000000000, archive=10000000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -298,9 +299,14 @@ def paper_unchanged(before,after,phase,name=None):
    before,after=before.get(name),after.get(name)
  raise Refusal('PAPER_CHANGED',diagnostic=dict(phase=phase,path=name,before=before,after=after))
 
+def data_bound(total,count,limits,namespace):
+ if total>limits['data']or count>limits['files']:
+  raise Refusal('DATA_BOUND',diagnostic=dict(namespace=namespace,trigger_total=total,
+   trigger_count=count,limits={k:limits[k]for k in('data','files')}))
+
 def capture_papers(archive,root,volume,meta,limits):
  paths,dirs,ids,databases=paper_inventory(root)
- need(len(paths)<=limits['files'],'DATA_BOUND');meta['directories'].update(dirs)
+ data_bound(0,len(paths),limits,'papers');meta['directories'].update(dirs)
  meta.update(paper_volume=volume,paper_databases={},paper_consistency='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT')
  for name,path in sorted(paths.items()):
   mode=stat.S_IMODE(path.stat().st_mode)
@@ -320,7 +326,8 @@ def capture_papers(archive,root,volume,meta,limits):
    paper_unchanged(ids[name],ident(path.lstat()),'file_before_read',name);raw=read_file(path,limits['file'],False)
    paper_unchanged(ids[name],ident(path.lstat()),'file_after_read',name)
   need(b'PRIVATE KEY-----'not in raw and path.suffix.lower()not in('.pem','.key')and path.name not in('.env','auth.json','id_rsa','id_ed25519'),'DATA_SECRET_SCOPE')
-  meta['logical_bytes']+=len(raw);need(meta['logical_bytes']<=limits['data']and len(meta['files'])<limits['files'],'DATA_BOUND')
+  meta['logical_bytes']+=len(raw)
+  data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,'/'.join(name.split('/')[:2]))
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info=tarfile.TarInfo(name);info.size,info.mode,info.uid,info.gid=len(raw),mode,1000,1000;archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root)
@@ -338,7 +345,9 @@ def file_snapshot(root,limits):
   need(stat.S_ISREG(s.st_mode)and s.st_nlink==1,"DATA_REGULAR")
   need(n.startswith("runtime/")and p.suffix.lower()not in(".pem",".key")
    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"DATA_SECRET_SCOPE")
-  total+=s.st_size;need(total<=limits["data"]and len(files)<limits["files"],"DATA_BOUND")
+  total+=s.st_size
+  namespace='runtime/'+(n.split('/')[1]if n.split('/')[1]in RW else 'other')
+  data_bound(total,len(files)+1,limits,namespace)
   files[n]=dict(**data_file_pin(p,n,limits),mode=stat.S_IMODE(s.st_mode))
  need(files,"EMPTY_BACKUP");return files,dirs,ids,total
 
@@ -368,7 +377,7 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
   with snapshot_boundary(root/'runtime')if fenced else contextlib.nullcontext():
    if fenced:quiescent(root/'runtime')
    files,dirs,ids,total=file_snapshot(root,limits)
-   need(meta['logical_bytes']+total<=limits['data']and len(meta['files'])+len(files)<=limits['files'],'DATA_BOUND')
+   data_bound(meta['logical_bytes']+total,len(meta['files'])+len(files),limits,'runtime+papers')
    if before_second:before_second()
    meta['files'].update(files);meta['directories'].update(dirs);meta['logical_bytes']+=total
    for n,mode in dirs.items():
@@ -564,12 +573,12 @@ def restore_stream(source,dest,limits=None,modules=None):
   return restore_tree(archive,dest,limits,modules)
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_path,paper_inventory,paper_unchanged,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  verify_source,paper_path,paper_inventory,paper_unchanged,data_bound,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
 
 def helper_source(action,expected=None,paper_volume=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
-  +"LIMITS="+repr(LIMITS)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
+  +"LIMITS="+repr(LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
@@ -583,7 +592,7 @@ def helper_source(action,expected=None,paper_volume=None):
   # read-only capture/restore helpers, before Core imports and after their work.
   probe="verify_source(Path('/code'),*%r)"%(expected,)
   tail=probe+";"+tail+";"+probe
- return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)=='PAPER_CHANGED' and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
+ return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  raw=raw or b""
@@ -1074,6 +1083,160 @@ def hub_sql_summary(path,deadline):
   names=[r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")]
   return {n:c.execute('SELECT count(*) FROM "'+n.replace('"','""')+'"').fetchone()[0]for n in names}
 
+def hub_empty_native_journal_bytes(raw):
+ """Exact EntryGuard + LIVE WorkerPermit initialization; no erased-row heuristic."""
+ need(type(raw)is bytes and 0<len(raw)<=LIMITS['file'],'HUB_EMPTY_JOURNAL_BOUND')
+ schema=(
+  'CREATE TABLE signals (key TEXT PRIMARY KEY, at TEXT NOT NULL)',
+  'CREATE TABLE order_bindings (pair TEXT, order_id TEXT, signal_at TEXT, kind TEXT, at TEXT, PRIMARY KEY(pair,order_id))',
+  'CREATE TABLE account_native_requests(client_id TEXT PRIMARY KEY,body TEXT NOT NULL,phase TEXT NOT NULL,order_id TEXT,reason TEXT NOT NULL)',
+  "CREATE UNIQUE INDEX live_request_pair_order ON account_native_requests(json_extract(body,'$.pair'),order_id)",
+  'CREATE TABLE account_native_cancel_terminal(order_id TEXT PRIMARY KEY,client_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)')
+ with contextlib.closing(sqlite3.connect(':memory:'))as expected,contextlib.closing(sqlite3.connect(':memory:'))as c:
+  for sql in schema:expected.execute(sql)
+  c.deserialize(raw);c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
+  need(c.execute('PRAGMA quick_check').fetchall()==[('ok',)],'HUB_EMPTY_JOURNAL_INTEGRITY')
+  query='SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name'
+  actual=c.execute(query).fetchall()
+  need(actual==expected.execute(query).fetchall(),'HUB_EMPTY_JOURNAL_SCHEMA')
+  tables={sql.split()[2].split('(')[0]:0 for sql in schema if sql.startswith('CREATE TABLE')}
+  need(all(c.execute('SELECT 1 FROM "'+name+'" LIMIT 1').fetchone()is None for name in tables),'HUB_EMPTY_JOURNAL_HISTORY')
+  need(c.execute('PRAGMA freelist_count').fetchone()==(0,)
+   and c.execute('PRAGMA page_count').fetchone()[0]*c.execute('PRAGMA page_size').fetchone()[0]==len(raw),'HUB_EMPTY_JOURNAL_PAGES')
+ return dict(bytes=len(raw),sha256=sha(raw),schema_sha256=sha(wire(actual)),tables=tables)
+
+def hub_empty_native_journal(path,owner):
+ """Read a quiescent worker-owned original without changing its journal or mode."""
+ path=physical(path)
+ for suffix in ('-wal','-shm','-journal'):need(not os.path.lexists(str(path)+suffix),'HUB_EMPTY_JOURNAL_SIDECAR')
+ before=path.lstat()
+ need(type(owner)is int and before.st_uid==owner and stat.S_ISREG(before.st_mode)
+  and before.st_nlink==1 and not before.st_mode&0o022,'HUB_EMPTY_JOURNAL_OWNER')
+ raw=read_file(path,LIMITS['file'],protected=False)
+ proof=hub_empty_native_journal_bytes(raw)
+ after=path.lstat();need(ident(before)==ident(after)and before.st_uid==after.st_uid,'HUB_EMPTY_JOURNAL_CHANGED')
+ for suffix in ('-wal','-shm','-journal'):need(not os.path.lexists(str(path)+suffix),'HUB_EMPTY_JOURNAL_SIDECAR')
+ return dict(proof,owner=owner,device=str(after.st_dev),inode=str(after.st_ino),
+  mtime_ns=str(after.st_mtime_ns),ctime_ns=str(after.st_ctime_ns),mode=stat.S_IMODE(after.st_mode))
+
+def hub_retirement_proof(raw,run,digest,record_sha):
+ """Two retained Root retirement protocols, not a STOPPED/absence heuristic."""
+ from datetime import datetime
+ packet=decode(raw)
+ need(type(packet)is dict and set(packet)=={'schema','kind','run_id','package_sha256','record_sha256','originals'}
+  and packet['schema']=='qf.backup-never-loaded-retirement.v1'and packet['run_id']==run
+  and packet['package_sha256']==digest and packet['record_sha256']==record_sha and type(packet['originals'])is dict,'HUB_RETIREMENT_BINDING')
+ def original(name):
+  ref=packet['originals'][name];need(type(ref)is dict and set(ref)=={'bytes','sha256','raw_b64'},'HUB_RETIREMENT_ORIGINAL')
+  body=base64.b64decode(ref['raw_b64'],validate=True)
+  need(len(body)==ref['bytes']and 0<len(body)<=LIMITS['file']and sha(body)==ref['sha256'],'HUB_RETIREMENT_ORIGINAL')
+  return decode(body),ref
+ if packet['kind']=='R187_IMPORT_FAILED':
+  need(set(packet['originals'])=={'meta','quiet','sql','selection'},'HUB_RETIREMENT_ORIGINAL')
+  m,_=original('meta');q,_=original('quiet');s,_=original('sql');done,_=original('selection')
+  need(m['old_package_sha256']==digest and m['old_run_id']==run and m['old_record_sha256']==record_sha
+   and m['uninitialized_predecessor']['kind']=='R185_EXECUTOR_IMPORT_FAILED'
+   and hexval(m['uninitialized_predecessor']['selection_sha256'])and hexval(m['uninitialized_predecessor']['failure_sha256'])
+   and m['preimages']['/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/input/binding.json']==record_sha,'HUB_RETIREMENT_BINDING')
+  need(q['old_run']==done['old_run']==run and q['new_run']==done['new_run']and q['new_run']!=run
+   and re.fullmatch('live-[0-9a-f]{32}',q['new_run'])is not None and hexval(q['package_sha256'])and q['package_sha256']!=digest and q['record_rewritten']is False
+   and q['flat']==dict(initialization='R185_EXECUTOR_IMPORT_FAILED',original_databases={'entry_attempts.sqlite3':{'absent':True},'trades.live.sqlite':{'absent':True}})
+   and q['old_trades']=={'absent':True}and q['old_worker']=={'absent':True},'HUB_RETIREMENT_PREINITIALIZATION')
+  need(hexval(q['scope_body_sha256'])and q['scope_body_sha256']==s['scope_body_sha256']==done['scope_body_sha256']
+   and s['authorized_changed_cells']==(2 if m['old_policy_hash']!=q['policy_hash']else 1)
+   and s['only_two_authorized_cells_changed']is(m['old_policy_hash']!=q['policy_hash'])
+   and all(done[k]is True for k in ('old_record_preserved','new_record_preserved','scope_body_preserved','old_facts_retained'))
+   and done['direct_order_commands']==0 and q['venue']['position_count']==q['venue']['open_order_count']==0,'HUB_RETIREMENT_COMMIT')
+  times=[datetime.fromisoformat(d['atUTC'].replace('Z','+00:00'))for d in(q,s,done)]
+  need(all(t.tzinfo is not None for t in times)and times[0]<=times[1]<=times[2],'HUB_RETIREMENT_COMMIT')
+ elif packet['kind']=='FAILED_UNINITIALIZED_START':
+  need(set(packet['originals'])in({'rotation','attempt','fault','venue'},
+   {'rotation','attempt','fault','venue','journal'}),'HUB_RETIREMENT_ORIGINAL')
+  event,_=original('rotation');attempt,ap=original('attempt');fault,fp=original('fault');venue,vp=original('venue')
+  before=decode(base64.b64decode(event['before'],validate=True));after=decode(base64.b64decode(event['after'],validate=True))
+  need(event['phase']=='SELECTED'and event['reason']=='FAILED_UNINITIALIZED_START'and event['old']==digest
+   and hexval(event['next'])and event['next']!=digest and before['selected_package_sha256']==digest
+   and before['preflight']['run_id']==run and before['preflight']['package_sha256']==digest
+   and after['selected_package_sha256']==after['preflight']['package_sha256']==event['next']
+   and after['preflight']['run_id']!=run and re.fullmatch('live-[0-9a-f]{32}',after['preflight']['run_id'])is not None,'HUB_RETIREMENT_COMMIT')
+  need(event['retained_attempt_sha256']==ap['sha256']and event['retained_fault_sha256']==fp['sha256']
+   and event['venue_original']==dict(path='/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/control/failed_uninitialized_venue.json',bytes=vp['bytes'],sha256=vp['sha256'])
+   and attempt==dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=run,package_sha256=digest,
+    plan_sha256=before['preflight']['plan_sha256'],preflight_sha256=sha(wire(before['preflight'])[:-1]))
+   and attempt['preflight_sha256']==fault['preflight_sha256']
+   and fault['run_id']==run and fault['reason']in('native_start_attempt_budget_exhausted','native_live_restart_unknown_inspect')
+   and fault['start_branch_paused']is True and type(fault['start_failures'])is int and fault['start_failures']>=2,'HUB_RETIREMENT_START_PROOF')
+  if 'journal'in packet['originals']:
+   ref=packet['originals']['journal'];body=base64.b64decode(ref['raw_b64'],validate=True)
+   need(set(ref)=={'bytes','sha256','raw_b64'}and len(body)==ref['bytes']and sha(body)==ref['sha256'],'HUB_RETIREMENT_ORIGINAL')
+   proof=hub_empty_native_journal_bytes(body);pin=event['initialized_journal']
+   need(all(pin.get(k)==v for k,v in proof.items())and pin['owner']==before['limits']['uid']
+    and fault['start_identity_sha256']==sha(wire(dict(limits=before['limits'],preflight=before['preflight']))[:-1]),'HUB_RETIREMENT_JOURNAL_BINDING')
+  else:need('initialized_journal'not in event,'HUB_RETIREMENT_JOURNAL_MISSING')
+  sources={}
+  for ref in venue['original_sources']:
+   body=base64.b64decode(ref['body_base64'],validate=True)
+   need(len(body)==ref['bytes']and sha(body)==ref['sha256']and ref['endpoint']not in sources,'HUB_RETIREMENT_ORIGINAL')
+   sources[ref['endpoint']]=decode(body)
+  need(set(sources)=={'/fapi/v3/positionRisk','/fapi/v1/openOrders','/fapi/v1/positionSide/dual','/fapi/v1/multiAssetsMargin','/fapi/v3/account'}
+   and type(sources['/fapi/v3/account'])is dict and sources.get('/fapi/v3/positionRisk')==[]and sources.get('/fapi/v1/openOrders')==[]
+   and sources.get('/fapi/v1/positionSide/dual',{}).get('dualSidePosition')is False
+   and sources.get('/fapi/v1/multiAssetsMargin',{}).get('multiAssetsMargin')is False,'HUB_RETIREMENT_VENUE')
+ else:need(False,'HUB_RETIREMENT_KIND')
+ return packet
+
+def hub_unloaded_binding(c,run,digest,retirement=None):
+ """Retained consumer evidence only; absence never establishes an empty account."""
+ row=c.execute('SELECT digest,status,record FROM runs WHERE run_id=?',(run,)).fetchone()
+ need(row is not None and row[0]==digest and(row[1]in('PREPARED','STARTING','UNVERIFIED')or row[1]=='STOPPED'and retirement is not None),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
+ if row[1]=='STOPPED':
+  try:hub_retirement_proof(retirement,run,digest,sha(row[2].encode()if type(row[2])is str else row[2]))
+  except (ValueError,KeyError,TypeError):raise Refusal('HUB_RETIREMENT_ORIGINAL')from None
+ record=decode(row[2]);need(record.get('run_id')==run and record.get('package_sha256')==digest
+  and record.get('mode')=='LIVE'and record.get('loaded_runtime')=='UNKNOWN','HUB_MISSING_TRADES_BINDING')
+ need(c.execute('SELECT 1 FROM order_events WHERE run_id=? LIMIT 1',(run,)).fetchone()is None,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+ tables={r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+ if 'live_funding_v1'in tables:
+  need(c.execute('SELECT 1 FROM live_funding_v1 WHERE run_id=? LIMIT 1',(run,)).fetchone()is None,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+ for table in ('account_gate_intents','live_venue_orders_v1','live_funding_v1'):
+  if table not in tables:continue
+  for raw, in c.execute('SELECT body FROM '+table):
+   body=decode(raw)
+   need(type(body)is dict,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+   need(body.get('run_id')!=run and body.get('package_sha256')!=digest,'HUB_MISSING_TRADES_ORDER_EVIDENCE')
+ return dict(run_id=run,package_sha256=digest,status=row[1],record_sha256=sha(row[2].encode()if type(row[2])is str else row[2]))
+
+def hub_retired_missing(root,c,run,digest):
+ base=root/'14_ledgers/research_live_consumer_v1'/digest;physical(base/'state')
+ for name in ('loaded_runtime.json','guardian_heartbeat.json','trades.live.sqlite','trades.dryrun.sqlite'):
+  for suffix in ('','-wal','-shm','-journal'):need(not os.path.lexists(base/'state'/(name+suffix)),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+ path=base/'control/backup_never_loaded_retirement.json';need(os.path.lexists(path),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
+ raw=read_file(path,LIMITS['file'])
+ binding=hub_unloaded_binding(c,run,digest,raw)
+ packet=decode(raw);journal=base/'state/entry_attempts.sqlite3'
+ if 'journal'in packet['originals']:
+  event=decode(base64.b64decode(packet['originals']['rotation']['raw_b64'],validate=True))
+  proof=hub_empty_native_journal(journal,event['initialized_journal']['owner'])
+  need(proof==event['initialized_journal'],'HUB_RETIREMENT_JOURNAL_CHANGED')
+ else:
+  for suffix in ('','-wal','-shm','-journal'):need(not os.path.lexists(str(journal)+suffix),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+ return dict(binding,packet=dict(bytes=len(raw),sha256=sha(raw),raw_b64=base64.b64encode(raw).decode()))
+
+def hub_selected_missing(root,consumer,observation,run,digest):
+ need(observation.get('phase')=='ON'and observation.get('run_id')==run and observation.get('actual_loaded_live')is False
+  and observation.get('new_entries_allowed')is False,'HUB_MISSING_TRADES_STATUS')
+ selected=read_file(root/'09_configs/research_executor_v1/live_switch.json',LIMITS['file']);value=decode(selected)
+ need(value.get('run_id')==run and value.get('package_sha256')==digest
+  and value.get('phase')==observation.get('phase'),'HUB_MISSING_TRADES_SELECTION')
+ base=root/'14_ledgers/research_live_consumer_v1'/digest/'state';physical(base)
+ for name in ('trades.live.sqlite','trades.live.sqlite-wal','trades.live.sqlite-shm','trades.live.sqlite-journal','loaded_runtime.json','guardian_heartbeat.json'):
+  need(not os.path.lexists(base/name),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+ with contextlib.closing(sqlite3.connect(physical(consumer).as_uri()+'?mode=ro',uri=True))as c:
+  c.execute('PRAGMA query_only=ON');c.execute('BEGIN');binding=hub_unloaded_binding(c,run,digest)
+ return dict(**binding,source=str(base/'trades.live.sqlite'),selection_sha256=sha(selected),
+  observation={k:observation[k]for k in ('run_id','phase','actual_loaded_live','new_entries_allowed')},
+  evidence='SELECTED_DATABASE_ABSENT_NO_RETAINED_LOAD_OR_ORDER_EVIDENCE',trading_state='UNKNOWN')
+
 def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
  """One current-state replica, SQLite backup API includes committed WAL pages.
 
@@ -1094,19 +1257,35 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
   'test_consumer.sqlite3':root/'14_ledgers/research_consumer_v1/consumer.sqlite3',
   'hermes.sqlite3':root/'09_configs/hermes/state.db'}
+ missing=None;retirements={}
  with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
   c.execute('PRAGMA query_only=ON');active_found=run is None
   for row in c.execute('SELECT run_id,record FROM runs'):
    record=decode(row[1]);digest=record.get('package_sha256')
    need(record.get('run_id')==row[0]and record.get('mode')=='LIVE'and hexval(digest),'HUB_RUN_BINDING')
    source=root/'14_ledgers/research_live_consumer_v1'/digest/'state/trades.live.sqlite'
-   if row[0]==run:active_found=True;physical(source)
-   if source.exists():sources['live_trades.'+digest+'.sqlite3']=source
+   if row[0]==run:
+    active_found=True
+    if not os.path.lexists(source)and before.get('actual_loaded_live')is False:
+     missing=hub_selected_missing(root,sources['live_consumer.sqlite3'],before,run,digest)
+    else:physical(source)
+   elif not os.path.lexists(source):
+    # A missing historical loaded DB must not silently disappear from this set.
+    status=c.execute('SELECT status FROM runs WHERE run_id=?',(row[0],)).fetchone()
+    if status==('STOPPED',):retirements[digest]=hub_retired_missing(root,c,row[0],digest)
+    else:hub_unloaded_binding(c,row[0],digest)
+    for name in ('trades.live.sqlite-wal','trades.live.sqlite-shm','trades.live.sqlite-journal','loaded_runtime.json','guardian_heartbeat.json'):
+     need(not os.path.lexists(source.parent/name),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
+   if os.path.lexists(source):sources['live_trades.'+digest+'.sqlite3']=source
   need(active_found,'HUB_RUN_MISSING')
  original=read_file(ledger,LIMITS['manifest']);ledger_value=decode(original)
  need(type(ledger_value.get('revision'))is int,'HUB_LEDGER_REVISION')
  manifest=dict(schema=HUB_SCHEMA,source_at_epoch=time.time(),run_id=run,engine=before.get('engine'),
   ledger_revision=ledger_value['revision'],scope='DATABASES_EXTANT_LIVE_TRADES_AND_HERMES_MEMORY_NOT_FULL_HOST',files={})
+ if missing:
+  need(any(n.startswith('live_trades.')for n in sources),'HUB_MISSING_TRADES_HISTORY_REQUIRED')
+  manifest['selected_trades_missing']=missing
+ if retirements:manifest['never_loaded_retirements']=retirements
  space=os.statvfs(root/'08_backups')
  estimated=sum(p.stat().st_size+(p.with_name(p.name+'-wal').stat().st_size if p.with_name(p.name+'-wal').exists()else 0)for p in sources.values())+len(original)
  # Reuse the existing 8GB data bound as a reserve; leave it free for live writers.
@@ -1146,7 +1325,12 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   exclusive(tmp/'OPERATING_LEDGER.json',original)
   manifest['files']['OPERATING_LEDGER.json']=dict(bytes=len(original),sha256=sha(original),source=str(ledger))
   stage('status_check_begin')
-  need(observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
+  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')
+  if missing:need(hub_selected_missing(root,sources['live_consumer.sqlite3'],after,run,missing['package_sha256'])==missing,'HUB_MISSING_TRADES_CHANGED')
+  if retirements:
+   with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
+    c.execute('PRAGMA query_only=ON');c.execute('BEGIN')
+    need({d:hub_retired_missing(root,c,r['run_id'],d)for d,r in retirements.items()}==retirements,'HUB_RETIREMENT_CHANGED')
   stage('status_check_done')
   # Reduce transfer bytes while retaining the existing gzip archive format.
   # Hub stdout completion is not Mini receipt; a write still blocked at timeout is uncounted.
@@ -1201,19 +1385,46 @@ def hub_restore(raw,directory):
     c.execute('PRAGMA query_only=ON');row=c.execute('SELECT record FROM runs WHERE run_id=?',(manifest['run_id'],)).fetchone()
    need(row is not None,'HUB_RUN_MISSING');record=decode(row[0]);digest=record.get('package_sha256')
    need(record.get('mode')=='LIVE'and record.get('run_id')==manifest['run_id']and hexval(digest),'HUB_RUN_BINDING')
-   need('live_trades.'+digest+'.sqlite3'in manifest['files'],'HUB_TRADES_BINDING')
+   missing=manifest.get('selected_trades_missing')
+   if 'selected_trades_missing'not in manifest:need('live_trades.'+digest+'.sqlite3'in manifest['files'],'HUB_TRADES_BINDING')
+   else:
+    need(type(missing)is dict and set(missing)=={'run_id','package_sha256','status','record_sha256','source','selection_sha256','observation','evidence','trading_state'},'HUB_MISSING_TRADES_MANIFEST')
+    with contextlib.closing(sqlite3.connect((tmp/'live_consumer.sqlite3').as_uri()+'?mode=ro&immutable=1',uri=True))as c:
+     c.execute('PRAGMA query_only=ON');binding=hub_unloaded_binding(c,manifest['run_id'],digest)
+    need(all(missing.get(k)==v for k,v in binding.items())and hexval(missing.get('selection_sha256'))
+     and missing['observation']==dict(run_id=manifest['run_id'],phase='ON',actual_loaded_live=False,new_entries_allowed=False)
+     and missing['observation']['actual_loaded_live']is False and missing['observation']['new_entries_allowed']is False
+     and missing['evidence']=='SELECTED_DATABASE_ABSENT_NO_RETAINED_LOAD_OR_ORDER_EVIDENCE'
+     and missing['trading_state']=='UNKNOWN','HUB_MISSING_TRADES_BINDING')
+    need('live_trades.'+digest+'.sqlite3'not in manifest['files']and any(n.startswith('live_trades.')for n in manifest['files']),'HUB_MISSING_TRADES_HISTORY_REQUIRED')
+    need(Path(missing['source']).parts[-5:]==('14_ledgers','research_live_consumer_v1',digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
+  else:need('selected_trades_missing'not in manifest,'HUB_MISSING_TRADES_BINDING')
   for name,pin in manifest['files'].items():
    if name.startswith('live_trades.'):
     digest=name.split('.')[1];source=Path(pin['source'])
     need(source.parts[-5:]==('14_ledgers','research_live_consumer_v1',digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
- return dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
+  if 'never_loaded_retirements'in manifest:
+   retired=manifest['never_loaded_retirements'];need(type(retired)is dict and retired,'HUB_RETIREMENT_BINDING')
+   with contextlib.closing(sqlite3.connect((tmp/'live_consumer.sqlite3').as_uri()+'?mode=ro&immutable=1',uri=True))as c:
+    c.execute('PRAGMA query_only=ON')
+    for digest,r in retired.items():
+     need(hexval(digest)and type(r)is dict and set(r)=={'run_id','package_sha256','status','record_sha256','packet'}
+      and r['run_id']!=manifest.get('run_id')and 'live_trades.'+digest+'.sqlite3'not in manifest['files'],'HUB_RETIREMENT_BINDING')
+     pin=r['packet'];need(type(pin)is dict and set(pin)=={'bytes','sha256','raw_b64'},'HUB_RETIREMENT_ORIGINAL')
+     raw=base64.b64decode(pin['raw_b64'],validate=True)
+     need(0<len(raw)<=LIMITS['file']and len(raw)==pin['bytes']and sha(raw)==pin['sha256'],'HUB_RETIREMENT_ORIGINAL')
+     need(dict(hub_unloaded_binding(c,r['run_id'],digest,raw),packet=pin)==r and r['status']=='STOPPED','HUB_RETIREMENT_BINDING')
+ result=dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
   run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
   scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
+ if 'selected_trades_missing'in manifest:result['selected_trades_missing']=manifest['selected_trades_missing']
+ if 'never_loaded_retirements'in manifest:result['never_loaded_retirements']=manifest['never_loaded_retirements']
+ return result
 
 def hub_helper_source(request):
- imports='from pathlib import Path\nimport contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
- constants='LIMITS='+repr(LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
- functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_capture,hub_archive_pin,hub_remote_archive))
+ imports='from pathlib import Path\nimport base64,contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
+ constants='LIMITS='+repr(HUB_LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
+ functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_empty_native_journal_bytes,hub_empty_native_journal,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
  return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
 def hub_archive_pin(path):
@@ -1221,7 +1432,7 @@ def hub_archive_pin(path):
  return archive_pin(path,hub=True)['sha256']
 
 def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
- root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
+ root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None,empty_capture_only=False):
  """One immutable project archive per original run; no remote daemon or keys."""
  need(hexval(run,32)and action in('prepare','read','cleanup'),'HUB_TRANSFER_SCOPE')
  parent=physical(root/'08_backups');folder=parent/('.qf-transfer-'+run)
@@ -1230,6 +1441,11 @@ def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
  folder=private_dir(folder)
  with backup_lock(folder):
   final=folder/'archive.tar.gz';partial=folder/'archive.partial';meta=folder/'archive.json'
+  need(type(empty_capture_only)is bool,'HUB_TRANSFER_SCOPE')
+  if empty_capture_only:
+   need(action=='prepare'and expected is None,'HUB_TRANSFER_SCOPE')
+   need(not os.path.lexists(partial),'HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT')
+   need({p.name for p in folder.iterdir()}<={'backup.lock'},'HUB_SOURCE_REFUSAL_REMOTE_NOT_EMPTY')
   if action=='cleanup':
    need(type(expected)is dict and set(expected)=={'schema','run_id','bytes','sha256'}
     and type(expected['schema'])is int and expected['schema']==1 and expected['run_id']==run
@@ -1280,15 +1496,19 @@ def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
 
 def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,timeout=900):
  target=subprocess.PIPE if out is None else out
+ helper=hub_helper_source(request).encode()
  try:
-  result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source(request).encode(),stdout=target,stderr=subprocess.PIPE,timeout=timeout)
+  result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=helper,stdout=target,stderr=subprocess.PIPE,timeout=timeout)
  except subprocess.TimeoutExpired as error:
   if out is not None:out.flush();os.fsync(out.fileno())
   diagnostic=stderr_diagnostic(error.stderr,None,True,type(error).__name__)
   diagnostic.update(timeout_seconds=error.timeout,stdout_bytes=os.fstat(out.fileno()).st_size if out is not None else 0)
   phase_stderr(directory,run,'capture',diagnostic)
   raise Refusal('HUB_TRANSFER_TIMEOUT'if request['action']=='read'else'HUB_CAPTURE_TIMEOUT')from error
- phase_stderr(directory,run,'capture',stderr_diagnostic(result.stderr,result.returncode))
+ diagnostic=stderr_diagnostic(result.stderr,result.returncode)
+ if request['action']=='prepare':
+  diagnostic.update(stdout_bytes=len(result.stdout)if type(result.stdout)is bytes else None,helper_sha256=sha(helper),request=request)
+ phase_stderr(directory,run,'capture',diagnostic)
  if result.returncode:
   try:
    last=decode((result.stderr or b'').splitlines()[-1]);code=last.get('code')if type(last)is dict else None
@@ -1296,6 +1516,48 @@ def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,time
   raise Refusal(code if type(code)is str and re.fullmatch('[A-Z][A-Z0-9_]{0,95}',code)else'HUB_CAPTURE_FAILED')
  if out is None:
   need(len(result.stdout)<=4096,'HUB_REMOTE_RESPONSE_BOUND');return decode(result.stdout)
+
+def hub_source_refusal_retry(directory,prior):
+ """Only one completely observed pre-descriptor source refusal; never a reset."""
+ if not(prior.get('state')=='INSPECT_REQUIRED'and prior.get('transfer_schema')==1
+  and prior.get('reason')in('HUB_MISSING_TRADES_LOADED_OR_UNKNOWN','HUB_SELECTION_CHANGED')and hexval(prior.get('run_id'),32)
+  and prior.get('remote')is None and not prior.get('remote_cleanup_pending')):return None
+ run=prior['run_id']
+ if any(os.path.lexists(directory/(run+s))for s in('.partial','.tar.gz','.verified.json')):return None
+ try:
+  meta=decode(read_file(directory/'capture.stderr.json',65536));raw=read_file(directory/'capture.stderr.raw',65536);last=decode(raw.splitlines()[-1])
+  need(meta.get('run_id')==run and meta.get('phase')=='capture'and meta.get('returncode')==2
+   and meta.get('partial')is False and meta.get('truncated')is False and meta.get('exception_type')is None
+   and meta.get('bytes')==meta.get('observed_bytes')==len(raw)and meta.get('sha256')==meta.get('observed_sha256')==sha(raw)
+   and last.get('code')==prior['reason']and last.get('error_class')=='Refusal'
+   and {'hub_capture','hub_remote_archive'}<={f['function']for f in last['frames']},'HUB_SOURCE_REFUSAL_UNPROVEN')
+  proof=dict(run_id=run,reason=prior['reason'],diagnostic_sha256=sha(raw));fields={'stdout_bytes','helper_sha256','request'}
+  request=dict(run=run,action='prepare')
+  if fields&meta.keys():
+   saved=meta.get('request');need(fields<=meta.keys()and type(saved)is dict and set(saved)in({'run','action'},{'run','action','empty_capture_only'})
+    and saved.get('run')==run and saved.get('action')=='prepare'
+    and('empty_capture_only'not in saved or saved['empty_capture_only']is True)
+    and type(meta['stdout_bytes'])is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
+   if 'empty_capture_only'in saved:request['empty_capture_only']=True
+   text=hub_helper_source(request);need(meta['helper_sha256']==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')
+   proof.update(stdout_bytes=0,helper_sha256=meta['helper_sha256'])
+  elif prior['reason']=='HUB_SELECTION_CHANGED':
+   # Old receipts did not retain stdout. Accept only the exact old Root
+   # program and its pre-archive call site; never invent an observed zero.
+   text=hub_helper_source(dict(run='0'*32,action='prepare'))
+   need(sha(text.encode())=='60768741018944dfbdfbe6a87fb6ac6165257dd0d3c279cc2262d683a9a667a6','HUB_SOURCE_REFUSAL_LEGACY_HELPER_CHANGED')
+   proof.update(stdout_evidence='PINNED_LEGACY_PRE_ARCHIVE_PROGRAM',helper_template_sha256=sha(text.encode()))
+  if prior['reason']=='HUB_SELECTION_CHANGED':
+   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
+    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
+    ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+   expected=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+   rows=[decode(line)for line in raw.splitlines()]
+   need(all(type(r)is dict for r in rows)and last['frames']==expected and any(r.get('stage')=='status_check_begin'for r in rows)
+    and not any(str(r.get('stage','')).startswith('archive_')for r in rows),'HUB_SOURCE_REFUSAL_NOT_PRE_ARCHIVE')
+  else:need('hub_unloaded_binding'in{f['function']for f in last['frames']},'HUB_SOURCE_REFUSAL_UNPROVEN')
+  return proof
+ except (Refusal,OSError,ValueError,KeyError,TypeError,IndexError):return None
 
 def hub_once(directory,ssh_config,runner=None):
  """One rolling verified replica; resume the same immutable remote archive."""
@@ -1311,7 +1573,8 @@ def hub_once(directory,ssh_config,runner=None):
    need(previous.get('state')=='RESTORE_VERIFIED'and previous.get('archive_sha256')==old['sha256']
     and hub_archive_pin(directory/old['archive'])==old['sha256'],'HUB_PREVIOUS_CHANGED')
   prior=decode(read_file(state,524288))if state.exists()else{}
-  resumed=prior.get('transfer_schema')==1 and prior.get('state')in('CAPTURING','TRANSFERRING')
+  refusal_retry=hub_source_refusal_retry(directory,prior)
+  resumed=prior.get('transfer_schema')==1 and prior.get('state')in('CAPTURING','TRANSFERRING')or bool(refusal_retry)
   need(resumed or prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
   # A previously verified publication may only owe remote temporary cleanup.
   # Never accumulate a second remote archive while that cleanup is unknown.
@@ -1327,12 +1590,15 @@ def hub_once(directory,ssh_config,runner=None):
   remote=prior.get('remote')if resumed else None
   def status(value,**extra):
    row=dict(state=value,run_id=run,transfer_schema=1,previous_verified_retained=bool(old),**extra)
+   if refusal_retry:row['source_refusal_retry_of']=refusal_retry
    if remote is not None:row['remote']=remote
    cas(state,wire(row),sha(read_file(state,524288))if state.exists()else None)
   try:
    if remote is None:
     status('CAPTURING')
-    remote=hub_remote_call(directory,run,ssh_config,dict(run=run,action='prepare'),runner=runner,timeout=900)
+    request=dict(run=run,action='prepare')
+    if refusal_retry:request['empty_capture_only']=True
+    remote=hub_remote_call(directory,run,ssh_config,request,runner=runner,timeout=900)
    need(type(remote)is dict and set(remote)=={'schema','run_id','bytes','sha256'}and type(remote['schema'])is int and remote['schema']==1
     and remote['run_id']==run and type(remote['bytes'])is int and 0<remote['bytes']<=LIMITS['archive']
     and hexval(remote['sha256']),'HUB_REMOTE_DESCRIPTOR')
