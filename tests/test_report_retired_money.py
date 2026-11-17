@@ -49,6 +49,18 @@ class Classification(unittest.TestCase):
    self.assertEqual(v['status'],'NOT_APPLICABLE');self.assertEqual(v['retirement_packet']['sha256'],B.sha(before));self.assertEqual(self.path.read_bytes(),before)
  def test_no_certificate_keeps_unknown(self):
   self.fixture();self.path.unlink();self.assertEqual(self.classify()['status'],'UNKNOWN')
+ def test_full_retained_initialized_journal_uses_actual_assembled_reader(self):
+  self.fixture('FAILED_UNINITIALIZED_START')
+  # A fresh independent fixture keeps the original historical protocol intact.
+  other=F.HubBackupTests();other.setUp();self.addCleanup(other.doCleanups)
+  path,packet,journal=other.initialized_retired_fixture()
+  target=self.f.missing.with_name('entry_attempts.sqlite3');target.write_bytes(journal.read_bytes())
+  event=B.decode(base64.b64decode(packet['originals']['rotation']['raw_b64']))
+  event['initialized_journal']=B.hub_empty_native_journal(target,os.getuid())
+  packet['originals']['rotation']=self.ref(event);self.path.write_bytes(B.wire(packet))
+  self.assertEqual(self.classify()['status'],'NOT_APPLICABLE')
+  with sqlite3.connect(target)as c:c.execute('INSERT INTO signals VALUES("late","fact")')
+  self.assertEqual(self.classify()['status'],'UNKNOWN')
  def test_unloaded_binding_success_for_prepared_is_not_retirement(self):
   self.fixture()
   with sqlite3.connect(self.f.paths[1])as c:

@@ -257,20 +257,31 @@ def compose_publication_retirement(operating, dimensions):
 
 def compose_retirement_reader(addon, source):
     """Bind the canonical read-only retirement proof, without backup entry code."""
+    addon_tree=ast.parse(addon)
+    readers=[n for n in addon_tree.body if isinstance(n,ast.FunctionDef)
+             and n.name=='_owner_retired_money_missing']
+    need(len(readers)==1,'RETIREMENT_READER_CALLER')
+    pins=[n for n in ast.walk(readers[0])if isinstance(n,ast.Dict)
+          and {k.value for k in n.keys if isinstance(k,ast.Constant)}=={'bytes','sha256'}]
+    need(len(pins)==1,'RETIREMENT_READER_CALLER_PIN')
+    old=ast.get_source_segment(addon.decode(),pins[0]).encode()
+    need(addon.count(old)==1,'RETIREMENT_READER_CALLER_PIN')
+    addon=addon.replace(old,repr(pin(source)).encode(),1)
     names = ('Refusal', 'need', 'sha', 'wire', 'decode', 'hexval', 'ident',
-             'physical', 'read_file', 'hub_retirement_proof',
+             'physical', 'read_file', 'hub_empty_native_journal_bytes',
+             'hub_empty_native_journal', 'hub_retirement_proof',
              'hub_unloaded_binding', 'hub_retired_missing')
     tree = ast.parse(source)
     selected = {n.name: n for n in tree.body
                 if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in names}
     need(len(selected) == len(names), 'COMPLETE_RETIREMENT_READER')
     limits = [n for n in tree.body if isinstance(n, ast.Assign) and
-              any(isinstance(t, ast.Name) and t.id == 'LIMITS' for t in n.targets)]
-    need(len(limits) == 1, 'RETIREMENT_READ_LIMITS')
+              any(isinstance(t, ast.Name) and t.id in ('HUB_LIMITS','LIMITS') for t in n.targets)]
+    need({t.id for n in limits for t in n.targets if isinstance(t,ast.Name)}=={'HUB_LIMITS','LIMITS'}, 'RETIREMENT_READ_LIMITS')
     # Keep the original definitions intact in a private lexical namespace.
     # No top-level backup/capture/transport code is selected or imported.
-    body = ('from pathlib import Path\nimport base64, hashlib, json, os, re, stat\n' +
-            ast.get_source_segment(source.decode(), limits[0]) + '\n\n' +
+    body = ('from pathlib import Path\nimport base64, contextlib, hashlib, json, os, re, sqlite3, stat\n' +
+            '\n'.join(ast.get_source_segment(source.decode(),n)for n in limits) + '\n\n' +
             '\n\n'.join(ast.get_source_segment(source.decode(), selected[n]) for n in names) +
             '\nreturn hub_retired_missing\n')
     factory = ('def _owner_bound_retirement_reader():\n' + textwrap.indent(body, '    ') +

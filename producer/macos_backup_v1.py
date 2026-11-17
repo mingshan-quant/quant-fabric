@@ -1083,6 +1083,42 @@ def hub_sql_summary(path,deadline):
   names=[r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")]
   return {n:c.execute('SELECT count(*) FROM "'+n.replace('"','""')+'"').fetchone()[0]for n in names}
 
+def hub_empty_native_journal_bytes(raw):
+ """Exact EntryGuard + LIVE WorkerPermit initialization; no erased-row heuristic."""
+ need(type(raw)is bytes and 0<len(raw)<=LIMITS['file'],'HUB_EMPTY_JOURNAL_BOUND')
+ schema=(
+  'CREATE TABLE signals (key TEXT PRIMARY KEY, at TEXT NOT NULL)',
+  'CREATE TABLE order_bindings (pair TEXT, order_id TEXT, signal_at TEXT, kind TEXT, at TEXT, PRIMARY KEY(pair,order_id))',
+  'CREATE TABLE account_native_requests(client_id TEXT PRIMARY KEY,body TEXT NOT NULL,phase TEXT NOT NULL,order_id TEXT,reason TEXT NOT NULL)',
+  "CREATE UNIQUE INDEX live_request_pair_order ON account_native_requests(json_extract(body,'$.pair'),order_id)",
+  'CREATE TABLE account_native_cancel_terminal(order_id TEXT PRIMARY KEY,client_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)')
+ with contextlib.closing(sqlite3.connect(':memory:'))as expected,contextlib.closing(sqlite3.connect(':memory:'))as c:
+  for sql in schema:expected.execute(sql)
+  c.deserialize(raw);c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
+  need(c.execute('PRAGMA quick_check').fetchall()==[('ok',)],'HUB_EMPTY_JOURNAL_INTEGRITY')
+  query='SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name'
+  actual=c.execute(query).fetchall()
+  need(actual==expected.execute(query).fetchall(),'HUB_EMPTY_JOURNAL_SCHEMA')
+  tables={sql.split()[2].split('(')[0]:0 for sql in schema if sql.startswith('CREATE TABLE')}
+  need(all(c.execute('SELECT 1 FROM "'+name+'" LIMIT 1').fetchone()is None for name in tables),'HUB_EMPTY_JOURNAL_HISTORY')
+  need(c.execute('PRAGMA freelist_count').fetchone()==(0,)
+   and c.execute('PRAGMA page_count').fetchone()[0]*c.execute('PRAGMA page_size').fetchone()[0]==len(raw),'HUB_EMPTY_JOURNAL_PAGES')
+ return dict(bytes=len(raw),sha256=sha(raw),schema_sha256=sha(wire(actual)),tables=tables)
+
+def hub_empty_native_journal(path,owner):
+ """Read a quiescent worker-owned original without changing its journal or mode."""
+ path=physical(path)
+ for suffix in ('-wal','-shm','-journal'):need(not os.path.lexists(str(path)+suffix),'HUB_EMPTY_JOURNAL_SIDECAR')
+ before=path.lstat()
+ need(type(owner)is int and before.st_uid==owner and stat.S_ISREG(before.st_mode)
+  and before.st_nlink==1 and not before.st_mode&0o022,'HUB_EMPTY_JOURNAL_OWNER')
+ raw=read_file(path,LIMITS['file'],protected=False)
+ proof=hub_empty_native_journal_bytes(raw)
+ after=path.lstat();need(ident(before)==ident(after)and before.st_uid==after.st_uid,'HUB_EMPTY_JOURNAL_CHANGED')
+ for suffix in ('-wal','-shm','-journal'):need(not os.path.lexists(str(path)+suffix),'HUB_EMPTY_JOURNAL_SIDECAR')
+ return dict(proof,owner=owner,device=str(after.st_dev),inode=str(after.st_ino),
+  mtime_ns=str(after.st_mtime_ns),ctime_ns=str(after.st_ctime_ns),mode=stat.S_IMODE(after.st_mode))
+
 def hub_retirement_proof(raw,run,digest,record_sha):
  """Two retained Root retirement protocols, not a STOPPED/absence heuristic."""
  from datetime import datetime
@@ -1114,7 +1150,8 @@ def hub_retirement_proof(raw,run,digest,record_sha):
   times=[datetime.fromisoformat(d['atUTC'].replace('Z','+00:00'))for d in(q,s,done)]
   need(all(t.tzinfo is not None for t in times)and times[0]<=times[1]<=times[2],'HUB_RETIREMENT_COMMIT')
  elif packet['kind']=='FAILED_UNINITIALIZED_START':
-  need(set(packet['originals'])=={'rotation','attempt','fault','venue'},'HUB_RETIREMENT_ORIGINAL')
+  need(set(packet['originals'])in({'rotation','attempt','fault','venue'},
+   {'rotation','attempt','fault','venue','journal'}),'HUB_RETIREMENT_ORIGINAL')
   event,_=original('rotation');attempt,ap=original('attempt');fault,fp=original('fault');venue,vp=original('venue')
   before=decode(base64.b64decode(event['before'],validate=True));after=decode(base64.b64decode(event['after'],validate=True))
   need(event['phase']=='SELECTED'and event['reason']=='FAILED_UNINITIALIZED_START'and event['old']==digest
@@ -1126,9 +1163,25 @@ def hub_retirement_proof(raw,run,digest,record_sha):
    and event['venue_original']==dict(path='/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/control/failed_uninitialized_venue.json',bytes=vp['bytes'],sha256=vp['sha256'])
    and attempt==dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=run,package_sha256=digest,
     plan_sha256=before['preflight']['plan_sha256'],preflight_sha256=sha(wire(before['preflight'])[:-1]))
-   and attempt['preflight_sha256']==fault['preflight_sha256']
-   and fault['run_id']==run and fault['reason']=='native_start_attempt_budget_exhausted'
+   and fault['run_id']==run
    and fault['start_branch_paused']is True and type(fault['start_failures'])is int and fault['start_failures']>=2,'HUB_RETIREMENT_START_PROOF')
+  if 'retained_start_identity_sha256'in event:
+   identity=sha(wire(dict(limits=before['limits'],preflight=before['preflight']))[:-1])
+   need(event['retained_start_identity_sha256']==fault['start_identity_sha256']==identity
+    and event['retained_record_sha256']==record_sha
+    and type(fault['reason'])is str and re.fullmatch('[a-z0-9_]{1,90}',fault['reason'])is not None,'HUB_RETIREMENT_START_PROOF')
+   need(fault.get('preflight_sha256')==attempt['preflight_sha256']if 'preflight_sha256'in fault
+    else fault['reason']=='live_same_run_restart_intent','HUB_RETIREMENT_START_PROOF')
+  else:
+   need(fault['reason']=='native_start_attempt_budget_exhausted'
+    and attempt['preflight_sha256']==fault['preflight_sha256'],'HUB_RETIREMENT_START_PROOF')
+  if 'journal'in packet['originals']:
+   ref=packet['originals']['journal'];body=base64.b64decode(ref['raw_b64'],validate=True)
+   need(set(ref)=={'bytes','sha256','raw_b64'}and len(body)==ref['bytes']and sha(body)==ref['sha256'],'HUB_RETIREMENT_ORIGINAL')
+   proof=hub_empty_native_journal_bytes(body);pin=event['initialized_journal']
+   need('retained_start_identity_sha256'in event and all(pin.get(k)==v for k,v in proof.items())
+    and pin['owner']==before['limits']['uid'],'HUB_RETIREMENT_JOURNAL_BINDING')
+  else:need('initialized_journal'not in event,'HUB_RETIREMENT_JOURNAL_MISSING')
   sources={}
   for ref in venue['original_sources']:
    body=base64.b64decode(ref['body_base64'],validate=True)
@@ -1164,11 +1217,18 @@ def hub_unloaded_binding(c,run,digest,retirement=None):
 
 def hub_retired_missing(root,c,run,digest):
  base=root/'14_ledgers/research_live_consumer_v1'/digest;physical(base/'state')
- for name in ('loaded_runtime.json','guardian_heartbeat.json','trades.live.sqlite','trades.dryrun.sqlite','entry_attempts.sqlite3'):
+ for name in ('loaded_runtime.json','guardian_heartbeat.json','trades.live.sqlite','trades.dryrun.sqlite'):
   for suffix in ('','-wal','-shm','-journal'):need(not os.path.lexists(base/'state'/(name+suffix)),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
  path=base/'control/backup_never_loaded_retirement.json';need(os.path.lexists(path),'HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')
  raw=read_file(path,LIMITS['file'])
  binding=hub_unloaded_binding(c,run,digest,raw)
+ packet=decode(raw);journal=base/'state/entry_attempts.sqlite3'
+ if 'journal'in packet['originals']:
+  event=decode(base64.b64decode(packet['originals']['rotation']['raw_b64'],validate=True))
+  proof=hub_empty_native_journal(journal,event['initialized_journal']['owner'])
+  need(proof==event['initialized_journal'],'HUB_RETIREMENT_JOURNAL_CHANGED')
+ else:
+  for suffix in ('','-wal','-shm','-journal'):need(not os.path.lexists(str(journal)+suffix),'HUB_MISSING_TRADES_LOAD_EVIDENCE')
  return dict(binding,packet=dict(bytes=len(raw),sha256=sha(raw),raw_b64=base64.b64encode(raw).decode()))
 
 def hub_selected_missing(root,consumer,observation,run,digest):
@@ -1373,7 +1433,7 @@ def hub_restore(raw,directory):
 def hub_helper_source(request):
  imports='from pathlib import Path\nimport base64,contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
  constants='LIMITS='+repr(HUB_LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
- functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
+ functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_empty_native_journal_bytes,hub_empty_native_journal,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
  return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
 def hub_archive_pin(path):
