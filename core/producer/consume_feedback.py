@@ -845,6 +845,72 @@ def _round_execution(payload):
     return value
 
 
+def _entry_request_evidence(payload):
+    """Read optional original request text; never change signed input or disposition."""
+    import hashlib,json
+    kind='NATIVE_ENTRY_REQUEST_ORIGINALS_V1'
+    def unknown(reason):
+        return dict(schema_version=1,kind=kind,status='UNKNOWN',reason=reason,requests=[])
+    try:
+        execution=_round_execution(payload)
+        if execution is None or 'entry_request_evidence'not in execution:
+            return unknown('NOT_PROVIDED')
+        # The optional input cannot enlarge the original whole-round projection.
+        if len(S.canonical(execution))>12000:return unknown('PROJECTION_BYTE_BUDGET')
+        value=execution['entry_request_evidence']
+        if (type(value)is not dict or set(value)!={'schema_version','kind','status','reason','requests'}
+                or type(value['schema_version'])is not int or value['schema_version']!=1
+                or value['kind']!=kind or value['status']not in('AVAILABLE','PARTIAL','UNKNOWN')
+                or type(value['reason'])is not str or type(value['requests'])is not list):
+            return unknown('EVIDENCE_SCHEMA_INVALID')
+        event=payload['event'];expected=set(event['entry_order_ids']);seen=set();requests=[]
+        if len(value['requests'])>len(expected):return unknown('REQUEST_COVERAGE_INVALID')
+        def unique(rows):
+            result={}
+            for key,item in rows:
+                if key in result:raise ValueError('duplicate_json_key')
+                result[key]=item
+            return result
+        def nonfinite(_):raise ValueError('nonfinite_json_number')
+        for request in value['requests']:
+            if (type(request)is not dict or set(request)!={'pair','order_id','client_id','body','body_sha256'}
+                    or type(request['order_id'])is not str or request['order_id']not in expected
+                    or request['order_id']in seen):
+                return unknown('REQUEST_SCHEMA_OR_ORDER_INVALID')
+            if (request['pair']!=event['pair'] or type(request['client_id'])is not str
+                    or not request['client_id'] or type(request['body'])is not str):
+                return unknown('REQUEST_IDENTITY_INVALID')
+            raw=request['body'].encode('utf-8')
+            if len(raw)>16384:return unknown('BODY_BYTE_BUDGET')
+            if (type(request['body_sha256'])is not str
+                    or hashlib.sha256(raw).hexdigest()!=request['body_sha256']):
+                return unknown('BODY_SHA256_INVALID')
+            try:
+                body=json.loads(request['body'],object_pairs_hook=unique,parse_constant=nonfinite)
+                # Ordinary finite floats/null inside original JSON are legal;
+                # this also catches exponent overflow (1e999 -> inf).
+                json.dumps(body,allow_nan=False)
+                if type(body)is not dict:return unknown('BODY_JSON_INVALID')
+            except (ValueError,TypeError,RecursionError):
+                return unknown('BODY_JSON_INVALID')
+            if (body.get('pair')!=event['pair'] or body.get('run_id')!=event['run_id']
+                    or body.get('package_sha256')!=event['package_sha256']
+                    or any(body.get(key)!=request['client_id']for key in('intent_id','client_order_id'))
+                    or body.get('strategy_id')!=event['strategy_class']):
+                return unknown('REQUEST_IDENTITY_INVALID')
+            seen.add(request['order_id']);requests.append(dict(request))
+        status=value['status']
+        if (status=='AVAILABLE'and seen!=expected
+                or status=='PARTIAL'and not(seen and seen<expected)
+                or status=='UNKNOWN'and seen):
+            return unknown('REQUEST_COVERAGE_INVALID')
+        return dict(schema_version=1,kind=kind,status=status,reason=value['reason'],requests=requests)
+    except (ValueError,TypeError,KeyError,AttributeError,RecursionError):
+        # Optional retained evidence cannot prevent the original fee/ACK path.
+        # That path still independently enforces _round_execution's base fields.
+        return unknown('ENTRY_REQUEST_EVIDENCE_INVALID')
+
+
 
 # A package declares one prospective, fixed first-30 comparison. It does not
 # grant economic qualification or change an already committed ACK/decision.
@@ -1313,6 +1379,10 @@ def receive_transport_page(root, raw, after, *, limit=64):
                 record={'origin':'SIGNED_CURSOR_TRANSPORT_V1','scope_identity':scope,'event':row,
                     'payload':payload,'payload_sha256':S.digest(payload),'transport_sequence':entry['sequence'],
                     'source_ref':ref,'received_at':S.now(),'status':'DURABLY_DISPOSED','application':decision['application']}
+                if execution is not None and 'entry_request_evidence'in execution:
+                    inputs=_entry_request_evidence(payload)
+                    record['entry_input_observation']={k:inputs[k]for k in('status','reason')}
+                    record['entry_input_observation']['request_sha256']=[r['body_sha256']for r in inputs['requests']]
                 store.prepare_ack(key,{'kind':'SIGNED_CURSOR_RECEPTION','record':record,'source':ref})
                 state['receptions'][key]=record
                 state.setdefault('successor_followups',{})[key]=decision

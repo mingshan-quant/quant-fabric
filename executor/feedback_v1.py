@@ -13,7 +13,6 @@ ACK_DOMAIN = 'qf.research.feedback.ack.v1'
 ACK_ACTOR = 'research-01'
 MAX_PAGE = 128
 MAX_EVENTS = 65536
-MAX_BYTES = 16_000_000
 MAX_SOURCE = 2_000_000
 MAX_SOURCE_DOCUMENT = 4_100_000
 MIN_UNACKED_DAYS = 7
@@ -106,6 +105,48 @@ def rounds(record, snapshot, control):
 
 def stable(event):
     return {k:v for k,v in event.items() if k not in ('observed_at','snapshot_sha256')}
+
+
+def entry_request_evidence(record, snapshot, event):
+    """Project only this round's retained originals; optional failures stay local."""
+    if 'entry_request_originals' not in snapshot:return None
+    result={'schema_version':1,'kind':'NATIVE_ENTRY_REQUEST_ORIGINALS_V1',
+            'status':'UNKNOWN','reason':'ENTRY_REQUEST_ORIGINAL_MISSING','requests':[]}
+    try:
+        rows=snapshot['entry_request_originals']
+        need(type(rows)is list,'feedback_entry_originals_list')
+        wanted=set(event['entry_order_ids']);found={};seen=set()
+        for item in rows:
+            if (type(item)is not dict or item.get('pair')!=event['pair'] or type(item.get('order_id'))is not str
+                    or item.get('order_id')not in wanted):continue
+            oid=item['order_id']
+            if oid in seen:
+                found.pop(oid,None);continue
+            seen.add(oid)
+            try:
+                need(set(item)=={'pair','order_id','client_id','body','body_sha256'}
+                     and type(item['client_id'])is str and 0<len(item['client_id'])<=96
+                     and type(item['body'])is str,'feedback_entry_original_shape')
+                raw=item['body'].encode();body=native_document(raw,limit=16384)
+                need(sha256(raw)==item['body_sha256'] and type(body)is dict
+                     and all(body.get(k)==v for k,v in {
+                         'pair':event['pair'],'run_id':event['run_id'],
+                         'package_sha256':event['package_sha256'],
+                         'strategy_id':record['strategy_class'],
+                         'intent_id':item['client_id'],'client_order_id':item['client_id']}.items()),
+                     'feedback_entry_original_binding')
+                utc(body['signal_at'])
+                canonical(item)  # Optional text must also fit the signed wire subset.
+                found[oid]=dict(item)
+            except Exception:
+                # A corrupt optional original cannot suppress fees or other originals.
+                continue
+        result['requests']=[found[k]for k in event['entry_order_ids']if k in found]
+        result['status']='AVAILABLE'if wanted and set(found)==wanted else'PARTIAL'if found else'UNKNOWN'
+        if result['status']=='AVAILABLE':result['reason']='COMPLETE'
+    except Exception:
+        result.update(status='UNKNOWN',reason='ENTRY_REQUEST_ORIGINAL_INVALID',requests=[])
+    return result
 
 
 def round_execution(payload, raw):
@@ -201,6 +242,13 @@ def round_execution(payload, raw):
         result.update(opened_at=opened_at,holding_seconds=format(Decimal(interval.days*86400+interval.seconds)+Decimal(interval.microseconds)/1000000,'f'),
             fills=fills,fees=fees,net_profit='UNKNOWN'if net is None else format(net,'f'),funding_fees=format(funding,'f'),
             net_profit_basis='EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING',fee_basis='EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS')
+    evidence=entry_request_evidence(record,snapshot,event)
+    if evidence is not None:
+        result['entry_request_evidence']=evidence
+        if len(canonical(result))>12000:
+            result['entry_request_evidence']=dict(schema_version=1,kind='NATIVE_ENTRY_REQUEST_ORIGINALS_V1',
+                status='UNKNOWN',reason='PROJECTION_BYTE_BUDGET',requests=[])
+            if len(canonical(result))>12000:result.pop('entry_request_evidence')
     need(len(canonical(result))<=12000,'feedback_execution_projection_bound')
     return result
 
@@ -259,8 +307,10 @@ class Feedback:
         size += c.execute('SELECT COALESCE(SUM(length(payload)),0) FROM research_feedback_events_v1').fetchone()[0]
         ack_size = c.execute('SELECT COALESCE(SUM(length(envelope)+length(receipt)),0) FROM research_feedback_ack_transports_v1').fetchone()[0]
         count = c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
-        if size+ack_size+added >= MAX_BYTES*0.8 or count >= MAX_EVENTS*0.8:
-            LOG.warning('research_feedback_capacity_pressure bytes=%d events=%d',size+added,count)
+        if (size+(0 if ack else added)>=12_000_000*0.8
+                or ack_size+(added if ack else 0)>=4_000_000*0.8 or count>=MAX_EVENTS*0.8):
+            LOG.warning('research_feedback_capacity_pressure event_bytes=%d ack_bytes=%d events=%d',
+                        size+(0 if ack else added),ack_size+(added if ack else 0),count)
         # Reserved ACK space means a full event outbox cannot prevent a client
         # from durably confirming already received events. No events are GCed.
         need(size+(0 if ack else added) <= 12_000_000
@@ -287,8 +337,9 @@ class Feedback:
         # Retain the complete original observer fields, not only a hash pointing
         # at a later mutable native DB or gate. One document per new event batch.
         document = {'snapshot':snapshot,'control':control,'record':record}
-        raw = native_bytes(document)
-        if len(raw) > MAX_SOURCE_DOCUMENT:
+        try:raw = native_bytes(document)
+        except (TypeError,ValueError,UnicodeError):raw = b''
+        if not raw or len(raw) > MAX_SOURCE_DOCUMENT:
             # Optional replay inputs must not displace the original complete
             # trade/control/record document. Absence remains UNKNOWN downstream.
             document['snapshot'] = {k:v for k,v in snapshot.items() if k not in
