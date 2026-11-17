@@ -274,13 +274,14 @@ def sync_live_selection(consumer,digest):
 
 def retain_failed_start_retirement(consumer,event):
     """Keep the original retirement protocol beside its run across later rotations."""
-    if event.get('reason')!='FAILED_UNINITIALIZED_START':return
+    if event.get('reason')!='FAILED_UNINITIALIZED_START' or 'retained_start_identity_sha256'not in event:return
     from executor import freqtrade_native_supervisor as N
     base=consumer.directory/event['old'];control=base/'control'
     with consumer.connect()as c:
         row=c.execute('SELECT record,status FROM runs WHERE digest=?',(event['old'],)).fetchone()
     need(row is not None and row[1]=='STOPPED','retirement_SQL_unknown')
     raw=row[0].encode()if isinstance(row[0],str)else row[0];record=json.loads(raw)
+    need(sha256(raw)==event['retained_record_sha256'],'retirement_record_changed')
     def ref(body):return dict(bytes=len(body),sha256=sha256(body),raw_b64=base64.b64encode(body).decode())
     attempt=N._read(control/'native_current_start_attempt.json');fault=N._read(control/'native_supervisor_fault.json')
     venue=N._read(control/'failed_uninitialized_venue.json')
@@ -386,7 +387,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         _quiet(supervisor, record)
         supervisor._quota(base/'state')  # A missing mount cannot hide an old DB.
         need(not has_native_history(), 'failed_start_has_native_history')
-        need(N._read(base/'control/native_supervisor_fault.json')==fault_raw,'failed_start_fault_changed')
+        if N._read(base/'control/native_supervisor_fault.json')!=fault_raw:return None
         supervisor.consumer._authoritative(record)
         need(empty_journal()==journal_pin,'failed_start_journal_changed')
         attempt_raw = N._read(base/'control/native_current_start_attempt.json')
@@ -398,11 +399,15 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         return sha256(attempt_raw)
 
     attempt_sha = unused()
+    if attempt_sha is None:return None
     with supervisor.consumer.connect() as c:
         need(c.execute('SELECT status FROM runs WHERE digest=?', (record['package_sha256'],)).fetchone()
              == ('UNVERIFIED',), 'failed_start_slot_changed')
         need(c.execute('SELECT COUNT(*) FROM order_events WHERE run_id=?', (record['run_id'],)).fetchone()[0] == 0,
              'failed_start_has_order_history')
+        old_record_db=c.execute('SELECT record FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()[0]
+        old_record_raw=old_record_db
+        if isinstance(old_record_raw,str):old_record_raw=old_record_raw.encode()
     path = transition_path(supervisor.consumer.directory)
     prior = json.loads(N._read(path)) if path.exists() else {}
     rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
@@ -429,7 +434,9 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
     if 'commission_source' in cfg:nextcfg['commission_source'] = cfg['commission_source']
     with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, selection_lock(N.ROOT):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        need(N._read(N.CONFIG) == cfgraw and unused() == attempt_sha, 'failed_start_CAS_changed')
+        current_attempt=unused()
+        if current_attempt is None:return None
+        need(N._read(N.CONFIG) == cfgraw and current_attempt == attempt_sha, 'failed_start_CAS_changed')
         account = LiveAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
         need(account.enabled(), 'live_failed_start_not_armed')
         def no_intents():
@@ -446,7 +453,9 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         need(venue['modes_ok'] is True and not venue['positions'] and not venue['open_orders'],
              'live_failed_start_venue_not_flat')
         no_intents()
-        need(unused() == attempt_sha and N._read(N.CONFIG) == cfgraw, 'failed_start_CAS_changed')
+        current_attempt=unused()
+        if current_attempt is None:return None
+        need(current_attempt == attempt_sha and N._read(N.CONFIG) == cfgraw, 'failed_start_CAS_changed')
         venue_raw = N._json(dict(observed_at=venue['observed_at'], original_sources=reader.sources))
         venue_path = base/'control/failed_uninitialized_venue.json'
         atomic(venue_path, venue_raw)
@@ -454,13 +463,15 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
                      reason='FAILED_UNINITIALIZED_START', at=now.isoformat(), phase='SELECTION_COMMIT_INTENT',
                      before=base64.b64encode(cfgraw).decode(), after=base64.b64encode(N._json(nextcfg)).decode(),
                      retained_attempt_sha256=attempt_sha, retained_fault_sha256=sha256(N._read(base/'control/native_supervisor_fault.json')),
+                     retained_record_sha256=sha256(old_record_raw),
+                     retained_start_identity_sha256=N._start_identity(supervisor.limits,local_preflight),
                      venue_original=dict(path=str(venue_path), bytes=len(venue_raw), sha256=sha256(venue_raw)))
         if journal_pin is not None:event['initialized_journal']=journal_pin
         save(path, event)
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='UNVERIFIED'",
-                                (record['package_sha256'],)).rowcount
+            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='UNVERIFIED' AND record=?",
+                                (record['package_sha256'],old_record_db)).rowcount
             need(changed == 1, 'failed_start_slot_changed')
         atomic(N.CONFIG, N._json(nextcfg), before=cfgraw)
         sync_live_selection(supervisor.consumer, following['package_sha256'])
