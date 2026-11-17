@@ -1,0 +1,131 @@
+"""Offline capacity, generated helpers and original Hub refusal identities."""
+from pathlib import Path
+import contextlib
+import io
+import sys
+import tarfile
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_macos_backup_v1 import B, S, F, data_fixture
+
+
+class CapacityBudget(unittest.TestCase):
+ def setUp(self):
+  temporary = tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+  self.root = Path(temporary.name).resolve()
+
+ def test_local_capacity_changes_without_widening_remote_hub_budget(self):
+  self.assertEqual((B.LIMITS['data'], B.LIMITS['gzip'], B.LIMITS['archive']),
+                   (12000000000, 16000000000, 10000000000))
+  self.assertEqual(getattr(B, 'HUB_LIMITS', {}), dict(file=16000000,
+   manifest=128000000, data=8000000000, files=500000, gzip=10000000000,
+   archive=7000000000))
+  self.assertEqual((B.LIMITS['file'], B.LIMITS['files']), (16000000, 500000))
+
+ def test_generated_capture_and_restore_cross_scaled_old_data_bound(self):
+  source=self.root/'source';source.mkdir();runtime,_,cursor=data_fixture(source)
+  (runtime/'freeze/payload.json').write_bytes(b'x'*8192)
+  total=sum(p.stat().st_size for p in source.rglob('*')if p.is_file())
+  old=total-1;limits=dict(B.LIMITS, data=old, archive=1048576, gzip=2097152,
+                        manifest=131072)
+  with patch.object(B,'LIMITS',limits):
+   namespace={};definition,body=B.helper_source('capture').rsplit('\ntry:\n',1)
+   exec(compile(definition,'capacity-refusal-definitions','exec'),namespace)
+   namespace['Path']=lambda value:source if str(value)=='/backup'else Path(value)
+   namespace['core_modules']=lambda:(S,F)
+   stderr=io.StringIO();output=io.BytesIO();text=io.TextIOWrapper(output)
+   with contextlib.redirect_stdout(text),contextlib.redirect_stderr(stderr),self.assertRaises(SystemExit)as stopped:
+    exec(compile('try:\n'+body,'capacity-refusal-body','exec'),namespace)
+   text.detach();lines=stderr.getvalue().splitlines()
+   self.assertEqual((stopped.exception.code,lines[-1]),(2,'DATA_BOUND'))
+   diagnostic=B.decode(lines[0].encode())
+   self.assertEqual(set(diagnostic),{'namespace','trigger_total','trigger_count','limits'})
+   self.assertGreater(diagnostic['trigger_total'],old)
+  limits['data']=old*12//8
+  dest=self.root/'restored';dest.mkdir();raw=b''
+  with patch.object(B,'LIMITS',limits):
+   for action in ('capture','restore'):
+    namespace={};definition,body=B.helper_source(action).rsplit('\ntry:\n',1)
+    exec(compile(definition,'capacity-helper-definitions','exec'),namespace)
+    self.assertEqual(namespace['LIMITS'],limits)
+    namespace['Path']=lambda value:source if str(value)=='/backup'else dest if str(value)=='/restore'else Path(value)
+    namespace['core_modules']=lambda:(S,F)
+    output=io.BytesIO();text=io.TextIOWrapper(output,encoding='utf-8')
+    with patch.object(sys,'stdin',SimpleNamespace(buffer=io.BytesIO(raw))),contextlib.redirect_stdout(text):
+     exec(compile('try:\n'+body,'capacity-helper-body','exec'),namespace)
+    text.flush();value=output.getvalue();text.detach()
+    if action=='capture':raw=value;meta=B.validate_archive(raw)
+    else:proof=B.decode(value)
+  self.assertGreater(meta['logical_bytes'],old)
+  self.assertEqual((proof['state'],proof['logical_bytes'],proof['cursor']),
+                   ('RESTORE_VERIFIED',meta['logical_bytes'],cursor))
+  self.assertEqual((dest/'runtime/freeze/payload.json').read_bytes(),b'x'*8192)
+
+ def test_original_file_gzip_archive_and_file_count_limits_still_refuse(self):
+  source=self.root/'source';source.mkdir();data_fixture(source)
+  target=source/'runtime/freeze/ordinary.json';target.write_bytes(b'x'*4097)
+  with self.assertRaisesRegex(B.Refusal,'REGULAR_BOUND'):
+   B.capture_tree(source,io.BytesIO(),dict(B.LIMITS,file=4096))
+  out=io.BytesIO();B.capture_tree(source,out)
+  for changes,code in (({'gzip':1},'GZIP_BOUND'),({'archive':1},'COMPRESSED_BOUND')):
+   with self.subTest(changes=changes),self.assertRaisesRegex(B.Refusal,code):
+    B.validate_archive(out.getvalue(),dict(B.LIMITS,**changes))
+  with self.assertRaisesRegex(B.Refusal,'DATA_BOUND'):
+   B.capture_tree(source,io.BytesIO(),dict(B.LIMITS,files=1))
+
+ def diagnostic(self,call,total,count,namespace,limits):
+  with self.assertRaisesRegex(B.Refusal,'DATA_BOUND')as error:call()
+  self.assertEqual(error.exception.diagnostic,dict(namespace=namespace,
+   trigger_total=total,trigger_count=count,limits={k:limits[k]for k in('data','files')}))
+
+ def test_runtime_and_paper_diagnostics_are_bounded_metadata(self):
+  source=self.root/'source';(source/'runtime/freeze').mkdir(parents=True)
+  (source/'runtime/freeze/private-name.json').write_bytes(b'not-returned')
+  limits=dict(B.LIMITS,data=1)
+  self.diagnostic(lambda:B.file_snapshot(source,limits),12,1,'runtime/freeze',limits)
+  papers=self.root/'papers';papers.mkdir();model=papers/'model';model.write_bytes(b'not-returned')
+  name='papers/freqai/user_data/models/model';inventory=({name:model},{},{name:B.ident(model.lstat())},set())
+  meta=dict(files={},directories={},logical_bytes=0)
+  with patch.object(B,'paper_inventory',return_value=inventory),tarfile.open(fileobj=io.BytesIO(),mode='w')as archive:
+   self.diagnostic(lambda:B.capture_papers(archive,papers,'fixture',meta,limits),
+                   12,1,'papers/freqai',limits)
+  limits=dict(B.LIMITS,data=20)
+  def paper(*args):args[3]['logical_bytes']=12
+  with patch.object(B,'capture_papers',side_effect=paper):
+   self.diagnostic(lambda:B.capture_tree(source,io.BytesIO(),limits,paper_root=papers,paper_volume='fixture'),
+                   24,1,'runtime+papers',limits)
+
+ def test_hub_prepare_read_cleanup_keep_exact_r433_generated_identities(self):
+  expected=dict(schema=1,run_id='0'*32,bytes=123,sha256='a'*64)
+  cases=[(dict(run='0'*32,action='prepare'),'60768741018944dfbdfbe6a87fb6ac6165257dd0d3c279cc2262d683a9a667a6'),
+   (dict(run='0'*32,action='read',expected=expected,offset=0,prefix=B.sha(b'')),
+    '2263b549ffd979b16b07ba3bd2f66cffeca68fd20dacd124754c89416d13035e'),
+   (dict(run='0'*32,action='cleanup',expected=expected),
+    '15d1c6ec8f0e4c553ad74f9f4cc76bfebd2fc66ad6d360f17dd80ff1209c1ea9')]
+  for request,pin in cases:
+   with self.subTest(action=request['action']):
+    self.assertEqual(B.sha(B.hub_helper_source(request).encode()),pin)
+
+ def test_original_prearchive_refusal_reconnects_and_unknown_still_refuses(self):
+  text=B.hub_helper_source(dict(run='0'*32,action='prepare'))
+  sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
+   ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
+   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),
+   ('need',' if not ok: raise Refusal(code)')]
+  frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+  raw=B.wire(dict(stage='status_check_begin'))+B.wire(dict(code='HUB_SELECTION_CHANGED',error_class='Refusal',frames=frames))
+  prior=dict(run_id='b'*32,state='INSPECT_REQUIRED',transfer_schema=1,reason='HUB_SELECTION_CHANGED')
+  B.phase_stderr(self.root,prior['run_id'],'capture',B.stderr_diagnostic(raw,2))
+  proof=B.hub_source_refusal_retry(self.root,prior)
+  self.assertEqual(proof['helper_template_sha256'],B.sha(text.encode()))
+  self.assertEqual(proof['diagnostic_sha256'],B.sha(raw))
+  meta=B.decode((self.root/'capture.stderr.json').read_bytes());meta['partial']=True
+  (self.root/'capture.stderr.json').write_bytes(B.wire(meta))
+  self.assertIsNone(B.hub_source_refusal_retry(self.root,prior))
+
+
+if __name__=='__main__':unittest.main(verbosity=2)

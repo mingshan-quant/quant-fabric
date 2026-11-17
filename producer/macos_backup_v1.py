@@ -3,10 +3,11 @@ from pathlib import Path, PurePosixPath
 import argparse, base64, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uuid, zlib
 
-# Measured 2026-11-09: 5.334GB / 259,947 files. Keep bounded capture and
-# restore under the same limits, with room for growth; never drop trial data.
-LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
+# Keep the deployed Hub helper and live-writer reserve byte-identical.
+HUB_LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
  files=500000, gzip=10000000000, archive=7000000000)
+# Mini/local capture and restore remain bounded while retaining trial data.
+LIMITS = dict(HUB_LIMITS, data=12000000000, gzip=16000000000, archive=10000000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -298,9 +299,14 @@ def paper_unchanged(before,after,phase,name=None):
    before,after=before.get(name),after.get(name)
  raise Refusal('PAPER_CHANGED',diagnostic=dict(phase=phase,path=name,before=before,after=after))
 
+def data_bound(total,count,limits,namespace):
+ if total>limits['data']or count>limits['files']:
+  raise Refusal('DATA_BOUND',diagnostic=dict(namespace=namespace,trigger_total=total,
+   trigger_count=count,limits={k:limits[k]for k in('data','files')}))
+
 def capture_papers(archive,root,volume,meta,limits):
  paths,dirs,ids,databases=paper_inventory(root)
- need(len(paths)<=limits['files'],'DATA_BOUND');meta['directories'].update(dirs)
+ data_bound(0,len(paths),limits,'papers');meta['directories'].update(dirs)
  meta.update(paper_volume=volume,paper_databases={},paper_consistency='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT')
  for name,path in sorted(paths.items()):
   mode=stat.S_IMODE(path.stat().st_mode)
@@ -320,7 +326,8 @@ def capture_papers(archive,root,volume,meta,limits):
    paper_unchanged(ids[name],ident(path.lstat()),'file_before_read',name);raw=read_file(path,limits['file'],False)
    paper_unchanged(ids[name],ident(path.lstat()),'file_after_read',name)
   need(b'PRIVATE KEY-----'not in raw and path.suffix.lower()not in('.pem','.key')and path.name not in('.env','auth.json','id_rsa','id_ed25519'),'DATA_SECRET_SCOPE')
-  meta['logical_bytes']+=len(raw);need(meta['logical_bytes']<=limits['data']and len(meta['files'])<limits['files'],'DATA_BOUND')
+  meta['logical_bytes']+=len(raw)
+  data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,'/'.join(name.split('/')[:2]))
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info=tarfile.TarInfo(name);info.size,info.mode,info.uid,info.gid=len(raw),mode,1000,1000;archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root)
@@ -338,7 +345,9 @@ def file_snapshot(root,limits):
   need(stat.S_ISREG(s.st_mode)and s.st_nlink==1,"DATA_REGULAR")
   need(n.startswith("runtime/")and p.suffix.lower()not in(".pem",".key")
    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"DATA_SECRET_SCOPE")
-  total+=s.st_size;need(total<=limits["data"]and len(files)<limits["files"],"DATA_BOUND")
+  total+=s.st_size
+  namespace='runtime/'+(n.split('/')[1]if n.split('/')[1]in RW else 'other')
+  data_bound(total,len(files)+1,limits,namespace)
   files[n]=dict(**data_file_pin(p,n,limits),mode=stat.S_IMODE(s.st_mode))
  need(files,"EMPTY_BACKUP");return files,dirs,ids,total
 
@@ -368,7 +377,7 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
   with snapshot_boundary(root/'runtime')if fenced else contextlib.nullcontext():
    if fenced:quiescent(root/'runtime')
    files,dirs,ids,total=file_snapshot(root,limits)
-   need(meta['logical_bytes']+total<=limits['data']and len(meta['files'])+len(files)<=limits['files'],'DATA_BOUND')
+   data_bound(meta['logical_bytes']+total,len(meta['files'])+len(files),limits,'runtime+papers')
    if before_second:before_second()
    meta['files'].update(files);meta['directories'].update(dirs);meta['logical_bytes']+=total
    for n,mode in dirs.items():
@@ -564,12 +573,12 @@ def restore_stream(source,dest,limits=None,modules=None):
   return restore_tree(archive,dest,limits,modules)
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_path,paper_inventory,paper_unchanged,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  verify_source,paper_path,paper_inventory,paper_unchanged,data_bound,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
 
 def helper_source(action,expected=None,paper_volume=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
-  +"LIMITS="+repr(LIMITS)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
+  +"LIMITS="+repr(LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
@@ -583,7 +592,7 @@ def helper_source(action,expected=None,paper_volume=None):
   # read-only capture/restore helpers, before Core imports and after their work.
   probe="verify_source(Path('/code'),*%r)"%(expected,)
   tail=probe+";"+tail+";"+probe
- return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)=='PAPER_CHANGED' and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
+ return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  raw=raw or b""
@@ -1363,7 +1372,7 @@ def hub_restore(raw,directory):
 
 def hub_helper_source(request):
  imports='from pathlib import Path\nimport base64,contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
- constants='LIMITS='+repr(LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
+ constants='LIMITS='+repr(HUB_LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
  functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
  return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
