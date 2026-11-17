@@ -420,16 +420,38 @@ def write_scorecards(drawer, candles, pair, config, now, *, costs=None):
     return written
 
 
+def _core_supply(root=None):
+    """Use the loop's installed Core module, including its snapshot lock scope."""
+    try:
+        import supply_core as core
+    except ModuleNotFoundError as error:
+        if error.name!='supply_core':raise
+        from core.producer import supply_core as core
+    parent=Path(__file__).resolve().parent
+    allowed=(parent/'supply_core.py',parent.parent/'core/producer/supply_core.py')
+    if Path(core.__file__).resolve()not in allowed:
+        raise ValueError('freqai_original_core_module_required')
+    if root is not None:
+        import sys
+        key=str(Path(root).resolve())
+        for name in ('supply_core','core.producer.supply_core'):
+            candidate=sys.modules.get(name)
+            if (candidate is not None and Path(candidate.__file__).resolve()in allowed
+                    and key in getattr(getattr(candidate,'_snapshot_scopes',None),'active',set())):
+                return candidate
+    return core
+
+
 def append_trial(root, experiment_id, value, *, correction_of=None):
     """One experiment row; changed conclusions require an explicit append correction."""
-    from core.producer.supply_core import append_once, journal_rows, lock, snapshot_writes
+    core=_core_supply(root)
     path = Path(root) / "records/qfthin_research.jsonl"
     (Path(root) / "state").mkdir(exist_ok=True)
-    with snapshot_writes(root), lock(Path(root) / "state/.core-write.lock"):
+    with core.snapshot_writes(root), core.lock(Path(root) / "state/.core-write.lock"):
         path.parent.mkdir(parents=True, exist_ok=True)
         first = latest = None
         if path.exists():
-            for row in journal_rows(path):
+            for row in core.journal_rows(path):
                 if row.get("experiment_id") == experiment_id:
                     if first is None:
                         first = row
@@ -444,7 +466,7 @@ def append_trial(root, experiment_id, value, *, correction_of=None):
                 return first
             raise ValueError("freqai_changed_result_requires_correction")
         body["record_id"] = digest(body)
-        append_once(path, body, "record_id", body["record_id"])
+        core.append_once(path, body, "record_id", body["record_id"])
         return body
 
 
@@ -910,7 +932,7 @@ def _offline_spec_key(spec):
 
 
 def _offline_records(root, experiment_ids):
-    from core.producer.supply_core import journal_rows
+    journal_rows=_core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
     records = {}
     if not path.exists():
@@ -1007,19 +1029,110 @@ def _offline_decision(output):
         independent_successes=0, actual_costs="ONLY_MATCHED_RECEIPTS_OTHERWISE_UNKNOWN")
 
 
-def run_registered_batch(root, experiment_ids):
+def run_registered_batch(root, experiment_ids, *, parent_decision_record_id=None):
+    """All callers share the original research slot; never claim around a child."""
+    import re
+    from contextlib import ExitStack
+    if (type(experiment_ids) not in (list, tuple) or not 1 <= len(experiment_ids) <= 8
+            or any(type(n) is not str or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", n) for n in experiment_ids)
+            or len(set(experiment_ids)) != len(experiment_ids)):
+        raise ValueError('offline_batch_ids')
+    core=_core_supply(root)
+    with ExitStack()as stack:
+        try:stack.enter_context(core.lock(Path(root)/'state/.core-research.lock',wait=False))
+        except BlockingIOError:
+            records,isolated=_offline_records(root,experiment_ids);out=[]
+            for name,row in records.items():
+                state=row['latest']['result']['state']
+                out.append(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'if state=='RUNNING'else'WAIT_RESEARCH_SLOT'))
+                if state=='RUNNING':break
+            return dict(scope='SEEN_DEVELOPMENT_OFFLINE_BATCH',experiments=out,
+                isolated_registrations=isolated,fits=0,independent_successes=0,economic_qualification='NOT_GRANTED')
+        if parent_decision_record_id is not None:
+            parent=None
+            for row in core.journal_rows(Path(root)/'records/qfthin_research.jsonl'):
+                if row.get('record_id')==parent_decision_record_id:parent=row
+            if parent is None:raise ValueError('offline_parent_decision_missing')
+            prior,_=_offline_records(root,[parent['experiment_id']])
+            latest=prior[parent['experiment_id']]['latest']
+            if latest['record_id']!=parent_decision_record_id or latest['result']['state']!='DECIDED':
+                raise ValueError('offline_parent_decision_changed')
+        return _run_registered_batch(root,experiment_ids,parent_decision_record_id)
+
+
+def next_registered_evaluation(root, *, at=None, observations=None):
+    """Read the same journal in pages of eight; no second task/state queue.
+
+    Completed first pages cannot hide an older still-ready registration, and
+    future labels or an incompatible source never make unrelated work wait.
+    """
+    core=_core_supply(root);path=Path(root)/'records/qfthin_research.jsonl'
+    if not path.exists():return None
+    now=datetime.now(timezone.utc)if at is None else datetime.fromisoformat(at.replace('Z','+00:00'))
+    source=digest(Path(__file__).read_bytes());names=[];ready=None;previous=None
+    observations=[]if observations is None else observations
+    def note(value):
+        if len(observations)<3:observations.append(value)
+    def eligible(ids):
+        try:records,_=_offline_records(root,ids)
+        except (ValueError,KeyError,TypeError,AttributeError)as error:
+            if len(ids)==1:
+                note(dict(experiment_id=ids[0],state='INSPECT',reason=str(error)[:256]))
+                return None
+            for name in ids:
+                found=eligible([name])
+                if found is not None:return found
+            return None
+        candidate=None
+        for name,row in records.items():
+            state=row['latest']['result']['state'];spec=row['origin']['result']['spec']
+            if state=='RESULT':
+                return dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
+            if state=='READY':
+                if spec['source_sha256']!=source:
+                    note(dict(experiment_id=name,state='INSPECT_SOURCE_CHANGED',ready_at=spec['ready_at']))
+                elif now<datetime.fromisoformat(spec['ready_at'].replace('Z','+00:00')):
+                    note(dict(experiment_id=name,state='WAIT_MATURITY',ready_at=spec['ready_at']))
+                elif candidate is None:
+                    candidate=dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
+            elif state=='RUNNING':note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
+        return candidate
+    for row in core.journal_rows(path):
+        body=row.get('result',{})
+        if (type(body)is dict and body.get('kind')==OFFLINE_BATCH_KIND and body.get('state')=='DECIDED'
+                and row.get('classification')=='FREQAI_EXPERIMENT_CORRECTION'):
+            previous=row
+        if (row.get('classification')!='FREQAI_EXPERIMENT'or type(body)is not dict
+                or body.get('kind')!=OFFLINE_BATCH_KIND):continue
+        name=row.get('experiment_id')
+        if type(name)is not str:continue
+        names.append(name)
+        if len(names)==8:
+            found=eligible(names)
+            if found is not None and found['state']=='RESULT':return found
+            if ready is None:ready=found
+            names=[]
+    found=eligible(names)if names else None
+    selected=found if found is not None and found['state']=='RESULT'else ready or found
+    if selected is not None and selected['state']=='READY'and previous is not None:
+        try:
+            records,_=_offline_records(root,[previous['experiment_id']]);latest=records[previous['experiment_id']]['latest']
+            if latest==previous:selected['parent_decision_record_id']=previous['record_id']
+        except (ValueError,KeyError,TypeError,AttributeError):
+            note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
+    return selected
+
+
+def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
     """One finite cached batch on the original journal; no native loop, keys or fits.
 
     Register READY specs with append_trial first. RUNNING after interruption is
     inspect-only and ends this batch call. A durable RESULT can finish its decision without reevaluation.
     This is development evaluation, not a natural-forward or economic qualifier.
     """
-    import re
-    if (type(experiment_ids) not in (list, tuple) or not 1 <= len(experiment_ids) <= 8
-            or any(type(n) is not str or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", n) for n in experiment_ids)
-            or len(set(experiment_ids)) != len(experiment_ids)):
-        raise ValueError("offline_batch_ids")
-    root = Path(root); outcomes = []; parent_decision = None
+    import os
+    core=_core_supply(root)
+    root = Path(root); outcomes = []; parent_decision = parent_decision_record_id
     _offline_records(root, experiment_ids)  # Fail changed/duplicate registrations before any work.
     for name in experiment_ids:
         records, isolated = _offline_records(root, experiment_ids)
@@ -1032,7 +1145,8 @@ def run_registered_batch(root, experiment_ids):
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
             try:
-                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision),
+                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision,
+                    executor_pid=os.getpid(),started_at=core.now()),
                     correction_of=latest["record_id"])
             except ValueError as error:
                 if str(error) != "freqai_correction_parent":
@@ -1044,11 +1158,13 @@ def run_registered_batch(root, experiment_ids):
                 latest = append_trial(root, name, dict(binding, state="FAILED", error_type=type(error).__name__,
                     error=str(error)[:512]), correction_of=latest["record_id"])
                 outcomes.append(dict(experiment_id=name, state="FAILED", record_id=latest["record_id"])); continue
-            latest = append_trial(root, name, dict(binding, state="RESULT", output=output), correction_of=latest["record_id"])
+            latest = append_trial(root, name, dict(binding, state="RESULT", output=output,
+                completed_at=core.now(),executor_pid=os.getpid()), correction_of=latest["record_id"])
             state = "RESULT"
         if state == "RESULT":
             latest = append_trial(root, name, dict(binding, state="DECIDED", result_record_id=latest["record_id"],
-                decision=_offline_decision(latest["result"]["output"])), correction_of=latest["record_id"])
+                decision=_offline_decision(latest["result"]["output"]),decided_at=core.now(),
+                executor_pid=os.getpid()), correction_of=latest["record_id"])
             state = "DECIDED"
         if state == "DECIDED":
             parent_decision = latest["record_id"]
