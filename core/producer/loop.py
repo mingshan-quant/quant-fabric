@@ -755,15 +755,35 @@ def native_iteration(root, *, python=PY, run=run_research):
                         raise ValueError('research_terminal_decision_unconsumed')
                     state['native_test']['terminal_research_decision']=decision
                     S.save_state(root,state)
-    queued={S.load(p).get("item") for p in (root/"outbox").glob("*.result-queued")}
+    queued={S.load(p).get("item") for p in (root/"outbox").glob("*.result-queued")};delivery_wait=None
     for job in S.jobs(root)[96:]:
         if job["status"] in {"LOCAL_RESULT_READY","FAILED"} and job.get("result_sha256") and job["item"] not in queued:
             path=R.C._safe(root,"items/"+job["item"]+"/result.json")
             if S.file_hash(path)!=job["result_sha256"]:
                 raise ValueError("native_completed_result_changed")
             if D.queue(root,job["item"],job["param_id"],S.load(path),"TEST") is None:
-                return "WAIT_RESULT_DELIVERY_POLICY"
+                delivery_wait='WAIT_RESULT_DELIVERY_POLICY'
+                break
             return "PROGRESS"
+    # Cached NR evaluations use the SAME trial journal and research slot. They
+    # do not need Hub result capacity and never replace the transport SideWork.
+    from producer import freqai_research as F
+    try:
+        observations=[];registered=F.next_registered_evaluation(root,observations=observations)
+        if registered is not None and (registered['state']=='RESULT'or not S.control(root)['pause_new']):
+            resources=guardrails(root)if registered['state']=='READY'else{'ok':True}
+            if resources['ok']:
+                evaluated=F.run_registered_batch(root,[registered['experiment_id']],
+                    parent_decision_record_id=registered.get('parent_decision_record_id'))
+                if observations:evaluated['bounded_observations']=observations
+                S.observe(root,nr_evaluation=evaluated)
+                if any(r['state']in('DECIDED','FAILED')for r in evaluated['experiments']):return 'PROGRESS'
+        elif observations:
+            S.observe(root,nr_evaluation={'state':'NO_READY_EVALUATION','bounded_observations':observations})
+    except (ValueError,OSError,KeyError,TypeError)as error:
+        S.observe(root,nr_evaluation={'state':'INCOMPLETE','error_type':type(error).__name__,
+            'independent_supply_continues':True})
+    if delivery_wait is not None:return delivery_wait
     if S.control(root)["pause_new"]:
         return "WAIT_PAUSE"
     capacity=D._capacity(root)

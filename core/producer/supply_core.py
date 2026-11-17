@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import threading
 import time
 import sys
 
@@ -157,8 +158,30 @@ class LockBusy(BlockingIOError):
         super().__init__(number, "core_lock_busy", name)
 
 
+_snapshot_scopes=threading.local()
+
+
 @contextmanager
 def snapshot_writes(root):
+    """Nested writes in the same thread reuse their already-held reader fence.
+
+    Reacquiring the gate under a reader fence can deadlock a waiting backup.
+    A different thread or root must still acquire its own original fence.
+    """
+    key=str(Path(root).resolve())
+    active=getattr(_snapshot_scopes,'active',None)
+    if active is None:active=_snapshot_scopes.active=set()
+    if key in active:
+        yield
+        return
+    with _snapshot_write_fence(root):
+        active.add(key)
+        try:yield
+        finally:active.remove(key)
+
+
+@contextmanager
+def _snapshot_write_fence(root):
     """Research and transport share a fence; the existing backup takes it alone."""
     import fcntl
     import stat
