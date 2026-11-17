@@ -2,7 +2,7 @@
 
 Root control and EVERY journal read/write keep the same524288B boundary.
 Reserved record allowances include future intent/result growth; total allowance
-is frozen4MiB including root-control allowance and exact legacy preimage.
+is bounded12MiB including root-control allowance and exact legacy preimage.
 """
 import copy
 import hashlib
@@ -15,7 +15,7 @@ import zlib
 
 LAYOUT='QF_FEEDBACK_RECORDS_V1'
 MAX_RECORD=524288
-MAX_TOTAL=4*1024*1024
+MAX_TOTAL=12*1024*1024
 MAX_RECORDS=1024
 DISPOSITION_HEADROOM=8192
 FIRST_META_KEY='__metadata_first_full_get__'
