@@ -1,5 +1,9 @@
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 
@@ -38,6 +42,56 @@ class CSCVTests(unittest.TestCase):
         transformed = pbo.cscv([[x * 100 for x in reversed(row)] for row in rows])
         self.assertEqual(original['pbo_below_median'], transformed['pbo_below_median'])
         self.assertEqual(original['median_tie_fraction'], transformed['median_tie_fraction'])
+
+    def test_same_cli_runs_known_accounting_answers_and_marks_draft_unapplied(self):
+        from tests.test_research_evaluation import document, fill, funding, mark
+        from copy import deepcopy
+        entry, exit_ = fill('entry', 1, 'BUY', '1', '100', '.1'), fill('exit', 5, 'SELL', '1', '100', '.1')
+        future = deepcopy(entry)
+        future['decision'] = dict(at='2026-01-01T00:00:00Z', inputs=[dict(
+            available_at='2026-01-01T00:00:01Z', source_ref='SYNTHETIC/future')])
+        cases = [
+            ('flat', document([entry, exit_]), 0, '-0.2'),
+            ('settlement', document([entry, funding('settled', 3), exit_, funding('flat', 7)]), 0, '-1.20'),
+            ('future', document([future, mark(10)]), 2, None),
+            ('retry', document([entry, exit_, deepcopy(entry), deepcopy(exit_)]), 0, '-0.2'),
+        ]
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'events.json'
+            for label, data, code, expected in cases:
+                with self.subTest(label=label):
+                    path.write_text(json.dumps(data), encoding='utf-8')
+                    run = subprocess.run([sys.executable, '-I', '-B', str(root / 'tools/research_pbo.py'),
+                        str(path), '--mode', 'execution-events', '--comparison-config',
+                        str(root / 'producer/node_research_current.json')], capture_output=True, text=True)
+                    self.assertEqual(run.returncode, code, run.stderr)
+                    result = json.loads(run.stdout)
+                    self.assertFalse(result['ranking_allowed'])
+                    if expected is None:
+                        self.assertEqual(result['error'], 'decision_input_from_future')
+                        self.assertEqual(result['status'], 'UNKNOWN')
+                    else:
+                        self.assertEqual(result['net_pnl_usdt'], expected)
+                        self.assertFalse(result['comparison_config']['applied'])
+                        self.assertEqual(result['comparison_config']['protocol']['state'], 'DRAFT_NOT_FROZEN')
+                        self.assertIn('SHARPE_LOWER_BOUND_OR_DSR_NOT_IMPLEMENTED', result['missing'])
+
+    def test_conflicting_original_fee_keys_are_unknown_not_last_wins_zero(self):
+        from tests.test_research_evaluation import document, fill
+        root = Path(__file__).resolve().parents[1]
+        data = document([fill('entry', 1, 'BUY', '1', '100', '100'),
+                         fill('exit', 2, 'SELL', '1', '100', '100')])
+        raw = json.dumps(data).replace('"fee_usdt": "100"', '"fee_usdt": "100", "fee_usdt": "0"')
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / 'original.json'
+            path.write_text(raw, encoding='utf-8')
+            run = subprocess.run([sys.executable, '-I', '-B', str(root / 'tools/research_pbo.py'),
+                str(path), '--mode', 'execution-events'], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual((result['status'], result['error']), ('UNKNOWN', 'duplicate_json_key'))
+        self.assertFalse(result['ranking_allowed'])
 
 
 if __name__ == '__main__':

@@ -355,6 +355,19 @@ class MomentumNormalizationTests(unittest.TestCase):
         return C.research_strategy(dict(param_id=row[1], ema_fast=row[2], ema_slow=row[3],
             minimal_roi=row[4], stoploss=row[5]), name, cfg)
 
+    def test_sprint_draft_is_offline_metadata_and_does_not_change_old_strategy(self):
+        cfg = self.configuration()
+        original = self.render(C.research_configuration(cfg))
+        draft = json.loads((ROOT / 'producer/node_research_current.json').read_text())['comparison_sprint']
+        cfg['comparison_sprint'] = copy.deepcopy(draft)
+        self.assertEqual(self.render(C.research_configuration(cfg)), original)
+        for field, value in (('state', 'FROZEN'), ('rankings_enabled', True),
+                             ('execution_scope', 'LIVE')):
+            changed = copy.deepcopy(cfg)
+            changed['comparison_sprint'][field] = value
+            with self.assertRaisesRegex(ValueError, 'research_comparison_sprint_scope'):
+                C.research_configuration(changed)
+
     def frames(self, length=320):
         import pandas as pd
         dates = pd.date_range('2025-01-01', periods=length, freq='h', tz='UTC')
