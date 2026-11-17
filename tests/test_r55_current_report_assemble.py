@@ -324,7 +324,11 @@ def after(): return 'unchanged'
             self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
         elif M.get('source_update')=='current_view':
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
-            self.assertEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+            if 'automatic_correction' in M['git_inputs']:
+                self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+                self.assertEqual(M['git_inputs']['automatic_correction']['pin'], B.pin(B.AUTOMATIC_CORRECTION.read_bytes()))
+            else:
+                self.assertEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
             self.assertTrue(M.get('current_source_scopes'))
         elif M.get('source_update')=='publication_retirement':
             self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
@@ -663,7 +667,7 @@ class OwnerDailyScale(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
         ns={'Path':Path,'sqlite3':sqlite3,'re':re,'os':os,'stat':stat,'json':json,'hashlib':hashlib,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
-        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_test_archive','_owner_venue_original','_owner_live_round_cost','_owner_daily_money','_owner_scale_markdown')]
+        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_retired_money_missing','_owner_test_archive','_owner_venue_original','_owner_live_round_cost','_owner_daily_money','_owner_scale_markdown')]
         exec(compile(ast.Module(body=nodes,type_ignores=[]),'<owner-scale>','exec'),ns)
         self.read=ns['_owner_daily_money'];self.render=ns['_owner_scale_markdown']
         self.start,self.end='2026-11-08T00:00:00Z','2026-11-09T00:00:00Z'

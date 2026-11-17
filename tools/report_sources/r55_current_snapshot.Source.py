@@ -446,7 +446,45 @@ def _owner_live_round_cost(consumer, db, record, trade, seen_fills):
     return result
 
 
-def _owner_daily_money(root, mode, start, end):
+def _owner_retired_money_missing(root, connection, digest, status_, raw, engine):
+    """Only a complete retained retirement can exclude one historical run."""
+    run = None
+    try:
+        run = _ri_json(raw).get('run_id')
+        if status_ != 'STOPPED' or type(run) is not str or re.fullmatch('live-[0-9a-f]{32}',run) is None:
+            raise ValueError('MONEY_RETIREMENT_NOT_STOPPED_BOUND_RUN')
+        path = root/'09_configs/research_executor_v1/native_live_runtime.json'
+        if (type(engine) is not dict or engine.get('selected_stable') is not True
+                or engine.get('selected_source',{}).get('path') != str(path)
+                or type(engine.get('selected_run_id')) is not str
+                or re.fullmatch('live-[0-9a-f]{32}',engine['selected_run_id']) is None
+                or type(engine.get('selected_package_sha256')) is not str
+                or re.fullmatch('[0-9a-f]{64}',engine['selected_package_sha256']) is None
+                or run == engine['selected_run_id'] or digest == engine['selected_package_sha256']):
+            raise ValueError('MONEY_RETIREMENT_NOT_PROVEN_NONCURRENT')
+        _, selection = _current_document(path,16384)
+        if selection != engine['selected_source']:raise ValueError('MONEY_RETIREMENT_SELECTION_CHANGED')
+        # The release builder must bind this to the UNCHANGED backup implementation.
+        # No installed-module fallback, absence heuristic or duplicate protocol body.
+        reader = globals().get('_owner_retired_missing_reader')
+        pin = globals().get('_owner_retirement_reader_pin')
+        if (not callable(reader) or pin != {'bytes':109780,
+                'sha256':'5d88d9160ea4f4b9fc7bd513899bcb50282f265230b597916637aa6fee475bd3'}):
+            raise ValueError('MONEY_RETIREMENT_READER_NOT_BOUND')
+        bound = reader(root,connection,run,digest)
+        if bound.get('status') != 'STOPPED' or bound.get('run_id') != run or bound.get('package_sha256') != digest:
+            raise ValueError('MONEY_RETIREMENT_BINDING')
+        if _current_document(path,16384)[1] != selection:raise ValueError('MONEY_RETIREMENT_SELECTION_CHANGED')
+        return dict(status='NOT_APPLICABLE',reason='HISTORICAL_COMPLETE_NEVER_LOADED_RETIREMENT',
+            run_id=run,package_sha256=digest,record_sha256=bound['record_sha256'],
+            retirement_packet={k:bound['packet'][k]for k in ('bytes','sha256')},
+            selection=selection,reader=pin)
+    except (OSError,RuntimeError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error)as error:
+        return dict(status='UNKNOWN',run_id=run,package_sha256=digest,
+            reason=str(error)[:100],error_class=type(error).__name__)
+
+
+def _owner_daily_money(root, mode, start, end, engine=None):
     """Recorded fills and closed-round costs, streamed across actual native runs."""
     from contextlib import ExitStack, closing
     from tempfile import TemporaryDirectory
@@ -457,7 +495,7 @@ def _owner_daily_money(root, mode, start, end):
         'cost_scope':'ROUNDS_CLOSED_IN_WINDOW_NET_ALREADY_INCLUDES_FEES_AND_FUNDING'}
     connection=None;totals=[0,0,0.0,0.0,0.0];seen=False
     live_totals={k:0 for k in ('fees','funding','net_profit')};coverage={k:0 for k in live_totals}
-    gaps=[];seen_fills=set();counts_complete=True
+    gaps=[];seen_fills=set();counts_complete=True;retired=[]
     try:
         connection=_ri_readonly(consumer/'consumer.sqlite3')
         for digest,status_,raw in connection.execute('SELECT digest,status,record FROM runs ORDER BY digest'):
@@ -474,7 +512,10 @@ def _owner_daily_money(root, mode, start, end):
                         if source is None:continue
                         path=scratch/path.name
                     else:
-                        counts_complete=False;gaps.append(dict(package_sha256=digest,reason='MONEY_TRADE_DATABASE_MISSING'));continue
+                        classification=_owner_retired_money_missing(root,connection,digest,status_,raw,engine)
+                        if classification['status']=='NOT_APPLICABLE':retired.append(classification);continue
+                        counts_complete=False;gaps.append(dict(package_sha256=digest,run_id=classification['run_id'],
+                            reason='MONEY_TRADE_DATABASE_MISSING',retirement_classification=classification));continue
                 db=stack.enter_context(closing(_ri_readonly(path)))
                 if db.execute('SELECT 1 FROM orders WHERE filled>0 AND julianday(order_filled_date) IS NULL LIMIT 1').fetchone():raise ValueError('MONEY_UNDATED_FILL')
                 if mode=='LIVE'and db.execute('SELECT 1 FROM trades WHERE is_open=0 AND julianday(close_date) IS NULL LIMIT 1').fetchone():raise ValueError('MONEY_UNDATED_CLOSE')
@@ -508,7 +549,7 @@ def _owner_daily_money(root, mode, start, end):
         if connection is not None:connection.close()
     if mode=='LIVE':
         result.update(known_costs={k:str(v)if coverage[k]else None for k,v in live_totals.items()},
-            covered_rounds=coverage,cost_gaps=gaps,cost_basis='EXCHANGE_FILLS_MINUS_USDT_COMMISSION_PLUS_FUNDING')
+            covered_rounds=coverage,cost_gaps=gaps,never_loaded_not_applicable=retired,cost_basis='EXCHANGE_FILLS_MINUS_USDT_COMMISSION_PLUS_FUNDING')
         for key in live_totals:
             result[key]=str(live_totals[key])if seen and counts_complete and coverage[key]==totals[1]else None
         if not counts_complete:
@@ -570,6 +611,12 @@ def _owner_scale_markdown(report,current,view,test_draft):
         if mode=='LIVE'and any(m.get('covered_rounds',{}).values()):
             k=m['known_costs'];c=m['covered_rounds']
             lines.append('LIVE实付已核小计：费用 '+text(k['fees'])+'（'+str(c['fees'])+'回合），资金费 '+text(k['funding'])+'（'+str(c['funding'])+'回合），净盈亏 '+text(k['net_profit'])+'（'+str(c['net_profit'])+'回合）；缺库/缺证时上述日合计仍UNKNOWN，不以小计补齐。')
+        if mode=='LIVE':
+            for retired in m.get('never_loaded_not_applicable',[]):
+                lines.append('LIVE已证不适用：历史未加载即退役run '+text(retired['run_id'])+'；包 '+text(retired['package_sha256'])+'；完整原件链SHA '+text(retired['retirement_packet']['sha256'])+'；不计成交或收益。')
+            for gap in m.get('cost_gaps',[]):
+                if gap.get('reason')=='MONEY_TRADE_DATABASE_MISSING':
+                    lines.append('LIVE缺证：run '+text(gap.get('run_id'))+'；包 '+text(gap['package_sha256'])+'；UNKNOWN '+text(gap.get('retirement_classification',{}).get('reason')or gap['reason'])+'；不补零。')
         suffix='/state/'+('trades.live.sqlite'if mode=='LIVE'else'trades.dryrun.sqlite')
         archived=sum(path.endswith('/state.ext4') for path in m.get('databases', []))
         image_info='（另读状态镜像 '+str(archived)+'）' if archived else ''
@@ -632,7 +679,7 @@ def collect_research_operating_v1(root, **kwargs):
             view['window']['start'],view['window']['end'],view['observed_at']),
         'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
         'Mini_online':'UNKNOWN_RECEIPT_RECENCY_IS_NOT_HEARTBEAT',
-        'owner_scale_v1':{m:_owner_daily_money(root,m,view['window']['start'],view['window']['end'])for m in('LIVE','TEST')}}
+        'owner_scale_v1':{m:_owner_daily_money(root,m,view['window']['start'],view['window']['end'],engine)for m in('LIVE','TEST')}}
     view['current_mini_hub_v1']=current
     view.pop('projection_sha256',None);view['projection_sha256']=hashlib.sha256(_ri_dump(view)).hexdigest()
     return view
