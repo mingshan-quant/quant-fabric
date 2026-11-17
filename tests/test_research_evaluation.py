@@ -138,6 +138,20 @@ class ResearchEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "same_time_mark_conflict"):
             evaluate_events(document(events+[conflict]))
 
+    def test_receipt_identity_includes_symbol_and_later_transport_does_not_reprice(self):
+        first = fill("trade-7", 1, "BUY", "1", "100")
+        second = fill("trade-7", 2, "BUY", "1", "200"); second["symbol"] = "SOLUSDT"
+        sol_mark = mark(10, "210"); sol_mark.update(symbol="SOLUSDT", event_id="sol-mark")
+        result = evaluate_events(document([first, second, mark(10, "110"), sol_mark]))
+        self.assertEqual((result["duplicate_events"], result["net_pnl_usdt"]), (0, "20"))
+        original = deepcopy(first); original["received_at"] = "2026-01-01T00:02:00Z"
+        retry = deepcopy(first); retry["received_at"] = "2026-01-01T00:04:00Z"
+        replay = evaluate_events(document([original, retry, mark(10)]))
+        self.assertEqual((replay["duplicate_events"], replay["net_pnl_usdt"]), (1, "0"))
+        retry["received_at"] = "2026-01-01T00:00:00Z"
+        with self.assertRaisesRegex(EvidenceError, "receipt_before_event"):
+            evaluate_events(document([original, retry, mark(10)]))
+
 
 if __name__ == "__main__":
     unittest.main()

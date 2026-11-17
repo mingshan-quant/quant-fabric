@@ -11,6 +11,8 @@ Every event has source/scope/kind/event_id/at. Source is the economic venue,
 not a storage-copy reference; scope identifies its position/receipt ledger.
 Mirrored copies must retain the same original identity. Different venues have
 independent positions, marks and receipt identities, even with equal IDs.
+Receipt identity also includes symbol: trade IDs need not be cross-market IDs.
+received_at is transport metadata, validated but not an economic conflict.
 Fill IDs must be the venue's economic trade identity, never a transport nonce.
 One rate-based funding settlement per venue/scope/symbol/instant is allowed;
 multiple cash-income receipts must first be reconciled to that settlement.
@@ -178,24 +180,27 @@ def _evaluate(document):
         if kind == "FILL":
             optional.update(("requested_quantity", "slippage_reference"))
         _keys(event, common | fields[kind], optional)
+        symbol = _text(event["symbol"], "symbol")
+        _need(re.fullmatch(r"[A-Z0-9]{1,24}USDT", symbol) is not None, "linear_usdm_symbol")
+        identity = identity[:3] + (symbol, identity[3])
+        at = _time(event["at"], "event_at")
+        _need(at <= as_of, "event_after_as_of")
+        _decision(event, at)
         try:
             encoded = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            economic = json.dumps({k:v for k,v in event.items() if k != "received_at"},
+                                  sort_keys=True, separators=(",", ":"), allow_nan=False)
         except (ValueError, TypeError) as error:
             raise EvidenceError("event_json") from error
         if identity in seen:
-            _need(seen[identity] == encoded, "event_identity_conflict")
+            _need(seen[identity] == economic, "event_identity_conflict")
             duplicates += 1
             continue
-        at = _time(event["at"], "event_at")
-        _need(at <= as_of, "event_after_as_of")
         order = event.get("order")
         if order is not None:
             _need(type(order) is int and order >= 0, "event_order")
         if previous_at is not None:
             _need(at >= previous_at, "events_not_chronological")
-        _decision(event, at)
-        symbol = _text(event["symbol"], "symbol")
-        _need(re.fullmatch(r"[A-Z0-9]{1,24}USDT", symbol) is not None, "linear_usdm_symbol")
         key = (event["source"], event["scope"], symbol)
         if kind == "FUNDING":
             settlement_key = (key, at)
@@ -268,7 +273,7 @@ def _evaluate(document):
         effect.update(cash_delta_usdt=_number(delta_cash), realized_price_pnl_usdt=_number(realized),
                       fee_usdt=_number(fee), funding_cash_usdt=_number(funding))
         records.append(dict(original=json.loads(encoded), effect=effect))
-        seen[identity] = encoded
+        seen[identity] = economic
         previous_at = at
     unrealized, position_rows = Decimal(0), []
     for key, position in sorted(positions.items()):
