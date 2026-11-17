@@ -1436,15 +1436,19 @@ def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
 
 def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,timeout=900):
  target=subprocess.PIPE if out is None else out
+ helper=hub_helper_source(request).encode()
  try:
-  result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source(request).encode(),stdout=target,stderr=subprocess.PIPE,timeout=timeout)
+  result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=helper,stdout=target,stderr=subprocess.PIPE,timeout=timeout)
  except subprocess.TimeoutExpired as error:
   if out is not None:out.flush();os.fsync(out.fileno())
   diagnostic=stderr_diagnostic(error.stderr,None,True,type(error).__name__)
   diagnostic.update(timeout_seconds=error.timeout,stdout_bytes=os.fstat(out.fileno()).st_size if out is not None else 0)
   phase_stderr(directory,run,'capture',diagnostic)
   raise Refusal('HUB_TRANSFER_TIMEOUT'if request['action']=='read'else'HUB_CAPTURE_TIMEOUT')from error
- phase_stderr(directory,run,'capture',stderr_diagnostic(result.stderr,result.returncode))
+ diagnostic=stderr_diagnostic(result.stderr,result.returncode)
+ if request['action']=='prepare':
+  diagnostic.update(stdout_bytes=len(result.stdout)if type(result.stdout)is bytes else None,helper_sha256=sha(helper),request=request)
+ phase_stderr(directory,run,'capture',diagnostic)
  if result.returncode:
   try:
    last=decode((result.stderr or b'').splitlines()[-1]);code=last.get('code')if type(last)is dict else None
@@ -1456,7 +1460,7 @@ def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,time
 def hub_source_refusal_retry(directory,prior):
  """Only one completely observed pre-descriptor source refusal; never a reset."""
  if not(prior.get('state')=='INSPECT_REQUIRED'and prior.get('transfer_schema')==1
-  and prior.get('reason')=='HUB_MISSING_TRADES_LOADED_OR_UNKNOWN'and hexval(prior.get('run_id'),32)
+  and prior.get('reason')in('HUB_MISSING_TRADES_LOADED_OR_UNKNOWN','HUB_SELECTION_CHANGED')and hexval(prior.get('run_id'),32)
   and prior.get('remote')is None and not prior.get('remote_cleanup_pending')):return None
  run=prior['run_id']
  if any(os.path.lexists(directory/(run+s))for s in('.partial','.tar.gz','.verified.json')):return None
@@ -1466,8 +1470,33 @@ def hub_source_refusal_retry(directory,prior):
    and meta.get('partial')is False and meta.get('truncated')is False and meta.get('exception_type')is None
    and meta.get('bytes')==meta.get('observed_bytes')==len(raw)and meta.get('sha256')==meta.get('observed_sha256')==sha(raw)
    and last.get('code')==prior['reason']and last.get('error_class')=='Refusal'
-   and {'hub_capture','hub_unloaded_binding','hub_remote_archive'}<={f['function']for f in last['frames']},'HUB_SOURCE_REFUSAL_UNPROVEN')
-  return dict(run_id=run,reason=prior['reason'],diagnostic_sha256=sha(raw))
+   and {'hub_capture','hub_remote_archive'}<={f['function']for f in last['frames']},'HUB_SOURCE_REFUSAL_UNPROVEN')
+  proof=dict(run_id=run,reason=prior['reason'],diagnostic_sha256=sha(raw));fields={'stdout_bytes','helper_sha256','request'}
+  request=dict(run=run,action='prepare')
+  if fields&meta.keys():
+   saved=meta.get('request');need(fields<=meta.keys()and type(saved)is dict and set(saved)in({'run','action'},{'run','action','empty_capture_only'})
+    and saved.get('run')==run and saved.get('action')=='prepare'
+    and('empty_capture_only'not in saved or saved['empty_capture_only']is True)
+    and type(meta['stdout_bytes'])is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
+   if 'empty_capture_only'in saved:request['empty_capture_only']=True
+   text=hub_helper_source(request);need(meta['helper_sha256']==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')
+   proof.update(stdout_bytes=0,helper_sha256=meta['helper_sha256'])
+  elif prior['reason']=='HUB_SELECTION_CHANGED':
+   # Old receipts did not retain stdout. Accept only the exact old Root
+   # program and its pre-archive call site; never invent an observed zero.
+   text=hub_helper_source(dict(run='0'*32,action='prepare'))
+   need(sha(text.encode())=='60768741018944dfbdfbe6a87fb6ac6165257dd0d3c279cc2262d683a9a667a6','HUB_SOURCE_REFUSAL_LEGACY_HELPER_CHANGED')
+   proof.update(stdout_evidence='PINNED_LEGACY_PRE_ARCHIVE_PROGRAM',helper_template_sha256=sha(text.encode()))
+  if prior['reason']=='HUB_SELECTION_CHANGED':
+   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
+    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
+    ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+   expected=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+   rows=[decode(line)for line in raw.splitlines()]
+   need(all(type(r)is dict for r in rows)and last['frames']==expected and any(r.get('stage')=='status_check_begin'for r in rows)
+    and not any(str(r.get('stage','')).startswith('archive_')for r in rows),'HUB_SOURCE_REFUSAL_NOT_PRE_ARCHIVE')
+  else:need('hub_unloaded_binding'in{f['function']for f in last['frames']},'HUB_SOURCE_REFUSAL_UNPROVEN')
+  return proof
  except (Refusal,OSError,ValueError,KeyError,TypeError,IndexError):return None
 
 def hub_once(directory,ssh_config,runner=None):
