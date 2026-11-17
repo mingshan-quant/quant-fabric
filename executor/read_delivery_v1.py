@@ -208,6 +208,19 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
             try:os.fsync(fd)
             finally:os.close(fd)
         operation='feedback.publish_current'
+        # Keep the frozen trading collector/start identity intact. This optional
+        # evidence read happens after the original gate and retained retry.
+        from executor.feedback_v1 import retain_entry_request_originals, source_snapshot, ENTRY_FIELDS
+        try:
+            snapshot=retain_entry_request_originals(consumer.directory/record['package_sha256']/'state',record,snapshot)
+        except Exception as exc:
+            snapshot=dict(snapshot,entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
+                          entry_request_evidence_reason=type(exc).__name__,entry_request_missing=[])
+        snapshot=source_snapshot(record,snapshot,control)
+        source['snapshot']=snapshot
+        if len(_json(source))>MAX_SOURCE+100000:
+            snapshot={k:v for k,v in snapshot.items() if k not in ENTRY_FIELDS}
+            source['snapshot']=snapshot
         result=service.publish(record,snapshot,control)
         return {'state':'PERSISTED','result':result}
     except Exception as exc:

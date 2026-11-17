@@ -439,6 +439,38 @@ class Delivery(unittest.TestCase):
         # New intake tables do not appear in strict original consumer schema.
         with consumer.connect()as db:self.assertEqual({x[0]for x in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")},{'runs','order_events'})
 
+    def test_optional_request_read_failure_does_not_block_original_cost_delivery(self):
+        from executor.freqtrade_consumer import Consumer
+        consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
+        r,s,c=native_execution();control=consumer.directory/r['package_sha256']/'control';control.mkdir(parents=True)
+        original=copy.deepcopy(s)
+        with patch.dict(os.environ,QF_RESEARCH_FEEDBACK_V1='1'),patch.object(consumer,'_authoritative',return_value=r),patch('executor.read_delivery_v1.open_delivery',return_value=self.service),patch('executor.feedback_v1.retain_entry_request_originals',side_effect=RuntimeError('optional read')):
+            out=persist_feedback_snapshot(consumer,r,s,c)
+        self.assertEqual(out['state'],'PERSISTED');self.assertEqual(s,original)
+        self.assertFalse((control/'feedback_pending_v1.json').exists())
+        service=Feedback(self.store,self.policy,clock=lambda:self.now,execution_after_cursor=0)
+        x=service.page(NEW,0,64)['events'][0]['payload']['round_execution']
+        self.assertEqual(x['net_profit'],'-0.23');self.assertEqual(x['fees']['open']['amount'],'0.01')
+        self.assertEqual(x['entry_request_evidence']['status'],'UNKNOWN')
+
+    def test_optional_budget_is_shed_before_pending_and_retained_retry_is_exact(self):
+        from executor.freqtrade_consumer import Consumer
+        consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
+        r,s,c=native_execution();control=consumer.directory/r['package_sha256']/'control';control.mkdir(parents=True)
+        rich=dict(s,entry_request_originals=[{'padding':'x'*4_100_001}])
+        with patch.dict(os.environ,QF_RESEARCH_FEEDBACK_V1='1'),patch.object(consumer,'_authoritative',return_value=r),patch('executor.read_delivery_v1.open_delivery',return_value=self.service):
+            with patch('executor.feedback_v1.retain_entry_request_originals',return_value=rich),patch.object(self.service,'publish',side_effect=sqlite3.OperationalError('synthetic busy')):
+                self.assertEqual(persist_feedback_snapshot(consumer,r,s,c)['state'],'PENDING_RETRY')
+            saved=json.loads((control/'feedback_pending_v1.json').read_bytes())
+            self.assertEqual(saved['snapshot'],s)
+            original_publish=self.service.publish;calls=[]
+            def publish(record,snapshot,gate):
+                calls.append(copy.deepcopy((record,snapshot,gate)));return original_publish(record,snapshot,gate)
+            with patch.object(self.service,'publish',side_effect=publish),patch('executor.feedback_v1.retain_entry_request_originals',side_effect=RuntimeError('changed late input')):
+                self.assertEqual(persist_feedback_snapshot(consumer,r,s,c)['state'],'PERSISTED')
+            self.assertEqual(calls[0],(r,s,c));self.assertFalse((control/'feedback_pending_v1.json').exists())
+            self.assertEqual(len(self.service.page(NEW,0,64)['events']),1)
+
     def test_original_sqlite_error_is_private_retained_and_logged_without_changing_replay(self):
         from executor.freqtrade_consumer import Consumer
         consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
