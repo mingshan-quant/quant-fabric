@@ -1163,15 +1163,24 @@ def hub_retirement_proof(raw,run,digest,record_sha):
    and event['venue_original']==dict(path='/opt/quant-fabric/14_ledgers/research_live_consumer_v1/'+digest+'/control/failed_uninitialized_venue.json',bytes=vp['bytes'],sha256=vp['sha256'])
    and attempt==dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=run,package_sha256=digest,
     plan_sha256=before['preflight']['plan_sha256'],preflight_sha256=sha(wire(before['preflight'])[:-1]))
-   and attempt['preflight_sha256']==fault['preflight_sha256']
-   and fault['run_id']==run and fault['reason']in('native_start_attempt_budget_exhausted','native_live_restart_unknown_inspect')
+   and fault['run_id']==run
    and fault['start_branch_paused']is True and type(fault['start_failures'])is int and fault['start_failures']>=2,'HUB_RETIREMENT_START_PROOF')
+  if 'retained_start_identity_sha256'in event:
+   identity=sha(wire(dict(limits=before['limits'],preflight=before['preflight']))[:-1])
+   need(event['retained_start_identity_sha256']==fault['start_identity_sha256']==identity
+    and event['retained_record_sha256']==record_sha
+    and type(fault['reason'])is str and re.fullmatch('[a-z0-9_]{1,90}',fault['reason'])is not None,'HUB_RETIREMENT_START_PROOF')
+   need(fault.get('preflight_sha256')==attempt['preflight_sha256']if 'preflight_sha256'in fault
+    else fault['reason']=='live_same_run_restart_intent','HUB_RETIREMENT_START_PROOF')
+  else:
+   need(fault['reason']=='native_start_attempt_budget_exhausted'
+    and attempt['preflight_sha256']==fault['preflight_sha256'],'HUB_RETIREMENT_START_PROOF')
   if 'journal'in packet['originals']:
    ref=packet['originals']['journal'];body=base64.b64decode(ref['raw_b64'],validate=True)
    need(set(ref)=={'bytes','sha256','raw_b64'}and len(body)==ref['bytes']and sha(body)==ref['sha256'],'HUB_RETIREMENT_ORIGINAL')
    proof=hub_empty_native_journal_bytes(body);pin=event['initialized_journal']
-   need(all(pin.get(k)==v for k,v in proof.items())and pin['owner']==before['limits']['uid']
-    and fault['start_identity_sha256']==sha(wire(dict(limits=before['limits'],preflight=before['preflight']))[:-1]),'HUB_RETIREMENT_JOURNAL_BINDING')
+   need('retained_start_identity_sha256'in event and all(pin.get(k)==v for k,v in proof.items())
+    and pin['owner']==before['limits']['uid'],'HUB_RETIREMENT_JOURNAL_BINDING')
   else:need('initialized_journal'not in event,'HUB_RETIREMENT_JOURNAL_MISSING')
   sources={}
   for ref in venue['original_sources']:

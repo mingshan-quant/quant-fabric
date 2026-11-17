@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import asdict
 from datetime import datetime, timezone
 import json
+import base64
 import os
 from pathlib import Path
 import sqlite3
@@ -227,6 +228,47 @@ class FailedUninitializedSelection(unittest.TestCase):
         side.unlink()
         with sqlite3.connect(path)as c:c.execute('CREATE TRIGGER unknown AFTER INSERT ON signals BEGIN SELECT 1; END')
         with self.assertRaisesRegex(B.Refusal,'SCHEMA'):B.hub_empty_native_journal(path,self.limits.uid)
+
+    @unittest.skipUnless(sys.platform=='linux'and os.getuid()==0,'private Linux Root layout only')
+    def test_real_selection_packet_reaches_canonical_reader_in_private_root_layout(self):
+        from producer import macos_backup_v1 as B
+        import shutil
+        root=Path('/opt/quant-fabric')
+        if root.exists():self.skipTest('never touch an existing project root')
+        target=root/'14_ledgers/research_live_consumer_v1'
+        target.parent.mkdir(parents=True);self.addCleanup(shutil.rmtree,root)
+        shutil.copytree(self.root,target)
+        self.root=target;self.db=target/'consumer.sqlite3';self.c.directory=target
+        self.c.connect=lambda:sqlite3.connect(self.db)
+        self.base=target/self.old;self.attempt=self.base/'control/native_current_start_attempt.json'
+        self.fault=self.base/'control/native_supervisor_fault.json';self.cfg=target/'runtime.json'
+        N.CONFIG=self.cfg
+        self.record.update(run_id='live-'+'a'*32,loaded_runtime='UNKNOWN')
+        self.following.update(run_id='live-'+'b'*32,loaded_runtime='UNKNOWN')
+        for r in(self.record,self.following):r['account_gate_scope']['run_id']=r['run_id']
+        self.proof.update(run_id=self.record['run_id'],package_sha256=self.old,uid=self.limits.uid,live=True)
+        self.before_attempt=N._json(dict(schema_version=1,reason='CURRENT_TEST_PACKAGE',run_id=self.record['run_id'],
+            package_sha256=self.old,plan_sha256=self.proof['plan_sha256'],preflight_sha256=sha256(N._json(self.proof))))
+        self.attempt.write_bytes(self.before_attempt)
+        self.before_fault=N._json(dict(run_id=self.record['run_id'],reason='live_same_run_restart_intent',
+            start_failures=2,start_branch_paused=True,start_identity_sha256=N._start_identity(self.limits,self.proof),
+            existing_management_restart=False,new_entries_allowed=False))
+        self.fault.write_bytes(self.before_fault)
+        self.before_cfg=N._json(dict(selected_package_sha256=self.old,limits=asdict(self.limits),preflight=self.proof))
+        self.cfg.write_bytes(self.before_cfg)
+        path=self.initialized_journal();original=path.read_bytes()
+        self.reader.sources=[]
+        for endpoint,value in(('/fapi/v3/positionRisk',[]),('/fapi/v1/openOrders',[]),
+            ('/fapi/v1/positionSide/dual',{'dualSidePosition':False}),
+            ('/fapi/v1/multiAssetsMargin',{'multiAssetsMargin':False}),('/fapi/v3/account',{})):
+            raw=canonical(value);self.reader.sources.append(dict(endpoint=endpoint,bytes=len(raw),
+                sha256=sha256(raw),body_base64=base64.b64encode(raw).decode()))
+        self.assertIsNotNone(self.call())
+        packet=(self.base/'control/backup_never_loaded_retirement.json').read_bytes()
+        with self.c.connect()as c:raw=c.execute('SELECT record FROM runs WHERE digest=?',(self.old,)).fetchone()[0]
+        checked=B.hub_retirement_proof(packet,self.record['run_id'],self.old,sha256(raw))
+        self.assertEqual(base64.b64decode(checked['originals']['journal']['raw_b64']),original)
+        self.assertEqual(path.read_bytes(),original)
 
     def test_initialized_signal_is_still_history_not_an_empty_bootstrap(self):
         path=self.initialized_journal()

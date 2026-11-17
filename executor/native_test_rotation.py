@@ -274,13 +274,14 @@ def sync_live_selection(consumer,digest):
 
 def retain_failed_start_retirement(consumer,event):
     """Keep the original retirement protocol beside its run across later rotations."""
-    if event.get('reason')!='FAILED_UNINITIALIZED_START':return
+    if event.get('reason')!='FAILED_UNINITIALIZED_START' or 'retained_start_identity_sha256'not in event:return
     from executor import freqtrade_native_supervisor as N
     base=consumer.directory/event['old'];control=base/'control'
     with consumer.connect()as c:
         row=c.execute('SELECT record,status FROM runs WHERE digest=?',(event['old'],)).fetchone()
     need(row is not None and row[1]=='STOPPED','retirement_SQL_unknown')
     raw=row[0].encode()if isinstance(row[0],str)else row[0];record=json.loads(raw)
+    need(sha256(raw)==event['retained_record_sha256'],'retirement_record_changed')
     def ref(body):return dict(bytes=len(body),sha256=sha256(body),raw_b64=base64.b64encode(body).decode())
     attempt=N._read(control/'native_current_start_attempt.json');fault=N._read(control/'native_supervisor_fault.json')
     venue=N._read(control/'failed_uninitialized_venue.json')
@@ -403,6 +404,8 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
              == ('UNVERIFIED',), 'failed_start_slot_changed')
         need(c.execute('SELECT COUNT(*) FROM order_events WHERE run_id=?', (record['run_id'],)).fetchone()[0] == 0,
              'failed_start_has_order_history')
+        old_record_raw=c.execute('SELECT record FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()[0]
+        if isinstance(old_record_raw,str):old_record_raw=old_record_raw.encode()
     path = transition_path(supervisor.consumer.directory)
     prior = json.loads(N._read(path)) if path.exists() else {}
     rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
@@ -454,6 +457,8 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
                      reason='FAILED_UNINITIALIZED_START', at=now.isoformat(), phase='SELECTION_COMMIT_INTENT',
                      before=base64.b64encode(cfgraw).decode(), after=base64.b64encode(N._json(nextcfg)).decode(),
                      retained_attempt_sha256=attempt_sha, retained_fault_sha256=sha256(N._read(base/'control/native_supervisor_fault.json')),
+                     retained_record_sha256=sha256(old_record_raw),
+                     retained_start_identity_sha256=N._start_identity(supervisor.limits,local_preflight),
                      venue_original=dict(path=str(venue_path), bytes=len(venue_raw), sha256=sha256(venue_raw)))
         if journal_pin is not None:event['initialized_journal']=journal_pin
         save(path, event)

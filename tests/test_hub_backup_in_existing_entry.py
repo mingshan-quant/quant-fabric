@@ -98,6 +98,7 @@ class HubBackupTests(unittest.TestCase):
   event['before']=base64.b64encode(B.wire(before)[:-1]).decode();event['initialized_journal']=pin
   fault=B.decode(base64.b64decode(packet['originals']['fault']['raw_b64']))
   fault.update(reason='native_live_restart_unknown_inspect',start_identity_sha256=B.sha(B.wire(dict(limits=before['limits'],preflight=before['preflight']))[:-1]))
+  event.update(retained_start_identity_sha256=fault['start_identity_sha256'],retained_record_sha256=packet['record_sha256'])
   packet['originals']['fault']=ref(fault);event['retained_fault_sha256']=packet['originals']['fault']['sha256']
   packet['originals']['rotation']=ref(event)
   packet['originals']['journal']=dict(bytes=len(body),sha256=B.sha(body),raw_b64=base64.b64encode(body).decode())
@@ -115,6 +116,19 @@ class HubBackupTests(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,'HUB_EMPTY_JOURNAL_HISTORY'):self.archive()
   journal.unlink();path.write_bytes(B.wire(packet))
   with self.assertRaises((B.Refusal,FileNotFoundError)):self.archive()
+ def test_real_restart_intent_without_preflight_uses_original_same_start_binding(self):
+  path,packet,journal=self.initialized_retired_fixture()
+  fault=B.decode(base64.b64decode(packet['originals']['fault']['raw_b64']))
+  fault.update(reason='live_same_run_restart_intent',existing_management_restart=False);del fault['preflight_sha256']
+  body=B.wire(fault);packet['originals']['fault']=dict(bytes=len(body),sha256=B.sha(body),raw_b64=base64.b64encode(body).decode())
+  event=B.decode(base64.b64decode(packet['originals']['rotation']['raw_b64']));event['retained_fault_sha256']=B.sha(body)
+  body=B.wire(event);packet['originals']['rotation']=dict(bytes=len(body),sha256=B.sha(body),raw_b64=base64.b64encode(body).decode())
+  path.write_bytes(B.wire(packet));proof=B.hub_restore(self.archive(),self.directory)
+  self.assertIn(packet['package_sha256'],proof['never_loaded_retirements'])
+  fault['start_identity_sha256']='0'*64;body=B.wire(fault)
+  packet['originals']['fault']=dict(bytes=len(body),sha256=B.sha(body),raw_b64=base64.b64encode(body).decode());event['retained_fault_sha256']=B.sha(body)
+  body=B.wire(event);packet['originals']['rotation']=dict(bytes=len(body),sha256=B.sha(body),raw_b64=base64.b64encode(body).decode());path.write_bytes(B.wire(packet))
+  with self.assertRaisesRegex(B.Refusal,'HUB_RETIREMENT_START_PROOF'):self.archive()
  def test_only_both_original_never_loaded_retirements_capture_and_restore_without_empty_db(self):
   for kind in ('R187_IMPORT_FAILED','FAILED_UNINITIALIZED_START'):
    with self.subTest(kind=kind):
