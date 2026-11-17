@@ -473,6 +473,7 @@ def append_trial(root, experiment_id, value, *, correction_of=None):
 def _joint_main_proof(root, entry, plan):
     """Read the R386 seven-stage contract; an alias is never execution proof."""
     import continuing_plan as C
+    import research_item as Core
     import supply_core as S
     from producer import node_runtime_v1 as Node, runtime_context_v1 as R
     origin, latest, result = entry['origin'], entry['latest'], entry['result']
@@ -536,6 +537,16 @@ def _joint_main_proof(root, entry, plan):
         summary = json.loads(pinned(stage/'SUMMARY.json',run['summary']))
         request, receipt = S.load(stage/'REQUEST.json'), S.load(stage/(tag+'.execution.json'))
         binding, args = request['binding'], request['argv']
+        if bool(protocol.get('observe_backtest')) != ('backtest_observation' in binding):
+            raise ValueError('main_joint_observer_contract_changed')
+        if protocol.get('observe_backtest'):
+            name = 'producer/backtest_observation.py'
+            expected_observer = dict(path=str(folder/'frozen/backtest_observation.py'),**protocol['source_files'][name])
+            pinned(folder/'frozen/backtest_observation.py',protocol['source_files'][name])
+            if (binding['backtest_observation'] != expected_observer
+                    or summary['runner'].get('execution_argv') != [protocol['engine']['executable']]+
+                        Core.observation_command(args,str(stage),binding)):
+                raise ValueError('main_joint_observer_invocation_changed')
         if (run['tag'] != tag or run['interval'] != interval or summary['engine_success'] is not True
                 or {k:v for k,v in run.items() if k not in ('tag','interval','summary')} != summary
                 or request['stage'] != str(stage) or request['tag'] != tag
@@ -667,6 +678,10 @@ def _joint_once_inputs(root, study, source):
     for module in (sys.modules[__name__],C,H,I,Core,S,T,Node,R,Public):
         name = Path(module.__file__).resolve().relative_to(source).as_posix()
         pinned(source,name,plan['source_files'][name])
+    if 'observe_backtest' in plan:
+        if plan['observe_backtest'] is not True:raise ValueError('joint_once_observer_contract')
+        name = 'producer/backtest_observation.py'
+        pinned(source,name,plan['source_files'][name])
     readback = json.loads(pinned(study,'INPUT_READBACK.json',plan['input_readback']).read_bytes())
     cfg = C.research_configuration(plan['research_configuration'])
     if (cfg != readback['candidate_configuration'] or len(cfg['coordinates']) != 1
@@ -795,6 +810,8 @@ def run_registered_joint_once(root, study, source):
             with S.snapshot_writes(root):S.exclusive(path,value if binary else S.canonical(value)+b'\n')
         for name in ('PREREGISTER.json','INPUT_READBACK.json','STRATEGY.py','recipe.py'):
             store(folder/'frozen'/name,payload[name],True)
+        if plan.get('observe_backtest'):
+            store(folder/'frozen/backtest_observation.py',(source/'producer/backtest_observation.py').read_bytes(),True)
         latest = append_trial(root,eid,dict(state='READY',question=plan['question'],question_key=question,
             preregister=dict(bytes=len(raw),sha256=S.digest(raw)),input_version=readback['input_version'],
             data_sha256=plan['economic']['data_sha256'],planned_backtests=7,fits=0,
@@ -845,6 +862,9 @@ def run_registered_joint_once(root, study, source):
                     strategy_sha256=plan['recipe_files']['STRATEGY.py']['sha256'],config_sha256=S.file_hash(stage/'config.json'),
                     recipe_sha256=plan['recipe_files']['recipe.py']['sha256'],source_commit=plan['source_commit'],
                     evaluation_sha256=S.digest(dict(configuration=cfg,folds=folds)))
+                if plan.get('observe_backtest'):
+                    name = 'producer/backtest_observation.py'
+                    binding['backtest_observation'] = dict(path=str(folder/'frozen/backtest_observation.py'),**plan['source_files'][name])
                 args = ['-m','freqtrade','backtesting','--config',str(stage/'config.json'),'--datadir',readback['data_root'],
                     '--data-format-ohlcv','json','--userdir',str(stage/'user_data'),'--strategy-path',str(stage/'strategies'),
                     '--strategy',plan['strategy_class'],'--timeframe','1h','--timerange',interval,'--cache','none',
@@ -871,6 +891,9 @@ def run_registered_joint_once(root, study, source):
                         if value is None:os.environ.pop(key,None)
                         else:os.environ[key]=value
                 receipt = S.load(stage/(tag+'.execution.json'),{})
+                if (plan.get('observe_backtest') and runner.get('execution_argv') !=
+                        [sys.executable]+Core.observation_command(args,str(stage),binding)):
+                    return finish(dict(stage=tag,reason='OBSERVED_INVOCATION_MISMATCH',backtests=len(runs)+1,fits=0),True)
                 if (receipt.get('status')!='EXITED' or receipt.get('binding')!=S.digest(dict(argv=args,
                         python=sys.executable,input_binding=binding)) or receipt.get('result')!=runner
                         or runner['argv']!=' '.join(args)):
