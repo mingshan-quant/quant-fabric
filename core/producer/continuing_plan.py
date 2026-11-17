@@ -242,7 +242,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs", "trend_direction"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -385,6 +385,9 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    direction = configuration.get("trend_direction", "LONG")
+    if direction not in ("LONG", "SHORT"):
+        raise ValueError("research_trend_direction")
     if row["param_id"].startswith("CSML"):
         leader = LEADER_PAIRS.get(row["param_id"])
         parameters = configuration.get("leader_following")
@@ -447,6 +450,25 @@ def research_strategy(row, name, configuration):
         ast.parse(source)
     else:
         source = original
+        if direction == "SHORT" and S.family(row["param_id"]) == "trend":
+            required = ('    can_short = False',
+                '    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n',
+                '    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n',
+                '(dataframe["ema_fast"] > dataframe["ema_slow"])',
+                '(dataframe["ema_fast"] < dataframe["ema_slow"])',
+                '            "enter_long",', '            "exit_long",')
+            if any(source.count(token) != 1 for token in required):
+                raise ValueError("research_trend_template")
+            source = source.replace("    can_short = False", "    can_short = True").replace(
+                "long only, no shorting.", "short only.")
+            for callback, signal, comparison in (("entry", "enter", ">"), ("exit", "exit", "<")):
+                signature = f"    def populate_{callback}_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n"
+                source = source.replace(signature, signature +
+                    f'        dataframe["{signal}_long"] = 0\n        dataframe["{signal}_short"] = 0\n')
+                source = source.replace(
+                    f'(dataframe["ema_fast"] {comparison} dataframe["ema_slow"])',
+                    f'(dataframe["ema_slow"] {comparison} dataframe["ema_fast"])')
+                source = source.replace(f'            "{signal}_long",', f'            "{signal}_short",')
     source, count = re.subn(r"(?m)^    startup_candle_count = \d+$",
         "    startup_candle_count = " + str(configuration["preheat_hours"]), source)
     if count != 1:raise ValueError("research_strategy_preheat")
