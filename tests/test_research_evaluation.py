@@ -44,6 +44,10 @@ class ResearchEvaluation(unittest.TestCase):
         replay = evaluate_events(document([buy, sell, deepcopy(buy), deepcopy(sell)]))
         self.assertEqual((result["net_pnl_usdt"], result["recorded_cash_usdt"]), ("-0.4", "999.6"))
         self.assertEqual(result["return_on_committed_capital"], "-0.0004")
+        self.assertEqual((result["executed_notional_usdt"], result["turnover_on_initial_committed_capital"]), ("400", "0.4"))
+        self.assertEqual(result["fees_on_executed_notional"], "0.001")
+        self.assertEqual(result["fees_on_positive_realized_gains"], "UNKNOWN")
+        self.assertEqual(replay["executed_notional_usdt"], result["executed_notional_usdt"])
         self.assertEqual(replay["net_pnl_usdt"], result["net_pnl_usdt"])
         self.assertEqual((replay["duplicate_events"], len(replay["events"])), (2, 2))
         self.assertEqual(original, frozen)
@@ -88,6 +92,8 @@ class ResearchEvaluation(unittest.TestCase):
         self.assertEqual(Decimal(result["net_pnl_usdt"]), Decimal("-5.435"))
         self.assertEqual(result["positions"][0]["signed_quantity"], "-0.5")
         self.assertEqual(result["positions"][0]["entry_price"], "90")
+        self.assertEqual(result["executed_notional_usdt"], "435.0")
+        self.assertEqual(result["fees_on_positive_realized_gains"], "0.087")
         self.assertEqual(result["events"][0]["effect"]["slippage_diagnostic_usdt"], "2")
 
     def test_unfilled_and_unknown_outcomes_never_create_a_filled_profit(self):
