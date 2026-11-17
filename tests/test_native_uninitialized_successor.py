@@ -169,6 +169,77 @@ class FailedUninitializedSelection(unittest.TestCase):
                 path.unlink();self.supervisor._rotation_retry_at=0
         self.assert_retained()
 
+    def initialized_journal(self):
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.account_native_client import WorkerPermit
+        for r in (self.record,self.following):
+            r['account_gate_scope'].update(entry_mode='STRATEGY',
+                live_enabled=True,adapter_status='LIVE_NATIVE_SHARED_BRIDGE_V1',signal_ttl_seconds=60)
+        with self.c.connect()as c:
+            for r in (self.record,self.following):
+                c.execute('UPDATE runs SET record=? WHERE digest=?',(canonical(r),r['package_sha256']))
+        guard=EntryGuard(self.record,self.base/'control/entry_gate.json',self.base/'state')
+        WorkerPermit(self.record,guard,control_owner=os.getuid())
+        os.chown(guard.db,self.limits.uid,self.limits.uid)
+        return guard.db
+
+    def test_empty_real_initializer_can_retire_without_deleting_its_original_journal(self):
+        path=self.initialized_journal();before=path.read_bytes()
+        result=self.call()
+        self.assertIsNotNone(result)
+        self.assertEqual(path.read_bytes(),before)
+        packet=json.loads((self.base/'control/backup_never_loaded_retirement.json').read_bytes())
+        import base64
+        self.assertEqual(base64.b64decode(packet['originals']['journal']['raw_b64']),before)
+        T.finish_committed_selection(self.c)
+        self.assertEqual(json.loads((self.base/'control/backup_never_loaded_retirement.json').read_bytes()),packet)
+        self.assert_retained(selected=True)
+
+    def test_journal_change_after_venue_is_not_committed(self):
+        path=self.initialized_journal()
+        def change():
+            with sqlite3.connect(path)as c:c.execute('INSERT INTO signals VALUES(?,?)',('late','original'))
+            return dict(modes_ok=True,positions=[],open_orders=[],observed_at=self.now.isoformat())
+        self.reader.snapshot.side_effect=change
+        with self.assertRaisesRegex(Exception,'HUB_EMPTY_JOURNAL_HISTORY'):self.call()
+        self.assert_retained()
+
+    def test_fault_change_after_venue_is_not_overwritten_or_committed(self):
+        def change():
+            value=json.loads(self.before_fault);value['start_failures']+=1
+            self.fault.write_bytes(N._json(value))
+            return dict(modes_ok=True,positions=[],open_orders=[],observed_at=self.now.isoformat())
+        self.reader.snapshot.side_effect=change
+        with self.assertRaisesRegex(ContractError,'fault_changed'):self.call()
+        self.assertEqual(json.loads(self.fault.read_bytes())['start_failures'],9)
+        self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
+        self.assertEqual(self.attempt.read_bytes(),self.before_attempt)
+
+    def test_full_initializer_rejects_trigger_sidecar_wrong_owner_and_hardlink(self):
+        from producer import macos_backup_v1 as B
+        path=self.initialized_journal()
+        B.hub_empty_native_journal(path,self.limits.uid)
+        with self.assertRaisesRegex(B.Refusal,'OWNER'):B.hub_empty_native_journal(path,self.limits.uid+1)
+        link=path.with_suffix('.retained');os.link(path,link)
+        with self.assertRaisesRegex(B.Refusal,'OWNER'):B.hub_empty_native_journal(path,self.limits.uid)
+        link.unlink();side=Path(str(path)+'-wal');side.write_bytes(b'unknown')
+        with self.assertRaisesRegex(B.Refusal,'SIDECAR'):B.hub_empty_native_journal(path,self.limits.uid)
+        side.unlink()
+        with sqlite3.connect(path)as c:c.execute('CREATE TRIGGER unknown AFTER INSERT ON signals BEGIN SELECT 1; END')
+        with self.assertRaisesRegex(B.Refusal,'SCHEMA'):B.hub_empty_native_journal(path,self.limits.uid)
+
+    def test_initialized_signal_is_still_history_not_an_empty_bootstrap(self):
+        path=self.initialized_journal()
+        with sqlite3.connect(path)as c:c.execute('INSERT INTO signals VALUES(?,?)',('original','2026-11-17T00:00:00Z'))
+        before=path.read_bytes();self.assertIsNone(self.call())
+        self.assertEqual(path.read_bytes(),before);self.candidate.assert_not_called();self.assert_retained()
+
+    def test_unknown_initialized_schema_does_not_release_the_failed_slot(self):
+        path=self.initialized_journal()
+        with sqlite3.connect(path)as c:c.execute('CREATE TABLE unknown_original(value TEXT)')
+        before=path.read_bytes();self.assertIsNone(self.call())
+        self.assertEqual(path.read_bytes(),before);self.candidate.assert_not_called();self.assert_retained()
+
     def test_missing_mount_current_writer_or_changed_attempt_never_selects(self):
         for failure in ('mount','writer','attempt'):
             with self.subTest(failure=failure):

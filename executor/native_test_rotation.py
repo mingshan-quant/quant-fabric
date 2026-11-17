@@ -272,6 +272,34 @@ def sync_live_selection(consumer,digest):
         update(controller.switch,switch);controller.worker_switch(switch)
 
 
+def retain_failed_start_retirement(consumer,event):
+    """Keep the original retirement protocol beside its run across later rotations."""
+    if event.get('reason')!='FAILED_UNINITIALIZED_START':return
+    from executor import freqtrade_native_supervisor as N
+    base=consumer.directory/event['old'];control=base/'control'
+    with consumer.connect()as c:
+        row=c.execute('SELECT record,status FROM runs WHERE digest=?',(event['old'],)).fetchone()
+    need(row is not None and row[1]=='STOPPED','retirement_SQL_unknown')
+    raw=row[0].encode()if isinstance(row[0],str)else row[0];record=json.loads(raw)
+    def ref(body):return dict(bytes=len(body),sha256=sha256(body),raw_b64=base64.b64encode(body).decode())
+    attempt=N._read(control/'native_current_start_attempt.json');fault=N._read(control/'native_supervisor_fault.json')
+    venue=N._read(control/'failed_uninitialized_venue.json')
+    need(sha256(attempt)==event['retained_attempt_sha256']and sha256(fault)==event['retained_fault_sha256']
+         and sha256(venue)==event['venue_original']['sha256'],'retirement_original_changed')
+    originals=dict(rotation=ref(canonical(dict(event,phase='SELECTED'))),attempt=ref(attempt),fault=ref(fault),venue=ref(venue))
+    if 'initialized_journal'in event:
+        from producer.macos_backup_v1 import hub_empty_native_journal
+        journal=base/'state/entry_attempts.sqlite3';pin=event['initialized_journal']
+        need(hub_empty_native_journal(journal,pin['owner'])==pin,'retirement_journal_changed')
+        body=journal.read_bytes();need(sha256(body)==pin['sha256'],'retirement_journal_changed')
+        originals['journal']=ref(body)
+    packet=dict(schema='qf.backup-never-loaded-retirement.v1',kind=event['reason'],run_id=record['run_id'],
+                package_sha256=event['old'],record_sha256=sha256(raw),originals=originals)
+    path=control/'backup_never_loaded_retirement.json';body=canonical(packet)
+    if path.exists():need(N._read(path)==body,'retirement_packet_changed')
+    else:atomic(path,body)
+
+
 def finish_committed_selection(consumer):
     """Recover the SQLite/rename boundary by reading it, never by re-stopping."""
     from executor import freqtrade_native_supervisor as N
@@ -308,19 +336,21 @@ def finish_committed_selection(consumer):
     if event['phase'] != 'SELECTED':
         save(path, dict(event, phase='SELECTED'))
     sync_live_selection(consumer,event['next'])
+    retain_failed_start_retirement(consumer,dict(event,phase='SELECTED'))
 
 
 def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=None):
     """Retire an uninitialized, quiet LIVE failure through the original selection.
 
-    Never reset its budget or reuse its start intent. A loaded run, any native
-    journal, unknown exchange state or unresolved intent stays on its old path.
+    Never reset its budget or reuse its start intent. Any initialized journal
+    must be exactly the empty original LIVE initializer, retained unchanged.
     """
     from executor import freqtrade_native_supervisor as N
     from executor.native_recovery_v1 import _quiet
     from executor.live_account_v1 import LiveAccountRoot
     from executor.live_selection_v1 import selection_lock
     from executor.live_ctl import Controller
+    from producer.macos_backup_v1 import hub_empty_native_journal, Refusal
     now = now or datetime.now(timezone.utc)
     if (record.get('mode') != 'LIVE' or record.get('account_execution_role') != 'ORIGINAL_STRATEGY'
             or now.timestamp() < getattr(supervisor, '_rotation_retry_at', 0)):
@@ -329,12 +359,22 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
     base = supervisor.consumer.directory/record['package_sha256']
     def has_native_history():
         return any(os.path.lexists(str(base/'state'/name)+suffix)
-                   for name in ('loaded_runtime.json', 'trades.live.sqlite', 'trades.dryrun.sqlite', 'entry_attempts.sqlite3')
+                   for name in ('loaded_runtime.json', 'guardian_heartbeat.json', 'trades.live.sqlite', 'trades.dryrun.sqlite')
                    for suffix in ('', '-wal', '-shm', '-journal'))
     if has_native_history():return None
+    journal=base/'state/entry_attempts.sqlite3'
+    def empty_journal():
+        if not os.path.lexists(journal):
+            need(not any(os.path.lexists(str(journal)+s)for s in('-wal','-shm','-journal')),'failed_start_has_native_history')
+            return None
+        need(record['account_gate_scope'].get('entry_mode')=='STRATEGY','failed_start_not_strategy_initializer')
+        return hub_empty_native_journal(journal,supervisor.limits.uid)
+    try:journal_pin=empty_journal()
+    except (Refusal,ValueError,TypeError,OSError):return None
     fs = os.statvfs(supervisor.consumer.directory)
     if fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:return None
-    fault = json.loads(N._read(base/'control/native_supervisor_fault.json'))
+    fault_raw = N._read(base/'control/native_supervisor_fault.json')
+    fault = json.loads(fault_raw)
     need(fault.get('run_id') == record['run_id'] and fault.get('start_branch_paused') is True
          and fault.get('start_failures', 0) >= 2
          and fault.get('start_identity_sha256') == N._start_identity(supervisor.limits, local_preflight),
@@ -346,6 +386,9 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         _quiet(supervisor, record)
         supervisor._quota(base/'state')  # A missing mount cannot hide an old DB.
         need(not has_native_history(), 'failed_start_has_native_history')
+        need(N._read(base/'control/native_supervisor_fault.json')==fault_raw,'failed_start_fault_changed')
+        supervisor.consumer._authoritative(record)
+        need(empty_journal()==journal_pin,'failed_start_journal_changed')
         attempt_raw = N._read(base/'control/native_current_start_attempt.json')
         attempt = json.loads(attempt_raw)
         need(attempt == {'schema_version': 1, 'reason': 'CURRENT_TEST_PACKAGE',
@@ -412,6 +455,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
                      before=base64.b64encode(cfgraw).decode(), after=base64.b64encode(N._json(nextcfg)).decode(),
                      retained_attempt_sha256=attempt_sha, retained_fault_sha256=sha256(N._read(base/'control/native_supervisor_fault.json')),
                      venue_original=dict(path=str(venue_path), bytes=len(venue_raw), sha256=sha256(venue_raw)))
+        if journal_pin is not None:event['initialized_journal']=journal_pin
         save(path, event)
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
@@ -421,6 +465,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         atomic(N.CONFIG, N._json(nextcfg), before=cfgraw)
         sync_live_selection(supervisor.consumer, following['package_sha256'])
         save(path, dict(event, phase='SELECTED'))
+        retain_failed_start_retirement(supervisor.consumer,dict(event,phase='SELECTED'))
     return following, nextcfg
 
 
