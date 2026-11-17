@@ -10,11 +10,14 @@ import copy
 import hashlib
 import json
 import os
+import textwrap
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'runtime/hub/report_build.json'
 ADDON = ROOT / 'tools/report_sources/r55_current_snapshot.Source.py'
 SENDER = ROOT / 'tools/report_sources/r82_service_sender.Source.py'
+RETIREMENT_READER = ROOT / 'producer/macos_backup_v1.py'
+AUTOMATIC_CORRECTION = ROOT / 'tools/report_sources/r55_automatic_correction.Source.py'
 
 
 def need(value, reason):
@@ -252,7 +255,58 @@ def compose_publication_retirement(operating, dimensions):
     return operating, dimensions
 
 
-def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
+def compose_retirement_reader(addon, source):
+    """Bind the canonical read-only retirement proof, without backup entry code."""
+    names = ('Refusal', 'need', 'sha', 'wire', 'decode', 'hexval', 'ident',
+             'physical', 'read_file', 'hub_retirement_proof',
+             'hub_unloaded_binding', 'hub_retired_missing')
+    tree = ast.parse(source)
+    selected = {n.name: n for n in tree.body
+                if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in names}
+    need(len(selected) == len(names), 'COMPLETE_RETIREMENT_READER')
+    limits = [n for n in tree.body if isinstance(n, ast.Assign) and
+              any(isinstance(t, ast.Name) and t.id == 'LIMITS' for t in n.targets)]
+    need(len(limits) == 1, 'RETIREMENT_READ_LIMITS')
+    # Keep the original definitions intact in a private lexical namespace.
+    # No top-level backup/capture/transport code is selected or imported.
+    body = ('from pathlib import Path\nimport base64, hashlib, json, os, re, stat\n' +
+            ast.get_source_segment(source.decode(), limits[0]) + '\n\n' +
+            '\n\n'.join(ast.get_source_segment(source.decode(), selected[n]) for n in names) +
+            '\nreturn hub_retired_missing\n')
+    factory = ('def _owner_bound_retirement_reader():\n' + textwrap.indent(body, '    ') +
+               '\n_owner_retired_missing_reader = _owner_bound_retirement_reader()\n' +
+               '_owner_retirement_reader_pin = ' + repr(pin(source)) + '\n\n')
+    marker = b'def _owner_retired_money_missing('
+    need(addon.count(marker) == 1 and b'def _owner_bound_retirement_reader(' not in addon,
+         'RETIREMENT_ADDON_SEAM')
+    result = addon.replace(marker, factory.encode() + marker, 1)
+    compile(result, 'retirement_current_addon', 'exec')
+    return result
+
+
+def compose_automatic_correction(source, helper):
+    """Change only the automatic comparison; never rewrite request identities."""
+    nodes = [n for n in ast.parse(helper).body if isinstance(n, ast.FunctionDef)]
+    need(len(nodes) == 1 and nodes[0].name == '_automatic_closed_fact_change',
+         'AUTOMATIC_CORRECTION_HELPER')
+    marker = b'def generate(root, '
+    need(source.count(marker) == 1 and b'def _automatic_closed_fact_change(' not in source,
+         'AUTOMATIC_CORRECTION_SEAM')
+    result = source.replace(marker, ast.get_source_segment(helper.decode(), nodes[0]).encode() +
+                            b'\n\n\n' + marker, 1)
+    for old, new in (
+        (b'if if_changed and ready and closed_fact_identity(report) == closed_fact_identity(ready[0]):',
+         b'if if_changed and ready and not _automatic_closed_fact_change(report, ready[0]):'),
+        (b'if ready and closed_fact_identity(report) != closed_fact_identity(ready[0]):',
+         b'if ready and _automatic_closed_fact_change(report, ready[0]):')):
+        need(result.count(old) == 1, 'EXACT_AUTOMATIC_CORRECTION_CALLER')
+        result = result.replace(old, new, 1)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
+def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
+          retirement_reader=None, automatic_correction=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
@@ -261,6 +315,20 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender', 'publication_retirement'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
+    for name, body, path in (
+            ('retirement_reader', retirement_reader, 'producer/macos_backup_v1.py'),
+            ('automatic_correction', automatic_correction,
+             'tools/report_sources/r55_automatic_correction.Source.py')):
+        ref = manifest['git_inputs'].get(name)
+        if ref is not None:
+            need(update == 'current_view' and ref.get('path') == path and body is not None
+                 and pin(body) == ref['pin'], name.upper() + '_SOURCE_PIN')
+            if name == 'retirement_reader':
+                addon = compose_retirement_reader(addon, body)
+            else:
+                operating = compose_automatic_correction(operating, body)
+                need(pin(operating) == manifest['outputs']['operating_report'],
+                     'FIXED_AUTOMATIC_CORRECTION_OUTPUT_PIN')
     if update == 'publication_retirement':
         operating, dimensions = compose_publication_retirement(operating, dimensions)
         need(pin(operating) == manifest['outputs']['operating_report']
@@ -380,6 +448,8 @@ def main(argv=None):
     reader = manifest['git_inputs'].get('result_reader')
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
+                   retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
+                   automatic_correction=physical_read(AUTOMATIC_CORRECTION) if 'automatic_correction' in manifest['git_inputs'] else None,
                    sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
