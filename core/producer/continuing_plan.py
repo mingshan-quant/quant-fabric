@@ -262,7 +262,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs", "trend_direction"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs", "trend_direction", "trend_entry_mode"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -404,6 +404,9 @@ def research_strategy(row, name, configuration):
     direction = configuration.get("trend_direction", "LONG")
     if direction not in ("LONG", "SHORT"):
         raise ValueError("research_trend_direction")
+    entry_mode = configuration.get("trend_entry_mode", "STATE")
+    if entry_mode not in ("STATE", "FIRST_CROSS"):
+        raise ValueError("research_trend_entry_mode")
     if row["param_id"].startswith("CSML"):
         leader = LEADER_PAIRS.get(row["param_id"])
         parameters = configuration.get("leader_following")
@@ -501,6 +504,12 @@ def research_strategy(row, name, configuration):
                     f'(dataframe["ema_fast"] {comparison} dataframe["ema_slow"])',
                     f'(dataframe["ema_slow"] {comparison} dataframe["ema_fast"])')
                 source = source.replace(f'            "{signal}_long",', f'            "{signal}_short",')
+    if not crash and S.family(row["param_id"]) == "trend" and entry_mode == "FIRST_CROSS":
+        left, right = ("ema_slow", "ema_fast") if direction == "SHORT" else ("ema_fast", "ema_slow")
+        current = f'(dataframe["{left}"] > dataframe["{right}"])'
+        previous = f'(dataframe["{left}"].shift(1) <= dataframe["{right}"].shift(1))'
+        if source.count(current) != 1:raise ValueError("research_trend_entry_template")
+        source = source.replace(current, current + " & " + previous)
     source, count = re.subn(r"(?m)^    startup_candle_count = \d+$",
         "    startup_candle_count = " + str(configuration["preheat_hours"]), source)
     if count != 1:raise ValueError("research_strategy_preheat")
