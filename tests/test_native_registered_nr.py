@@ -1,6 +1,7 @@
 """Original NR evaluator and native dispatch; synthetic inputs, no venue or keys."""
 import copy
 from contextlib import ExitStack
+from datetime import datetime
 import json
 from pathlib import Path
 import shutil
@@ -68,6 +69,11 @@ print(json.dumps({'state':r['result']['state'],'same_module':True,'core_package_
         rows=self.fixture.rows();started=[r for r in rows if r['experiment_id']=='sol'and r['result']['state']=='RUNNING']
         self.assertEqual(started[0]['result']['parent_decision_record_id'],parent)
         self.assertEqual(rows[-1]['result']['state'],'DECIDED')
+        for state in ('RUNNING','RESULT','DECIDED'):
+            row=next(r['result']for r in rows if r['experiment_id']=='eth'and r['result']['state']==state)
+            self.assertGreater(row['executor_pid'],0)
+            stamp=row[{'RUNNING':'started_at','RESULT':'completed_at','DECIDED':'decided_at'}[state]]
+            self.assertIsNotNone(datetime.fromisoformat(stamp.replace('Z','+00:00')).tzinfo)
         self.assertIsNone(F.next_registered_evaluation(self.root))
         self.assertEqual(rows[:len(first)],first)
         self.assertTrue(all(r['result']['decision']['economic_qualification']=='NOT_GRANTED'

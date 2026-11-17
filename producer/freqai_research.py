@@ -1130,6 +1130,8 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
     inspect-only and ends this batch call. A durable RESULT can finish its decision without reevaluation.
     This is development evaluation, not a natural-forward or economic qualifier.
     """
+    import os
+    core=_core_supply(root)
     root = Path(root); outcomes = []; parent_decision = parent_decision_record_id
     _offline_records(root, experiment_ids)  # Fail changed/duplicate registrations before any work.
     for name in experiment_ids:
@@ -1143,7 +1145,8 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
             try:
-                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision),
+                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision,
+                    executor_pid=os.getpid(),started_at=core.now()),
                     correction_of=latest["record_id"])
             except ValueError as error:
                 if str(error) != "freqai_correction_parent":
@@ -1155,11 +1158,13 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 latest = append_trial(root, name, dict(binding, state="FAILED", error_type=type(error).__name__,
                     error=str(error)[:512]), correction_of=latest["record_id"])
                 outcomes.append(dict(experiment_id=name, state="FAILED", record_id=latest["record_id"])); continue
-            latest = append_trial(root, name, dict(binding, state="RESULT", output=output), correction_of=latest["record_id"])
+            latest = append_trial(root, name, dict(binding, state="RESULT", output=output,
+                completed_at=core.now(),executor_pid=os.getpid()), correction_of=latest["record_id"])
             state = "RESULT"
         if state == "RESULT":
             latest = append_trial(root, name, dict(binding, state="DECIDED", result_record_id=latest["record_id"],
-                decision=_offline_decision(latest["result"]["output"])), correction_of=latest["record_id"])
+                decision=_offline_decision(latest["result"]["output"]),decided_at=core.now(),
+                executor_pid=os.getpid()), correction_of=latest["record_id"])
             state = "DECIDED"
         if state == "DECIDED":
             parent_decision = latest["record_id"]
