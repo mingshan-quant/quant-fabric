@@ -1,4 +1,52 @@
 {
+  "comparison_sprint": {
+    "state": "DRAFT_NOT_FROZEN",
+    "execution_scope": "OFFLINE_EVALUATOR_ONLY",
+    "rankings_enabled": false,
+    "authority": "Owner 2026-11-18 14-day research sprint final",
+    "started_at": "2026-11-17T19:43:06Z",
+    "milestones": {
+      "protocol_and_known_answers": "2026-11-19T19:43:06Z",
+      "first_table": "2026-11-24T19:43:06Z",
+      "candidate_conclusions": "2026-12-01T19:43:06Z"
+    },
+    "metric": {
+      "primary": "OOS_ALL_COST_SHARPE_LOWER_BOUND_AT_SAME_TARGET_VOLATILITY",
+      "lower_bound_method": "BOOTSTRAP_5_PERCENTILE_OR_DEFLATED_SHARPE_TO_FREEZE_BY_D2",
+      "capital_basis": "ALL_COMMITTED_ACCOUNT_CAPITAL",
+      "target_volatility": null,
+      "return_grid_and_resampling": null,
+      "costs": ["FEES", "SYMBOL_ACTUAL_SETTLEMENT_FUNDING", "SLIPPAGE", "UNFILLED_OPPORTUNITIES"],
+      "also_report": ["MAX_DRAWDOWN", "TURNOVER", "FEE_SHARE", "CUMULATIVE_TRIALS"],
+      "flat_cash": "BASELINE_EXCLUDED_FROM_RANKING"
+    },
+    "data": {
+      "sealed_historical_days": 90,
+      "sealed_interval_utc": ["2026-08-19T19:43:00Z", "2026-11-17T19:43:00Z"],
+      "open_rule": "ONCE_AFTER_CANDIDATE_FREEZE_AND_CONTAMINATION_CHECK",
+      "already_used_window": "REALTIME_SHADOW_FROM_EACH_CANDIDATE_FREEZE",
+      "candidate_freezes": [],
+      "universe": "POINT_IN_TIME_LISTINGS_DELISTINGS_AND_AVAILABLE_LIQUIDITY",
+      "missing_foundation": "DEFER_NOT_FAILED"
+    },
+    "budget": {
+      "same_minimum_per_family": true,
+      "minimum_data_and_compute": null,
+      "coarse_only_parameter_grid": true,
+      "successive_halving": "WITHIN_FAMILY_ONLY"
+    },
+    "families": [
+      {"id": "RIDGE_1M", "scope": "ENTRY_THRESHOLDS_AND_HOLDING", "foundation": "EXISTING_MODEL_AND_PREDICTIONS_VERIFY_FREEZE_AND_DATA"},
+      {"id": "TREND_4H_1D", "foundation": "DEFER_PENDING_TIMEFRAME_DATA_AND_CLOSED_BAR_VALIDATION"},
+      {"id": "CROSS_SECTIONAL_MOMENTUM", "foundation": "EXISTING_SINGLE_TARGET_IS_NOT_MULTI_LEG_PORTFOLIO"},
+      {"id": "CROSS_COIN_PERP_FUNDING", "foundation": "DEFER_PENDING_FAILED_LEG_AND_RELATIVE_PRICE_ACCOUNTING"},
+      {"id": "SPOT_PERP_CARRY", "execution": "BACKTEST_ONLY", "foundation": "DEFER_PENDING_SPOT_DATA_AND_TWO_MARKET_COSTS"}
+    ],
+    "known_answers": ["FLAT_ROUND_TRIP_LOSES_FEES", "FUNDING_AT_ACTUAL_SETTLEMENT_ONLY", "FUTURE_INPUT_REJECTED", "DUPLICATE_RECEIPT_SINGLE_PNL"],
+    "changes_after_freeze": "MACHINE_ORIGINALS_ONLY_RECORD_LOCAL_IMPACT",
+    "incomplete": ["TARGET_VOLATILITY_IMPLEMENTATION", "ACCOUNT_RETURN_GRID", "SHARPE_LOWER_BOUND", "COMPLETE_EXECUTION_OPPORTUNITY_STREAM", "POINT_IN_TIME_UNIVERSE", "EQUAL_MINIMUM_BUDGET", "CANDIDATE_SPECIFIC_FREEZES"],
+    "legacy_node_recipe": "BELOW_FIELDS_RETAIN_OLD_IDENTITY_NOT_SPRINT_RANKING_OR_A_LIVE_POLICY_CHANGE"
+  },
   "concurrency": 1,
   "coordinates": [
     [

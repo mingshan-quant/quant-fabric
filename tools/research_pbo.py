@@ -10,9 +10,12 @@ ties use the supplied, pre-outcome column order; OOS ties use midranks. Median
 ties are reported separately so flat columns cannot manufacture certainty.
 """
 import argparse
+import hashlib
 from itertools import combinations
 import json
 import math
+from pathlib import Path
+import sys
 
 
 def cscv(returns, *, partitions=8):
@@ -53,15 +56,57 @@ def cscv(returns, *, partitions=8):
                 selection_counts=selected_counts, logits=logits)
 
 
-if __name__ == '__main__':
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('matrix', help='JSON: columns (frozen order), returns (time-major matrix)')
+    parser.add_argument('matrix', help='JSON matrix, or supplied events with --mode execution-events')
+    parser.add_argument('--mode', choices=('cscv', 'execution-events'), default='cscv')
     parser.add_argument('--partitions', type=int, default=8)
-    args = parser.parse_args()
-    with open(args.matrix, encoding='utf-8') as stream:
-        matrix = json.load(stream)
+    parser.add_argument('--comparison-config', type=Path,
+                        help='Existing node config: offline sprint draft only, never a runtime adoption')
+    args = parser.parse_args(argv)
+    if args.comparison_config and args.mode != 'execution-events':
+        parser.error('--comparison-config requires --mode execution-events')
+    raw = Path(args.matrix).read_bytes()
+    if args.mode == 'execution-events':
+        # The CLI is also used with -I; import only this checkout's supplied core.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from producer.research_evaluation import EvidenceError, evaluate_events
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise EvidenceError('duplicate_json_key')
+                result[key] = value
+            return result
+        try:
+            matrix = json.loads(raw, object_pairs_hook=unique_object)
+            result = evaluate_events(matrix)
+            if args.comparison_config:
+                config_raw = args.comparison_config.read_bytes()
+                draft = json.loads(config_raw, object_pairs_hook=unique_object)['comparison_sprint']
+                if (draft.get('state') != 'DRAFT_NOT_FROZEN'
+                        or draft.get('execution_scope') != 'OFFLINE_EVALUATOR_ONLY'
+                        or draft.get('rankings_enabled') is not False):
+                    raise EvidenceError('comparison_draft_scope')
+                result['comparison_config'] = dict(
+                    sha256=hashlib.sha256(config_raw).hexdigest(),
+                    protocol=draft, applied=False)
+        except (ValueError, KeyError, AttributeError, TypeError) as error:
+            result = dict(status='UNKNOWN', ranking_allowed=False,
+                          error=str(error), input_sha256=hashlib.sha256(raw).hexdigest())
+            print(json.dumps(result, allow_nan=False, sort_keys=True))
+            return 2
+        result['input_sha256'] = hashlib.sha256(raw).hexdigest()
+        print(json.dumps(result, allow_nan=False, sort_keys=True))
+        return 0
+    matrix = json.loads(raw)
     columns = matrix['columns']
     if len(set(columns)) != len(columns) or len(columns) != len(matrix['returns'][0]):
         raise ValueError('Every trial must have one distinct frozen identity')
     print(json.dumps(dict(cscv(matrix['returns'], partitions=args.partitions), columns=columns),
                      allow_nan=False, sort_keys=True))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
