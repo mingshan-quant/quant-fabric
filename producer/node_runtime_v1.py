@@ -244,12 +244,34 @@ def exact_backtest_metrics(artifacts, invocation):
             "Starting balance":result.get("starting_balance"),"Final balance":result.get("final_balance")}
         if any(type(v) not in (int,float) or not math.isfinite(v) for v in values.values()):raise ValueError("metrics_required_numeric")
         values["Total profit %"] *= 100
-        return values,{"source":"EXACT_FRESH_BACKTEST_ZIP_V1","invocation_binding":S.digest(invocation),
+        evidence = {"source":"EXACT_FRESH_BACKTEST_ZIP_V1","invocation_binding":S.digest(invocation),
             "artifact":artifact,"report_member":reports[0],"report_sha256":Core.sha256_bytes(report_raw),
             "strategy_sha256":Core.sha256_bytes(source_raw),"execution_config_sha256":Core.sha256_bytes(cfg_raw),
             "export_config_sha256":Core.sha256_bytes(export_raw),
             "parameter_files":{n:Core.sha256_bytes(archive.read(n))for n in parameters},
             "input_binding":frozen,"timerange":interval}
+        if 'backtest_observation' in frozen:
+            from producer.backtest_observation import read_observation
+            observed = directory/'observations.jsonl'
+            matches = [a for a in artifacts if a['path'] == str(observed)]
+            if (len(matches) != 1 or observed.is_symlink() or not observed.is_file()
+                    or observed.stat().st_size != matches[0]['bytes']
+                    or Core.sha256_file(observed) != matches[0]['sha256']):
+                raise ValueError('metrics_observation_original_required')
+            view = read_observation(observed,binding=frozen,initial_capital=cfg['dry_run_wallet'],
+                final_balance=result['final_balance'])
+            from datetime import datetime
+            frame = re.fullmatch(r'([1-9][0-9]*)([mhdw])',arg('--timeframe'))
+            if (not frame or view['grid_step_seconds'] != int(frame[1])*dict(m=60,h=3600,d=86400,w=604800)[frame[2]]
+                    or any(type(result.get('backtest_'+key+'_ts')) is not int
+                        or round(datetime.fromisoformat(view[key]).timestamp()*1000) != result['backtest_'+key+'_ts']
+                        for key in ('start','end'))):
+                raise ValueError('metrics_observation_engine_window')
+            # Full per-bar positions/opportunities stay in the immutable Mini original,
+            # never duplicated into every F journal line or light Hub result.
+            evidence['observation'] = dict(artifact=matches[0],**{
+                k:v for k,v in view.items() if k != 'equity_path'})
+        return values,evidence
 
 
 def _local_binding(job):

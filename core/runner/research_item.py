@@ -94,10 +94,33 @@ def parse_metrics(stdout):
     return out
 
 
+def observation_command(args, item_dir, binding):
+    """Source-pinned observer inside this same child, not another job lifecycle."""
+    pin = binding.get('backtest_observation')
+    if pin is None:
+        return args
+    if (type(pin) is not dict or set(pin) != {'path','bytes','sha256'}
+            or args[:3] != ['-m','freqtrade','backtesting']
+            or args.count('--cache') != 1 or args[args.index('--cache')+1] != 'none'):
+        raise ValueError('backtest_observer_contract')
+    module = Path(pin['path'])
+    if (not module.is_absolute() or module.resolve() != module or module.is_symlink()
+            or module.name != 'backtest_observation.py' or module.stat().st_size != pin['bytes']
+            or sha256_file(module) != pin['sha256']):
+        raise ValueError('backtest_observer_source_changed')
+    output = Path(item_dir)/'user_data/backtest_results/observations.jsonl'
+    code = ('import importlib.util,json;'
+        's=importlib.util.spec_from_file_location("_qf_backtest_observation",'+repr(str(module))+');'
+        'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+        'm.run('+repr(str(output))+',json.loads('+repr(S.canonical(binding).decode())+'))')
+    return ['-c',code]+args[2:]
+
+
 def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
     invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
+    child_args = observation_command(args, item_dir, INPUT_BINDING)
     native_h9 = INPUT_BINDING.get('native_h9_profile') == 'R55_NATIVE_H9_ETH_TEST_V1'
     configured = INPUT_BINDING.get('configured_test_profile') == 'R55_CONFIGURED_STUDY_TEST_V1'
     bound_analysis = native_h9 or configured
@@ -167,14 +190,14 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     before = snapshot_results()
     started, wall = utcnow(), time.monotonic()
     receipt = {"status": "STARTING", "binding": binding, "started_at": started}
-    if bound_analysis:
+    if bound_analysis or 'backtest_observation' in INPUT_BINDING:
         receipt['invocation']=invocation
         if fresh_csv is not None:receipt['artifact_preimage']={'path':str(fresh_csv),'exists':False}
     S.atomic(path, receipt)
     peak_rss, peak_commit, cpu_by_pid = 0, 0, {}
     timed_out, resource_stop = False, None
     with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
-        child = subprocess.Popen([PY] + args, stdout=out, stderr=err, cwd=ROOT, env=env,
+        child = subprocess.Popen([PY] + child_args, stdout=out, stderr=err, cwd=ROOT, env=env,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         process = psutil.Process(child.pid)
         receipt.update(status="RUNNING", pid=child.pid, born=process.create_time())
@@ -252,6 +275,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     if bound_analysis:
         result.update(invocation_binding=binding,attempt_id=invocation['attempt_id'],
             stdout_sha256=sha256_file(stdout_path),stderr_sha256=sha256_file(stderr_path))
+    if 'backtest_observation' in INPUT_BINDING:
+        result['execution_argv'] = [PY]+child_args
     receipt.update(status="EXITED", exited_at=utcnow(), result=result)
     if allowance:
         # A wall*logical-core upper bound prevents missed short-lived samples

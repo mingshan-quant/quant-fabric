@@ -1,0 +1,290 @@
+"""Opt-in observation inside the existing official backtest invocation.
+
+No orders, signals, prices or engine results are changed. Raw shifted entry
+signals precede the engine's position/cash filters. Equity is sampled BEFORE
+each candle is executed, at that candle's open, not its later close/high/low.
+The final point includes the SDK's explicit force exits. This is simulated
+execution, not a venue fill or proof of complete real-world execution costs.
+The initial contract covers linear isolated, single-entry/full-exit positions;
+partial/adjusted open positions produce UNKNOWN rather than invented equity.
+"""
+from contextlib import contextmanager
+from datetime import timezone
+from decimal import Decimal
+import hashlib
+import json
+import math
+from pathlib import Path
+
+UNKNOWN = "UNKNOWN"
+MAX_BYTES = 256 * 1024 * 1024
+
+
+def _number(value):
+    if isinstance(value, bool) or not math.isfinite(float(value)):
+        raise ValueError("observation_nonfinite_number")
+    return str(Decimal(str(value)))
+
+
+def _at(value):
+    if value.tzinfo is None:
+        raise ValueError("observation_timezone_required")
+    return value.astimezone(timezone.utc).isoformat()
+
+
+@contextmanager
+def observe_backtests(path, binding):
+    """Patch only this finite backtesting process; always restore SDK methods.
+
+    Writes a new streaming artifact in the original stage-private directory.
+    An interrupted run has no END record and cannot be consumed as complete.
+    """
+    import freqtrade
+    import freqtrade.optimize.backtesting as B
+    from freqtrade.persistence import LocalTrade
+    if freqtrade.__version__ != "2026.10":
+        raise ValueError("observation_sdk_not_verified")
+    names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop")
+    originals = {name: getattr(B.Backtesting, name) for name in names}
+    path = Path(path)
+    digest = hashlib.sha256()
+    size = count = 0
+    active = None
+    with path.open("xb") as stream:
+        def emit(record, *, terminal=False):
+            nonlocal size, count
+            raw = (json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)+"\n").encode()
+            if len(raw) > 1024 * 1024 or size+len(raw) > MAX_BYTES:
+                raise ValueError("observation_artifact_bound")
+            stream.write(raw)
+            size += len(raw)
+            if not terminal:
+                digest.update(raw)
+                count += 1
+
+        def snapshot(engine, at, phase, balance=None):
+            closed = Decimal(_number(LocalTrade.bt_total_profit))
+            equity = active["capital"] + closed
+            positions, gaps = [], []
+            for trade in LocalTrade.bt_trades_open:
+                if not trade.has_open_position:
+                    continue
+                rows = active["data"].get(trade.pair, [])
+                cursor = active["cursors"].get(trade.pair, 0)
+                while cursor < len(rows) and rows[cursor][B.DATE_IDX] < at:
+                    cursor += 1
+                active["cursors"][trade.pair] = cursor
+                rate = rows[cursor][B.OPEN_IDX] if cursor < len(rows) and rows[cursor][B.DATE_IDX] == at else None
+                position = dict(trade_id=trade.id, pair=trade.pair, quantity=_number(trade.amount),
+                    mark=UNKNOWN if rate is None else _number(rate),
+                    funding_usdt=UNKNOWN if trade.funding_fees is None else _number(trade.funding_fees))
+                if trade.funding_fees is None:
+                    gaps.append('NATIVE_FUNDING_STATE_MISSING')
+                elif trade.nr_of_successful_entries != 1 or trade.nr_of_successful_exits:
+                    gaps.append("PARTIAL_OR_ADJUSTED_OPEN_POSITION")
+                elif rate is None:
+                    gaps.append("COMMON_TIME_OPEN_PRICE_MISSING")
+                else:
+                    # Native profit_abs excludes prior realized partial exits and includes
+                    # entry fees, accrued funding AND a hypothetical closing fee. Only the
+                    # latter is added back: no exit fee has actually occurred at this point.
+                    profit = Decimal(_number(trade.calculate_profit(float(rate)).profit_abs))
+                    exit_fee = Decimal(_number(rate))*Decimal(_number(trade.amount))*Decimal(_number(trade.fee_close))
+                    position.update(native_profit_abs=str(profit), uncharged_exit_fee=str(exit_fee))
+                    equity += profit + exit_fee
+                positions.append(position)
+            if balance is not None:
+                if positions:
+                    gaps.append("FINAL_OPEN_POSITION")
+                elif Decimal(_number(balance)) != equity:
+                    # Native summation/rounding can differ slightly; retain both originals.
+                    if abs(Decimal(_number(balance))-equity) > Decimal("0.0000001"):
+                        gaps.append("FINAL_BALANCE_DISAGREEMENT")
+                equity = Decimal(_number(balance))
+            emit(dict(kind="POINT", at=_at(at), phase=phase, equity_usdt=UNKNOWN if gaps else str(equity),
+                closed_profit_usdt=str(closed), positions=positions, gaps=sorted(set(gaps))))
+
+        def backtest(engine, processed, start_date, end_date):
+            nonlocal active
+            if active is not None:
+                raise ValueError("observation_one_backtest_per_invocation")
+            cfg = engine.strategy.config
+            capital = cfg.get("dry_run_wallet")
+            if (cfg.get("trading_mode") != "futures" or cfg.get("margin_mode") != "isolated"
+                    or type(capital) not in (int, float) or capital <= 0
+                    or cfg.get("dry_run") is not True):
+                raise ValueError("observation_linear_isolated_test_required")
+            active = dict(capital=Decimal(_number(capital)), data={}, cursors={})
+            emit(dict(kind="HEADER", schema_version=1, engine=freqtrade.__version__, binding=binding,
+                start=_at(start_date), end=_at(end_date), step_seconds=int(engine.timeframe_td.total_seconds()),
+                capital_basis="ALL_COMMITTED_ACCOUNT_CAPITAL", initial_capital_usdt=_number(capital),
+                price_basis="CANDLE_OPEN_BEFORE_BAR_EXECUTION", execution="SIMULATED_OFFICIAL_BACKTEST"))
+            emit(dict(kind="POINT", at=_at(start_date), phase="INITIAL", equity_usdt=_number(capital),
+                closed_profit_usdt="0", positions=[], gaps=[]))
+            result = originals["backtest"](engine, processed, start_date, end_date)
+            snapshot(engine, end_date, "FINAL", result["final_balance"])
+            for trade in LocalTrade.bt_trades:
+                # The normal ZIP uses minified orders. Retain native filled/canceled
+                # timestamps, quantities and order funding fields without inventing
+                # fill assumptions from candle touches or reinterpreting them as LIVE.
+                emit(dict(kind='NATIVE_TRADE_FINAL', trade_id=trade.id, pair=trade.pair,
+                    is_short=trade.is_short, fee_open=_number(trade.fee_open),
+                    fee_close=_number(trade.fee_close),
+                    funding_usdt=UNKNOWN if trade.funding_fees is None else _number(trade.funding_fees),
+                    orders=[order.to_json(trade.entry_side,minified=False) for order in trade.orders]))
+            emit(dict(kind="END", records=count, sha256=digest.hexdigest(),
+                final_balance=_number(result["final_balance"])), terminal=True)
+            stream.flush()
+            return result
+
+        def ohlcv(engine, processed):
+            data = originals["_get_ohlcv_as_lists"](engine, processed)
+            active["data"] = data
+            for pair, rows in data.items():
+                emit(dict(kind="COVERAGE", pair=pair, rows=len(rows)))
+                for row in rows:
+                    flags = [int(row[k] == 1) for k in (B.LONG_IDX, B.ELONG_IDX, B.SHORT_IDX, B.ESHORT_IDX)]
+                    if any(flags):
+                        emit(dict(kind="SIGNAL", pair=pair, at=_at(row[B.DATE_IDX]), flags=flags,
+                            basis='SHIFTED_PREVIOUS_CLOSED_CANDLE'))
+            return data
+
+        def generator(engine, *args, **kwargs):
+            previous = None
+            for value in originals["time_pair_generator"](engine, *args, **kwargs):
+                at = value[0]
+                if at != previous:
+                    snapshot(engine, at, "BEFORE_BAR")
+                    previous = at
+                yield value
+
+        def loop(engine, row, pair, current_time, trade_dir, can_enter):
+            def orders():
+                return {(trade.id, order.id): order.to_json(trade.entry_side,minified=False)
+                    for trade in LocalTrade.bt_trades_open_pp[pair] for order in trade.orders}
+            before = orders()
+            result = originals["backtest_loop"](engine, row, pair, current_time, trade_dir, can_enter)
+            after = orders()
+            if trade_dir is not None or before != after:
+                emit(dict(kind="OUTCOME", pair=pair, at=_at(current_time), direction=trade_dir,
+                    can_enter=can_enter, order_state_changed=before != after,
+                    new_order_ids=[list(key) for key in after.keys()-before.keys()],
+                    changed_orders=[dict(trade_id=key[0],native_order=value) for key,value in after.items()
+                        if before.get(key) != value],
+                    removed_order_ids=[list(key) for key in before.keys()-after.keys()],
+                    unobserved_rejection_reason=UNKNOWN if trade_dir and before == after else None,
+                    outcome="NATIVE_PROCESSING_OBSERVED_NOT_A_VENUE_FILL"))
+            return result
+
+        try:
+            for name, method in zip(names, (backtest, ohlcv, generator, loop)):
+                setattr(B.Backtesting, name, method)
+            yield
+        finally:
+            for name, method in originals.items():
+                setattr(B.Backtesting, name, method)
+
+
+def run(path, binding):
+    """Called only by Core.run_freqtrade's explicit, source-pinned extension."""
+    import sys
+    from freqtrade.main import main
+    if sys.argv[1:2] != ["backtesting"]:
+        raise ValueError("observation_backtesting_only")
+    with observe_backtests(path, binding):
+        code = main(sys.argv[1:])
+    raise SystemExit(code)
+
+
+def read_observation(path, *, binding, initial_capital, final_balance):
+    """Bounded-memory read; no signal or missing equity is silently imputed."""
+    from datetime import datetime, timedelta
+    path = Path(path)
+    if path.is_symlink() or not 0 < path.stat().st_size <= MAX_BYTES:
+        raise ValueError("observation_artifact_bound")
+    digest = hashlib.sha256()
+    header = end = None
+    points, counts, count = [], {}, 0
+    def pairs(rows):
+        result = {}
+        for key,value in rows:
+            if key in result:raise ValueError('observation_duplicate_json_key')
+            result[key] = value
+        return result
+    def nonfinite(_):raise ValueError('observation_nonfinite_json')
+    with path.open("rb") as stream:
+        while raw := stream.readline(1024*1024+1):
+            if len(raw) > 1024*1024 or not raw.endswith(b"\n") or end is not None:
+                raise ValueError("observation_line_or_tail")
+            row = json.loads(raw,object_pairs_hook=pairs,parse_constant=nonfinite)
+            kind = row["kind"]
+            if kind == "END":
+                if row["records"] != count or row["sha256"] != digest.hexdigest():
+                    raise ValueError("observation_end_binding")
+                end = row
+                continue
+            if header is None:
+                if kind != "HEADER" or row["schema_version"] != 1 or row["binding"] != binding:
+                    raise ValueError("observation_header_binding")
+                header = row
+            elif kind == "HEADER":
+                raise ValueError("observation_duplicate_header")
+            digest.update(raw)
+            count += 1
+            counts[kind] = counts.get(kind, 0)+1
+            if kind == 'SIGNAL' and (row['flags'][0] or row['flags'][2]):
+                counts['RAW_ENTRY_SIGNALS'] = counts.get('RAW_ENTRY_SIGNALS',0)+1
+            if kind == "POINT":
+                if (points and row["at"] == points[-1]["at"] and row["phase"] == "FINAL"
+                        and points[-1]['phase'] == 'BEFORE_BAR'):
+                    points[-1] = row
+                else:
+                    points.append(row)
+    if end is None or header is None or not points:
+        raise ValueError("observation_incomplete")
+    if (Decimal(header["initial_capital_usdt"]) != Decimal(str(initial_capital))
+            or Decimal(end["final_balance"]) != Decimal(str(final_balance))):
+        raise ValueError("observation_capital_binding")
+    start, finish = [datetime.fromisoformat(header[k]) for k in ("start", "end")]
+    seconds = header['step_seconds']
+    if (type(seconds) is not int or not 1 <= seconds <= 86400
+            or header['capital_basis'] != 'ALL_COMMITTED_ACCOUNT_CAPITAL'
+            or header['engine'] != '2026.10' or start.tzinfo is None or finish.tzinfo is None
+            or not start < finish or (finish-start).total_seconds()/seconds > 100000):
+        raise ValueError('observation_grid_contract')
+    step = timedelta(seconds=seconds)
+    if (finish-start) % step or points[0]['phase'] != 'INITIAL' or points[-1]['phase'] != 'FINAL':
+        raise ValueError('observation_boundary_contract')
+    if (points[0]['at'] != header['start'] or points[-1]['at'] != header['end']
+            or Decimal(points[0]['equity_usdt']) != Decimal(header['initial_capital_usdt'])
+            or (points[-1]['equity_usdt'] != UNKNOWN and
+                Decimal(points[-1]['equity_usdt']) != Decimal(end['final_balance']))):
+        raise ValueError('observation_equity_boundary_binding')
+    by_time = {}
+    for point in points:
+        at = datetime.fromisoformat(point["at"])
+        if at.tzinfo is None or at in by_time or not start <= at <= finish or (at-start) % step:
+            raise ValueError("observation_point_order_or_grid")
+        if by_time and at <= max(by_time):
+            raise ValueError("observation_point_order_or_grid")
+        by_time[at] = point
+    path_rows = []
+    at = start
+    while at <= finish:
+        point = by_time.get(at)
+        missing = point.get('gaps',[]) if point else ['COMMON_TIME_OBSERVATION_MISSING']
+        equity = point['equity_usdt'] if point and not missing else UNKNOWN
+        if equity != UNKNOWN:
+            _number(equity)
+        path_rows.append(dict(at=at.isoformat(), equity_usdt=equity, missing=missing,
+            basis=('PRE_INITIAL_EVENTS_FLAT_CAPITAL' if at == start else
+                'POST_NATIVE_FORCE_EXIT_AT_END' if at == finish else 'PRE_CURRENT_TIME_EVENTS_AT_OPEN'),
+            capital_basis=header["capital_basis"]))
+        at += step
+    return dict(status="SUPPLIED_NATIVE_BACKTEST_OBSERVATION_ONLY", equity_path=path_rows,
+        start=header['start'], end=header['end'],
+        grid_step_seconds=header["step_seconds"], counts=counts, ranking_allowed=False,
+        execution=header["execution"], limitations=["SIMULATED_FILLS_AND_COST_ASSUMPTIONS",
+            "PARTIAL_OPEN_POSITIONS_UNKNOWN", "NATIVE_REJECTION_CAUSE_MAY_BE_UNKNOWN",
+            "OOS_AND_TARGET_VOL_SCALING_NOT_VERIFIED"],
+        unknown_points=sum(p["equity_usdt"] == UNKNOWN for p in path_rows))

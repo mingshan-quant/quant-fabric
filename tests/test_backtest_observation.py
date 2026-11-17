@@ -1,0 +1,249 @@
+"""Synthetic stream checks and optional official-SDK component fixtures.
+
+The SDK fixture uses real LocalTrade profit calculation and the real native
+backtest_loop. Only its outer scheduling/data driver and exit/order callbacks
+are substituted. It is not a complete Backtesting initialization, fill engine,
+market experiment, or evidence of full-engine economic equivalence.
+"""
+from contextlib import ExitStack
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+import socket
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from producer.backtest_observation import observe_backtests, read_observation
+
+try:
+    import freqtrade
+    import freqtrade.optimize.backtesting as B
+    from freqtrade.enums import RunMode, TradingMode
+    from freqtrade.persistence import LocalTrade, Order
+    SDK = freqtrade.__version__ == "2026.10"
+except ImportError:
+    SDK = False
+
+BINDING = dict(source_commit="a"*40, strategy_sha256="b"*64, input_sha256="c"*64)
+START = datetime(2026, 1, 1, tzinfo=timezone.utc)
+END = START + timedelta(hours=3)
+PAIR, BLOCKED = "ETH/USDT:USDT", "SOL/USDT:USDT"
+
+
+def header():
+    return dict(kind="HEADER", schema_version=1, engine="2026.10", binding=deepcopy(BINDING),
+        start=START.isoformat(), end=END.isoformat(), step_seconds=3600,
+        capital_basis="ALL_COMMITTED_ACCOUNT_CAPITAL", initial_capital_usdt="1000",
+        price_basis="CANDLE_OPEN_BEFORE_BAR_EXECUTION", execution="SIMULATED_OFFICIAL_BACKTEST")
+
+
+def point(hour, equity, *, phase="BEFORE_BAR", gaps=()):
+    return dict(kind="POINT", at=(START+timedelta(hours=hour)).isoformat(), phase=phase,
+                equity_usdt=equity, closed_profit_usdt="0", positions=[], gaps=list(gaps))
+
+
+def records():
+    # Declared POINT values test the reader, not the SDK's accounting writer.
+    return [header(), point(0, "1000", phase="INITIAL"), point(1, "999"),
+            point(2, "1009"), point(3, "1009", phase="FINAL")]
+
+
+def write_stream(path, rows, *, complete=True, balance="1009"):
+    raw = b"".join((json.dumps(row, sort_keys=True, separators=(",", ":"))+"\n").encode() for row in rows)
+    if complete:
+        end = dict(kind="END", records=len(rows), sha256=hashlib.sha256(raw).hexdigest(), final_balance=balance)
+        raw += (json.dumps(end, sort_keys=True, separators=(",", ":"))+"\n").encode()
+    path.write_bytes(raw)
+
+
+class ObservationReader(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.path = Path(self.temporary.name)/"observation.jsonl"
+
+    def read(self, **kwargs):
+        return read_observation(self.path, binding=BINDING, initial_capital="1000", final_balance="1009", **kwargs)
+
+    def assert_rejected_or_unknown(self):
+        try:
+            result = self.read()
+        except ValueError:
+            return
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertFalse(result["ranking_allowed"])
+
+    def test_complete_sealed_stream_retains_the_full_capital_path(self):
+        write_stream(self.path, records())
+        result = self.read()
+        self.assertFalse(result["ranking_allowed"])
+        self.assertEqual(result["unknown_points"], 0)
+        self.assertEqual([Decimal(p["equity_usdt"]) for p in result["equity_path"]],
+                         list(map(Decimal, ("1000", "999", "1009", "1009"))))
+
+    def test_missing_grid_mark_is_unknown_instead_of_carried_or_filled_flat(self):
+        rows = records(); del rows[3]
+        write_stream(self.path, rows)
+        result = self.read()
+        self.assertEqual(result["equity_path"][2]["equity_usdt"], "UNKNOWN")
+        self.assertGreater(result["unknown_points"], 0)
+
+    def test_explicit_missing_price_or_partial_gap_cannot_green_a_numeric_point(self):
+        for gap in ("COMMON_TIME_OPEN_PRICE_MISSING", "PARTIAL_OR_ADJUSTED_OPEN_POSITION"):
+            with self.subTest(gap=gap):
+                rows = records(); rows[3]["gaps"] = [gap]
+                write_stream(self.path, rows)
+                result = self.read()
+                self.assertEqual(result["equity_path"][2]["equity_usdt"], "UNKNOWN")
+                self.assertGreater(result["unknown_points"], 0)
+
+    def test_no_end_wrong_binding_duplicate_point_and_changed_raw_bytes_are_not_complete(self):
+        write_stream(self.path, records(), complete=False)
+        self.assert_rejected_or_unknown()
+        rows = records(); rows[0]["binding"]["input_sha256"] = "d"*64
+        write_stream(self.path, rows)
+        self.assert_rejected_or_unknown()
+        rows = records(); rows.insert(3, deepcopy(rows[2]))
+        write_stream(self.path, rows)
+        self.assert_rejected_or_unknown()
+        write_stream(self.path, records())
+        self.path.write_bytes(self.path.read_bytes().replace(b'"1009"', b'"9009"', 1))
+        self.assert_rejected_or_unknown()
+
+    def test_margin_capital_or_disagreeing_endpoint_cannot_pass_as_the_bound_account(self):
+        rows = records(); rows[0]["capital_basis"] = "SINGLE_LEG_MARGIN"
+        write_stream(self.path, rows)
+        self.assert_rejected_or_unknown()
+        rows = records(); rows[-1]["equity_usdt"] = "1234"
+        write_stream(self.path, rows)
+        self.assert_rejected_or_unknown()
+
+    def test_signals_and_orderless_outcomes_are_observations_not_fills(self):
+        rows = records()
+        rows[2:2] = [dict(kind="SIGNAL", pair=p, at=(START+timedelta(hours=1)).isoformat(), flags=[1, 0, 0, 0])
+                     for p in (PAIR, BLOCKED)] + [dict(kind="OUTCOME", pair=p,
+            at=(START+timedelta(hours=1)).isoformat(), direction="long", can_enter=False,
+            order_state_changed=False, new_order_ids=[], outcome="NATIVE_PROCESSING_OBSERVED_NOT_A_VENUE_FILL")
+            for p in (PAIR, BLOCKED)]
+        write_stream(self.path, rows)
+        result = self.read()
+        self.assertEqual((result["counts"]["SIGNAL"], result["counts"]["OUTCOME"]), (2, 2))
+        self.assertEqual(result["equity_path"][-1]["equity_usdt"], "1009")
+        self.assertFalse(result["ranking_allowed"])
+
+
+@unittest.skipUnless(SDK, "Official FT 2026.10 is absent: reader tests still run; full engine is Main's separate evidence.")
+class OfficialObservationComponents(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.path = Path(self.temporary.name)/"native.jsonl"
+        self.enterContext(patch.object(socket.socket, "connect", side_effect=AssertionError("NETWORK_FORBIDDEN")))
+
+    def component(self, *, observed=True, funding=0, missing_mark=False, partial=False):
+        trade = LocalTrade(id=1, pair=PAIR, exchange="binance", is_open=True, is_short=False,
+            amount=1., open_rate=100., open_date=START, stake_amount=100., leverage=1.,
+            fee_open=.01, fee_close=.02, fee_open_cost=1., fee_close_cost=None,
+            funding_fees=funding, trading_mode=TradingMode.FUTURES, open_trade_value=101.)
+        trade.orders = [Order(id=1, order_id="synthetic-entry", ft_pair=PAIR, ft_order_side="buy",
+            ft_is_open=False, status="closed", amount=1., filled=1., remaining=0., average=100., price=100.)]
+        if partial:
+            trade.orders.append(Order(id=2, order_id="synthetic-partial-exit", ft_pair=PAIR, ft_order_side="sell",
+                ft_is_open=False, status="closed", amount=.5, filled=.5, remaining=0., average=100., price=100.))
+            trade.amount = .5
+        self.assertTrue(trade.has_open_position)
+        self.assertEqual(trade.nr_of_successful_entries, 1)
+        self.assertEqual(trade.nr_of_successful_exits, 1 if partial else 0)
+        engine = object.__new__(B.Backtesting)  # Explicit component fixture; no fake SDK constructor.
+        # Actual SDK __init__ fields used by the unmodified _collate_rejected.
+        # Exporting signals exercises its real rejected-row/tag branch too.
+        engine.config = dict(dry_run=True, dry_run_wallet=1000., trading_mode="futures",
+            margin_mode="isolated", export="signals", runmode=RunMode.BACKTEST)
+        engine.strategy = SimpleNamespace(config=engine.config)
+        engine.rejected_dict = {}
+        engine._is_backtest_runmode = True
+        engine.timeframe_td = timedelta(hours=1)
+        engine._position_stacking = False
+        engine.wallets = SimpleNamespace(update=lambda: None)
+        engine.manage_open_orders = lambda *args: False
+        engine.trade_slot_available = lambda *args: False  # BLOCKED has insufficient free slot/capital.
+        engine._try_close_open_order = lambda *args: False
+        engine._check_trade_exit = lambda *args: None  # No exit is executed in this component fixture.
+        engine._enter_trade = lambda *args: self.fail("blocked raw signal must not place an entry")
+        def bar(hour, price):
+            row = [0]*(max(B.DATE_IDX, B.OPEN_IDX, B.LONG_IDX, B.ELONG_IDX, B.SHORT_IDX,
+                          B.ESHORT_IDX, B.ENTER_TAG_IDX)+1)
+            row[B.DATE_IDX], row[B.OPEN_IDX], row[B.LONG_IDX] = START+timedelta(hours=hour), price, 1
+            row[B.ENTER_TAG_IDX] = "SYNTHETIC_RAW_ENTRY"
+            return row
+        eth = [bar(1, 100.), bar(2, 110.)]
+        data = {PAIR: eth[:1] if missing_mark else eth, BLOCKED: [bar(1, 100.), bar(2, 100.)]}
+        ticks = [(row[B.DATE_IDX], pair, tuple(row)) for pair, rows in data.items() for row in rows]
+        ticks.sort(key=lambda tick: (tick[0], tick[1]))
+        def driver(instance, processed, start_date, end_date):
+            converted = instance._get_ohlcv_as_lists(processed)
+            for at, pair, row in instance.time_pair_generator(converted):
+                instance.backtest_loop(row, pair, at, "long", True)
+            return dict(final_balance=1000., open_amount=trade.amount, order_ids=[o.id for o in trade.orders],
+                        rejected_signals={pair: len(rows) for pair, rows in instance.rejected_dict.items()})
+        native_loop = B.Backtesting.backtest_loop
+        with ExitStack() as stack:
+            for name, value in dict(bt_trades=[], bt_trades_open=[trade], bt_trades_open_pp={PAIR: [trade], BLOCKED: []},
+                                    bt_total_profit=0., bt_open_open_trade_count=1).items():
+                stack.enter_context(patch.object(LocalTrade, name, value))
+            stack.enter_context(patch.object(B.PairLocks, "is_pair_locked", return_value=False))
+            stack.enter_context(patch.object(B.Backtesting, "backtest", driver))
+            stack.enter_context(patch.object(B.Backtesting, "_get_ohlcv_as_lists", lambda instance, processed: processed))
+            stack.enter_context(patch.object(B.Backtesting, "time_pair_generator", lambda instance, *args: iter(ticks)))
+            if observed:
+                with observe_backtests(self.path, BINDING):
+                    result = engine.backtest(data, START, END)
+                self.assertIs(B.Backtesting.backtest_loop, native_loop)
+                self.assertIs(B.Backtesting.backtest, driver)
+                rows = [json.loads(raw) for raw in self.path.read_text().splitlines()]
+            else:
+                result, rows = engine.backtest(data, START, END), []
+        return rows, result
+
+    def test_native_open_mark_fee_and_funding_without_hypothetical_exit_charge(self):
+        # Wallet/closed profit stay 1000/0. Entry fee=1; mark PnL rises by10.
+        # No actual exit: neither2 nor2.2 is charged. Funding is separate.
+        for funding, first, second in ((0, 999., 1009.), (-.5, 998.5, 1008.5)):
+            with self.subTest(funding=funding):
+                self.path.unlink(missing_ok=True)
+                rows, _ = self.component(funding=funding)
+                points = [r for r in rows if r["kind"] == "POINT" and r["phase"] == "BEFORE_BAR"]
+                self.assertAlmostEqual(float(points[0]["equity_usdt"]), first, places=7)
+                self.assertAlmostEqual(float(points[1]["equity_usdt"]), second, places=7)
+                self.assertTrue(all(Decimal(r["closed_profit_usdt"]) == 0 for r in points))
+
+    def test_missing_price_partial_or_unknown_funding_never_fill_equity_with_zero(self):
+        for name, options in (("missing_mark", dict(missing_mark=True)), ("partial", dict(partial=True)),
+                              ("funding_unknown", dict(funding=None))):
+            with self.subTest(case=name):
+                self.path.unlink(missing_ok=True)
+                rows, _ = self.component(**options)
+                points = [r for r in rows if r["kind"] == "POINT" and r["phase"] == "BEFORE_BAR"]
+                self.assertTrue(any(r["equity_usdt"] == "UNKNOWN" and r["gaps"] for r in points))
+
+    def test_raw_blocked_signals_survive_and_native_component_result_is_unchanged(self):
+        _, baseline = self.component(observed=False)
+        rows, observed = self.component()
+        self.assertEqual(observed, baseline)
+        self.assertGreaterEqual(observed["rejected_signals"].get(BLOCKED, 0), 1)
+        signals = [r for r in rows if r["kind"] == "SIGNAL"]
+        outcomes = [r for r in rows if r["kind"] == "OUTCOME"]
+        self.assertEqual((len(signals), {r["pair"] for r in signals}), (4, {PAIR, BLOCKED}))
+        self.assertEqual(len(outcomes), 4)
+        self.assertTrue(all(not r["new_order_ids"] and not r["order_state_changed"] for r in outcomes))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -90,6 +90,7 @@ class FiniteJoint(unittest.TestCase):
         self.before = {str(p.relative_to(self.root)):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         self.calls = [];self.depth = 0;self.backup_points = 0;self.bad_zip = False
         self.exit_code = 0;self.unknown = False;self.trades = 0
+        self.missing_observation = False;self.wrong_observation_window = False
         self.stack = ExitStack();self.addCleanup(self.stack.close)
         for obj,name,value in ((sys,'dont_write_bytecode',True),(R,'engine_metadata',lambda:self.engine),
                 (I,'resolve',lambda root,job:self.context),(I,'validate_data_batch',lambda *a:None),
@@ -140,6 +141,30 @@ class FiniteJoint(unittest.TestCase):
             zipped.writestr('result_'+self.plan['strategy_class']+'.py',b'bad' if self.bad_zip else self.strategy)
         artifact = dict(path=str(archive),**self.pin(archive))
         runner = dict(argv=' '.join(args),exit_code=self.exit_code,timed_out=False,resource_stop=None,artifacts=[artifact])
+        if 'backtest_observation' in Core.INPUT_BINDING:
+            from datetime import datetime,timezone
+            import hashlib
+            left,right = args[args.index('--timerange')+1].split('-')
+            start,finish = [datetime.strptime(s,'%Y%m%d').replace(tzinfo=timezone.utc) for s in (left,right)]
+            report.update(backtest_start_ts=int(start.timestamp()*1000)+(3600000 if self.wrong_observation_window else 0),
+                backtest_end_ts=int(finish.timestamp()*1000))
+            with zipfile.ZipFile(archive,'w') as zipped:
+                zipped.writestr('result.json',S.canonical({'strategy':{self.plan['strategy_class']:report}}))
+                zipped.writestr('result_config.json',S.canonical(cfg))
+                zipped.writestr('result_'+self.plan['strategy_class']+'.py',self.strategy)
+            artifact.update(self.pin(archive))
+            runner['execution_argv']=[sys.executable]+Core.observation_command(args,item_dir,Core.INPUT_BINDING)
+            if not self.missing_observation:
+                rows=[dict(kind='HEADER',schema_version=1,engine='2026.10',binding=Core.INPUT_BINDING,
+                    start=start.isoformat(),end=finish.isoformat(),step_seconds=3600,
+                    initial_capital_usdt='500',capital_basis='ALL_COMMITTED_ACCOUNT_CAPITAL',
+                    execution='SIMULATED_OFFICIAL_BACKTEST'),
+                    dict(kind='POINT',at=start.isoformat(),phase='INITIAL',equity_usdt='500',gaps=[]),
+                    dict(kind='POINT',at=finish.isoformat(),phase='FINAL',equity_usdt='499',gaps=[])]
+                raw=b''.join(S.canonical(r)+b'\n'for r in rows)
+                raw+=S.canonical(dict(kind='END',records=len(rows),sha256=hashlib.sha256(raw).hexdigest(),final_balance='499'))+b'\n'
+                observed=output/'observations.jsonl';observed.write_bytes(raw)
+                runner['artifacts'].append(dict(path=str(observed),**self.pin(observed)))
         S.atomic(Path(item_dir)/(tag+'.execution.json'),dict(status='EXITED',binding=S.digest(dict(
             argv=args,python=sys.executable,input_binding=Core.INPUT_BINDING)),result=runner))
         return runner
@@ -171,6 +196,41 @@ class FiniteJoint(unittest.TestCase):
         with patch.object(R,'execution_guard',return_value={'ok':False}):answer = self.execute()
         self.assertEqual(answer['state'],'WAIT_RESOURCE_NO_EXECUTION');self.assertFalse(self.calls)
         self.assertFalse((self.root/'records/FINITE_FIXTURE').exists());self.assert_isolated()
+
+    def enable_observation(self):
+        self.plan['observe_backtest']=True
+        name='producer/backtest_observation.py'
+        self.plan['source_files'][name]=self.pin(ROOT/name)
+        self.update()
+
+    def test_opt_in_observation_all_stages_and_terminal_reuse_verify_original(self):
+        self.enable_observation()
+        answer=self.execute();self.assertEqual(answer['state'],'RESULT_AND_DECISION_PERSISTED')
+        folder=self.root/'records/FINITE_FIXTURE'
+        self.assertEqual((folder/'frozen/backtest_observation.py').read_bytes(),(ROOT/'producer/backtest_observation.py').read_bytes())
+        result=S.load(folder/'RESULT.json')
+        for run in result['runs']:
+            view=run['evidence']['observation']
+            self.assertGreater(view['unknown_points'],0,'synthetic endpoints are not a complete path')
+            self.assertFalse(view['ranking_allowed']);self.assertNotIn('equity_path',view)
+        self.assertEqual(self.execute()['state'],'COMPLETED_REUSED_NO_EXECUTION')
+        path=folder/'stages/main/user_data/backtest_results/observations.jsonl'
+        path.write_bytes(path.read_bytes()+b'changed\n')
+        self.assertEqual(self.execute()['state'],'INSPECT_EXISTING_NO_EXECUTION')
+        self.assertEqual(len(self.calls),7);self.assert_isolated()
+
+    def test_observed_zip_without_trace_is_failure_not_silent_old_contract(self):
+        self.enable_observation();self.missing_observation=True
+        self.assertEqual(self.execute()['state'],'FAILED_AND_DECIDED')
+        failure=S.load(self.root/'records/FINITE_FIXTURE/FAILURE.json')
+        self.assertEqual(failure['error'],'metrics_observation_original_required')
+        self.assertEqual(self.calls,['main'])
+
+    def test_observation_interval_must_match_sdk_report_not_just_balance(self):
+        self.enable_observation();self.wrong_observation_window=True
+        self.assertEqual(self.execute()['state'],'FAILED_AND_DECIDED')
+        failure=S.load(self.root/'records/FINITE_FIXTURE/FAILURE.json')
+        self.assertEqual(failure['error'],'metrics_observation_engine_window')
 
     def test_mid_stage_refusal_is_inspect_on_reentry_not_automatic_resume(self):
         with patch.object(R,'execution_guard',side_effect=[{'ok':True},{'ok':True},{'ok':False}]):
