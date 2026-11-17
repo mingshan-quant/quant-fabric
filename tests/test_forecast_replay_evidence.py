@@ -184,20 +184,46 @@ class SnapshotEvidence(unittest.TestCase):
                                                self.fixture.last, now=self.fixture.now)
         self.assertEqual(view(actual), view(old))
 
-    def test_optional_busy_and_source_budget_leave_base_and_risk_unchanged(self):
+    def test_optional_busy_leaves_base_and_risk_unchanged(self):
         old = self.snapshot(); connect = sqlite3.connect
         class Busy(sqlite3.Connection):
             def execute(self, sql, *args, **kw):
                 if 'account_native_requests' in sql: raise sqlite3.OperationalError('synthetic busy')
                 return super().execute(sql, *args, **kw)
-        for context in (patch.object(S.sqlite3, 'connect', side_effect=lambda *a, **kw: connect(*a, **dict(kw, factory=Busy))),
-                        patch.object(S, '_FEEDBACK_TABLE_SOURCE_BYTES', 1, create=True)):
-            with context: actual = self.snapshot()
-            self.assertEqual(actual['entry_request_evidence_status'], 'UNKNOWN')
-            self.assertEqual(actual['entry_request_originals'], [])
-            for key in ('trades','orders','events','snapshot_sha256','filled_positions'): self.assertEqual(actual[key], old[key])
-            view = lambda s: S.risk_control(s, self.fixture.quotes([ordinary.PAIR]), self.fixture.record, self.fixture.last, now=self.fixture.now)
-            self.assertEqual(view(actual), view(old))
+        with patch.object(S.sqlite3, 'connect', side_effect=lambda *a, **kw: connect(*a, **dict(kw, factory=Busy))):
+            actual = self.snapshot()
+        self.assertEqual(actual['entry_request_evidence_status'], 'UNKNOWN')
+        self.assertEqual(actual['entry_request_originals'], [])
+        for key in ('trades','orders','events','snapshot_sha256','filled_positions'): self.assertEqual(actual[key], old[key])
+        view = lambda s: S.risk_control(s, self.fixture.quotes([ordinary.PAIR]), self.fixture.record, self.fixture.last, now=self.fixture.now)
+        self.assertEqual(view(actual), view(old))
+
+    def test_generated_collector_retains_originals_and_real_source_budget(self):
+        from pathlib import Path
+        import tempfile
+        from tools.build_input_support import build
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp).resolve()/'support'
+            build(Path(__file__).resolve().parents[1], out, live=True, dynamic=True)
+            spec = importlib.util.spec_from_file_location('actual_generated_collector', out/'qf_daily_readonly_support.py')
+            helper = importlib.util.module_from_spec(spec); spec.loader.exec_module(helper)
+            before = self.snapshot()
+            self.assertEqual(before['entry_request_evidence_status'], 'AVAILABLE')
+            self.assertEqual(helper.collect_native(self.fixture.state, self.fixture.record), before)
+            # Exercise the unchanged 2MB production limit, not a module-global hook
+            # that disappears when the original function is extracted.
+            with sqlite3.connect(self.fixture.guard.db) as c:
+                client, raw = c.execute('SELECT client_id,body FROM account_native_requests').fetchone()
+                body = json.loads(raw); body['unused'] = 'x'*2_000_001
+                c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (json.dumps(body), client))
+            original_dbs = {p:p.read_bytes() for p in (self.fixture.db, self.fixture.guard.db)}
+            for collect in (S.collect_native, helper.collect_native):
+                actual = collect(self.fixture.state, self.fixture.record)
+                self.assertEqual(actual['entry_request_evidence_status'], 'UNKNOWN')
+                self.assertEqual(actual['entry_request_originals'], [])
+                for key in ('trades','orders','events','snapshot_sha256','filled_positions'):
+                    self.assertEqual(actual[key], before[key])
+            self.assertTrue(all(p.read_bytes()==raw for p,raw in original_dbs.items()))
 
 class RequestAndDocumentEvidence(unittest.TestCase):
     def test_original_16kb_handoff_budget(self):
