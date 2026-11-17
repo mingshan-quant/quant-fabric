@@ -165,7 +165,7 @@ class ActualVendorContract(unittest.TestCase):
         from ccxt import binance
         from ccxt.async_support import binance as AsyncBinance
         from executor.freqtrade_consumer import config_for
-        options=config_for({'timeframe':'1h','pairs':[PAIR]},'LIVE')['exchange']['ccxt_config']
+        options=config_for({'timeframe':'1h','pairs':[PAIR],'leverage_max':1},'LIVE')['exchange']['ccxt_config']
         def response(url,method='GET',headers=None,body=None):
             seen.append((method,url))
             return {'symbols':[],'serverTime':1234567890000}
