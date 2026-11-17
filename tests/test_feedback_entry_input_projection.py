@@ -60,6 +60,16 @@ class EntryInputProjection(unittest.TestCase):
         page=self.service.page(NEW,0,64)
         self.assertEqual(page['next_cursor'],1);self.assertEqual(page['events'][0]['payload']['round_execution'],x)
 
+    def test_unserializable_optional_originals_preserve_original_trade_and_costs(self):
+        for bad in(float('nan'),object(),'\ud800'):
+            with self.subTest(kind=type(bad).__name__):
+                self.setUp();record,snapshot,control=self.fixture()
+                snapshot['entry_request_originals']=[bad]
+                x=self.project(record,snapshot,control)
+                self.assertNotIn('entry_request_evidence',x)
+                self.assertEqual(x['net_profit'],'-0.23')
+                self.assertEqual(x['fees']['open']['amount'],'0.01')
+
     def test_projection_budget_drops_only_optional_not_original_or_paid_fields(self):
         record,snapshot,control=self.fixture();item=snapshot['entry_request_originals'][0]
         body=json.loads(item['body']);body['padding']='x'*14500;item['body']=json.dumps(body,separators=(',',':'));item['body_sha256']=sha256(item['body'].encode())
@@ -73,6 +83,44 @@ class EntryInputProjection(unittest.TestCase):
         record,snapshot,control=self.fixture(second=True);bad=dict(snapshot['entry_request_originals'][0])
         bad['order_id']=snapshot['orders'][1]['order_id'];bad['body_sha256']='0'*64;snapshot['entry_request_originals'].append(bad)
         x=self.project(record,snapshot,control);e=x['entry_request_evidence'];self.assertEqual(e['status'],'PARTIAL');self.assertEqual(len(e['requests']),1)
+
+    def test_unhashable_optional_order_id_does_not_discard_good_original(self):
+        record,snapshot,control=self.fixture();good=copy.deepcopy(snapshot['entry_request_originals'][0])
+        snapshot['entry_request_originals'].append(dict(good,order_id=['bad']))
+        x=self.project(record,snapshot,control)
+        self.assertEqual(x['entry_request_evidence']['status'],'AVAILABLE')
+        self.assertEqual(x['entry_request_evidence']['requests'],[good])
+        self.assertEqual(x['net_profit'],'-0.23')
+
+    def test_marker_too_large_omits_only_optional_field_at_real_projection_bound(self):
+        # Many valid partial fills bring the unchanged base near its real 12KB
+        # boundary. No patched byte limit or arbitrary new financial field.
+        record,snapshot,control=self.fixture();template=copy.deepcopy(snapshot['orders'][1])
+        chosen=None
+        for count in range(50,100):
+            orders=[copy.deepcopy(snapshot['orders'][0])]+[
+                dict(template,order_id='dry_run_exit_'+str(i)+'x'*50,filled=1/count)for i in range(count)]
+            snapshot['orders']=orders
+            snapshot['snapshot_sha256']=sha256(native_bytes({k:snapshot[k]for k in('trades','orders')}))
+            control['snapshot_sha256']=snapshot['snapshot_sha256']
+            from executor.feedback_v1 import rounds,round_execution
+            _,events=rounds(record,snapshot,control);source=native_bytes(dict(record=record,snapshot=snapshot,control=control))
+            payload=dict(event=events[0],source_ref=dict(bytes=len(source),sha256=sha256(source)),
+                original_record_sha256=sha256(native_bytes(record)),control_sha256=sha256(native_bytes(control)))
+            try:base=round_execution(payload,source)
+            except ValueError:continue
+            if 'entry_request_evidence'not in base:
+                chosen=(payload,source,base);break
+        self.assertIsNotNone(chosen)
+        payload,source,base=chosen
+        self.assertNotIn('entry_request_evidence',base)
+        self.assertGreater(len(native_bytes(base)),11800)
+        self.assertLessEqual(len(native_bytes(base)),12000)
+        # Removing optional originals must yield exactly this same base.
+        document=json.loads(source);document['snapshot'].pop('entry_request_originals')
+        original=native_bytes(document);payload['source_ref']=dict(bytes=len(original),sha256=sha256(original))
+        expected=round_execution(payload,original);base['source_sha256']=expected['source_sha256']
+        self.assertEqual(base,expected)
 
     def test_duplicate_json_and_wrong_run_rejected_only_as_optional_evidence(self):
         for case in('duplicate','wrong_run'):

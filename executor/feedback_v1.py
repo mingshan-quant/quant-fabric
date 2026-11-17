@@ -118,7 +118,7 @@ def entry_request_evidence(record, snapshot, event):
         need(type(rows)is list,'feedback_entry_originals_list')
         wanted=set(event['entry_order_ids']);found={};seen=set()
         for item in rows:
-            if (type(item)is not dict or item.get('pair')!=event['pair']
+            if (type(item)is not dict or item.get('pair')!=event['pair'] or type(item.get('order_id'))is not str
                     or item.get('order_id')not in wanted):continue
             oid=item['order_id']
             if oid in seen:
@@ -336,8 +336,9 @@ class Feedback:
         # Retain the complete original observer fields, not only a hash pointing
         # at a later mutable native DB or gate. One document per new event batch.
         document = {'snapshot':snapshot,'control':control,'record':record}
-        raw = native_bytes(document)
-        if len(raw) > MAX_SOURCE_DOCUMENT:
+        try:raw = native_bytes(document)
+        except (TypeError,ValueError,UnicodeError):raw = b''
+        if not raw or len(raw) > MAX_SOURCE_DOCUMENT:
             # Optional replay inputs must not displace the original complete
             # trade/control/record document. Absence remains UNKNOWN downstream.
             document['snapshot'] = {k:v for k,v in snapshot.items() if k not in
