@@ -211,7 +211,29 @@ class FailedUninitializedSelection(unittest.TestCase):
             self.fault.write_bytes(N._json(value))
             return dict(modes_ok=True,positions=[],open_orders=[],observed_at=self.now.isoformat())
         self.reader.snapshot.side_effect=change
-        with self.assertRaisesRegex(ContractError,'fault_changed'):self.call()
+        self.assertIsNone(self.call())
+        self.assertEqual(json.loads(self.fault.read_bytes())['start_failures'],9)
+        self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
+        self.assertEqual(self.attempt.read_bytes(),self.before_attempt)
+
+    def test_real_serve_keeps_concurrent_fault_instead_of_its_cached_budget(self):
+        from executor.keyless_test_incident_v1 import load_optional
+        class Stop:
+            stopped=False
+            def is_set(self):return self.stopped
+            def wait(self,seconds):self.stopped=True
+        def change():
+            value=json.loads(self.before_fault);value['start_failures']=9
+            self.fault.write_bytes(N._json(value))
+            return dict(modes_ok=True,positions=[],open_orders=[],observed_at=self.now.isoformat())
+        self.reader.snapshot.side_effect=change
+        with patch('executor.keyless_test_incident_v1.load_optional',return_value=None),\
+             patch.object(self.supervisor,'_inspect',return_value=None),\
+             patch.object(self.supervisor,'_existing_live_management',return_value=False),\
+             patch.object(self.supervisor,'observe_once'),\
+             patch.object(self.supervisor,'start_or_resume')as start:
+            self.supervisor.serve(self.record,Stop(),local_preflight=self.proof)
+        start.assert_not_called()
         self.assertEqual(json.loads(self.fault.read_bytes())['start_failures'],9)
         self.assertEqual(self.cfg.read_bytes(),self.before_cfg)
         self.assertEqual(self.attempt.read_bytes(),self.before_attempt)

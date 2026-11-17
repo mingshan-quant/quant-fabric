@@ -387,7 +387,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         _quiet(supervisor, record)
         supervisor._quota(base/'state')  # A missing mount cannot hide an old DB.
         need(not has_native_history(), 'failed_start_has_native_history')
-        need(N._read(base/'control/native_supervisor_fault.json')==fault_raw,'failed_start_fault_changed')
+        if N._read(base/'control/native_supervisor_fault.json')!=fault_raw:return None
         supervisor.consumer._authoritative(record)
         need(empty_journal()==journal_pin,'failed_start_journal_changed')
         attempt_raw = N._read(base/'control/native_current_start_attempt.json')
@@ -399,6 +399,7 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         return sha256(attempt_raw)
 
     attempt_sha = unused()
+    if attempt_sha is None:return None
     with supervisor.consumer.connect() as c:
         need(c.execute('SELECT status FROM runs WHERE digest=?', (record['package_sha256'],)).fetchone()
              == ('UNVERIFIED',), 'failed_start_slot_changed')
@@ -432,7 +433,9 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
     if 'commission_source' in cfg:nextcfg['commission_source'] = cfg['commission_source']
     with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, selection_lock(N.ROOT):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        need(N._read(N.CONFIG) == cfgraw and unused() == attempt_sha, 'failed_start_CAS_changed')
+        current_attempt=unused()
+        if current_attempt is None:return None
+        need(N._read(N.CONFIG) == cfgraw and current_attempt == attempt_sha, 'failed_start_CAS_changed')
         account = LiveAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
         need(account.enabled(), 'live_failed_start_not_armed')
         def no_intents():
@@ -449,7 +452,9 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
         need(venue['modes_ok'] is True and not venue['positions'] and not venue['open_orders'],
              'live_failed_start_venue_not_flat')
         no_intents()
-        need(unused() == attempt_sha and N._read(N.CONFIG) == cfgraw, 'failed_start_CAS_changed')
+        current_attempt=unused()
+        if current_attempt is None:return None
+        need(current_attempt == attempt_sha and N._read(N.CONFIG) == cfgraw, 'failed_start_CAS_changed')
         venue_raw = N._json(dict(observed_at=venue['observed_at'], original_sources=reader.sources))
         venue_path = base/'control/failed_uninitialized_venue.json'
         atomic(venue_path, venue_raw)
