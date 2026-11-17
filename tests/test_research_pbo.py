@@ -13,6 +13,74 @@ spec.loader.exec_module(pbo)
 
 
 class CSCVTests(unittest.TestCase):
+    def native_case(self, directory):
+        from tests.test_backtest_observation import BINDING, records, write_stream
+        from copy import deepcopy
+        import hashlib
+        root=Path(__file__).resolve().parents[1];folder=Path(directory).resolve()
+        trace=folder/'observations.jsonl';write_stream(trace,records())
+        config=json.loads((root/'producer/node_research_current.json').read_text())
+        config['comparison_sprint']['metric']['target_volatility']='0.20'
+        config['comparison_sprint']['metric']['return_grid_and_resampling'].update(block_periods=1,bootstrap_samples=16)
+        settings=folder/'config.json';settings.write_text(json.dumps(config))
+        spec=dict(observation=dict(path=str(trace),bytes=trace.stat().st_size,
+            sha256=hashlib.sha256(trace.read_bytes()).hexdigest()),binding=deepcopy(BINDING),
+            initial_capital_usdt='1000',final_balance_usdt='1009',data_use='IS_ENGINEERING')
+        document=folder/'native.json'
+        def run():
+            document.write_text(json.dumps(spec))
+            result=subprocess.run([sys.executable,'-I','-B',str(root/'tools/research_pbo.py'),str(document),
+                '--mode','native-backtest','--comparison-config',str(settings)],capture_output=True,text=True)
+            return result,json.loads(result.stdout)
+        return trace,spec,run
+
+    def test_native_cli_consumes_original_equity_with_explicit_terminal_convention(self):
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run=self.native_case(directory);before=trace.read_bytes()
+            process,result=run();self.assertEqual(process.returncode,0,process.stderr)
+            self.assertFalse(result['ranking_allowed']);self.assertFalse(result['comparison_config']['applied'])
+            self.assertEqual(result['risk_scale']['status'],'IS_SCALE_PLAN_ONLY')
+            self.assertFalse(result['risk_scale']['applied'])
+            self.assertEqual(result['risk_scale']['valuation_convention'],'NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT')
+            self.assertEqual(result['unknown_points'],0)
+            self.assertEqual(trace.read_bytes(),before)
+
+    def test_native_cli_unknown_equity_and_changed_original_do_not_produce_scale(self):
+        from tests.test_backtest_observation import records,write_stream
+        import hashlib
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run=self.native_case(directory);rows=records();del rows[3];write_stream(trace,rows)
+            spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+            process,result=run();self.assertEqual(process.returncode,0,process.stderr)
+            self.assertEqual(result['risk_scale']['status'],'UNKNOWN')
+            self.assertEqual(result['risk_scale']['planned_multiplier'],'UNKNOWN')
+            trace.write_bytes(trace.read_bytes().replace(b'"1009"',b'"9009"',1))
+            process,result=run();self.assertEqual(process.returncode,2)
+            self.assertEqual(result['error'],'native_observation_changed')
+
+    def test_native_cli_sealed_window_rejects_before_financial_records_are_decoded(self):
+        from tests.test_backtest_observation import header
+        import hashlib
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run=self.native_case(directory)
+            row=header();row.update(start='2026-10-01T00:00:00Z',end='2026-10-02T00:00:00Z')
+            trace.write_bytes((json.dumps(row)+'\n').encode()+b'NOT_A_DECODEABLE_FINANCIAL_RECORD\n')
+            spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+            process,result=run();self.assertEqual(process.returncode,2)
+            self.assertEqual(result['error'],'native_is_window_sealed_or_unbound')
+            spec['data_use']='OOS'
+            process,result=run();self.assertEqual(process.returncode,2)
+            self.assertEqual(result['error'],'native_diagnostic_is_engineering_only')
+
+    def test_native_cli_declared_method_must_match_the_executed_estimator(self):
+        with tempfile.TemporaryDirectory()as directory:
+            _,_,run=self.native_case(directory)
+            path=Path(directory)/'config.json';config=json.loads(path.read_text())
+            config['comparison_sprint']['metric']['return_grid_and_resampling']['method']='NOT_THE_IMPLEMENTED_ESTIMATOR'
+            path.write_text(json.dumps(config))
+            process,result=run();self.assertEqual(process.returncode,2)
+            self.assertEqual(result['error'],'native_comparison_method_not_implemented')
+
     def test_known_stable_and_reversed_rankings(self):
         stable = pbo.cscv([[2, -1]] * 8)
         self.assertEqual(stable['combinations'], 70)

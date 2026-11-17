@@ -374,7 +374,65 @@ def _valuation(positions, marks, unknown_positions, cash, at, order_missing):
     return equity, position_rows, missing
 
 
-def path_statistics(equity_path, *, grid_step_seconds, block_periods, bootstrap_samples, seed):
+def _path_observations(equity_path, grid_step_seconds, valuation_convention):
+    """One calendar/whole-capital interpretation for both IS sizing and scores."""
+    _need(type(grid_step_seconds) is int and 1 <= grid_step_seconds <= 86400, "SHARPE_GRID_STEP")
+    _need(valuation_convention in ("POST_ALL_GRID_EVENTS", "NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT"),
+          "UNKNOWN_VALUATION_CONVENTION")
+    _need(type(equity_path) is list and 2 <= len(equity_path) <= 100001, "SHARPE_PATH_LENGTH")
+    times, values = [], []
+    for index, row in enumerate(equity_path):
+        _need(type(row) is dict and type(row.get("missing")) is list
+              and not row["missing"] and type(row.get('gaps',[])) is list and not row.get('gaps',[])
+              and row.get("equity_usdt") != UNKNOWN, "EQUITY_PATH_GAP")
+        expected = "PRE_INITIAL_EVENTS_FLAT_CAPITAL" if index == 0 else "POST_ALL_EVENTS_AT_GRID_TIME"
+        if valuation_convention == "NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT" and index:
+            expected = ("POST_NATIVE_FORCE_EXIT_AT_END" if index == len(equity_path)-1
+                        else "PRE_CURRENT_TIME_EVENTS_AT_OPEN")
+        _need(row.get("basis") == expected, "SHARPE_BOUNDARY_BASIS")
+        at = _time(row["at"], "SHARPE_POINT_TIME")
+        _need(not times or at-times[-1] == timedelta(seconds=grid_step_seconds),
+              "SHARPE_CALENDAR_GAP_OR_ORDER")
+        times.append(at)
+        values.append(_decimal(row["equity_usdt"], "SHARPE_EQUITY_NOT_POSITIVE", positive=True))
+    with localcontext() as context:
+        context.prec = 50
+        returns = [float(b/a-1) for a,b in zip(values, values[1:])]
+    _need(all(math.isfinite(x) for x in returns), "SHARPE_NONFINITE_RETURNS")
+    return times, values, returns
+
+
+def is_risk_scale(equity_path, *, grid_step_seconds, target_annual_volatility,
+                  valuation_convention="POST_ALL_GRID_EVENTS", data_use="IS_ENGINEERING"):
+    """An IS-only stake multiplier plan; never multiply closed PnL or size LIVE.
+
+    The original engine must reexecute quantities, precision, cash, costs and
+    skipped opportunities. Realized risk can differ from the requested target.
+    This pure function cannot certify preregistration or the input's provenance;
+    the existing caller checks its frozen window and originals before reading.
+    """
+    result = dict(status=UNKNOWN, ranking_allowed=False, applied=False,
+        quantity_reexecution_required=True, valuation_convention=valuation_convention,
+        data_use=data_use, observed_annualized_volatility=UNKNOWN,
+        target_annualized_volatility=UNKNOWN, planned_multiplier=UNKNOWN)
+    try:
+        _need(data_use in ("IS_ENGINEERING", "PREREGISTERED_IS"), "IS_SCALE_REQUIRES_IS_DATA_USE")
+        target = float(_decimal(target_annual_volatility, "IS_TARGET_VOLATILITY", positive=True))
+        _, _, returns = _path_observations(equity_path,grid_step_seconds,valuation_convention)
+        _need(len(returns) >= 2, "IS_VOLATILITY_INSUFFICIENT_RETURNS")
+        volatility = statistics.stdev(returns)*math.sqrt(365*86400/grid_step_seconds)
+        _need(math.isfinite(volatility) and volatility > 0, "IS_VOLATILITY_UNDEFINED")
+        multiplier = target/volatility
+        _need(math.isfinite(multiplier) and multiplier > 0, "IS_SCALE_NONFINITE")
+        result.update(status="IS_SCALE_PLAN_ONLY", observed_annualized_volatility=volatility,
+            target_annualized_volatility=target, planned_multiplier=multiplier)
+    except (EvidenceError, KeyError, TypeError, ValueError, OverflowError) as error:
+        result['reason'] = str(error)
+    return result
+
+
+def path_statistics(equity_path, *, grid_step_seconds, block_periods, bootstrap_samples, seed,
+                    valuation_convention="POST_ALL_GRID_EVENTS"):
     """Conditional supplied-path statistics, never a ranking or OOS proof.
 
     Recompute simple returns from TOTAL committed equity, including idle cash;
@@ -392,6 +450,7 @@ def path_statistics(equity_path, *, grid_step_seconds, block_periods, bootstrap_
     result = dict(status=UNKNOWN, ranking_allowed=False,
         scope="SUPPLIED_PATH_STATISTICS_ONLY_NOT_RISK_NORMALIZED_OR_OOS_VERIFIED",
         method="MOVING_BLOCK_BOOTSTRAP_ANNUALIZED_SHARPE",
+        valuation_convention=valuation_convention,
         grid_step_seconds=grid_step_seconds if type(grid_step_seconds) is int else UNKNOWN,
         block_periods=block_periods if type(block_periods) is int else UNKNOWN,
         bootstrap_samples=bootstrap_samples if type(bootstrap_samples) is int else UNKNOWN,
@@ -405,24 +464,10 @@ def path_statistics(equity_path, *, grid_step_seconds, block_periods, bootstrap_
         _need(type(bootstrap_samples) is int and 2 <= bootstrap_samples <= 10000,
               "SHARPE_BOOTSTRAP_SAMPLES")
         _need(type(seed) is int and 0 <= seed < 2**64, "SHARPE_SEED")
-        _need(type(equity_path) is list and 2 <= len(equity_path) <= 100001,
-              "SHARPE_PATH_LENGTH")
-        times, values = [], []
-        for index, row in enumerate(equity_path):
-            _need(type(row) is dict and type(row.get("missing")) is list
-                  and not row["missing"] and row.get("equity_usdt") != UNKNOWN,
-                  "EQUITY_PATH_GAP")
-            expected = "PRE_INITIAL_EVENTS_FLAT_CAPITAL" if index == 0 else "POST_ALL_EVENTS_AT_GRID_TIME"
-            _need(row.get("basis") == expected, "SHARPE_BOUNDARY_BASIS")
-            at = _time(row["at"], "SHARPE_POINT_TIME")
-            _need(not times or at-times[-1] == timedelta(seconds=grid_step_seconds),
-                  "SHARPE_CALENDAR_GAP_OR_ORDER")
-            times.append(at)
-            values.append(_decimal(row["equity_usdt"], "SHARPE_EQUITY_NOT_POSITIVE", positive=True))
+        times, values, returns = _path_observations(equity_path,grid_step_seconds,valuation_convention)
         # Same precision as event replay; keep all timestamps and returns.
         with localcontext() as context:
             context.prec = 50
-            returns = [float(b/a-1) for a,b in zip(values, values[1:])]
             peak = values[0]
             drawdown = Decimal(0)
             for equity in values:

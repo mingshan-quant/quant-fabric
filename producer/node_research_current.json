@@ -23,6 +23,7 @@
         "seed": 20261118,
         "quantile": "TYPE7_LINEAR_5_PERCENT",
         "annualization": "365_UTC_DAYS_ZERO_RISK_FREE_RETURN",
+        "native_valuation_convention": "NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT",
         "undefined_samples": "UNKNOWN_KEEP_ALL_NO_DROPPING",
         "scope": "DRAFT_DIAGNOSTIC_NOT_OOS_PROOF_OR_VOLATILITY_NORMALIZATION"
       },
