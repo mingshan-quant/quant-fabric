@@ -156,7 +156,7 @@ class MixedVersion(unittest.TestCase):
             cycle(self.root,self.key,hub)
         self.originals_preserved(saved,files)
 
-    def test_replayed_variant_can_renew_typed_expiry_but_pending_page_stays_exact(self):
+    def test_replayed_variant_can_renew_typed_expiry_but_financial_page_stays_exact(self):
         import contract_v1 as C
         row,hub,_,saved,files=self.initialized(True);changed=copy.deepcopy(row)
         changed['payload']['round_execution'].pop('entry_request_evidence');self.restore_hub(hub,changed)
@@ -169,10 +169,44 @@ class MixedVersion(unittest.TestCase):
         expiry=C.canonical_bytes({'detail':'feedback_ack_time_window'})
         renewed=F.renew_expired_transport_ack(self.root,raw,expiry,self.key)
         self.assertIsInstance(renewed,bytes);self.assertNotEqual(old,renewed)
-        incompatible=copy.deepcopy(page);incompatible['events']=[row]
+        compatible=copy.deepcopy(page);compatible['events']=[row]
+        again=F.renew_expired_transport_ack(self.root,C.canonical_bytes(compatible),expiry,self.key)
+        self.assertEqual({k:v for k,v in json.loads(again).items()if k not in('signature','sent_at','nonce')},
+            {k:v for k,v in json.loads(old).items()if k not in('signature','sent_at','nonce')})
+        incompatible=copy.deepcopy(compatible)
+        incompatible['events'][0]['payload']['round_execution']['fees']['open']['amount']='0.99'
         with self.assertRaisesRegex(ValueError,'feedback_ack_refresh_prefix_or_payload_changed'):
             F.renew_expired_transport_ack(self.root,C.canonical_bytes(incompatible),expiry,self.key)
         self.originals_preserved(saved,files)
+
+    def test_pending_ack_expiry_both_presence_directions_preserves_original_decision(self):
+        import contract_v1 as C
+        for before,after in((True,False),(False,True)):
+            with self.subTest(before=before,after=after):
+                self.setUp();row=self.event(before)
+                page=dict(schema_version=1,producer_id='research-01',after_cursor=0,
+                    next_cursor=row['sequence'],events=[row],has_more=False,ack_cursor=0,
+                    ack_allowed=True,deletion_enabled=False,unacknowledged_retention_days_at_least=7)
+                raw=C.canonical_bytes(page);F.receive_transport_page(self.root,raw,0)
+                old=F.transport_ack_request(self.root,self.key)
+                state=S.load(self.root/'state/feedback_consumed.json')
+                saved={name:copy.deepcopy(state[name])for name in('receptions','successor_followups','result_events')}
+                files={p:p.read_bytes()for p in(self.root/'state/feedback_transport_v1').iterdir()}
+                fresh=copy.deepcopy(page);payload=fresh['events'][0]['payload']
+                payload['round_execution'].pop('entry_request_evidence',None)
+                if after:attach(payload)
+                expiry=C.canonical_bytes({'detail':'feedback_ack_time_window'})
+                new=F.renew_expired_transport_ack(self.root,C.canonical_bytes(fresh),expiry,self.key)
+                unchanged=lambda b:{k:v for k,v in json.loads(b).items()if k not in('signature','sent_at','nonce')}
+                self.assertEqual(unchanged(new),unchanged(old));self.originals_preserved(saved,files)
+                for field in('fee','source'):
+                    bad=copy.deepcopy(fresh)
+                    if field=='fee':bad['events'][0]['payload']['round_execution']['fees']['open']['amount']='0.99'
+                    else:
+                        bad['events'][0]['payload']['source_ref']['sha256']='f'*64
+                        bad['events'][0]['payload']['round_execution']['source_sha256']='f'*64
+                    with self.assertRaisesRegex(ValueError,'feedback_ack_refresh_prefix_or_payload_changed'):
+                        F.renew_expired_transport_ack(self.root,C.canonical_bytes(bad),expiry,self.key)
 
 
 if __name__=='__main__':unittest.main()

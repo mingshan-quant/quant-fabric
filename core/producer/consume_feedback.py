@@ -1568,7 +1568,9 @@ def renew_expired_transport_ack(root,page_raw,rejection_raw,signer):
         if any(old.get(k)!=pending[k]for k in ('before_cursor','through_cursor','events','disposition_sha256')):raise ValueError('feedback_ack_refresh_pending_binding')
         fresh=validate_transport_page(_json(page_raw),pending['before_cursor'],n)
         original=validate_transport_page(_json(_transport_read(root,pending['page_ref'])),pending['before_cursor'],64)
-        if (fresh['events']!=original['events']or len(fresh['events'])!=n
+        if (len(fresh['events'])!=n or len(original['events'])!=n
+                or any(a['sequence']!=b['sequence']or not _same_transport_payload(a['payload'],b['payload'])
+                    for a,b in zip(fresh['events'],original['events']))
                 or [{'sequence':e['sequence'],'event_id':e['payload']['event']['event_id']}for e in fresh['events']]!=pending['events']):
             raise ValueError('feedback_ack_refresh_prefix_or_payload_changed')
         dispositions=[]
