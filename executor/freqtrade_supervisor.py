@@ -23,6 +23,7 @@ import urllib.request
 from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _write
 
+_FEEDBACK_TABLE_SOURCE_BYTES = 2_000_000  # Existing feedback trade-table limit; not an entry gate.
 PUBLIC_OBSERVATION_REASONS = {
     "loaded_runtime_not_fresh_or_bound", "native_dryrun_database_unavailable",
     "native_trade_binding", "native_order_binding", "native_filled_position_mismatch",
@@ -211,6 +212,9 @@ def collect_native(state, binding, *, limit=5000):
     snapshot_sha = sha256(_json(snapshot))
     # Binding DB is produced by trusted engine hooks, never substituted orders.
     signal_map = {}
+    entry_request_originals = []
+    entry_request_evidence_status, entry_request_evidence_reason = 'UNKNOWN', 'NO_ENTRY_GUARD_DB'
+    entry_request_missing = []
     signal_db = state / "entry_attempts.sqlite3"
     if signal_db.exists() and not signal_db.is_symlink():
         with closing(sqlite3.connect(signal_db.as_uri() + "?mode=ro", uri=True, timeout=5)) as c:
@@ -219,6 +223,50 @@ def collect_native(state, binding, *, limit=5000):
             c.set_progress_handler(lambda: 1, 2_000_000)
             for pair, oid, signal, kind in c.execute("SELECT pair,order_id,signal_at,kind FROM order_bindings LIMIT ?", (limit + 1,)):
                 signal_map[(pair, oid)] = (signal, kind)
+            # Optional input evidence never changes the native trading snapshot.
+            order_pairs = {(o['ft_pair'], str(o['order_id'])) for o in orders}
+            required = {(pair, oid): signal for (pair, oid), (signal, kind) in signal_map.items()
+                        if kind == 'ENTRY' and (pair, oid) in order_pairs}
+            found = set()
+            def unique_fields(rows):
+                value = {}
+                for key, item in rows:
+                    if key in value:
+                        raise ValueError('entry_request_duplicate_key')
+                    value[key] = item
+                return value
+            try:
+                if not required:
+                    entry_request_evidence_reason = 'NO_BOUND_ENTRY_REQUESTS'
+                elif c.execute("SELECT 1 FROM sqlite_schema WHERE name='account_native_requests' AND type='table'").fetchone() is None:
+                    entry_request_evidence_reason = 'NO_ACCOUNT_NATIVE_REQUESTS_TABLE'
+                else:
+                    budget = max(0, _FEEDBACK_TABLE_SOURCE_BYTES - len(_json(snapshot)))
+                    used = 2
+                    for (pair, oid), signal_at in sorted(required.items()):
+                        rows = c.execute("SELECT client_id,body FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=? AND json_extract(body,'$.run_id')=? AND json_extract(body,'$.package_sha256')=?", (oid, pair, binding['run_id'], binding['package_sha256'])).fetchall()
+                        for client, body in rows:
+                            if type(body) is not str:
+                                raise ValueError('entry_request_original_text')
+                            original = json.loads(body, object_pairs_hook=unique_fields)
+                            expected = dict(pair=pair, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                                            intent_id=client, client_order_id=client, strategy_id=binding['strategy_class'])
+                            if (type(original) is not dict or any(original.get(k) != v for k, v in expected.items())
+                                    or utc(original['signal_at']) != utc(signal_at)):
+                                raise ValueError('entry_request_original_binding')
+                            item = dict(pair=pair, order_id=oid, client_id=client, body=body,
+                                        body_sha256=sha256(body.encode()))
+                            used += len(_json(item)) + 1
+                            if used > budget:
+                                raise ValueError('entry_request_source_budget')
+                            entry_request_originals.append(item)
+                            found.add((pair, oid))
+                    entry_request_evidence_status = 'AVAILABLE' if found == set(required) else 'PARTIAL' if found else 'UNKNOWN'
+                    entry_request_evidence_reason = None if found == set(required) else 'ENTRY_REQUEST_ORIGINAL_MISSING'
+            except Exception as exc:
+                entry_request_originals, found = [], set()
+                entry_request_evidence_status, entry_request_evidence_reason = 'UNKNOWN', type(exc).__name__
+            entry_request_missing = [dict(pair=p, order_id=o) for p, o in sorted(set(required) - found)]
         if len(signal_map) > limit:
             raise ContractError("signal_collection_capacity_no_truncation")
     for event in events:
@@ -226,6 +274,10 @@ def collect_native(state, binding, *, limit=5000):
         event.update({"package_sha256": binding["package_sha256"], "run_id": binding["run_id"],
                       "strategy_class": binding["strategy_class"], "snapshot_sha256": snapshot_sha})
     return {"trades": trades, "orders": orders, "events": events, "snapshot_sha256": snapshot_sha,
+            "entry_request_originals": entry_request_originals,
+            "entry_request_evidence_status": entry_request_evidence_status,
+            "entry_request_evidence_reason": entry_request_evidence_reason,
+            "entry_request_missing": entry_request_missing,
             "filled_positions": filled_positions, "filled_positions_sha256": sha256(_json(filled_positions)),
             "closed_trades": sum(not bool(t["is_open"]) for t in trades), "completed_rounds": completed_rounds,
             "canceled_orders": sum(str(o["status"]) == "canceled" for o in orders),

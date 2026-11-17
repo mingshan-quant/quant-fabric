@@ -15,6 +15,7 @@ MAX_PAGE = 128
 MAX_EVENTS = 65536
 MAX_BYTES = 16_000_000
 MAX_SOURCE = 2_000_000
+MAX_SOURCE_DOCUMENT = 4_100_000
 MIN_UNACKED_DAYS = 7
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 LOG = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ def native_bytes(value):
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 
 
-def native_document(raw,limit=4_100_000):
+def native_document(raw,limit=MAX_SOURCE_DOCUMENT):
     need(type(raw)is bytes and 0<len(raw)<=limit,'feedback_source_document_bound')
     def pairs(items):
         result={}
@@ -285,8 +286,16 @@ class Feedback:
             return {'persisted':0,'duplicates':0}
         # Retain the complete original observer fields, not only a hash pointing
         # at a later mutable native DB or gate. One document per new event batch.
-        raw = native_bytes({'snapshot':snapshot,'control':control,'record':record})
-        need(len(raw)<=4_100_000,'feedback_source_document_bound')
+        document = {'snapshot':snapshot,'control':control,'record':record}
+        raw = native_bytes(document)
+        if len(raw) > MAX_SOURCE_DOCUMENT:
+            # Optional replay inputs must not displace the original complete
+            # trade/control/record document. Absence remains UNKNOWN downstream.
+            document['snapshot'] = {k:v for k,v in snapshot.items() if k not in
+                ('entry_request_originals','entry_request_evidence_status',
+                 'entry_request_evidence_reason','entry_request_missing')}
+            raw = native_bytes(document)
+        need(len(raw)<=MAX_SOURCE_DOCUMENT,'feedback_source_document_bound')
         owner = record['producer_id']; self.key(owner)
         now = stamp(self.clock()); digest = sha256(raw); added = duplicates = 0
         with self.connect() as c:
@@ -358,8 +367,8 @@ class Feedback:
                 item={'sequence':seq,'payload':json.loads(raw)}
                 if self.execution_after_cursor is not None and seq>self.execution_after_cursor:
                     ref=item['payload']['source_ref']
-                    source=c.execute('SELECT body FROM research_feedback_sources_v1 WHERE digest=? AND length(body)<=4100000',
-                                     (ref['sha256'],)).fetchone()
+                    source=c.execute('SELECT body FROM research_feedback_sources_v1 WHERE digest=? AND length(body)<=?',
+                                     (ref['sha256'],MAX_SOURCE_DOCUMENT)).fetchone()
                     need(source is not None,'feedback_execution_source_missing')
                     item['payload']['round_execution']=round_execution(item['payload'],source[0])
                 if len(canonical(events+[item]))>40000:break

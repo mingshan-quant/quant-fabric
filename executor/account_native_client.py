@@ -11,6 +11,7 @@ from pathlib import Path
 from executor.daily_probe_ctl import Blocked,encoded,utc,stamp,dec
 from executor.position_policy import is_dynamic, LEGACY_POLICY
 
+MAX_MESSAGE_BYTES = 16384
 
 def need(ok,why):
     if not ok:raise Blocked(why)
@@ -18,8 +19,18 @@ def need(ok,why):
 
 def h(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
 
+def _without_signal_context(body):
+    value = dict(body)
+    if type(value.get('position_plan')) is dict:
+        plan = value['position_plan'] = dict(value['position_plan'])
+        if type(plan.get('signal_inputs')) is dict:
+            plan['signal_inputs'] = {k: {n:x for n,x in v.items() if n not in
+                ('signal_context_json','signal_context_sha256','signal_context_status')}
+                for k,v in plan['signal_inputs'].items()}
+    return value
 
-def read_fixed_bytes(path,owner,limit=16384):
+
+def read_fixed_bytes(path,owner,limit=MAX_MESSAGE_BYTES):
     path=Path(path);need(path.is_absolute() and path.parent.resolve()==path.parent,'account_physical_parent')
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     try:
@@ -30,7 +41,7 @@ def read_fixed_bytes(path,owner,limit=16384):
     return raw
 
 
-def read_fixed(path,owner,limit=16384):
+def read_fixed(path,owner,limit=MAX_MESSAGE_BYTES):
     raw=read_fixed_bytes(path,owner,limit)
     def pairs(rows):
         value={}
@@ -39,7 +50,7 @@ def read_fixed(path,owner,limit=16384):
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(Blocked('account_nonfinite')))
 
 
-def atomic_bytes(path,raw,*,mode=0o600,maximum=16384):
+def atomic_bytes(path,raw,*,mode=0o600,maximum=MAX_MESSAGE_BYTES):
     need(type(raw)is bytes and len(raw)<=maximum,'account_message_bound')
     path=Path(path);need(path.parent.resolve()==path.parent,'account_physical_parent')
     fd,name=tempfile.mkstemp(prefix='.account-',dir=path.parent)
@@ -114,6 +125,18 @@ class WorkerPermit:
                  and dec(order_plan['amount'])*dec(order_plan['price'])==dec(order_plan['notional'])==dec(result['notional'])
                  and dec(order_plan['fee_rate'])==dec(result.get('fee_rate','0')), 'account_frozen_order_plan')
             result['order_plan']=dict(order_plan)
+        # Evidence must fit the SAME original handoff, never enlarge its limit
+        # or make an otherwise valid financial request fail serialization.
+        if type(result.get('position_plan')) is dict and len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
+            plan = dict(result.get('position_plan', {}))
+            inputs = {k:dict(v) for k,v in plan.get('signal_inputs', {}).items()}
+            plan['signal_inputs'] = inputs
+            result['position_plan'] = plan
+            for value in inputs.values():
+                if value.pop('signal_context_json', None) is not None:
+                    value['signal_context_status'] = 'UNKNOWN_MESSAGE_BUDGET'
+            if len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
+                result = _without_signal_context(result)
         return result
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner);now=utc(self.clock())
@@ -134,7 +157,8 @@ class WorkerPermit:
         body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan);row=self.row(c,client_id)
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
-            need(all(row['body'][k]==body[k] for k in body if k not in ('notional','fee_rate','order_plan')),
+            current, original = _without_signal_context(body), _without_signal_context(row['body'])
+            need(all(original[k]==current[k] for k in current if k not in ('notional','fee_rate','order_plan')),
                  'account_frozen_intent_changed')
             body=row['body']
         if row is None:
