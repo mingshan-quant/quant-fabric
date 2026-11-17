@@ -49,6 +49,13 @@ class EntryInputProjection(unittest.TestCase):
     def test_legacy_original_no_new_field(self):
         x=self.project(*native_execution(owner=NEW));self.assertNotIn('entry_request_evidence',x)
 
+    def test_eighty_percent_warning_tracks_event_and_ack_reserves_separately(self):
+        for added,ack in((9_600_000,False),(3_200_000,True)):
+            with self.subTest(ack=ack),self.store.connect()as c:
+                with self.assertLogs('executor.feedback_v1',level='WARNING')as logs:
+                    self.service._usage(c,added,ack=ack)
+                self.assertTrue(any('research_feedback_capacity_pressure'in row for row in logs.output))
+
     def test_round_partial_does_not_reuse_global_available(self):
         x=self.project(*self.fixture(second=True));e=x['entry_request_evidence']
         self.assertEqual(e['status'],'PARTIAL');self.assertEqual(len(e['requests']),1)

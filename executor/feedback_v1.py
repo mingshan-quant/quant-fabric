@@ -308,7 +308,8 @@ class Feedback:
         size += c.execute('SELECT COALESCE(SUM(length(payload)),0) FROM research_feedback_events_v1').fetchone()[0]
         ack_size = c.execute('SELECT COALESCE(SUM(length(envelope)+length(receipt)),0) FROM research_feedback_ack_transports_v1').fetchone()[0]
         count = c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
-        if size+ack_size+added >= MAX_BYTES*0.8 or count >= MAX_EVENTS*0.8:
+        if (size+(0 if ack else added)>=12_000_000*0.8
+                or ack_size+(added if ack else 0)>=4_000_000*0.8 or count>=MAX_EVENTS*0.8):
             LOG.warning('research_feedback_capacity_pressure bytes=%d events=%d',size+added,count)
         # Reserved ACK space means a full event outbox cannot prevent a client
         # from durably confirming already received events. No events are GCed.
