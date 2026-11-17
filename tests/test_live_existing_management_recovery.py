@@ -213,5 +213,19 @@ class ExistingManagement(unittest.TestCase):
             with sqlite3.connect(self.base/'state/trades.live.sqlite') as c: c.execute("UPDATE orders SET ft_pair='SOL/USDT:USDT'")
             with self.assertRaisesRegex(N.ContractError, 'order_binding'): self.eligible()
 
+    def test_probe_exception_through_serve_retains_the_original_fault_without_recursive_nesting(self):
+        self.loaded_path.write_bytes(N._json(dict(self.loaded, dry_run=True)))
+        original = dict(self.original_fault, original_detail='original pre-existing failure evidence')
+        N._atomic(self.fault, original)
+        with self.scope(), patch.object(self.s, '_inspect', return_value=self.failed), \
+             patch.object(self.s, 'start_or_resume') as start:
+            self.s.serve(self.record, T.Receipts.Stop(2), local_preflight=self.proof)
+        saved = json.loads(self.fault.read_bytes())
+        self.assertEqual(saved['reason'], 'native_management_loaded_identity')
+        self.assertEqual(saved['start_failures'], 2)
+        self.assertEqual(saved['exhausted_start_fault'], original)
+        self.assertNotIn('exhausted_start_fault', saved['exhausted_start_fault'])
+        start.assert_not_called()
+
 
 if __name__ == '__main__': unittest.main()

@@ -1001,6 +1001,10 @@ class NativeSupervisor:
                         stop_event.wait(5)
                         continue
                     _need(not warm_mode,"native_warm_same_child_missing_no_start")
+                    if failures >= 2 and exhausted_fault is None and fault.exists():
+                        # Preserve the original failure even when the new duty
+                        # probe itself fails on missing/corrupt identities.
+                        exhausted_fault = json.loads(_read(fault))
                     management_restart = failures >= 2 and self._existing_live_management(record, row, local_preflight)
                     if failures >= 2 and not management_restart:
                         if not budget_paused:
@@ -1039,8 +1043,6 @@ class NativeSupervisor:
                     try:
                         if record['mode']=='LIVE':
                             if management_restart:
-                                if exhausted_fault is None:
-                                    exhausted_fault = json.loads(_read(fault))
                                 self.observe_once(record)  # Preserve the original fail-closed entry gate.
                             failures+=1;retry_at=time.time()+min(300,5*2**min(failures,6))
                             write_fault({'reason':'live_same_run_restart_intent','run_id':record['run_id'],
