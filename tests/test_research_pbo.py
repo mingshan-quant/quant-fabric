@@ -55,6 +55,8 @@ class CSCVTests(unittest.TestCase):
             ('settlement', document([entry, funding('settled', 3), exit_, funding('flat', 7)]), 0, '-1.20'),
             ('future', document([future, mark(10)]), 2, None),
             ('retry', document([entry, exit_, deepcopy(entry), deepcopy(exit_)]), 0, '-0.2'),
+            ('gapped_calendar', document([entry, exit_], valuation_grid=dict(
+                start='2026-01-01T00:00:00Z', end='2026-01-01T00:10:00Z', step_seconds=60)), 0, '-0.2'),
         ]
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as name:
@@ -76,6 +78,11 @@ class CSCVTests(unittest.TestCase):
                         self.assertFalse(result['comparison_config']['applied'])
                         self.assertEqual(result['comparison_config']['protocol']['state'], 'DRAFT_NOT_FROZEN')
                         self.assertIn('SHARPE_LOWER_BOUND_OR_DSR_NOT_IMPLEMENTED', result['missing'])
+                        if label == 'gapped_calendar':
+                            self.assertEqual(len(result['equity_path']), 11)
+                            self.assertEqual(result['equity_path'][2]['equity_usdt'], 'UNKNOWN')
+                            self.assertEqual(result['equity_path'][5]['return_on_previous_equity'], 'UNKNOWN')
+                            self.assertEqual(result['equity_path'][6]['return_on_previous_equity'], '0')
 
     def test_conflicting_original_fee_keys_are_unknown_not_last_wins_zero(self):
         from tests.test_research_evaluation import document, fill

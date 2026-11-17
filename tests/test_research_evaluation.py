@@ -152,6 +152,53 @@ class ResearchEvaluation(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "receipt_before_event"):
             evaluate_events(document([original, retry, mark(10)]))
 
+    def test_equity_grid_keeps_idle_capital_and_start_time_fees(self):
+        grid = dict(start="2026-01-01T00:00:00Z", end="2026-01-01T00:10:00Z", step_seconds=60)
+        result = evaluate_events(document([fill("entry", 0, "BUY", "1", "100", "1"),
+            mark(1), fill("exit", 2, "SELL", "1", "100", "1")], valuation_grid=grid))
+        path = result["equity_path"]
+        self.assertEqual(len(path), 11)
+        self.assertEqual(path[0]["basis"], "PRE_INITIAL_EVENTS_FLAT_CAPITAL")
+        self.assertEqual(path[0]["equity_usdt"], "1000")
+        self.assertEqual((path[1]["equity_usdt"], path[1]["return_on_previous_equity"]), ("999", "-0.001"))
+        self.assertEqual(path[2]["equity_usdt"], "998")
+        self.assertEqual(path[3]["return_on_previous_equity"], "0")
+        self.assertEqual((result["net_pnl_usdt"], result["return_on_committed_capital"]), ("-2", "-0.002"))
+        self.assertFalse(result["ranking_allowed"])
+
+    def test_missing_grid_mark_blocks_neighbor_returns_without_using_future_price(self):
+        grid = dict(start="2026-01-01T00:00:00Z", end="2026-01-01T00:10:00Z", step_seconds=60)
+        result = evaluate_events(document([fill("entry", 1, "BUY", "1", "100"),
+            mark(1), mark(3, "110"), mark(4, "120"), fill("exit", 5, "SELL", "1", "120")],
+            valuation_grid=grid))
+        path = result["equity_path"]
+        self.assertEqual((path[1]["equity_usdt"], path[2]["equity_usdt"], path[3]["equity_usdt"]),
+                         ("1000", "UNKNOWN", "1010"))
+        self.assertEqual(path[2]["return_on_previous_equity"], "UNKNOWN")
+        self.assertEqual(path[3]["return_on_previous_equity"], "UNKNOWN")
+        self.assertEqual(path[2]["missing"], ["COMMON_AS_OF_MARK_REQUIRED:SYNTHETIC_EXCHANGE/ACCOUNT_A/ETHUSDT"])
+        self.assertGreater(Decimal(path[4]["return_on_previous_equity"]), 0)
+        self.assertEqual(path[6]["return_on_previous_equity"], "0")
+
+    def test_grid_aggregates_all_legs_and_funding_after_same_time_events(self):
+        sol = fill("entry", 0, "BUY", "2", "200", ".4"); sol["symbol"] = "SOLUSDT"
+        sol1 = mark(1, "190"); sol1.update(symbol="SOLUSDT", event_id="sol1")
+        sol2 = mark(2, "200"); sol2.update(symbol="SOLUSDT", event_id="sol2")
+        sol_exit = fill("exit", 3, "SELL", "2", "200", ".4"); sol_exit["symbol"] = "SOLUSDT"
+        events = [fill("entry", 0, "BUY", "1", "100", ".1"), sol, mark(1, "110"), sol1,
+                  funding("settled", 2), mark(2, "120"), sol2,
+                  fill("exit", 3, "SELL", "1", "120", ".12"), sol_exit]
+        result = evaluate_events(document(events, valuation_grid=dict(start="2026-01-01T00:00:00Z",
+            end="2026-01-01T00:10:00Z", step_seconds=60)))
+        self.assertEqual([r["equity_usdt"] for r in result["equity_path"][:4]],
+                         ["1000", "989.5", "1018.50", "1017.98"])
+        self.assertEqual(result["net_pnl_usdt"], "17.98")
+        self.assertEqual(result["funding_cash_usdt"], "-1.00")
+        for grid in (dict(start="2026-01-01T00:01:00Z", end="2026-01-01T00:10:00Z", step_seconds=60),
+                     dict(start="2026-01-01T00:00:00Z", end="2026-01-01T00:10:00Z", step_seconds=90)):
+            with self.assertRaises(EvidenceError):
+                evaluate_events(document(events, valuation_grid=grid))
+
 
 if __name__ == "__main__":
     unittest.main()
