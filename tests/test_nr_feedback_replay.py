@@ -1,0 +1,160 @@
+"""Real unsigned prepare/pack and inert signed feedback, never venue/order calls."""
+import copy
+from datetime import datetime
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT),str(ROOT/'core/producer'),str(ROOT/'producer'),str(ROOT/'tests')]
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+import consume_feedback as F
+import forward_paper_prepare as P
+import pack_new
+import refresh_hub_status as IO
+import supply_core as S
+from tests import test_forward_paper_prepare as prepare_fixture
+from tests.test_forward_paper_eligibility import stamp
+from tests.test_feedback_entry_input_consumer import attach,original
+from tests.test_r55_frozen_feedback_decision import events,cycle
+from tests.test_r55_feedback_native_mini import Hub
+
+
+class NRReplay(unittest.TestCase):
+    def setUp(self):
+        fixture=prepare_fixture.ForwardPrepare();fixture.setUp();self.addCleanup(fixture.doCleanups)
+        self.addCleanup(patch.stopall);self.fixture=fixture;self.root=fixture.root
+        self.key=Ed25519PrivateKey.generate()
+        S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',
+            public_key=IO.C.public_key_hex(self.key.public_key())))
+        inputs={k:str(v)if isinstance(v,Path)else v for k,v in fixture.f.args.items()}
+        S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(fixture.analysis_path),
+            eligibility_inputs=inputs,model_selection=fixture.selection,
+            commission_observations=fixture.costs,package_version='TEST_NR_REPLAY'))
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return P.E._time(stamp(12))
+        self.addCleanup(patch.stopall)
+        patch.object(pack_new,'datetime',Clock).start()
+
+    def publish(self):
+        result=IO.native_prepare_forward_paper(self.root,signer=self.key)
+        self.assertEqual(result['state'],'FORWARD_PACKAGE_QUEUED',result)
+        self.row=S.load(self.root/'outbox'/(result['package_id']+'.queued'))
+        self.package=self.row['manifest_sha256']
+        self.rule=F._bar_replay_rule(self.root,self.package)
+        return result
+
+    def event(self):
+        payload=events(1,pair=self.rule['pair'])[0]['payload'];event=payload['event']
+        event.update(package_sha256=self.package,strategy_class=self.rule['strategy_class'],
+            closed_at=stamp(74.05),observed_at=stamp(74.3))
+        execution=payload['round_execution']
+        execution.update(package_sha256=self.package,opened_at=stamp(14.05),closed_at=stamp(74.05),
+            holding_seconds='3600',timeframe_minutes=1,direction='LONG')
+        _,frozen=F._nr_replay_source(self.root,self.rule);pair=event['pair']
+        model=frozen['FROZEN_EXPORTS'][pair];values=[0.0]*7
+        import numpy as np
+        prediction=float(P.G.F.affine_predict(model,np.asarray([values],dtype='float64'))[0,2])
+        costs=copy.deepcopy(frozen['COMMISSION_OBSERVATIONS'][pair]['60'])
+        for side in ('long','short'):costs[side]['funding_cost_rate']=0.0
+        costs.update(funding_observed_at=stamp(14.01),funding_timestamp=stamp(200),
+            funding_source_ref='Freqtrade.DataProvider.funding_rate:'+pair+':fundingTimestamp')
+        context=dict(schema_version=1,pair=pair,model_version=model['model_version'],
+            feature_columns=model['features'],feature_values=values,prediction_column='&-return_60m',
+            prediction=prediction,do_predict=1,candle_open_at=stamp(13),candle_closed_at=stamp(14),
+            decision_observed_at=stamp(14.01),entry_side='long',
+            commission_funding_observation=costs,model_valid_until=frozen['MODEL_VALID_UNTIL'][pair])
+        self.attach_context(payload,context)
+        return payload,context
+
+    def attach_context(self,payload,context):
+        pair=payload['event']['pair'];raw=json.dumps(context,sort_keys=True,separators=(',',':'))
+        plan=dict(side='long',signal_inputs={pair:dict(signal_context_json=raw,
+            signal_context_sha256=S.digest(raw.encode()))})
+        request=original(payload,position_plan=plan,signal_at=stamp(14.02))
+        attach(payload,[request]);return request
+
+    def test_actual_publish_registers_before_outbox_and_recovers_without_refreezing(self):
+        prior=pack_new.S.atomic
+        def visible(path,value):
+            if Path(path).parent.name=='outbox':
+                self.assertTrue(F._bar_rule_path(self.root,value['manifest_sha256']).exists())
+            return prior(path,value)
+        with patch.object(pack_new.S,'atomic',side_effect=visible):result=self.publish()
+        self.assertEqual(result['replay_registration']['status'],'REGISTERED')
+        raw=F._bar_rule_path(self.root,self.package).read_bytes()
+        queued=(self.root/'outbox'/(result['package_id']+'.queued')).read_bytes()
+        second=self.publish();self.assertTrue(second['replay_registration']['reused'])
+        self.assertEqual(F._bar_rule_path(self.root,self.package).read_bytes(),raw)
+        self.assertEqual((self.root/'outbox'/(result['package_id']+'.queued')).read_bytes(),queued)
+        marker=self.root/self.rule['prepared_ref']['path']
+        self.assertNotIn('before_outbox',S.load(marker)['publish_kwargs'])
+        self.assertEqual(len(self.rule['execution_pairs']),2)
+
+    def test_existing_outbox_is_not_retroactively_registered_or_blocked(self):
+        self.publish();F._bar_rule_path(self.root,self.package).unlink()
+        prior=(self.root/'outbox'/(self.row['package_id']+'.queued')).read_bytes()
+        result=IO.native_prepare_forward_paper(self.root,signer=self.key)
+        self.assertEqual(result['state'],'FORWARD_PACKAGE_QUEUED',result)
+        self.assertEqual(result['replay_registration']['reason'],'EXISTING_OUTBOX_NOT_RETROACTIVE')
+        self.assertFalse(F._bar_rule_path(self.root,self.package).exists())
+        self.assertEqual((self.root/'outbox'/(self.row['package_id']+'.queued')).read_bytes(),prior)
+
+    def test_real_frozen_numerics_do_not_claim_whole_round_match_or_followup(self):
+        self.publish();payload,_=self.event();before=S.canonical(payload)
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','CONSISTENT'),result)
+        self.assertEqual(result['reason'],'NR_JOINT_EXECUTION_STATE_UNKNOWN')
+        self.assertEqual(S.canonical(payload),before)
+        self.assertFalse(result['counts_as_OOS'])
+        self.assertEqual(F.replay_sample_counts(self.root,self.package)['completed'],0)
+
+    def test_recorded_prediction_difference_is_conditional_not_a_whole_round_mismatch(self):
+        self.publish();payload,context=self.event();context['prediction']+=.1
+        self.attach_context(payload,context)
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','INCONSISTENT'),result)
+        self.assertFalse(result['signal_checks'][0]['prediction_consistent'])
+
+    def test_missing_hash_future_inputs_costs_and_context_remain_unknown(self):
+        self.publish();payload,context=self.event()
+        cases=[lambda c:c.update(feature_values=[True]*7),
+               lambda c:c.update(candle_closed_at=stamp(13)),
+               lambda c:c.update(decision_observed_at=stamp(15)),
+               lambda c:c.update(model_version='different'),
+               lambda c:c['commission_funding_observation'].update(funding_timestamp=stamp(20)),
+               lambda c:c['commission_funding_observation']['long'].update(entry_fee_rate=.0)]
+        for change in cases:
+            with self.subTest(change=change):
+                changed=copy.deepcopy(context);change(changed);self.attach_context(payload,changed)
+                result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+                self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','UNKNOWN'),result)
+        self.attach_context(payload,context)
+        request=payload['round_execution']['entry_request_evidence']['requests'][0]
+        body=json.loads(request['body']);body['position_plan']['signal_inputs'][payload['event']['pair']]['signal_context_sha256']='0'*64
+        request['body']=json.dumps(body);request['body_sha256']=S.digest(request['body'].encode())
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual(result['signal_comparison'],'UNKNOWN')
+
+    def test_existing_durable_feedback_loop_acks_before_incomplete_conditional_replay(self):
+        self.publish();payload,_=self.event();hub=Hub(self.key,[dict(sequence=1,payload=payload)])
+        # Original transport does no production publication/venue IO in this fixture.
+        cycle(self.root,self.key,hub)
+        saved=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json'))
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'],1)
+        self.assertEqual(next(iter(saved['successor_followups'].values()))['status'],'REPLAY_PENDING')
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused'),'PROGRESS')
+        work=self.root/'state/feedback_replays'/F._replay_key(payload)
+        result=S.load(work/'decision.json')
+        self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','CONSISTENT'),result)
+        self.assertEqual(result['parent_feedback_id'],payload['event']['event_id'])
+        self.assertEqual(F.replay_sample_counts(self.root,self.package),dict(completed=0,matched=0,paused=False))
+        self.assertFalse(F.native_followup_requests(self.root))
+        self.assertIsNone(F.advance_bar_replay(self.root,python='unused'))
+        self.assertEqual(S.load(self.root/'state/feedback_consumed.json'),saved)
+
+
+if __name__=='__main__':unittest.main()

@@ -1617,6 +1617,10 @@ def _bar_replay_rule(root, package):
     path=_bar_rule_path(root,package)
     if not path.exists():return None
     rule=S.load(path)
+    if rule.get('rule')=='FROZEN_NR_SIGNAL_REPLAY_V1':
+        if rule.get('package_sha256')!=package:raise ValueError('feedback_nr_package_binding')
+        _nr_replay_source(root,rule)
+        return rule
     if (rule.get('rule')!='FROZEN_BAR_REPLAY_V1' or rule.get('package_sha256')!=package
             or rule.get('schema_version')!=1 or rule.get('qualification')!='NOT_GRANTED'
             or rule.get('family_elimination')is not False or rule.get('Hub_action')is not False
@@ -1636,6 +1640,106 @@ def _bar_replay_rule(root, package):
                 or rule.get('execution_config_sha256')!=S.digest(cfg)):
             raise ValueError('feedback_joint_replay_frozen_config')
     return rule
+
+
+def _nr_replay_source(root, rule):
+    """Read the original signed numerical source; never execute strategy text."""
+    import ast,json
+    import continuing_plan as C
+    if (rule.get('schema_version')!=1 or rule.get('qualification')!='NOT_GRANTED'
+            or rule.get('Hub_action')is not False or rule.get('family_elimination')is not False
+            or rule.get('direction')!='BOTH' or rule.get('timeframe_minutes')!=1
+            or type(rule.get('after_cursor'))is not int or rule['after_cursor']<0
+            or rule.get('entry_bar_tolerance')!=1 or rule.get('minimum_replays_before_pause')!=3
+            or rule.get('prediction_absolute_tolerance')!='0.000000000001'
+            or rule.get('profit_stake_tolerance')!='0.005'
+            or rule.get('comparison_scope')!='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL'):
+        raise ValueError('feedback_nr_replay_rule')
+    directory=C._safe(root,rule['package_directory'])
+    manifest=S.load(directory/'manifest.json')
+    if (S.file_hash(directory/'manifest.json')!=rule['manifest_file_sha256']
+            or S.digest({k:v for k,v in manifest.items()if k!='signature'})!=rule['package_sha256']
+            or manifest['producer_id']!=rule['producer_id']
+            or manifest['strategy_class']!=rule['strategy_class']):
+        raise ValueError('feedback_nr_manifest_changed')
+    for name in ('strategy.py','params.json','config_fragment.json','evidence.json'):
+        p=directory/name;pin=manifest['files'][name]
+        if p.is_symlink()or p.stat().st_size!=pin['bytes']or S.file_hash(p)!=pin['sha256']:
+            raise ValueError('feedback_nr_package_changed')
+    source=(directory/'strategy.py').read_text()
+    constants={}
+    names={'FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL',
+           'GENERATOR_SOURCE_SHA256','EMBEDDED_FUNCTION_SHA256'}
+    for node in ast.parse(source).body:
+        if isinstance(node,ast.Assign)and len(node.targets)==1 and isinstance(node.targets[0],ast.Name):
+            name=node.targets[0].id
+            if name in names:constants[name]=ast.literal_eval(node.value)
+    cfg=S.load(directory/'config_fragment.json')
+    if (set(constants)!=names or set(constants['FROZEN_EXPORTS'])!=set(rule['execution_pairs'])
+            or cfg['pairs']!=rule['execution_pairs']or cfg['timeframe']!='1m'
+            or rule['pair']!=rule['execution_pairs'][0]
+            or S.digest(source.encode())!=rule['strategy_sha256']):
+        raise ValueError('feedback_nr_frozen_contract')
+    ref=rule['prepared_ref'];prepared=C._safe(root,ref['path'])
+    if S.file_hash(prepared)!=ref['sha256']:raise ValueError('feedback_nr_prepared_changed')
+    return source,constants
+
+
+def freeze_forward_package_replay(root, prepared, directory, manifest, package):
+    """Prospective NR registration inside the original pack/outbox transaction.
+
+    It grants no whole-round comparison or research/production qualification.
+    An old visible outbox must never acquire a new retrospective declaration.
+    """
+    from producer import freqai_frozen_strategy as G
+    kw=prepared['publish_kwargs'];directory=Path(directory);root=Path(root)
+    if (manifest['producer_id']!=kw['producer_id']or manifest['strategy_class']!=kw['strategy_class']
+            or any((directory/n).read_bytes()!=b for n,b in kw['files'].items())):
+        raise ValueError('feedback_nr_prepared_package_binding')
+    ref=kw['outbox_metadata']['deployment_ref']
+    import continuing_plan as C
+    deployment=C._safe(root,ref['path'])
+    if S.file_hash(deployment)!=ref['sha256']:raise ValueError('feedback_nr_deployment_changed')
+    marker=deployment.parent/'PREPARED.json';record=S.load(marker)
+    if (S.digest({k:v for k,v in record.items()if k!='body_sha256'})!=record['body_sha256']
+            or record['publish_kwargs']!={k:v for k,v in kw.items()if k!='files'}):
+        raise ValueError('feedback_nr_prepared_binding')
+    identity=dict(package_sha256=package,package_directory=str(directory.relative_to(root)),
+        manifest_file_sha256=S.file_hash(directory/'manifest.json'),
+        producer_id=manifest['producer_id'],strategy_class=manifest['strategy_class'],
+        strategy_sha256=manifest['files']['strategy.py']['sha256'],
+        prepared_ref=dict(path=str(marker.relative_to(root)),sha256=S.file_hash(marker)))
+    path=_bar_rule_path(root,package)
+    if path.exists():
+        prior=_bar_replay_rule(root,package)
+        if any(prior.get(k)!=v for k,v in identity.items()):raise ValueError('feedback_nr_registration_changed')
+        S.sync_file(path)
+        return dict(status='REGISTERED',rule_sha256=S.file_hash(path),reused=True)
+    if (root/'outbox'/(kw['package_id']+'.queued')).exists():
+        return dict(status='NOT_REGISTERED',reason='EXISTING_OUTBOX_NOT_RETROACTIVE',reused=True)
+    # Parse only literals, then compare the WHOLE source with the real renderer.
+    import ast
+    source=(directory/'strategy.py').read_text();values={}
+    for n in ast.parse(source).body:
+        if isinstance(n,ast.Assign)and len(n.targets)==1 and isinstance(n.targets[0],ast.Name):
+            if n.targets[0].id in ('FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL'):
+                values[n.targets[0].id]=ast.literal_eval(n.value)
+    expected=G.render(values['FROZEN_EXPORTS'],values['COMMISSION_OBSERVATIONS'],
+        strategy_class=manifest['strategy_class'],valid_until=values['MODEL_VALID_UNTIL'])
+    if source!=expected:raise ValueError('feedback_nr_renderer_differs')
+    pairs=S.load(directory/'config_fragment.json')['pairs']
+    rule=dict(identity,schema_version=1,rule='FROZEN_NR_SIGNAL_REPLAY_V1',
+        registration_scope='NEW_PACKAGE_PRIOR_UPLOAD',pair=pairs[0],execution_pairs=pairs,
+        direction='BOTH',timeframe='1m',timeframe_minutes=1,
+        engine=S.load(directory/'evidence.json')['freqtrade_version'],
+        comparison_scope='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL',entry_bar_tolerance=1,
+        prediction_absolute_tolerance='0.000000000001',profit_stake_tolerance='0.005',
+        minimum_replays_before_pause=3,minimum_match_fraction='2/3',
+        qualification='NOT_GRANTED',family_elimination=False,Hub_action=False,
+        declared_at=S.now(),after_cursor=transport_cursor(root)['fetch_cursor'])
+    _nr_replay_source(root,rule)
+    S.exclusive(path,S.canonical(rule)+b'\n')
+    return dict(status='REGISTERED',rule_sha256=S.file_hash(path),reused=False)
 
 
 def freeze_package_replay(root, result, package, context):
@@ -1714,6 +1818,15 @@ def _bar_replay_disposition(root, payload, sequence):
     if execution is None:return {'reason':'REPLAY_EXECUTION_DETAILS_PENDING','G2_improvement':False}
     if execution['engine']!=rule['engine'] or execution['timeframe_minutes']!=rule['timeframe_minutes'] or rule['direction']not in('BOTH',execution['direction']):
         return {'reason':'REPLAY_EXECUTION_CONFIGURATION_DIFFERS','G2_improvement':False}
+    if rule['rule']=='FROZEN_NR_SIGNAL_REPLAY_V1':
+        if (execution['opened_at']=='UNKNOWN' or
+                datetime.fromisoformat(execution['opened_at'].replace('Z','+00:00'))<
+                datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))):
+            return {'reason':'BEFORE_PROSPECTIVE_REPLAY_REGISTRATION','G2_improvement':False}
+        return {'status':'REPLAY_PENDING','application':'REPLAY_BEFORE_FOLLOWUP',
+            'reason':'FROZEN_NR_CONDITIONAL_REPLAY_QUEUED','G2_improvement':False,
+            'replay_rule_ref':{'package_sha256':row['package_sha256'],
+                'sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}}
     if rule.get('execution_pairs'):
         # ROUND_CLOSED carries one trade, not the portfolio's initial/open state.
         return {'status':'NO_CHANGE','application':'NO_RESEARCH_CHANGE',
@@ -1723,6 +1836,91 @@ def _bar_replay_disposition(root, payload, sequence):
         'reason':'FROZEN_PER_ROUND_REPLAY_QUEUED','G2_improvement':False,
         'replay_rule_ref':{'package_sha256':row['package_sha256'],
                            'sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}}
+
+
+def _perform_nr_signal_replay(root, payload, rule):
+    """Recompute the original selected signal, not a fictitious portfolio PnL.
+
+    Frozen NR callbacks depend on wall time and funding observations and only
+    emit the last bar. Ordinary historical backtesting is not an equivalent
+    execution. Missing peer/state inputs keep the whole-round result incomplete.
+    """
+    import copy,inspect,json,math,textwrap
+    from producer import freqai_research as F
+    result=dict(status='INCOMPLETE',reason='NR_JOINT_EXECUTION_STATE_UNKNOWN',
+        comparison_scope='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL',signal_comparison='UNKNOWN',
+        joint_state='UNKNOWN',economic_qualification='NOT_GRANTED',counts_as_OOS=False,
+        parent_feedback_id=payload['event']['event_id'])
+    try:
+        _,frozen=_nr_replay_source(root,rule)
+        for name in ('digest','affine_predict','signal_direction'):
+            raw=textwrap.dedent(inspect.getsource(getattr(F,name))).encode()
+            if frozen['EMBEDDED_FUNCTION_SHA256'].get(name)!=S.digest(raw):
+                raise ValueError('NR_REPLAY_FUNCTION_VERSION_UNKNOWN')
+        evidence=_entry_request_evidence(payload)
+        if evidence['status']!='AVAILABLE':
+            raise ValueError('NR_ENTRY_REQUEST_'+evidence['status'])
+        execution=_round_execution(payload);pair=payload['event']['pair'];checks=[]
+        from feedback_state import _json
+        model=frozen['FROZEN_EXPORTS'][pair]
+        def at(value):
+            parsed=datetime.fromisoformat(value.replace('Z','+00:00'))
+            if parsed.tzinfo is None:raise ValueError('NR_INPUT_TIME_UNKNOWN')
+            return parsed.timestamp()
+        def finite(value):
+            if type(value)not in(int,float)or not math.isfinite(value):
+                raise ValueError('NR_NUMERIC_INPUT_UNKNOWN')
+            return value
+        for request in evidence['requests']:
+            body=json.loads(request['body']);plan=body['position_plan'];item=plan['signal_inputs'][pair]
+            raw=item.get('signal_context_json')
+            if type(raw)is not str or S.digest(raw.encode())!=item.get('signal_context_sha256'):
+                raise ValueError('NR_SIGNAL_CONTEXT_OR_HASH_UNKNOWN')
+            context=_json(raw)
+            expected_side=execution['direction'].lower()
+            if (context.get('schema_version')!=1 or context['pair']!=pair
+                    or context['model_version']!=model['model_version']
+                    or context['feature_columns']!=model['features']
+                    or context['prediction_column']!='&-return_60m'
+                    or context['model_valid_until']!=frozen['MODEL_VALID_UNTIL'][pair]
+                    or context['entry_side']!=expected_side or plan['side']!=expected_side
+                    or type(context['do_predict'])is not int or context['do_predict']not in(0,1)):
+                raise ValueError('NR_SIGNAL_INPUT_BINDING_UNKNOWN')
+            closed=at(context['candle_closed_at']);observed=at(context['decision_observed_at'])
+            if (closed-at(context['candle_open_at'])!=60
+                    or not model['trained_timestamp']<=closed<=observed<at(context['model_valid_until'])
+                    or not at(rule['declared_at'])<=closed<=at(body['signal_at'])<=at(execution['opened_at'])
+                    or at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']
+                    or observed>at(body['signal_at'])):
+                raise ValueError('NR_INPUT_AVAILABLE_TIME_UNKNOWN')
+            costs=context['commission_funding_observation'];base=copy.deepcopy(frozen['COMMISSION_OBSERVATIONS'][pair]['60'])
+            for side in ('long','short'):base[side]['funding_cost_rate']=0.0
+            extras=('funding_observed_at','funding_timestamp','funding_source_ref')
+            if ({k:v for k,v in costs.items()if k not in extras}!=base
+                    or costs['funding_observed_at']!=context['decision_observed_at']
+                    or costs['funding_source_ref']!='Freqtrade.DataProvider.funding_rate:'+pair+':fundingTimestamp'
+                    or not at(costs['funding_timestamp'])>max(closed,observed)+3600):
+                raise ValueError('NR_ORIGINAL_COST_OR_FUNDING_UNKNOWN')
+            values=context['feature_values']
+            if type(values)is not list or len(values)!=len(model['features']):
+                raise ValueError('NR_FEATURE_INPUT_UNKNOWN')
+            import numpy as np
+            matrix=np.asarray([[finite(v)for v in values]],dtype='float64')
+            prediction=float(F.affine_predict(model,matrix)[0,model['targets'].index('&-return_60m')])
+            original=finite(context['prediction'])
+            direction=F.signal_direction(prediction,context['do_predict'],costs,context['decision_observed_at'])
+            same=abs(prediction-original)<=float(rule['prediction_absolute_tolerance'])
+            checks.append(dict(order_id=request['order_id'],request_sha256=request['body_sha256'],
+                signal_context_sha256=item['signal_context_sha256'],recomputed_prediction=prediction,
+                recorded_prediction=original,prediction_consistent=same,
+                side_consistent=direction==(1 if expected_side=='long'else-1)))
+        if not checks:raise ValueError('NR_ENTRY_REQUEST_UNKNOWN')
+        result.update(signal_comparison='CONSISTENT'if all(c['prediction_consistent']and c['side_consistent']for c in checks)else'INCONSISTENT',
+            signal_checks=checks,signal_inputs_scope='ORIGINAL_SELECTED_PAIR_FEATURES_NOT_REDERIVED_OHLCV')
+    except (KeyError,ValueError,TypeError,IndexError,AttributeError,OverflowError)as error:
+        # Optional inputs never turn an unknown context into a model mismatch.
+        result['input_gap']=str(error)if isinstance(error,ValueError)else type(error).__name__
+    return result
 
 
 def _replay_key(payload):
@@ -2027,6 +2225,8 @@ def _replay_data_coverage(data, rule, start, end):
 
 def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None):
     """Use the original Core invocation journal and public download command."""
+    if rule['rule']=='FROZEN_NR_SIGNAL_REPLAY_V1':
+        return _perform_nr_signal_replay(root,reception['payload'],rule)
     if rule.get('execution_pairs'):
         return {'status':'INCOMPLETE','reason':'JOINT_PORTFOLIO_STATE_UNKNOWN',
             'execution_pairs':rule['execution_pairs'],'execution_config_sha256':rule['execution_config_sha256']}
