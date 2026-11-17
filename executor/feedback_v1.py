@@ -4,6 +4,7 @@ Only the original observer may publish a reconciled snapshot. HTTP reads never
 invent events. Existing consumer schema and original native records stay intact.
 """
 from datetime import datetime, timezone
+from contextlib import closing
 from decimal import Decimal, InvalidOperation
 import json, logging, os, re, sqlite3
 from pathlib import Path
@@ -19,6 +20,8 @@ MIN_UNACKED_DAYS = 7
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 LOG = logging.getLogger(__name__)
 _WARNED = set()
+ENTRY_FIELDS = ('entry_request_originals','entry_request_evidence_status',
+                'entry_request_evidence_reason','entry_request_missing')
 
 
 def need(ok, reason):
@@ -44,6 +47,69 @@ def native_document(raw,limit=MAX_SOURCE_DOCUMENT):
     value=json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:need(False,'feedback_source_nonfinite'))
     native_bytes(value)  # Reject overflow-to-infinity too.
     return value
+
+
+def retain_entry_request_originals(state, record, snapshot):
+    """Optional late read of original requests, never a new trading snapshot.
+
+    Only bindings already present in the passed observer events are eligible.
+    The request/binding read is one read-only transaction; it does not claim a
+    simultaneous transaction with Freqtrade's separate database.
+    """
+    if 'entry_request_originals' in snapshot or 'events' not in snapshot:return dict(snapshot)
+    evidence=dict(entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
+                  entry_request_evidence_reason='NO_BOUND_ENTRY_REQUESTS',entry_request_missing=[])
+    try:
+        orders={(o['ft_pair'],str(o['order_id'])) for o in snapshot['orders']}
+        required={(e['pair'],str(e['order_id'])):e['signal_at'] for e in snapshot.get('events',[])
+                  if e.get('kind')=='ENTRY' and (e['pair'],str(e['order_id'])) in orders}
+        need(len(required)<=5000,'entry_request_bound')
+        evidence['entry_request_missing']=[dict(pair=p,order_id=o) for p,o in sorted(required)]
+        if required:
+            path=Path(state)/'entry_attempts.sqlite3'
+            need(path.is_file() and not path.is_symlink() and path.resolve()==path,'entry_request_physical_source')
+            budget=max(0,MAX_SOURCE-len(native_bytes(snapshot)));used=2;found=set()
+            with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.25)) as c:
+                c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
+                c.set_progress_handler(lambda:1,2_000_000);c.execute('BEGIN')
+                for (pair,oid),signal_at in sorted(required.items()):
+                    binding=c.execute('SELECT signal_at,kind FROM order_bindings WHERE pair=? AND order_id=? LIMIT 2',
+                                      (pair,oid)).fetchall()
+                    need(len(binding)==1 and binding[0][1]=='ENTRY' and binding[0][0]==signal_at,
+                         'entry_request_observed_binding_changed')
+                    rows=c.execute("SELECT client_id,body FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=? AND json_extract(body,'$.run_id')=? AND json_extract(body,'$.package_sha256')=? LIMIT 2",
+                                   (oid,pair,record['run_id'],record['package_sha256'])).fetchall()
+                    need(len(rows)<=1,'entry_request_ambiguous')
+                    for client,body in rows:
+                        need(type(body)is str,'entry_request_original_text')
+                        original=native_document(body.encode(),limit=MAX_SOURCE)
+                        expected=dict(pair=pair,run_id=record['run_id'],package_sha256=record['package_sha256'],
+                                      intent_id=client,client_order_id=client,strategy_id=record['strategy_class'])
+                        need(type(original)is dict and all(original.get(k)==v for k,v in expected.items())
+                             and utc(original['signal_at'])==utc(signal_at),'entry_request_original_binding')
+                        item=dict(pair=pair,order_id=oid,client_id=client,body=body,body_sha256=sha256(body.encode()))
+                        used+=len(native_bytes(item))+1;need(used<=budget,'entry_request_source_budget')
+                        evidence['entry_request_originals'].append(item);found.add((pair,oid))
+            evidence.update(entry_request_evidence_status='AVAILABLE' if found==set(required) else 'PARTIAL' if found else 'UNKNOWN',
+                            entry_request_evidence_reason=None if found==set(required) else 'ENTRY_REQUEST_ORIGINAL_MISSING',
+                            entry_request_missing=[dict(pair=p,order_id=o) for p,o in sorted(set(required)-found)])
+    except Exception as exc:
+        evidence.update(entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
+                        entry_request_evidence_reason=type(exc).__name__)
+    result=dict(snapshot,**evidence)
+    if len(native_bytes(result))>MAX_SOURCE and evidence['entry_request_originals']:
+        result.update(entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
+                      entry_request_evidence_reason='ENTRY_REQUEST_SOURCE_BUDGET')
+    return result
+
+
+def source_snapshot(record, snapshot, control):
+    """Use the same optional-field shedding before publish and pending save."""
+    try:raw=native_bytes(dict(record=record,snapshot=snapshot,control=control))
+    except (TypeError,ValueError,UnicodeError):raw=b''
+    if not raw or len(raw)>MAX_SOURCE_DOCUMENT:
+        return {k:v for k,v in snapshot.items() if k not in ENTRY_FIELDS}
+    return snapshot
 
 
 def rounds(record, snapshot, control):
@@ -336,16 +402,8 @@ class Feedback:
             return {'persisted':0,'duplicates':0}
         # Retain the complete original observer fields, not only a hash pointing
         # at a later mutable native DB or gate. One document per new event batch.
-        document = {'snapshot':snapshot,'control':control,'record':record}
-        try:raw = native_bytes(document)
-        except (TypeError,ValueError,UnicodeError):raw = b''
-        if not raw or len(raw) > MAX_SOURCE_DOCUMENT:
-            # Optional replay inputs must not displace the original complete
-            # trade/control/record document. Absence remains UNKNOWN downstream.
-            document['snapshot'] = {k:v for k,v in snapshot.items() if k not in
-                ('entry_request_originals','entry_request_evidence_status',
-                 'entry_request_evidence_reason','entry_request_missing')}
-            raw = native_bytes(document)
+        document = {'snapshot':source_snapshot(record,snapshot,control),'control':control,'record':record}
+        raw = native_bytes(document)
         need(len(raw)<=MAX_SOURCE_DOCUMENT,'feedback_source_document_bound')
         owner = record['producer_id']; self.key(owner)
         now = stamp(self.clock()); digest = sha256(raw); added = duplicates = 0

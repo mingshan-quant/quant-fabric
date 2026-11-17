@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from producer import freqai_frozen_strategy as G, freqai_research as F
 from executor import freqtrade_supervisor as S
+from executor.feedback_v1 import retain_entry_request_originals
 from tests import test_freqai_frozen_strategy as frozen
 from tests import test_r40_ordinary_account_bridge as ordinary
 
@@ -133,7 +134,8 @@ class SnapshotEvidence(unittest.TestCase):
         self.addCleanup(self.fixture.tearDown); self.fixture.filled()
 
     def snapshot(self):
-        return S.collect_native(self.fixture.state, self.fixture.record)
+        return retain_entry_request_originals(self.fixture.state,self.fixture.record,
+                                              S.collect_native(self.fixture.state,self.fixture.record))
 
     def test_exact_run_pair_order_retains_original_body_and_generated_context(self):
         pair = self.generated_pair; old = self.snapshot()
@@ -209,7 +211,9 @@ class SnapshotEvidence(unittest.TestCase):
             helper = importlib.util.module_from_spec(spec); spec.loader.exec_module(helper)
             before = self.snapshot()
             self.assertEqual(before['entry_request_evidence_status'], 'AVAILABLE')
-            self.assertEqual(helper.collect_native(self.fixture.state, self.fixture.record), before)
+            generated=helper.collect_native(self.fixture.state, self.fixture.record)
+            self.assertEqual(generated,S.collect_native(self.fixture.state,self.fixture.record))
+            self.assertEqual(retain_entry_request_originals(self.fixture.state,self.fixture.record,generated),before)
             # Exercise the unchanged 2MB production limit, not a module-global hook
             # that disappears when the original function is extracted.
             with sqlite3.connect(self.fixture.guard.db) as c:
@@ -218,12 +222,49 @@ class SnapshotEvidence(unittest.TestCase):
                 c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (json.dumps(body), client))
             original_dbs = {p:p.read_bytes() for p in (self.fixture.db, self.fixture.guard.db)}
             for collect in (S.collect_native, helper.collect_native):
-                actual = collect(self.fixture.state, self.fixture.record)
+                actual = retain_entry_request_originals(self.fixture.state,self.fixture.record,
+                                                        collect(self.fixture.state,self.fixture.record))
                 self.assertEqual(actual['entry_request_evidence_status'], 'UNKNOWN')
                 self.assertEqual(actual['entry_request_originals'], [])
                 for key in ('trades','orders','events','snapshot_sha256','filled_positions'):
                     self.assertEqual(actual[key], before[key])
             self.assertTrue(all(p.read_bytes()==raw for p,raw in original_dbs.items()))
+
+    def test_later_binding_cannot_rewrite_original_observer_events(self):
+        original=S.collect_native(self.fixture.state,self.fixture.record)
+        unchanged=deepcopy(original)
+        with sqlite3.connect(self.fixture.guard.db) as c:
+            c.execute("UPDATE order_bindings SET signal_at='2026-11-02T00:00:00Z' WHERE kind='ENTRY'")
+        actual=retain_entry_request_originals(self.fixture.state,self.fixture.record,original)
+        self.assertEqual(actual['entry_request_evidence_status'],'UNKNOWN')
+        self.assertEqual(actual['entry_request_originals'],[]);self.assertEqual(original,unchanged)
+        for key in original:self.assertEqual(actual[key],original[key])
+
+    def test_actual_post_gate_delivery_retains_original_request_and_page(self):
+        from executor.read_delivery_v1 import persist_feedback_snapshot
+        from tests.test_feedback_entry_input_projection import EntryInputProjection, NEW
+        delivery=EntryInputProjection();delivery.setUp();self.addCleanup(delivery.doCleanups)
+        # Only this fixture's synthetic Exchange is called; no venue exists.
+        self.fixture.bot.execute_trade_exit(self.fixture.trades()[0],2400,None)
+        self.fixture.now+=timedelta(seconds=1)
+        record=dict(self.fixture.record,producer_id=NEW,freqtrade_version_required='2026.10')
+        snapshot=S.collect_native(self.fixture.state,record);original=deepcopy(snapshot)
+        self.assertNotIn('entry_request_originals',snapshot)
+        control=dict(run_id=record['run_id'],package_sha256=record['package_sha256'],
+                     reconciliation='PASS',snapshot_sha256=snapshot['snapshot_sha256'],
+                     observed_at=self.fixture.now.isoformat().replace('+00:00','Z'))
+        consumer=self.fixture.consumer;consumer.intake=delivery.store
+        dbs={p:p.read_bytes() for p in (self.fixture.db,self.fixture.guard.db)}
+        with patch.dict('os.environ',QF_RESEARCH_FEEDBACK_V1='1'),patch('executor.read_delivery_v1.open_delivery',return_value=delivery.service):
+            self.assertEqual(persist_feedback_snapshot(consumer,record,snapshot,control)['state'],'PERSISTED')
+        self.assertEqual(snapshot,original);self.assertTrue(all(p.read_bytes()==raw for p,raw in dbs.items()))
+        event=delivery.service.page(NEW,0,64)['events'][0]['payload']
+        self.assertEqual(event['event']['run_id'],record['run_id'])
+        evidence=event['round_execution']['entry_request_evidence']
+        self.assertEqual(evidence['status'],'AVAILABLE');self.assertEqual(len(evidence['requests']),1)
+        with sqlite3.connect(self.fixture.guard.db) as c:
+            raw=c.execute('SELECT body FROM account_native_requests').fetchone()[0]
+        self.assertEqual(evidence['requests'][0]['body'],raw)
 
 class RequestAndDocumentEvidence(unittest.TestCase):
     def test_original_16kb_handoff_budget(self):
