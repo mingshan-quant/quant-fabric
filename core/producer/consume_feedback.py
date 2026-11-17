@@ -20,7 +20,7 @@ from feedback_state import Store as FeedbackStore, status_source as _source, ori
 ROOT = Path(__import__('os').getenv('QF_THIN_ROOT',str(Path(__file__).resolve().parents[1])))
 MAX_SOURCE = 50000
 MAX_SOURCES = 64
-MAX_SOURCE_BYTES = 4 * 1024 * 1024
+MAX_SOURCE_BYTES = 8 * 1024 * 1024
 MAX_SOURCE_DOCUMENTS = 4096
 MAX_REJECTIONS = 128
 IDENTITY_FIELDS = ("event_id", "run_id", "result_type", "sequence", "trade_id",
@@ -797,7 +797,7 @@ def _round_execution(payload):
         'fills','fees','net_profit','funding_fees','stake_amount','net_profit_basis','fee_basis'}
     row=payload['event']
     live=row.get('mode')=='LIVE'
-    if (type(value)is not dict or set(value)not in(fields,fields|{'diagnostic_entry_id'}) or type(value['schema_version'])is not int
+    if (type(value)is not dict or set(value)-{'entry_request_evidence'}not in(fields,fields|{'diagnostic_entry_id'}) or type(value['schema_version'])is not int
             or 'diagnostic_entry_id'in value and (type(value['diagnostic_entry_id'])is not str
                 or re.fullmatch(r'qf-dp-[0-9a-f]{24}',value['diagnostic_entry_id'])is None)
             or value['schema_version']!=1 or value['kind']!=('NATIVE_LIVE_ROUND_EXECUTION_V1'if live else'NATIVE_DRYRUN_ROUND_EXECUTION_V1')
@@ -1244,6 +1244,18 @@ def validate_transport_page(doc, after, limit=64):
     return doc
 
 
+def _same_transport_payload(original, replayed):
+    """Only an optional field's presence may vary across a restored projection."""
+    if original==replayed:return True
+    if type(original)is not dict or type(replayed)is not dict:return False
+    left,right=original.get('round_execution'),replayed.get('round_execution')
+    if (type(left)is not dict or type(right)is not dict
+            or ('entry_request_evidence'in left)==('entry_request_evidence'in right)):return False
+    left,right=dict(left),dict(right)
+    left.pop('entry_request_evidence',None);right.pop('entry_request_evidence',None)
+    return dict(original,round_execution=left)==dict(replayed,round_execution=right)
+
+
 def receive_transport_page(root, raw, after, *, limit=64):
     """Durable original page + one keyed disposition, then prepare a remote ACK.
 
@@ -1278,7 +1290,8 @@ def receive_transport_page(root, raw, after, *, limit=64):
             key='signed-cursor-'+S.digest(scope)
             prior=state.setdefault('receptions',{}).get(key)
             if prior is not None:
-                if (prior.get('payload_sha256')!=S.digest(payload)
+                if (prior.get('payload_sha256')!=S.digest(prior.get('payload'))
+                        or not _same_transport_payload(prior.get('payload'),payload)
                         or prior.get('transport_sequence')!=entry['sequence']):
                     raise ValueError('feedback_transport_identity_conflict')
                 decision=state.get('successor_followups',{}).get(key)
@@ -1333,8 +1346,8 @@ def _pending_ack_durability(root, store, state, pending):
         reception=state.get('receptions',{}).get(key);decision=state.get('successor_followups',{}).get(key)
         result=state.get('result_events',{}).get(key)
         if (type(saved)is not dict or saved.get('ack_plan')is not None
-                or type(reception)is not dict or reception.get('payload')!=p
-                or reception.get('payload_sha256')!=S.digest(p)or reception.get('scope_identity')!=scope
+                or type(reception)is not dict or not _same_transport_payload(reception.get('payload'),p)
+                or reception.get('payload_sha256')!=S.digest(reception.get('payload'))or reception.get('scope_identity')!=scope
                 or reception.get('transport_sequence')!=entry['sequence']
                 or not _disposition_valid(root,decision,scope)
                 or decision.get('G2_improvement')is not False
@@ -1343,7 +1356,8 @@ def _pending_ack_durability(root, store, state, pending):
             raise ValueError('feedback_ack_disposition_not_durable')
         source=reception['source_ref'];source_raw=_transport_read(root,source);source_doc=_json(source_raw)
         source_doc=validate_transport_page(source_doc,source_doc.get('after_cursor'),128)
-        if entry not in source_doc['events']:raise ValueError('feedback_ack_source_not_original')
+        if not any(row['sequence']==entry['sequence']and row['payload']==reception['payload']for row in source_doc['events']):
+            raise ValueError('feedback_ack_source_not_original')
         S.sync_file(Path(root)/source['path'],source_raw)
         S.sync_file(store.folder/_filename(key))
         dispositions.append({'key':key,'scope_identity':scope,'disposition':decision})
@@ -1491,7 +1505,8 @@ def renew_expired_transport_ack(root,page_raw,rejection_raw,signer):
         for entry in fresh['events']:
             p=entry['payload'];e=p['event'];scope=[p['owner_producer_id'],p['source'],e['run_id'],e['event_id']]
             key='signed-cursor-'+S.digest(scope);reception=state.get('receptions',{}).get(key);decision=state.get('successor_followups',{}).get(key)
-            if (type(reception)is not dict or reception.get('payload_sha256')!=S.digest(p)
+            if (type(reception)is not dict or reception.get('payload_sha256')!=S.digest(reception.get('payload'))
+                    or not _same_transport_payload(reception.get('payload'),p)
                     or not _disposition_valid(root,decision,scope)):
                 raise ValueError('feedback_ack_refresh_disposition_not_durable')
             dispositions.append({'key':key,'scope_identity':scope,'disposition':decision})
