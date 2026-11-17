@@ -30,9 +30,13 @@ An optional decision={at, inputs:[{available_at, source_ref}]} is checked at
 decision time; a later fill/received_at is a result, not a decision input.
 Missing or conflicting evidence raises EvidenceError without side effects.
 Unknown order outcomes or missing common-as_of marks return UNKNOWN PnL.
+An optional valuation_grid={start,end,step_seconds} emits a fixed UTC path.
+Its initial point is the supplied flat capital BEFORE start-time events; later
+points include all events through that instant. Open legs need exact-time marks.
+Missing points stay UNKNOWN, including each adjacent return; none are dropped.
 """
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 import json
 import re
@@ -144,7 +148,7 @@ def evaluate_events(document):
 
 def _evaluate(document):
     _keys(document, ("schema_version", "capital_basis", "initial_state", "initial_capital_usdt",
-                     "as_of", "events"), ("ordering_ref",))
+                     "as_of", "events"), ("ordering_ref", "valuation_grid"))
     _need(type(document["schema_version"]) is int and document["schema_version"] == 1, "schema_version")
     _need(document["capital_basis"] == CAPITAL_BASIS, "all_committed_capital_required")
     _need(document["initial_state"] == "FLAT", "flat_initial_state_required")
@@ -154,12 +158,41 @@ def _evaluate(document):
     _need(type(events) is list and len(events) <= 100_000, "events_bound")
     if "ordering_ref" in document:
         _text(document["ordering_ref"], "ordering_ref")
+    grid = document.get("valuation_grid")
+    grid_start = next_point = step = None
+    if grid is not None:
+        _keys(grid, ("start", "end", "step_seconds"))
+        grid_start = next_point = _time(grid["start"], "grid_start")
+        end = _time(grid["end"], "grid_end")
+        seconds = grid["step_seconds"]
+        _need(type(seconds) is int and 1 <= seconds <= 86400 and next_point < end == as_of,
+              "valuation_grid_scope")
+        step = timedelta(seconds=seconds)
+        _need((end-next_point) % step == timedelta(0) and (end-next_point) // step <= 100_000,
+              "valuation_grid_alignment_or_batch_bound")
     positions, marks, seen, records, missing = {}, {}, {}, [], []
     unknown_positions, financial_order, settlements = set(), {}, set()
     cash = initial
     realized_total = fees_total = funding_total = Decimal(0)
     duplicates = 0
     previous_at = None
+    equity_path, previous_equity = [], None
+
+    def sample(at):
+        nonlocal previous_equity
+        equity, _, gaps = _valuation(positions, marks, unknown_positions, cash, at, missing)
+        rate = (equity / previous_equity - 1 if equity is not None
+                and previous_equity is not None and previous_equity > 0 else None)
+        equity_path.append(dict(at=at.isoformat().replace("+00:00", "Z"),
+            basis="PRE_INITIAL_EVENTS_FLAT_CAPITAL" if not equity_path else "POST_ALL_EVENTS_AT_GRID_TIME",
+            equity_usdt=_number(equity) if equity is not None else UNKNOWN,
+            recorded_cash_usdt=_number(cash),
+            return_on_previous_equity=_number(rate) if rate is not None else UNKNOWN,
+            missing=gaps))
+        previous_equity = equity
+    if grid is not None:
+        sample(next_point)
+        next_point += step
     common = {"source", "scope", "kind", "event_id", "at"}
     fields = {
         "FILL": {"symbol", "side", "quantity", "price", "price_basis", "fee_usdt",
@@ -196,6 +229,13 @@ def _evaluate(document):
             _need(seen[identity] == economic, "event_identity_conflict")
             duplicates += 1
             continue
+        if grid is not None:
+            _need(at >= grid_start, "event_before_grid_initial_flat_state")
+            # Finish every event at an instant before valuing that instant.
+            # A missing open-leg mark is not forward-filled to the next grid.
+            while next_point < at:
+                sample(next_point)
+                next_point += step
         order = event.get("order")
         if order is not None:
             _need(type(order) is int and order >= 0, "event_order")
@@ -275,13 +315,36 @@ def _evaluate(document):
         records.append(dict(original=json.loads(encoded), effect=effect))
         seen[identity] = economic
         previous_at = at
-    unrealized, position_rows = Decimal(0), []
+    if grid is not None:
+        while next_point <= as_of:
+            sample(next_point)
+            next_point += step
+    equity, position_rows, final_missing = _valuation(
+        positions, marks, unknown_positions, cash, as_of, missing)
+    return dict(schema_version=1, scope="SUPPLIED_LINEAR_USDM_EVENTS_ONLY_NOT_COMPLETE_ACCOUNT_PROOF",
+        status="KNOWN_ACCOUNTING_ONLY" if equity is not None else UNKNOWN, ranking_allowed=False,
+        arithmetic="DECIMAL_PRECISION_50_NO_VENUE_ROUNDING", capital_basis=CAPITAL_BASIS,
+        initial_capital_usdt=_number(initial), recorded_cash_usdt=_number(cash),
+        realized_price_pnl_usdt=_number(realized_total), fees_usdt=_number(fees_total),
+        funding_cash_usdt=_number(funding_total),
+        equity_usdt=_number(equity) if equity is not None else UNKNOWN,
+        net_pnl_usdt=_number(equity-initial) if equity is not None else UNKNOWN,
+        return_on_committed_capital=_number((equity-initial)/initial) if equity is not None else UNKNOWN,
+        positions=position_rows, events=records, duplicate_events=duplicates,
+        equity_path=equity_path,
+        equity_path_scope="SUPPLIED_GRID_ONLY_NO_GAP_FILL_NOT_PROOF_OF_STREAM_COMPLETENESS",
+        accounting_missing=final_missing, missing=list(LIMITATIONS)+final_missing)
+
+
+def _valuation(positions, marks, unknown_positions, cash, at, order_missing):
+    """One valuation for terminal accounting and every optional calendar point."""
+    unrealized, position_rows, missing = Decimal(0), [], list(order_missing)
     for key, position in sorted(positions.items()):
         source, scope, symbol = key
         if not position.quantity and key not in unknown_positions:
             continue
         mark = marks.get(key)
-        mark_complete = mark is not None and mark[0] == as_of
+        mark_complete = mark is not None and mark[0] == at
         if not mark_complete:
             missing.append("COMMON_AS_OF_MARK_REQUIRED:" + "/".join(key))
         complete = mark_complete and key not in unknown_positions
@@ -295,14 +358,4 @@ def _evaluate(document):
             entry_price=UNKNOWN if uncertain else _number(position.entry), mark_price=_number(mark[1]) if complete else UNKNOWN,
             unrealized_pnl_usdt=_number(pnl) if complete else UNKNOWN))
     equity = cash + unrealized if not missing else None
-    return dict(schema_version=1, scope="SUPPLIED_LINEAR_USDM_EVENTS_ONLY_NOT_COMPLETE_ACCOUNT_PROOF",
-        status="KNOWN_ACCOUNTING_ONLY" if equity is not None else UNKNOWN, ranking_allowed=False,
-        arithmetic="DECIMAL_PRECISION_50_NO_VENUE_ROUNDING", capital_basis=CAPITAL_BASIS,
-        initial_capital_usdt=_number(initial), recorded_cash_usdt=_number(cash),
-        realized_price_pnl_usdt=_number(realized_total), fees_usdt=_number(fees_total),
-        funding_cash_usdt=_number(funding_total),
-        equity_usdt=_number(equity) if equity is not None else UNKNOWN,
-        net_pnl_usdt=_number(equity-initial) if equity is not None else UNKNOWN,
-        return_on_committed_capital=_number((equity-initial)/initial) if equity is not None else UNKNOWN,
-        positions=position_rows, events=records, duplicate_events=duplicates,
-        accounting_missing=missing, missing=list(LIMITATIONS)+missing)
+    return equity, position_rows, missing
