@@ -23,7 +23,6 @@ import urllib.request
 from producer.contract_v1 import ContractError, canonical, sha256, utc
 from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _write
 
-_FEEDBACK_TABLE_SOURCE_BYTES = 2_000_000  # Existing feedback trade-table limit; not an entry gate.
 PUBLIC_OBSERVATION_REASONS = {
     "loaded_runtime_not_fresh_or_bound", "native_dryrun_database_unavailable",
     "native_trade_binding", "native_order_binding", "native_filled_position_mismatch",
@@ -114,6 +113,8 @@ def public_quotes(pairs, *, observation_sink=None):
 
 def collect_native(state, binding, *, limit=5000):
     """Consistent bounded SELECTs only. No ORM imports, no trading DB writes."""
+    # This function is also frozen alone by build_input_support.
+    feedback_table_source_bytes = 2_000_000
     state = Path(state)
     from executor.execution_environment import database_name,order_id_valid
     db = state / database_name(binding)
@@ -241,7 +242,7 @@ def collect_native(state, binding, *, limit=5000):
                 elif c.execute("SELECT 1 FROM sqlite_schema WHERE name='account_native_requests' AND type='table'").fetchone() is None:
                     entry_request_evidence_reason = 'NO_ACCOUNT_NATIVE_REQUESTS_TABLE'
                 else:
-                    budget = max(0, _FEEDBACK_TABLE_SOURCE_BYTES - len(_json(snapshot)))
+                    budget = max(0, feedback_table_source_bytes - len(_json(snapshot)))
                     used = 2
                     for (pair, oid), signal_at in sorted(required.items()):
                         rows = c.execute("SELECT client_id,body FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=? AND json_extract(body,'$.run_id')=? AND json_extract(body,'$.package_sha256')=?", (oid, pair, binding['run_id'], binding['package_sha256'])).fetchall()
