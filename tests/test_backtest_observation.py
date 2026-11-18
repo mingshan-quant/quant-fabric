@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from producer.backtest_observation import observe_backtests, read_observation
+from producer.backtest_observation import observe_backtests, read_observation, _terminal_open_only
 
 try:
     import freqtrade
@@ -230,6 +230,31 @@ class ObservationReader(unittest.TestCase):
 
 @unittest.skipUnless(SDK, "Official FT 2026.10 is absent: reader tests still run; full engine is Main's separate evidence.")
 class OfficialObservationComponents(unittest.TestCase):
+    def test_exact_cutoff_requires_open_only_sentinel_without_editing_input(self):
+        import pandas as pd
+        binding=dict(backtest_valuation_grid=dict(start=START.isoformat(),end=END.isoformat(),step_seconds=3600))
+        frame=pd.DataFrame([dict(date=END,open=100.,high=100.,low=100.,close=100.,volume=0.)])
+        before=frame.copy(deep=True)
+        _terminal_open_only({PAIR:frame},START,END,binding)
+        pd.testing.assert_frame_equal(frame,before)
+        for key,value in [('high',150.),('low',50.),('close',90.),('volume',1.)]:
+            changed=frame.copy();changed.loc[0,key]=value
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,'terminal_future_bar'):
+                _terminal_open_only({PAIR:changed},START,END,binding)
+        # Legacy observations are not silently reinterpreted or rewritten.
+        _terminal_open_only({PAIR:changed},START,END,{})
+
+    def test_exact_cutoff_rejects_missing_duplicate_and_wrong_window(self):
+        import pandas as pd
+        binding=dict(backtest_valuation_grid=dict(start=START.isoformat(),end=END.isoformat(),step_seconds=3600))
+        row=dict(date=END,open=100.,high=100.,low=100.,close=100.,volume=0.)
+        frame=pd.DataFrame([row])
+        for changed in (frame.iloc[:0],pd.DataFrame([row,row])):
+            with self.assertRaisesRegex(ValueError,'terminal_open_required'):
+                _terminal_open_only({PAIR:frame,BLOCKED:changed},START,END,binding)
+        with self.assertRaisesRegex(ValueError,'effective_window_mismatch'):
+            _terminal_open_only({PAIR:frame},START,END+timedelta(hours=1),binding)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
