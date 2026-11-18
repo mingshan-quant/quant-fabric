@@ -331,6 +331,21 @@ def compose_account_readout(snapshot, projection, collector):
     return result
 
 
+def compose_account_revision(operating):
+    generate = [n for n in ast.parse(operating).body
+                if isinstance(n, ast.FunctionDef) and n.name == 'generate']
+    marker = b'        snapshot = collector(root, window_end=end, observed_at=now,**inputs)\n'
+    need(len(generate) == 1 and operating.count(marker) == 1
+         and marker.strip().decode() in ast.get_source_segment(operating.decode(), generate[0]),
+         'ACCOUNT_REVISION_SEAM')
+    result = operating.replace(marker, marker +
+        b'        if ready:\n'
+        b'            from reporting_snapshot import preserve_sealed_account_readout\n'
+        b'            preserve_sealed_account_readout(snapshot, ready[0])\n', 1)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
           account_source=None):
@@ -364,6 +379,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
             need(raw is not None and ref['path'] == path.relative_to(ROOT).as_posix()
                  and ref['pin'] == pin(raw), 'ACCOUNT_REPORT_INPUT_PIN')
         snapshot = compose_account_readout(captured['reporting_snapshot.py'], account_projection, account_source)
+        operating = compose_account_revision(operating)
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_ACCOUNT_REVISION_OUTPUT_PIN')
     elif update == 'publication_retirement':
         operating, dimensions = compose_publication_retirement(operating, dimensions)
         need(pin(operating) == manifest['outputs']['operating_report']

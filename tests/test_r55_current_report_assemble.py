@@ -339,6 +339,7 @@ def after(): return 'unchanged'
             for name, path in (('account_projection', B.ACCOUNT_READOUT), ('account_source', B.ACCOUNT_SOURCE)):
                 self.assertEqual(M['git_inputs'][name]['pin'], B.pin(path.read_bytes()))
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
         else:
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])

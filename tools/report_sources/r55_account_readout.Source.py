@@ -23,9 +23,14 @@ def _account_window_readout(root, window, observed):
             if (readout.get('schema') != 'qf.report-account-source.v1'
                     or readout.get('selected_package_sha256') != digest
                     or readout['cashflow']['start'] != window['start']
-                    or readout['cashflow']['end_exclusive'] != window['end']
-                    or not 0 <= (_ri_time(readout['sample']['at']) - end).total_seconds() < 300):
+                    or readout['cashflow']['end_exclusive'] != window['end']):
                 raise ValueError('ACCOUNT_REPORT_RESULT_SCOPE')
+            sample = readout['sample']
+            if sample.get('status') == 'READ':
+                if not 0 <= (_ri_time(sample['at']) - end).total_seconds() < 300:
+                    readout['sample'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_SAMPLE_OUTSIDE_WINDOW'}
+            elif sample.get('status') != 'UNKNOWN':
+                raise ValueError('ACCOUNT_REPORT_SAMPLE_STATUS')
             return readout
         reason = readout.get('reason', 'ACCOUNT_SOURCE_UNAVAILABLE')
     except subprocess.TimeoutExpired:
@@ -38,14 +43,48 @@ def _account_window_readout(root, window, observed):
 _account_previous_collect = collect_research_operating_v1
 
 
+def _attach_account_readout(view, readout):
+    current = view['current_mini_hub_v1']
+    view.pop('projection_sha256', None)
+    current['owner_account_v1'] = readout
+    # Leave room for the projection's own digest within the original bound.
+    if len(_ri_dump(view)) > 1_999_900:
+        current['owner_account_v1'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_VIEW_BOUND'}
+        if len(_ri_dump(view)) > 1_999_900:
+            current.pop('owner_account_v1')
+    view['projection_sha256'] = hashlib.sha256(_ri_dump(view)).hexdigest()
+
+
 def collect_research_operating_v1(root, **kwargs):
     view = _account_previous_collect(root, **kwargs)
-    current = view['current_mini_hub_v1']
-    current['owner_account_v1'] = _account_window_readout(Path(root).resolve(), view['window'],
-                                                        _ri_time(view['observed_at']))
-    view.pop('projection_sha256', None)
-    view['projection_sha256'] = hashlib.sha256(_ri_dump(view)).hexdigest()
+    _attach_account_readout(view, _account_window_readout(Path(root).resolve(), view['window'],
+                                                         _ri_time(view['observed_at'])))
     return view
+
+
+def preserve_sealed_account_readout(snapshot, previous):
+    """Carry the prior exact-window sample into an otherwise valid revision."""
+    try:
+        view = snapshot['research_operating_v1']
+        prior = previous['research_operating_v1']
+        account = prior['current_mini_hub_v1']['owner_account_v1']
+        cash = account['cashflow']
+        sample = account['sample']
+        current = view['current_mini_hub_v1']
+        if (current.get('owner_account_v1', {}).get('reason') != 'ACCOUNT_SAMPLE_MISSED_NATURAL_WINDOW'
+                or account.get('schema') != 'qf.report-account-source.v1'
+                or account.get('status') != 'READ' or prior['window'] != view['window']
+                or cash['start'] != view['window']['start'] or cash['end_exclusive'] != view['window']['end']
+                or sample.get('status') not in ('READ', 'UNKNOWN')
+                or (sample['status'] == 'READ' and not
+                    0 <= (_ri_time(sample['at']) - _ri_time(view['window']['end'])).total_seconds() < 300)):
+            return
+        body = {k: v for k, v in prior.items() if k != 'projection_sha256'}
+        if hashlib.sha256(_ri_dump(body)).hexdigest() != prior.get('projection_sha256'):
+            return
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return
+    _attach_account_readout(view, account)
 
 
 _account_previous_render = _owner_scale_markdown
@@ -62,10 +101,13 @@ def _owner_scale_markdown(report, current, view, test_draft):
     line = 'G1账户｜'+safe(account.get('reason', '缺可比期初权益'))+'。'
     if account.get('status') == 'READ':
         cash, sample = account['cashflow'], account['sample']
-        line = ('G1账户｜同封口窗交易已实现净现金流 '+safe(cash['usdt_realized_trade_cashflow'])+
-                ' USDT；净划转 '+safe(cash['usdt_transfer'])+
-                ' USDT；权益采样 '+safe(sample['equity'])+' USDT @ '+safe(sample['at'])+
-                '。权益净变动缺同账户、同窗期初样本。来源：币安USD-M income/account，原封口JSON。')
+        foreign = ('另有非USDT交易入账，完整净额待折算；分币明细见原JSON。'
+                   if cash.get('non_usdt_trade_groups') else '')
+        equity = ('权益采样 '+safe(sample['equity'])+' USDT @ '+safe(sample['at'])
+                  if sample['status'] == 'READ' else '权益缺源 '+safe(sample['reason']))
+        line = ('G1账户｜同封口窗USDT成交盈亏、手续费及资金费小计 '+safe(cash['usdt_realized_trade_cashflow'])+
+                ' USDT；USDT划转小计 '+safe(cash['usdt_transfer'])+' USDT；'+equity+
+                '。'+foreign+'权益净变动缺同账户、同窗期初样本。来源：币安USD-M income/account，原封口JSON。')
     lines = text.splitlines(keepends=True)
     lines.insert(2 if test_draft else 1, line+'\n')
     return ''.join(lines)

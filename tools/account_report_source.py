@@ -10,8 +10,8 @@ import sys
 
 ROOT = Path("/opt/quant-fabric")
 INCOME = "/fapi/v1/income"
-PAGE_SIZE = 500
-PAGE_LIMIT = 4
+INCOME_LIMIT = 500
+MAX_WINDOW_REQUESTS = 7
 TRADING_TYPES = ("REALIZED_PNL", "COMMISSION", "FUNDING_FEE")
 
 
@@ -46,18 +46,31 @@ def read_window(reader, start, end):
     if not 0 < right - left <= 31 * 86400_000:
         raise ValueError("ACCOUNT_REPORT_WINDOW")
     rows = {}
-    for page in range(1, PAGE_LIMIT + 1):
+    windows = [(left, right)]
+    requests = 0
+    while windows:
+        if requests == MAX_WINDOW_REQUESTS:
+            raise ValueError("ACCOUNT_REPORT_INCOME_WINDOW_AT_CAPACITY")
+        first, stop = windows.pop()
+        requests += 1
         batch = reader.read(INCOME, {
-            "startTime": left, "endTime": right - 1, "page": page, "limit": PAGE_SIZE,
+            "startTime": first, "endTime": stop - 1, "limit": INCOME_LIMIT,
         })
-        if type(batch) is not list or len(batch) > PAGE_SIZE:
-            raise ValueError("ACCOUNT_REPORT_INCOME_PAGE")
-        count = len(rows)
+        if type(batch) is not list or len(batch) > INCOME_LIMIT:
+            raise ValueError("ACCOUNT_REPORT_INCOME_RESPONSE")
+        if len(batch) == INCOME_LIMIT:
+            # A saturated slice says nothing about its unseen tail. Requery
+            # disjoint time slices, using the venue's inclusive millisecond end.
+            middle = (first + stop) // 2
+            if middle == first:
+                raise ValueError("ACCOUNT_REPORT_INCOME_WINDOW_AT_CAPACITY")
+            windows.extend(((middle, stop), (first, middle)))
+            continue
         for item in batch:
             kind, asset, at, ident = (item[k] for k in ("incomeType", "asset", "time", "tranId"))
             if (type(kind) is not str or not 0 < len(kind) <= 64 or not kind.isascii()
                     or type(asset) is not str or not 0 < len(asset) <= 32 or not asset.isascii()
-                    or type(at) is not int or not left <= at < right
+                    or type(at) is not int or not first <= at < stop
                     or type(ident) not in (int, str) or not 0 < len(str(ident)) <= 32
                     or not str(ident).isascii() or not str(ident).isdecimal()):
                 raise ValueError("ACCOUNT_REPORT_INCOME_ROW")
@@ -69,12 +82,6 @@ def read_window(reader, start, end):
             if identity in rows and rows[identity] != row:
                 raise ValueError("ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT")
             rows[identity] = row
-        if len(batch) < PAGE_SIZE:
-            break
-        if len(rows) == count:
-            raise ValueError("ACCOUNT_REPORT_INCOME_PAGE_REPEATED")
-    else:
-        raise ValueError("ACCOUNT_REPORT_INCOME_PAGE_LIMIT")
     totals = defaultdict(Decimal)
     counts = Counter()
     with localcontext() as context:
@@ -85,13 +92,31 @@ def read_window(reader, start, end):
             counts[key] += 1
         realized = sum(totals.get(("USDT", k), Decimal(0)) for k in TRADING_TYPES)
     return {
-        "start": start, "end_exclusive": end, "pages": page,
+        "start": start, "end_exclusive": end, "requests": requests,
         "rows": sorted(rows.values(), key=lambda r: (r["time_ms"], r["type"], r["transaction"])),
         "totals": [dict(asset=a, type=k, amount=str(v), count=counts[(a, k)])
                    for (a, k), v in sorted(totals.items())],
         "usdt_realized_trade_cashflow": str(realized),
         "usdt_transfer": str(totals.get(("USDT", "TRANSFER"), Decimal(0))),
+        "non_usdt_trade_groups": sum(a != "USDT" and k in TRADING_TYPES for a, k in totals),
     }
+
+
+def _account_sample(reader):
+    account = reader.read("/fapi/v3/account")
+    return {
+        "status": "READ", "at": reader.sources[-1]["received_at"],
+        "equity": str(_amount(account["totalMarginBalance"])),
+        "wallet": str(_amount(account["totalWalletBalance"])),
+        "unrealized": str(_amount(account["totalUnrealizedProfit"])),
+    }
+
+
+def _reason(error):
+    reason = str(error)
+    if not reason.startswith(("ACCOUNT_REPORT_", "live_read_")):
+        return type(error).__name__
+    return reason
 
 
 def collect(start, end, selected):
@@ -109,20 +134,17 @@ def collect(start, end, selected):
     mode = reader.read("/fapi/v1/multiAssetsMargin")
     if mode.get("multiAssetsMargin") is not False:
         raise ValueError("ACCOUNT_REPORT_USDT_SCOPE_UNPROVEN")
-    balance = reader.account_balance()
-    account = balance["account"]
+    try:
+        sample = _account_sample(reader)
+    except (OSError, TypeError, KeyError, ValueError, RuntimeError, AttributeError) as error:
+        sample = {"status": "UNKNOWN", "reason": _reason(error)}
     if binding(ROOT)[2] != original:
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
-    sample = {
-        "at": balance["observed_at"], "equity": str(_amount(balance["equity"])),
-        "wallet": str(_amount(account["totalWalletBalance"])),
-        "unrealized": str(_amount(account["totalUnrealizedProfit"])),
-    }
     return {
         "schema": "qf.report-account-source.v1", "status": "READ", "cashflow": income,
         "sample": sample, "run_id": scope["run_id"], "selected_package_sha256": selected,
-        # A local binding identity lets future reports compare the same account.
-        "account_binding_sha256": hashlib.sha256(
+        # This is a configured label. It alone cannot identify a venue account.
+        "account_scope_label_sha256": hashlib.sha256(
             str(scope["account_id"]).encode()).hexdigest(),
         "source_pins": [{k: src[k] for k in ("endpoint", "received_at", "bytes", "sha256")}
                         for src in reader.sources],
@@ -133,10 +155,7 @@ def main():
     try:
         report = collect(*sys.argv[1:])
     except (OSError, TypeError, KeyError, ValueError, RuntimeError, AttributeError) as error:
-        reason = str(error)
-        if not reason.startswith(("ACCOUNT_REPORT_", "live_read_")):
-            reason = type(error).__name__
-        report = {"status": "UNKNOWN", "reason": reason}
+        report = {"status": "UNKNOWN", "reason": _reason(error)}
     print(json.dumps(report, sort_keys=True))
 
 
