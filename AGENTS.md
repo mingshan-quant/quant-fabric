@@ -1,7 +1,7 @@
-# 唯一AI入口
-工程先读[README](README.md)；续接：`按AGENTS.md续接quant-fabric`；[职责](ROLES_SCOREBOARD.md)：代码审查只读冻结Git、禁Hub/Drive，云只切片、不接Main。
+# AI工程入口
+工程从本文件续接（`按AGENTS.md续接quant-fabric`）；[README](README.md)只作概览；专项审计按[职责](ROLES_SCOREBOARD.md)所指正文执行。代码审查只读冻结Git、禁Hub/Drive，云只切片、不接Main。
 Main读Hub原账`/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json`最新合法修订，核节点加载tag/配置、唯一Main、在途及未知回执；任务读[#233](https://github.com/aba415319ming/quant-fabric/issues/233)，工程源与拟采用规则读Git；云读快照，缺源UNKNOWN，禁重claim/恢复旧账。
-共同边界先读[总则](SOP.md#总则)，细则只读根[SOP](SOP.md)，经核实的明山有效新令优先，读未读/修订差额；[历史原话](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)按需溯源；[流水线](PIPELINE.md)、[工程](docs/ENGINEERING_CORE.md)、[历史](docs/HISTORY.md)。
+共同边界先读[总则](SOP.md#总则)，细则只读根[SOP](SOP.md)；新令核来源，依总则第2、7项区分目标/授权变更、任务边界与技术建议，读未读/修订差额；[历史原话](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)按需溯源；[流水线](PIPELINE.md)、[工程](docs/ENGINEERING_CORE.md)、[历史](docs/HISTORY.md)。
 
 ①先写落点；Mini/Hub现场（含实盘开关）仅本机Main做，云端不报现场。
 
@@ -15,7 +15,7 @@ Main读Hub原账`/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json`最
 
 ⑥现场改动当天回main打tag。
 
-⑦CLAUDE.md/ROLES两Claude节仅Claude改，dot行仅dot改；Main合入前可原证反驳一轮，对方须回应；Main改AGENTS由Claude审。Owner明示更正依CLAUDE.md。争议、本人事项及审查边界依[总则](SOP.md#总则)第2、4项；普通技术缺证写缺口与下一步。两轮只限重复争论，不截断合理观察期、不自动触发请示。约定检查点无进展、无有效等待且无可验换法，才沿现互督/dot渠道提醒一次；人工暂停、推进中的长任务与自然事件等待不误报，留言不冒Owner已读。
+⑦Claude写域与明确更正依[CLAUDE](CLAUDE.md)，dot行仅dot改；职责实质差额须非施工者明确审查、Main合入；AGENTS改动由Claude审。争议、本人事项及审查边界依[总则](SOP.md#总则)第2、4项；普通技术缺证写缺口与下一步。无新证不复争；换法与有效等待依S19。约定检查点无进展、无有效等待且无可验换法，才沿现互督/dot渠道提醒一次；人工暂停、推进中的长任务与自然事件等待不误报，留言不冒Owner已读。
 
 ⑧实盘与修复依[总则](SOP.md#总则)第2、6项。
 
