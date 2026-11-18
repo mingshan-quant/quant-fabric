@@ -333,3 +333,11 @@ class RuntimeCommissionPermit(unittest.TestCase):
             intent=json.loads(c.execute('SELECT body FROM account_gate_intents').fetchone()[0])
         self.assertEqual(original,self.raw)
         self.assertEqual(hashlib.sha256(original).hexdigest(),intent['commission_quote']['source_sha256'])
+
+    def test_static_profile_cannot_opt_in_to_uninstalled_planner_branch(self):
+        cfg=json.loads(self.profile.read_bytes());cfg.pop('account_policy');cfg.pop('simulation_wallet')
+        target=self.path/'static-profile.json';target.write_bytes(canonical(cfg));target.chmod(0o444)
+        raw=self.package('static-current-cost');digest=self.intake.package(raw)['manifest_sha256']
+        with self.assertRaisesRegex(ContractError,'native_current_commission_dynamic_required'):
+            self.consumer.prepare(digest,now=NOW,native_profile=target)
+        self.assertFalse((self.consumer.directory/digest).exists())

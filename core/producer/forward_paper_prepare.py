@@ -72,6 +72,15 @@ def _execution_commission(path, observations, pairs, at):
     return p,raw
 
 
+def runtime_commission_policy(raw, validity, producer):
+    """Explicit new-package policy; caller retains the original packet/ref."""
+    doc=_commission_document(raw)
+    E._need(doc['producer_id']==producer,'prepare_runtime_commission_producer')
+    return dict(schema_version=1,mode='ROOT_CURRENT_V1',producer_id=producer,
+        account_scope=doc['account_scope'],reader_source_commit=doc['reader_source_commit'],
+        model_valid_until=validity)
+
+
 def _snapshot(account, analysis):
     p=Path(account['active_db_path']).absolute()
     E._need(account['source_kind']=='ACTIVE_NATIVE_SQLITE'and p.resolve()==p and p.is_file(),'prepare_active_db')
@@ -191,11 +200,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
         commission_read=None
         if runtime_commission:
-            doc=_commission_document(current[1])
-            E._need(doc['producer_id']==producer,'prepare_runtime_commission_producer')
-            commission_read=dict(schema_version=1,mode='ROOT_CURRENT_V1',producer_id=producer,
-                account_scope=doc['account_scope'],reader_source_commit=doc['reader_source_commit'],
-                model_valid_until=validity)
+            commission_read=runtime_commission_policy(current[1],validity,producer)
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)
             if old is not None:return old

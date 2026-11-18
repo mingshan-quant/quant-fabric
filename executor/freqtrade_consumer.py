@@ -81,6 +81,9 @@ def _current_commission_policy(manifest, files, scope):
     value = _json_data(files['evidence.json']).get('execution_commission_read')
     if value is None:
         return None
+    from executor.position_policy import is_dynamic
+    if not is_dynamic(scope):
+        raise ContractError('native_current_commission_dynamic_required')
     from executor.current_commission import read_policy
     try:
         value = read_policy(value, producer=manifest['producer_id'],
