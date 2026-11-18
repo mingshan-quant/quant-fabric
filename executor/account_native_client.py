@@ -19,6 +19,36 @@ def need(ok,why):
 
 def h(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
 
+def check_entry_identity(binding, identity, pair, signal_at, *, now):
+    """Separate candidate input identity; original writer/order IDs stay fixed."""
+    hashes = {'writer_package_sha256','candidate_package_sha256','strategy_sha256',
+              'template_sha256','params_sha256','config_sha256','candidate_record_sha256','data_sha256'}
+    fields = hashes | {'schema_version','kind','writer_run_id','candidate_run_id','pairs',
+              'producer_id','receipt_id','execution_source_commit','prepared_at','valid_until','effective_after'}
+    need(type(identity) is dict and set(identity) == fields
+         and type(identity['schema_version']) is int and identity['schema_version'] == 1
+         and identity['kind'] == 'FROZEN_ENTRY_DATA_V1'
+         and all(type(identity[k]) is str and re.fullmatch('[0-9a-f]{64}',identity[k]) for k in hashes)
+         and identity['writer_run_id'] == binding['run_id']
+         and identity['writer_package_sha256'] == binding['package_sha256']
+         and identity['candidate_package_sha256'] != binding['package_sha256']
+         and type(identity['candidate_run_id']) is str
+         and re.fullmatch(r'(dry|live)-[0-9a-f]{32}',identity['candidate_run_id'])
+         and identity['execution_source_commit'] == binding['account_gate_scope']['source_commit']
+         and type(identity['pairs']) is list and identity['pairs']
+         and all(type(p) is str for p in identity['pairs'])
+         and len(identity['pairs']) == len(set(identity['pairs']))
+         and set(identity['pairs']) <= set(binding['pairs']) and pair in identity['pairs'],
+         'account_entry_version_identity')
+    prepared, effective, signal, end = (utc(identity['prepared_at']),utc(identity['effective_after']),
+                                       utc(signal_at),utc(identity['valid_until']))
+    now=utc(now)
+    need(prepared <= effective <= signal <= now < end
+         and effective.second == 0 and effective.microsecond == 0,
+         'account_entry_version_clock')
+    return identity
+
+
 def _without_signal_context(body):
     value = dict(body)
     if type(value.get('position_plan')) is dict:
@@ -99,7 +129,7 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None):
+    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,entry_version=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
         utc(slot)
@@ -108,6 +138,9 @@ class WorkerPermit:
             'execution_version':self.cfg['source_commit'],'strategy_id':self.binding['strategy_class'],
             'pair':pair,'notional':self.cfg.get('order_notional',LEGACY_POLICY['max_order_notional']),
             'leverage':LEGACY_POLICY['max_leverage']}
+        if entry_version is not None:
+            self._entry_version(entry_version,pair,slot)
+            result['entry_version']=json.loads(encoded(entry_version))
         if is_dynamic(self.cfg):
             need(position_plan is not None,'account_dynamic_position_plan_required')
             result.update(position_plan=position_plan,leverage=position_plan['leverage'])
@@ -138,12 +171,23 @@ class WorkerPermit:
             if len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
                 result = _without_signal_context(result)
         return result
+    def _entry_version(self,identity,pair,slot):
+        check_entry_identity(self.binding,identity,pair,slot,now=self.clock())
+        value=read_fixed(self.permit.parent/'entry_version.json',self.owner,50_000)
+        need(type(value) is dict and set(value)=={'schema_version','identity','data'}
+             and type(value['schema_version']) is int and value['schema_version']==1
+             and value['identity']==identity,'account_entry_version_publication')
+        raw=json.dumps(value['data'],ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+        need(hashlib.sha256(raw).hexdigest()==identity['data_sha256'],'account_entry_version_data')
+        return value
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner);now=utc(self.clock())
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope
              and value.get('intent_sha256')==h(body) and value.get('intent_id')==body['intent_id']
              and value.get('run_id')==body['run_id'] and value.get('package_sha256')==body['package_sha256']
              and value.get('execution_version')==body['execution_version'],'account_permit_binding')
+        need(value.get('entry_version')==body.get('entry_version'),'account_permit_entry_version')
+        if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
         at,end=utc(value['observed_at']),utc(value['valid_until'])
@@ -152,9 +196,9 @@ class WorkerPermit:
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,entry_version=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
-        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan);row=self.row(c,client_id)
+        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,entry_version=entry_version);row=self.row(c,client_id)
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
             current, original = _without_signal_context(body), _without_signal_context(row['body'])

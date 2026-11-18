@@ -245,7 +245,75 @@ def prepared_entry_data(consumer, writer, candidate_digest, *, now=None):
         strategy_sha256=candidate['strategy_sha256'], template_sha256=template,
         params_sha256=candidate['params_sha256'], config_sha256=candidate['config_sha256'],
         execution_source_commit=writer.get('account_gate_scope', {}).get('source_commit'),
-        prepared_at=new[1], valid_until=manifest['expires_at'], data_sha256=sha256(data_bytes(data)))
+        prepared_at=new[1], valid_until=manifest['expires_at'],
+        candidate_record_sha256=sha256(data_bytes(candidate)), data_sha256=sha256(data_bytes(data)))
     return dict(identity=identity, data=data, model_changed=False,
                 scope_changed=candidate['pairs'] != writer['pairs'],
                 evidence_scope='PREPARED_SIGNATURE_SNAPSHOT_NOT_PERMIT')
+
+
+def publish_entry_data(consumer, writer, candidate_digest, *, now):
+    """Root-only original control mount; no selection, grant or worker start.
+
+    The next closed candle is the earliest usable signal. Re-publishing the
+    same candidate preserves this boundary rather than refreshing old signals.
+    This is deliberately not invoked by the current supervisor yet.
+    """
+    from datetime import timedelta
+    from executor.account_native_client import read_fixed
+    material = prepared_entry_data(consumer, writer, candidate_digest, now=now)
+    path = consumer.directory / writer['package_sha256'] / 'control/entry_version.json'
+    owner = consumer.db.stat().st_uid
+    effective = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    identity = dict(material['identity'], effective_after=effective.isoformat().replace('+00:00', 'Z'))
+    need(effective < utc(identity['valid_until']), 'activation_after_expiry')
+    if path.exists():
+        previous = read_fixed(path, owner, 50_000)
+        prior = previous.get('identity', {})
+        if prior.get('candidate_package_sha256') == candidate_digest:
+            identity['effective_after'] = prior.get('effective_after')
+            need(identity == prior and previous.get('data') == material['data'], 'published_identity_changed')
+            return previous
+    value = dict(schema_version=1, identity=identity, data=material['data'])
+    # Same original atomic+directory-fsync writer; the existing mount is read-only
+    # to the worker. No candidate Python or writable path is imported.
+    from executor.account_native_client import atomic_bytes
+    atomic_bytes(path, data_bytes(value), mode=0o444, maximum=50_000)
+    return value
+
+
+def current_entry_data(consumer, writer, *, now):
+    """Re-read the protected original and original signed archive, not a summary."""
+    from executor.account_native_client import read_fixed
+    path = consumer.directory / writer['package_sha256'] / 'control/entry_version.json'
+    value = read_fixed(path, consumer.db.stat().st_uid, 50_000)
+    need(type(value) is dict and set(value) == {'schema_version', 'identity', 'data'}
+         and type(value['schema_version']) is int and value['schema_version'] == 1,
+         'published_schema')
+    identity = value['identity']
+    need(type(identity) is dict, 'published_identity')
+    material = prepared_entry_data(consumer, writer, identity.get('candidate_package_sha256'), now=now)
+    effective = _data_time(identity.get('effective_after'))
+    need(_data_time(material['identity']['prepared_at']) <= effective
+         < utc(material['identity']['valid_until']) and effective.second == 0
+         and effective.microsecond == 0, 'activation_clock')
+    need(identity == dict(material['identity'], effective_after=identity['effective_after'])
+         and value['data'] == material['data'], 'published_material_changed')
+    return value
+
+
+def check_entry_intent(consumer, writer, connection, body, now):
+    """Called inside the ORIGINAL Root reservation/revalidation transaction."""
+    from executor.account_native_client import check_entry_identity
+    value = current_entry_data(consumer, writer, now=now)
+    identity = value['identity']
+    need(body.get('entry_version') == identity, 'intent_active_identity')
+    check_entry_identity(writer, identity, body['pair'], body['signal_at'], now=now)
+    # Recheck in the very transaction about to reserve/dispatch, not just the
+    # independent read snapshot used for signature/material verification.
+    candidate = connection.execute('SELECT status,record FROM runs WHERE digest=?',
+                                  (identity['candidate_package_sha256'],)).fetchone()
+    need(candidate is not None and candidate[0] == 'PREPARED'
+         and sha256(data_bytes(_json_data(candidate[1]))) == identity['candidate_record_sha256'],
+         'candidate_changed_in_account_transaction')
+    return identity

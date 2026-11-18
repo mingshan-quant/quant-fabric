@@ -113,9 +113,14 @@ class NativeAccountRoot:
              and self.cfg['adapter_status'] in ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'),'account_original_TEST_daily_only')
         policy=policy_for(self.cfg)
         self.gate=AccountGate(consumer.db,environment='TEST',exchange=self.cfg['exchange'],
-                              account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident)
+                              account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident,
+                              entry_version_check=self._entry_version_check)
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
+    def _entry_version_check(self,connection,record,body,now):
+        need(record==self.record and self.incident is None,'account_entry_original_writer_only')
+        from executor.native_entry_version import check_entry_intent
+        return check_entry_intent(self.consumer,self.record,connection,body,now)
     def _record_scope(self,r):
         cfg=r.get('account_gate_scope')
         return None if cfg is None else encoded([cfg[k] for k in ('environment','exchange','account_id')])
@@ -478,6 +483,10 @@ class NativeAccountRoot:
             'run_id':body['run_id'],'package_sha256':body['package_sha256'],'execution_version':body['execution_version'],
             'expires_at':stamp(deadline),'observed_at':stamp(now),'valid_until':stamp(now+timedelta(seconds=15)),
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
+        if 'entry_version' in body:
+            permit['entry_version']=body['entry_version']
+            permit['valid_until']=stamp(min(now+timedelta(seconds=15),deadline,
+                                           utc(body['entry_version']['valid_until'])))
         if local['phase']=='REQUESTED' and native is None:
             if current_control['new_entries_allowed']:
                 row=self.gate.reserve_intent(body)

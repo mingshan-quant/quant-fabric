@@ -232,9 +232,16 @@ def collect_native(state, binding, *, limit=5000):
             "source": "native_freqtrade_sqlite_readonly", "qualification": "NOT_EVALUATED"}
 
 
-def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
+def risk_control(snapshot, quotes, binding, previous=None, *, now=None, entry_version=None):
     """Freeze UTC day baseline/peak; include remaining fees/funding/unrealized."""
     now = now or datetime.now(timezone.utc)
+    entry_current = utc(binding['expires_at']) > now
+    if entry_version is not None:
+        # Caller must supply Root-verified material, never a strategy flag or
+        # rewritten writer binding. AccountGate independently rechecks it.
+        from executor.account_native_client import check_entry_identity
+        check_entry_identity(binding,entry_version,entry_version['pairs'][0],now,now=now)
+        entry_current = True
     if binding.get('mode')=='LIVE':
         # The same observer replaces these unknowns with the independently
         # fetched venue source before committing any usable entry control.
@@ -243,7 +250,7 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
             'valid_until':(now+timedelta(seconds=15)).isoformat().replace('+00:00','Z'),
             'risk_date':now.date().isoformat(),'equity':'UNKNOWN','day_start_equity':'UNKNOWN','peak_equity':'UNKNOWN',
             'day_halt':False,'drawdown_halt':False,'reconciliation':'WAIT_LIVE_ACCOUNT_SOURCE',
-            'new_entries_allowed':False,'live_candidate_entry_eligible':utc(binding['expires_at'])>now,'snapshot_sha256':snapshot['snapshot_sha256'],
+            'new_entries_allowed':False,'live_candidate_entry_eligible':entry_current,'snapshot_sha256':snapshot['snapshot_sha256'],
             'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()}))}
     from executor.position_policy import is_dynamic,LEGACY_POLICY
     dynamic=is_dynamic(binding)
@@ -289,7 +296,7 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
     peak = max(equity, _decimal(prior.get("peak_equity", seed)))
     day_halt = False if dynamic else (prior.get("day_halt") is True and prior.get("risk_date") == day) or equity <= day_base * Decimal("0.95")
     dd_halt = prior.get("drawdown_halt") is True or equity <= peak * (1-Decimal(binding.get('account_gate_scope',{}).get('account_policy',LEGACY_POLICY)['drawdown_fraction']))
-    allowed = not day_halt and not dd_halt and utc(binding["expires_at"]) > now
+    allowed = not day_halt and not dd_halt and entry_current
     return {"schema_version": 1, "package_sha256": binding["package_sha256"], "run_id": binding["run_id"],
             "observed_at": now.isoformat().replace("+00:00", "Z"),
             "valid_until": (now + timedelta(seconds=15)).isoformat().replace("+00:00", "Z"),
