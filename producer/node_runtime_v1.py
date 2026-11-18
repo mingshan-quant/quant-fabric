@@ -251,6 +251,10 @@ def exact_backtest_metrics(artifacts, invocation):
             "parameter_files":{n:Core.sha256_bytes(archive.read(n))for n in parameters},
             "input_binding":frozen,"timerange":interval}
         if 'backtest_observation' in frozen:
+            if (exported.get('available_capital') != cfg.get('available_capital')
+                    or cfg['available_capital'] != cfg['dry_run_wallet']
+                    or result['starting_balance'] != cfg['dry_run_wallet']):
+                raise ValueError('metrics_observation_capital_binding')
             from producer.backtest_observation import read_observation
             observed = directory/'observations.jsonl'
             matches = [a for a in artifacts if a['path'] == str(observed)]
