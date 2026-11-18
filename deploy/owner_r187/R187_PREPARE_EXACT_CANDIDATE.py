@@ -40,8 +40,7 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         commission_source=commission_policy(commission_source)
         assert commission_source['reader_source_commit']==PINS['source'],'CURRENT_FEE_READER_SOURCE_CHANGED'
     class ReadOnlyIntake:
-        directory = Path('/opt/quant-fabric/14_ledgers/research_intake_v1')
-        db = directory / 'intake.sqlite3'
+        db = Path('/opt/quant-fabric/14_ledgers/research_intake_v1/intake.sqlite3')
     
         def connect(self):
             return sqlite3.connect(self.db.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
@@ -49,13 +48,9 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     intake = ReadOnlyIntake()
     with intake.connect() as c:
         row = c.execute('SELECT receipt,status,archive FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
-        assert row and row[1] == 'VERIFIED'
+        assert row and row[1] == 'VERIFIED' and row[2], 'ACTIVE_VERIFIED_PACKAGE_REQUIRED'
         receipt = row[0]
-        archive = row[2]
-        if archive == b'':
-            from executor.rejected_retention_v1 import read_retired_payload
-            archive = read_retired_payload(intake, c, PINS['package'])
-        archive_sha = hashlib.sha256(archive).hexdigest()
+        archive_sha = hashlib.sha256(row[2]).hexdigest()
         assert c.execute('SELECT count(*)FROM packages WHERE digest=?', (PINS['package'],)).fetchone()[0] == 1
     consumer = Consumer.__new__(Consumer)
     consumer.directory = root
