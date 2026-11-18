@@ -397,7 +397,8 @@ def should_deliver(job_id: str, text: str, category: str = "owner_cron", *, deci
                 "event_class": level,
                 "receiver": "owner_attention_gate:worker-sleep-sentinel",
                 "handling": reason,
-                "owner_action_required": bool(deliver and level in {"ERROR", "ATTENTION"}),
+                # Alerts have no proof of a target, authorization, or owner-only platform action.
+                "owner_action_required": False,
                 "worker_dispatch_allowed": fields.get("worker_dispatch_allowed"),
                 "worker_dispatch_decision": fields.get("worker_dispatch_decision"),
                 "worker_dispatch_blocker_count": fields.get("worker_dispatch_blocker_count"),
@@ -441,11 +442,23 @@ def owner_message(text: str, category: str) -> str:
     if source is None or not -60 <= (now - source).total_seconds() <= PROJECTION_MAX_AGE_SECONDS:
         return "工蜂监测快照已陈旧或时间无效，当前健康状态无法确认。需工程接收者检查既有状态写入任务；本次没有重启或恢复工蜂。"
     if condition == "HUMAN_RECOVERY_REQUIRED" or fields.get("mode") == "BLOCKED_EXTERNAL":
-        return "工蜂需要本机恢复，相关执行受阻。已保留监测和阻塞记录，未自动恢复。唯一请求：请处理既有本机恢复步骤，或明确继续保持停机。"
-    if severity(text, category) == "ERROR":
-        return "工蜂运行或身份检查异常，相关执行可能受阻。需工程接收者核对当前阻塞；本次只读监测，未执行恢复。详情见 Hub autonomy_sleep_wake_state.json。"
+        return "工蜂本机恢复尚未完成，相关执行受阻。需工程接收者核对可执行恢复步骤及平台限制。已保留监测和阻塞记录。"
+    # Wording only: delivery eligibility, severity and deduplication stay in
+    # their original functions. Missing authentication evidence stays UNKNOWN.
+    if fields.get("worker_auth_http_status") == "401":
+        return "工蜂请求被 Hub 以 401 拒绝，属于鉴权受阻；这项证据不表示机器离线。需工程接收者核对既有凭据处置和实际进程采用；本次未重启、未改凭据，也未恢复旧证。"
+    if condition == "IDENTITY_MISMATCH":
+        current = fields.get("worker_current_version") or "UNKNOWN"
+        desired = fields.get("worker_desired_version") or "UNKNOWN"
+        if current != "UNKNOWN" and desired != "UNKNOWN" and current != desired:
+            return f"工蜂目标版本待采用（采样执行者 {current}，Hub 目标 {desired}），派发因身份不一致受阻。这条告警不是断线证据；鉴权状态未由本快照证明。需 Main 沿原发布链核验采用，本次只读、未重启。"
+        return "工蜂当前身份与 Hub 目标发布不一致，派发受阻；版本差异细节为 UNKNOWN，不能据此判定断线或 401。需工程接收者核对原发布采用回证；本次只读、未重启。"
     if condition == "WORKER_UNREACHABLE":
-        return "工蜂持续不可达，已完成有界重复确认。现有调度门会阻止新的执行权授予并等待心跳恢复；本次未重复派工。若后续升级为本机恢复要求，将另行通知。"
+        return "工蜂持续不可达，已完成有界重复确认；快照未单独证明是机器离线、客户端停止还是鉴权失败。现有调度门会阻止新的执行权授予并等待有效心跳恢复；本次未重复派工。"
+    if condition == "ENGINEERING_FAULT_OR_UNKNOWN":
+        return "工蜂状态采集或工程检查尚未给出确定结果；连接与鉴权原因为 UNKNOWN，不能据此判为断线或 401。需工程接收者检查既有采集回证；本次未执行恢复。"
+    if severity(text, category) == "ERROR":
+        return "工蜂工程检查异常，相关执行可能受阻；具体连接或鉴权原因尚未证明。需工程接收者核对当前阻塞；本次只读监测，未执行恢复。详情见 Hub autonomy_sleep_wake_state.json。"
     if fields.get("research_supply_attention") == "true":
         return "研究供给检查要求关注，当前等待已需处理。需核对既有供给阻塞和下一动作；本次未增加预算或启动研究。详情见 Hub autonomy_sleep_wake_state.json。"
     if severity(text, category) in {"NORMAL_WAIT", "NORMAL_INTERNAL"}:
