@@ -1,8 +1,12 @@
 import json
+import re
+from datetime import timedelta
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 from tools import account_report_source as source
+from tools import r55_current_report_assemble as assembly
 
 
 START = "2026-11-17T22:00:00Z"
@@ -61,6 +65,51 @@ class AccountIncomeTest(unittest.TestCase):
         with patch.object(source, "PAGE_LIMIT", 1):
             with self.assertRaisesRegex(ValueError, "PAGE_LIMIT"):
                 source.read_window(Reader([[income("COMMISSION", i, "-0.1") for i in range(3)]]), START, END)
+
+
+class AccountReportCompositionTest(unittest.TestCase):
+    def test_current_capture_uses_old_report_and_same_window_only(self):
+        from hashlib import sha256
+        from subprocess import CompletedProcess
+
+        selected = "a" * 64
+        window = {"start": START, "end": END}
+        original = br"""def collect_research_operating_v1(root, **kwargs):
+    return {'current_mini_hub_v1': {}, 'window': window, 'observed_at': kwargs['observed_at']}
+def _owner_scale_markdown(report, current, view, test_draft):
+    return 'header\nold report\n'
+"""
+        source_bytes = assembly.ACCOUNT_SOURCE.read_bytes()
+        compiled = assembly.compose_account_readout(original, assembly.ACCOUNT_READOUT.read_bytes(), source_bytes)
+        self.assertTrue(compiled.startswith(original))
+        ns = {
+            "Path": Path, "re": re, "hashlib": __import__("hashlib"), "window": window,
+            "_ri_time": source._stamp, "_ri_json": lambda data, **_: json.loads(data),
+            "_ri_dump": lambda obj: json.dumps(obj, sort_keys=True).encode(),
+            "_current_document": lambda path, bound: ({"selected_package_sha256": selected}, {}),
+        }
+        exec(compile(compiled, "actual-composer-fixture", "exec"), ns)
+        observed = source._stamp(END) + timedelta(seconds=8)
+        payload = {"schema": "qf.report-account-source.v1", "status": "READ",
+                   "selected_package_sha256": selected,
+                   "sample": {"at": observed.isoformat(), "equity": "10"},
+                   "cashflow": {"start": START, "end_exclusive": END,
+                                "usdt_realized_trade_cashflow": "-0.30", "usdt_transfer": "1"}}
+        with patch("subprocess.run", return_value=CompletedProcess([], 0, json.dumps(payload).encode())) as command:
+            view = ns["collect_research_operating_v1"](source.ROOT, observed_at=observed.isoformat())
+            current = view["current_mini_hub_v1"]
+            self.assertEqual(current["owner_account_v1"], payload)
+            self.assertEqual(command.call_args.args[0][-3:], [START, END, selected])
+            digest = view.pop("projection_sha256")
+            self.assertEqual(digest, sha256(ns["_ri_dump"](view)).hexdigest())
+            report = ns["_owner_scale_markdown"]({}, current, view, False)
+            self.assertIn("交易已实现净现金流 -0.30", report)
+            self.assertIn("净划转 1", report)
+            self.assertIn("old report\n", report)
+            self.assertEqual(ns["_owner_scale_markdown"]({}, {}, view, False), "header\nold report\n")
+            missed = ns["_account_window_readout"](source.ROOT, window, observed + timedelta(minutes=5))
+            self.assertEqual(missed["reason"], "ACCOUNT_SAMPLE_MISSED_NATURAL_WINDOW")
+            command.assert_called_once()
 
 
 if __name__ == "__main__":
