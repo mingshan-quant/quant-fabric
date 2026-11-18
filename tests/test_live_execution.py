@@ -1,4 +1,5 @@
 """Offline fault injection only. No real key, account, network or order."""
+from contextlib import closing, nullcontext
 from datetime import datetime,timedelta,timezone
 import copy
 import json
@@ -8,7 +9,7 @@ import tempfile
 import sys
 from types import SimpleNamespace as NS
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
 
 from executor.live_orders_v1 import WireJournal,WireError,WireRejected,WireNotFound,seed_for
@@ -239,6 +240,59 @@ class ActualVendorContract(unittest.TestCase):
 
 
 class Venue(unittest.TestCase):
+    def test_original_capacity_blocker_survives_live_venue_refresh(self):
+        from executor.live_account_v1 import LiveAccountRoot
+        from executor.position_policy import dynamic_policy
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory).resolve()
+            base = path / ('a' * 64)
+            (base / 'state').mkdir(parents=True)
+            (base / 'control').mkdir()
+            body = dict(run_id='live-' + 'b' * 32, package_sha256=base.name,
+                        execution_version='c' * 40, client_order_id='fixture',
+                        intent_id='d' * 64, signal_at='2026-11-06T09:00:00Z')
+            atomic(base / 'state/account_request.json', {'schema_version': 1, 'intent': body}, mode=0o444)
+            with closing(sqlite3.connect(base / 'state/entry_attempts.sqlite3')) as worker, worker:
+                worker.execute('CREATE TABLE account_native_requests (client_id TEXT, phase TEXT)')
+                worker.execute("INSERT INTO account_native_requests VALUES ('fixture','REQUESTED')")
+            adapter = LiveAccountRoot.__new__(LiveAccountRoot)
+            adapter.base, adapter.uid, adapter.clock = base, path.stat().st_uid, lambda: NOW
+            adapter.consumer, adapter.incident, adapter.venue_orders = NS(directory=path), None, {}
+            adapter.record = {**BIND, 'run_id': body['run_id'], 'package_sha256': base.name}
+            adapter.cfg = dict(credentials_file='fixture', credentials_identity='fixture', exchange='binance',
+                               account_id='fixture', source_commit=body['execution_version'],
+                               signal_ttl_seconds=60, account_policy=dynamic_policy())
+            venue = dict(quantities={}, pair_notionals={}, open_orders=[], modes_ok=True,
+                         equity='100', position_margin='0', available_balance='100',
+                         observed_at=body['signal_at'], sources=[])
+            adapter.reader_factory = lambda *args, **kwargs: NS(
+                snapshot=lambda: dict(venue), permissions=lambda: {'read': True}, sources=[])
+            account = dict(day_start_equity='100', peak_equity='100', risk_day='2026-11-06',
+                           day_halt=False, drawdown_halt=False)
+            reserve = Mock(return_value={'state':'REJECTED', 'reason':'FIXTURE_NO_ORDER'})
+            adapter.gate = NS(scope='fixture', tx=lambda: nullcontext(NS(execute=lambda *_: [])),
+                              snapshot=lambda: {'account': dict(account, observation=None)},
+                              observe_account=lambda _: account, set_live_enabled=Mock(),
+                              unreflected_reservations=lambda: 0, reserve_intent=reserve)
+            adapter.enabled = lambda: True
+            adapter.reconcile = Mock()
+            adapter.worker_row = lambda *_: ({'body': body, 'phase': 'REQUESTED'}, None)
+            native = {'trades': [], 'orders': []}
+            for capacity_blocked in (True, False):
+                with self.subTest(capacity_blocked=capacity_blocked):
+                    reserve.reset_mock()
+                    adapter.reconcile.reset_mock()
+                    control = {'new_entries_allowed': False, 'live_candidate_entry_eligible': True}
+                    if capacity_blocked:
+                        control['capacity_blocker'] = 'native_state_or_host_memory_reserve'
+                    result = adapter.update(native, control, None)
+                    self.assertEqual(control['reconciliation'], 'PASS')
+                    self.assertEqual(reserve.call_count, 0 if capacity_blocked else 1)
+                    self.assertEqual(control['new_entries_allowed'], not capacity_blocked)
+                    self.assertEqual(result['permit_state'], 'WAIT' if capacity_blocked else 'REJECTED')
+                    adapter.reconcile.assert_called_once()
+
     def test_local_closed_but_venue_still_open_keeps_reconciliation_closed(self):
         native={'trades':[], 'orders':[{'order_id':'7','ft_pair':PAIR,
             'ft_is_open':False,'filled':'0'}]}
