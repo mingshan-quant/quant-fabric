@@ -143,8 +143,8 @@ class NativeAccountRoot:
 
     def _commission_quote_check(self,connection,record,body,now):
         from executor.current_commission import quotes,check_quote,base_quote
-        from executor.account_native_client import read_fixed_bytes,atomic_bytes
         need(record==self.record and self.incident is None,'commission_original_writer_only')
+        need(type(body.get('fee_rate'))is str,'commission_request_fee_rate_required')
         quote=body.get('commission_quote')
         check_quote(record,quote,body['pair'],body['signal_at'],now=now,fee_rate=body.get('fee_rate'))
         raw=self._commission_original()
@@ -152,12 +152,19 @@ class NativeAccountRoot:
         need(actual is not None and actual==base_quote(quote)
              and self._current_entry_control.get('commission_quotes',{}).get(body['pair'])==actual,
              'commission_original_quote_mismatch')
-        # Retain the exact used HTTP packet in the existing source directory
-        # before the original Gate may grant. CURRENT/PREVIOUS are not an archive.
-        path=Path(self.consumer.directory)/'live_sources'/('commission-'+actual['source_sha256']+'.json')
-        if not path.exists():atomic_bytes(path,raw,mode=0o444,maximum=50_000)
-        need(read_fixed_bytes(path,self.owner,50_000)==raw,'commission_original_archive_mismatch')
+        # The existing Gate transaction and backup API cover this original.
+        # CURRENT/PREVIOUS and an unbacked sidecar are not durable recovery.
+        self._retain_commission_original(connection,actual['source_sha256'],raw)
         check_quote(record,quote,body['pair'],body['signal_at'],now=self.clock(),fee_rate=body.get('fee_rate'))
+
+    def _retain_commission_original(self,connection,source_sha256,raw):
+        connection.execute('CREATE TABLE IF NOT EXISTS account_gate_commission_originals('
+            'source_sha256 TEXT PRIMARY KEY,body BLOB NOT NULL CHECK(length(body)<=50000))')
+        row=connection.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
+                               (source_sha256,)).fetchone()
+        if row is None:
+            connection.execute('INSERT INTO account_gate_commission_originals VALUES(?,?)',(source_sha256,raw))
+        else:need(row[0]==raw,'commission_original_archive_mismatch')
     def _record_scope(self,r):
         cfg=r.get('account_gate_scope')
         return None if cfg is None else encoded([cfg[k] for k in ('environment','exchange','account_id')])
@@ -552,9 +559,12 @@ class NativeAccountRoot:
                                            utc(body['entry_version']['valid_until'])))
         if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
             from executor.current_commission import check_quote
-            end=check_quote(self.record,body['commission_quote'],body['pair'],body['signal_at'],
-                            now=self.clock(),fee_rate=body.get('fee_rate'))
-            permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,end))
+            try:
+                end=check_quote(self.record,body['commission_quote'],body['pair'],body['signal_at'],
+                                now=self.clock(),fee_rate=body['fee_rate'])
+                permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,end))
+            except (ValueError,KeyError,TypeError,ArithmeticError):
+                permit.update(state='REJECTED',reason='COMMISSION_QUOTE_EXPIRED_BEFORE_PERMIT')
         atomic(self.base/'control/account_permit.json',permit,mode=0o444)
         state['last_intent_id']=body['intent_id'];state['permit_state']=permit['state']
         return state

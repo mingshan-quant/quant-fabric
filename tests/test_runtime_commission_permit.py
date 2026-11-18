@@ -149,8 +149,10 @@ class RuntimeCommissionPermit(unittest.TestCase):
         self.assertEqual(self.record['execution_commission_read'],self.policy)
         args=self.args();self.assertFalse(self.request(args))
         self.assertEqual(self.poll()['permit_state'],'AUTHORIZED')
-        quote=args['commission_quote'];saved=self.source_dir/('commission-'+quote['source_sha256']+'.json')
-        self.assertEqual(saved.read_bytes(),self.raw)
+        quote=args['commission_quote']
+        with self.consumer.connect()as c:
+            self.assertEqual(c.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
+                (quote['source_sha256'],)).fetchone()[0],self.raw)
         self.assertTrue(self.request(args))
         self.worker.before_create(args['client_id'],dict(pair=self.pair,side='buy',amount='0.2',rate='100',
             leverage='2',ordertype='limit',initial_order=True))
@@ -252,13 +254,12 @@ class RuntimeCommissionPermit(unittest.TestCase):
             self.guard.commission_quote_for(self.pair,stamp(NOW),marker)
 
     def test_archive_write_failure_denies_only_request_and_keeps_real_writer(self):
-        from executor import account_native_client as client
-        args=self.args();self.assertFalse(self.request(args));original=client.atomic_bytes
-        def fail(path,raw,**kw):
-            if Path(path).name.startswith('commission-'):raise OSError('SYNTHETIC_DISK_FAILURE')
-            return original(path,raw,**kw)
-        with patch.object(client,'atomic_bytes',side_effect=fail):
-            self.assertEqual(self.poll()['permit_state'],'REJECTED')
+        args=self.args();self.assertFalse(self.request(args))
+        with self.consumer.connect()as c:
+            c.execute('CREATE TABLE account_gate_commission_originals(source_sha256 TEXT PRIMARY KEY,body BLOB NOT NULL)')
+            c.execute("CREATE TRIGGER synthetic_source_write_failure BEFORE INSERT ON account_gate_commission_originals "
+                      "BEGIN SELECT RAISE(FAIL,'SYNTHETIC_SOURCE_WRITE_FAILURE'); END")
+        self.assertEqual(self.poll()['permit_state'],'REJECTED')
         self.assertEqual(self.row()['phase'],'REQUESTED')
         with self.consumer.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs').fetchone()[0],'RUNNING')
 
@@ -271,14 +272,12 @@ class RuntimeCommissionPermit(unittest.TestCase):
         self.assertEqual(self.row(),original)
 
     def test_original_archive_IO_crossing_deadline_cannot_authorize(self):
-        from executor import account_native_client as client
         self.now=NOW+timedelta(seconds=599)
-        args=self.args();self.assertFalse(self.request(args));original=client.atomic_bytes
-        def delayed(path,raw,**kw):
-            result=original(path,raw,**kw)
-            if Path(path).name.startswith('commission-'):self.now=NOW+timedelta(seconds=600)
+        args=self.args();self.assertFalse(self.request(args));original=self.root._retain_commission_original
+        def delayed(*a,**kw):
+            result=original(*a,**kw);self.now=NOW+timedelta(seconds=600)
             return result
-        with patch.object(client,'atomic_bytes',side_effect=delayed):
+        with patch.object(self.root,'_retain_commission_original',side_effect=delayed):
             self.assertEqual(self.poll()['permit_state'],'REJECTED')
         self.assertEqual(self.row()['phase'],'REQUESTED')
 
@@ -302,3 +301,35 @@ class RuntimeCommissionPermit(unittest.TestCase):
         files['strategy.py']=b''.join(lines[:node.lineno-1])+('EXECUTION_COMMISSION_READ = '+repr(value)+'\n').encode()+b''.join(lines[node.end_lineno:])
         record=self.prepare(self.package('signed-subset',files))
         self.assertEqual(record['pairs'],[self.pair]);self.assertEqual(record['execution_commission_read'],value)
+
+    def test_root_requires_fee_rate_even_for_matching_worker_journal(self):
+        args=self.args();self.assertFalse(self.request(args))
+        body=self.row()['body'];body.pop('fee_rate');body.pop('order_plan')
+        with sqlite3.connect(self.worker.db)as c:
+            c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?',
+                      (json.dumps(body),args['client_id']))
+        atomic(self.state/'account_request.json',dict(schema_version=1,intent=body))
+        self.assertEqual(self.poll()['permit_state'],'REJECTED')
+
+    def test_expiry_after_gate_grant_is_local_not_observer_exception(self):
+        self.now=NOW+timedelta(seconds=599)
+        args=self.args();self.assertFalse(self.request(args))
+        original=self.root.gate.revalidate_unconsumed_permit
+        def cross(*a,**kw):
+            result=original(*a,**kw);self.now=NOW+timedelta(seconds=600);return result
+        with patch.object(self.root.gate,'revalidate_unconsumed_permit',side_effect=cross):
+            self.assertNotEqual(self.poll()['permit_state'],'AUTHORIZED')
+        self.assertEqual(self.row()['phase'],'REQUESTED')
+
+    def test_original_quote_survives_existing_SQLite_backup_primitive(self):
+        args=self.args();self.assertFalse(self.request(args));self.poll()
+        restored=self.path/'restored-consumer.sqlite3'
+        with sqlite3.connect(self.consumer.db)as source,sqlite3.connect(restored)as target:
+            source.backup(target)
+        quote=args['commission_quote']
+        with sqlite3.connect(restored)as c:
+            original=c.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
+                               (quote['source_sha256'],)).fetchone()[0]
+            intent=json.loads(c.execute('SELECT body FROM account_gate_intents').fetchone()[0])
+        self.assertEqual(original,self.raw)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),intent['commission_quote']['source_sha256'])

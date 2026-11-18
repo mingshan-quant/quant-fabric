@@ -2,6 +2,9 @@
 
 Only explicitly signed-in records use this contract. Package/model deadlines
 remain independent immutable bounds; an original quote is never a fill cost.
+Provider cache refresh is not instant permit revocation: Worker compares the
+last protected Root publication and its original <=15-second grant. A newly
+published Root quote cannot relabel an older cached decision or request.
 """
 from datetime import datetime, timezone
 from decimal import Decimal

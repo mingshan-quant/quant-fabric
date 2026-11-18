@@ -276,7 +276,7 @@ class AccountGate:
                 from executor.current_commission import check_quote
                 check_quote(r,body.get('commission_quote'),body['pair'],body['signal_at'],
                     now=now,fee_rate=body.get('fee_rate'))
-            except (OSError,ValueError,KeyError,TypeError,ArithmeticError):return 'COMMISSION_QUOTE_INVALID'
+            except (OSError,ValueError,KeyError,TypeError,ArithmeticError,sqlite3.Error):return 'COMMISSION_QUOTE_INVALID'
         if self.dynamic:
             plan=body.get('position_plan',{})
             try:
