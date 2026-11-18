@@ -213,10 +213,12 @@ class WorkerPermit:
         need(value.get('entry_version')==body.get('entry_version'),'account_permit_entry_version')
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
+        if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
+        # The activation authority is the last protected read. A withdrawal
+        # during candidate file/hash I/O must not use an earlier gate snapshot.
         control=read_fixed(self.guard.control,self.owner,50_000)
         need(type(control) is dict,'account_current_entry_control_stale_or_unbound')
         need(control.get('entry_version')==body.get('entry_version'),'account_permit_active_entry_version_changed')
-        if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
         # Candidate I/O may cross the short permit/signal boundary. Use one
         # final clock for every deadline after all protected reads and hashes.
         now=utc(self.clock())

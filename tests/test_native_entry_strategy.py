@@ -204,5 +204,21 @@ class StrategyEntryData(unittest.TestCase):
                 amount='0.2',rate='100',leverage='2',ordertype='limit'))
         self.assertEqual(case.w.row()['phase'],'ARMED')
 
+    def test_withdrawal_during_projection_read_is_seen_by_final_control_read(self):
+        from executor import account_native_client as client
+        case=self.early();case.w.now=wire.NOW+timedelta(seconds=120)
+        case.w.args.update(slot=wire.stamp(case.w.now),entry_version=case.w.identity)
+        case.control();self.assertFalse(case.w.request());case.w.poll();self.assertTrue(case.w.request())
+        original=client.read_entry_publication
+        def withdraw(*args,**kwargs):
+            material=original(*args,**kwargs)
+            case.legacy_control()  # Root changes only the active gate during I/O.
+            return material
+        with patch.object(client,'read_entry_publication',side_effect=withdraw):
+            with self.assertRaisesRegex(Blocked,'active_entry_version_changed'):
+                case.w.worker.before_create(case.w.args['client_id'],dict(pair=case.w.pair,side='buy',
+                    amount='0.2',rate='100',leverage='2',ordertype='limit'))
+        self.assertEqual(case.w.row()['phase'],'ARMED')
+
 
 if __name__=='__main__':unittest.main()
