@@ -34,6 +34,102 @@ class CSCVTests(unittest.TestCase):
             return result,json.loads(result.stdout)
         return trace,spec,run
 
+    def native_minute_case(self, directory):
+        from copy import deepcopy
+        from datetime import timedelta
+        from tests.test_backtest_observation import START, END, header, write_stream
+        import hashlib
+        trace,spec,run=self.native_case(directory)
+        grid=dict(start=START.isoformat(),end=END.isoformat(),step_seconds=3600)
+        spec['binding']['backtest_valuation_grid']=grid
+        first=header();first.update(step_seconds=60,binding=deepcopy(spec['binding']))
+        rows=[first]
+        for minute in range(181):
+            rows.append(dict(kind='POINT',at=(START+timedelta(minutes=minute)).isoformat(),
+                phase='INITIAL' if minute==0 else 'FINAL' if minute==180 else 'BEFORE_BAR',
+                equity_usdt='1000' if minute<60 else '999' if minute<120 else '1009',gaps=[]))
+        write_stream(trace,rows)
+        spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+        settings=Path(directory)/'config.json';config=json.loads(settings.read_text())
+        config['comparison_sprint']['data']['is_interval_utc']=[grid['start'],grid['end']]
+        settings.write_text(json.dumps(config))
+        return trace,spec,run,rows
+
+    def test_native_cli_projects_180_minutes_to_four_hour_points_without_mutating_originals(self):
+        from copy import deepcopy
+        from fractions import Fraction
+        from math import sqrt
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run,_=self.native_minute_case(directory)
+            settings=Path(directory)/'config.json'
+            before,config_before,spec_before=trace.read_bytes(),settings.read_bytes(),deepcopy(spec)
+            process,result=run();self.assertEqual(process.returncode,0,process.stderr)
+            projection=result['projection']
+            self.assertEqual((result['native_grid_step_seconds'],result['grid_step_seconds']),(60,3600))
+            self.assertEqual((projection['native_points'],projection['retained_points']),(181,4))
+            self.assertEqual((projection['native_missing_points'],projection['native_unknown_points']),(0,0))
+            self.assertEqual((result['unknown_points'],result['path_statistics']['observations']),(0,3))
+            # Exact retained equities are 1000,999,1009,1009; all idle capital stays in the denominator.
+            rates=[Fraction(999,1000)-1,Fraction(1009,999)-1,Fraction(0)]
+            mean=sum(rates)/3;variance=sum((r-mean)**2 for r in rates)/2
+            self.assertAlmostEqual(result['risk_scale']['observed_annualized_volatility'],sqrt(float(variance)*8760),places=12)
+            self.assertEqual(result['risk_scale']['status'],'IS_SCALE_PLAN_ONLY')
+            self.assertFalse(result['risk_scale']['applied']);self.assertFalse(result['ranking_allowed'])
+            self.assertFalse(result['comparison_config']['applied'])
+            self.assertEqual((spec['initial_capital_usdt'],spec['final_balance_usdt']),('1000','1009'))
+            self.assertEqual((trace.read_bytes(),settings.read_bytes(),spec),(before,config_before,spec_before))
+
+    def test_native_cli_never_hides_an_unselected_minute_gap_or_unknown(self):
+        from copy import deepcopy
+        from tests.test_backtest_observation import write_stream
+        import hashlib
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run,original=self.native_minute_case(directory)
+            for kind in ('missing','unknown'):
+                with self.subTest(kind=kind):
+                    rows=deepcopy(original)
+                    # Minute31 is not selected by the hourly projection.
+                    if kind=='missing':del rows[32]
+                    else:rows[32].update(equity_usdt='UNKNOWN',gaps=['NATIVE_POSITION_OR_MARK_UNKNOWN'])
+                    write_stream(trace,rows)
+                    spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+                    process,result=run();self.assertEqual(process.returncode,0,process.stderr)
+                    self.assertEqual(result['projection']['retained_points'],4)
+                    self.assertEqual(result['projection']['native_'+kind+'_points'],1)
+                    self.assertEqual(result['unknown_points'],4)
+                    self.assertEqual(result['path_statistics']['status'],'UNKNOWN')
+                    self.assertEqual((result['risk_scale']['status'],result['risk_scale']['planned_multiplier']),('UNKNOWN','UNKNOWN'))
+                    self.assertFalse(result['ranking_allowed'])
+
+    def test_native_cli_explicit_window_mismatch_precedes_financial_body_decoding(self):
+        from datetime import timedelta
+        from tests.test_backtest_observation import END, START, header
+        import hashlib
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run=self.native_case(directory)
+            row=header()
+            trace.write_bytes((json.dumps(row)+'\n').encode()+b'NOT_A_DECODEABLE_FINANCIAL_RECORD\n')
+            spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+            settings=Path(directory)/'config.json';config=json.loads(settings.read_text())
+            config['comparison_sprint']['data']['is_interval_utc']=[START.isoformat(),(END+timedelta(hours=1)).isoformat()]
+            settings.write_text(json.dumps(config))
+            process,result=run();self.assertEqual(process.returncode,2,process.stderr)
+            self.assertEqual(result['error'],'observation_effective_window_mismatch')
+            self.assertEqual(result['status'],'UNKNOWN');self.assertFalse(result['ranking_allowed'])
+
+    def test_native_cli_cannot_turn_a_four_hour_source_into_hourly_observations(self):
+        from datetime import timedelta
+        from tests.test_backtest_observation import START, header, point, write_stream
+        import hashlib
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run=self.native_case(directory)
+            row=header();row.update(end=(START+timedelta(hours=8)).isoformat(),step_seconds=14400)
+            write_stream(trace,[row,point(0,'1000',phase='INITIAL'),point(4,'999'),point(8,'1009',phase='FINAL')])
+            spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+            process,result=run();self.assertEqual(process.returncode,2,process.stderr)
+            self.assertEqual(result['error'],'observation_projection_grid_contract')
+            self.assertEqual(result['status'],'UNKNOWN');self.assertFalse(result['ranking_allowed'])
+
     def test_native_cli_consumes_original_equity_with_explicit_terminal_convention(self):
         with tempfile.TemporaryDirectory()as directory:
             trace,spec,run=self.native_case(directory);before=trace.read_bytes()

@@ -198,6 +198,35 @@ class ObservationReader(unittest.TestCase):
         self.assertEqual(result['projection']['native_points'],100081)
         self.assertEqual(result['unknown_points'],0)
 
+    def test_intermediate_final_cannot_erase_an_unknown_native_point(self):
+        rows=self.minute_rows();rows[31].update(equity_usdt='UNKNOWN',gaps=['PARTIAL_OR_ADJUSTED_OPEN_POSITION'])
+        rows.insert(32,dict(rows[31],phase='FINAL',equity_usdt='1001.5',gaps=[]))
+        write_stream(self.path,rows)
+        with self.assertRaisesRegex(ValueError,'observation_point_phase_or_boundary'):
+            self.read(grid_step_seconds=3600)
+
+    def test_actual_terminal_reconciliation_keeps_the_original_unknown_count(self):
+        rows=self.minute_rows();final=deepcopy(rows[-1])
+        rows[-1].update(phase='BEFORE_BAR',equity_usdt='UNKNOWN',gaps=['PARTIAL_OR_ADJUSTED_OPEN_POSITION'])
+        rows.append(final);write_stream(self.path,rows)
+        result=self.read(grid_step_seconds=3600)
+        self.assertEqual((result['unknown_points'],result['projection']['native_unknown_points']),(0,0))
+        self.assertEqual(result['projection']['raw_unknown_records'],1)
+        self.assertEqual(result['projection']['terminal_reconciled_unknown_points'],1)
+
+    def test_unselected_nonpositive_equity_cannot_become_a_valid_risk_scale(self):
+        from producer.research_evaluation import is_risk_scale
+        for value in ('0','-1','1e31','1e-31',' 1001.5 ',1001.5):
+            with self.subTest(native_equity=value):
+                rows=self.minute_rows();rows[31]['equity_usdt']=value;write_stream(self.path,rows)
+                raw=self.read()
+                result=self.read(grid_step_seconds=3600)
+                self.assertEqual(result['projection']['native_invalid_equity_records'],1)
+                for path,step in ((raw['equity_path'],60),(result['equity_path'],3600)):
+                    scale=is_risk_scale(path,grid_step_seconds=step,target_annual_volatility='0.20',
+                        valuation_convention='NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT')
+                    self.assertEqual(scale['status'],'UNKNOWN')
+
 
 @unittest.skipUnless(SDK, "Official FT 2026.10 is absent: reader tests still run; full engine is Main's separate evidence.")
 class OfficialObservationComponents(unittest.TestCase):

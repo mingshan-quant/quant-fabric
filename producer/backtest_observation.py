@@ -211,7 +211,8 @@ def read_observation(path, *, binding, initial_capital, final_balance,
     digest = hashlib.sha256()
     header = end = first_point = last_point = previous_at = None
     by_time, counts, count = {}, {}, 0
-    native_points = native_unknown = native_missing = 0
+    native_points = native_unknown = native_missing = raw_unknown = terminal_reconciled = 0
+    invalid_equity_records = 0
     def pairs(rows):
         result = {}
         for key,value in rows:
@@ -246,6 +247,10 @@ def read_observation(path, *, binding, initial_capital, final_balance,
                 if (type(target) is not int or not seconds <= target <= 86400 or target % seconds):
                     raise ValueError('observation_projection_grid_contract')
                 step = timedelta(seconds=target)
+                if target > seconds:
+                    # Use the same financial-value contract as the statistics
+                    # consumer; a rejected native value cannot be washed out.
+                    from producer.research_evaluation import _decimal, EvidenceError
                 if (finish-start) % native_step or (finish-start)//step > 100000:
                     raise ValueError('observation_grid_contract')
                 if grid_step_seconds is not None:
@@ -268,15 +273,27 @@ def read_observation(path, *, binding, initial_capital, final_balance,
                 counts['RAW_ENTRY_SIGNALS'] = counts.get('RAW_ENTRY_SIGNALS',0)+1
             if kind == "POINT":
                 at = datetime.fromisoformat(row['at'])
+                if (row['phase'] not in ('INITIAL','BEFORE_BAR','FINAL')
+                        or row['phase']=='INITIAL' and (first_point is not None or at!=start)
+                        or row['phase']=='FINAL' and at!=finish
+                        or first_point is None and row['phase']!='INITIAL'):
+                    raise ValueError('observation_point_phase_or_boundary')
                 replacement = (last_point is not None and row['at']==last_point['at']
-                    and row['phase']=='FINAL' and last_point['phase']=='BEFORE_BAR')
+                    and at==finish and row['phase']=='FINAL' and last_point['phase']=='BEFORE_BAR')
                 if (at.tzinfo is None or not start <= at <= finish or (at-start) % native_step
                         or previous_at is not None and (at < previous_at or at==previous_at and not replacement)):
                     raise ValueError('observation_point_order_or_grid')
                 unknown = bool(row.get('gaps',[])) or row['equity_usdt']==UNKNOWN
-                if not unknown:_number(row['equity_usdt'])
+                raw_unknown += int(unknown)
+                if not unknown:
+                    _number(row['equity_usdt'])
+                    if target > seconds:
+                        try:_decimal(row['equity_usdt'],'NATIVE_EQUITY_NOT_USABLE',positive=True)
+                        except EvidenceError:invalid_equity_records += 1
                 if replacement:
-                    native_unknown -= int(bool(last_point.get('gaps',[])) or last_point['equity_usdt']==UNKNOWN)
+                    prior_unknown = bool(last_point.get('gaps',[])) or last_point['equity_usdt']==UNKNOWN
+                    native_unknown -= int(prior_unknown)
+                    terminal_reconciled += int(prior_unknown and not unknown)
                 else:
                     native_points += 1
                     if previous_at is not None:
@@ -304,6 +321,8 @@ def read_observation(path, *, binding, initial_capital, final_balance,
         missing = point.get('gaps',[]) if point else ['COMMON_TIME_OBSERVATION_MISSING']
         if target > seconds and (native_missing or native_unknown):
             missing = list(missing)+['NATIVE_SOURCE_INCOMPLETE_NO_GAP_DROPPING']
+        if target > seconds and invalid_equity_records:
+            missing = list(missing)+['NATIVE_EQUITY_NOT_USABLE']
         equity = point['equity_usdt'] if point and not missing else UNKNOWN
         path_rows.append(dict(at=at.isoformat(), equity_usdt=equity, missing=missing,
             basis=('PRE_INITIAL_EVENTS_FLAT_CAPITAL' if at == start else
@@ -321,5 +340,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
         result.update(native_grid_step_seconds=seconds, projection=dict(
             method='EXACT_UTC_POINTS_SAME_NATIVE_ENDPOINTS_NO_INTERPOLATION',
             native_points=native_points,native_unknown_points=native_unknown,
-            native_missing_points=native_missing,retained_points=len(path_rows)))
+            native_missing_points=native_missing,retained_points=len(path_rows),
+            raw_unknown_records=raw_unknown,terminal_reconciled_unknown_points=terminal_reconciled,
+            native_invalid_equity_records=invalid_equity_records))
     return result
