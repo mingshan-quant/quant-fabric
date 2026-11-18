@@ -110,5 +110,18 @@ class NativeRegistered(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'historical_input_changed'):
             F._offline_spec_key(self.spec)
 
+    def test_rule_backend_uses_same_journal_without_a_model_or_economic_promotion(self):
+        self.body=dict(schema='QF_NATIVE_RULE_HISTORY_V1',recipe_identity=dict(
+            pair='BTC/USDT:USDT',timeframe='4h',fast=20,slow=80))
+        self.write_plan();self.spec['backend']='NATIVE_RULE_BACKTEST'
+        self.register('rule')
+        with patch.object(N,'execute',return_value=dict(scope='NATIVE_RULE_COST_SCENARIO',fits=0)) as child:
+            result=F.run_registered_batch(self.root,['rule'])
+            self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+            self.assertEqual(F.run_registered_batch(self.root,['rule'])['fits'],0)
+            self.assertEqual(child.call_count,1)
+        rows,_=F._offline_records(self.root,['rule'])
+        self.assertFalse(rows['rule']['latest']['result']['decision']['ranking_eligible'])
+
 
 if __name__=='__main__':unittest.main()
