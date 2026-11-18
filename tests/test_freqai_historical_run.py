@@ -123,5 +123,25 @@ class NativeRegistered(unittest.TestCase):
         rows,_=F._offline_records(self.root,['rule'])
         self.assertFalse(rows['rule']['latest']['result']['decision']['ranking_eligible'])
 
+    def test_commission_stress_changes_only_fee_against_the_pinned_panel_plan(self):
+        parent = dict(recipe_identity=dict(fee_per_side=.0007, stake_amount=75),
+                      data_files={'name': 'pinned'}, source_files={'strategy': 'pinned'})
+        N._validate_fee(parent, panel=False)
+        self.plan.write_text(json.dumps(parent))
+        stressed = deepcopy(parent)
+        stressed['recipe_identity']['fee_per_side'] = .0014
+        stressed['validation_stage'] = 'IS_COMMISSION_STRESS_2X'
+        stressed['commission_stress_base'] = dict(path=str(self.plan),
+            bytes=self.plan.stat().st_size, sha256=F.digest(self.plan.read_bytes()))
+        N._validate_fee(stressed, panel=True)
+        with self.assertRaisesRegex(ValueError,'historical_frozen_recipe'):
+            N._validate_fee(stressed, panel=False)
+        for name, replacement, error in (
+                ('recipe_identity', dict(fee_per_side=.0014, stake_amount=76), 'stress_identity'),
+                ('data_files', {'name': 'replacement'}, 'stress_inputs'),
+                ('source_files', {'strategy': 'replacement'}, 'stress_sources')):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError,error):
+                N._validate_fee(dict(stressed, **{name: replacement}), panel=True)
+
 
 if __name__=='__main__':unittest.main()
