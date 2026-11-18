@@ -21,21 +21,22 @@ import sys
 def native_is_diagnostic(spec, draft):
     """Consume the existing native sidecar without relabelling it OOS or LIVE."""
     from datetime import datetime
-    from producer.backtest_observation import MAX_BYTES, read_observation
+    from producer.backtest_observation import MAX_BYTES, read_observation, observation_name, open_observation
     from producer.research_evaluation import is_risk_scale, path_statistics
     if (type(spec) is not dict or set(spec) != {'observation','binding','initial_capital_usdt',
             'final_balance_usdt','data_use'} or spec['data_use'] != 'IS_ENGINEERING'):
         raise ValueError('native_diagnostic_is_engineering_only')
     pin=spec['observation'];path=Path(pin['path'])
     if (set(pin) != {'path','bytes','sha256'} or not path.is_absolute() or path.resolve()!=path
-            or path.name!='observations.jsonl' or path.is_symlink()
+            or path.name!=observation_name(spec['binding']) or path.is_symlink()
             or type(pin['bytes'])is not int or not 0<pin['bytes']<=MAX_BYTES
             or path.stat().st_size!=pin['bytes']):
         raise ValueError('native_observation_pin')
     with path.open('rb')as stream:
         if hashlib.file_digest(stream,'sha256').hexdigest()!=pin['sha256']:
             raise ValueError('native_observation_changed')
-        stream.seek(0);header=json.loads(stream.readline(1024*1024+1),object_pairs_hook=unique_object)
+    with open_observation(path,spec['binding']) as stream:
+        header=json.loads(stream.readline(1024*1024+1),object_pairs_hook=unique_object)
     # Only inspect the bound HEADER before the permitted-window test. In
     # particular, rejected sealed-window records must never reach the decoder.
     start,end=[datetime.fromisoformat(header[k].replace('Z','+00:00'))for k in ('start','end')]

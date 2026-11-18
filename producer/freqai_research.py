@@ -542,6 +542,8 @@ def _joint_main_proof(root, entry, plan):
         if protocol.get('observe_backtest'):
             name = 'producer/backtest_observation.py'
             expected_observer = dict(path=str(folder/'frozen/backtest_observation.py'),**protocol['source_files'][name])
+            if 'observation_codec' in protocol:
+                expected_observer['codec'] = protocol['observation_codec']
             pinned(folder/'frozen/backtest_observation.py',protocol['source_files'][name])
             if (binding['backtest_observation'] != expected_observer
                     or summary['runner'].get('execution_argv') != [protocol['engine']['executable']]+
@@ -682,6 +684,8 @@ def _joint_once_inputs(root, study, source):
         if plan['observe_backtest'] is not True:raise ValueError('joint_once_observer_contract')
         name = 'producer/backtest_observation.py'
         pinned(source,name,plan['source_files'][name])
+    if 'observation_codec' in plan and (plan.get('observe_backtest') is not True or plan['observation_codec'] != 'gzip'):
+        raise ValueError('joint_once_observation_codec')
     readback = json.loads(pinned(study,'INPUT_READBACK.json',plan['input_readback']).read_bytes())
     cfg = C.research_configuration(plan['research_configuration'])
     if (cfg != readback['candidate_configuration'] or len(cfg['coordinates']) != 1
@@ -877,6 +881,8 @@ def run_registered_joint_once(root, study, source):
                 if plan.get('observe_backtest'):
                     name = 'producer/backtest_observation.py'
                     binding['backtest_observation'] = dict(path=str(folder/'frozen/backtest_observation.py'),**plan['source_files'][name])
+                    if 'observation_codec' in plan:
+                        binding['backtest_observation']['codec'] = plan['observation_codec']
                 args = ['-m','freqtrade','backtesting','--config',str(stage/'config.json'),'--datadir',readback['data_root'],
                     '--data-format-ohlcv','json','--userdir',str(stage/'user_data'),'--strategy-path',str(stage/'strategies'),
                     '--strategy',plan['strategy_class'],'--timeframe','1h','--timerange',interval,'--cache','none',

@@ -166,7 +166,12 @@ class FiniteJoint(unittest.TestCase):
                     dict(kind='POINT',at=finish.isoformat(),phase='FINAL',equity_usdt=str(final),gaps=[])]
                 raw=b''.join(S.canonical(r)+b'\n'for r in rows)
                 raw+=S.canonical(dict(kind='END',records=len(rows),sha256=hashlib.sha256(raw).hexdigest(),final_balance=str(final)))+b'\n'
-                observed=output/'observations.jsonl';observed.write_bytes(raw)
+                from producer.backtest_observation import observation_name
+                observed=output/observation_name(Core.INPUT_BINDING)
+                if Core.INPUT_BINDING['backtest_observation'].get('codec') == 'gzip':
+                    import gzip
+                    raw=gzip.compress(raw,mtime=0)
+                observed.write_bytes(raw)
                 runner['artifacts'].append(dict(path=str(observed),**self.pin(observed)))
         S.atomic(Path(item_dir)/(tag+'.execution.json'),dict(status='EXITED',binding=S.digest(dict(
             argv=args,python=sys.executable,input_binding=Core.INPUT_BINDING)),result=runner))
@@ -261,6 +266,26 @@ class FiniteJoint(unittest.TestCase):
         path.write_bytes(path.read_bytes()+b'changed\n')
         self.assertEqual(self.execute()['state'],'INSPECT_EXISTING_NO_EXECUTION')
         self.assertEqual(len(self.calls),7);self.assert_isolated()
+
+    def test_gzip_selector_reaches_each_stage_and_reuse_requires_the_same_original(self):
+        self.enable_observation();self.plan['observation_codec']='gzip';self.update()
+        self.assertEqual(self.execute()['state'],'RESULT_AND_DECISION_PERSISTED')
+        folder=self.root/'records/FINITE_FIXTURE'
+        for run in S.load(folder/'RESULT.json')['runs']:
+            self.assertTrue(run['evidence']['observation']['artifact']['path'].endswith('observations.jsonl.gz'))
+            self.assertEqual(run['evidence']['input_binding']['backtest_observation']['codec'],'gzip')
+        self.assertEqual(self.execute()['state'],'COMPLETED_REUSED_NO_EXECUTION')
+        original=folder/'stages/main/user_data/backtest_results/observations.jsonl.gz'
+        original.write_bytes(original.read_bytes()+b'tail')
+        self.assertEqual(self.execute()['state'],'INSPECT_EXISTING_NO_EXECUTION')
+        self.assertEqual(len(self.calls),7);self.assert_isolated()
+
+    def test_gzip_without_observer_is_rejected_before_registering_a_trial(self):
+        self.plan['observation_codec']='gzip';self.update()
+        with self.assertRaisesRegex(ValueError,'joint_once_observation_codec'):
+            self.execute()
+        self.assertFalse(self.calls)
+        self.assertFalse((self.root/'records/FINITE_FIXTURE').exists())
 
     def test_observed_zip_without_trace_is_failure_not_silent_old_contract(self):
         self.enable_observation();self.missing_observation=True
