@@ -94,6 +94,44 @@ class Paired(unittest.TestCase):
         d=document();d['opportunities'][0]['legs'][0]['side']='SHORT'
         with self.assertRaisesRegex(ValueError,'borrow'):P.evaluate_pairs(d)
 
+    def test_announced_opening_ban_keeps_opportunity_without_filling_either_leg(self):
+        d=document()
+        d['venue_opening_restrictions']=[dict(market='PERP',symbol='BTCUSDT',
+            announced_at='2025-01-01T00:00:30Z',starts_at='2025-01-01T00:01:00Z',
+            source_ref='venue/opening-notice')]
+        r=P.evaluate_pairs(d)
+        self.assertEqual([(x['opportunity_id'],x['status']) for x in r['outcomes']],
+                         [('a','UNFILLED_VENUE_OPENING_RESTRICTED')])
+        self.assertEqual(r['outcomes'][0]['source_refs'],['venue/opening-notice'])
+        self.assertEqual(Decimal(r['executed_notional_usdt']),0)
+        self.assertEqual(Decimal(r['net_pnl_usdt']),0)
+        self.assertFalse(r['ranking_eligible'])
+
+        # The exact opening time ending a prelisting restriction is tradable
+        # within this supplied scenario, subject to its other requirements.
+        d['venue_opening_restrictions'][0].update(starts_at='2025-01-01T00:00:30Z',
+                                                 ends_at='2025-01-01T00:01:00Z')
+        self.assertEqual(P.evaluate_pairs(d)['outcomes'][0]['status'],'FILLED')
+
+    def test_opening_ban_preserves_earlier_exit_but_unobserved_settlement_is_unknown(self):
+        d=document()
+        d['venue_opening_restrictions']=[dict(market='PERP',symbol='BTCUSDT',
+            announced_at='2025-01-01T00:01:30Z',starts_at='2025-01-01T00:20:00Z',
+            settlement_at='2025-01-01T00:59:00Z',source_ref='venue/delisting-notice')]
+        # A resting position can still exit after the opening-only restriction.
+        d['opportunities'][0]['legs'][1]['exit_at']='2025-01-01T00:58:00Z'
+        r=P.evaluate_pairs(d)
+        self.assertEqual(Decimal(r['net_pnl_usdt']),Decimal('-.4'))
+        self.assertEqual(r['outcomes'][0]['status'],'FILLED')
+
+        # A provided price after the scheduled settlement does not prove the
+        # actual close or settlement receipt of the still-open leg.
+        d['opportunities'][0]['legs'][1]['exit_at']='2025-01-01T01:00:00Z'
+        r=P.evaluate_pairs(d)
+        self.assertEqual((r['status'],r['net_pnl_usdt']),('UNKNOWN','UNKNOWN'))
+        self.assertEqual(r['missing'],['VENUE_SETTLEMENT_OUTCOME_UNKNOWN:PERP:BTCUSDT'])
+        self.assertLess(Decimal(r['fees_usdt']),Decimal('.4'))
+
     def test_receipt_retransmission_dedups_but_changed_original_rejects(self):
         d=document();d['opportunities'].append(deepcopy(d['opportunities'][0]))
         r=P.evaluate_pairs(d)
