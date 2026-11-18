@@ -257,14 +257,14 @@ def exact_backtest_metrics(artifacts, invocation):
                     or cfg['available_capital'] != cfg['dry_run_wallet']
                     or result['starting_balance'] != cfg['dry_run_wallet']):
                 raise ValueError('metrics_observation_capital_binding')
-            from producer.backtest_observation import read_observation
+            from producer.backtest_observation import read_observation, observation_name
             grid = frozen.get('backtest_valuation_grid')
             options = {}
             if 'backtest_valuation_grid' in frozen:
                 if type(grid) is not dict or set(grid) != {'start','end','step_seconds'}:
                     raise ValueError('metrics_observation_grid_binding')
                 options = dict(grid_step_seconds=grid['step_seconds'],expected_window=(grid['start'],grid['end']))
-            observed = directory/'observations.jsonl'
+            observed = directory/observation_name(frozen)
             matches = [a for a in artifacts if a['path'] == str(observed)]
             if (len(matches) != 1 or observed.is_symlink() or not observed.is_file()
                     or observed.stat().st_size != matches[0]['bytes']

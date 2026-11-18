@@ -12,12 +12,84 @@ from contextlib import contextmanager
 from datetime import timezone
 from decimal import Decimal
 import hashlib
+import gzip
 import json
 import math
 from pathlib import Path
+import zlib
 
 UNKNOWN = "UNKNOWN"
 MAX_BYTES = 256 * 1024 * 1024
+# Physical storage stays bounded; compressed minute streams may expand farther.
+MAX_LOGICAL_BYTES = 2 * 1024 * 1024 * 1024
+
+
+def observation_name(binding):
+    setting = binding.get('backtest_observation', {})
+    if type(setting) is not dict or 'codec' in setting and setting['codec'] != 'gzip':
+        raise ValueError('observation_codec')
+    return 'observations.jsonl.gz' if 'codec' in setting else 'observations.jsonl'
+
+
+class _StoredWriter:
+    def __init__(self, stream):
+        self.stream = stream
+
+    def write(self, raw):
+        if self.stream.tell()+len(raw) > MAX_BYTES:
+            raise ValueError('observation_artifact_bound')
+        return self.stream.write(raw)
+
+    def flush(self):
+        self.stream.flush()
+
+
+@contextmanager
+def _observation_writer(path, binding):
+    compressed = observation_name(binding).endswith('.gz')
+    with Path(path).open('xb') as raw:
+        if compressed:
+            with gzip.GzipFile(fileobj=_StoredWriter(raw), mode='wb', filename='', mtime=0) as stream:
+                yield stream
+        else:
+            yield raw
+
+
+class _GzipLines:
+    """One gzip member, bounded inflation and readline buffers; no full-file copy."""
+    def __init__(self, source):
+        self.source, self.decoder = source, zlib.decompressobj(31)
+        self.pending = self.buffer = b''
+        self.total, self.done = 0, False
+
+    def readline(self, limit):
+        while b'\n' not in self.buffer and len(self.buffer) < limit and not self.done:
+            chunk = self.pending or self.source.read(65536)
+            if not chunk:
+                raise ValueError('observation_gzip_incomplete')
+            try:
+                piece = self.decoder.decompress(chunk, min(65536, limit-len(self.buffer)))
+            except zlib.error:
+                raise ValueError('observation_gzip_invalid') from None
+            self.pending = self.decoder.unconsumed_tail
+            self.total += len(piece)
+            if self.total > MAX_LOGICAL_BYTES:
+                raise ValueError('observation_logical_bound')
+            self.buffer += piece
+            if self.decoder.eof:
+                if self.decoder.unused_data or self.source.read(1):
+                    raise ValueError('observation_gzip_tail')
+                self.done = True
+        stop = self.buffer.find(b'\n')+1
+        stop = min(stop or len(self.buffer), limit)
+        result, self.buffer = self.buffer[:stop], self.buffer[stop:]
+        return result
+
+
+@contextmanager
+def open_observation(path, binding):
+    with Path(path).open('rb') as stream:
+        yield _GzipLines(stream) if observation_name(binding).endswith('.gz') else stream
 
 
 def _number(value):
@@ -50,11 +122,12 @@ def observe_backtests(path, binding):
     digest = hashlib.sha256()
     size = count = 0
     active = None
-    with path.open("xb") as stream:
+    logical_limit = MAX_LOGICAL_BYTES if observation_name(binding).endswith('.gz') else MAX_BYTES
+    with _observation_writer(path, binding) as stream:
         def emit(record, *, terminal=False):
             nonlocal size, count
             raw = (json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)+"\n").encode()
-            if len(raw) > 1024 * 1024 or size+len(raw) > MAX_BYTES:
+            if len(raw) > 1024 * 1024 or size+len(raw) > logical_limit:
                 raise ValueError("observation_artifact_bound")
             stream.write(raw)
             size += len(raw)
@@ -220,12 +293,14 @@ def read_observation(path, *, binding, initial_capital, final_balance,
             result[key] = value
         return result
     def nonfinite(_):raise ValueError('observation_nonfinite_json')
-    with path.open("rb") as stream:
+    with open_observation(path, binding) as stream:
         while raw := stream.readline(1024*1024+1):
             if len(raw) > 1024*1024 or not raw.endswith(b"\n") or end is not None:
                 raise ValueError("observation_line_or_tail")
             row = json.loads(raw,object_pairs_hook=pairs,parse_constant=nonfinite)
             kind = row["kind"]
+            if type(kind) is not str or kind not in ('HEADER','COVERAGE','POINT','SIGNAL','OUTCOME','NATIVE_TRADE_FINAL','END'):
+                raise ValueError('observation_record_kind')
             if kind == "END":
                 if row["records"] != count or row["sha256"] != digest.hexdigest():
                     raise ValueError("observation_end_binding")

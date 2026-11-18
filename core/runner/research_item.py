@@ -99,7 +99,8 @@ def observation_command(args, item_dir, binding):
     pin = binding.get('backtest_observation')
     if pin is None:
         return args
-    if (type(pin) is not dict or set(pin) != {'path','bytes','sha256'}
+    if (type(pin) is not dict or set(pin) not in ({'path','bytes','sha256'}, {'path','bytes','sha256','codec'})
+            or 'codec' in pin and pin['codec'] != 'gzip'
             or args[:3] != ['-m','freqtrade','backtesting']
             or args.count('--cache') != 1 or args[args.index('--cache')+1] != 'none'):
         raise ValueError('backtest_observer_contract')
@@ -108,7 +109,8 @@ def observation_command(args, item_dir, binding):
             or module.name != 'backtest_observation.py' or module.stat().st_size != pin['bytes']
             or sha256_file(module) != pin['sha256']):
         raise ValueError('backtest_observer_source_changed')
-    output = Path(item_dir)/'user_data/backtest_results/observations.jsonl'
+    name = 'observations.jsonl.gz' if 'codec' in pin else 'observations.jsonl'
+    output = Path(item_dir)/'user_data/backtest_results'/name
     code = ('import importlib.util,json;'
         's=importlib.util.spec_from_file_location("_qf_backtest_observation",'+repr(str(module))+');'
         'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
