@@ -1,14 +1,13 @@
 {
-  "current_source_scopes": true,
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "9d7635e4f0b030024d152da651bdf3c8554d6c75fad67d7df08ab2fc477a1b2d"
+    "sha256": "e2871904354f218f3d24f14a4ce7dc5b0b015050f6f07a2585001ce4ddaf3e04"
   },
   "external_five": {
     "operating_report.py": {
-      "bytes": 118055,
-      "sha256": "97261ac3d656524965910779043557e61b2d4ea486ef13bd08b891a715d2c6bd"
+      "bytes": 119409,
+      "sha256": "c91d6058db9fb3b5344a7e96aac3fbbf26e13a9a4abed3fda8d6d416c101f499"
     },
     "reporting_dimensions.py": {
       "bytes": 42225,
@@ -23,66 +22,55 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 200596,
-      "sha256": "d8d340d3cb499d00816952e89ac037ec7b6c8edefa31fc9033ac10d6cb047cef"
+      "bytes": 214732,
+      "sha256": "4b5a1f8cff9ef266a13b7d7b8e2763829d4a9633eba39ef7870737aae6d90e5f"
     }
   },
-  "external_spec_id": "89f869a4d3f227439570b7d19fb1e28bb694b635ca7a89a36b92efc03d525ad7",
+  "external_spec_id": "000bcfcf55a2908e569369f8f7002eab6f40bc714a6dd6720c111ac693fee06e",
   "git_inputs": {
+    "account_projection": {
+      "path": "tools/report_sources/r55_account_readout.Source.py",
+      "pin": {
+        "bytes": 6819,
+        "sha256": "a2849e70c321f320689f069cbd29e4a80eb99e3f99866600200e562fd75d1edc"
+      }
+    },
+    "account_source": {
+      "path": "tools/account_report_source.py",
+      "pin": {
+        "bytes": 6946,
+        "sha256": "e6e0642532f3b965a2f4eda00af5d3c77f23d4f0165ec2d2bd95a62615159379"
+      }
+    },
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
         "bytes": 53332,
         "sha256": "b7c4a7498da75224787af7ab1acec07fc1b97aef04d602d1efc70c6888f899d0"
       }
-    },
-    "automatic_correction": {
-      "path": "tools/report_sources/r55_automatic_correction.Source.py",
-      "pin": {
-        "bytes": 1466,
-        "sha256": "bad020c8f78d697de1b54eb2146c6294c64fa6c288f734770ce3e54d95507789"
-      }
-    },
-    "retirement_reader": {
-      "path": "producer/macos_backup_v1.py",
-      "pin": {
-        "bytes": 109780,
-        "sha256": "5d88d9160ea4f4b9fc7bd513899bcb50282f265230b597916637aa6fee475bd3"
-      }
     }
-  },
-  "limits": {
-    "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
-    "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
-    "source_delta": "Current read-only complete never-loaded retirement classification; automatic corrections ignore only the retired all-UNKNOWN paired metrics. Original correction request digests, sender, job, schedule, frozen reports and transaction state unchanged."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "50cfa0f672cfea4637560a538587340a6ad6fc0125760daa48d57943881984b9"
-    },
-    "dimensions": {
-      "bytes": 42225,
-      "sha256": "9f6ab11fc9358b3e6cb6c226a0e9809ba167f0d708ff1653aec66cdde375ee9e"
+      "sha256": "82a08dd2bc41e43629e9d9c61c18354576817f7711f90d47d989002f4950c108"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "e2871904354f218f3d24f14a4ce7dc5b0b015050f6f07a2585001ce4ddaf3e04"
+      "sha256": "76aee7903fabd2b48d67271b0c94cc64bad756ccd1add4a9054dffa89541b346"
     },
     "operating_report": {
-      "bytes": 119409,
-      "sha256": "c91d6058db9fb3b5344a7e96aac3fbbf26e13a9a4abed3fda8d6d416c101f499"
+      "bytes": 119566,
+      "sha256": "671d74531d446bd405bdc38ca19e4a6f0a4c3d0bb3f70c231d1d6da9ef6db128"
     },
     "snapshot": {
-      "bytes": 214732,
-      "sha256": "4b5a1f8cff9ef266a13b7d7b8e2763829d4a9633eba39ef7870737aae6d90e5f"
+      "bytes": 228693,
+      "sha256": "cd7132e196a6365b1d8e20943ffcee0d6078315f75254c064ad87ef195134774"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "000bcfcf55a2908e569369f8f7002eab6f40bc714a6dd6720c111ac693fee06e"
+      "sha256": "7ca657d1bf041828050ee4c5cf06933379a369ae8cc1cd8c34809cde5cd92b7b"
     }
   },
-  "schema": "qf.fixed-current-report-release.v1",
-  "source_update": "current_view",
-  "state": "FIXED_SOURCE_RECIPE_NOT_RUNTIME_ADOPTION_PROOF"
+  "source_update": "account_readout_v1"
 }

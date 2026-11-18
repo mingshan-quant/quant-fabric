@@ -18,6 +18,8 @@ ADDON = ROOT / 'tools/report_sources/r55_current_snapshot.Source.py'
 SENDER = ROOT / 'tools/report_sources/r82_service_sender.Source.py'
 RETIREMENT_READER = ROOT / 'producer/macos_backup_v1.py'
 AUTOMATIC_CORRECTION = ROOT / 'tools/report_sources/r55_automatic_correction.Source.py'
+ACCOUNT_READOUT = ROOT / 'tools/report_sources/r55_account_readout.Source.py'
+ACCOUNT_SOURCE = ROOT / 'tools/account_report_source.py'
 
 
 def need(value, reason):
@@ -316,14 +318,44 @@ def compose_automatic_correction(source, helper):
     return result
 
 
+def compose_account_readout(snapshot, projection, collector):
+    tree = ast.parse(snapshot)
+    names = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+    need({'_owner_scale_markdown', 'collect_research_operating_v1'} <= names
+         and b'_account_previous_collect' not in snapshot, 'ACCOUNT_REPORT_PREIMAGE')
+    need(len(collector) <= 16_384 and len(projection) <= 16_384, 'ACCOUNT_REPORT_SOURCE_BOUND')
+    compile(collector, 'account_report_source.py', 'exec')
+    result = (snapshot + b'\n\n_account_report_source = ' + repr(collector.decode()).encode()
+              + b'\n\n' + projection)
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
+def compose_account_revision(operating):
+    generate = [n for n in ast.parse(operating).body
+                if isinstance(n, ast.FunctionDef) and n.name == 'generate']
+    marker = b'        snapshot = collector(root, window_end=end, observed_at=now,**inputs)\n'
+    need(len(generate) == 1 and operating.count(marker) == 1
+         and marker.strip().decode() in ast.get_source_segment(operating.decode(), generate[0]),
+         'ACCOUNT_REVISION_SEAM')
+    result = operating.replace(marker, marker +
+        b'        if ready:\n'
+        b'            from reporting_snapshot import preserve_sealed_account_readout\n'
+        b'            preserve_sealed_account_readout(snapshot, ready[0])\n', 1)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
-          retirement_reader=None, automatic_correction=None):
+          retirement_reader=None, automatic_correction=None, account_projection=None,
+          account_source=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
-    need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender', 'publication_retirement'), 'UNSUPPORTED_SOURCE_UPDATE')
+    need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
+                    'publication_retirement', 'account_readout_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -340,7 +372,16 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
                 operating = compose_automatic_correction(operating, body)
                 need(pin(operating) == manifest['outputs']['operating_report'],
                      'FIXED_AUTOMATIC_CORRECTION_OUTPUT_PIN')
-    if update == 'publication_retirement':
+    if update == 'account_readout_v1':
+        for key, path, raw in (('account_projection', ACCOUNT_READOUT, account_projection),
+                               ('account_source', ACCOUNT_SOURCE, account_source)):
+            ref = manifest['git_inputs'][key]
+            need(raw is not None and ref['path'] == path.relative_to(ROOT).as_posix()
+                 and ref['pin'] == pin(raw), 'ACCOUNT_REPORT_INPUT_PIN')
+        snapshot = compose_account_readout(captured['reporting_snapshot.py'], account_projection, account_source)
+        operating = compose_account_revision(operating)
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_ACCOUNT_REVISION_OUTPUT_PIN')
+    elif update == 'publication_retirement':
         operating, dimensions = compose_publication_retirement(operating, dimensions)
         need(pin(operating) == manifest['outputs']['operating_report']
              and pin(dimensions) == manifest['outputs']['dimensions'], 'FIXED_PUBLICATION_OUTPUT_PIN')
@@ -457,11 +498,14 @@ def main(argv=None):
     manifest = json.loads(physical_read(MANIFEST))
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
     reader = manifest['git_inputs'].get('result_reader')
+    account = manifest.get('source_update') == 'account_readout_v1'
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
                    automatic_correction=physical_read(AUTOMATIC_CORRECTION) if 'automatic_correction' in manifest['git_inputs'] else None,
-                   sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None)
+                   sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None,
+                   account_projection=physical_read(ACCOUNT_READOUT) if account else None,
+                   account_source=physical_read(ACCOUNT_SOURCE) if account else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',

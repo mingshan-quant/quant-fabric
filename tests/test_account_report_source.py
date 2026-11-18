@@ -1,0 +1,194 @@
+import json
+import re
+from datetime import timedelta
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from tools import account_report_source as source
+from tools import r55_current_report_assemble as assembly
+
+
+START = "2026-11-17T22:00:00Z"
+END = "2026-11-18T22:00:00Z"
+LEFT = source._millisecond(source._stamp(START))
+
+
+def income(kind, txn, amount, *, asset="USDT", time=LEFT):
+    return dict(incomeType=kind, tranId=txn, asset=asset, time=time, income=amount)
+
+
+class Reader:
+    def __init__(self, pages):
+        self.calls = []
+        self.pages = iter(pages)
+
+    def read(self, endpoint, params=None):
+        self.calls.append((endpoint, params))
+        return next(self.pages)
+
+
+class AccountIncomeTest(unittest.TestCase):
+    def test_signed_costs_transfer_other_asset_and_duplicate(self):
+        fee = income("COMMISSION", 7, "-0.30")
+        reader = Reader([[income("REALIZED_PNL", 7, "1.00"), fee, income("FUNDING_FEE", 8, "-0.25"),
+                          dict(fee, tranId="007"), income("TRANSFER", 9, "10"),
+                          income("COMMISSION", 10, "-0.02", asset="BNB"), income("NEW_TYPE", 11, "3")]])
+        report = source.read_window(reader, START, END)
+        self.assertEqual(report["usdt_realized_trade_cashflow"], "0.45")
+        self.assertEqual(report["usdt_transfer"], "10")
+        self.assertEqual(len(report["rows"]), 6)
+        self.assertIn(dict(asset="BNB", type="COMMISSION", amount="-0.02", count=1), report["totals"])
+        self.assertIn(dict(asset="USDT", type="NEW_TYPE", amount="3", count=1), report["totals"])
+        self.assertEqual(report["non_usdt_trade_groups"], 1)
+        self.assertEqual(reader.calls, [(source.INCOME, dict(startTime=LEFT, endTime=LEFT+86_400_000-1,
+                                                             limit=source.INCOME_LIMIT))])
+        json.dumps(report)
+
+    def test_saturated_range_is_requeried_as_disjoint_leaves(self):
+        middle = LEFT + 43_200_000
+        right = LEFT + 86_400_000
+        early, boundary, last = [income("TRANSFER", i, "1", time=at) for i, at in
+                                 enumerate((middle-1, middle, right-1), start=1)]
+        reader = Reader([[early, boundary, last],
+                         [income("TRANSFER", 9, "2"), early], [boundary, last]])
+        with patch.object(source, "INCOME_LIMIT", 3):
+            report = source.read_window(reader, START, END)
+        self.assertEqual(report["usdt_transfer"], "5")
+        self.assertEqual(len(report["rows"]), 4)
+        self.assertEqual(reader.calls, [(source.INCOME, dict(startTime=start, endTime=end, limit=3))
+                         for start, end in ((LEFT, right-1), (LEFT, middle-1), (middle, right-1))])
+
+    def test_duplicate_identity_with_different_amount_fails(self):
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_CONFLICT"):
+            source.read_window(Reader([[income("COMMISSION", 1, "-0.5"),
+                                        income("COMMISSION", 1, "-0.6")]]), START, END)
+
+    def test_exact_right_edge_fails_instead_of_counting_on_both_days(self):
+        with self.assertRaisesRegex(ValueError, "INCOME_ROW"):
+            row = income("FUNDING_FEE", 11, "1", time=LEFT+86_400_000)
+            source.read_window(Reader([[row]]), START, END)
+
+    def test_saturated_response_cannot_be_reported_as_complete_at_bound(self):
+        with patch.multiple(source, INCOME_LIMIT=1, MAX_WINDOW_REQUESTS=1):
+            with self.assertRaisesRegex(ValueError, "WINDOW_AT_CAPACITY"):
+                source.read_window(Reader([[income("COMMISSION", 1, "-0.1")]]), START, END)
+        with patch.object(source, "INCOME_LIMIT", 1):
+            with self.assertRaisesRegex(ValueError, "WINDOW_AT_CAPACITY"):
+                source.read_window(Reader([[income("COMMISSION", 1, "-0.1")]]),
+                                   START, "2026-11-17T22:00:00.001Z")
+
+    def test_zero_account_sample_is_a_valid_observation(self):
+        reader = Reader([dict(totalMarginBalance="0", totalWalletBalance="0", totalUnrealizedProfit="0")])
+        reader.sources = [{"received_at": END}]
+        self.assertEqual(source._account_sample(reader),
+                         dict(status="READ", at=END, equity="0", wallet="0", unrealized="0"))
+
+    def test_unknown_equity_scope_preserves_verified_income(self):
+        selected = "a" * 64
+        scope = dict(package_sha256=selected, credentials_file="unused", credentials_identity="unused",
+                     run_id="live-example", account_id="configured-label")
+        binding = {"_binding": lambda _: (Path("."), scope, "same-selection")}
+        reader = Reader([[income("TRANSFER", 1, "15")], {"multiAssetsMargin": True}])
+        reader.sources = []
+        with (patch("runpy.run_path", return_value=binding),
+              patch.object(source.sys, "path", list(source.sys.path)),
+              patch("executor.live_venue_v1.BinanceReads", return_value=reader)):
+            result = source.collect(START, END, selected)
+        self.assertEqual(result["status"], "READ")
+        self.assertEqual(result["cashflow"]["usdt_transfer"], "15")
+        self.assertEqual(result["sample"], {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_USDT_SCOPE_UNPROVEN"})
+        self.assertEqual(len(reader.calls), 2)
+
+
+class AccountReportCompositionTest(unittest.TestCase):
+    def test_current_capture_uses_old_report_and_same_window_only(self):
+        from hashlib import sha256
+        from subprocess import CompletedProcess
+
+        selected = "a" * 64
+        window = {"start": START, "end": END}
+        original = br"""def collect_research_operating_v1(root, **kwargs):
+    return {'current_mini_hub_v1': {}, 'window': window, 'observed_at': kwargs['observed_at']}
+def _owner_scale_markdown(report, current, view, test_draft):
+    return report.get('message', 'header\nold report\n')
+"""
+        source_bytes = assembly.ACCOUNT_SOURCE.read_bytes()
+        compiled = assembly.compose_account_readout(original, assembly.ACCOUNT_READOUT.read_bytes(), source_bytes)
+        self.assertTrue(compiled.startswith(original))
+        ns = {
+            "Path": Path, "re": re, "hashlib": __import__("hashlib"), "window": window,
+            "_ri_time": source._stamp, "_ri_json": lambda data, **_: json.loads(data),
+            "_ri_dump": lambda obj: json.dumps(obj, sort_keys=True).encode(),
+            "_current_document": lambda path, bound: ({"selected_package_sha256": selected}, {}),
+        }
+        ns["digest"] = lambda value: sha256(ns["_ri_dump"](value)).hexdigest()
+        exec(compile(compiled, "actual-composer-fixture", "exec"), ns)
+        observed = source._stamp(END) + timedelta(seconds=8)
+        payload = {"schema": "qf.report-account-source.v1", "status": "READ",
+                   "selected_package_sha256": selected,
+                   "sample": {"status": "READ", "at": observed.isoformat(), "equity": "10"},
+                   "cashflow": {"start": START, "end_exclusive": END,
+                                "usdt_realized_trade_cashflow": "-0.30", "usdt_transfer": "1",
+                                "non_usdt_trade_groups": 1}}
+        with patch("subprocess.run", return_value=CompletedProcess([], 0, json.dumps(payload).encode())) as command:
+            view = ns["collect_research_operating_v1"](source.ROOT, observed_at=observed.isoformat())
+            current = view["current_mini_hub_v1"]
+            self.assertEqual(current["owner_account_v1"], payload)
+            self.assertEqual(command.call_args.args[0][-3:], [START, END, selected])
+            body = {k: v for k, v in view.items() if k != "projection_sha256"}
+            self.assertEqual(view["projection_sha256"], sha256(ns["_ri_dump"](body)).hexdigest())
+            report = ns["_owner_scale_markdown"]({}, current, view, False)
+            self.assertIn("手续费及资金费小计 -0.30", report)
+            self.assertIn("USDT划转小计 1", report)
+            self.assertIn("另有非USDT交易入账，完整净额待折算", report)
+            current["owner_account_v1"] = dict(payload, sample={"status": "UNKNOWN", "reason": "TimeoutError"})
+            partial = ns["_owner_scale_markdown"]({}, current, view, False)
+            self.assertIn("权益缺源 TimeoutError", partial)
+            self.assertIn("手续费及资金费小计 -0.30", partial)
+            current["owner_account_v1"] = payload
+            self.assertIn("old report\n", report)
+            self.assertEqual(ns["_owner_scale_markdown"]({}, {}, view, False), "header\nold report\n")
+            for size, shows_reference in ((3978, True), (4000, False)):
+                old_body = "header\n" + "x" * (size - 8) + "\n"
+                guarded = ns["_owner_scale_markdown"]({"message": old_body}, current, view, False)
+                self.assertLessEqual(len(guarded), 4000)
+                self.assertEqual("G1账户明细" in guarded, shows_reference)
+                if not shows_reference:
+                    self.assertEqual(guarded, old_body)
+            missed = ns["_account_window_readout"](source.ROOT, window, observed + timedelta(minutes=5))
+            self.assertEqual(missed["reason"], "ACCOUNT_SAMPLE_MISSED_NATURAL_WINDOW")
+            new = ns["collect_research_operating_v1"](
+                source.ROOT, observed_at=(observed + timedelta(days=1)).isoformat())
+            command.assert_called_once()
+        unknown = new["current_mini_hub_v1"]["owner_account_v1"]
+        carry = ns["preserve_sealed_account_readout"]
+        current = new["current_mini_hub_v1"]
+        marks = {"current_mini_hub_v1": {"sha256": ns["digest"](current)}}
+        snapshot = {"research_operating_v1": new, "current_state": {"current_mini_hub_v1": current},
+                    "source_watermarks": marks, "source_identity": ns["digest"](marks)}
+        previous = {"research_operating_v1": view, "report_id": "prior", "revision": 1,
+                    "source_identity": "a" * 64}
+        carry(snapshot, dict(previous, research_operating_v1=dict(view, projection_sha256="invalid")))
+        self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], unknown)
+        other = dict(new, window=dict(window, start="2026-11-17T21:00:00Z"))
+        carry(dict(snapshot, research_operating_v1=other), previous)
+        self.assertEqual(other["current_mini_hub_v1"]["owner_account_v1"], unknown)
+        carry(snapshot, previous)
+        self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], payload)
+        self.assertEqual(current["owner_account_v1"], unknown)
+        self.assertEqual(ns["digest"](current), marks["current_mini_hub_v1"]["sha256"])
+        self.assertEqual(marks["sealed_account_readout"]["account_sha256"], ns["digest"](payload))
+        self.assertEqual(ns["digest"](marks), snapshot["source_identity"])
+        body = {k: v for k, v in new.items() if k != "projection_sha256"}
+        self.assertEqual(new["projection_sha256"], sha256(ns["_ri_dump"](body)).hexdigest())
+        # Even an explicit same-window revision can see a timeout right after seal.
+        current = {"owner_account_v1": {"status": "UNKNOWN", "reason": "ACCOUNT_SOURCE_TIMEOUT"}}
+        new["current_mini_hub_v1"] = current
+        carry(snapshot, previous)
+        self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], payload)
+        self.assertEqual(current["owner_account_v1"]["reason"], "ACCOUNT_SOURCE_TIMEOUT")
+
+
+if __name__ == "__main__":
+    unittest.main()
