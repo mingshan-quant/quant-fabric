@@ -1,0 +1,114 @@
+"""Native backend uses the real existing journal/claims; engine is a boundary."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT/'core/producer'), str(ROOT/'core/runner'), str(ROOT)]
+from producer import freqai_research as F
+from producer import freqai_historical_run as N
+
+
+class NativeRegistered(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve()
+        self.root = self.base/'runtime'; (self.root/'state').mkdir(parents=True)
+        self.plan = self.base/'plan.json'
+        self.body = dict(schema='QF_NATIVE_FREQAI_HISTORY_V1', recipe_identity=dict(
+            pair='BTC/USDT:USDT', model_recipe=dict(identifier='location-independent', alpha=1),
+            threshold_multiple=1))
+        self.write_plan()
+
+    def write_plan(self):
+        self.plan.write_text(json.dumps(self.body))
+        self.spec = dict(backend='NATIVE_FREQAI_BACKTEST', hypothesis='A native training question',
+            data_use='SEEN_DEVELOPMENT', source_sha256=F.digest(Path(F.__file__).read_bytes()),
+            as_of='2026-11-18T00:00:00Z', ready_at='2026-11-18T00:00:00Z',
+            inputs={'plan':dict(path=str(self.plan),bytes=self.plan.stat().st_size,
+                sha256=F.digest(self.plan.read_bytes()))})
+
+    def register(self, name, spec=None):
+        return F.append_trial(self.root, name, dict(kind=F.OFFLINE_BATCH_KIND,
+            state='READY', spec=spec or self.spec))
+
+    def test_native_result_decision_and_retry_reuses_original_journal_without_fit(self):
+        self.register('native')
+        with patch.object(N,'execute',return_value=dict(scope='NATIVE_FREQAI_COST_SCENARIO', fits=365)) as engine:
+            result = F.run_registered_batch(self.root,['native'])
+            self.assertEqual(result['fits'],365)
+            self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+            self.assertEqual(F.run_registered_batch(self.root,['native'])['fits'],0)
+            self.assertEqual(engine.call_count,1)
+        rows = [json.loads(s) for s in (self.root/'records/qfthin_research.jsonl').read_text().splitlines()]
+        self.assertEqual([r['result']['state'] for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertFalse(rows[-1]['result']['decision']['ranking_eligible'])
+
+    def test_unknown_child_keeps_running_and_never_claims_or_repeats_a_second_child(self):
+        self.register('unknown')
+        with patch.object(N,'execute',side_effect=N.InspectRunning('inspect original Core receipt')) as engine:
+            a=F.run_registered_batch(self.root,['unknown']); b=F.run_registered_batch(self.root,['unknown'])
+            self.assertEqual(engine.call_count,1)
+            self.assertEqual(a['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+            self.assertEqual(b['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        rows,_=F._offline_records(self.root,['unknown'])
+        self.assertEqual(rows['unknown']['latest']['result']['state'],'RUNNING')
+
+    def test_failed_engine_is_not_a_zero_trade_result(self):
+        self.register('failure')
+        with patch.object(N,'execute',side_effect=ValueError('historical_engine_failed:original')):
+            r=F.run_registered_batch(self.root,['failure'])
+        self.assertEqual(r['experiments'][0]['state'],'FAILED')
+        rows,_=F._offline_records(self.root,['failure'])
+        self.assertIsNone(rows['failure']['result'])
+
+    def test_unknown_other_native_registration_fences_a_new_child_across_calls(self):
+        origin=self.register('uncertain')
+        F.append_trial(self.root,'uncertain',dict(kind=F.OFFLINE_BATCH_KIND,state='RUNNING',
+            registration_record_id=origin['record_id'],recipe_key=F._offline_spec_key(self.spec)),
+            correction_of=origin['record_id'])
+        import research_item as Core
+        with patch.object(Core,'run_freqtrade',side_effect=AssertionError('second child')) as child:
+            with self.assertRaisesRegex(N.InspectRunning,'prior_native_stage'):
+                N.execute(self.root,'another',self.spec)
+            child.assert_not_called()
+
+    def test_waiting_for_other_child_does_not_falsely_claim_ready_work(self):
+        a=self.register('a')
+        a=F.append_trial(self.root,'a',dict(kind=F.OFFLINE_BATCH_KIND,state='RUNNING',
+            registration_record_id=a['record_id'],recipe_key=F._offline_spec_key(self.spec)),
+            correction_of=a['record_id'])
+        plan=self.base/'second.json'; body=deepcopy(self.body)
+        body['recipe_identity']['threshold_multiple']=2;plan.write_text(json.dumps(body))
+        b=deepcopy(self.spec);b['inputs']['plan']=dict(path=str(plan),bytes=plan.stat().st_size,
+            sha256=F.digest(plan.read_bytes()))
+        self.register('b',b)
+        with patch.object(N,'execute',return_value=dict(scope='NATIVE_FREQAI_COST_SCENARIO',fits=0)) as child:
+            r=F.run_registered_batch(self.root,['b'])
+            self.assertEqual(r['experiments'][0]['state'],'WAIT_PRIOR_NATIVE_RUNNING')
+            child.assert_not_called()
+            rows,_=F._offline_records(self.root,['b'])
+            self.assertEqual(rows['b']['latest']['result']['state'],'READY')
+            F.append_trial(self.root,'a',dict(a['result'],state='FAILED',error='original inspected'),
+                correction_of=a['record_id'])
+            self.assertEqual(F.run_registered_batch(self.root,['b'])['experiments'][0]['state'],'DECIDED')
+            self.assertEqual(child.call_count,1)
+
+    def test_pin_mutation_rejected_and_identifiers_names_paths_do_not_defeat_dedup(self):
+        key=F._offline_spec_key(self.spec)
+        self.body['recipe_identity']['model_recipe']['identifier']='a different runtime cache name'
+        self.write_plan()
+        self.assertEqual(F._offline_spec_key(self.spec),key)
+        self.register('first'); self.register('renamed')
+        with self.assertRaisesRegex(ValueError,'duplicate_recipe'):
+            F.run_registered_batch(self.root,['first','renamed'])
+        self.plan.write_text('unbound mutation')
+        with self.assertRaisesRegex(ValueError,'historical_input_changed'):
+            F._offline_spec_key(self.spec)
+
+
+if __name__=='__main__':unittest.main()

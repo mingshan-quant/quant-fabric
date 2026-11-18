@@ -946,6 +946,9 @@ OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
 
 def _offline_spec_key(spec):
     """One cached evaluation identity, independent of its name or file location."""
+    if type(spec) is dict and spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+        from producer.freqai_historical_run import recipe_key
+        return recipe_key(spec)
     import re
     required = {"hypothesis", "data_use", "source_sha256", "pair", "selected", "as_of", "ready_at", "inputs"}
     if (type(spec) is not dict or set(spec) != required or spec["data_use"] != "SEEN_DEVELOPMENT"
@@ -1028,8 +1031,11 @@ def _offline_records(root, experiment_ids):
     return records, isolated
 
 
-def _offline_evaluate(spec):
+def _offline_evaluate(spec, *, root=None, experiment_id=None):
     """The existing evaluator, with hash-bound JSON/Feather only; never pickle/code."""
+    if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+        from producer.freqai_historical_run import execute
+        return execute(root, experiment_id, spec)
     import io
     import pandas as pd
     loaded = {}
@@ -1063,6 +1069,11 @@ def _offline_evaluate(spec):
 
 
 def _offline_decision(output):
+    if output.get('scope') == 'NATIVE_FREQAI_COST_SCENARIO':
+        return dict(observation='HISTORICAL_ENGINE_RESULT_NOT_QUALIFICATION',
+            action='CONTINUE_NEXT_READY', economic_qualification='NOT_GRANTED',
+            independent_successes=0, ranking_eligible=False,
+            gaps=['FULL_EXECUTION_COSTS', 'PIT_UNIVERSE', 'QUANTITY_REEXECUTION', 'UNSEEN_CONFIRMATION'])
     targets = output["targets"].values()
     observation = ("NEEDS_EVIDENCE" if any(t["pending"] or t["missing_price"] for t in targets) else
         "DIRECTION_DIAGNOSTIC_ONLY" if any(t["model"]["calls"] for t in targets) else "NO_INFORMATION")
@@ -1173,7 +1184,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
     """
     import os
     core=_core_supply(root)
-    root = Path(root); outcomes = []; parent_decision = parent_decision_record_id
+    root = Path(root); outcomes = []; parent_decision = parent_decision_record_id; fits = 0
     _offline_records(root, experiment_ids)  # Fail changed/duplicate registrations before any work.
     for name in experiment_ids:
         records, isolated = _offline_records(root, experiment_ids)
@@ -1185,6 +1196,11 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
+            if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+                from producer.freqai_historical_run import other_running
+                pending = other_running(root, name)
+                if pending:
+                    outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
             try:
                 latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision,
                     executor_pid=os.getpid(),started_at=core.now()),
@@ -1194,13 +1210,21 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                     raise
                 outcomes.append(dict(experiment_id=name, state="INSPECT_CONCURRENT_CLAIM")); break
             try:
-                output = _offline_evaluate(spec)
+                output = (_offline_evaluate(spec, root=root, experiment_id=name)
+                    if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST' else _offline_evaluate(spec))
             except Exception as error:
+                if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+                    from producer.freqai_historical_run import InspectRunning
+                    if isinstance(error, InspectRunning):
+                        outcomes.append(dict(experiment_id=name, state='INSPECT_RUNNING_UNKNOWN',
+                            record_id=latest['record_id'], error=str(error)[:512]))
+                        break
                 latest = append_trial(root, name, dict(binding, state="FAILED", error_type=type(error).__name__,
                     error=str(error)[:512]), correction_of=latest["record_id"])
                 outcomes.append(dict(experiment_id=name, state="FAILED", record_id=latest["record_id"])); continue
             latest = append_trial(root, name, dict(binding, state="RESULT", output=output,
                 completed_at=core.now(),executor_pid=os.getpid()), correction_of=latest["record_id"])
+            fits += output.get('fits', 0)
             state = "RESULT"
         if state == "RESULT":
             latest = append_trial(root, name, dict(binding, state="DECIDED", result_record_id=latest["record_id"],
@@ -1213,7 +1237,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             record_id=latest["record_id"]))
         if state == "RUNNING":
             break
-    return dict(scope="SEEN_DEVELOPMENT_OFFLINE_BATCH", experiments=outcomes, isolated_registrations=isolated, fits=0,
+    return dict(scope="SEEN_DEVELOPMENT_OFFLINE_BATCH", experiments=outcomes, isolated_registrations=isolated, fits=fits,
         independent_successes=0, economic_qualification="NOT_GRANTED")
 
 
