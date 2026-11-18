@@ -2,12 +2,12 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "e2871904354f218f3d24f14a4ce7dc5b0b015050f6f07a2585001ce4ddaf3e04"
+    "sha256": "76aee7903fabd2b48d67271b0c94cc64bad756ccd1add4a9054dffa89541b346"
   },
   "external_five": {
     "operating_report.py": {
-      "bytes": 119409,
-      "sha256": "c91d6058db9fb3b5344a7e96aac3fbbf26e13a9a4abed3fda8d6d416c101f499"
+      "bytes": 119566,
+      "sha256": "671d74531d446bd405bdc38ca19e4a6f0a4c3d0bb3f70c231d1d6da9ef6db128"
     },
     "reporting_dimensions.py": {
       "bytes": 42225,
@@ -22,55 +22,37 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 214732,
-      "sha256": "4b5a1f8cff9ef266a13b7d7b8e2763829d4a9633eba39ef7870737aae6d90e5f"
+      "bytes": 228693,
+      "sha256": "cd7132e196a6365b1d8e20943ffcee0d6078315f75254c064ad87ef195134774"
     }
   },
-  "external_spec_id": "000bcfcf55a2908e569369f8f7002eab6f40bc714a6dd6720c111ac693fee06e",
+  "external_spec_id": "7ca657d1bf041828050ee4c5cf06933379a369ae8cc1cd8c34809cde5cd92b7b",
   "git_inputs": {
-    "account_projection": {
-      "path": "tools/report_sources/r55_account_readout.Source.py",
-      "pin": {
-        "bytes": 6819,
-        "sha256": "a2849e70c321f320689f069cbd29e4a80eb99e3f99866600200e562fd75d1edc"
-      }
-    },
-    "account_source": {
-      "path": "tools/account_report_source.py",
-      "pin": {
-        "bytes": 6946,
-        "sha256": "e6e0642532f3b965a2f4eda00af5d3c77f23d4f0165ec2d2bd95a62615159379"
-      }
-    },
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 53332,
-        "sha256": "b7c4a7498da75224787af7ab1acec07fc1b97aef04d602d1efc70c6888f899d0"
+        "bytes": 53385,
+        "sha256": "35d706bb5edea807d00a7737a938cc9acf0611a68597f19c6d03249bfb8d9242"
       }
     }
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "82a08dd2bc41e43629e9d9c61c18354576817f7711f90d47d989002f4950c108"
+      "sha256": "677f8c4e3af997d5eecd40110e740efa053442cfdf07c3c6c9a19f74a790a832"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "76aee7903fabd2b48d67271b0c94cc64bad756ccd1add4a9054dffa89541b346"
-    },
-    "operating_report": {
-      "bytes": 119566,
-      "sha256": "671d74531d446bd405bdc38ca19e4a6f0a4c3d0bb3f70c231d1d6da9ef6db128"
+      "sha256": "54744026ca293a3e2f8ffc735b65f2960a565db20145e95c46a05f10125e6318"
     },
     "snapshot": {
-      "bytes": 228693,
-      "sha256": "cd7132e196a6365b1d8e20943ffcee0d6078315f75254c064ad87ef195134774"
+      "bytes": 228746,
+      "sha256": "c39498f6b5408aa04a6edb4b5315f843a1343918a4760f253311aaf83bac5c89"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "7ca657d1bf041828050ee4c5cf06933379a369ae8cc1cd8c34809cde5cd92b7b"
+      "sha256": "84a9fa35ae61690419060f6f22de8db7aec9a27768b47b441aa29f7c1c2e3796"
     }
   },
-  "source_update": "account_readout_v1"
+  "source_update": "owner_scale_v1"
 }

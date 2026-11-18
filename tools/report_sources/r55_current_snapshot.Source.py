@@ -632,11 +632,11 @@ def _owner_scale_markdown(report,current,view,test_draft):
         lines.append('换包｜原hold '+text(cutover['hold_started_at'])+'；旧Parent已停、Child继续管理存量；'+text(cutover['stage'])+'。下一步：'+text(cutover['next_action'])+'。')
         lines.append('换包源='+text(cutover['sources']['marker']['path'])+'；gate原观测 '+text(cutover.get('gate_observed_at'))+'，不作新boot故障或当前交易所对账；本报不改gate。')
     elif cutover.get('status')=='UNKNOWN':lines.append('换包｜UNKNOWN：原hold与当前节点绑定未核同，不推断恢复故障或准新开。')
-    lines.append('G2｜研究→Hub→成交反馈→Mini决定→后继实跑轮数 UNKNOWN；MATCH/MISMATCH UNKNOWN/UNKNOWN；已采用改进数 UNKNOWN。')
-    lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；缺Mini决定/实跑/改进后效的可比关联，ACK不作闭环数。')
+    lines.append('G2｜闭环轮数 UNKNOWN（缺同一反馈ID的Mini决定及后继实跑）；MATCH/MISMATCH UNKNOWN/UNKNOWN（缺Mini同窗回放结果）；改进数 UNKNOWN（缺已采用版本的可比后效）。')
+    lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；ACK只证交接。')
     lines.append('研究产出｜新增有效试验 UNKNOWN；成熟对答预测 UNKNOWN；晋级候选 UNKNOWN；Mini磁盘净增（行情/模型/试验结果/日志缓存及可重建部分）UNKNOWN。缺Mini同窗原件，Hub收件数不代产出。')
-    lines.append('O1｜人手动作 UNKNOWN；转话 UNKNOWN；各方最长掉线（Mini/Hub/Main/Claude/dot/Hermes）UNKNOWN；首断点/停留 UNKNOWN。')
-    lines.append('源O1=/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json；缺完整人工/连续掉线/全局首断起点统计，不以进程在线充自治。')
+    lines.append('O1｜人手动作 UNKNOWN（缺跨节点真实操作者及动作ID）；转话 UNKNOWN（缺跨席转发事件与原消息ID）；各方最长掉线 UNKNOWN（缺连续存活区间）。')
+    lines.append('源O1=/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json；首断点/停留 UNKNOWN（缺同对象的首坏样本与前次正常样本）。')
     intervals=current.get('report_intervals',{})
     gaps=[]
     for role in('Main','dot','Claude现场','Claude云审'):
