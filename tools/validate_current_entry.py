@@ -30,7 +30,30 @@ def local_anchors(text):
     return result
 
 CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
- 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md')
+ 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md',
+ 'core/README.md','producer/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
+ 'deploy/hermes/cron-hub-operations/SKILL.md',
+ 'deploy/hermes/quant-fabric-self-operating/references/hermes-version-audit-file-only.md',
+ 'docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md','docs/OPERATING_BOUNDARIES.md',
+ 'tools/cloud/README.md','tools/cloud/start.md')
+
+def retired_navigation_link(parts):
+    """Keep old execution manuals out of current navigation; raw evidence is allowed."""
+    path=unquote(parts.path)
+    if parts.hostname=='github.com':
+        match=re.fullmatch(r'/aba415319ming/quant-fabric/(?:blob|raw|tree)/([^/]+)/(.+)',path)
+    elif parts.hostname=='raw.githubusercontent.com':
+        match=re.fullmatch(r'/aba415319ming/quant-fabric/([^/]+)/(.+)',path)
+    else:return False
+    if not match:return False
+    ref,name=match.groups()
+    if name in ('docs/ENTRY_SOURCE_INDEX.json','docs/VERSION_RELATIONSHIP.md'):return True
+    retired={
+        ('6959856e05ef37fe73bd5867a85218bdd028ccdd','docs/HISTORY.md'),
+        ('6959856e05ef37fe73bd5867a85218bdd028ccdd','AGENTS.md'),
+        ('6959856e05ef37fe73bd5867a85218bdd028ccdd','SOP.md'),
+        ('d2f3c247dbced0cfd10532d7f83d0738b2d144c0','producer/INTERFACE.md')}
+    return (ref,name) in retired or name.startswith('docs/archive/entry-pre-')
 
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
@@ -56,6 +79,8 @@ def validate(root,check_record=True):
             if parts.scheme or parts.netloc:
                 if parts.scheme!='https' or not parts.hostname:
                     issues.append('external_link_scheme:'+name)
+                if retired_navigation_link(parts):
+                    issues.append('retired_entry_dependency:'+name+':'+target)
                 external.append({'source':name,'url':target,'verification':'OFFLINE_SHAPE_ONLY_NOT_READBACK'})
                 continue
             rel=unquote(parts.path);file=(root/name).parent/rel if rel else root/name
@@ -66,7 +91,7 @@ def validate(root,check_record=True):
                     if item==root:break
                     if item.is_symlink():raise ValueError('symlink_not_allowed')
                 if not file.exists():raise ValueError('missing_target')
-                if name in active and normalized.relative_to(root).as_posix() in ('docs/ENTRY_SOURCE_INDEX.json',):
+                if normalized.relative_to(root).as_posix() in ('docs/ENTRY_SOURCE_INDEX.json','docs/VERSION_RELATIONSHIP.md'):
                     issues.append('retired_entry_dependency:'+name)
                 if parts.fragment:
                     target_name=normalized.relative_to(root).as_posix()

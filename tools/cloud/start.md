@@ -1,7 +1,7 @@
 # Quant Fabric cloud development
 
-Use the existing checkout at `/workspace/quant-fabric`. Each cloud task is already
-isolated; do not create a Git worktree unless the user explicitly requests one.
+Use the existing isolated checkout at `/workspace/quant-fabric`. If further
+isolation is needed, choose it within the current task and write-domain boundaries.
 Read the checkout's AGENTS.md, ROLES_SCOREBOARD.md and docs/ENGINEERING_CORE.md.
 Keep existing user changes and do not automatically pull/reset/clean the checkout.
 
@@ -12,8 +12,8 @@ workflow is offline development and deterministic tests, including real in-memor
 ASGI requests, temporary SQLite databases and synthetic Ed25519 signatures. It
 needs no daemon, listener, production ledger, external API key or trading key.
 Do not start the cloned deploy/systemd units or Hub/worker/trading/cron services.
-Production deployment and Windows on-site operation require separate authorization
-and their documented canonical paths, runtime evidence and credentials.
+Main handles production adoption through the existing authorization and release
+rules in SOP.md. This cloud development workflow grants no Mini or Hub write access.
 
 Run commands from `/workspace/quant-fabric`. Set these variables for uv operations
 because the default home cache is read-only in this environment:

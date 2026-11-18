@@ -44,17 +44,32 @@ class CurrentEntry(unittest.TestCase):
         self.assertNotIn('sha256',value['files'][0])
     def test_history_is_optional_but_its_links_must_exist(self):
         self.assertNotIn('docs/VERSION_RELATIONSHIP.md',E.CURRENT_DOCS)
-        version=self.root/'docs/VERSION_RELATIONSHIP.md'
+        version=self.root/'docs/historical-result.json'
         # History links still require a target, but not an authority/state check.
         history=self.root/'docs/HISTORY.md'
-        history.write_text(history.read_text()+'\n[历史](VERSION_RELATIONSHIP.md)\n')
+        history.write_text(history.read_text()+'\n[历史结果](historical-result.json)\n')
         version.write_text('历史：Drive为规则源、Git为候选。\n')
         self.assertFalse(self.issues())
         version.unlink()
         self.assertTrue(any(x.startswith('local_link_target:docs/HISTORY.md:') for x in self.issues()))
         history=self.root/'docs/HISTORY.md'
-        history.write_text(re.sub(r'\[[^\]]+\]\([^)]*VERSION_RELATIONSHIP\.md[^)]*\)', '历史原件',history.read_text()))
+        history.write_text(re.sub(r'\[[^\]]+\]\([^)]*historical-result\.json[^)]*\)', '历史原件',history.read_text()))
         self.assertFalse(self.issues())
+    def test_history_cannot_reopen_old_execution_navigation(self):
+        history=self.root/'docs/HISTORY.md';original=history.read_text()
+        targets=(
+            'https://github.com/aba415319ming/quant-fabric/blob/a5a8332e6f1e581c5822b92b2c5aa7f21b238e3c/docs/archive/entry-pre-r53-9a8a0d9e/AGENTS.md',
+            'https://github.com/aba415319ming/quant-fabric/blob/main/docs/ENTRY_SOURCE_INDEX.json',
+            'https://raw.githubusercontent.com/aba415319ming/quant-fabric/6959856e05ef37fe73bd5867a85218bdd028ccdd/SOP.md')
+        for target in targets:
+            with self.subTest(target=target):
+                history.write_text(original+'\n[旧入口]('+target+')\n')
+                self.assertIn('retired_entry_dependency:docs/HISTORY.md:'+target,self.issues())
+        history.write_text(original+'\n[现役](https://github.com/aba415319ming/quant-fabric/blob/main/AGENTS.md)\n'
+            '[候选规则原件](https://github.com/aba415319ming/quant-fabric/blob/3c4044cd1e4867ed6f8523c3bec1a86a145826d2/SOP.md)\n'
+            '[旧源码](https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/producer/contract_v1.py)\n')
+        self.assertFalse(self.issues())
+        self.assertFalse(E.validate(self.root)['online_link_readback_verified'])
     def test_missing_oversize_and_symlink_entry_fail(self):
         p=self.root/'SOP.md';raw=p.read_bytes();p.unlink()
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
