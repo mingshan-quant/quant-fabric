@@ -277,7 +277,7 @@ def recipe_key(spec):
 
 def execute(root, experiment_id, spec):
     """Existing research slot/journal owns reservation, RESULT, and DECIDED."""
-    from producer.freqai_historical_run import pinned, other_running, InspectRunning
+    from producer.freqai_historical_run import pinned, pinned_sources, other_running, InspectRunning
     from producer import freqai_research as F, runtime_context_v1 as R
     recipe_key(spec)
     if other_running(root, experiment_id):raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
@@ -286,7 +286,7 @@ def execute(root, experiment_id, spec):
     source = Path(__file__).resolve().parents[1]
     _need(set(plan['sources']) == {'producer/paired_backtest.py','producer/research_evaluation.py',
         'producer/freqai_research.py'}, 'paired_source_set')
-    for name, pin in plan['sources'].items():pinned(dict(pin,path=str(source/name)),limit=2000000)
+    pinned_sources(source, plan['sources'])
     pin = plan['document']
     document = json.loads(pinned(pin,limit=64*1024*1024).read_bytes())
     _need(plan['recipe_identity']['document_sha256'] == pin['sha256'], 'paired_recipe_document')

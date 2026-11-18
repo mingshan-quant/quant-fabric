@@ -9,6 +9,13 @@ SOURCE_DIRS=('core/producer/',)
 SHARED_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2.py', 'producer/cost_quote_window_v2.py', 'producer/node_installation_v1.json', 'producer/node_runtime_v1.py', 'producer/forward_paper_eligibility.py', 'producer/paper_account_snapshot.py', 'producer/paper_forward_comparison.py', 'producer/freqai_research.py', 'producer/freqai_frozen_strategy.py')
 SOURCE_FILES=SHARED_SOURCE_FILES+('core/producer/consume_cost_observation.py', 'core/producer/consume_cost_quote_v2.py', 'core/producer/consume_feedback.py', 'core/producer/continuing_plan.py', 'core/producer/contract_v1.py', 'core/producer/cost_application_preparer_v1.py', 'core/producer/cost_application_proposal_v1.py', 'core/producer/cost_application_runtime_v1.py', 'core/producer/cost_application_target_v1.py', 'core/producer/cost_feedback_v1.py', 'core/producer/feedback_state.py', 'core/producer/historical_research_v1.py', 'core/producer/history_runtime.py', 'core/producer/input_versions.py', 'core/producer/loop.py', 'core/producer/pack_new.py', 'core/producer/pair_context_v1.py', 'core/producer/refresh_hub_status.py', 'core/producer/result_delivery.py', 'core/producer/supply_core.py', 'core/producer/throughput.py', 'core/runner/research_item.py')
 SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/analysis_gate_v1.py','core/producer/forward_paper_prepare.py')
+# Registered native history and paired-cost jobs are consumers of this same
+# installed runtime, including their dynamically loaded strategies and model.
+SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
+ 'producer/research_evaluation.py','producer/backtest_observation.py',
+ 'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
+ 'producer/freqai/QFMultiTargetRegressor.py','producer/historical_trend_strategy.py',
+ 'producer/historical_panel_strategy.py')
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
