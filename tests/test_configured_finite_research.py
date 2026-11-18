@@ -91,6 +91,7 @@ class FiniteJoint(unittest.TestCase):
         self.calls = [];self.depth = 0;self.backup_points = 0;self.bad_zip = False
         self.exit_code = 0;self.unknown = False;self.trades = 0
         self.missing_observation = False;self.wrong_observation_window = False
+        self.wrong_export_capital = False;self.wrong_starting_balance = False
         self.stack = ExitStack();self.addCleanup(self.stack.close)
         for obj,name,value in ((sys,'dont_write_bytecode',True),(R,'engine_metadata',lambda:self.engine),
                 (I,'resolve',lambda root,job:self.context),(I,'validate_data_batch',lambda *a:None),
@@ -130,14 +131,16 @@ class FiniteJoint(unittest.TestCase):
         self.assertEqual(os.environ['OMP_NUM_THREADS'],'1')
         if self.unknown:raise RuntimeError('synthetic unknown spawn')
         cfg = S.load(Path(item_dir)/'config.json');output = Path(cfg['user_data_dir'])/'backtest_results'
+        capital = cfg['dry_run_wallet'];final = capital-1
         report = dict(strategy_name=self.plan['strategy_class'],timerange=args[args.index('--timerange')+1],
             timeframe='1h',pairlist=self.pairs,total_trades=self.trades,trades=[{}]*self.trades,
-            profit_total_abs=-1.,profit_factor=0.,max_drawdown_abs=1.,profit_total=-.002,
-            starting_balance=500.,final_balance=499.)
+            profit_total_abs=-1.,profit_factor=0.,max_drawdown_abs=1.,profit_total=-1/capital,
+            starting_balance=capital+(1 if self.wrong_starting_balance else 0),final_balance=final)
+        exported = dict(cfg,available_capital=capital+1) if self.wrong_export_capital else cfg
         archive = output/'synthetic.zip'
         with zipfile.ZipFile(archive,'w') as zipped:
             zipped.writestr('result.json',S.canonical({'strategy':{self.plan['strategy_class']:report}}))
-            zipped.writestr('result_config.json',S.canonical(cfg))
+            zipped.writestr('result_config.json',S.canonical(exported))
             zipped.writestr('result_'+self.plan['strategy_class']+'.py',b'bad' if self.bad_zip else self.strategy)
         artifact = dict(path=str(archive),**self.pin(archive))
         runner = dict(argv=' '.join(args),exit_code=self.exit_code,timed_out=False,resource_stop=None,artifacts=[artifact])
@@ -150,19 +153,19 @@ class FiniteJoint(unittest.TestCase):
                 backtest_end_ts=int(finish.timestamp()*1000))
             with zipfile.ZipFile(archive,'w') as zipped:
                 zipped.writestr('result.json',S.canonical({'strategy':{self.plan['strategy_class']:report}}))
-                zipped.writestr('result_config.json',S.canonical(cfg))
+                zipped.writestr('result_config.json',S.canonical(exported))
                 zipped.writestr('result_'+self.plan['strategy_class']+'.py',self.strategy)
             artifact.update(self.pin(archive))
             runner['execution_argv']=[sys.executable]+Core.observation_command(args,item_dir,Core.INPUT_BINDING)
             if not self.missing_observation:
                 rows=[dict(kind='HEADER',schema_version=1,engine='2026.10',binding=Core.INPUT_BINDING,
                     start=start.isoformat(),end=finish.isoformat(),step_seconds=3600,
-                    initial_capital_usdt='500',capital_basis='ALL_COMMITTED_ACCOUNT_CAPITAL',
+                    initial_capital_usdt=str(capital),capital_basis='ALL_COMMITTED_ACCOUNT_CAPITAL',
                     execution='SIMULATED_OFFICIAL_BACKTEST'),
-                    dict(kind='POINT',at=start.isoformat(),phase='INITIAL',equity_usdt='500',gaps=[]),
-                    dict(kind='POINT',at=finish.isoformat(),phase='FINAL',equity_usdt='499',gaps=[])]
+                    dict(kind='POINT',at=start.isoformat(),phase='INITIAL',equity_usdt=str(capital),gaps=[]),
+                    dict(kind='POINT',at=finish.isoformat(),phase='FINAL',equity_usdt=str(final),gaps=[])]
                 raw=b''.join(S.canonical(r)+b'\n'for r in rows)
-                raw+=S.canonical(dict(kind='END',records=len(rows),sha256=hashlib.sha256(raw).hexdigest(),final_balance='499'))+b'\n'
+                raw+=S.canonical(dict(kind='END',records=len(rows),sha256=hashlib.sha256(raw).hexdigest(),final_balance=str(final)))+b'\n'
                 observed=output/'observations.jsonl';observed.write_bytes(raw)
                 runner['artifacts'].append(dict(path=str(observed),**self.pin(observed)))
         S.atomic(Path(item_dir)/(tag+'.execution.json'),dict(status='EXITED',binding=S.digest(dict(
@@ -203,6 +206,46 @@ class FiniteJoint(unittest.TestCase):
         self.plan['source_files'][name]=self.pin(ROOT/name)
         self.update()
 
+    def freeze_capital(self,capital,stake,available=None):
+        self.config.update(dry_run_wallet=capital,available_capital=capital if available is None else available,
+            stake_amount=stake)
+        self.economic['execution_config']=R.execution_config(self.config)
+        self.plan['research_question_sha256']=S.digest(dict(self.economic,pair=self.pairs[0],
+            mechanism_semantic_sha256=self.plan['mechanism_semantic_sha256']))
+        S.atomic(self.study/'INPUT_READBACK.json',self.readback)
+        self.plan['input_readback']=self.pin(self.study/'INPUT_READBACK.json')
+        self.plan['base_config_pin']=self.rawpin(S.canonical(self.config)+b'\n')
+        self.update()
+
+    def test_explicit_frozen_evaluation_capital_reaches_seven_stages_and_reuse(self):
+        self.enable_observation();self.plan['evaluation_capital']='ALL_COMMITTED_BACKTEST_CONFIG'
+        self.freeze_capital(2500,100)
+        self.assertEqual(self.execute()['state'],'RESULT_AND_DECISION_PERSISTED')
+        folder=self.root/'records/FINITE_FIXTURE'
+        for tag in self.calls:
+            cfg=S.load(folder/'stages'/tag/'config.json')
+            self.assertEqual((cfg['dry_run_wallet'],cfg['available_capital'],cfg['stake_amount']),(2500,2500,100))
+            self.assertEqual(cfg['fee'],.0014 if tag=='cost2x' else .0007)
+        result=S.load(folder/'RESULT.json')
+        self.assertTrue(all(run['metrics']['Starting balance']==2500 for run in result['runs']))
+        self.assertEqual(self.execute()['state'],'COMPLETED_REUSED_NO_EXECUTION')
+        self.assertEqual(len(self.calls),7);self.assert_isolated()
+
+    def test_observation_alone_does_not_relax_legacy_research_capital(self):
+        self.enable_observation();self.freeze_capital(2500,100)
+        with self.assertRaisesRegex(ValueError,'joint_once_economic_input'):self.execute()
+        self.assertFalse(self.calls);self.assert_isolated()
+
+    def test_evaluation_capital_requires_observer_and_equal_committed_capital(self):
+        self.plan['evaluation_capital']='ALL_COMMITTED_BACKTEST_CONFIG';self.update()
+        with self.assertRaisesRegex(ValueError,'joint_once_evaluation_capital_scope'):self.execute()
+        self.enable_observation()
+        for capital,stake,available in ((2500,100,2400),(2500,2501,2500)):
+            with self.subTest(capital=capital,stake=stake,available=available):
+                self.freeze_capital(capital,stake,available)
+                with self.assertRaisesRegex(ValueError,'joint_once_evaluation_capital_binding'):self.execute()
+                self.assertFalse(self.calls);self.assert_isolated()
+
     def test_opt_in_observation_all_stages_and_terminal_reuse_verify_original(self):
         self.enable_observation()
         answer=self.execute();self.assertEqual(answer['state'],'RESULT_AND_DECISION_PERSISTED')
@@ -231,6 +274,20 @@ class FiniteJoint(unittest.TestCase):
         self.assertEqual(self.execute()['state'],'FAILED_AND_DECIDED')
         failure=S.load(self.root/'records/FINITE_FIXTURE/FAILURE.json')
         self.assertEqual(failure['error'],'metrics_observation_engine_window')
+
+    def test_observation_cannot_accept_a_different_exported_capital(self):
+        self.enable_observation();self.wrong_export_capital=True
+        self.assertEqual(self.execute()['state'],'FAILED_AND_DECIDED')
+        failure=S.load(self.root/'records/FINITE_FIXTURE/FAILURE.json')
+        self.assertEqual(failure['error'],'metrics_observation_capital_binding')
+        self.assertEqual(self.calls,['main'])
+
+    def test_observation_cannot_accept_a_different_report_starting_balance(self):
+        self.enable_observation();self.wrong_starting_balance=True
+        self.assertEqual(self.execute()['state'],'FAILED_AND_DECIDED')
+        failure=S.load(self.root/'records/FINITE_FIXTURE/FAILURE.json')
+        self.assertEqual(failure['error'],'metrics_observation_capital_binding')
+        self.assertEqual(self.calls,['main'])
 
     def test_mid_stage_refusal_is_inspect_on_reentry_not_automatic_resume(self):
         with patch.object(R,'execution_guard',side_effect=[{'ok':True},{'ok':True},{'ok':False}]):

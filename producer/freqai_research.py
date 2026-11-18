@@ -708,14 +708,26 @@ def _joint_once_inputs(root, study, source):
         data_pins[name] = entry['sha256']
     context = I.resolve(root,{'input_version':version})
     I.validate_data_batch(data/'futures',context['manifest'])
+    execution_config = R.execution_config(config)
+    expected_capital = dict(dry_run_wallet=500,available_capital=500,stake_amount=20)
+    if 'evaluation_capital' in plan:
+        if (plan['evaluation_capital'] != 'ALL_COMMITTED_BACKTEST_CONFIG'
+                or plan.get('observe_backtest') is not True):
+            raise ValueError('joint_once_evaluation_capital_scope')
+        # R.execution_config checks finite positive numeric values. The
+        # frozen configuration and existing economic identity carry the amounts.
+        expected_capital = {k:config[k] for k in expected_capital}
+        if (config['dry_run_wallet'] != config['available_capital']
+                or config['stake_amount'] > config['dry_run_wallet']):
+            raise ValueError('joint_once_evaluation_capital_binding')
     if (context['manifest']['identity']['timerange'] != cfg['training_interval']
             or context['manifest']['identity']['preheat_days']*24 != cfg['preheat_hours']
             or context['data_sha256'] != data_pins or economic['data_sha256'] != data_pins
-            or R.execution_config(config) != economic['execution_config']
+            or execution_config != economic['execution_config']
             or config['exchange']['pair_whitelist'] != cfg['execution_pairs']
             or config['fee'] != cfg['fee_per_side'] or config['dry_run'] is not True
-            or any(config[k] != v for k,v in dict(dry_run_wallet=500,available_capital=500,
-                stake_amount=20,max_open_trades=-1,trading_mode='futures',margin_mode='isolated').items())
+            or any(config[k] != v for k,v in dict(expected_capital,
+                max_open_trades=-1,trading_mode='futures',margin_mode='isolated').items())
             or economic['timerange'] != cfg['training_interval'] or economic['engine'] != '2026.10'
             or economic['engine_manifest_digest'] != Node.LOCAL_EXECUTION_ID):
         raise ValueError('joint_once_economic_input')
