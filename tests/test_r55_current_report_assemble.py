@@ -310,6 +310,15 @@ def after(): return 'unchanged'
         new=marker+b'\nVALUE = 2\ndef render_research_operating_v1(value):\n    return VALUE + value\n'
         self.assertEqual(B.compose_snapshot(prefix+old+suffix,new),prefix+new+suffix)
 
+    def test_owner_scale_keeps_the_account_wrapper_and_collectors(self):
+        before = ADDON.replace('ACK只证交接'.encode(), b'old wording', 1)
+        self.assertNotEqual(before, ADDON)
+        account_wrapper = (b'\n_account_previous_render = _owner_scale_markdown\n'
+                           b'def _owner_scale_markdown(report, current, view, test_draft):\n'
+                           b'    return _account_previous_render(report, current, view, test_draft)\n')
+        self.assertEqual(B.compose_owner_scale(before + account_wrapper, ADDON),
+                         ADDON + account_wrapper)
+
     def test_recipe_matches_current_sources_and_has_no_historical_shim_dependency(self):
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
         self.assertEqual(M['external_dependency_state'],'CURRENT_DEPLOYED_SOURCE_READBACK')
@@ -340,6 +349,10 @@ def after(): return 'unchanged'
                 self.assertEqual(M['git_inputs'][name]['pin'], B.pin(path.read_bytes()))
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
+        elif M.get('source_update') == 'owner_scale_v1':
+            self.assertEqual(set(M['git_inputs']), {'addon'})
+            self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotIn('operating_report', M['outputs'])
         else:
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
@@ -860,7 +873,14 @@ class OwnerDailyScale(unittest.TestCase):
             {'window':{'start':self.start,'end':self.end}},True)
         self.assertIn('11/09 09:00 JST',text)
         self.assertIn('进程观察 2026-11-09T00:00:02Z',text)
-        for word in('G1','G2','O1','MATCH/MISMATCH UNKNOWN','人手动作 UNKNOWN','源LIVE=','源TEST='):
+        for word in('G1','G2','O1','源LIVE=','源TEST=','游标 7000／待交 0','ACK只证交接。',
+                    '闭环轮数 UNKNOWN（缺同一反馈ID的Mini决定及后继实跑）',
+                    'MATCH/MISMATCH UNKNOWN/UNKNOWN（缺Mini同窗回放结果）',
+                    '改进数 UNKNOWN（缺已采用版本的可比后效）',
+                    '人手动作 UNKNOWN（缺跨节点真实操作者及动作ID）',
+                    '转话 UNKNOWN（缺跨席转发事件与原消息ID）',
+                    '各方最长掉线 UNKNOWN（缺连续存活区间）',
+                    '首断点/停留 UNKNOWN（缺同对象的首坏样本与前次正常样本）'):
             self.assertIn(word,text)
         output=next(line for line in text.splitlines() if line.startswith('研究产出｜'))
         for field in('新增有效试验 UNKNOWN','成熟对答预测 UNKNOWN','晋级候选 UNKNOWN',

@@ -346,6 +346,28 @@ def compose_account_revision(operating):
     return result
 
 
+def compose_owner_scale(snapshot, addon):
+    """Replace only the current daily renderer, retaining installed collectors."""
+    def renderer(raw):
+        mark = b'# New collections only. Frozen reports lacking this marker keep their old renderer.'
+        need(raw.count(mark) == 1, 'CURRENT_ADDON_BOUNDARY')
+        first = raw[:raw.index(mark)].count(b'\n') + 1
+        functions = [node for node in ast.parse(raw).body if isinstance(node, ast.FunctionDef)
+                     and node.lineno >= first]
+        end = next((node.lineno for node in functions if node.name == 'render_research_operating_v1'), None)
+        need(end is not None, 'CURRENT_ADDON_END')
+        matches = [node for node in functions if node.name == '_owner_scale_markdown' and node.lineno < end]
+        need(len(matches) == 1, 'EXACT_OWNER_SCALE_RENDERER')
+        return matches[0]
+
+    old, new = renderer(snapshot), renderer(addon)
+    lines, incoming = snapshot.splitlines(keepends=True), addon.splitlines(keepends=True)
+    lines[old.lineno-1:old.end_lineno] = incoming[new.lineno-1:new.end_lineno]
+    result = b''.join(lines)
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
           account_source=None):
@@ -355,7 +377,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
-                    'publication_retirement', 'account_readout_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'publication_retirement', 'account_readout_v1', 'owner_scale_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -381,6 +403,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         snapshot = compose_account_readout(captured['reporting_snapshot.py'], account_projection, account_source)
         operating = compose_account_revision(operating)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_ACCOUNT_REVISION_OUTPUT_PIN')
+    elif update == 'owner_scale_v1':
+        snapshot = compose_owner_scale(captured['reporting_snapshot.py'], addon)
     elif update == 'publication_retirement':
         operating, dimensions = compose_publication_retirement(operating, dimensions)
         need(pin(operating) == manifest['outputs']['operating_report']
