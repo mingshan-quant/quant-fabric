@@ -109,6 +109,38 @@ class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
    c.execute('DELETE FROM packages WHERE digest=?',(prior,))
    c.execute('INSERT INTO packages VALUES(?,?,?,?)',(digest,'VERIFIED',canonical(manifest),out.getvalue()))
   return digest,manifest,out.getvalue()
+ def test_readonly_intake_supplies_custody_directory_without_allowing_database_writes(self):
+  from executor.freqtrade_consumer import _json
+  from producer.contract_v1 import sha256
+  with self.consumer.connect() as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
+  with self.intake.connect() as c:c.execute('UPDATE packages SET archive=? WHERE digest=?',(b'',self.digest))
+  target=dict(release=str(self.release),source=self.commit,
+   manifest=sha256((self.release/'SOURCE_MANIFEST.json').read_bytes()),
+   profile=sha256((self.release/'live-profile.json').read_bytes()))
+  bound=dict(old_package_sha256=self.old,old_run_id=self.oldrec['run_id'],old_record_sha256=sha256(self.oldraw))
+  before=self.cfgpath.read_bytes()
+  def recovery_read(intake,connection,digest):
+   # Only archive I/O is a boundary here. Consumer still validates the original
+   # ZIP/manifest/profile and builds its real prepared input below.
+   self.assertEqual(intake.directory,self.intake.db.parent)
+   self.assertEqual(intake.db,self.intake.db)
+   self.assertEqual(digest,self.digest)
+   with self.assertRaisesRegex(sqlite3.OperationalError,'readonly'):
+    connection.execute('DELETE FROM producers')
+   return self.archive
+  with self.isolated_host(),patch('executor.rejected_retention_v1.read_retired_payload',side_effect=recovery_read) as recovered:
+   result=self.helper.prepare_exact_unselected(self.digest,str(self.work),target=target,current=bound,commission_source=self.fee)
+  recovered.assert_called_once()
+  self.assertEqual(result['state'],'UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED')
+  self.assertEqual(self.cfgpath.read_bytes(),before)
+  with self.consumer.connect() as c:
+   self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',self.oldraw))
+ def test_original_live_ranker_excludes_retired_payload_even_with_future_manifest_expiry(self):
+  from executor.native_test_rotation import ranked_packages
+  with self.intake.connect() as c:c.execute('UPDATE packages SET archive=? WHERE digest=?',(b'',self.digest))
+  candidates=ranked_packages(self.consumer,live=True)
+  self.assertNotIn(self.digest,candidates)
+  self.assertIn(self.old,candidates)
  def test_running_predecessor_prepares_only_exact_new_target_without_selection(self):
   from executor.freqtrade_consumer import _json
   from producer.contract_v1 import sha256
