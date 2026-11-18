@@ -261,13 +261,15 @@ def read_observation(path, *, binding, initial_capital, final_balance):
                 Decimal(points[-1]['equity_usdt']) != Decimal(end['final_balance']))):
         raise ValueError('observation_equity_boundary_binding')
     by_time = {}
+    previous_at = None
     for point in points:
         at = datetime.fromisoformat(point["at"])
         if at.tzinfo is None or at in by_time or not start <= at <= finish or (at-start) % step:
             raise ValueError("observation_point_order_or_grid")
-        if by_time and at <= max(by_time):
+        if previous_at is not None and at <= previous_at:
             raise ValueError("observation_point_order_or_grid")
         by_time[at] = point
+        previous_at = at
     path_rows = []
     at = start
     while at <= finish:
