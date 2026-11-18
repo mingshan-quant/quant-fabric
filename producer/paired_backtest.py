@@ -13,7 +13,7 @@ from decimal import Decimal, localcontext
 import json
 from pathlib import Path
 
-from producer.research_evaluation import _decimal, _need, _text, _time
+from producer.research_evaluation import _decimal, _keys, _need, _text, _time
 
 
 UNKNOWN = 'UNKNOWN'
@@ -27,6 +27,27 @@ def _number(value):
     return format(value, 'f')
 
 
+def _opening_restrictions(document):
+    rows = document.get('venue_opening_restrictions', [])
+    _need(type(rows) is list and len(rows) <= 10000, 'paired_venue_rules_bound')
+    by_market = {}
+    for row in rows:
+        _keys(row, ('market','symbol','announced_at','starts_at','source_ref'),
+              ('ends_at','settlement_at'))
+        market, symbol = row['market'], _text(row['symbol'], 'venue_symbol')
+        _need(market in ('SPOT','PERP'), 'paired_venue_market')
+        announced = _time(row['announced_at'], 'venue_announced_at')
+        starts = _time(row['starts_at'], 'venue_entry_restriction_start')
+        ends = _time(row['ends_at'], 'venue_entry_restriction_end') if 'ends_at' in row else None
+        settlement = _time(row['settlement_at'], 'venue_settlement_at') if 'settlement_at' in row else None
+        _need(announced <= starts and (ends is None or starts < ends)
+              and (settlement is None or ends is None and starts <= settlement),
+              'paired_venue_rule_clock')
+        ref = _text(row['source_ref'], 'venue_notice_source')
+        by_market.setdefault((market, symbol), []).append((announced, starts, ends, settlement, ref))
+    return by_market
+
+
 def evaluate_pairs(document):
     """Replay frozen opportunities and prices; never generate trading signals.
 
@@ -36,6 +57,9 @@ def evaluate_pairs(document):
     a declared failed-hedge unwind). Spot is long-only; no assumed borrow.
     Known fractional fills cancel the remainder at entry in this scenario.
     Grid points are pre-current-time events, except terminal forced exits.
+    Supplied venue notices can block paired entry without removing its attempt.
+    They describe opening restrictions, with an optional scheduled settlement.
+    A scheduled settlement alone cannot provide the missing closing receipt.
     """
     with localcontext() as ctx:
         ctx.prec = 50
@@ -62,6 +86,7 @@ def _evaluate(d):
           and type(d['funding']) is list and len(d['funding']) <= 100000
           and type(d['marks']) is list and len(d['marks']) <= 100000, 'paired_input_bound')
     events, seen, duplicates = [], {}, 0
+    restrictions = _opening_restrictions(d)
     opportunities = {}
     for op in d['opportunities']:
         name = _text(op['opportunity_id'], 'opportunity_identity')
@@ -96,12 +121,22 @@ def _evaluate(d):
             _need(entered < exited <= end, 'paired_exit_clock')
             for field in ('entry_source_ref','exit_source_ref'):_text(leg[field], field)
             side = 1 if leg['side'] == 'LONG' else -1
+            windows = restrictions.get(key, ())
+            blocked = [ref for announced, starts, ends, _, ref in windows
+                       if announced <= entered and starts <= entered and (ends is None or entered < ends)]
+            settlement = min((at for _, _, _, at, _ in windows
+                              if at is not None and entered < at <= exited), default=None)
             legs.append(dict(key=key, quantity=quantity, fraction=fraction, side=side,
                 entry=opened*(1+side*slip), exit=closed*(1-side*slip), exit_at=exited,
-                index=index, original=leg))
+                index=index, original=leg, blocked=blocked, settlement=settlement))
         opportunities[name] = (op, legs)
         events.append((entered, 3, name, 'ENTRY', legs))
-        for leg in legs:events.append((leg['exit_at'], 2, name+':'+str(leg['index']), 'EXIT', leg))
+        for leg in legs:
+            leg_id = name+':'+str(leg['index'])
+            if leg['settlement'] is not None:
+                events.append((leg['settlement'], 0, leg_id, 'SETTLEMENT_UNKNOWN', leg))
+            else:
+                events.append((leg['exit_at'], 2, leg_id, 'EXIT', leg))
     # Raw timestamps are retained, not floored or inner-joined with hourly marks.
     settled = {}
     for f in d['funding']:
@@ -156,6 +191,11 @@ def _evaluate(d):
         nonlocal cash, fees_total, funding_total, turnover, uncertain
         at, _, name, kind, body = event
         if kind == 'ENTRY':
+            blocked = sorted({ref for p in body for ref in p['blocked']})
+            if blocked:
+                outcomes.append(dict(opportunity_id=name, status='UNFILLED_VENUE_OPENING_RESTRICTED',
+                                     source_refs=blocked))
+                return
             requested = sum((p['entry']*p['quantity']*(1+fees[p['key'][0]]) for p in body), Decimal(0))
             if uncertain:
                 outcomes.append(dict(opportunity_id=name, status='UNKNOWN_NO_NEW_SIMULATED_FILL'))
@@ -179,9 +219,13 @@ def _evaluate(d):
                 fees_total += fee;turnover += notional
             outcomes.append(dict(opportunity_id=name, status=status,
                 requested_reservation_usdt=_number(requested), cash_after_entry_usdt=_number(cash)))
-        elif kind == 'EXIT':
+        elif kind in ('EXIT','SETTLEMENT_UNKNOWN'):
             p = active.pop(name, None)
             if p is None:return
+            if kind == 'SETTLEMENT_UNKNOWN':
+                uncertain = True
+                gaps.add('VENUE_SETTLEMENT_OUTCOME_UNKNOWN:'+':'.join(p['key']))
+                return
             notional = p['q']*p['exit'];fee = notional*fees[p['key'][0]]
             cash += (notional if p['key'][0] == 'SPOT' else
                      p['collateral']+p['side']*p['q']*(p['exit']-p['entry']))-fee
