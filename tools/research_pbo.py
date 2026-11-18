@@ -72,8 +72,8 @@ def native_is_diagnostic(spec, draft):
     if frozen:
         if float(spec['initial_capital_usdt'])!=float(draft['metric']['normalization']['initial_committed_capital_usdt']):
             raise ValueError('native_frozen_capital_binding')
-        pin=spec['binding'].get('backtest_observation',{})
-        if ({k:pin.get(k)for k in ('bytes','sha256')}!=draft['expected_observer_source']
+        observer_pin=spec['binding'].get('backtest_observation',{})
+        if ({k:observer_pin.get(k)for k in ('bytes','sha256')}!=draft['expected_observer_source']
                 or 'backtest_valuation_grid' not in spec['binding']):
             raise ValueError('native_frozen_cutoff_source_or_grid_required')
     if sampling.get('method') != 'MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT':

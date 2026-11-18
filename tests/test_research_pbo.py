@@ -355,6 +355,7 @@ class CSCVTests(unittest.TestCase):
             self.assertEqual((result['grid_step_seconds'],result['path_statistics']['observations']),(86400,365))
             self.assertEqual(result['path_statistics']['block_periods'],7)
             self.assertEqual(result['normalization_check']['relative_tolerance'],.05)
+            self.assertEqual(result['observation'],spec['observation'])
             self.assertFalse(result['normalization_check']['automatic_correction_applied'])
             self.assertFalse(result['comparison_config']['applied']);self.assertFalse(result['ranking_allowed'])
             self.assertEqual(trace.read_bytes(),before)
