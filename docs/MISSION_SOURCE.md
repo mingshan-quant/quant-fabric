@@ -1,6 +1,6 @@
 # 历史原令 · 首次 GitHub 入仓
 
-下文保留明山对首次入仓的完整指令。现役工程从 [README](../README.md) 进入，规则见[根 SOP](../SOP.md)，在途事项见[#233](https://github.com/aba415319ming/quant-fabric/issues/233)。
+下文保留明山对首次入仓的完整指令，其中链接是当时来源。现役工程从[AGENTS](../AGENTS.md)接续，规则见[根 SOP](../SOP.md)，在途事项见[#233](https://github.com/aba415319ming/quant-fabric/issues/233)。
 
 ~~~text
 接收：明山MacBook上的原OpenAI Codex项目主会话。本条替换此前尚未发送的本次GitHub入仓稿，只执行此版；沿CODEX-QUANT-ROOT-ASCENT-20260909／g1g2-ascent-20260926与现行SOP接续，不另建量化项目。\
