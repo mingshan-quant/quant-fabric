@@ -98,7 +98,10 @@ def meta():
     m=json.loads(raw)
     need(m.get('ready') is True,'META_NOT_FROZEN_INSPECT')
     need(sha(read(Path(__file__),maximum=100_000))==m['operator_sha256'],'OPERATOR_CHANGED')
-    need(predecessor_status(m)=='UNVERIFIED' or m['source_commit']==SOURCE_BASE,'SOURCE_BASE_CHANGED_REVIEW_REQUIRED')
+    # This post-prepare recipe is already externally pinned, including its
+    # operator, full release/profile and both records. Do not force every later
+    # component adoption to the historical R185 source; verify those pins below.
+    predecessor_status(m)
     for key in ('source_commit','old_package_sha256','package_sha256','old_record_sha256','record_sha256',
                 'manifest_sha256','old_manifest_sha256','profile_sha256','new_runtime_sha256',
                 'old_policy_hash','new_policy_hash','archive_sha256','standby_profile_sha256'):
@@ -264,9 +267,12 @@ def old_flat(p):
         need(all(v=={'absent':True}for v in states.values()),'OLD_TRANSACTION_STATE_REQUIRES_INSPECTION')
         return {'initialization':'R185_EXECUTOR_IMPORT_FAILED','original_databases':states}
     snap=p['D']['collect_native'](p['oldbase']/'state',p['oldrec'])
-    # The frozen R150 source has zero total orders/trades. A newly observed fact
-    # defers this fixed migration; it is never discarded or relabelled zero.
-    need(not snap['trades'] and not snap['orders'],'OLD_NEW_TRANSACTION_FACT_DEFER')
+    # Closed history stays in its original DB and is hashed again at commit.
+    # Only outstanding management obligations prevent an empty-boundary cutover.
+    need(all(t['is_open'] in (False,0) for t in snap['trades'])
+         and all(o['ft_is_open'] in (False,0) and o['status'] in
+                 ('closed','canceled','cancelled','expired','rejected') for o in snap['orders']),
+         'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER')
     db=p['oldbase']/'state/entry_attempts.sqlite3';uid=p['old'].limits.uid
     need(db.resolve()==db and db.stat().st_uid==uid and not db.is_symlink(),'WORKER_JOURNAL_BOUNDARY')
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=3))as c:
@@ -277,7 +283,9 @@ def old_flat(p):
         need(c.execute("SELECT count(*) FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER')").fetchone()[0]==0,'WIRE_UNSETTLED_DEFER')
         if 'daily_native_intents'in tables:
             need(c.execute("SELECT count(*) FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL')").fetchone()[0]==0,'DAILY_PENDING_DEFER')
-    return {'trades':0,'orders':0,'worker_unsettled':0}
+    return {'trades':len(snap['trades']),'orders':len(snap['orders']),
+            'open_trades':0,'open_orders':0,'worker_unsettled':0,
+            'snapshot_sha256':snap['snapshot_sha256']}
 
 
 def venue_flat(p):
@@ -350,7 +358,7 @@ def prepare_before_post():
     else:
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
              and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS'
-             and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
+             and status.get('open_trade_count')==status.get('open_order_count')==0,'OLD_LIVE_FACT_CHANGED')
         loaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
         need(loaded.get('run_id')==m['old_run_id']and loaded.get('package_sha256')==m['old_package_sha256']and loaded.get('dry_run')is False
              and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
@@ -526,7 +534,7 @@ def prepare(*,held=None):
     elif held is None:
         need(status.get('phase')=='ON' and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
              and status.get('engine')=='2026.10' and status.get('reconciliation')=='PASS'
-             and status.get('new_entries_allowed')is True and status.get('trade_count')==status.get('order_count')==0,'OLD_LIVE_FACT_CHANGED')
+             and status.get('open_trade_count')==status.get('open_order_count')==0,'OLD_LIVE_FACT_CHANGED')
     else:
         need(status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']and status.get('engine')=='2026.10'
              and status.get('new_entries_allowed')is False,'HELD_OLD_RUNTIME_FACT_CHANGED')

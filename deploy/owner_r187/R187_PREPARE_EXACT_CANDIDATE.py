@@ -1,16 +1,18 @@
-"""Owner coordinator only. Existing exact Consumer.prepare; never called by Main.
-"""
+"""Fixed coordinator preparation; no selection, engine start or order action."""
 from pathlib import Path
 import re
 FIXED={'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b'}
 
-def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, commission_source=None):
+def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, current=None, commission_source=None):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'
     if target is None:
-        assert predecessor is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
+        assert predecessor is None and current is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
     else:
         assert type(target)is dict and set(target)==set(FIXED), 'FIXED_TARGET_REQUIRED'
-        assert type(predecessor)is dict and set(predecessor)=={'old_package_sha256','old_run_id','old_record_sha256'}, 'FAILED_PREDECESSOR_REQUIRED'
+        assert (predecessor is None)!=(current is None), 'EXACT_PREDECESSOR_REQUIRED'
+        bound=predecessor if predecessor is not None else current
+        assert type(bound)is dict and set(bound)=={'old_package_sha256','old_run_id','old_record_sha256'}, 'EXACT_PREDECESSOR_REQUIRED'
+        assert re.fullmatch('[0-9a-f]{64}',bound['old_package_sha256']) and re.fullmatch('live-[0-9a-f]{32}',bound['old_run_id']) and re.fullmatch('[0-9a-f]{64}',bound['old_record_sha256']), 'EXACT_PREDECESSOR_IDENTITY'
         assert Path(candidate_work)==Path(__file__).resolve().parent and Path(candidate_work).parent==Path('/var/lib/quant-fabric-r51-engineering/candidates'), 'FIXED_WORK_REQUIRED'
     PINS = dict(FIXED if target is None else target, package=digest, work=candidate_work)
     from dataclasses import replace, asdict
@@ -18,10 +20,12 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     sys.dont_write_bytecode = True
     manifest = Path(PINS['release']) / 'SOURCE_MANIFEST.json'
     assert hashlib.sha256(manifest.read_bytes()).hexdigest() == PINS['manifest']
+    assert json.loads(manifest.read_bytes())['source_commit']==PINS['source'], 'TARGET_MANIFEST_SOURCE_CHANGED'
     for (name, pin) in json.loads(manifest.read_bytes())['files'].items():
         assert hashlib.sha256((manifest.parent / name).read_bytes()).hexdigest() == pin
     profile = manifest.parent / 'live-profile.json'
     assert hashlib.sha256(profile.read_bytes()).hexdigest() == PINS['profile']
+    assert json.loads(profile.read_bytes())['source_commit']==PINS['source'], 'TARGET_PROFILE_SOURCE_CHANGED'
     sys.path.insert(0, PINS['release'])
     os.environ['QF_EXECUTION_ENVIRONMENT'] = 'LIVE'
     from executor import freqtrade_native_supervisor as N, native_test_rotation as T
@@ -55,8 +59,10 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     with consumer.connect() as c:
         old = c.execute('SELECT digest,run_id,status,record FROM runs WHERE digest=?', (cfg['selected_package_sha256'],)).fetchone()
         assert old and old[2] == ('UNVERIFIED' if predecessor else 'RUNNING')
-        if predecessor:
-            assert old[:2]==(predecessor['old_package_sha256'],predecessor['old_run_id'])and hashlib.sha256(old[3]).hexdigest()==predecessor['old_record_sha256'],'FAILED_PREDECESSOR_CHANGED'
+        expected=predecessor if predecessor is not None else current
+        if expected is not None:
+            original=old[3].encode() if isinstance(old[3],str) else old[3]
+            assert old[:2]==(expected['old_package_sha256'],expected['old_run_id'])and hashlib.sha256(original).hexdigest()==expected['old_record_sha256'],'EXACT_PREDECESSOR_CHANGED'
         existing=c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone()
         assert existing is None or predecessor and existing==('PREPARED',), 'UNKNOWN_PREPARATION_INSPECT'
     record = consumer.prepare(PINS['package'], native_profile=profile, execution_mode='LIVE')
