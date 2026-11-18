@@ -523,7 +523,7 @@ class NativeSupervisor:
         _need(self.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
               and sha256(_read(Path(reviewed.__file__))) == self.limits.collector_source_sha256,
               "native_reviewed_collector_pin_mismatch")
-        bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"))
+        bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"), maximum=100000)
         target = base/"input/qf_runtime_bootstrap.py"
         if target.exists():
             _need(not target.is_symlink() and (target.read_bytes()==bootstrap or

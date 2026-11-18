@@ -218,7 +218,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
                  'daily_signed_package_does_not_cover_frozen_window')
             files['daily_config.json']=canonical(daily)
             fields.update(daily_config_sha256=sha256(files['daily_config.json']),
-                daily_support_sha256=cfg['support_sha256'],daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
+                daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
     fields['native_prepared_files']={k:sha256(v) for k,v in files.items()}
     return fields,files
 

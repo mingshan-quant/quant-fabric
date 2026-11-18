@@ -100,12 +100,12 @@ class RuntimeCommissionPermit(unittest.TestCase):
         self.plan=dict(policy=self.record['account_gate_scope']['account_policy'],leverage='2',notional='20',
             margin='10',price='100',stop_price='90',liquidation_price='50',side='long',amount='0.2')
 
-    def package(self,label,files=None):
+    def package(self,label,files=None,*,expiry_seconds=7200):
         folder=self.path/label;folder.mkdir()
         for name,raw in (files or self.files).items():(folder/name).write_bytes(raw)
         return build(folder,dict(schema_version=1,producer_id=PRODUCER,package_version=label,test=True,
             strategy_class='QFThinNRFrozenRidge',generated_at=stamp(NOW),
-            expires_at=stamp(NOW+timedelta(seconds=7200))),self.key)
+            expires_at=stamp(NOW+timedelta(seconds=expiry_seconds))),self.key)
 
     def prepare(self,raw):
         rec=self.intake.package(raw)
@@ -376,3 +376,16 @@ class RuntimeCommissionPermit(unittest.TestCase):
             with self.assertRaisesRegex(ContractError,reason):
                 self.consumer.prepare(digest,now=NOW,native_profile=target)
             self.assertFalse((self.consumer.directory/digest).exists())
+
+    def test_shared_profile_daily_branch_keeps_exact_legacy_prepared_subset(self):
+        from executor.daily_probe_ctl import WINDOW
+        cfg=json.loads(self.profile.read_bytes())
+        cfg.update(daily_diagnostic=True,daily_window=dict(WINDOW,first_date_jst='2026-11-19',
+            last_date_jst='2026-11-19',valid_from=stamp(NOW),valid_until=stamp(NOW+timedelta(days=1))))
+        target=self.path/'legacy-daily-profile.json';target.write_bytes(canonical(cfg));target.chmod(0o444)
+        raw=self.package('legacy-shared-daily',self.legacy_files(),expiry_seconds=172800)
+        digest=self.intake.package(raw)['manifest_sha256']
+        record=self.consumer._authoritative(self.consumer.prepare(digest,now=NOW,native_profile=target))
+        self.assertIn('daily_config_sha256',record)
+        self.assertNotIn('executor/current_commission.py',record['daily_support_sha256'])
+        self.consumer._check_prepared(record)

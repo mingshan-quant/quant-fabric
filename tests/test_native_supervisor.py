@@ -244,7 +244,7 @@ class Receipts(Fixture):
         with patch.object(self.supervisor,'plan',return_value={}), \
              patch.object(self.supervisor,'_preflight'),patch.object(self.supervisor,'_firewall'), \
              patch.object(self.supervisor,'_quota'),patch.object(n,'_host_memory',return_value=(2**40,2**40)), \
-             patch.object(n,'_read',side_effect=lambda p:original_read(p,owner=os.getuid())), \
+             patch.object(n,'_read',side_effect=lambda p,**kw:original_read(p,owner=os.getuid(),**kw)), \
              patch.object(n.os,'fchown'),patch.object(self.supervisor,'_start_current_test',return_value='checked') as start:
             try:return self.supervisor.start_or_resume(self.record,local_preflight={})
             finally:self.bootstrap_launches=start.call_count
