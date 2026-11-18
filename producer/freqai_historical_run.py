@@ -98,7 +98,10 @@ def execute(root, experiment_id, spec):
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
     source = Path(__file__).resolve().parents[1]
     freqai = spec['backend']=='NATIVE_FREQAI_BACKTEST'
+    identity = plan['recipe_identity']
+    panel = not freqai and identity.get('strategy') == 'QFHistoricalPanel'
     strategy_file = ('producer/freqai_historical_strategy.py' if freqai
+        else 'producer/historical_panel_strategy.py' if panel
         else 'producer/historical_trend_strategy.py')
     names = SOURCES if freqai else tuple(n for n in SOURCES if n not in (
         'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
@@ -108,24 +111,32 @@ def execute(root, experiment_id, spec):
     for name, pin in plan['source_files'].items():
         if pinned(dict(pin, path=str(source/name)), limit=2_000_000) != source/name:
             raise ValueError('historical_source')
-    identity = plan['recipe_identity']
-    if (identity['strategy'] != ('QFMinuteHistorical' if freqai else 'QFHistoricalTrend')
+    pairs = identity.get('pairs') if panel else [identity['pair']]
+    if (panel and (type(pairs) is not list or not 2 <= len(pairs) <= 8
+            or pairs != sorted(set(pairs))
+            or any(not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(p)) for p in pairs)
+            or type(identity.get('lookback_hours')) is not int
+            or identity['lookback_hours'] not in (168,720)
+            or type(identity.get('rebalance_hours')) is not int
+            or identity['rebalance_hours'] not in (24,168))):
+        raise ValueError('historical_panel_recipe')
+    if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
+                'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
             or identity['timerange'] != '20250101-20260101'
-            or identity['pair'] != 'BTC/USDT:USDT'
-            or identity['timeframe'] not in (('1m',) if freqai else ('4h','1d'))
+            or not panel and identity['pair'] != 'BTC/USDT:USDT'
+            or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
             or identity['fee_per_side'] != .0007
             or (freqai and (identity['threshold_multiple'] not in (1, 2)
                 or identity['holding_mode'] not in ('fixed', 'opposite_or_time')))
-            or (not freqai and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
+            or (not freqai and not panel and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
     data = Path(plan['datadir'])
     if not data.is_absolute() or data.resolve() != data:
         raise ValueError('historical_datadir')
-    if set(plan['data_files']) != {
-            'BTC_USDT_USDT-'+identity['timeframe']+'-futures.json.gz', 'BTC_USDT_USDT-1h-mark.json.gz',
-            'BTC_USDT_USDT-1h-funding_rate.json.gz'}:
+    if set(plan['data_files']) != {p.replace('/','_').replace(':','_')+'-'+suffix+'.json.gz'
+            for p in pairs for suffix in (identity['timeframe']+'-futures','1h-mark','1h-funding_rate')}:
         raise ValueError('historical_data_set')
     for name, pin in plan['data_files'].items():
         if Path(name).is_absolute() or '..' in Path(name).parts:
@@ -179,14 +190,17 @@ def execute(root, experiment_id, spec):
         config.update(strategy=identity['strategy'], timeframe=identity['timeframe'],
             strategy_path=str(source/'producer'), datadir=str(data),
             dataformat_ohlcv='jsongz', dry_run=True, dry_run_wallet=2500, available_capital=2500,
-            stake_amount=identity['stake_amount'], max_open_trades=1, fee=identity['fee_per_side'],
+            stake_amount=identity['stake_amount'], max_open_trades=len(pairs), fee=identity['fee_per_side'],
             user_data_dir=str(userdir), db_url='sqlite:///'+str(stage/'research.sqlite'))
         if freqai:
             config['qf_freqai_historical']=dict(horizon=60,cost_floor_rate='0.0014',
                 threshold_multiple=identity['threshold_multiple'],holding_mode=identity['holding_mode'])
+        elif panel:
+            config['qf_panel_history']=dict(lookback_hours=identity['lookback_hours'],
+                rebalance_hours=identity['rebalance_hours'],pairs=pairs)
         else:
             config['qf_trend_history']=dict(fast=identity['fast'],slow=identity['slow'])
-        config['exchange']['pair_whitelist'] = [identity['pair']]
+        config['exchange']['pair_whitelist'] = pairs
         S.exclusive(stage/'config.json', S.canonical(config)+b'\n')
     binding = dict(experiment_id=experiment_id, recipe_key=recipe_key(spec),
         source_sha256=spec['source_sha256'], data_sha256=identity['data_sha256'],
