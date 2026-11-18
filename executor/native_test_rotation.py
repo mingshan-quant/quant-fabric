@@ -145,6 +145,7 @@ def _candidate(consumer, profile, now, rejected,*,execution_mode='DRYRUN', minim
                 continue
             manifest, files = unpack(row[0])
             need(manifest.get('test') is True, 'only_TEST')
+            need(utc(manifest['expires_at']) > now, 'expired_unused_TEST_package')
             pairs = json.loads(files['config_fragment.json'])['pairs']
             if len(pairs) < minimum_pairs:
                 continue

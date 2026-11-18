@@ -383,6 +383,7 @@ class AutomaticTurnover(unittest.TestCase):
         for i in range(4):
             digest,manifest,files=intake.add(params=canonical({'fixture':i}))
             manifest['generated_at']='2026-11-0'+str(i+1)+'T00:00:00Z'
+            manifest['expires_at']='2026-11-04T00:00:00Z' if i==1 else '2026-11-06T00:00:00Z'
             updated=identity_hash(manifest);blob=io.BytesIO()
             with zipfile.ZipFile(blob,'w')as z:
                 for name,raw in files.items():z.writestr(name,raw)
@@ -395,10 +396,11 @@ class AutomaticTurnover(unittest.TestCase):
             if digest==ids[2]:raise ContractError('inert_signature_invalid')
             return {'package_sha256':digest,'new_entries_allowed':digest!=ids[1]}
         self.c.prepare=Mock(side_effect=prepare);rejected={'not-active-anymore':'old'}
-        with patch.object(self.T,'_market_possible'):
+        with patch.object(self.T,'_market_possible')as market:
             result=self.T._candidate(self.c,self.root/'fixed-profile',self.now,rejected)
         self.assertEqual(result['package_sha256'],ids[0])
-        self.assertEqual([x.args[0]for x in self.c.prepare.call_args_list],[ids[2],ids[1],ids[0]])
+        self.assertEqual(market.call_count,2)
+        self.assertEqual([x.args[0]for x in self.c.prepare.call_args_list],[ids[2],ids[0]])
         self.assertEqual(set(rejected),{ids[2],ids[1]})
     def test_unknown_prepared_state_is_not_formatted_cleared_or_executed(self):
         record={'package_sha256':'a'*64};base=self.root/record['package_sha256']
