@@ -75,7 +75,7 @@ def other_running(root, experiment_id):
         body = row.get('result', {})
         if body.get('kind') != F.OFFLINE_BATCH_KIND:continue
         name = row.get('experiment_id')
-        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
+        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
             pending[name] = 'READY'
         elif name in pending:
             pending[name] = body.get('state')

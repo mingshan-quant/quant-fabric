@@ -946,6 +946,9 @@ OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
 
 def _offline_spec_key(spec):
     """One cached evaluation identity, independent of its name or file location."""
+    if type(spec) is dict and spec.get('backend') == 'PAIRED_COST_BACKTEST':
+        from producer.paired_backtest import recipe_key
+        return recipe_key(spec)
     if type(spec) is dict and spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
         from producer.freqai_historical_run import recipe_key
         return recipe_key(spec)
@@ -1033,6 +1036,9 @@ def _offline_records(root, experiment_ids):
 
 def _offline_evaluate(spec, *, root=None, experiment_id=None):
     """The existing evaluator, with hash-bound JSON/Feather only; never pickle/code."""
+    if spec.get('backend') == 'PAIRED_COST_BACKTEST':
+        from producer.paired_backtest import execute
+        return execute(root, experiment_id, spec)
     if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
         from producer.freqai_historical_run import execute
         return execute(root, experiment_id, spec)
@@ -1069,8 +1075,10 @@ def _offline_evaluate(spec, *, root=None, experiment_id=None):
 
 
 def _offline_decision(output):
-    if output.get('scope') in ('NATIVE_FREQAI_COST_SCENARIO','NATIVE_RULE_COST_SCENARIO'):
-        return dict(observation='HISTORICAL_ENGINE_RESULT_NOT_QUALIFICATION',
+    if output.get('scope') in ('NATIVE_FREQAI_COST_SCENARIO','NATIVE_RULE_COST_SCENARIO','PAIRED_SUPPLIED_PRICE_COST_SCENARIO'):
+        return dict(observation=('SUPPLIED_PAIRED_SCENARIO_NOT_QUALIFICATION'
+                if output['scope']=='PAIRED_SUPPLIED_PRICE_COST_SCENARIO'
+                else 'HISTORICAL_ENGINE_RESULT_NOT_QUALIFICATION'),
             action='CONTINUE_NEXT_READY', economic_qualification='NOT_GRANTED',
             independent_successes=0, ranking_eligible=False,
             gaps=['FULL_EXECUTION_COSTS', 'PIT_UNIVERSE', 'QUANTITY_REEXECUTION', 'UNSEEN_CONFIRMATION'])
@@ -1196,11 +1204,15 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
-            if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
+            if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
                 from producer.freqai_historical_run import other_running
                 pending = other_running(root, name)
                 if pending:
                     outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
+            if spec.get('backend') == 'PAIRED_COST_BACKTEST':
+                from producer import runtime_context_v1 as R
+                if not R.execution_guard(root)['ok']:
+                    outcomes.append(dict(experiment_id=name,state='WAIT_RESOURCE'));continue
             try:
                 latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision,
                     executor_pid=os.getpid(),started_at=core.now()),
@@ -1211,9 +1223,9 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_CONCURRENT_CLAIM")); break
             try:
                 output = (_offline_evaluate(spec, root=root, experiment_id=name)
-                    if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST') else _offline_evaluate(spec))
+                    if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST') else _offline_evaluate(spec))
             except Exception as error:
-                if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
+                if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
                     from producer.freqai_historical_run import InspectRunning
                     if isinstance(error, InspectRunning):
                         outcomes.append(dict(experiment_id=name, state='INSPECT_RUNNING_UNKNOWN',
