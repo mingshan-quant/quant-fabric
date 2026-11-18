@@ -65,6 +65,29 @@ def recipe_key(spec):
     return F.digest(dict(backend=spec['backend'], recipe=identity))
 
 
+def _validate_fee(plan, *, panel):
+    """Keep the original fee contract and allow only a pinned 2x panel sensitivity."""
+    identity = plan['recipe_identity']
+    parent_pin = plan.get('commission_stress_base')
+    if identity['fee_per_side'] == .0007 and parent_pin is None:
+        return
+    if (not panel or parent_pin is None or identity['fee_per_side'] != .0014
+            or plan.get('validation_stage') != 'IS_COMMISSION_STRESS_2X'):
+        raise ValueError('historical_frozen_recipe')
+    parent = json.loads(pinned(parent_pin, limit=500_000).read_bytes())
+    if (parent.get('commission_stress_base') is not None
+            or parent['recipe_identity']['fee_per_side'] != .0007
+            or dict(parent['recipe_identity'], fee_per_side=.0014) != identity):
+        raise ValueError('historical_commission_stress_identity')
+    allowed = {'commission_stress_base', 'recipe_identity', 'source_files', 'validation_stage'}
+    if {k:v for k,v in plan.items() if k not in allowed} != {k:v for k,v in parent.items() if k not in allowed}:
+        raise ValueError('historical_commission_stress_inputs')
+    dispatch = {'producer/freqai_research.py', 'producer/freqai_historical_run.py'}
+    if ({k:v for k,v in plan['source_files'].items() if k not in dispatch}
+            != {k:v for k,v in parent['source_files'].items() if k not in dispatch}):
+        raise ValueError('historical_commission_stress_sources')
+
+
 def other_running(root, experiment_id):
     S = F._core_supply(root)
     root = Path(root).resolve()
@@ -127,11 +150,11 @@ def execute(root, experiment_id, spec):
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
-            or identity['fee_per_side'] != .0007
             or (freqai and (identity['threshold_multiple'] not in (1, 2)
                 or identity['holding_mode'] not in ('fixed', 'opposite_or_time')))
             or (not freqai and not panel and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
+    _validate_fee(plan, panel=panel)
     data = Path(plan['datadir'])
     if not data.is_absolute() or data.resolve() != data:
         raise ValueError('historical_datadir')
