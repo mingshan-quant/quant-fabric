@@ -1722,10 +1722,11 @@ def freeze_forward_package_replay(root, prepared, directory, manifest, package):
     source=(directory/'strategy.py').read_text();values={}
     for n in ast.parse(source).body:
         if isinstance(n,ast.Assign)and len(n.targets)==1 and isinstance(n.targets[0],ast.Name):
-            if n.targets[0].id in ('FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL'):
+            if n.targets[0].id in ('FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL','EXECUTION_COMMISSION_READ'):
                 values[n.targets[0].id]=ast.literal_eval(n.value)
     expected=G.render(values['FROZEN_EXPORTS'],values['COMMISSION_OBSERVATIONS'],
-        strategy_class=manifest['strategy_class'],valid_until=values['MODEL_VALID_UNTIL'])
+        strategy_class=manifest['strategy_class'],valid_until=values['MODEL_VALID_UNTIL'],
+        execution_commission_read=values.get('EXECUTION_COMMISSION_READ'))
     if source!=expected:raise ValueError('feedback_nr_renderer_differs')
     pairs=S.load(directory/'config_fragment.json')['pairs']
     rule=dict(identity,schema_version=1,rule='FROZEN_NR_SIGNAL_REPLAY_V1',

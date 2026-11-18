@@ -845,16 +845,22 @@ def _native_package_rows(root):
                 or any(type(t)is not str for t in deployment['model_valid_until'].values())):
             raise ValueError('native_forward_package_checkpoint_binding')
         execution_commission=deployment.get('execution_commission')
+        runtime_commission=deployment.get('execution_commission_read')
+        if runtime_commission is not None and execution_commission is None:
+            raise ValueError('native_runtime_commission_original_required')
         if execution_commission is not None:
-            from forward_paper_prepare import _execution_commission
-            fee_ref=execution_commission['source_ref'];original(fee_ref)
+            from forward_paper_prepare import _execution_commission,runtime_commission_policy
+            fee_ref=execution_commission['source_ref'];fee_raw=original(fee_ref)
             if checkpoint is None or execution_commission['basis']!='MAX_OBSERVED_MAKER_TAKER_NOT_FILLED_FEES':
                 raise ValueError('native_forward_package_execution_commission')
             _execution_commission(root/fee_ref['path'],execution_commission['observations'],
                 deployment['model_valid_until'],execution_commission['prepared_at'])
+            if runtime_commission is not None and runtime_commission!=runtime_commission_policy(
+                    fee_raw,deployment['model_valid_until'],producer):
+                raise ValueError('native_runtime_commission_policy_binding')
         if checkpoint is not None:
             deadlines=list(deployment['model_valid_until'].values())
-            if execution_commission is not None:
+            if execution_commission is not None and runtime_commission is None:
                 deadlines.extend(c['60']['valid_until']for c in execution_commission['observations'].values())
             if min(datetime.fromisoformat(t.replace('Z','+00:00'))for t in deadlines)!=datetime.fromisoformat(row['not_after'].replace('Z','+00:00')):
                 raise ValueError('native_forward_package_checkpoint_binding')
@@ -896,6 +902,8 @@ def _native_package_rows(root):
         files={name:original(refs['source_refs'][name])for name in P.FILES}
         config=json.loads(files['config_fragment.json'],object_pairs_hook=P._unique_pairs)
         evidence=json.loads(files['evidence.json'],object_pairs_hook=P._unique_pairs)
+        if evidence.get('execution_commission_read')!=runtime_commission:
+            raise ValueError('native_runtime_commission_evidence_binding')
         if execution_commission is not None and (evidence.get('execution_fee_basis')!=fee_ref['sha256']
                 or set(config.get('pairs',[]))!=set(execution_commission['observations'])):
             raise ValueError('native_forward_package_execution_commission')

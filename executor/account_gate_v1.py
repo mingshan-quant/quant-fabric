@@ -50,13 +50,14 @@ WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
 
 
 class AccountGate:
-    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None):
+    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None, commission_quote_check=None):
         self.path=Path(existing_db).absolute()
         need(self.path.is_file() and self.path.resolve()==self.path and not self.path.is_symlink(), 'existing_consumer_database_required')
         st=self.path.stat()
         need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not st.st_mode & 0o022,'protected_consumer_database_required')
         need(environment in ('TEST','LIVE') and ident(exchange) and ident(account_id), 'account_scope_required')
         self.scope=encoded([environment,exchange,account_id]);self.mode=environment;self.incident=incident
+        self.commission_quote_check=commission_quote_check
         dynamic=is_dynamic(policy)
         if dynamic:
             validate_policy(policy)
@@ -190,7 +191,7 @@ class AccountGate:
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -212,7 +213,7 @@ class AccountGate:
 
     def _reserve_intent_in(self,c,intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -253,7 +254,17 @@ class AccountGate:
         r=json.loads(current[2])
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
                 or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
-                or body['pair'] not in r.get('pairs',[]) or utc(r['expires_at'])<=now):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+                or body['pair'] not in r.get('pairs',[])):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        if utc(r['expires_at'])<=now:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        if r.get('execution_commission_read') is not None or 'commission_quote' in body:
+            if self.commission_quote_check is None:return 'COMMISSION_QUOTE_READER_NOT_INSTALLED'
+            try:
+                self.commission_quote_check(c,r,body,now)
+                now=self.clock()
+                from executor.current_commission import check_quote
+                check_quote(r,body.get('commission_quote'),body['pair'],body['signal_at'],
+                    now=now,fee_rate=body.get('fee_rate'))
+            except (OSError,ValueError,KeyError,TypeError,ArithmeticError,sqlite3.Error):return 'COMMISSION_QUOTE_INVALID'
         if self.dynamic:
             plan=body.get('position_plan',{})
             try:

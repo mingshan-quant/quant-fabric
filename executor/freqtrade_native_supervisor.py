@@ -523,7 +523,7 @@ class NativeSupervisor:
         _need(self.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
               and sha256(_read(Path(reviewed.__file__))) == self.limits.collector_source_sha256,
               "native_reviewed_collector_pin_mismatch")
-        bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"))
+        bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"), maximum=100000)
         target = base/"input/qf_runtime_bootstrap.py"
         if target.exists():
             _need(not target.is_symlink() and (target.read_bytes()==bootstrap or
@@ -815,6 +815,9 @@ class NativeSupervisor:
                 if 'account_execution_role' in record:
                     _need(loaded.get('account_execution_role')==record['account_execution_role'],
                           'native_loaded_account_entry_role_not_bound')
+                if record.get('execution_commission_read') is not None:
+                    _need(loaded.get('runtime_current_commission_v1') is True,
+                          'native_loaded_current_commission_reader_missing')
             stage = "heartbeat_receipt_read"
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",

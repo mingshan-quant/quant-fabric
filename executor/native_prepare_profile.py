@@ -31,7 +31,8 @@ def expected_support(record):
     old=LEGACY_SUPPORT|{'executor/execution_environment.py'}
     if not is_dynamic(record) and actual in (LEGACY_SUPPORT,old,old|{'executor/live_credentials_v1.py','executor/live_orders_v1.py'}):
         return actual  # immutable historical package support, not a new admission
-    return LIVE_SUPPORT if record.get('mode')=='LIVE' else SUPPORT
+    expected = LIVE_SUPPORT if record.get('mode')=='LIVE' else SUPPORT
+    return expected|({'executor/current_commission.py'}if record.get('execution_commission_read') is not None else set())
 
 
 def need(ok, reason):
@@ -166,17 +167,24 @@ def prepare_profile(path, *, owner, record, manifest, now):
     if engine is not None:
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
     support=(LIVE_SUPPORT if live else SUPPORT)|({'executor/position_policy.py'} if dynamic else set())
-    need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==support,
+    if record.get('execution_commission_read') is not None:support|={'executor/current_commission.py'}
+    available=set(cfg['support_sha256']) if type(cfg['support_sha256']) is dict else set()
+    # One current dynamic profile also receives unmarked packages. Validate the
+    # known extra helper, but keep their prepared Worker support exactly legacy.
+    compatible=(dynamic and record.get('execution_commission_read') is None
+                and available==support|{'executor/current_commission.py'})
+    need(type(cfg['support_sha256']) is dict and (available==support or compatible),
          'daily_fixed_support_manifest_required')
     root=Path(cfg['support_directory'])
     need(root.is_absolute() and root.resolve()==root and root.is_dir(), 'daily_physical_support_directory_required')
-    for relative in sorted(support):
+    for relative in sorted(available):
         expected=cfg['support_sha256'][relative]
         need(type(expected) is str and re.fullmatch(r'[0-9a-f]{64}',expected), 'daily_support_hash_required')
         data=protected(root/relative,owner=owner,maximum=100000)
         need(sha256(data)==expected, 'daily_support_hash_mismatch')
-        files['qf_daily_support/'+relative]=data
-    fields['daily_support_sha256']=cfg['support_sha256']
+        if relative in support:
+            files['qf_daily_support/'+relative]=data
+    fields['daily_support_sha256']={name:cfg['support_sha256'][name] for name in sorted(support)}
     if cfg['daily_diagnostic'] and not dynamic and live and 'ETH/USDT:USDT' not in record['pairs']:
         fields['daily_diagnostic_status'] = 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE'
     elif cfg['daily_diagnostic']:
@@ -210,7 +218,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
                  'daily_signed_package_does_not_cover_frozen_window')
             files['daily_config.json']=canonical(daily)
             fields.update(daily_config_sha256=sha256(files['daily_config.json']),
-                daily_support_sha256=cfg['support_sha256'],daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
+                daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
     fields['native_prepared_files']={k:sha256(v) for k,v in files.items()}
     return fields,files
 
@@ -221,7 +229,7 @@ def check_profile(inp, record, *, owner):
     if 'native_profile_sha256' not in record: return
     adapter=LIVE_ADAPTER if record['mode']=='LIVE' else ADAPTER
     need(record.get('native_account_adapter_status')==adapter, 'native_adapter_candidate_status_changed')
-    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=len(LIVE_SUPPORT)+2,
+    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=len(LIVE_SUPPORT)+2+int(record.get('execution_commission_read') is not None),
          'native_prepared_manifest_required')
     expected={'account_gate_config.json'}|{'qf_daily_support/'+x for x in expected_support(record)}
     if 'daily_config_sha256' in record:

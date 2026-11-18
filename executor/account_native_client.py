@@ -19,6 +19,8 @@ def need(ok,why):
 
 def h(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
 
+
+
 def _without_signal_context(body):
     value = dict(body)
     if type(value.get('position_plan')) is dict:
@@ -48,6 +50,19 @@ def read_fixed(path,owner,limit=MAX_MESSAGE_BYTES):
         for k,v in rows:need(k not in value,'account_duplicate_key');value[k]=v
         return value
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(Blocked('account_nonfinite')))
+
+
+
+
+def check_entry_control(binding,control,*,now):
+    need(type(control) is dict and control.get('run_id')==binding['run_id']
+         and control.get('package_sha256')==binding['package_sha256']
+         and utc(control['observed_at'])<=utc(now)<utc(control['valid_until'])
+         and (utc(now)-utc(control['observed_at'])).total_seconds()<=20,
+         'account_current_entry_control_stale_or_unbound')
+    return None
+
+
 
 
 def atomic_bytes(path,raw,*,mode=0o600,maximum=MAX_MESSAGE_BYTES):
@@ -99,7 +114,7 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None):
+    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
         utc(slot)
@@ -108,6 +123,11 @@ class WorkerPermit:
             'execution_version':self.cfg['source_commit'],'strategy_id':self.binding['strategy_class'],
             'pair':pair,'notional':self.cfg.get('order_notional',LEGACY_POLICY['max_order_notional']),
             'leverage':LEGACY_POLICY['max_leverage']}
+        if self.binding.get('execution_commission_read') is not None or commission_quote is not None:
+            from executor.current_commission import check_quote
+            need(fee_rate is not None,'account_commission_fee_rate_required')
+            check_quote(self.binding,commission_quote,pair,slot,now=self.clock(),fee_rate=fee_rate)
+            result['commission_quote']=json.loads(encoded(commission_quote))
         if is_dynamic(self.cfg):
             need(position_plan is not None,'account_dynamic_position_plan_required')
             result.update(position_plan=position_plan,leverage=position_plan['leverage'])
@@ -139,22 +159,36 @@ class WorkerPermit:
                 result = _without_signal_context(result)
         return result
     def _permit(self,body):
-        value=read_fixed(self.permit,self.owner);now=utc(self.clock())
+        value=read_fixed(self.permit,self.owner)
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope
              and value.get('intent_sha256')==h(body) and value.get('intent_id')==body['intent_id']
              and value.get('run_id')==body['run_id'] and value.get('package_sha256')==body['package_sha256']
              and value.get('execution_version')==body['execution_version'],'account_permit_binding')
+        need(value.get('commission_quote')==body.get('commission_quote'),'account_permit_commission_quote')
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
+        now=utc(self.clock())
+        if self.binding.get('execution_commission_read') is not None or 'commission_quote' in body:
+            from executor.current_commission import check_quote,base_quote
+            # Final protected control read, then one final clock after all I/O.
+            control=read_fixed(self.guard.control,self.owner,50_000)
+            now=utc(self.clock())
+            check_entry_control(self.binding,control,now=now)
+            need(control.get('reconciliation')=='PASS' and control.get('new_entries_allowed')is True,
+                 'account_current_entry_control_closed')
+            check_quote(self.binding,body.get('commission_quote'),body['pair'],body['signal_at'],
+                now=now,fee_rate=body.get('fee_rate'))
+            need(control.get('commission_quotes',{}).get(body['pair'])==base_quote(body['commission_quote']),
+                 'account_current_commission_quote_changed')
         at,end=utc(value['observed_at']),utc(value['valid_until'])
         deadline=utc(body['signal_at'])+timedelta(seconds=self.cfg['signal_ttl_seconds'])
         need(0<=(now-at).total_seconds()<=15 and now<end<=at+timedelta(seconds=15)
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
-        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan);row=self.row(c,client_id)
+        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,commission_quote=commission_quote);row=self.row(c,client_id)
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
             current, original = _without_signal_context(body), _without_signal_context(row['body'])
@@ -180,7 +214,8 @@ class WorkerPermit:
         try:self._permit(body)
         except FileNotFoundError:return False
         except Blocked as e:
-            if str(e) in ('account_wait_authorization','account_permit_binding','account_permit_stale_or_expired'):
+            if str(e) in ('account_wait_authorization','account_permit_binding','account_permit_stale_or_expired',
+                          'account_current_entry_control_closed','account_current_entry_control_stale_or_unbound'):
                 c.execute('UPDATE account_native_requests SET reason=? WHERE client_id=?',(str(e),client_id))
                 return False
             raise
@@ -204,7 +239,6 @@ class WorkerPermit:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             row=self.row(c,client_id)
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
-            self._permit(row['body'])
             need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')in (('buy','sell') if self.environment=='LIVE' else ('buy',))
                  and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
                  and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
@@ -220,6 +254,7 @@ class WorkerPermit:
                          and current<=dec(position['notional'])
                          and current/dec(kwargs['leverage'])<=dec(position['margin']),
                          'account_final_frozen_position_changed')
+            self._permit(row['body'])
             c.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED',reason='BEFORE_ORIGINAL_CREATE' WHERE client_id=?",(client_id,))
     def returned(self,client_id,order,*,recovered=False):
         from executor.execution_environment import order_id_valid

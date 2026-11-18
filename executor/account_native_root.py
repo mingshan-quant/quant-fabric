@@ -113,9 +113,51 @@ class NativeAccountRoot:
              and self.cfg['adapter_status'] in ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'),'account_original_TEST_daily_only')
         policy=policy_for(self.cfg)
         self.gate=AccountGate(consumer.db,environment='TEST',exchange=self.cfg['exchange'],
-                              account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident)
+                              account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident,
+                              commission_quote_check=self._commission_quote_check)
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
+
+    def _commission_original(self):
+        from executor.account_native_client import read_fixed_bytes
+        return read_fixed_bytes(Path(self.consumer.directory)/'live_sources/COMMISSION_CURRENT.json',
+                                self.owner,50_000)
+
+    def _publish_commission_quotes(self,control):
+        if self.record.get('execution_commission_read') is None:return
+        from executor.current_commission import quotes
+        try:
+            value=quotes(self._commission_original(),self.record['execution_commission_read'],
+                         at=stamp(self.clock()))
+            control.update(commission_quotes=value,commission_quote_status='CURRENT'if value else'UNKNOWN_PAIRS')
+        except (OSError,ValueError,KeyError,TypeError,ArithmeticError):
+            # Optional fee acquisition cannot interrupt account/exit observation.
+            control.update(commission_quotes={},commission_quote_status='UNKNOWN_CURRENT_SOURCE')
+
+    def _commission_quote_check(self,connection,record,body,now):
+        from executor.current_commission import quotes,check_quote,base_quote
+        need(record==self.record and self.incident is None,'commission_original_writer_only')
+        need(type(body.get('fee_rate'))is str,'commission_request_fee_rate_required')
+        quote=body.get('commission_quote')
+        check_quote(record,quote,body['pair'],body['signal_at'],now=now,fee_rate=body.get('fee_rate'))
+        raw=self._commission_original()
+        actual=quotes(raw,record['execution_commission_read'],at=stamp(self.clock())).get(body['pair'])
+        need(actual is not None and actual==base_quote(quote)
+             and self._current_entry_control.get('commission_quotes',{}).get(body['pair'])==actual,
+             'commission_original_quote_mismatch')
+        # The existing Gate transaction and backup API cover this original.
+        # CURRENT/PREVIOUS and an unbacked sidecar are not durable recovery.
+        self._retain_commission_original(connection,actual['source_sha256'],raw)
+        check_quote(record,quote,body['pair'],body['signal_at'],now=self.clock(),fee_rate=body.get('fee_rate'))
+
+    def _retain_commission_original(self,connection,source_sha256,raw):
+        connection.execute('CREATE TABLE IF NOT EXISTS account_gate_commission_originals('
+            'source_sha256 TEXT PRIMARY KEY,body BLOB NOT NULL CHECK(length(body)<=50000))')
+        row=connection.execute('SELECT body FROM account_gate_commission_originals WHERE source_sha256=?',
+                               (source_sha256,)).fetchone()
+        if row is None:
+            connection.execute('INSERT INTO account_gate_commission_originals VALUES(?,?)',(source_sha256,raw))
+        else:need(row[0]==raw,'commission_original_archive_mismatch')
     def _record_scope(self,r):
         cfg=r.get('account_gate_scope')
         return None if cfg is None else encoded([cfg[k] for k in ('environment','exchange','account_id')])
@@ -432,6 +474,8 @@ class NativeAccountRoot:
         return json.loads(json.dumps(self.incident.frame['target_view']))
 
     def update(self,current_snapshot,current_control,quote_source,*,collector=collect_native,quotes=None):
+        self._current_entry_control=current_control
+        self._publish_commission_quotes(current_control)
         if self.incident is not None:
             pending=self.base/'state/account_request.json'
             if pending.exists():
@@ -478,6 +522,8 @@ class NativeAccountRoot:
             'run_id':body['run_id'],'package_sha256':body['package_sha256'],'execution_version':body['execution_version'],
             'expires_at':stamp(deadline),'observed_at':stamp(now),'valid_until':stamp(now+timedelta(seconds=15)),
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
+        if 'commission_quote' in body:
+            permit['commission_quote']=body['commission_quote']
         if local['phase']=='REQUESTED' and native is None:
             if current_control['new_entries_allowed']:
                 row=self.gate.reserve_intent(body)
@@ -495,6 +541,14 @@ class NativeAccountRoot:
             # Never turn this into another authorization. The already-read grant
             # remains valid only for its original short validity and signal TTL.
             return state
+        if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
+            from executor.current_commission import check_quote
+            try:
+                end=check_quote(self.record,body['commission_quote'],body['pair'],body['signal_at'],
+                                now=self.clock(),fee_rate=body['fee_rate'])
+                permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,end))
+            except (ValueError,KeyError,TypeError,ArithmeticError):
+                permit.update(state='REJECTED',reason='COMMISSION_QUOTE_EXPIRED_BEFORE_PERMIT')
         atomic(self.base/'control/account_permit.json',permit,mode=0o444)
         state['last_intent_id']=body['intent_id'];state['permit_state']=permit['state']
         return state

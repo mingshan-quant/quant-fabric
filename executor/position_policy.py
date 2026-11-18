@@ -112,7 +112,7 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
     return result
 
 
-def native_plan(bot, binding, control, pair, rate, side, ordertype):
+def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=None):
     """Read-only planning against the same native wallet, markets and strategy.
 
     The native Binance liquidation estimator uses cached leverage tiers. Re-evaluate
@@ -220,8 +220,10 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype):
     if (not market.get('active') or not market.get('linear') or market.get('settle') != 'USDT'
             or not market.get('swap') or decimal(market.get('contractSize')) != 1):
         raise ValueError('dynamic_active_usdm_contract_required')
-    fee = max(decimal(bot.exchange.get_fee(symbol=pair, taker_or_maker=kind))
-              for kind in ('maker', 'taker'))
+    if fee_rate is not None and binding.get('execution_commission_read') is None:
+        raise ValueError('dynamic_commission_override_without_signed_policy')
+    fee = (decimal(fee_rate) if fee_rate is not None else
+           max(decimal(bot.exchange.get_fee(symbol=pair, taker_or_maker=kind))for kind in ('maker','taker')))
     available = min(decimal(account['available_balance']),
                     decimal(bot.wallets.get_available_stake_amount()))
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(available)))

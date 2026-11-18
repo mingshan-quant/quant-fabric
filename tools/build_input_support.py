@@ -36,7 +36,7 @@ def consumer_source(source):
         selected_path=str(current),selected_sha256=digest,selection='current_frozen_release')
 
 
-def build(source, output, *, live=False, dynamic=False):
+def build(source, output, *, live=False, dynamic=False, current_commission=False):
     source,output = Path(source),Path(output)
     if not source.is_absolute() or not output.is_absolute() or output.exists():
         raise ValueError('absolute_source_and_new_staging_directory_required')
@@ -60,6 +60,7 @@ def build(source, output, *, live=False, dynamic=False):
     if live:names+=['live_credentials_v1.py','live_orders_v1.py']
     # WorkerPermit imports the shared source even for historical policy reads.
     names+=['position_policy.py']
+    if current_commission:names+=['current_commission.py']
     artifacts={name:_physical_bytes(source/'executor'/name)for name in names}
     output.mkdir(mode=0o755);output.chmod(0o755)
     (output/'executor').mkdir(mode=0o755);(output/'executor').chmod(0o755)
@@ -79,5 +80,6 @@ def build(source, output, *, live=False, dynamic=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,required=True)
-    p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    print(json.dumps(build(a.source,a.output),sort_keys=True))
+    p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--current-commission',action='store_true');a=p.parse_args()
+    print(json.dumps(build(a.source,a.output,current_commission=a.current_commission),sort_keys=True))

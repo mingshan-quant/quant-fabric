@@ -293,6 +293,40 @@ class ForwardPrepare(unittest.TestCase):
         original=self.root/deployment['execution_commission']['source_ref']['path'];original.write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError,'native_forward_package_original_changed'):IO._native_package_rows(self.root)
 
+    def test_explicit_runtime_cost_policy_passes_original_publish_and_receipt_reader(self):
+        import refresh_hub_status as IO,pack_new
+        from datetime import datetime
+        from tests.test_frozen_package_publication import CountedKey
+        path,_costs=self.current_commission();doc=json.loads(path.read_bytes())
+        doc.update(schema_version=1,producer_id='research-01',account_scope=['LIVE','binance','SYNTHETIC'],
+            reader_source_commit='5'*40,valid_until=stamp(20).replace('+00:00','Z'))
+        for ref in doc['original_sources']:ref['received_at']=stamp(13).replace('+00:00','Z')
+        path.write_bytes(P.S.canonical(doc))
+        costs=P.execution_commission_projection(path.read_bytes(),self.costs,producer='research-01',
+            account_scope=doc['account_scope'],reader_source_commit='5'*40,at=stamp(14))
+        key=CountedKey();P.S.atomic(self.root/'handoff/HANDOFF.json',
+            dict(producer_id='research-01',public_key=IO.C.public_key_hex(key.public_key())))
+        P.S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(self.analysis_path),
+            eligibility_inputs={k:str(v)if isinstance(v,Path)else v for k,v in self.f.args.items()},
+            model_selection=self.selection,commission_observations=costs,package_version='TEST_RUNTIME_COST',
+            execution_commission_path=str(path),runtime_commission=True))
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return P.E._time(stamp(14))
+        errors=[];original=pack_new.publish_frozen
+        def traced(*a,**kw):
+            try:return original(*a,**kw)
+            except Exception as error:
+                errors.append(type(error).__name__+':'+str(error));raise
+        with patch.object(P.S,'now',return_value=stamp(14)),patch.object(pack_new,'datetime',Clock),patch.object(pack_new,'publish_frozen',side_effect=traced):
+            result=IO.native_prepare_forward_paper(self.root,signer=key)
+        self.assertEqual(result['state'],'FORWARD_PACKAGE_QUEUED',(result,errors))
+        row=IO._native_package_rows(self.root)[0]
+        self.assertGreater(P.E._time(row[3]['expires_at']),P.E._time(stamp(20)))
+        with patch.object(P.S,'now',return_value=stamp(21)):
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)
+        self.assertEqual(key.calls,1)
+
     def test_execution_fee_preparation_in_later_second_than_manifest_is_rejected(self):
         import refresh_hub_status as IO,pack_new
         from datetime import datetime
