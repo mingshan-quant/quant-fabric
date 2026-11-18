@@ -1,0 +1,151 @@
+"""Exact component handoff boundaries on private SQLite, no actuator or venue."""
+from pathlib import Path
+from types import SimpleNamespace as NS
+from unittest.mock import patch
+import importlib.util,json,os,sqlite3,tempfile,unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+def operator():
+ p=ROOT/'deploy/owner_r187/OWNER_R187_R166_SPLIT_DRAFT.py'
+ spec=importlib.util.spec_from_file_location('component_cutover_fixture',p)
+ m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+
+class ClosedHistoryBoundary(unittest.TestCase):
+ def setUp(self):
+  t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup)
+  self.base=Path(t.name);self.state=self.base/'state';self.state.mkdir()
+  self.o=operator()
+  self.binding=dict(mode='LIVE',strategy_class='Synthetic',pairs=['ETH/USDT:USDT'],
+   package_sha256='a'*64,run_id='live-'+'b'*32)
+  self.db=self.state/'trades.live.sqlite';self.journal=self.state/'entry_attempts.sqlite3'
+  with sqlite3.connect(self.db) as c:
+   c.executescript("""CREATE TABLE trades(id INTEGER,strategy TEXT,pair TEXT,is_open INT,amount REAL,
+    open_rate REAL,is_short INT,leverage REAL);
+    CREATE TABLE orders(id INTEGER,ft_trade_id INTEGER,ft_pair TEXT,order_id TEXT,status TEXT,
+    filled REAL,amount REAL,average REAL,price REAL,order_date TEXT,ft_order_side TEXT,ft_is_open INT);""")
+   c.execute("INSERT INTO trades VALUES(1,'Synthetic','ETH/USDT:USDT',0,.01,2000,0,2)")
+   c.execute("INSERT INTO orders VALUES(1,1,'ETH/USDT:USDT','101','closed',.01,.01,2000,2000,'2026-11-18 01:00:00','buy',0)")
+   c.execute("INSERT INTO orders VALUES(2,1,'ETH/USDT:USDT','102','closed',.01,.01,2001,2001,'2026-11-18 02:00:00','sell',0)")
+  with sqlite3.connect(self.journal) as c:
+   c.executescript("""CREATE TABLE order_bindings(pair TEXT,order_id TEXT,signal_at TEXT,kind TEXT);
+    CREATE TABLE account_native_requests(phase TEXT);
+    CREATE TABLE live_wire_v1(state TEXT);
+    CREATE TABLE daily_native_intents(state TEXT);""")
+   c.execute("INSERT INTO live_wire_v1 VALUES('ADOPTED')")
+  from executor.freqtrade_supervisor import collect_native
+  self.p=dict(m={},oldbase=self.base,old=NS(limits=NS(uid=os.getuid())),
+   oldrec=self.binding,D={'collect_native':collect_native})
+ def test_closed_history_is_accepted_and_retained_byte_for_byte(self):
+  before=[p.read_bytes() for p in (self.db,self.journal)]
+  value=self.o.old_flat(self.p)
+  self.assertEqual((value['trades'],value['orders'],value['open_trades'],value['open_orders']),(1,2,0,0))
+  self.assertEqual(before,[p.read_bytes() for p in (self.db,self.journal)])
+ def test_open_trade_and_open_or_unknown_order_refuse(self):
+  for kind in ('trade','open','unknown'):
+   with self.subTest(kind=kind):
+    if kind=='trade':
+     with sqlite3.connect(self.db) as c:c.execute('UPDATE trades SET is_open=1,amount=0')
+    else:
+     with sqlite3.connect(self.db) as c:c.execute("INSERT INTO orders VALUES(3,1,'ETH/USDT:USDT','103',?,0,.01,NULL,NULL,'2026-11-18 03:00:00','buy',?)",(kind,kind=='open'))
+    with self.assertRaisesRegex(RuntimeError,'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER'):self.o.old_flat(self.p)
+    with sqlite3.connect(self.db) as c:
+     c.execute('UPDATE trades SET is_open=0,amount=.01');c.execute('DELETE FROM orders WHERE id=3')
+ def test_unsettled_worker_intent_or_wire_is_not_hidden_by_closed_trades(self):
+  for table,value in (('account_native_requests','UNKNOWN'),('live_wire_v1','UNKNOWN'),('daily_native_intents','UNKNOWN')):
+   with self.subTest(table=table):
+    with sqlite3.connect(self.journal) as c:c.execute('INSERT INTO '+table+' VALUES(?)',(value,))
+    before=self.journal.read_bytes()
+    with self.assertRaisesRegex(RuntimeError,'PENDING_DEFER|UNSETTLED_DEFER'):self.o.old_flat(self.p)
+    self.assertEqual(self.journal.read_bytes(),before)
+    with sqlite3.connect(self.journal) as c:c.execute('DELETE FROM '+table+" WHERE "+('phase' if table=='account_native_requests' else 'state')+"='UNKNOWN'")
+
+class FrozenSourceBoundary(unittest.TestCase):
+ def test_post_prepare_metadata_accepts_exact_new_source_but_still_needs_external_pin(self):
+  with tempfile.TemporaryDirectory() as t:
+   o=operator();o.CANDIDATES=Path(t);work=Path(t)/'fixed';work.mkdir()
+   original=Path(o.__file__).read_bytes();o.__file__=str(work/'operator.py');Path(o.__file__).write_bytes(original)
+   source='f'*40;tag='fixed-reviewed-component';releases=o.HOME/'06_services/research-executor-v1/releases'
+   m=dict(ready=True,operator_sha256=o.sha(original),source_commit=source,work=str(work),tag=tag,
+    release=str(releases/tag),standby=str(releases/tag)+'-standby',old_release=str(releases/'old'),
+    old_run_id='live-'+'a'*32,run_id='live-'+'b'*32)
+   for k in ('old_package_sha256','package_sha256','old_record_sha256','record_sha256','manifest_sha256',
+             'old_manifest_sha256','profile_sha256','new_runtime_sha256','old_policy_hash','new_policy_hash',
+             'archive_sha256','standby_profile_sha256'):m[k]=('a' if k.startswith('old_') else 'b')*64
+   raw=o.wire(m);path=work/o.META_NAME;path.write_bytes(raw)
+   read=o.read
+   with patch.object(o,'read',side_effect=lambda p,**kw:read(p,**dict(kw,owner=os.getuid()))):
+    with self.assertRaisesRegex(RuntimeError,'EXTERNAL_META_PIN'):o.meta()
+    o._PINNED_META_SHA256=o.sha(raw);self.assertEqual(o.meta()['source_commit'],source)
+    path.write_bytes(o.wire(dict(m,source_commit='c'*40)))
+    with self.assertRaisesRegex(RuntimeError,'EXTERNAL_META_PIN'):o.meta()
+
+
+# Reuse the actual exact-helper fixture boundaries, but supply the real frozen
+# strategy class for its FORECAST policy. Keep the original failing fixture and
+# its log unchanged; this new case does not claim venue/ext4/systemd coverage.
+from tests import test_r187_exact_helper_integration as exact_fixture
+
+class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
+ def package(self,version):
+  import io,zipfile
+  from executor.intake_v1 import unpack
+  from producer.contract_v1 import canonical,identity_hash,sha256
+  from producer.freqai_frozen_strategy import render
+  from tests.test_freqai_frozen_strategy import exports
+  profile=self.release/'live-profile.json'
+  value=json.loads(profile.read_bytes())
+  value['source_commit']=self.receiver if version=='old' else self.commit
+  profile.write_bytes(canonical(value))
+  prior,_,raw=super().package(version)
+  manifest,files=unpack(raw)
+  files['strategy.py']=render(exports(),strategy_class='QFThinNRFrozenRidge').encode()
+  manifest['strategy_class']='QFThinNRFrozenRidge'
+  manifest['files']={name:dict(bytes=len(body),sha256=sha256(body)) for name,body in files.items()}
+  digest=identity_hash(manifest);out=io.BytesIO()
+  with zipfile.ZipFile(out,'w') as z:
+   for name,body in files.items():z.writestr(name,body)
+   z.writestr('manifest.json',canonical(manifest))
+  with self.intake.connect() as c:
+   c.execute('DELETE FROM packages WHERE digest=?',(prior,))
+   c.execute('INSERT INTO packages VALUES(?,?,?,?)',(digest,'VERIFIED',canonical(manifest),out.getvalue()))
+  return digest,manifest,out.getvalue()
+ def test_running_predecessor_prepares_only_exact_new_target_without_selection(self):
+  from executor.freqtrade_consumer import _json
+  from producer.contract_v1 import sha256
+  with self.consumer.connect() as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
+  target=dict(release=str(self.release),source=self.commit,
+   manifest=sha256((self.release/'SOURCE_MANIFEST.json').read_bytes()),
+   profile=sha256((self.release/'live-profile.json').read_bytes()))
+  bound=dict(old_package_sha256=self.old,old_run_id=self.oldrec['run_id'],old_record_sha256=sha256(self.oldraw))
+  before=self.cfgpath.read_bytes()
+  with self.isolated_host():
+   result=self.helper.prepare_exact_unselected(self.digest,str(self.work),
+    target=target,current=bound,commission_source=self.fee)
+  self.assertEqual(result['record']['account_gate_scope']['source_commit'],self.commit)
+  self.assertEqual(self.oldrec['account_gate_scope']['source_commit'],self.receiver)
+  self.assertNotEqual(self.receiver,self.commit)
+  self.assertEqual(self.cfgpath.read_bytes(),before)
+  with self.consumer.connect() as c:
+   self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',self.oldraw))
+  runtime=json.loads((self.work/'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())
+  self.assertEqual(runtime['commission_source'],self.fee)
+ def test_changed_predecessor_or_target_is_rejected_before_preparation(self):
+  from producer.contract_v1 import sha256
+  target=dict(release=str(self.release),source=self.commit,
+   manifest=sha256((self.release/'SOURCE_MANIFEST.json').read_bytes()),
+   profile=sha256((self.release/'live-profile.json').read_bytes()))
+  bound=dict(old_package_sha256=self.old,old_run_id=self.oldrec['run_id'],old_record_sha256=sha256(self.oldraw))
+  with self.consumer.connect() as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
+  before=self.cfgpath.read_bytes()
+  for change in ('record','run','source'):
+   with self.subTest(change=change):
+    expected=dict(bound);wanted=dict(target)
+    if change=='record':expected['old_record_sha256']='0'*64
+    if change=='run':expected['old_run_id']='live-'+'0'*32
+    if change=='source':wanted['source']='f'*40
+    with self.isolated_host(),self.assertRaisesRegex(AssertionError,'EXACT_PREDECESSOR_CHANGED|TARGET_MANIFEST_SOURCE_CHANGED'):
+     self.helper.prepare_exact_unselected(self.digest,str(self.work),target=wanted,current=expected,commission_source=self.fee)
+    self.assertEqual(self.cfgpath.read_bytes(),before)
+    with self.consumer.connect() as c:self.assertIsNone(c.execute('SELECT status FROM runs WHERE digest=?',(self.digest,)).fetchone())
+
+if __name__=='__main__':unittest.main()
