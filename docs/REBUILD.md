@@ -1,6 +1,6 @@
 # 固定来源与恢复
 
-先读[README](../README.md)定位事实、工程源与当前任务，再按[AGENTS](../AGENTS.md)和[根SOP](../SOP.md)续接。节点原账、观测时刻、实际加载tag/配置及原采用回执决定恢复对象；Drive只查授权原话和历史沿革。`python3 -I -B -S tools/validate_current_entry.py`只核离线导航，不证明备份、加载或业务恢复。
+先读[README](../README.md)定位事实、工程源与当前任务，再按[AGENTS](../AGENTS.md)和[根SOP](../SOP.md)续接。节点原账、观测时刻、实际加载tag/配置及原采用回执决定恢复对象；现行授权读根SOP；Drive只按需查对应原话和历史沿革。`python3 -I -B -S tools/validate_current_entry.py`只核离线导航，不证明备份、加载或业务恢复。
 
 源码按原采用版本取固定Git提交与[node安装清单](../producer/node_installation_v1.json)，由[node入口](../producer/node_runtime_v1.py)生成对应源码清单，再依S11发布采用。Linux测试不代ARM64或现场加载。历史源码在隔离目录沿[HISTORY](HISTORY.md)取所需路径；旧manifest只随同版历史树核验，不直接启动旧命令或服务。组件材料及尚未通过的恢复范围见[部署说明](../deploy/README.md)。
 

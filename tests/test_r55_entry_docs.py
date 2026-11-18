@@ -65,7 +65,7 @@ class CurrentEntry(unittest.TestCase):
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
     def test_readable_multiline_entry_keeps_navigation_checks(self):
-        p=self.root/'SOP.md';p.write_text('# SOP\n## 明山不变项\n'+('原文'*80)+'\nS1.合成条款。\n')
+        p=self.root/'SOP.md';p.write_text('# SOP\n## 总则\n'+('原文'*80)+'\nS1.合成条款。\n')
         self.assertFalse(self.issues())
         p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
         self.assertFalse(self.issues())
