@@ -18,6 +18,29 @@ from pathlib import Path
 import sys
 
 
+def comparison_protocol(config_raw):
+    value=json.loads(config_raw,object_pairs_hook=unique_object)['comparison_sprint']
+    if (type(value)is not dict or value.get('state')not in ('DRAFT_NOT_FROZEN','FROZEN_METHOD_NOT_RANKING')
+            or value.get('execution_scope')!='OFFLINE_EVALUATOR_ONLY' or value.get('rankings_enabled')is not False):
+        raise ValueError('comparison_draft_scope')
+    if value['state']=='FROZEN_METHOD_NOT_RANKING':
+        metric=value['metric'];budget=value['budget'];normalization=metric['normalization']
+        minimum=budget['minimum_data_and_compute'];observer=value.get('expected_observer_source',{})
+        if (not value.get('frozen_at_utc') or len(value['data'].get('is_interval_utc',[]))!=2
+                or not 0<float(metric['target_volatility'])<1
+                or not 0<float(normalization['target_relative_tolerance'])<1
+                or normalization['maximum_additional_is_corrections']!=1
+                or type(minimum)is not dict
+                or any(type(minimum.get(k))is not int or minimum[k]<1 for k in
+                    ('per_family_recipe_configurations','full_evaluation_days_per_recipe','minimum_allocated_cpu_seconds_per_family'))
+                or type(observer)is not dict or set(observer)!={'bytes','sha256'}
+                or type(observer['bytes'])is not int or observer['bytes']<=0
+                or type(observer['sha256'])is not str or len(observer['sha256'])!=64
+                or any(c not in '0123456789abcdef' for c in observer['sha256'])):
+            raise ValueError('comparison_frozen_method_incomplete')
+    return value
+
+
 def native_is_diagnostic(spec, draft):
     """Consume the existing native sidecar without relabelling it OOS or LIVE."""
     from datetime import datetime
@@ -45,19 +68,31 @@ def native_is_diagnostic(spec, draft):
             or not start<end<=sealed or header['binding']!=spec['binding']):
         raise ValueError('native_is_window_sealed_or_unbound')
     sampling=draft['metric']['return_grid_and_resampling']
+    frozen=draft['state']=='FROZEN_METHOD_NOT_RANKING'
+    if frozen:
+        if float(spec['initial_capital_usdt'])!=float(draft['metric']['normalization']['initial_committed_capital_usdt']):
+            raise ValueError('native_frozen_capital_binding')
+        observer_pin=spec['binding'].get('backtest_observation',{})
+        if ({k:observer_pin.get(k)for k in ('bytes','sha256')}!=draft['expected_observer_source']
+                or 'backtest_valuation_grid' not in spec['binding']):
+            raise ValueError('native_frozen_cutoff_source_or_grid_required')
     if sampling.get('method') != 'MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT':
         raise ValueError('native_comparison_method_not_implemented')
     convention=sampling.get('native_valuation_convention')
     if convention != 'NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT':
         raise ValueError('native_comparison_valuation_convention')
     window=draft['data'].get('is_interval_utc')
-    if 'is_interval_utc' in draft['data'] and (type(window)not in(list,tuple)or len(window)!=2):
+    if 'is_interval_utc' in draft['data'] and (type(window)not in(list,tuple)or len(window)!=2
+            or any(type(x)is not str for x in window)):
         raise ValueError('native_comparison_window_required')
     if 'backtest_valuation_grid' in spec['binding']:
         grid=spec['binding']['backtest_valuation_grid']
         if (type(grid)is not dict or set(grid)!={'start','end','step_seconds'}
                 or grid['step_seconds']!=sampling['grid_step_seconds']
-                or window is not None and list(window)!=[grid['start'],grid['end']]):
+                or any(type(grid[k])is not str for k in ('start','end'))
+                or window is not None and
+                    [datetime.fromisoformat(x.replace('Z','+00:00'))for x in window]!=
+                    [datetime.fromisoformat(grid[k].replace('Z','+00:00'))for k in ('start','end')]):
             raise ValueError('native_comparison_grid_binding')
         window=(grid['start'],grid['end'])
     view=read_observation(path,binding=spec['binding'],initial_capital=spec['initial_capital_usdt'],
@@ -71,6 +106,14 @@ def native_is_diagnostic(spec, draft):
         risk_scale=is_risk_scale(view['equity_path'],grid_step_seconds=view['grid_step_seconds'],
             target_annual_volatility=draft['metric']['target_volatility'],
             valuation_convention=convention,data_use=spec['data_use']))
+    if frozen:
+        scale=result['risk_scale'];tolerance=float(draft['metric']['normalization']['target_relative_tolerance'])
+        relative=(abs(scale['observed_annualized_volatility']/scale['target_annualized_volatility']-1)
+            if scale['status']=='IS_SCALE_PLAN_ONLY' else None)
+        result['normalization_check']=dict(scope='OBSERVED_IS_PATH_NOT_PROOF_OF_QUANTITY_REEXECUTION',
+            relative_tolerance=tolerance,observed_relative_error=relative,
+            observed_path_within_target=None if relative is None else relative<=tolerance,
+            automatic_correction_applied=False)
     return result
 
 
@@ -126,7 +169,7 @@ def main(argv=None):
     parser.add_argument('--mode', choices=('cscv', 'execution-events', 'native-backtest'), default='cscv')
     parser.add_argument('--partitions', type=int, default=8)
     parser.add_argument('--comparison-config', type=Path,
-                        help='Existing node config: offline sprint draft only, never a runtime adoption')
+                        help='Existing node config: offline sprint method, never a runtime adoption')
     args = parser.parse_args(argv)
     if args.comparison_config and args.mode not in ('execution-events','native-backtest'):
         parser.error('--comparison-config requires an offline accounting mode')
@@ -137,25 +180,28 @@ def main(argv=None):
         from producer.research_evaluation import EvidenceError, evaluate_events, path_statistics
         try:
             matrix = json.loads(raw, object_pairs_hook=unique_object)
+            config_raw=args.comparison_config.read_bytes() if args.comparison_config else None
+            draft=comparison_protocol(config_raw) if config_raw is not None else None
             if args.mode == 'native-backtest':
                 if not args.comparison_config:raise EvidenceError('native_comparison_config_required')
-                config_raw=args.comparison_config.read_bytes()
-                draft=json.loads(config_raw,object_pairs_hook=unique_object)['comparison_sprint']
-                if (draft.get('state')!='DRAFT_NOT_FROZEN' or draft.get('execution_scope')!='OFFLINE_EVALUATOR_ONLY'
-                        or draft.get('rankings_enabled')is not False):
-                    raise EvidenceError('comparison_draft_scope')
                 result=native_is_diagnostic(matrix,draft)
                 result.update(input_sha256=hashlib.sha256(raw).hexdigest(),
                     comparison_config=dict(sha256=hashlib.sha256(config_raw).hexdigest(),protocol=draft,applied=False))
                 print(json.dumps(result,allow_nan=False,sort_keys=True));return 0
+            if draft is not None:
+                protocol=draft
+                if protocol['state']=='FROZEN_METHOD_NOT_RANKING':
+                    window=protocol['data']['is_interval_utc'];grid=matrix.get('valuation_grid',{})
+                    from datetime import datetime
+                    if (set(grid)!={'start','end','step_seconds'}
+                            or [datetime.fromisoformat(grid[k].replace('Z','+00:00'))for k in ('start','end')]
+                                !=[datetime.fromisoformat(x.replace('Z','+00:00'))for x in window]
+                            or grid['step_seconds']!=protocol['metric']['return_grid_and_resampling']['grid_step_seconds']):
+                        raise EvidenceError('comparison_frozen_event_grid')
+                    if float(matrix['initial_capital_usdt'])!=float(protocol['metric']['normalization']['initial_committed_capital_usdt']):
+                        raise EvidenceError('comparison_frozen_event_capital')
             result = evaluate_events(matrix)
-            if args.comparison_config:
-                config_raw = args.comparison_config.read_bytes()
-                draft = json.loads(config_raw, object_pairs_hook=unique_object)['comparison_sprint']
-                if (draft.get('state') != 'DRAFT_NOT_FROZEN'
-                        or draft.get('execution_scope') != 'OFFLINE_EVALUATOR_ONLY'
-                        or draft.get('rankings_enabled') is not False):
-                    raise EvidenceError('comparison_draft_scope')
+            if draft is not None:
                 result['comparison_config'] = dict(
                     sha256=hashlib.sha256(config_raw).hexdigest(),
                     protocol=draft, applied=False)
