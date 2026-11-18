@@ -138,6 +138,66 @@ class ObservationReader(unittest.TestCase):
         self.assertEqual(result["equity_path"][-1]["equity_usdt"], "1009")
         self.assertFalse(result["ranking_allowed"])
 
+    def minute_rows(self, minutes=180):
+        meta=header();meta.update(step_seconds=60,end=(START+timedelta(minutes=minutes)).isoformat())
+        rows=[meta]
+        for i in range(minutes+1):
+            value='1009' if i==minutes else str(Decimal('1000')+Decimal(i)/20)
+            rows.append(dict(kind='POINT',at=(START+timedelta(minutes=i)).isoformat(),
+                phase='INITIAL' if not i else 'FINAL' if i==minutes else 'BEFORE_BAR',
+                equity_usdt=value,gaps=[]))
+        return rows
+
+    def test_minute_stream_selects_exact_hourly_equity_and_keeps_native_identity(self):
+        rows=self.minute_rows();write_stream(self.path,rows);before=self.path.read_bytes()
+        result=self.read(grid_step_seconds=3600,expected_window=(header()['start'],header()['end']))
+        self.assertEqual([p['equity_usdt']for p in result['equity_path']],['1000','1003','1006','1009'])
+        self.assertEqual((result['native_grid_step_seconds'],result['grid_step_seconds']),(60,3600))
+        self.assertEqual(result['projection']['native_points'],181)
+        self.assertEqual(result['counts']['POINT'],181)
+        self.assertEqual(result['unknown_points'],0);self.assertFalse(result['ranking_allowed'])
+        self.assertEqual(self.path.read_bytes(),before)
+
+    def test_downsampling_does_not_hide_a_missing_unknown_or_badly_ordered_native_point(self):
+        for fault in ('missing','unknown','duplicate','nonfinite'):
+            with self.subTest(fault=fault):
+                rows=self.minute_rows()
+                if fault=='missing':del rows[31]
+                elif fault=='unknown':rows[31].update(equity_usdt='UNKNOWN',gaps=['PARTIAL_OR_ADJUSTED_OPEN_POSITION'])
+                elif fault=='duplicate':rows.insert(32,deepcopy(rows[31]))
+                else:rows[31]['equity_usdt']='Infinity'
+                write_stream(self.path,rows)
+                if fault in ('duplicate','nonfinite'):
+                    with self.assertRaises(ValueError):self.read(grid_step_seconds=3600)
+                else:
+                    result=self.read(grid_step_seconds=3600)
+                    self.assertGreater(result['unknown_points'],0)
+                    self.assertEqual(result['projection']['native_missing_points' if fault=='missing'
+                        else 'native_unknown_points'],1)
+
+    def test_projection_refuses_coarse_prices_and_unaligned_or_different_actual_end_before_body(self):
+        write_stream(self.path,records())
+        with self.assertRaisesRegex(ValueError,'observation_projection_grid_contract'):
+            self.read(grid_step_seconds=60)
+        meta=header();meta.update(step_seconds=60,end='2026-01-01T02:59:00Z')
+        self.path.write_bytes((json.dumps(meta)+'\nNOT_DECODEABLE_FINANCIAL_BODY\n').encode())
+        with self.assertRaisesRegex(ValueError,'observation_projection_boundary_not_on_grid'):
+            self.read(grid_step_seconds=3600)
+        meta=header();self.path.write_bytes((json.dumps(meta)+'\nNOT_DECODEABLE_FINANCIAL_BODY\n').encode())
+        with self.assertRaisesRegex(ValueError,'observation_effective_window_mismatch'):
+            self.read(grid_step_seconds=3600,expected_window=(meta['start'],'2026-01-02T00:00:00Z'))
+
+    def test_more_than_native_point_bound_is_streamed_into_bounded_common_grid(self):
+        # 100,080 native minute intervals exceed the old reader's native path
+        # limit, while only 1,669 exact hourly points must be retained.
+        rows=self.minute_rows(100080);write_stream(self.path,rows)
+        del rows
+        with self.assertRaisesRegex(ValueError,'observation_grid_contract'):self.read()
+        result=self.read(grid_step_seconds=3600)
+        self.assertEqual(len(result['equity_path']),1669)
+        self.assertEqual(result['projection']['native_points'],100081)
+        self.assertEqual(result['unknown_points'],0)
+
 
 @unittest.skipUnless(SDK, "Official FT 2026.10 is absent: reader tests still run; full engine is Main's separate evidence.")
 class OfficialObservationComponents(unittest.TestCase):

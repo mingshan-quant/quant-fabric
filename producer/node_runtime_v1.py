@@ -173,6 +173,8 @@ def exact_backtest_metrics(artifacts, invocation):
     import supply_core as S
     import research_item as Core
     args,frozen = invocation["argv"],invocation["input_binding"]
+    if 'backtest_valuation_grid' in frozen and 'backtest_observation' not in frozen:
+        raise ValueError('metrics_valuation_grid_requires_original_observation')
     def arg(name):
         if args.count(name) != 1 or args.index(name)+1 >= len(args):raise ValueError("metrics_invocation_option")
         return args[args.index(name)+1]
@@ -256,6 +258,12 @@ def exact_backtest_metrics(artifacts, invocation):
                     or result['starting_balance'] != cfg['dry_run_wallet']):
                 raise ValueError('metrics_observation_capital_binding')
             from producer.backtest_observation import read_observation
+            grid = frozen.get('backtest_valuation_grid')
+            options = {}
+            if 'backtest_valuation_grid' in frozen:
+                if type(grid) is not dict or set(grid) != {'start','end','step_seconds'}:
+                    raise ValueError('metrics_observation_grid_binding')
+                options = dict(grid_step_seconds=grid['step_seconds'],expected_window=(grid['start'],grid['end']))
             observed = directory/'observations.jsonl'
             matches = [a for a in artifacts if a['path'] == str(observed)]
             if (len(matches) != 1 or observed.is_symlink() or not observed.is_file()
@@ -263,10 +271,11 @@ def exact_backtest_metrics(artifacts, invocation):
                     or Core.sha256_file(observed) != matches[0]['sha256']):
                 raise ValueError('metrics_observation_original_required')
             view = read_observation(observed,binding=frozen,initial_capital=cfg['dry_run_wallet'],
-                final_balance=result['final_balance'])
+                final_balance=result['final_balance'],**options)
             from datetime import datetime
             frame = re.fullmatch(r'([1-9][0-9]*)([mhdw])',arg('--timeframe'))
-            if (not frame or view['grid_step_seconds'] != int(frame[1])*dict(m=60,h=3600,d=86400,w=604800)[frame[2]]
+            if (not frame or view.get('native_grid_step_seconds',view['grid_step_seconds']) !=
+                    int(frame[1])*dict(m=60,h=3600,d=86400,w=604800)[frame[2]]
                     or any(type(result.get('backtest_'+key+'_ts')) is not int
                         or round(datetime.fromisoformat(view[key]).timestamp()*1000) != result['backtest_'+key+'_ts']
                         for key in ('start','end'))):

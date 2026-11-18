@@ -43,16 +43,25 @@ def native_is_diagnostic(spec, draft):
     if (start.tzinfo is None or end.tzinfo is None or sealed.tzinfo is None
             or not start<end<=sealed or header['binding']!=spec['binding']):
         raise ValueError('native_is_window_sealed_or_unbound')
-    view=read_observation(path,binding=spec['binding'],initial_capital=spec['initial_capital_usdt'],
-        final_balance=spec['final_balance_usdt'])
     sampling=draft['metric']['return_grid_and_resampling']
     if sampling.get('method') != 'MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT':
         raise ValueError('native_comparison_method_not_implemented')
     convention=sampling.get('native_valuation_convention')
     if convention != 'NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT':
         raise ValueError('native_comparison_valuation_convention')
-    if view['grid_step_seconds'] != sampling['grid_step_seconds']:
-        raise ValueError('native_comparison_grid_mismatch')
+    window=draft['data'].get('is_interval_utc')
+    if 'is_interval_utc' in draft['data'] and (type(window)not in(list,tuple)or len(window)!=2):
+        raise ValueError('native_comparison_window_required')
+    if 'backtest_valuation_grid' in spec['binding']:
+        grid=spec['binding']['backtest_valuation_grid']
+        if (type(grid)is not dict or set(grid)!={'start','end','step_seconds'}
+                or grid['step_seconds']!=sampling['grid_step_seconds']
+                or window is not None and list(window)!=[grid['start'],grid['end']]):
+            raise ValueError('native_comparison_grid_binding')
+        window=(grid['start'],grid['end'])
+    view=read_observation(path,binding=spec['binding'],initial_capital=spec['initial_capital_usdt'],
+        final_balance=spec['final_balance_usdt'],grid_step_seconds=sampling['grid_step_seconds'],
+        expected_window=window)
     parameters={k:sampling[k]for k in ('grid_step_seconds','block_periods','bootstrap_samples','seed')}
     result={k:v for k,v in view.items()if k!='equity_path'}
     result.update(scope='SUPPLIED_NATIVE_SEEN_IS_DIAGNOSTIC_NOT_OOS_OR_CANDIDATE_RANKING',
