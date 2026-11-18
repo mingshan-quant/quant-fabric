@@ -1,0 +1,99 @@
+"""Actual SDK strategy on known causal peers, not profitability evidence."""
+from copy import deepcopy
+from types import SimpleNamespace
+import unittest
+
+import numpy as np
+import pandas as pd
+from freqtrade.enums import RunMode
+from producer.historical_panel_strategy import QFHistoricalPanel
+
+PAIRS = ['BNB/USDT:USDT', 'BTC/USDT:USDT', 'ETH/USDT:USDT']
+
+
+def config(lookback=168, rebalance=24):
+    return dict(dry_run=True, runmode=RunMode.BACKTEST, timeframe='1h',
+        exchange=dict(pair_whitelist=PAIRS.copy()),
+        qf_panel_history=dict(pairs=PAIRS.copy(), lookback_hours=lookback, rebalance_hours=rebalance))
+
+
+class Panel(unittest.TestCase):
+    def setUp(self):
+        self.dates = pd.date_range('2024-01-01', periods=2000, freq='h', tz='UTC')
+        self.frames = {p:pd.DataFrame(dict(date=self.dates,
+            close=100*np.exp(rate*np.arange(2000)), volume=1.))
+            for p, rate in zip(PAIRS, (.0001, .0005, -.0003))}
+
+    def strategy(self, setting=None):
+        s = QFHistoricalPanel(setting or config())
+        s.dp = SimpleNamespace(get_pair_dataframe=lambda pair,timeframe:self.frames[pair].copy())
+        return s
+
+    def signals(self, strategy, pair, length=2000):
+        f = self.frames[pair].iloc[:length].copy()
+        return strategy.populate_exit_trend(strategy.populate_entry_trend(
+            strategy.populate_indicators(f, dict(pair=pair)), {}), {})
+
+    def test_all_four_recipes_choose_known_relative_winners_on_closed_clock(self):
+        for lookback in (168,720):
+            for rebalance in (24,168):
+                s = self.strategy(config(lookback,rebalance))
+                values = {p:self.signals(s,p) for p in PAIRS}
+                self.assertGreater(values[PAIRS[1]].enter_long.sum(),0)
+                self.assertGreater(values[PAIRS[2]].enter_short.sum(),0)
+                self.assertEqual(values[PAIRS[0]][['enter_long','enter_short']].to_numpy().sum(),0)
+                for p,f in values.items():
+                    self.assertEqual(f.loc[:lookback-1,['enter_long','enter_short']].to_numpy().sum(),0)
+                    entered=f.loc[f.enter_long.eq(1)|f.enter_short.eq(1),'date']
+                    self.assertTrue(entered.dt.hour.eq(0).all())
+                    if rebalance==168:self.assertTrue(entered.dt.dayofweek.eq(0).all())
+                    pd.testing.assert_frame_equal(f[self.frames[p].columns],self.frames[p])
+                self.assertEqual((s.startup_candle_count,s.stoploss),(721,-.10))
+
+    def test_future_peer_prices_and_appended_rows_do_not_change_old_decisions(self):
+        s = self.strategy(config(720,24))
+        before={p:self.signals(s,p,900) for p in PAIRS}
+        for p in PAIRS:
+            self.frames[p].loc[900:,'close']=np.arange(1100)*987+1
+        for p in PAIRS:
+            pd.testing.assert_frame_equal(before[p],self.signals(s,p).iloc[:900])
+
+    def test_missing_peer_and_nonpositive_or_unknown_current_bar_never_become_zero_score(self):
+        for bad in ('missing',0,np.nan,np.inf):
+            with self.subTest(bad=bad):
+                self.setUp();s=self.strategy();at=self.dates[744]
+                if bad=='missing':self.frames[PAIRS[0]]=self.frames[PAIRS[0]].drop(index=744)
+                else:self.frames[PAIRS[0]].loc[744,'close']=bad
+                for pair in PAIRS[1:]:
+                    row=self.signals(s,pair).loc[lambda x:x.date.eq(at)].iloc[0]
+                    self.assertEqual(row.enter_long+row.enter_short,0)
+                    self.assertEqual(row.exit_long+row.exit_short,2)
+        self.setUp();self.frames[PAIRS[0]].loc[744,'volume']=0
+        self.assertEqual(self.signals(self.strategy(),PAIRS[1]).loc[744,'enter_long'],0)
+
+    def test_exact_lookback_timestamp_and_tie_order_not_row_offset_or_whitelist_order(self):
+        self.frames[PAIRS[0]]['close']=self.frames[PAIRS[1]].close
+        s=self.strategy()
+        self.assertGreater(self.signals(s,PAIRS[0]).enter_long.sum(),0)
+        self.assertEqual(self.signals(s,PAIRS[1]).enter_long.sum(),0)
+        self.frames[PAIRS[0]]=self.frames[PAIRS[0]].drop(index=744-168)
+        self.assertEqual(self.signals(s,PAIRS[1]).loc[744,'enter_long'],0)
+        for frame in self.frames.values():frame['close']=100.
+        self.assertEqual(self.signals(s,PAIRS[1])[['enter_long','enter_short']].to_numpy().sum(),0)
+
+    def test_only_offline_frozen_shared_pair_contract_can_run(self):
+        variants=[]
+        for key,value in [('dry_run',False),('runmode',RunMode.LIVE),('timeframe','5m')]:
+            c=config();c[key]=value;variants.append(c)
+        for k,v in [('lookback_hours',168.),('rebalance_hours',1),('pairs',PAIRS[::-1])]:
+            c=config();c['qf_panel_history'][k]=v;variants.append(c)
+        c=config();c['exchange']['pair_whitelist']=[PAIRS[0]];variants.append(c)
+        for c in variants:
+            with self.subTest(config=c),self.assertRaises(ValueError):self.strategy(c)
+        self.frames[PAIRS[0]]=pd.concat([self.frames[PAIRS[0]],self.frames[PAIRS[0]].iloc[-1:]])
+        with self.assertRaisesRegex(ValueError,'peer_clock'):self.signals(self.strategy(),PAIRS[1])
+        s=self.strategy();s.config['runmode']=RunMode.LIVE
+        with self.assertRaisesRegex(ValueError,'backtest_only'):s.populate_entry_trend(pd.DataFrame(),{})
+
+
+if __name__ == '__main__':unittest.main()
