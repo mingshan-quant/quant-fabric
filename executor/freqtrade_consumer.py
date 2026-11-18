@@ -76,6 +76,33 @@ def _policy_strategy(source, strategy_class, scope):
         raise ContractError('native_forecast_policy_strategy_mismatch')
 
 
+def _current_commission_policy(manifest, files, scope):
+    """Signed opt-in, not an expiry extension or a trust of worker input."""
+    value = _json_data(files['evidence.json']).get('execution_commission_read')
+    if value is None:
+        return None
+    from executor.current_commission import read_policy
+    try:
+        value = read_policy(value, producer=manifest['producer_id'],
+            scope=[scope[k] for k in ('environment', 'exchange', 'account_id')],
+            pairs=_json_data(files['config_fragment.json'])['pairs'])
+        constants = {}
+        for node in ast.parse(files['strategy.py']).body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                name = node.targets[0].id
+                if name in ('EXECUTION_COMMISSION_READ', 'MODEL_VALID_UNTIL'):
+                    if name in constants:raise ValueError('duplicate declaration')
+                    constants[name] = ast.literal_eval(node.value)
+        if (constants.get('EXECUTION_COMMISSION_READ') != value
+                or type(constants.get('MODEL_VALID_UNTIL')) is not dict
+                or {p:constants['MODEL_VALID_UNTIL'].get(p) for p in value['model_valid_until']} != value['model_valid_until']
+                or utc(manifest['expires_at']) > min(utc(x) for x in value['model_valid_until'].values())):
+            raise ValueError('policy and model deadline')
+    except (KeyError, ValueError, TypeError, SyntaxError):
+        raise ContractError('native_current_commission_policy_binding') from None
+    return value
+
+
 def _directory(path):
     p = Path(path).absolute()
     if p.exists() and (p.is_symlink() or p.resolve() != p):
@@ -268,6 +295,9 @@ class Consumer:
                     if sha256(protected(native_profile, owner=self.db.stat().st_uid, maximum=16384)) != record.get("native_profile_sha256"):
                         raise ContractError("existing_run_native_profile_immutable")
                 self._check_prepared(record)
+                if record.get('execution_commission_read') != _current_commission_policy(
+                        manifest, files, record.get('account_gate_scope', {})):
+                    raise ContractError('existing_run_commission_policy_immutable')
                 if old[2] == 'PREPARED':
                     _policy_strategy(files['strategy.py'], manifest['strategy_class'],
                                      record.get('account_gate_scope', {}))
@@ -287,12 +317,16 @@ class Consumer:
             profile_extra, profile_artifacts = {}, {}
             if native_profile is not None:
                 from executor.native_prepare_profile import prepare_profile
+                current_request = _json_data(files['evidence.json']).get('execution_commission_read')
                 profile_extra, profile_artifacts = prepare_profile(native_profile,
                     owner=self.db.stat().st_uid, record={"run_id":run_id,"package_sha256":digest,
                         "mode":execution_mode,"freqtrade_version_required":version,
-                        "expires_at":manifest["expires_at"],"pairs":fragment["pairs"]},
+                        "expires_at":manifest["expires_at"],"pairs":fragment["pairs"],
+                        **({'execution_commission_read':current_request}if current_request is not None else{})},
                     manifest=manifest, now=now)
                 _policy_strategy(files['strategy.py'], cls, profile_extra['account_gate_scope'])
+            scope = profile_extra.get('account_gate_scope', {})
+            commission_read = _current_commission_policy(manifest, files, scope)
             run = self.directory / digest
             if run.exists():
                 # Interrupted filesystem preparation is not silently adopted.
@@ -333,6 +367,8 @@ class Consumer:
             if mode == FROZEN_MODE:
                 record.update(source_frozen_metadata=frozen,
                               source_frozen_validator_sha256=validator_hash)
+            if commission_read is not None:
+                record['execution_commission_read'] = commission_read
             if native_profile is not None:
                 # Already validated before creating this run's filesystem.
                 for name, data in profile_artifacts.items():

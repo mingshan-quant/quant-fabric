@@ -1,0 +1,304 @@
+"""Actual TEST-signed prepare/Root/Gate/Worker SQLite, never venue orders.
+
+Synthetic model provenance/GET bytes only. Strategy callback, LIVE venue,
+publisher opt-in generation and production adoption are separate coverage.
+"""
+import ast
+import base64
+import copy
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
+import pandas as pd
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from executor.account_native_client import WorkerPermit, atomic
+from executor.account_native_root import NativeAccountRoot
+from executor.current_commission import quotes, check_quote, base_quote
+from executor.daily_probe_ctl import Blocked
+from executor.freqtrade_bootstrap import EntryGuard
+from executor.freqtrade_consumer import Consumer
+from executor.freqtrade_supervisor import collect_native, risk_control
+from executor.intake_v1 import Intake, unpack
+from executor.position_policy import dynamic_policy
+from producer import contract_v1 as contract
+from producer.contract_v1 import canonical, ContractError
+from producer.freqai_frozen_strategy import render
+from producer.package_v1 import build
+from tests.test_freqai_frozen_strategy import exports
+from tests.test_r55_ft10_execution import profile
+from tools.build_input_support import build as build_support
+
+NOW = datetime(2026,11,19,tzinfo=timezone.utc)
+stamp = lambda t: t.isoformat().replace('+00:00','Z')
+PRODUCER = 'TEST-runtime-commission'
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Clock(datetime):
+    @classmethod
+    def now(cls,tz=None):return NOW if tz else NOW.replace(tzinfo=None)
+
+
+class RuntimeCommissionPermit(unittest.TestCase):
+    def setUp(self):
+        p=patch.object(contract,'datetime',Clock);p.start();self.addCleanup(p.stop)
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.path=Path(self.tmp.name);self.now=NOW
+        self.key=Ed25519PrivateKey.generate()
+        self.intake=Intake(self.path/'intake');self.consumer=Consumer(self.intake,self.path/'consumer')
+        models=exports();self.pairs=list(models);self.pair=self.pairs[0]
+        scope=['TEST','binance','SYNTHETIC_RUNTIME_FEES']
+        self.policy=dict(schema_version=1,mode='ROOT_CURRENT_V1',producer_id=PRODUCER,
+            account_scope=scope,reader_source_commit='a'*40,
+            model_valid_until={p:stamp(NOW+timedelta(seconds=7200))for p in self.pairs})
+        support=self.path/'support'
+        cfg=dict(schema_version=1,environment='TEST',exchange='binance',account_id=scope[-1],
+            source_commit='a'*40,signal_ttl_seconds=60,daily_diagnostic=False,legacy_run_ids=[],
+            support_directory=str(support),support_sha256=build_support(ROOT,support,current_commission=True),execution_profile=profile(),
+            account_policy=dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1',horizon_minutes=60),
+            simulation_wallet='2500')
+        self.profile=self.path/'profile.json';self.profile.write_bytes(canonical(cfg));self.profile.chmod(0o444)
+        costs={p:{'60':dict(complete=True,source_ref='SYNTHETIC_INITIAL_FEES',observed_at=stamp(NOW),
+            valid_until=stamp(NOW+timedelta(seconds=600)),**{s:dict(entry_fee_rate=.0005,
+                exit_fee_rate=.0005,funding_cost_rate=None)for s in('long','short')})}for p in models}
+        source=render(models,costs,valid_until=self.policy['model_valid_until'],
+                      execution_commission_read=self.policy).encode()
+        self.evidence=dict(data_interval='SYNTHETIC_TEST_ONLY',data_sha256='0'*64,freqtrade_version='2026.10',
+            fee_basis='TEST_ESTIMATE',funding_basis='TEST_UNKNOWN',trade_count='UNKNOWN',profit=0,
+            max_drawdown=0,walk_forward='UNKNOWN',double_cost='UNKNOWN',lookahead='UNKNOWN',recursive='UNKNOWN',
+            decision='TEST',generated_at=stamp(NOW),execution_commission_read=self.policy)
+        self.files={'strategy.py':source,'params.json':canonical({}),
+            'config_fragment.json':canonical(dict(pairs=self.pairs,timeframe='1m',trading_mode='futures',
+                margin_mode='isolated',leverage_max='EXCHANGE')),'evidence.json':canonical(self.evidence)}
+        raw=self.package('fee-model-lifetimes')
+        manifest,_=unpack(raw)
+        self.intake.register(PRODUCER,self.key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex(),
+            manifest,trusted_receipt_sha256=hashlib.sha256(b'EPHEMERAL_TEST_REGISTRATION').hexdigest(),receiver='Main')
+        self.record=self.prepare(raw)
+        with self.consumer.connect()as c:
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.record['package_sha256'],))
+        self.base=self.consumer.directory/self.record['package_sha256']
+        self.state=self.base/'state';self.control=self.base/'control';self.control.mkdir(mode=0o700)
+        with sqlite3.connect(self.state/'trades.dryrun.sqlite')as c:
+            c.execute('CREATE TABLE trades(id INTEGER PRIMARY KEY,strategy TEXT,pair TEXT,is_open INTEGER)')
+            c.execute('CREATE TABLE orders(order_id TEXT PRIMARY KEY,ft_trade_id INTEGER,ft_pair TEXT)')
+        self.guard=EntryGuard(self.record,self.control/'entry_gate.json',self.state)
+        self.guard.control_owner=os.getuid()
+        self.worker=WorkerPermit(self.record,self.guard,control_owner=os.getuid(),clock=lambda:self.now)
+        self.root=NativeAccountRoot(self.consumer,self.record,worker_uid=os.getuid(),clock=lambda:self.now)
+        self.source_dir=self.consumer.directory/'live_sources';self.source_dir.mkdir(mode=0o700)
+        self.refresh()
+        self.plan=dict(policy=self.record['account_gate_scope']['account_policy'],leverage='2',notional='20',
+            margin='10',price='100',stop_price='90',liquidation_price='50',side='long',amount='0.2')
+
+    def package(self,label,files=None):
+        folder=self.path/label;folder.mkdir()
+        for name,raw in (files or self.files).items():(folder/name).write_bytes(raw)
+        return build(folder,dict(schema_version=1,producer_id=PRODUCER,package_version=label,test=True,
+            strategy_class='QFThinNRFrozenRidge',generated_at=stamp(NOW),
+            expires_at=stamp(NOW+timedelta(seconds=7200))),self.key)
+
+    def prepare(self,raw):
+        rec=self.intake.package(raw)
+        return self.consumer._authoritative(self.consumer.prepare(rec['manifest_sha256'],now=NOW,native_profile=self.profile))
+
+    def refresh(self,rate='.0005',*,mutate=None):
+        refs=[]
+        for pair in self.pairs:
+            body=json.dumps(dict(symbol=pair.split('/')[0]+'USDT',makerCommissionRate='.0002',
+                                 takerCommissionRate=rate)).encode()
+            refs.append(dict(endpoint='/fapi/v1/commissionRate',http_status=200,received_at=stamp(self.now),
+                bytes=len(body),sha256=hashlib.sha256(body).hexdigest(),body_base64=base64.b64encode(body).decode()))
+        doc=dict(schema_version=1,producer_id=PRODUCER,account_scope=self.policy['account_scope'],
+            reader_source_commit='a'*40,valid_until=stamp(self.now+timedelta(seconds=600)),original_sources=refs)
+        if mutate:mutate(doc)
+        self.raw=canonical(doc);atomic(self.source_dir/'COMMISSION_CURRENT.json',doc,mode=0o444)
+
+    def poll(self):
+        snapshot=collect_native(self.state,self.record)
+        prices=lambda pairs:{p:dict(mark='100',observed_at=stamp(self.now))for p in pairs}
+        self.view=risk_control(snapshot,prices(self.pairs),self.record,now=self.now)
+        self.account=self.root.update(snapshot,self.view,prices)
+        atomic(self.control/'entry_gate.json',dict(self.view,account_gate=self.account),mode=0o444)
+        return self.account
+
+    def args(self,**updates):
+        quote=dict(quotes(self.raw,self.policy,at=stamp(self.now))[self.pair],decided_at=stamp(self.now))
+        result=dict(client_id='qf-runtime-fee',slot=stamp(self.now),pair=self.pair,notional='20',
+            fee_rate=quote['fee_rate'],position_plan=self.plan,
+            order_plan=dict(amount='0.2',price='100',notional='20',fee_rate=quote['fee_rate'],ordertype='limit'),
+            commission_quote=quote)
+        result.update(updates);return result
+
+    def request(self,args):
+        with sqlite3.connect(self.worker.db)as c:return self.worker.predispatch(c,**args)
+
+    def row(self):
+        with sqlite3.connect(self.worker.db)as c:return self.worker.row(c,'qf-runtime-fee')
+
+    def test_actual_signed_optin_root_permit_and_worker_preserve_used_original(self):
+        self.assertEqual(self.record['execution_commission_read'],self.policy)
+        args=self.args();self.assertFalse(self.request(args))
+        self.assertEqual(self.poll()['permit_state'],'AUTHORIZED')
+        quote=args['commission_quote'];saved=self.source_dir/('commission-'+quote['source_sha256']+'.json')
+        self.assertEqual(saved.read_bytes(),self.raw)
+        self.assertTrue(self.request(args))
+        self.worker.before_create(args['client_id'],dict(pair=self.pair,side='buy',amount='0.2',rate='100',
+            leverage='2',ordertype='limit',initial_order=True))
+        self.assertEqual(self.row()['phase'],'CREATE_ATTEMPTED')
+        with self.consumer.connect()as c:
+            body=json.loads(c.execute('SELECT body FROM account_gate_intents').fetchone()[0])
+        self.assertEqual(body['commission_quote'],quote)
+
+    def test_callback_fee_A_request_fee_B_rejects_before_request_commit(self):
+        args=self.args(fee_rate='.0009');args['order_plan']['fee_rate']='.0009'
+        with self.assertRaisesRegex(ValueError,'commission_quote_rate'):self.request(args)
+        self.assertIsNone(self.row())
+
+    def test_forged_packet_identity_rejected_by_root_without_demoting_writer(self):
+        args=self.args();args['commission_quote']['source_sha256']='f'*64
+        self.assertFalse(self.request(args));self.assertEqual(self.poll()['permit_state'],'REJECTED')
+        self.assertEqual(self.row()['phase'],'REQUESTED')
+        with self.consumer.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs').fetchone()[0],'RUNNING')
+
+    def test_current_rotation_does_not_rewrite_original_request_or_create(self):
+        args=self.args();self.assertFalse(self.request(args));self.poll()
+        original=copy.deepcopy(self.row()['body']);self.now+=timedelta(seconds=1);self.refresh('.0008');self.poll()
+        self.assertEqual(self.row()['body'],original)
+        with self.assertRaises(Blocked):self.request(args)
+        self.assertEqual(self.row()['phase'],'REQUESTED')
+
+    def test_expired_quote_and_model_deadline_never_gain_new_permission(self):
+        args=self.args();self.now=NOW+timedelta(seconds=600)
+        with self.assertRaisesRegex(ValueError,'commission_quote_expired'):self.request(args)
+        self.now=NOW+timedelta(seconds=7200);self.refresh();args=self.args()
+        with self.assertRaisesRegex(ValueError,'commission_quote_expired'):self.request(args)
+
+    def test_optional_context_trimming_never_removes_quote_identity(self):
+        args=self.args();args['position_plan']=copy.deepcopy(self.plan)
+        args['position_plan']['signal_inputs']={self.pair:dict(signal_context_json='x'*18000)}
+        body=self.worker.expected(**args)
+        self.assertEqual(body['commission_quote'],args['commission_quote'])
+        self.assertNotIn('signal_context_json',body['position_plan']['signal_inputs'][self.pair])
+
+    def test_unbound_optin_is_rejected_before_creating_candidate_directory(self):
+        files=dict(self.files);e=copy.deepcopy(self.evidence)
+        e['execution_commission_read']['model_valid_until'][self.pair]=stamp(NOW+timedelta(seconds=60))
+        files['evidence.json']=canonical(e);raw=self.package('wrong-policy',files)
+        digest=self.intake.package(raw)['manifest_sha256']
+        with self.assertRaisesRegex(ContractError,'native_current_commission_policy_binding'):
+            self.consumer.prepare(digest,now=NOW,native_profile=self.profile)
+        self.assertFalse((self.consumer.directory/digest).exists())
+
+    def strategy(self):
+        from tests.test_freqai_frozen_strategy import load_logic
+        from executor import freqtrade_bootstrap as boot
+        owner=self
+        class DecisionClock(datetime):
+            @classmethod
+            def now(cls,tz=None):return owner.now if tz else owner.now.replace(tzinfo=None)
+        scope=load_logic(self.files['strategy.py'].decode());scope['datetime']=DecisionClock
+        p=patch.object(boot,'datetime',DecisionClock);p.start();self.addCleanup(p.stop)
+        cls=scope['QFThinNRFrozenRidge'];strategy=cls.__new__(cls)
+        strategy.dp=SimpleNamespace(funding_rate=lambda pair:dict(
+            fundingTimestamp=int((self.now+timedelta(hours=2)).timestamp()*1000)))
+        self.assertTrue(boot.install_current_commission_reader(strategy,self.guard,clock=lambda:self.now))
+        return strategy
+
+    def frame(self,strategy):
+        row=dict(date=pd.Timestamp(self.now)-pd.Timedelta(minutes=1),do_predict=1,
+            **{'&-return_60m':.01},qf_frozen_model_version=strategy.model_exports[self.pair]['model_version'])
+        row.update({name:0. for name in strategy.model_exports[self.pair]['features']})
+        return pd.DataFrame([row])
+
+    def test_actual_callback_crosses_two_fee_expiries_then_preserves_model_exit_cutoff(self):
+        self.poll();strategy=self.strategy();old=copy.deepcopy(strategy.commission_observations)
+        models=copy.deepcopy(strategy.model_exports);limits=copy.deepcopy(strategy.model_valid_until)
+        exit_fn=strategy.custom_exit.__func__;identities=[]
+        for n,rate in [(0,'.0005'),(601,'.0007'),(1202,'.0009')]:
+            self.now=NOW+timedelta(seconds=n);self.refresh(rate);self.poll()
+            result=strategy.populate_entry_trend(self.frame(strategy),{'pair':self.pair})
+            self.assertEqual(int(result.iloc[-1]['enter_long']),1)
+            marker=result.iloc[-1]['qf_commission_quote_json']
+            quote=self.guard.commission_quote_for(self.pair,stamp(self.now),marker)
+            self.assertEqual(quote['fee_rate'],str(float(rate)))
+            identities.append(quote['source_sha256'])
+            self.assertEqual(strategy.commission_observations,old)
+        self.assertEqual(len(set(identities)),3)
+        self.assertEqual(strategy.model_exports,models);self.assertEqual(strategy.model_valid_until,limits)
+        self.assertIs(strategy.custom_exit.__func__,exit_fn)
+        self.now=NOW+timedelta(seconds=7200);self.refresh();self.poll()
+        result=strategy.populate_entry_trend(self.frame(strategy),{'pair':self.pair})
+        self.assertEqual(int(result[['enter_long','enter_short']].to_numpy().sum()),0)
+        trade=SimpleNamespace(enter_tag='freqai_frozen_60m',open_date_utc=NOW)
+        self.assertEqual(strategy.custom_exit(self.pair,trade,self.now,100,0),'freqai_horizon_due')
+        with self.consumer.connect()as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM runs').fetchone()[0],1)
+
+    def test_real_cached_callback_A_cannot_borrow_current_B_quote(self):
+        self.poll();strategy=self.strategy()
+        marker=strategy.populate_entry_trend(self.frame(strategy),{'pair':self.pair}).iloc[-1]['qf_commission_quote_json']
+        self.now+=timedelta(seconds=1);self.refresh('.0008');self.poll()
+        with self.assertRaisesRegex(Blocked,'cached_signal_commission_changed'):
+            self.guard.commission_quote_for(self.pair,stamp(NOW),marker)
+
+    def test_archive_write_failure_denies_only_request_and_keeps_real_writer(self):
+        from executor import account_native_client as client
+        args=self.args();self.assertFalse(self.request(args));original=client.atomic_bytes
+        def fail(path,raw,**kw):
+            if Path(path).name.startswith('commission-'):raise OSError('SYNTHETIC_DISK_FAILURE')
+            return original(path,raw,**kw)
+        with patch.object(client,'atomic_bytes',side_effect=fail):
+            self.assertEqual(self.poll()['permit_state'],'REJECTED')
+        self.assertEqual(self.row()['phase'],'REQUESTED')
+        with self.consumer.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs').fetchone()[0],'RUNNING')
+
+    def test_unknown_request_does_not_resubmit_after_fee_refresh(self):
+        args=self.args();self.assertFalse(self.request(args));self.poll();self.assertTrue(self.request(args))
+        kwargs=dict(pair=self.pair,side='buy',amount='.2',rate='100',leverage='2',ordertype='limit',initial_order=True)
+        self.worker.before_create(args['client_id'],kwargs);self.worker.unknown(args['client_id'])
+        original=copy.deepcopy(self.row());self.now+=timedelta(seconds=1);self.refresh('.0008');self.poll()
+        with self.assertRaises(Blocked):self.worker.before_create(args['client_id'],kwargs)
+        self.assertEqual(self.row(),original)
+
+    def test_original_archive_IO_crossing_deadline_cannot_authorize(self):
+        from executor import account_native_client as client
+        self.now=NOW+timedelta(seconds=599)
+        args=self.args();self.assertFalse(self.request(args));original=client.atomic_bytes
+        def delayed(path,raw,**kw):
+            result=original(path,raw,**kw)
+            if Path(path).name.startswith('commission-'):self.now=NOW+timedelta(seconds=600)
+            return result
+        with patch.object(client,'atomic_bytes',side_effect=delayed):
+            self.assertEqual(self.poll()['permit_state'],'REJECTED')
+        self.assertEqual(self.row()['phase'],'REQUESTED')
+
+    def test_partial_provider_costs_do_not_block_other_legal_pair(self):
+        self.refresh(mutate=lambda d:d['original_sources'].pop())
+        self.poll();self.assertIn(self.pair,self.view['commission_quotes'])
+        self.assertNotIn(self.pairs[1],self.view['commission_quotes'])
+        strategy=self.strategy()
+        result=strategy.populate_entry_trend(self.frame(strategy),{'pair':self.pair})
+        self.assertEqual(int(result.iloc[-1]['enter_long']),1)
+
+    def test_signed_legal_subset_may_keep_unused_export_deadlines(self):
+        value=copy.deepcopy(self.policy);value['model_valid_until']={self.pair:value['model_valid_until'][self.pair]}
+        files=dict(self.files);e=copy.deepcopy(self.evidence);e['execution_commission_read']=value
+        files['evidence.json']=canonical(e)
+        fragment=json.loads(files['config_fragment.json']);fragment['pairs']=[self.pair]
+        files['config_fragment.json']=canonical(fragment)
+        s=files['strategy.py'];node=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign)
+            and isinstance(n.targets[0],ast.Name)and n.targets[0].id=='EXECUTION_COMMISSION_READ')
+        lines=s.splitlines(keepends=True)
+        files['strategy.py']=b''.join(lines[:node.lineno-1])+('EXECUTION_COMMISSION_READ = '+repr(value)+'\n').encode()+b''.join(lines[node.end_lineno:])
+        record=self.prepare(self.package('signed-subset',files))
+        self.assertEqual(record['pairs'],[self.pair]);self.assertEqual(record['execution_commission_read'],value)

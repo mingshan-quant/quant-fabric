@@ -165,7 +165,8 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
 '''
 
 
-def render(exports, commission_observations=None, *, strategy_class="QFThinNRFrozenRidge", valid_until=None):
+def render(exports, commission_observations=None, *, strategy_class="QFThinNRFrozenRidge", valid_until=None,
+           execution_commission_read=None):
     """Return source only. Existing signed-package admission/promotion is not invoked."""
     if (not strategy_class.isidentifier() or keyword.iskeyword(strategy_class)
             or strategy_class in ("IStrategy","features","indexed","affine_predict","signal_direction","digest")):
@@ -191,6 +192,12 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
         'from datetime import datetime, timezone, timedelta\n')
     constants = "\nFROZEN_EXPORTS = "+repr(models)+"\nCOMMISSION_OBSERVATIONS = "+repr(observations)+"\n"
     constants += "MODEL_VALID_UNTIL = "+repr(validity)+"\n"
+    if execution_commission_read is not None:
+        selected=execution_commission_read.get('model_valid_until') if type(execution_commission_read)is dict else None
+        if (type(selected)is not dict or not selected or not set(selected)<=set(validity)
+                or any(validity[p]!=v for p,v in selected.items())):
+            raise ValueError('frozen_current_commission_policy')
+        constants += "EXECUTION_COMMISSION_READ = "+repr(execution_commission_read)+"\n"
     constants += "GENERATOR_SOURCE_SHA256 = "+repr(F.digest(Path(__file__).read_bytes()))+"\n"
     constants += "EMBEDDED_FUNCTION_SHA256 = "+repr({fn.__name__:F.digest(src.encode()) for fn,src in
         zip((F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction),embedded)})+"\n"

@@ -187,6 +187,23 @@ class EntryGuard:
             self.control_owner,pair,signal_at,clock=lambda:datetime.now(timezone.utc),identity=identity)
         return identity
 
+    def commission_quote_for(self,pair,signal_at,marker):
+        from executor.account_native_client import read_fixed,need
+        if self.binding.get('execution_commission_read') is None:
+            need(not marker,'account_commission_marker_without_policy')
+            return None
+        from executor.account_native_client import entry_control_identity
+        from executor.current_commission import check_quote,base_quote
+        need(type(marker) is str and marker,'account_commission_signal_marker_required')
+        quote=json.loads(marker)
+        control=read_fixed(self.control,self.control_owner,50_000)
+        now=datetime.now(timezone.utc)
+        entry_control_identity(self.binding,control,now=now)
+        check_quote(self.binding,quote,pair,signal_at,now=now)
+        need(control.get('commission_quotes',{}).get(pair)==base_quote(quote),
+             'account_cached_signal_commission_changed')
+        return quote
+
     def reserve_signal(self, pair, signal_at, direction, *, now=None):
         allowed, reason = self.allow(now=now)
         if not allowed:
@@ -444,6 +461,7 @@ def install_entry_data_reader(strategy,guard,*,clock=None):
     unchanged numerical model, and binds the actual closed signal candle. No
     file is written and no order is requested here.
     """
+    if guard.binding.get('execution_commission_read') is not None:return False
     from copy import deepcopy
     from types import MethodType
     if (type(getattr(guard,'control_owner',None)) is not int
@@ -501,6 +519,59 @@ def install_entry_data_reader(strategy,guard,*,clock=None):
             return result
         finally:
             self.commission_observations,self.model_valid_until=prior_costs,prior_limits
+    strategy.populate_entry_trend=MethodType(populate,strategy)
+    return True
+
+
+def install_current_commission_reader(strategy,guard,*,clock=None):
+    """Only the signed opt-in: refresh costs at the original callback, not exits."""
+    from copy import deepcopy
+    from types import MethodType
+    from executor import account_native_client as client
+    if guard.binding.get('execution_commission_read') is None:return False
+    from executor.current_commission import check_quote,read_policy
+    policy=read_policy(guard.binding['execution_commission_read'])
+    client.need(type(getattr(guard,'control_owner',None))is int
+        and all(type(getattr(strategy,k,None))is dict for k in
+                ('model_exports','commission_observations','model_valid_until'))
+        and {p:strategy.model_valid_until.get(p)for p in guard.binding['pairs']}==policy['model_valid_until'],
+        'account_commission_strategy_reader')
+    models=deepcopy(strategy.model_exports);limits=deepcopy(strategy.model_valid_until)
+    costs=deepcopy(strategy.commission_observations);original=strategy.populate_entry_trend
+    clock=clock or(lambda:datetime.now(timezone.utc))
+    def populate(self,frame,metadata):
+        prior=self.commission_observations
+        try:
+            client.need(self.model_exports==models and self.model_valid_until==limits,
+                        'account_commission_checkpoint_changed')
+            if frame.empty:return original(frame,metadata)
+            from freqtrade.exchange import timeframe_to_seconds
+            closed=frame.iloc[-1]['date'].to_pydatetime()+timedelta(seconds=timeframe_to_seconds(self.timeframe))
+            signal=closed.isoformat().replace('+00:00','Z');pair=metadata['pair']
+            control=client.read_fixed(guard.control,guard.control_owner,50_000)
+            client.need(client.entry_control_identity(guard.binding,control,now=clock())is None,
+                        'account_commission_two_entry_data_paths')
+            quote=dict(control.get('commission_quotes',{})[pair],decided_at=clock().isoformat().replace('+00:00','Z'))
+            check_quote(guard.binding,quote,pair,signal,now=clock())
+            updated=deepcopy(costs);row=updated[pair]['60']
+            row.update(observed_at=quote['observed_at'],valid_until=quote['valid_until'],
+                       source_ref='CURRENT_ACCOUNT_COMMISSION#'+quote['source_sha256'])
+            for side in ('long','short'):
+                row[side].update(entry_fee_rate=float(quote['fee_rate']),exit_fee_rate=float(quote['fee_rate']))
+            self.commission_observations=updated
+            result=original(frame,metadata)
+            check_quote(guard.binding,quote,pair,signal,now=clock())
+            client.need(self.model_exports==models and self.model_valid_until==limits,
+                        'account_commission_checkpoint_changed')
+            result['qf_commission_quote_json']=''
+            if result.iloc[-1].get('enter_long',0)==1 or result.iloc[-1].get('enter_short',0)==1:
+                result.loc[result.index[-1],'qf_commission_quote_json']=client.encoded(quote)
+            return result
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError) as exc:
+            result=frame.copy();result['enter_long']=0;result['enter_short']=0
+            result['qf_commission_quote_json']='';result['qf_commission_quote_status']=type(exc).__name__
+            return result
+        finally:self.commission_observations=prior
     strategy.populate_entry_trend=MethodType(populate,strategy)
     return True
 
@@ -577,6 +648,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         source = loaded_strategy_source(binding, bot.strategy)
         verify_loaded_parameters(binding, bot.strategy, source)
         entry_reader=install_entry_data_reader(bot.strategy,guard) if ordinary is not None else False
+        commission_reader=install_current_commission_reader(bot.strategy,guard) if ordinary is not None else False
+        if binding.get('execution_commission_read') is not None and not commission_reader:
+            raise RuntimeError('runtime_commission_reader_not_installed')
         if config["exchange"].get("pair_whitelist") != binding["pairs"]:
             raise RuntimeError("loaded_pairs_mismatch")
         for name, expected in (("config.json", binding["config_sha256"]),
@@ -601,6 +675,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "exchange_credentials_present":live, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
         receipt.update(runtime_identity)
         if entry_reader:receipt['entry_version_reader_v1']=True
+        if commission_reader:receipt['runtime_current_commission_v1']=True
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
         if daily is not None:
@@ -683,6 +758,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             try:
                 entry_version=guard.entry_version_for(pair,signal_at,frame.iloc[-1].get('qf_entry_version_json'))
                 entry_extra={'entry_version':entry_version} if entry_version is not None else {}
+                commission_quote=guard.commission_quote_for(pair,signal_at,frame.iloc[-1].get('qf_commission_quote_json'))
+                if commission_quote is not None:entry_extra['commission_quote']=commission_quote
                 if is_dynamic(binding):
                     rate=price if price is not None else bot.exchange.get_rate(pair,side='entry',
                         is_short=bool(kw.get('is_short')),refresh=True)
@@ -693,7 +770,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                         position_plan=frozen['body']['position_plan']
                     else:
                         order_plan,position_plan=native_plan(bot,binding,read_json(guard.control),
-                            pair,rate,direction,kw.get('ordertype')or bot.strategy.order_types['entry'])
+                            pair,rate,direction,kw.get('ordertype')or bot.strategy.order_types['entry'],
+                            **({'fee_rate':commission_quote['fee_rate']}if commission_quote is not None else{}))
                     if order_plan['ordertype']=='limit':rate=Decimal(order_plan['price'])
                     current=Decimal(order_plan['amount'])*Decimal(str(rate))
                     if current>Decimal(order_plan['notional']):
@@ -893,6 +971,8 @@ def native_support(binding):
             expected.add('executor/execution_environment.py')
         if 'executor/position_policy.py' in manifest:
             expected.add('executor/position_policy.py')
+        if binding.get('execution_commission_read') is not None:
+            expected.add('executor/current_commission.py')
         if binding['mode']=='LIVE':
             expected|={'executor/live_credentials_v1.py','executor/live_orders_v1.py'}
     if type(manifest) is not dict or set(manifest) != expected:

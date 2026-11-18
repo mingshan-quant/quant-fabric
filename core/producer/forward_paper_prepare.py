@@ -164,7 +164,7 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint):
 
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
-            execution_probe=None, execution_commission_path=None):
+            execution_probe=None, execution_commission_path=None, runtime_commission=False):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -172,6 +172,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     result=dict(state='NEEDS_EVIDENCE',packages=0,missing=[],publish_kwargs=None)
     stage=None;created_final=False;completed=False
     try:
+        E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         execution_probe=E.probe_scope(execution_probe)
         ready='READY_TEST_VALIDATION'if execution_probe is None else'READY_EXECUTION_PROBE'
         root=Path(root).absolute();E._need(root.resolve()==root,'prepare_root')
@@ -181,16 +182,26 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             E._need(type(model_selection)is dict and type(model_selection.get('models'))is dict,'explicit_model_selection_required')
             current=_execution_commission(execution_commission_path,commission_observations,model_selection['models'],prepared_at)
             cost_identity=dict(observations=commission_observations,execution_commission_sha256=S.digest(current[1]))
+        E._need(not runtime_commission or current is not None,'prepare_runtime_commission_original_required')
+        if runtime_commission:cost_identity=dict(cost_identity,runtime_commission='ROOT_CURRENT_V1')
         checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,cost_identity,execution_probe)
         model_originals.update(selection_originals)
         if current is not None:model_originals[str(current[0])]=current[1]
         directory=root/'freeze/forward'/(E.ORIGIN+'-'+checkpoint)
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
+        commission_read=None
+        if runtime_commission:
+            doc=_commission_document(current[1])
+            E._need(doc['producer_id']==producer,'prepare_runtime_commission_producer')
+            commission_read=dict(schema_version=1,mode='ROOT_CURRENT_V1',producer_id=producer,
+                account_scope=doc['account_scope'],reader_source_commit=doc['reader_source_commit'],
+                model_valid_until=validity)
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)
             if old is not None:return old
         deadlines=list(validity.values())
-        if current is not None:deadlines.extend(v['60']['valid_until']for v in commission_observations.values())
+        if current is not None and not runtime_commission:
+            deadlines.extend(v['60']['valid_until']for v in commission_observations.values())
         not_after=min(deadlines,key=E._time)
         E._need(E._time(S.now())<E._time(not_after),'prepare_checkpoint_expired')
         analysis_file,analysis_raw=_raw(analysis_path);analysis=json.loads(analysis_raw)
@@ -242,7 +253,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 E._need(cost['complete']is True and fee_sha in cost['source_ref']and E._time(cost['observed_at'])<=E._time(at)<=E._time(cost['valid_until']),'prepare_commission_projection')
                 for side in('long','short'):
                     E._need(all(E._number(cost[side][k])in rates[pair]for k in('entry_fee_rate','exit_fee_rate')),'prepare_commission_rate')
-        source=G.render(models,commission_observations,strategy_class=strategy_class,valid_until=validity).encode()
+        source=G.render(models,commission_observations,strategy_class=strategy_class,valid_until=validity,
+                        execution_commission_read=commission_read).encode()
         snapshots={arm:_snapshot(public['accounts'][arm],analysis)for arm in E.ARMS}
         with S.lock(root/'state/.core-pack.lock'):
             old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)
@@ -292,6 +304,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 freqtrade_version=LOCAL_ENGINE['version'],source_refs=payload_refs,model_selection=selection,
                 checkpoint_scope='EXPLICIT_DEPLOYMENT_CHECKPOINT_NOT_ROLLING_TRIAL_COHORT',original_refs=provenance)
             deployment.update(checkpoint_id=checkpoint,model_valid_until=validity,not_after=not_after)
+            if commission_read is not None:deployment['execution_commission_read']=commission_read
             if current is not None:
                 deployment['execution_commission']=dict(source_ref=provenance[str(current[0])],observations=commission_observations,
                     prepared_at=prepared_at,basis='MAX_OBSERVED_MAKER_TAKER_NOT_FILLED_FEES')
@@ -305,6 +318,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 fee_basis=fee_sha,funding_basis='FROZEN_NATIVE_SQLITE_AND_ORIGINAL_HISTORY',
                 profit=frozen['metrics']['full_experiment_net'],max_drawdown=frozen['metrics'].get('drawdown_fraction','UNKNOWN'),generated_at=at)
             if current is not None:evidence['execution_fee_basis']=S.digest(current[1])
+            if commission_read is not None:evidence['execution_commission_read']=commission_read
             if execution_probe is not None:
                 evidence.update(execution_probe=execution_probe,comparison_checks=frozen['checks'])
             payload['evidence.json']=S.canonical(evidence);refs['source_refs']=dict(payload_refs,**{'evidence.json':freeze('evidence.json',payload['evidence.json'])})

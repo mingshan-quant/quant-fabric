@@ -114,7 +114,8 @@ class NativeAccountRoot:
         policy=policy_for(self.cfg)
         self.gate=AccountGate(consumer.db,environment='TEST',exchange=self.cfg['exchange'],
                               account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident,
-                              entry_version_check=self._entry_version_check)
+                              entry_version_check=self._entry_version_check,
+                              commission_quote_check=self._commission_quote_check)
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
     def _entry_version_check(self,connection,record,body,now):
@@ -123,6 +124,40 @@ class NativeAccountRoot:
              'account_entry_control_identity_changed')
         from executor.native_entry_version import check_entry_intent
         return check_entry_intent(self.consumer,self.record,connection,body,now)
+
+    def _commission_original(self):
+        from executor.account_native_client import read_fixed_bytes
+        return read_fixed_bytes(Path(self.consumer.directory)/'live_sources/COMMISSION_CURRENT.json',
+                                self.owner,50_000)
+
+    def _publish_commission_quotes(self,control):
+        if self.record.get('execution_commission_read') is None:return
+        from executor.current_commission import quotes
+        try:
+            value=quotes(self._commission_original(),self.record['execution_commission_read'],
+                         at=stamp(self.clock()))
+            control.update(commission_quotes=value,commission_quote_status='CURRENT'if value else'UNKNOWN_PAIRS')
+        except (OSError,ValueError,KeyError,TypeError,ArithmeticError):
+            # Optional fee acquisition cannot interrupt account/exit observation.
+            control.update(commission_quotes={},commission_quote_status='UNKNOWN_CURRENT_SOURCE')
+
+    def _commission_quote_check(self,connection,record,body,now):
+        from executor.current_commission import quotes,check_quote,base_quote
+        from executor.account_native_client import read_fixed_bytes,atomic_bytes
+        need(record==self.record and self.incident is None,'commission_original_writer_only')
+        quote=body.get('commission_quote')
+        check_quote(record,quote,body['pair'],body['signal_at'],now=now,fee_rate=body.get('fee_rate'))
+        raw=self._commission_original()
+        actual=quotes(raw,record['execution_commission_read'],at=stamp(self.clock())).get(body['pair'])
+        need(actual is not None and actual==base_quote(quote)
+             and self._current_entry_control.get('commission_quotes',{}).get(body['pair'])==actual,
+             'commission_original_quote_mismatch')
+        # Retain the exact used HTTP packet in the existing source directory
+        # before the original Gate may grant. CURRENT/PREVIOUS are not an archive.
+        path=Path(self.consumer.directory)/'live_sources'/('commission-'+actual['source_sha256']+'.json')
+        if not path.exists():atomic_bytes(path,raw,mode=0o444,maximum=50_000)
+        need(read_fixed_bytes(path,self.owner,50_000)==raw,'commission_original_archive_mismatch')
+        check_quote(record,quote,body['pair'],body['signal_at'],now=self.clock(),fee_rate=body.get('fee_rate'))
     def _record_scope(self,r):
         cfg=r.get('account_gate_scope')
         return None if cfg is None else encoded([cfg[k] for k in ('environment','exchange','account_id')])
@@ -440,6 +475,7 @@ class NativeAccountRoot:
 
     def update(self,current_snapshot,current_control,quote_source,*,collector=collect_native,quotes=None):
         self._current_entry_control=current_control
+        self._publish_commission_quotes(current_control)
         if self.incident is not None:
             pending=self.base/'state/account_request.json'
             if pending.exists():
@@ -488,6 +524,8 @@ class NativeAccountRoot:
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
         if 'entry_version' in body:
             permit['entry_version']=body['entry_version']
+        if 'commission_quote' in body:
+            permit['commission_quote']=body['commission_quote']
         if local['phase']=='REQUESTED' and native is None:
             if body.get('entry_version')!=current_control.get('entry_version'):
                 permit.update(state='REJECTED',reason='ENTRY_VERSION_CONTROL_CHANGED')
@@ -512,6 +550,11 @@ class NativeAccountRoot:
             # it. A malformed worker field must reject this request locally.
             permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,
                                            utc(body['entry_version']['valid_until'])))
+        if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
+            from executor.current_commission import check_quote
+            end=check_quote(self.record,body['commission_quote'],body['pair'],body['signal_at'],
+                            now=self.clock(),fee_rate=body.get('fee_rate'))
+            permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,end))
         atomic(self.base/'control/account_permit.json',permit,mode=0o444)
         state['last_intent_id']=body['intent_id'];state['permit_state']=permit['state']
         return state

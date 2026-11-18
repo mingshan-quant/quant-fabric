@@ -815,6 +815,9 @@ class NativeSupervisor:
                 if 'account_execution_role' in record:
                     _need(loaded.get('account_execution_role')==record['account_execution_role'],
                           'native_loaded_account_entry_role_not_bound')
+                if record.get('execution_commission_read') is not None:
+                    _need(loaded.get('runtime_current_commission_v1') is True,
+                          'native_loaded_current_commission_reader_missing')
             stage = "heartbeat_receipt_read"
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",

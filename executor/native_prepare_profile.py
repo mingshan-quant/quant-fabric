@@ -31,7 +31,8 @@ def expected_support(record):
     old=LEGACY_SUPPORT|{'executor/execution_environment.py'}
     if not is_dynamic(record) and actual in (LEGACY_SUPPORT,old,old|{'executor/live_credentials_v1.py','executor/live_orders_v1.py'}):
         return actual  # immutable historical package support, not a new admission
-    return LIVE_SUPPORT if record.get('mode')=='LIVE' else SUPPORT
+    expected = LIVE_SUPPORT if record.get('mode')=='LIVE' else SUPPORT
+    return expected|({'executor/current_commission.py'}if record.get('execution_commission_read') is not None else set())
 
 
 def need(ok, reason):
@@ -166,6 +167,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
     if engine is not None:
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
     support=(LIVE_SUPPORT if live else SUPPORT)|({'executor/position_policy.py'} if dynamic else set())
+    if record.get('execution_commission_read') is not None:support|={'executor/current_commission.py'}
     need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==support,
          'daily_fixed_support_manifest_required')
     root=Path(cfg['support_directory'])
@@ -221,7 +223,7 @@ def check_profile(inp, record, *, owner):
     if 'native_profile_sha256' not in record: return
     adapter=LIVE_ADAPTER if record['mode']=='LIVE' else ADAPTER
     need(record.get('native_account_adapter_status')==adapter, 'native_adapter_candidate_status_changed')
-    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=len(LIVE_SUPPORT)+2,
+    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=len(LIVE_SUPPORT)+2+int(record.get('execution_commission_read') is not None),
          'native_prepared_manifest_required')
     expected={'account_gate_config.json'}|{'qf_daily_support/'+x for x in expected_support(record)}
     if 'daily_config_sha256' in record:

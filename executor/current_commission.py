@@ -1,0 +1,107 @@
+"""Existing Root fee originals -> bounded per-entry evidence; no I/O or grants.
+
+Only explicitly signed-in records use this contract. Package/model deadlines
+remain independent immutable bounds; an original quote is never a fill cost.
+"""
+from datetime import datetime, timezone
+from decimal import Decimal
+import hashlib
+import json
+import re
+
+
+def _need(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def _time(value):
+    _need(type(value) is str and re.fullmatch(
+        r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z', value), 'commission_quote_time')
+    return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+        separators=(',', ':'), allow_nan=False).encode()).hexdigest()
+
+
+def read_policy(value, *, scope=None, producer=None, pairs=None):
+    fields = {'schema_version', 'mode', 'producer_id', 'account_scope',
+              'reader_source_commit', 'model_valid_until'}
+    _need(type(value) is dict and set(value) == fields and type(value['schema_version']) is int
+          and value['schema_version'] == 1 and value['mode'] == 'ROOT_CURRENT_V1', 'commission_read_policy')
+    account = value['account_scope']
+    _need(type(account) is list and len(account) == 3 and account[0] in ('LIVE', 'TEST')
+          and account[1] == 'binance' and all(type(x) is str and x for x in account)
+          and type(value['producer_id']) is str and value['producer_id']
+          and type(value['reader_source_commit']) is str
+          and re.fullmatch('[0-9a-f]{40}', value['reader_source_commit']), 'commission_read_scope')
+    limits = value['model_valid_until']
+    _need(type(limits) is dict and limits and len(limits) <= 128
+          and all(type(p) is str and re.fullmatch('[A-Z0-9]+/USDT:USDT', p) for p in limits),
+          'commission_read_pairs')
+    for deadline in limits.values():
+        _time(deadline)
+    _need((scope is None or account == scope) and (producer is None or value['producer_id'] == producer)
+          and (pairs is None or set(limits) == set(pairs)), 'commission_read_binding')
+    return json.loads(json.dumps(value))
+
+
+def quotes(raw, policy, *, at):
+    """Reuse the existing pure original-HTTP projection, without a research run.
+
+    A partial provider response only omits its missing pairs. Scope/hash/clock
+    failure remains a failure; callers must not turn UNKNOWN into zero fees.
+    """
+    from producer.freqai_research import execution_commission_projection, _commission_rates
+    policy = read_policy(policy)
+    rates, _ = _commission_rates(raw)
+    template = {p: {'60': {'complete': True, 'long': {'funding_cost_rate': None},
+                 'short': {'funding_cost_rate': None}}}
+                for p in policy['model_valid_until'] if p in rates}
+    if not template:
+        return {}
+    projected = execution_commission_projection(raw, template, producer=policy['producer_id'],
+        account_scope=policy['account_scope'], reader_source_commit=policy['reader_source_commit'], at=at)
+    source = hashlib.sha256(raw).hexdigest()
+    return {p: {'schema_version': 1, 'policy_sha256': digest(policy), 'source_sha256': source,
+                'pair': p, 'observed_at': row['60']['observed_at'],
+                'valid_until': row['60']['valid_until'],
+                'fee_rate': str(Decimal(str(row['60']['long']['entry_fee_rate'])))}
+            for p, row in projected.items()}
+
+
+def base_quote(quote):
+    return {k: v for k, v in quote.items() if k != 'decided_at'}
+
+
+def check_quote(binding, quote, pair, signal_at, *, now, fee_rate=None):
+    """Validate mandatory, non-trimmable evidence against the immutable record.
+
+    Root additionally reproduces it from its own protected original; Worker
+    additionally compares the final protected control and short permit.
+    """
+    cfg = binding['account_gate_scope']
+    policy = read_policy(binding.get('execution_commission_read'),
+        scope=[cfg[k] for k in ('environment', 'exchange', 'account_id')],
+        producer=binding['producer_id'], pairs=binding['pairs'])
+    keys = {'schema_version', 'policy_sha256', 'source_sha256', 'pair',
+            'observed_at', 'valid_until', 'fee_rate', 'decided_at'}
+    _need(type(quote) is dict and set(quote) == keys and type(quote['schema_version']) is int
+          and quote['schema_version'] == 1 and quote['policy_sha256'] == digest(policy)
+          and quote['pair'] == pair and pair in policy['model_valid_until']
+          and type(quote['source_sha256']) is str
+          and re.fullmatch('[0-9a-f]{64}', quote['source_sha256']), 'commission_quote_binding')
+    _need(type(quote['fee_rate']) is str, 'commission_quote_rate')
+    rate = Decimal(quote['fee_rate'])
+    _need(rate.is_finite() and 0 <= rate <= 1
+          and (fee_rate is None or rate == Decimal(str(fee_rate))), 'commission_quote_rate')
+    current = now if isinstance(now, datetime) else _time(now)
+    _need(current.tzinfo is not None, 'commission_quote_time')
+    observed, decided, slot = (_time(quote['observed_at']), _time(quote['decided_at']), _time(signal_at))
+    deadline = min(_time(quote['valid_until']), _time(policy['model_valid_until'][pair]),
+                   _time(binding['expires_at']))
+    _need(observed <= decided <= current and slot <= decided and current < deadline
+          and 0 <= (current-slot).total_seconds() < cfg['signal_ttl_seconds'], 'commission_quote_expired')
+    return deadline

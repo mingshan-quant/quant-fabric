@@ -159,7 +159,7 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,entry_version=None):
+    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None,entry_version=None,commission_quote=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
         utc(slot)
@@ -171,6 +171,11 @@ class WorkerPermit:
         if entry_version is not None:
             self._entry_version(entry_version,pair,slot)
             result['entry_version']=json.loads(encoded(entry_version))
+        if self.binding.get('execution_commission_read') is not None or commission_quote is not None:
+            from executor.current_commission import check_quote
+            need(fee_rate is not None,'account_commission_fee_rate_required')
+            check_quote(self.binding,commission_quote,pair,slot,now=self.clock(),fee_rate=fee_rate)
+            result['commission_quote']=json.loads(encoded(commission_quote))
         if is_dynamic(self.cfg):
             need(position_plan is not None,'account_dynamic_position_plan_required')
             result.update(position_plan=position_plan,leverage=position_plan['leverage'])
@@ -211,6 +216,7 @@ class WorkerPermit:
              and value.get('run_id')==body['run_id'] and value.get('package_sha256')==body['package_sha256']
              and value.get('execution_version')==body['execution_version'],'account_permit_binding')
         need(value.get('entry_version')==body.get('entry_version'),'account_permit_entry_version')
+        need(value.get('commission_quote')==body.get('commission_quote'),'account_permit_commission_quote')
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
         if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
@@ -227,15 +233,21 @@ class WorkerPermit:
              'account_current_entry_control_closed')
         if 'entry_version' in body:
             check_entry_identity(self.binding,body['entry_version'],body['pair'],body['signal_at'],now=now)
+        if self.binding.get('execution_commission_read') is not None or 'commission_quote' in body:
+            from executor.current_commission import check_quote,base_quote
+            check_quote(self.binding,body.get('commission_quote'),body['pair'],body['signal_at'],
+                now=now,fee_rate=body.get('fee_rate'))
+            need(control.get('commission_quotes',{}).get(body['pair'])==base_quote(body['commission_quote']),
+                 'account_current_commission_quote_changed')
         at,end=utc(value['observed_at']),utc(value['valid_until'])
         deadline=utc(body['signal_at'])+timedelta(seconds=self.cfg['signal_ttl_seconds'])
         need(0<=(now-at).total_seconds()<=15 and now<end<=at+timedelta(seconds=15)
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,entry_version=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,entry_version=None,commission_quote=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
-        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,entry_version=entry_version);row=self.row(c,client_id)
+        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,entry_version=entry_version,commission_quote=commission_quote);row=self.row(c,client_id)
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
             current, original = _without_signal_context(body), _without_signal_context(row['body'])
