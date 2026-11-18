@@ -50,14 +50,13 @@ WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
 
 
 class AccountGate:
-    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None, entry_version_check=None, commission_quote_check=None):
+    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None, commission_quote_check=None):
         self.path=Path(existing_db).absolute()
         need(self.path.is_file() and self.path.resolve()==self.path and not self.path.is_symlink(), 'existing_consumer_database_required')
         st=self.path.stat()
         need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not st.st_mode & 0o022,'protected_consumer_database_required')
         need(environment in ('TEST','LIVE') and ident(exchange) and ident(account_id), 'account_scope_required')
         self.scope=encoded([environment,exchange,account_id]);self.mode=environment;self.incident=incident
-        self.entry_version_check=entry_version_check  # Root's original signed-material reader only.
         self.commission_quote_check=commission_quote_check
         dynamic=is_dynamic(policy)
         if dynamic:
@@ -192,7 +191,7 @@ class AccountGate:
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','entry_version','commission_quote'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -214,7 +213,7 @@ class AccountGate:
 
     def _reserve_intent_in(self,c,intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','entry_version','commission_quote'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -256,18 +255,7 @@ class AccountGate:
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
                 or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
                 or body['pair'] not in r.get('pairs',[])):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
-        if 'entry_version' in body:
-            if self.entry_version_check is None:return 'ENTRY_VERSION_READER_NOT_INSTALLED'
-            try:
-                self.entry_version_check(c,r,body,now)
-                # Full signed/prepared reads can cross both candidate and
-                # signal deadlines. Recheck all later predicates at the final
-                # sample, within the same original SQLite transaction.
-                now=self.clock()
-                from executor.account_native_client import check_entry_identity
-                check_entry_identity(r,body['entry_version'],body['pair'],body['signal_at'],now=now)
-            except (OSError,ValueError,KeyError,TypeError,AttributeError,OverflowError):return 'ENTRY_VERSION_INVALID'
-        elif utc(r['expires_at'])<=now:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        if utc(r['expires_at'])<=now:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if r.get('execution_commission_read') is not None or 'commission_quote' in body:
             if self.commission_quote_check is None:return 'COMMISSION_QUOTE_READER_NOT_INSTALLED'
             try:

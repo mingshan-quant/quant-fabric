@@ -190,7 +190,6 @@ class LiveAccountRoot(NativeAccountRoot):
         self.entry_mode=self.cfg.get('entry_mode','STRATEGY')
         self.gate=AccountGate(consumer.db,environment='LIVE',exchange=self.cfg['exchange'],
             account_id=self.cfg['account_id'],policy=policy_for(self.cfg),clock=self.clock,
-            entry_version_check=self._entry_version_check,
             commission_quote_check=self._commission_quote_check)
         self.reader_factory=reader_factory;self.venue_orders={};self.venue=None;self.no_order_proofs=[]
         with consumer.connect()as c:

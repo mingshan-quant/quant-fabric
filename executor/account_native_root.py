@@ -114,16 +114,9 @@ class NativeAccountRoot:
         policy=policy_for(self.cfg)
         self.gate=AccountGate(consumer.db,environment='TEST',exchange=self.cfg['exchange'],
                               account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident,
-                              entry_version_check=self._entry_version_check,
                               commission_quote_check=self._commission_quote_check)
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
-    def _entry_version_check(self,connection,record,body,now):
-        need(record==self.record and self.incident is None,'account_entry_original_writer_only')
-        need(body.get('entry_version')==getattr(self,'_current_entry_control',{}).get('entry_version'),
-             'account_entry_control_identity_changed')
-        from executor.native_entry_version import check_entry_intent
-        return check_entry_intent(self.consumer,self.record,connection,body,now)
 
     def _commission_original(self):
         from executor.account_native_client import read_fixed_bytes
@@ -529,14 +522,10 @@ class NativeAccountRoot:
             'run_id':body['run_id'],'package_sha256':body['package_sha256'],'execution_version':body['execution_version'],
             'expires_at':stamp(deadline),'observed_at':stamp(now),'valid_until':stamp(now+timedelta(seconds=15)),
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
-        if 'entry_version' in body:
-            permit['entry_version']=body['entry_version']
         if 'commission_quote' in body:
             permit['commission_quote']=body['commission_quote']
         if local['phase']=='REQUESTED' and native is None:
-            if body.get('entry_version')!=current_control.get('entry_version'):
-                permit.update(state='REJECTED',reason='ENTRY_VERSION_CONTROL_CHANGED')
-            elif current_control['new_entries_allowed']:
+            if current_control['new_entries_allowed']:
                 row=self.gate.reserve_intent(body)
                 if row['state']=='RESERVED':row=self.gate.begin_submit(body['intent_id'])
                 if row['state']=='SUBMITTING':
@@ -552,11 +541,6 @@ class NativeAccountRoot:
             # Never turn this into another authorization. The already-read grant
             # remains valid only for its original short validity and signal TTL.
             return state
-        if permit['state']=='AUTHORIZED' and 'entry_version' in body:
-            # Only index the candidate after the original Gate has validated
-            # it. A malformed worker field must reject this request locally.
-            permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,
-                                           utc(body['entry_version']['valid_until'])))
         if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
             from executor.current_commission import check_quote
             try:
