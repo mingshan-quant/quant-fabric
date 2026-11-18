@@ -51,7 +51,11 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         row = c.execute('SELECT receipt,status,archive FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
         assert row and row[1] == 'VERIFIED'
         receipt = row[0]
-        archive_sha = hashlib.sha256(row[2]).hexdigest()
+        archive = row[2]
+        if archive == b'':
+            from executor.rejected_retention_v1 import read_retired_payload
+            archive = read_retired_payload(intake, c, PINS['package'])
+        archive_sha = hashlib.sha256(archive).hexdigest()
         assert c.execute('SELECT count(*)FROM packages WHERE digest=?', (PINS['package'],)).fetchone()[0] == 1
     consumer = Consumer.__new__(Consumer)
     consumer.directory = root

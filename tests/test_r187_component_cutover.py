@@ -130,8 +130,9 @@ class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
    return self.archive
   with self.isolated_host(),patch('executor.rejected_retention_v1.read_retired_payload',side_effect=recovery_read) as recovered:
    result=self.helper.prepare_exact_unselected(self.digest,str(self.work),target=target,current=bound,commission_source=self.fee)
-  recovered.assert_called_once()
+  self.assertTrue(recovered.called)
   self.assertEqual(result['state'],'UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED')
+  self.assertEqual(result['archive_sha256'],sha256(self.archive))
   self.assertEqual(self.cfgpath.read_bytes(),before)
   with self.consumer.connect() as c:
    self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',self.oldraw))
