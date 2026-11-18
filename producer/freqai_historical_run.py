@@ -41,6 +41,27 @@ def pinned(pin, *, limit):
     return path
 
 
+def pinned_sources(source, pins):
+    """Keep frozen Git identities while resolving the installed flat layout."""
+    source = Path(source)
+    manifest = source/'NODE_SOURCE_MANIFEST.json'
+    installed = None
+    if os.path.lexists(manifest) or os.environ.get('QF_NODE_SOURCE_MANIFEST_SHA256'):
+        from producer import node_runtime_v1 as Node
+        installed = Node._local_source_contract(source)['files']
+    paths = {}
+    for name, pin in pins.items():
+        if (type(name) is not str or not name or Path(name).is_absolute()
+                or '..' in Path(name).parts or '\\' in name or Path(name).as_posix() != name):
+            raise ValueError('historical_source_path')
+        target = name.removeprefix('core/') if installed is not None else name
+        if installed is not None and (target not in installed
+                or installed[target].get('git_path') != name):
+            raise ValueError('historical_source_origin')
+        paths[name] = pinned(dict(pin, path=str(source/target)), limit=2_000_000)
+    return paths
+
+
 def recipe_key(spec):
     fields = {'backend', 'hypothesis', 'data_use', 'source_sha256', 'as_of', 'ready_at', 'inputs'}
     if (set(spec) != fields or spec['backend'] not in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST')
@@ -131,9 +152,7 @@ def execute(root, experiment_id, spec):
         'producer/freqai/QFMultiTargetRegressor.py'))+(strategy_file,)
     if set(plan['source_files']) != set(names):
         raise ValueError('historical_sources')
-    for name, pin in plan['source_files'].items():
-        if pinned(dict(pin, path=str(source/name)), limit=2_000_000) != source/name:
-            raise ValueError('historical_source')
+    sources = pinned_sources(source, plan['source_files'])
     pairs = identity.get('pairs') if panel else [identity['pair']]
     if (panel and (type(pairs) is not list or not 2 <= len(pairs) <= 8
             or pairs != sorted(set(pairs))
@@ -211,7 +230,7 @@ def execute(root, experiment_id, spec):
         config = Node.local_backtest_config(dict(config=plan['base_config']))
         if freqai:config.update(F.render())
         config.update(strategy=identity['strategy'], timeframe=identity['timeframe'],
-            strategy_path=str(source/'producer'), datadir=str(data),
+            strategy_path=str(sources[strategy_file].parent), datadir=str(data),
             dataformat_ohlcv='jsongz', dry_run=True, dry_run_wallet=2500, available_capital=2500,
             stake_amount=identity['stake_amount'], max_open_trades=len(pairs), fee=identity['fee_per_side'],
             user_data_dir=str(userdir), db_url='sqlite:///'+str(stage/'research.sqlite'))
@@ -229,21 +248,24 @@ def execute(root, experiment_id, spec):
         source_sha256=spec['source_sha256'], data_sha256=identity['data_sha256'],
         strategy_sha256=plan['source_files'][strategy_file]['sha256'],
         execution_config_sha256=S.file_hash(stage/'config.json'),
-        backtest_observation=dict(path=str(source/'producer/backtest_observation.py'),
+        backtest_observation=dict(path=str(sources['producer/backtest_observation.py']),
             **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
         backtest_valuation_grid=plan['backtest_valuation_grid'])
     args = ['-m', 'freqtrade', 'backtesting', '--config', str(stage/'config.json'),
         '--datadir', str(data), '--data-format-ohlcv', 'jsongz', '--userdir', str(userdir),
-        '--strategy-path', str(source/'producer'), '--strategy', identity['strategy'],
+        '--strategy-path', str(sources[strategy_file].parent), '--strategy', identity['strategy'],
         '--timeframe', identity['timeframe'], '--timerange', identity['timerange'], '--cache', 'none',
         '--export', 'trades', '--backtest-directory', str(stage/'user_data/backtest_results')]
-    if freqai:args += ['--freqaimodel','QFMultiTargetRegressor','--freqaimodel-path',str(source/'producer/freqai')]
+    if freqai:args += ['--freqaimodel','QFMultiTargetRegressor','--freqaimodel-path',
+        str(sources['producer/freqai/QFMultiTargetRegressor.py'].parent)]
     with S.snapshot_writes(root):
         S.exclusive(stage/'REQUEST.json', S.canonical(dict(argv=args, binding=binding, engine=engine))+b'\n')
     prior = {k:(hasattr(Core,k),getattr(Core,k,None)) for k in ('ROOT','PY','INPUT_BINDING')}
     threads = T.child_environment(root, admission=guard)
-    threads['PYTHONPATH'] = os.pathsep.join([str(source), str(source/'core/producer'),
-        str(source/'core/runner'), str(source/'producer'), os.environ.get('PYTHONPATH','')])
+    threads['PYTHONPATH'] = os.pathsep.join([str(source),
+        str(sources['core/producer/supply_core.py'].parent),
+        str(sources['core/runner/research_item.py'].parent), str(source/'producer'),
+        os.environ.get('PYTHONPATH','')])
     environment = {k:os.environ.get(k) for k in threads}
     server = Public.Server(('127.0.0.1', 8080), cache)
     thread = threading.Thread(target=server.serve_forever, daemon=True)

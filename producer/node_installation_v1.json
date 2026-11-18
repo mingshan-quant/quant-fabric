@@ -39,7 +39,16 @@
     "core/runner/research_item.py",
     "core/producer/semantic_ast_v1.py",
     "core/producer/analysis_gate_v1.py",
-    "core/producer/forward_paper_prepare.py"
+    "core/producer/forward_paper_prepare.py",
+    "producer/freqai_historical_run.py",
+    "producer/paired_backtest.py",
+    "producer/research_evaluation.py",
+    "producer/backtest_observation.py",
+    "producer/freqai_historical_strategy.py",
+    "producer/freqai_multi_target_strategy.py",
+    "producer/freqai/QFMultiTargetRegressor.py",
+    "producer/historical_trend_strategy.py",
+    "producer/historical_panel_strategy.py"
   ],
   "excluded": [
     "adapters/windows/",
