@@ -43,7 +43,7 @@ def pinned(pin, *, limit):
 
 def recipe_key(spec):
     fields = {'backend', 'hypothesis', 'data_use', 'source_sha256', 'as_of', 'ready_at', 'inputs'}
-    if (set(spec) != fields or spec['backend'] != 'NATIVE_FREQAI_BACKTEST'
+    if (set(spec) != fields or spec['backend'] not in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST')
             or spec['data_use'] != 'SEEN_DEVELOPMENT'
             or type(spec['hypothesis']) is not str or not 0 < len(spec['hypothesis']) <= 4096
             or not re.fullmatch('[a-f0-9]{64}', str(spec['source_sha256']))
@@ -55,10 +55,13 @@ def recipe_key(spec):
     # The plan is small and immutable; file location and experiment rename do not
     # permit duplicate runs. The original journal still owns claims and results.
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
-    if plan.get('schema') != 'QF_NATIVE_FREQAI_HISTORY_V1':
+    expected_schema = ('QF_NATIVE_FREQAI_HISTORY_V1' if spec['backend']=='NATIVE_FREQAI_BACKTEST'
+        else 'QF_NATIVE_RULE_HISTORY_V1')
+    if plan.get('schema') != expected_schema:
         raise ValueError('historical_plan_schema')
     identity = dict(plan['recipe_identity'])
-    identity['model_recipe'] = {k:v for k,v in identity['model_recipe'].items() if k != 'identifier'}
+    if spec['backend']=='NATIVE_FREQAI_BACKTEST':
+        identity['model_recipe'] = {k:v for k,v in identity['model_recipe'].items() if k != 'identifier'}
     return F.digest(dict(backend=spec['backend'], recipe=identity))
 
 
@@ -72,7 +75,7 @@ def other_running(root, experiment_id):
         body = row.get('result', {})
         if body.get('kind') != F.OFFLINE_BATCH_KIND:continue
         name = row.get('experiment_id')
-        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') == 'NATIVE_FREQAI_BACKTEST':
+        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
             pending[name] = 'READY'
         elif name in pending:
             pending[name] = body.get('state')
@@ -94,25 +97,34 @@ def execute(root, experiment_id, spec):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
     source = Path(__file__).resolve().parents[1]
-    if set(plan['source_files']) != set(SOURCES):
+    freqai = spec['backend']=='NATIVE_FREQAI_BACKTEST'
+    strategy_file = ('producer/freqai_historical_strategy.py' if freqai
+        else 'producer/historical_trend_strategy.py')
+    names = SOURCES if freqai else tuple(n for n in SOURCES if n not in (
+        'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
+        'producer/freqai/QFMultiTargetRegressor.py'))+(strategy_file,)
+    if set(plan['source_files']) != set(names):
         raise ValueError('historical_sources')
     for name, pin in plan['source_files'].items():
         if pinned(dict(pin, path=str(source/name)), limit=2_000_000) != source/name:
             raise ValueError('historical_source')
     identity = plan['recipe_identity']
-    if (identity['strategy'] != 'QFMinuteHistorical' or identity['timerange'] != '20250101-20260101'
-            or identity['pair'] != 'BTC/USDT:USDT' or identity['timeframe'] != '1m'
+    if (identity['strategy'] != ('QFMinuteHistorical' if freqai else 'QFHistoricalTrend')
+            or identity['timerange'] != '20250101-20260101'
+            or identity['pair'] != 'BTC/USDT:USDT'
+            or identity['timeframe'] not in (('1m',) if freqai else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
             or identity['fee_per_side'] != .0007
-            or identity['threshold_multiple'] not in (1, 2)
-            or identity['holding_mode'] not in ('fixed', 'opposite_or_time')):
+            or (freqai and (identity['threshold_multiple'] not in (1, 2)
+                or identity['holding_mode'] not in ('fixed', 'opposite_or_time')))
+            or (not freqai and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
     data = Path(plan['datadir'])
     if not data.is_absolute() or data.resolve() != data:
         raise ValueError('historical_datadir')
     if set(plan['data_files']) != {
-            'BTC_USDT_USDT-1m-futures.json.gz', 'BTC_USDT_USDT-1h-mark.json.gz',
+            'BTC_USDT_USDT-'+identity['timeframe']+'-futures.json.gz', 'BTC_USDT_USDT-1h-mark.json.gz',
             'BTC_USDT_USDT-1h-funding_rate.json.gz'}:
         raise ValueError('historical_data_set')
     for name, pin in plan['data_files'].items():
@@ -121,7 +133,7 @@ def execute(root, experiment_id, spec):
         pinned(dict(pin, path=str(data/'futures'/name)), limit=2_000_000_000)
     if identity['data_sha256'] != {k:v['sha256'] for k,v in plan['data_files'].items()}:
         raise ValueError('historical_recipe_data')
-    if identity['model_recipe'] != F.render()['freqai']:
+    if freqai and identity['model_recipe'] != F.render()['freqai']:
         raise ValueError('historical_model_recipe')
     engine = R.engine_metadata()
     if engine['freqtrade'] != '2026.10' or engine['machine'] != 'aarch64':
@@ -138,6 +150,7 @@ def execute(root, experiment_id, spec):
     userdir = stage/'user_data'
     cache_pins = []
     if 'prediction_cache' in plan:
+        if not freqai:raise ValueError('rule_prediction_cache_not_applicable')
         reuse = plan['prediction_cache']
         prior_rows,_ = F._offline_records(root,[reuse['experiment_id']])
         parent = prior_rows[reuse['experiment_id']]
@@ -162,27 +175,32 @@ def execute(root, experiment_id, spec):
         (stage/'user_data/backtest_results').mkdir(parents=True, exist_ok=False)
         # The userdir model cache belongs to this recipe, not a paper/live model.
         config = Node.local_backtest_config(dict(config=plan['base_config']))
-        config.update(F.render(), strategy='QFMinuteHistorical', timeframe='1m', datadir=str(data),
+        if freqai:config.update(F.render())
+        config.update(strategy=identity['strategy'], timeframe=identity['timeframe'],
+            strategy_path=str(source/'producer'), datadir=str(data),
             dataformat_ohlcv='jsongz', dry_run=True, dry_run_wallet=2500, available_capital=2500,
             stake_amount=identity['stake_amount'], max_open_trades=1, fee=identity['fee_per_side'],
-            user_data_dir=str(userdir), db_url='sqlite:///'+str(stage/'research.sqlite'),
-            qf_freqai_historical=dict(horizon=60, cost_floor_rate='0.0014',
-                threshold_multiple=identity['threshold_multiple'], holding_mode=identity['holding_mode']))
+            user_data_dir=str(userdir), db_url='sqlite:///'+str(stage/'research.sqlite'))
+        if freqai:
+            config['qf_freqai_historical']=dict(horizon=60,cost_floor_rate='0.0014',
+                threshold_multiple=identity['threshold_multiple'],holding_mode=identity['holding_mode'])
+        else:
+            config['qf_trend_history']=dict(fast=identity['fast'],slow=identity['slow'])
         config['exchange']['pair_whitelist'] = [identity['pair']]
         S.exclusive(stage/'config.json', S.canonical(config)+b'\n')
     binding = dict(experiment_id=experiment_id, recipe_key=recipe_key(spec),
         source_sha256=spec['source_sha256'], data_sha256=identity['data_sha256'],
-        strategy_sha256=plan['source_files']['producer/freqai_historical_strategy.py']['sha256'],
+        strategy_sha256=plan['source_files'][strategy_file]['sha256'],
         execution_config_sha256=S.file_hash(stage/'config.json'),
         backtest_observation=dict(path=str(source/'producer/backtest_observation.py'),
             **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
         backtest_valuation_grid=plan['backtest_valuation_grid'])
     args = ['-m', 'freqtrade', 'backtesting', '--config', str(stage/'config.json'),
         '--datadir', str(data), '--data-format-ohlcv', 'jsongz', '--userdir', str(userdir),
-        '--strategy-path', str(source/'producer'), '--strategy', 'QFMinuteHistorical',
-        '--freqaimodel', 'QFMultiTargetRegressor', '--freqaimodel-path', str(source/'producer/freqai'),
-        '--timeframe', '1m', '--timerange', identity['timerange'], '--cache', 'none',
+        '--strategy-path', str(source/'producer'), '--strategy', identity['strategy'],
+        '--timeframe', identity['timeframe'], '--timerange', identity['timerange'], '--cache', 'none',
         '--export', 'trades', '--backtest-directory', str(stage/'user_data/backtest_results')]
+    if freqai:args += ['--freqaimodel','QFMultiTargetRegressor','--freqaimodel-path',str(source/'producer/freqai')]
     with S.snapshot_writes(root):
         S.exclusive(stage/'REQUEST.json', S.canonical(dict(argv=args, binding=binding, engine=engine))+b'\n')
     prior = {k:(hasattr(Core,k),getattr(Core,k,None)) for k in ('ROOT','PY','INPUT_BINDING')}
@@ -218,7 +236,7 @@ def execute(root, experiment_id, spec):
     models = sorted((userdir/'models').rglob('*_metadata.json'))
     fit_lines = sum('Starting training' in line for line in
         Path(runner['stderr_path']).read_text().splitlines())
-    return dict(scope='NATIVE_FREQAI_COST_SCENARIO', recipe_key=recipe_key(spec),
+    return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if freqai else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
         engine=engine, runner=runner, metrics=metrics, evidence=evidence,
         fits=fit_lines, persisted_model_checkpoints=len(models),
         reused_prediction_files=len(cache_pins),

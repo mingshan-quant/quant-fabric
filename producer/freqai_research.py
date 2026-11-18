@@ -946,7 +946,7 @@ OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
 
 def _offline_spec_key(spec):
     """One cached evaluation identity, independent of its name or file location."""
-    if type(spec) is dict and spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+    if type(spec) is dict and spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
         from producer.freqai_historical_run import recipe_key
         return recipe_key(spec)
     import re
@@ -1033,7 +1033,7 @@ def _offline_records(root, experiment_ids):
 
 def _offline_evaluate(spec, *, root=None, experiment_id=None):
     """The existing evaluator, with hash-bound JSON/Feather only; never pickle/code."""
-    if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+    if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
         from producer.freqai_historical_run import execute
         return execute(root, experiment_id, spec)
     import io
@@ -1069,7 +1069,7 @@ def _offline_evaluate(spec, *, root=None, experiment_id=None):
 
 
 def _offline_decision(output):
-    if output.get('scope') == 'NATIVE_FREQAI_COST_SCENARIO':
+    if output.get('scope') in ('NATIVE_FREQAI_COST_SCENARIO','NATIVE_RULE_COST_SCENARIO'):
         return dict(observation='HISTORICAL_ENGINE_RESULT_NOT_QUALIFICATION',
             action='CONTINUE_NEXT_READY', economic_qualification='NOT_GRANTED',
             independent_successes=0, ranking_eligible=False,
@@ -1196,7 +1196,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
-            if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+            if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
                 from producer.freqai_historical_run import other_running
                 pending = other_running(root, name)
                 if pending:
@@ -1211,9 +1211,9 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_CONCURRENT_CLAIM")); break
             try:
                 output = (_offline_evaluate(spec, root=root, experiment_id=name)
-                    if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST' else _offline_evaluate(spec))
+                    if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST') else _offline_evaluate(spec))
             except Exception as error:
-                if spec.get('backend') == 'NATIVE_FREQAI_BACKTEST':
+                if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST'):
                     from producer.freqai_historical_run import InspectRunning
                     if isinstance(error, InspectRunning):
                         outcomes.append(dict(experiment_id=name, state='INSPECT_RUNNING_UNKNOWN',
