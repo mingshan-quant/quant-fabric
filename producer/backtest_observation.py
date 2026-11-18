@@ -299,7 +299,7 @@ def read_observation(path, *, binding, initial_capital, final_balance,
                 raise ValueError("observation_line_or_tail")
             row = json.loads(raw,object_pairs_hook=pairs,parse_constant=nonfinite)
             kind = row["kind"]
-            if type(kind) is not str or kind not in ('HEADER','POINT','SIGNAL','OUTCOME','NATIVE_TRADE_FINAL','END'):
+            if type(kind) is not str or kind not in ('HEADER','COVERAGE','POINT','SIGNAL','OUTCOME','NATIVE_TRADE_FINAL','END'):
                 raise ValueError('observation_record_kind')
             if kind == "END":
                 if row["records"] != count or row["sha256"] != digest.hexdigest():

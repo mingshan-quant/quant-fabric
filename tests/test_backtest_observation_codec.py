@@ -99,6 +99,12 @@ class ObservationCodec(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'observation_record_kind'):
             self.read()
 
+    def test_existing_native_coverage_record_remains_readable(self):
+        rows = records()
+        rows.insert(1, dict(kind='COVERAGE', pair='BTC/USDT:USDT', rows=4))
+        self.store(rows)
+        self.assertEqual(self.read()['counts']['COVERAGE'], 1)
+
     def test_physical_logical_and_line_bounds_are_independent(self):
         raw = self.store()
         # Same storage-bound separation without allocating a 256 MiB fixture:
