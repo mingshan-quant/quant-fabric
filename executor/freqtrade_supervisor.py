@@ -235,6 +235,7 @@ def collect_native(state, binding, *, limit=5000):
 def risk_control(snapshot, quotes, binding, previous=None, *, now=None, entry_version=None):
     """Freeze UTC day baseline/peak; include remaining fees/funding/unrealized."""
     now = now or datetime.now(timezone.utc)
+    entry_provenance={'entry_version':entry_version} if entry_version is not None else {}
     entry_current = utc(binding['expires_at']) > now
     if entry_version is not None:
         # Caller must supply Root-verified material, never a strategy flag or
@@ -251,7 +252,7 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None, entry_ve
             'risk_date':now.date().isoformat(),'equity':'UNKNOWN','day_start_equity':'UNKNOWN','peak_equity':'UNKNOWN',
             'day_halt':False,'drawdown_halt':False,'reconciliation':'WAIT_LIVE_ACCOUNT_SOURCE',
             'new_entries_allowed':False,'live_candidate_entry_eligible':entry_current,'snapshot_sha256':snapshot['snapshot_sha256'],
-            'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()}))}
+            'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()})),**entry_provenance}
     from executor.position_policy import is_dynamic,LEGACY_POLICY
     dynamic=is_dynamic(binding)
     seed=Decimal(binding.get('account_gate_scope',{}).get('simulation_wallet',LEGACY_POLICY['capital_usdt']))
@@ -304,7 +305,7 @@ def risk_control(snapshot, quotes, binding, previous=None, *, now=None, entry_ve
             "peak_equity": str(peak), "day_halt": bool(day_halt), "drawdown_halt": bool(dd_halt),
             "reconciliation": "PASS", "new_entries_allowed": bool(allowed),
             "snapshot_sha256": snapshot["snapshot_sha256"],
-            "market_sha256": sha256(_json({p: {k: str(v) for k, v in q.items()} for p, q in quotes.items()}))}
+            "market_sha256": sha256(_json({p: {k: str(v) for k, v in q.items()} for p, q in quotes.items()})),**entry_provenance}
 
 
 class DockerSupervisor:

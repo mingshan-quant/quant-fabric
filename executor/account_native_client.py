@@ -80,6 +80,20 @@ def read_fixed(path,owner,limit=MAX_MESSAGE_BYTES):
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(Blocked('account_nonfinite')))
 
 
+def read_entry_publication(binding,path,owner,pair,slot,*,clock,identity=None):
+    """Same protected read used by real strategy and permit consumers."""
+    value=read_fixed(path,owner,50_000)
+    need(type(value) is dict and set(value)=={'schema_version','identity','data'}
+         and type(value['schema_version']) is int and value['schema_version']==1
+         and type(value['identity']) is dict
+         and (identity is None or value['identity']==identity),'account_entry_version_publication')
+    identity=value['identity']
+    raw=json.dumps(value['data'],ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+    need(hashlib.sha256(raw).hexdigest()==identity.get('data_sha256'),'account_entry_version_data')
+    check_entry_identity(binding,identity,pair,slot,now=clock())
+    return value
+
+
 def atomic_bytes(path,raw,*,mode=0o600,maximum=MAX_MESSAGE_BYTES):
     need(type(raw)is bytes and len(raw)<=maximum,'account_message_bound')
     path=Path(path);need(path.parent.resolve()==path.parent,'account_physical_parent')
@@ -172,14 +186,8 @@ class WorkerPermit:
                 result = _without_signal_context(result)
         return result
     def _entry_version(self,identity,pair,slot):
-        value=read_fixed(self.permit.parent/'entry_version.json',self.owner,50_000)
-        need(type(value) is dict and set(value)=={'schema_version','identity','data'}
-             and type(value['schema_version']) is int and value['schema_version']==1
-             and value['identity']==identity,'account_entry_version_publication')
-        raw=json.dumps(value['data'],ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-        need(hashlib.sha256(raw).hexdigest()==identity['data_sha256'],'account_entry_version_data')
-        check_entry_identity(self.binding,identity,pair,slot,now=self.clock())
-        return value
+        return read_entry_publication(self.binding,self.permit.parent/'entry_version.json',
+                                      self.owner,pair,slot,clock=self.clock,identity=identity)
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner)
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope

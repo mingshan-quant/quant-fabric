@@ -138,16 +138,28 @@ class EntryGuard:
 
     def allow(self, *, now=None):
         from executor.position_policy import is_dynamic, LEGACY_POLICY
-        now = now or datetime.now(timezone.utc)
+        clock=(lambda fixed=now:fixed) if now is not None else (lambda:datetime.now(timezone.utc))
+        now=clock()
         try:
             c = read_json(self.control)
+            entry_end=parsed(self.binding['expires_at'])
+            if c.get('entry_version') is not None:
+                from executor.account_native_client import read_entry_publication
+                identity=c['entry_version']
+                read_entry_publication(self.binding,self.control.parent/'entry_version.json',
+                    self.control_owner,identity['pairs'][0],now,clock=clock,identity=identity)
+                entry_end=parsed(identity['valid_until'])
+            now=clock()
+            if c.get('entry_version') is not None:
+                from executor.account_native_client import check_entry_identity
+                check_entry_identity(self.binding,identity,identity['pairs'][0],now,now=now)
             if (c["package_sha256"] != self.binding["package_sha256"]
                     or c["run_id"] != self.binding["run_id"]
                     or not c["observed_at"].endswith("Z") or not c["valid_until"].endswith("Z")
                     or parsed(c["observed_at"]) > now
                     or (now - parsed(c["observed_at"])).total_seconds() > 20
                     or parsed(c["valid_until"]) <= now
-                    or parsed(self.binding["expires_at"]) <= now
+                    or entry_end <= now
                     or c["reconciliation"] != "PASS" or c["new_entries_allowed"] is not True):
                 return False, "entry_control_closed"
             equity, day, peak = (Decimal(c[k]) for k in ("equity", "day_start_equity", "peak_equity"))
@@ -160,6 +172,20 @@ class EntryGuard:
             return True, "PASS"
         except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, InvalidOperation):
             return False, "entry_control_unavailable"
+
+    def entry_version_for(self,pair,signal_at,marker):
+        """A cached signal cannot borrow another candidate's current permit."""
+        from executor.account_native_client import read_entry_publication,need
+        control=read_json(self.control)
+        identity=control.get('entry_version')
+        if identity is None:
+            need(not marker,'account_signal_version_without_active_control')
+            return None
+        need(type(marker) is str and marker and json.loads(marker)==identity,
+             'account_cached_signal_entry_version_changed')
+        read_entry_publication(self.binding,self.control.parent/'entry_version.json',
+            self.control_owner,pair,signal_at,clock=lambda:datetime.now(timezone.utc),identity=identity)
+        return identity
 
     def reserve_signal(self, pair, signal_at, direction, *, now=None):
         allowed, reason = self.allow(now=now)
@@ -411,6 +437,70 @@ def analysis_cursor(bot, pairs):
     return {"state": "CACHED_AFTER_PROCESS", "timeframe": bot.strategy.timeframe, "pairs": cursors}
 
 
+def install_entry_data_reader(strategy,guard,*,clock=None):
+    """Same-checkpoint fee input at the real entry callback, never an exit hook.
+
+    Root verifies signature/origin. The worker checks its protected publication,
+    unchanged numerical model, and binds the actual closed signal candle. No
+    file is written and no order is requested here.
+    """
+    from copy import deepcopy
+    from types import MethodType
+    if (type(getattr(guard,'control_owner',None)) is not int
+            or not all(type(getattr(strategy,k,None)) is dict for k in
+                       ('model_exports','commission_observations','model_valid_until'))):
+        return False
+    from executor import account_native_client as client
+    if not hasattr(client,'read_entry_publication'):
+        return False  # Historical support has no refresh capability.
+    from freqtrade.exchange import timeframe_to_seconds
+    clock=clock or (lambda:datetime.now(timezone.utc))
+    original=strategy.populate_entry_trend
+    models=deepcopy(strategy.model_exports)
+    costs=deepcopy(strategy.commission_observations)
+    limits=deepcopy(strategy.model_valid_until)
+    path=guard.control.parent/'entry_version.json'
+    def populate(self,dataframe,metadata):
+        self.commission_observations=deepcopy(costs)
+        self.model_valid_until=deepcopy(limits)
+        marker=''
+        try:
+            client.need(self.model_exports==models,'account_strategy_original_model_mutated')
+            if not dataframe.empty and path.exists():
+                closed=dataframe.iloc[-1]['date'].to_pydatetime()+timedelta(
+                    seconds=timeframe_to_seconds(self.timeframe))
+                material=client.read_entry_publication(guard.binding,path,guard.control_owner,
+                    metadata['pair'],closed,clock=clock)
+                identity,data=material['identity'],material['data']
+                client.need(type(data) is dict and set(data)==
+                    {'FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL'},'account_strategy_entry_data_shape')
+                pairs=identity['pairs']
+                client.need(all(type(data[k]) is dict and set(data[k])==set(pairs) for k in data)
+                    and all(data['FROZEN_EXPORTS'][p]==models[p]
+                        and parsed(data['MODEL_VALID_UNTIL'][p])<=parsed(limits[p]) for p in pairs),
+                    'account_strategy_checkpoint_or_lifetime_changed')
+                self.commission_observations=deepcopy(data['COMMISSION_OBSERVATIONS'])
+                self.model_valid_until=deepcopy(data['MODEL_VALID_UNTIL'])
+                marker=client.encoded(identity)
+            result=original(dataframe,metadata)
+            if marker:
+                client.check_entry_identity(guard.binding,identity,metadata['pair'],closed,now=clock())
+            result['qf_entry_version_json']=''
+            result['qf_entry_version_status']='REFRESH' if marker else 'ORIGINAL'
+            if not result.empty:result.loc[result.index[-1],'qf_entry_version_json']=marker
+            return result
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,OverflowError) as exc:
+            # Only this new-entry decision fails closed. Existing exit methods,
+            # trades, unknown-order rows and original data remain unchanged.
+            result=dataframe.copy()
+            result['enter_long']=0;result['enter_short']=0
+            result['qf_entry_version_json']=''
+            result['qf_entry_version_status']=str(exc) if isinstance(exc,client.Blocked) else type(exc).__name__
+            return result
+    strategy.populate_entry_trend=MethodType(populate,strategy)
+    return True
+
+
 def install_hooks(binding, guard, daily=None, ordinary=None):
     """Fixed official engine hooks, not strategy self-attestation."""
     from executor.position_policy import is_dynamic, frozen_stake, native_plan
@@ -432,6 +522,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     original_order = Exchange.create_order
     original_exit = FreqtradeBot.execute_trade_exit
     account = ordinary.account if ordinary is not None else getattr(daily, 'account', None)
+    if account is not None:guard.control_owner=account.owner
     cancel_hooks = {}
     model_hooks = {}
     if account is not None:
@@ -481,6 +572,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 raise RuntimeError('uncovered_native_model_delete_override')
         source = loaded_strategy_source(binding, bot.strategy)
         verify_loaded_parameters(binding, bot.strategy, source)
+        entry_reader=install_entry_data_reader(bot.strategy,guard) if ordinary is not None else False
         if config["exchange"].get("pair_whitelist") != binding["pairs"]:
             raise RuntimeError("loaded_pairs_mismatch")
         for name, expected in (("config.json", binding["config_sha256"]),
@@ -504,6 +596,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "capital_usdt": str(config.get('available_capital',config.get('dry_run_wallet'))),
                    "exchange_credentials_present":live, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
         receipt.update(runtime_identity)
+        if entry_reader:receipt['entry_version_reader_v1']=True
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
         if daily is not None:
@@ -584,6 +677,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         if ordinary is not None and daily_request is None:
             plan={}
             try:
+                entry_version=guard.entry_version_for(pair,signal_at,frame.iloc[-1].get('qf_entry_version_json'))
+                entry_extra={'entry_version':entry_version} if entry_version is not None else {}
                 if is_dynamic(binding):
                     rate=price if price is not None else bot.exchange.get_rate(pair,side='entry',
                         is_short=bool(kw.get('is_short')),refresh=True)
@@ -603,7 +698,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                         return False  # Keep REQUESTED/body/permit/signal untouched.
                     allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,
                         notional=order_plan['notional'],fee_rate=order_plan['fee_rate'],
-                        order_plan=order_plan,position_plan=position_plan)
+                        order_plan=order_plan,position_plan=position_plan,**entry_extra)
                     stake_amount=float(current/Decimal(position_plan['leverage']));price=float(rate)
                     kw['leverage_']=float(position_plan['leverage'])
                 elif 'target_order_notional' in binding['account_gate_scope']:
@@ -647,9 +742,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                                 fee_rate=str(fee),ordertype=ordertype)
                     allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,
                         notional=plan['notional'],fee_rate=order_plan['fee_rate'] if order_plan else str(fee),
-                        order_plan=order_plan)
+                        order_plan=order_plan,**entry_extra)
                     stake_amount=float(Decimal(plan['amount'])*Decimal(str(rate)));price=float(rate)
-                else:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction)
+                else:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,**entry_extra)
             except Exception as exc:
                 from executor.daily_probe_ctl import Blocked
                 atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
