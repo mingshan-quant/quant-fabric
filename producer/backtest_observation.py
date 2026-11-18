@@ -9,7 +9,7 @@ The initial contract covers linear isolated, single-entry/full-exit positions;
 partial/adjusted open positions produce UNKNOWN rather than invented equity.
 """
 from contextlib import contextmanager
-from datetime import timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
 import gzip
@@ -104,6 +104,33 @@ def _at(value):
     return value.astimezone(timezone.utc).isoformat()
 
 
+def _terminal_open_only(processed, start, end, binding):
+    """An exact comparison cutoff is an open-only valuation row, not a future bar.
+
+    Reject before the SDK can process its stop/limit range. Input preparation
+    must retain the real source separately and bind this explicit sentinel;
+    this observer never edits the data or the engine's order behavior.
+    Legacy invocations without the opt-in comparison grid remain unchanged.
+    """
+    grid = binding.get('backtest_valuation_grid')
+    if grid is None:
+        return
+    if (type(grid) is not dict or set(grid) != {'start','end','step_seconds'}
+            or [datetime.fromisoformat(grid[k].replace('Z','+00:00')) for k in ('start','end')]
+                != [start,end]):
+        raise ValueError('observation_effective_window_mismatch')
+    for frame in processed.values():
+        terminal = frame.loc[frame['date'] == end]
+        if len(terminal) != 1:
+            raise ValueError('observation_terminal_open_required')
+        row = terminal.iloc[0]
+        price = float(row['open'])
+        if (not math.isfinite(price) or price <= 0
+                or any(float(row[k]) != price for k in ('high','low','close'))
+                or float(row['volume']) != 0):
+            raise ValueError('observation_terminal_future_bar')
+
+
 @contextmanager
 def observe_backtests(path, binding):
     """Patch only this finite backtesting process; always restore SDK methods.
@@ -181,6 +208,7 @@ def observe_backtests(path, binding):
             nonlocal active
             if active is not None:
                 raise ValueError("observation_one_backtest_per_invocation")
+            _terminal_open_only(processed, start_date, end_date, binding)
             cfg = engine.strategy.config
             capital = cfg.get("dry_run_wallet")
             if (cfg.get("trading_mode") != "futures" or cfg.get("margin_mode") != "isolated"
