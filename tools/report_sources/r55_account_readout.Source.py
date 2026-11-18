@@ -75,8 +75,7 @@ def preserve_sealed_account_readout(snapshot, previous):
         seal_source = {'status': 'CARRIED_FROM_VERIFIED_SEAL', 'report_id': previous['report_id'],
                        'revision': previous['revision'], 'source_identity': previous['source_identity'],
                        'projection_sha256': prior['projection_sha256'], 'account_sha256': digest(account)}
-        if (current.get('owner_account_v1', {}).get('reason') != 'ACCOUNT_SAMPLE_MISSED_NATURAL_WINDOW'
-                or account.get('schema') != 'qf.report-account-source.v1'
+        if (account.get('schema') != 'qf.report-account-source.v1'
                 or account.get('status') != 'READ' or prior['window'] != view['window']
                 or cash['start'] != view['window']['start'] or cash['end_exclusive'] != view['window']['end']
                 or sample.get('status') not in ('READ', 'UNKNOWN')
@@ -118,6 +117,12 @@ def _owner_scale_markdown(report, current, view, test_draft):
         line = ('G1账户｜同封口窗USDT成交盈亏、手续费及资金费小计 '+safe(cash['usdt_realized_trade_cashflow'])+
                 ' USDT；USDT划转小计 '+safe(cash['usdt_transfer'])+' USDT；'+equity+
                 '。'+foreign+'权益净变动缺同账户、同窗期初样本。来源：币安USD-M income/account，原封口JSON。')
+    # Match the pinned native sender's whole-message guard. The sealed
+    # account data survives in JSON when there is no room in the QQ text.
+    if len(text) + len(line) + 1 > 4000:
+        line = 'G1账户明细见封口JSON。'
+    if len(text) + len(line) + 1 > 4000:
+        return text
     lines = text.splitlines(keepends=True)
     lines.insert(2 if test_draft else 1, line+'\n')
     return ''.join(lines)

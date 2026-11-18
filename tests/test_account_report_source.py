@@ -111,7 +111,7 @@ class AccountReportCompositionTest(unittest.TestCase):
         original = br"""def collect_research_operating_v1(root, **kwargs):
     return {'current_mini_hub_v1': {}, 'window': window, 'observed_at': kwargs['observed_at']}
 def _owner_scale_markdown(report, current, view, test_draft):
-    return 'header\nold report\n'
+    return report.get('message', 'header\nold report\n')
 """
         source_bytes = assembly.ACCOUNT_SOURCE.read_bytes()
         compiled = assembly.compose_account_readout(original, assembly.ACCOUNT_READOUT.read_bytes(), source_bytes)
@@ -149,6 +149,13 @@ def _owner_scale_markdown(report, current, view, test_draft):
             current["owner_account_v1"] = payload
             self.assertIn("old report\n", report)
             self.assertEqual(ns["_owner_scale_markdown"]({}, {}, view, False), "header\nold report\n")
+            for size, shows_reference in ((3978, True), (4000, False)):
+                old_body = "header\n" + "x" * (size - 8) + "\n"
+                guarded = ns["_owner_scale_markdown"]({"message": old_body}, current, view, False)
+                self.assertLessEqual(len(guarded), 4000)
+                self.assertEqual("G1账户明细" in guarded, shows_reference)
+                if not shows_reference:
+                    self.assertEqual(guarded, old_body)
             missed = ns["_account_window_readout"](source.ROOT, window, observed + timedelta(minutes=5))
             self.assertEqual(missed["reason"], "ACCOUNT_SAMPLE_MISSED_NATURAL_WINDOW")
             new = ns["collect_research_operating_v1"](
@@ -175,6 +182,12 @@ def _owner_scale_markdown(report, current, view, test_draft):
         self.assertEqual(ns["digest"](marks), snapshot["source_identity"])
         body = {k: v for k, v in new.items() if k != "projection_sha256"}
         self.assertEqual(new["projection_sha256"], sha256(ns["_ri_dump"](body)).hexdigest())
+        # Even an explicit same-window revision can see a timeout right after seal.
+        current = {"owner_account_v1": {"status": "UNKNOWN", "reason": "ACCOUNT_SOURCE_TIMEOUT"}}
+        new["current_mini_hub_v1"] = current
+        carry(snapshot, previous)
+        self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], payload)
+        self.assertEqual(current["owner_account_v1"]["reason"], "ACCOUNT_SOURCE_TIMEOUT")
 
 
 if __name__ == "__main__":
