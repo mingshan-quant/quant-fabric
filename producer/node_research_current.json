@@ -1,6 +1,6 @@
 {
   "comparison_sprint": {
-    "state": "DRAFT_NOT_FROZEN",
+    "state": "FROZEN_METHOD_NOT_RANKING",
     "execution_scope": "OFFLINE_EVALUATOR_ONLY",
     "rankings_enabled": false,
     "authority": "Owner 2026-11-18 14-day research sprint final",
@@ -12,57 +12,152 @@
     },
     "metric": {
       "primary": "OOS_ALL_COST_SHARPE_LOWER_BOUND_AT_SAME_TARGET_VOLATILITY",
-      "lower_bound_method": "MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT_DRAFT",
+      "lower_bound_method": "MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT",
       "capital_basis": "ALL_COMMITTED_ACCOUNT_CAPITAL",
-      "target_volatility": null,
+      "target_volatility": "0.20",
       "return_grid_and_resampling": {
         "method": "MOVING_BLOCK_BOOTSTRAP_SHARPE_LOWER_5PCT",
-        "grid_step_seconds": 3600,
-        "block_periods": 24,
+        "grid_step_seconds": 86400,
+        "block_periods": 7,
         "bootstrap_samples": 2000,
         "seed": 20261118,
         "quantile": "TYPE7_LINEAR_5_PERCENT",
         "annualization": "365_UTC_DAYS_ZERO_RISK_FREE_RETURN",
         "native_valuation_convention": "NATIVE_PRE_BAR_WITH_TERMINAL_FORCE_EXIT",
         "undefined_samples": "UNKNOWN_KEEP_ALL_NO_DROPPING",
-        "scope": "DRAFT_DIAGNOSTIC_NOT_OOS_PROOF_OR_VOLATILITY_NORMALIZATION"
+        "scope": "FROZEN_METHOD_SUPPLIED_PATH_ONLY_NOT_OOS_OR_NORMALIZATION_PROOF"
       },
-      "costs": ["FEES", "SYMBOL_ACTUAL_SETTLEMENT_FUNDING", "SLIPPAGE", "UNFILLED_OPPORTUNITIES"],
-      "also_report": ["MAX_DRAWDOWN", "TURNOVER", "FEE_SHARE", "CUMULATIVE_TRIALS"],
+      "costs": [
+        "FEES",
+        "SYMBOL_ACTUAL_SETTLEMENT_FUNDING",
+        "SLIPPAGE",
+        "UNFILLED_OPPORTUNITIES"
+      ],
+      "also_report": [
+        "MAX_DRAWDOWN",
+        "TURNOVER",
+        "FEE_SHARE",
+        "CUMULATIVE_TRIALS"
+      ],
       "auxiliary_definitions": {
         "drawdown": "COMMON_EQUITY_GRID_NOT_INTRABAR",
         "turnover": "EXECUTED_NOTIONAL_OVER_INITIAL_COMMITTED_CAPITAL",
-        "fee_share": ["PAID_COMMISSION_OVER_EXECUTED_NOTIONAL", "PAID_COMMISSION_OVER_POSITIVE_REALIZED_PRICE_AND_FUNDING_GAINS"],
+        "fee_share": [
+          "PAID_COMMISSION_OVER_EXECUTED_NOTIONAL",
+          "PAID_COMMISSION_OVER_POSITIVE_REALIZED_PRICE_AND_FUNDING_GAINS"
+        ],
         "trial_count": "EXISTING_EXPERIMENT_LEDGER_NOT_FILLS_OR_BOOTSTRAP_DRAWS"
       },
-      "flat_cash": "BASELINE_EXCLUDED_FROM_RANKING"
+      "flat_cash": "BASELINE_EXCLUDED_FROM_RANKING",
+      "normalization": {
+        "reference_window": "SAME_FROZEN_2025_IS_AND_DAILY_TOTAL_COMMITTED_EQUITY",
+        "initial_committed_capital_usdt": "2500",
+        "initial_and_available_capital_equal": true,
+        "sizing": "IS_VOLATILITY_MULTIPLIER_THEN_ORIGINAL_ENGINE_QUANTITY_REEXECUTION",
+        "target_relative_tolerance": "0.05",
+        "maximum_additional_is_corrections": 1,
+        "correction": "IF_NEEDED_MULTIPLY_PREVIOUS_QUANTITY_BY_TARGET_OVER_REEXECUTED_IS_VOLATILITY_ONCE",
+        "unreachable_target": "INSUFFICIENT_EVIDENCE_KEEP_ORIGINALS_NO_TARGET_CHANGE_OR_OOS_RESIZING",
+        "oos": "FREEZE_IS_CHOSEN_RECIPE_AND_SCALE_NO_OOS_RETURN_MULTIPLIER",
+        "scope": "RESEARCH_COMPARISON_NOT_LIVE_POSITION_POLICY"
+      },
+      "cost_model": {
+        "fees": "PER_FILL_NOTIONAL_TIMES_SYMBOL_VENUE_ASOF_FEE_WITH_SOURCE;COST_PRESSURE2X;NO_DOUBLE_COUNT",
+        "funding": "ACTUAL_RAW_SYMBOL_SETTLEMENT_INSTANT_AND_RATE_TIMES_ELIGIBLE_POSITION_MARK_NOTIONAL;NO_FIXED8H_ASSUMPTION;REPLACE_NOT_ADD_IF_SDK_ALREADY_CHARGED",
+        "slippage": "FROZEN_EXECUTION_MODEL_AND_SOURCE_BEFORE_CANDIDATE_FREEZE;ESTIMATE_LABELLED_NOT_VENUE_FILL",
+        "unfilled": "FULL_OPPORTUNITY_ID_AND_WAIT_CANCEL_RESERVATION_FLOW;NO_FILL_NO_REALIZED_TRADE_PNL;NO_DROPPING_OR_IMPUTED_WIN",
+        "unknown": "MISSING_REQUIRED_COST_OR_UNKNOWN_ORDER_STATUS_REMAINS_UNKNOWN_NOT_ZERO;NO_RANK",
+        "counterfactual": "OPPORTUNITY_LOSS_ESTIMATE_SEPARATE_NOT_ACTUAL_CASH_COST"
+      }
     },
     "data": {
       "sealed_historical_days": 90,
-      "sealed_interval_utc": ["2026-08-19T19:43:00Z", "2026-11-17T19:43:00Z"],
+      "sealed_interval_utc": [
+        "2026-08-19T19:43:00Z",
+        "2026-11-17T19:43:00Z"
+      ],
       "open_rule": "ONCE_AFTER_CANDIDATE_FREEZE_AND_CONTAMINATION_CHECK",
       "already_used_window": "REALTIME_SHADOW_FROM_EACH_CANDIDATE_FREEZE",
       "candidate_freezes": [],
       "universe": "POINT_IN_TIME_LISTINGS_DELISTINGS_AND_AVAILABLE_LIQUIDITY",
-      "missing_foundation": "DEFER_NOT_FAILED"
+      "missing_foundation": "DEFER_NOT_FAILED",
+      "is_interval_utc": [
+        "2025-01-01T00:00:00Z",
+        "2026-01-01T00:00:00Z"
+      ],
+      "warmup": "CANDIDATE_TRUE_FEATURE_TRAINING_LABEL_MATURITY_AND_STARTUP_REQUIREMENT_BEFORE_IS_START",
+      "common_grid": "EXACT_UTC_DAILY_POINTS_NO_INTERPOLATION_NO_GAP_OR_UNKNOWN_DROPPING",
+      "terminal_input": "DERIVED_OPEN_ONLY_ROW_AT_END_HLC_EQUALS_SOURCE_OPEN_VOLUME0_NEW_DATA_ID_RAW_SOURCE_RETAINED",
+      "sealed_daily_confirmation_interval_utc": [
+        "2026-08-20T00:00:00Z",
+        "2026-11-17T00:00:00Z"
+      ],
+      "sealed_partial_days": "ORIGINAL_90D_SEAL_UNCHANGED;ONLY_COMPLETE_INNER_UTC_DAYS_COMPARABLE;BOUNDARY_PARTIALS_DISCLOSED_UNRANKED",
+      "shadow_daily_confirmation": "FIRST_UTC_MIDNIGHT_AT_OR_AFTER_OWN_FREEZE;COMPLETE_DAYS_ONLY;LATE_FREEZE_OR_LT14_RETURNS_MAY_REMAIN_UNKNOWN",
+      "point_in_time_evidence": "MEMBERSHIP_LIQUIDITY_AND_TRADE_ELIGIBILITY_ASOF_NOT_CURRENT_EXCHANGEINFO_OR_ARCHIVE_NAMES"
     },
     "budget": {
       "same_minimum_per_family": true,
-      "minimum_data_and_compute": null,
+      "minimum_data_and_compute": {
+        "per_family_recipe_configurations": 4,
+        "full_evaluation_days_per_recipe": 365,
+        "warmup": "FULL_CANDIDATE_REQUIRED;NOT_SHORTENED_FOR_COMPUTE",
+        "minimum_allocated_cpu_seconds_per_family": 7200,
+        "measure": "SUM_EXISTING_ENGINE_PROCESS_TREE_CPU_SECONDS_INCLUDING_FITS_AND_COST_STRESS",
+        "consumer_status": "PREREGISTERED_BUDGET_NOT_YET_AUTOMATICALLY_DEBITED_BY_FAMILY_RUNNER",
+        "insufficient_foundation": "DEFER_WITH_MISSING_SOURCE_NOT_FAILURE",
+        "incomplete_within_budget": "INSUFFICIENT_EVIDENCE_NO_SHORTER_HISTORY_OR_CHEAPER_FILL_ASSUMPTIONS",
+        "extra_allocation": "NO_CROSS_FAMILY_SUCCESSIVE_HALVING;ANY_ADDITIONAL_TRIAL_REMAINS_IN_TOTAL_COUNT"
+      },
       "coarse_only_parameter_grid": true,
       "successive_halving": "WITHIN_FAMILY_ONLY"
     },
     "families": [
-      {"id": "RIDGE_1M", "scope": "ENTRY_THRESHOLDS_AND_HOLDING", "foundation": "EXISTING_MODEL_AND_PREDICTIONS_VERIFY_FREEZE_AND_DATA"},
-      {"id": "TREND_4H_1D", "foundation": "DEFER_PENDING_TIMEFRAME_DATA_AND_CLOSED_BAR_VALIDATION"},
-      {"id": "CROSS_SECTIONAL_MOMENTUM", "foundation": "EXISTING_SINGLE_TARGET_IS_NOT_MULTI_LEG_PORTFOLIO"},
-      {"id": "CROSS_COIN_PERP_FUNDING", "foundation": "DEFER_PENDING_FAILED_LEG_AND_RELATIVE_PRICE_ACCOUNTING"},
-      {"id": "SPOT_PERP_CARRY", "execution": "BACKTEST_ONLY", "foundation": "DEFER_PENDING_SPOT_DATA_AND_TWO_MARKET_COSTS"}
+      {
+        "id": "RIDGE_1M",
+        "scope": "ENTRY_THRESHOLDS_AND_HOLDING",
+        "foundation": "FULL_2025_MINUTE_ACQUIRED;ADD_14D_TRAINING_AND_300BAR_STARTUP_PREFIX;HISTORICAL_CAUSAL_FIT_CONSUMER_PENDING"
+      },
+      {
+        "id": "TREND_4H_1D",
+        "foundation": "UTC_4H_1D_AGGREGATE_QUALIFIED;PERSISTED_INPUT_AND_NATIVE_TIMEFRAME_CONSUMER_PENDING"
+      },
+      {
+        "id": "CROSS_SECTIONAL_MOMENTUM",
+        "foundation": "THREE_COIN_COMMON_2025_HISTORY_EXISTS;PIT_AND_ACTUAL_PORTFOLIO_CONSUMER_PENDING"
+      },
+      {
+        "id": "CROSS_COIN_PERP_FUNDING",
+        "foundation": "THREE_COIN_MARK_AND_8H_RATE_HISTORY_EXISTS;RAW_SETTLEMENT_MS_TWO_LEG_FAILURE_AND_RELATIVE_RISK_PENDING"
+      },
+      {
+        "id": "SPOT_PERP_CARRY",
+        "execution": "BACKTEST_ONLY",
+        "foundation": "BTC_SPOT_AND_PERP_YEAR_ACQUIRED;TWO_MARKET_COSTS_SHARED_CAPITAL_AND_FAILED_LEG_CONSUMER_PENDING"
+      }
     ],
-    "known_answers": ["FLAT_ROUND_TRIP_LOSES_FEES", "FUNDING_AT_ACTUAL_SETTLEMENT_ONLY", "FUTURE_INPUT_REJECTED", "DUPLICATE_RECEIPT_SINGLE_PNL"],
+    "known_answers": [
+      "FLAT_ROUND_TRIP_LOSES_FEES",
+      "FUNDING_AT_ACTUAL_SETTLEMENT_ONLY",
+      "FUTURE_INPUT_REJECTED",
+      "DUPLICATE_RECEIPT_SINGLE_PNL"
+    ],
     "changes_after_freeze": "MACHINE_ORIGINALS_ONLY_RECORD_LOCAL_IMPACT",
-    "incomplete": ["TARGET_VOLATILITY_IMPLEMENTATION", "ACCOUNT_RETURN_GRID", "SHARPE_LOWER_BOUND", "COMPLETE_EXECUTION_OPPORTUNITY_STREAM", "POINT_IN_TIME_UNIVERSE", "EQUAL_MINIMUM_BUDGET", "CANDIDATE_SPECIFIC_FREEZES"],
-    "legacy_node_recipe": "BELOW_FIELDS_RETAIN_OLD_IDENTITY_NOT_SPRINT_RANKING_OR_A_LIVE_POLICY_CHANGE"
+    "incomplete": [
+      "ACTUAL_TARGET_QUANTITY_REEXECUTION_AND_FROZEN_TOLERANCE",
+      "COMPLETE_EXECUTION_OPPORTUNITIES_AND_ALL_COSTS",
+      "POINT_IN_TIME_UNIVERSE",
+      "FAMILY_BUDGET_ACTUAL_CONSUMPTION",
+      "CANDIDATE_FREEZES_AND_APPLICABLE_CAUSAL_CHECKS",
+      "FORMAL_OOS_OR_POST_FREEZE_SHADOW"
+    ],
+    "legacy_node_recipe": "BELOW_FIELDS_RETAIN_OLD_IDENTITY_NOT_SPRINT_RANKING_OR_A_LIVE_POLICY_CHANGE",
+    "frozen_at_utc": "2026-11-18T03:50:38Z",
+    "method_version": "SPRINT_20261118_DAILY_MBB7_TARGET20_V1",
+    "expected_observer_source": {
+      "bytes": 24013,
+      "sha256": "c7deb80b83f358c34f4f1725bb324c21665a05102ef7d5bfa311c5ac8881432c"
+    }
   },
   "concurrency": 1,
   "coordinates": [

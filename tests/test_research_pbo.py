@@ -13,13 +13,21 @@ spec.loader.exec_module(pbo)
 
 
 class CSCVTests(unittest.TestCase):
+    def draft_config(self):
+        root=Path(__file__).resolve().parents[1]
+        config=json.loads((root/'producer/node_research_current.json').read_text())
+        draft=config['comparison_sprint'];draft['state']='DRAFT_NOT_FROZEN'
+        draft['data'].pop('is_interval_utc',None)
+        draft['metric']['return_grid_and_resampling'].update(grid_step_seconds=3600,block_periods=24)
+        return config
+
     def native_case(self, directory):
         from tests.test_backtest_observation import BINDING, records, write_stream
         from copy import deepcopy
         import hashlib
         root=Path(__file__).resolve().parents[1];folder=Path(directory).resolve()
         trace=folder/'observations.jsonl';write_stream(trace,records())
-        config=json.loads((root/'producer/node_research_current.json').read_text())
+        config=self.draft_config()
         config['comparison_sprint']['metric']['target_volatility']='0.20'
         config['comparison_sprint']['metric']['return_grid_and_resampling'].update(block_periods=1,bootstrap_samples=16)
         settings=folder/'config.json';settings.write_text(json.dumps(config))
@@ -225,12 +233,13 @@ class CSCVTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / 'events.json'
+            settings=Path(name)/'legacy-draft.json';settings.write_text(json.dumps(self.draft_config()))
             for label, data, code, expected in cases:
                 with self.subTest(label=label):
                     path.write_text(json.dumps(data), encoding='utf-8')
                     run = subprocess.run([sys.executable, '-I', '-B', str(root / 'tools/research_pbo.py'),
                         str(path), '--mode', 'execution-events', '--comparison-config',
-                        str(root / 'producer/node_research_current.json')], capture_output=True, text=True)
+                        str(settings)], capture_output=True, text=True)
                     self.assertEqual(run.returncode, code, run.stderr)
                     result = json.loads(run.stdout)
                     self.assertFalse(result['ranking_allowed'])
@@ -286,10 +295,11 @@ class CSCVTests(unittest.TestCase):
         data['as_of'] = end
         with tempfile.TemporaryDirectory() as name:
             path = Path(name) / 'synthetic.json'
+            settings=Path(name)/'legacy-draft.json';settings.write_text(json.dumps(self.draft_config()))
             path.write_text(json.dumps(data), encoding='utf-8')
             run = subprocess.run([sys.executable, '-I', '-B', str(root / 'tools/research_pbo.py'),
                 str(path), '--mode', 'execution-events', '--comparison-config',
-                str(root / 'producer/node_research_current.json')], capture_output=True, text=True)
+                str(settings)], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         result = json.loads(run.stdout); stats = result['path_statistics']
         self.assertEqual((stats['status'], stats['observations']), ('SUPPLIED_PATH_STATISTICS_ONLY', 48))
@@ -299,6 +309,61 @@ class CSCVTests(unittest.TestCase):
         self.assertAlmostEqual(stats['max_drawdown_on_grid'], .05, places=12)
         self.assertFalse(result['ranking_allowed'])
         self.assertFalse(result['comparison_config']['applied'])
+
+    def test_frozen_method_keeps_real_values_and_refuses_incomplete_or_runtime_scope(self):
+        from copy import deepcopy
+        root=Path(__file__).resolve().parents[1]
+        current=json.loads((root/'producer/node_research_current.json').read_bytes())
+        protocol=pbo.comparison_protocol(json.dumps(current))
+        self.assertEqual(protocol['state'],'FROZEN_METHOD_NOT_RANKING')
+        self.assertEqual(protocol['metric']['target_volatility'],'0.20')
+        self.assertEqual(protocol['metric']['return_grid_and_resampling']['grid_step_seconds'],86400)
+        self.assertEqual(protocol['metric']['return_grid_and_resampling']['block_periods'],7)
+        self.assertEqual(protocol['data']['is_interval_utc'],['2025-01-01T00:00:00Z','2026-01-01T00:00:00Z'])
+        minimum=protocol['budget']['minimum_data_and_compute']
+        self.assertEqual((minimum['per_family_recipe_configurations'],minimum['full_evaluation_days_per_recipe'],minimum['minimum_allocated_cpu_seconds_per_family']),(4,365,7200))
+        for change in ('window','source','budget','live'):
+            bad=deepcopy(current);v=bad['comparison_sprint']
+            if change=='window':v['data'].pop('is_interval_utc')
+            if change=='source':v['expected_observer_source']={}
+            if change=='budget':v['budget']['minimum_data_and_compute']['per_family_recipe_configurations']=0
+            if change=='live':v['execution_scope']='LIVE'
+            with self.subTest(change=change),self.assertRaises((ValueError,KeyError)):
+                pbo.comparison_protocol(json.dumps(bad))
+
+    def test_frozen_native_cli_uses_daily_method_but_never_claims_adoption_or_target_reexecution(self):
+        from copy import deepcopy
+        from datetime import datetime,timedelta,timezone
+        from tests.test_backtest_observation import header,write_stream
+        import hashlib
+        with tempfile.TemporaryDirectory()as directory:
+            trace,spec,run=self.native_case(directory)
+            config=json.loads((Path(__file__).resolve().parents[1]/'producer/node_research_current.json').read_text())
+            method=config['comparison_sprint'];start=datetime(2025,1,1,tzinfo=timezone.utc)
+            end=datetime(2026,1,1,tzinfo=timezone.utc)
+            spec['binding']['backtest_observation']=dict(path='/synthetic/frozen/backtest_observation.py',**method['expected_observer_source'])
+            spec['binding']['backtest_valuation_grid']=dict(start=start.isoformat(),end=end.isoformat(),step_seconds=86400)
+            spec.update(initial_capital_usdt='2500',final_balance_usdt='2525')
+            h=header();h.update(start=start.isoformat(),end=end.isoformat(),step_seconds=86400,
+                initial_capital_usdt='2500',binding=deepcopy(spec['binding']))
+            rows=[h]+[dict(kind='POINT',at=(start+timedelta(days=i)).isoformat(),
+                phase='INITIAL' if i==0 else 'FINAL' if i==365 else 'BEFORE_BAR',
+                equity_usdt='2500' if i%2==0 else '2525',gaps=[])for i in range(366)]
+            write_stream(trace,rows,balance='2525');spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+            settings=Path(directory)/'config.json';settings.write_text(json.dumps(config))
+            before=trace.read_bytes();process,result=run();self.assertEqual(process.returncode,0,process.stdout+process.stderr)
+            self.assertEqual((result['grid_step_seconds'],result['path_statistics']['observations']),(86400,365))
+            self.assertEqual(result['path_statistics']['block_periods'],7)
+            self.assertEqual(result['normalization_check']['relative_tolerance'],.05)
+            self.assertFalse(result['normalization_check']['automatic_correction_applied'])
+            self.assertFalse(result['comparison_config']['applied']);self.assertFalse(result['ranking_allowed'])
+            self.assertEqual(trace.read_bytes(),before)
+            spec['binding']['backtest_observation']['sha256']='0'*64
+            rows[0]['binding']=deepcopy(spec['binding'])
+            write_stream(trace,rows,balance='2525')
+            spec['observation'].update(bytes=trace.stat().st_size,sha256=hashlib.sha256(trace.read_bytes()).hexdigest())
+            process,result=run();self.assertEqual(process.returncode,2)
+            self.assertEqual(result['error'],'native_frozen_cutoff_source_or_grid_required')
 
 
 if __name__ == '__main__':

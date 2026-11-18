@@ -269,7 +269,7 @@ def research_configuration(value):
     # execution recipe. Old frozen configurations and their criteria stay intact.
     if "comparison_sprint" in value:
         draft = value["comparison_sprint"]
-        if (type(draft) is not dict or draft.get("state") != "DRAFT_NOT_FROZEN"
+        if (type(draft) is not dict or draft.get("state") not in ("DRAFT_NOT_FROZEN", "FROZEN_METHOD_NOT_RANKING")
                 or draft.get("execution_scope") != "OFFLINE_EVALUATOR_ONLY"
                 or draft.get("rankings_enabled") is not False):
             raise ValueError("research_comparison_sprint_scope")
