@@ -1,7 +1,8 @@
 # AI工程入口
 工程从本文件续接（`按AGENTS.md续接quant-fabric`）；[README](README.md)只作概览；专项审计按[职责](ROLES_SCOREBOARD.md)所指正文执行。代码审查只读冻结Git、禁Hub/Drive，云只切片、不接Main。
 Main读Hub原账`/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json`最新合法修订，核节点加载tag/配置、唯一Main、在途及未知回执；任务读[#233](https://github.com/aba415319ming/quant-fabric/issues/233)，工程源与拟采用规则读Git；云读快照，缺源UNKNOWN，禁重claim/恢复旧账。
-共同边界先读[总则](SOP.md#总则)，细则只读根[SOP](SOP.md)；新令核来源，依总则第2、7项区分目标/授权变更、任务边界与技术建议，读未读/修订差额；[历史原话](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)按需溯源；[流水线](PIPELINE.md)、[工程](docs/ENGINEERING_CORE.md)、[历史](docs/HISTORY.md)。
+共同边界先读[总则](SOP.md#总则)，细则只读根[SOP](SOP.md)；新令核来源，依总则第2、7项区分目标/授权变更、任务边界与技术建议，读未读/修订差额；实现按需读[流水线](PIPELINE.md)与[工程](docs/ENGINEERING_CORE.md)。
+仅在核具体来源时查[原话月卷](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)或[历史取证](docs/HISTORY.md)，不把旧页的“当前”及下游链接当现役入口；取证后回本入口和原队列续接。归档不撤销仍有效授权。
 
 ①先写落点；Mini/Hub现场（含实盘开关）仅本机Main做，云端不报现场。
 

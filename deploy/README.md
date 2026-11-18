@@ -6,7 +6,7 @@ Hub每次发布的读回必须执行实际入口`/usr/local/sbin/qf-live status`
 
 ## 依赖身份与固定来源
 
-`requirements-api-snapshot.txt` 供既有 API 准备与云端隔离安装入口取固定依赖。Hermes 现役 0.23.1 managed 与上一可运行 0.23.0 使用各自独立目录及实际源码、解释器和完整锁；Git 中旧 0.21.5 / Python <3.14 的依赖材料已退役，恢复沿原采用回执。
+`requirements-api-snapshot.txt` 供既有 API 准备与云端隔离安装入口取固定依赖。2026-11-06 核到 Hermes 0.23.1 managed 与上一可运行 0.23.0 各有独立目录、源码、解释器和完整锁；这是当时的采用记录，当前运行另核进程绑定与最新采用回执。Git 中旧 0.21.5 / Python <3.14 的依赖材料已退役，恢复沿原采用回执。
 
 2026-11-06 只读核到的 Hermes 身份：
 

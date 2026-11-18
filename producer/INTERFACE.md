@@ -1,10 +1,10 @@
 # Mini研究 → Hub接口
 
-职责、交易权限与资格取根[SOP](../SOP.md)、[流水线](../PIPELINE.md)及有效Owner原令；业务状态沿[README入口](../README.md)查原件。源码、安装、实际加载和业务后效分证，本文不维护动态发布索引。
+职责、交易权限与资格取根[SOP](../SOP.md)、[流水线](../PIPELINE.md)及有效授权来源；业务状态沿[AGENTS入口](../AGENTS.md)查原件。源码、安装、实际加载和业务后效分证，本文不维护动态发布索引。
 
 ## 运行与身份
 
-Mac mini研究工蜂一号复用Core单一队列、[loop](../core/producer/loop.py)与[runner](../core/runner/research_item.py)；Hub独立负责收件、行情、执行风控、对账及反馈，Hub不反连Mini。现役原生入口由[macOS宿主](macos_resident_host.py)管理容器内的[node_runtime_v1.py](node_runtime_v1.py)，运行根为`/qf/runtime`，研究身份为`research-01`。官方Freqtrade **2026.10 / linux/arm64**、解释器和镜像绑定见其`LOCAL_ENGINE`；源码清单、输入与实际加载绑定见[runtime_context_v1.py](runtime_context_v1.py)，不从旧安装声明推定现场状态。
+Mac mini复用Core单一队列、[loop](../core/producer/loop.py)与[runner](../core/runner/research_item.py)；Hub独立负责收件、行情、执行风控、对账及反馈，Hub不反连Mini。现役原生入口由[macOS宿主](macos_resident_host.py)管理容器内的[node_runtime_v1.py](node_runtime_v1.py)，运行根为`/qf/runtime`，研究身份为`research-01`。官方Freqtrade **2026.10 / linux/arm64**、解释器和镜像绑定见其`LOCAL_ENGINE`；源码清单、输入与实际加载绑定见[runtime_context_v1.py](runtime_context_v1.py)，不从旧安装声明推定现场状态。
 
 身份登记与运行签名键须匹配原`handoff/HANDOFF.json`公钥；私钥不随源码或策略包交给Hub。原任务、去重、lease/outbox、研究账、反馈游标、真实交易和失败原件按SOP保全。
 
@@ -28,4 +28,4 @@ Mac mini研究工蜂一号复用Core单一队列、[loop](../core/producer/loop.
 
 ## 历史边界
 
-Windows四件inbox、QQ身份核验、Harness接班及R33/R40 Core安装流程仅见[冻结Git历史](https://github.com/aba415319ming/quant-fabric/blob/d2f3c247dbced0cfd10532d7f83d0738b2d144c0/producer/INTERFACE.md)，不作为Mini原生运行前置，也不从历史流程恢复旧循环或守卫。
+旧接口仅按[历史取证](../docs/HISTORY.md)定位固定版本，不作为Mini原生运行前置，不恢复旧循环或守卫。
