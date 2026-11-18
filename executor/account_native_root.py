@@ -119,6 +119,8 @@ class NativeAccountRoot:
         self.base=Path(consumer.directory)/record['package_sha256']
     def _entry_version_check(self,connection,record,body,now):
         need(record==self.record and self.incident is None,'account_entry_original_writer_only')
+        need(body.get('entry_version')==getattr(self,'_current_entry_control',{}).get('entry_version'),
+             'account_entry_control_identity_changed')
         from executor.native_entry_version import check_entry_intent
         return check_entry_intent(self.consumer,self.record,connection,body,now)
     def _record_scope(self,r):
@@ -437,6 +439,7 @@ class NativeAccountRoot:
         return json.loads(json.dumps(self.incident.frame['target_view']))
 
     def update(self,current_snapshot,current_control,quote_source,*,collector=collect_native,quotes=None):
+        self._current_entry_control=current_control
         if self.incident is not None:
             pending=self.base/'state/account_request.json'
             if pending.exists():
@@ -486,7 +489,9 @@ class NativeAccountRoot:
         if 'entry_version' in body:
             permit['entry_version']=body['entry_version']
         if local['phase']=='REQUESTED' and native is None:
-            if current_control['new_entries_allowed']:
+            if body.get('entry_version')!=current_control.get('entry_version'):
+                permit.update(state='REJECTED',reason='ENTRY_VERSION_CONTROL_CHANGED')
+            elif current_control['new_entries_allowed']:
                 row=self.gate.reserve_intent(body)
                 if row['state']=='RESERVED':row=self.gate.begin_submit(body['intent_id'])
                 if row['state']=='SUBMITTING':

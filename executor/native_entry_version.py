@@ -260,9 +260,17 @@ def publish_entry_data(consumer, writer, candidate_digest, *, now):
     This is deliberately not invoked by the current supervisor yet.
     """
     from datetime import timedelta
-    from executor.account_native_client import read_fixed
+    from executor.account_native_client import read_fixed,entry_publication_path
     material = prepared_entry_data(consumer, writer, candidate_digest, now=now)
-    path = consumer.directory / writer['package_sha256'] / 'control/entry_version.json'
+    control = consumer.directory / writer['package_sha256'] / 'control'
+    path = entry_publication_path(control,material['identity'])
+    directory=path.parent
+    if not directory.exists():directory.mkdir(mode=0o755)
+    import stat
+    st=directory.lstat()
+    need(directory.resolve()==directory and stat.S_ISDIR(st.st_mode)
+         and st.st_uid==consumer.db.stat().st_uid and not st.st_mode&0o022,
+         'physical_root_projection_directory')
     owner = consumer.db.stat().st_uid
     effective = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
     identity = dict(material['identity'], effective_after=effective.isoformat().replace('+00:00', 'Z'))
@@ -272,7 +280,7 @@ def publish_entry_data(consumer, writer, candidate_digest, *, now):
         if prior.get('candidate_package_sha256') == candidate_digest:
             identity['effective_after'] = prior.get('effective_after')
             need(identity == prior and previous.get('data') == material['data'], 'published_identity_changed')
-            need(current_entry_data(consumer,writer,now=now)==previous,'publication_changed_during_read')
+            need(current_entry_data(consumer,writer,now=now,identity=identity)==previous,'publication_changed_during_read')
             return previous
     need(effective < utc(identity['valid_until']), 'activation_after_expiry')
     value = dict(schema_version=1, identity=identity, data=material['data'])
@@ -283,14 +291,18 @@ def publish_entry_data(consumer, writer, candidate_digest, *, now):
     return value
 
 
-def current_entry_data(consumer, writer, *, now):
+def current_entry_data(consumer, writer, *, now, identity=None):
     """Re-read the protected original and original signed archive, not a summary."""
-    from executor.account_native_client import read_fixed
-    path = consumer.directory / writer['package_sha256'] / 'control/entry_version.json'
+    from executor.account_native_client import read_fixed,entry_publication_path
+    control = consumer.directory / writer['package_sha256'] / 'control'
+    if identity is None:
+        identity=read_fixed(control/'entry_gate.json',consumer.db.stat().st_uid,50_000).get('entry_version')
+    path = entry_publication_path(control,identity)
     value = read_fixed(path, consumer.db.stat().st_uid, 50_000)
     need(type(value) is dict and set(value) == {'schema_version', 'identity', 'data'}
          and type(value['schema_version']) is int and value['schema_version'] == 1,
          'published_schema')
+    need(value['identity']==identity,'requested_material_identity')
     identity = value['identity']
     need(type(identity) is dict, 'published_identity')
     material = prepared_entry_data(consumer, writer, identity.get('candidate_package_sha256'), now=now)
@@ -306,7 +318,7 @@ def current_entry_data(consumer, writer, *, now):
 def check_entry_intent(consumer, writer, connection, body, now):
     """Called inside the ORIGINAL Root reservation/revalidation transaction."""
     from executor.account_native_client import check_entry_identity
-    value = current_entry_data(consumer, writer, now=now)
+    value = current_entry_data(consumer, writer, now=now,identity=body.get('entry_version'))
     identity = value['identity']
     need(body.get('entry_version') == identity, 'intent_active_identity')
     check_entry_identity(writer, identity, body['pair'], body['signal_at'], now=now)

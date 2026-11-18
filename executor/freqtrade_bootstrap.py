@@ -146,7 +146,7 @@ class EntryGuard:
             if c.get('entry_version') is not None:
                 from executor.account_native_client import read_entry_publication
                 identity=c['entry_version']
-                read_entry_publication(self.binding,self.control.parent/'entry_version.json',
+                read_entry_publication(self.binding,self.control.parent,
                     self.control_owner,identity['pairs'][0],now,clock=clock,identity=identity)
                 entry_end=parsed(identity['valid_until'])
             now=clock()
@@ -183,7 +183,7 @@ class EntryGuard:
             return None
         need(type(marker) is str and marker and json.loads(marker)==identity,
              'account_cached_signal_entry_version_changed')
-        read_entry_publication(self.binding,self.control.parent/'entry_version.json',
+        read_entry_publication(self.binding,self.control.parent,
             self.control_owner,pair,signal_at,clock=lambda:datetime.now(timezone.utc),identity=identity)
         return identity
 
@@ -459,18 +459,20 @@ def install_entry_data_reader(strategy,guard,*,clock=None):
     models=deepcopy(strategy.model_exports)
     costs=deepcopy(strategy.commission_observations)
     limits=deepcopy(strategy.model_valid_until)
-    path=guard.control.parent/'entry_version.json'
     def populate(self,dataframe,metadata):
+        prior_costs,prior_limits=self.commission_observations,self.model_valid_until
         self.commission_observations=deepcopy(costs)
         self.model_valid_until=deepcopy(limits)
         marker=''
         try:
             client.need(self.model_exports==models,'account_strategy_original_model_mutated')
-            if not dataframe.empty and path.exists():
+            control=client.read_fixed(guard.control,guard.control_owner,50_000)
+            active=client.entry_control_identity(guard.binding,control,now=clock())
+            if not dataframe.empty and active is not None:
                 closed=dataframe.iloc[-1]['date'].to_pydatetime()+timedelta(
                     seconds=timeframe_to_seconds(self.timeframe))
-                material=client.read_entry_publication(guard.binding,path,guard.control_owner,
-                    metadata['pair'],closed,clock=clock)
+                material=client.read_entry_publication(guard.binding,guard.control.parent,guard.control_owner,
+                    metadata['pair'],closed,clock=clock,identity=active)
                 identity,data=material['identity'],material['data']
                 client.need(type(data) is dict and set(data)==
                     {'FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL'},'account_strategy_entry_data_shape')
@@ -497,6 +499,8 @@ def install_entry_data_reader(strategy,guard,*,clock=None):
             result['qf_entry_version_json']=''
             result['qf_entry_version_status']=str(exc) if isinstance(exc,client.Blocked) else type(exc).__name__
             return result
+        finally:
+            self.commission_observations,self.model_valid_until=prior_costs,prior_limits
     strategy.populate_entry_trend=MethodType(populate,strategy)
     return True
 

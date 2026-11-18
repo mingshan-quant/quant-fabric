@@ -80,13 +80,29 @@ def read_fixed(path,owner,limit=MAX_MESSAGE_BYTES):
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in ()).throw(Blocked('account_nonfinite')))
 
 
-def read_entry_publication(binding,path,owner,pair,slot,*,clock,identity=None):
+def entry_publication_path(control,identity):
+    need(type(identity) is dict and type(identity.get('candidate_package_sha256')) is str
+         and re.fullmatch('[0-9a-f]{64}',identity['candidate_package_sha256']),
+         'account_entry_version_path_identity')
+    return Path(control)/'entry_versions'/(identity['candidate_package_sha256']+'.json')
+
+
+def entry_control_identity(binding,control,*,now):
+    need(type(control) is dict and control.get('run_id')==binding['run_id']
+         and control.get('package_sha256')==binding['package_sha256']
+         and utc(control['observed_at'])<=utc(now)<utc(control['valid_until'])
+         and (utc(now)-utc(control['observed_at'])).total_seconds()<=20,
+         'account_current_entry_control_stale_or_unbound')
+    return control.get('entry_version')
+
+
+def read_entry_publication(binding,control,owner,pair,slot,*,clock,identity):
     """Same protected read used by real strategy and permit consumers."""
-    value=read_fixed(path,owner,50_000)
+    value=read_fixed(entry_publication_path(control,identity),owner,50_000)
     need(type(value) is dict and set(value)=={'schema_version','identity','data'}
          and type(value['schema_version']) is int and value['schema_version']==1
          and type(value['identity']) is dict
-         and (identity is None or value['identity']==identity),'account_entry_version_publication')
+         and value['identity']==identity,'account_entry_version_publication')
     identity=value['identity']
     raw=json.dumps(value['data'],ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
     need(hashlib.sha256(raw).hexdigest()==identity.get('data_sha256'),'account_entry_version_data')
@@ -186,7 +202,7 @@ class WorkerPermit:
                 result = _without_signal_context(result)
         return result
     def _entry_version(self,identity,pair,slot):
-        return read_entry_publication(self.binding,self.permit.parent/'entry_version.json',
+        return read_entry_publication(self.binding,self.permit.parent,
                                       self.owner,pair,slot,clock=self.clock,identity=identity)
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner)
@@ -197,10 +213,16 @@ class WorkerPermit:
         need(value.get('entry_version')==body.get('entry_version'),'account_permit_entry_version')
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
+        control=read_fixed(self.guard.control,self.owner,50_000)
+        need(type(control) is dict,'account_current_entry_control_stale_or_unbound')
+        need(control.get('entry_version')==body.get('entry_version'),'account_permit_active_entry_version_changed')
         if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
         # Candidate I/O may cross the short permit/signal boundary. Use one
         # final clock for every deadline after all protected reads and hashes.
         now=utc(self.clock())
+        entry_control_identity(self.binding,control,now=now)
+        need(control.get('reconciliation')=='PASS' and control.get('new_entries_allowed') is True,
+             'account_current_entry_control_closed')
         if 'entry_version' in body:
             check_entry_identity(self.binding,body['entry_version'],body['pair'],body['signal_at'],now=now)
         at,end=utc(value['observed_at']),utc(value['valid_until'])
@@ -237,7 +259,8 @@ class WorkerPermit:
         try:self._permit(body)
         except FileNotFoundError:return False
         except Blocked as e:
-            if str(e) in ('account_wait_authorization','account_permit_binding','account_permit_stale_or_expired'):
+            if str(e) in ('account_wait_authorization','account_permit_binding','account_permit_stale_or_expired',
+                          'account_current_entry_control_closed','account_current_entry_control_stale_or_unbound'):
                 c.execute('UPDATE account_native_requests SET reason=? WHERE client_id=?',(str(e),client_id))
                 return False
             raise

@@ -9,7 +9,7 @@ import json
 import os
 import sqlite3
 import unittest
-from executor.account_native_client import WorkerPermit, atomic
+from executor.account_native_client import WorkerPermit, atomic,entry_publication_path
 from executor.account_native_root import NativeAccountRoot
 from executor.daily_probe_ctl import Blocked
 from executor.freqtrade_bootstrap import EntryGuard
@@ -62,7 +62,9 @@ class EntryPermit(unittest.TestCase):
         self.view = risk_control(snapshot,quotes(self.record['pairs']),self.record,
                                  now=self.now,entry_version=self.identity)
         self.assertTrue(self.view['new_entries_allowed'])
-        return self.root.update(snapshot,self.view,quotes)
+        account=self.root.update(snapshot,self.view,quotes)
+        atomic(self.control/'entry_gate.json',dict(self.view,account_gate=account),mode=0o444)
+        return account
 
     def row(self):
         with sqlite3.connect(self.worker.db) as c:return self.worker.row(c,self.args['client_id'])
@@ -106,7 +108,7 @@ class EntryPermit(unittest.TestCase):
 
     def test_worker_rechecks_published_identity_before_create_and_unknown_is_not_rearmed(self):
         self.assertFalse(self.request());self.poll();self.assertTrue(self.request())
-        path=self.control/'entry_version.json'
+        path=entry_publication_path(self.control,self.identity)
         changed=copy.deepcopy(self.material);changed['data']['COMMISSION_OBSERVATIONS'][self.pair]['60']['source_ref']='TAMPER'
         atomic(path,changed,mode=0o444)
         kwargs=dict(pair=self.pair,side='buy',amount='0.2',rate='100',leverage='2',ordertype='limit')
@@ -156,6 +158,12 @@ class EntryPermit(unittest.TestCase):
         permit=json.loads((self.control/'account_permit.json').read_bytes())
         from executor.daily_probe_ctl import utc
         end=utc(permit['valid_until'])
+        # Original control may refresh while a short permit remains old. Keep
+        # that control valid to isolate the permit deadline itself.
+        control=json.loads((self.control/'entry_gate.json').read_bytes())
+        control.update(observed_at=stamp(end-timedelta(seconds=1)),
+                       valid_until=stamp(end+timedelta(seconds=14)))
+        atomic(self.control/'entry_gate.json',control,mode=0o444)
         ticks=iter((end-timedelta(microseconds=1),end))
         self.worker.clock=lambda:next(ticks)
         with self.assertRaisesRegex(Blocked,'permit_stale_or_expired'):

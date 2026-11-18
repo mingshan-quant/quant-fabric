@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from executor import freqtrade_bootstrap as boot
-from executor.account_native_client import atomic
+from executor.account_native_client import atomic,entry_publication_path
 from executor.daily_probe_ctl import Blocked
 from executor.freqtrade_supervisor import collect_native,risk_control
 from executor.native_entry_version import publish_entry_data
@@ -37,6 +37,8 @@ class StrategyEntryData(unittest.TestCase):
             fundingTimestamp=int((self.w.now+timedelta(hours=2)).timestamp()*1000)))
         self.old_exit=self.strategy.custom_exit.__func__
         self.old_models=copy.deepcopy(self.strategy.model_exports)
+        self.old_costs=copy.deepcopy(self.strategy.commission_observations)
+        self.old_limits=copy.deepcopy(self.strategy.model_valid_until)
         self.control()
 
     def control(self):
@@ -68,7 +70,8 @@ class StrategyEntryData(unittest.TestCase):
         identity=self.w.guard.entry_version_for(self.w.pair,wire.stamp(self.w.now),marker)
         self.assertEqual(identity,self.w.identity)
         self.assertTrue(self.w.guard.allow(now=self.w.now)[0])  # Original manifest is expired.
-        self.assertEqual(self.strategy.commission_observations,self.w.material['data']['COMMISSION_OBSERVATIONS'])
+        self.assertEqual(self.strategy.commission_observations,self.old_costs)
+        self.assertEqual(self.strategy.model_valid_until,self.old_limits)
         context=json.loads(result.iloc[-1]['qf_frozen_signal_context'])
         self.assertEqual(context['commission_funding_observation']['source_ref'],'EPHEMERAL_TEST_FEES')
         self.assertEqual(self.strategy.model_exports,self.old_models)
@@ -102,17 +105,18 @@ class StrategyEntryData(unittest.TestCase):
         self.install()
         changed=copy.deepcopy(self.w.material)
         changed['data']['COMMISSION_OBSERVATIONS'][self.w.pair]['60']['source_ref']='TAMPER'
-        atomic(self.w.control/'entry_version.json',changed,mode=0o444)
+        path=entry_publication_path(self.w.control,self.w.identity)
+        atomic(path,changed,mode=0o444)
         result=self.populate();self.assertEqual(int(result['enter_long'].sum()),0)
         self.assertFalse(self.w.guard.allow(now=self.w.now)[0])
         self.assertIs(self.strategy.custom_exit.__func__,self.old_exit)
-        atomic(self.w.control/'entry_version.json',self.w.material,mode=0o444)
+        atomic(path,self.w.material,mode=0o444)
         self.strategy.model_exports=copy.deepcopy(self.old_models)
         self.strategy.model_exports[self.w.pair]['coefficients'][0][0]+=.1
         self.assertEqual(int(self.populate()['enter_long'].sum()),0)
 
     def test_without_active_refresh_original_callback_and_gate_remain_compatible(self):
-        (self.w.control/'entry_version.json').unlink()
+        entry_publication_path(self.w.control,self.w.identity).unlink()
         self.w.now=wire.NOW+timedelta(seconds=60)
         snapshot=collect_native(self.w.state,self.w.record)
         quotes={p:dict(mark='100',observed_at=wire.stamp(self.w.now))for p in self.w.record['pairs']}
@@ -123,6 +127,82 @@ class StrategyEntryData(unittest.TestCase):
         self.assertEqual(result.iloc[-1]['qf_entry_version_json'],'')
         self.assertIsNone(self.w.guard.entry_version_for(self.w.pair,wire.stamp(self.w.now),''))
         self.assertTrue(self.w.guard.allow(now=self.w.now)[0])
+
+    def early(self,*,subset=False):
+        # A separate real signed case BEFORE the original fee/manifest expiry.
+        with patch.object(StrategyEntryData,'control',lambda _case:None):
+            case=StrategyEntryData('runTest');case.setUp()
+        self.addCleanup(case.doCleanups)
+        raw=case.w.f.package('early',pairs=[case.w.pair] if subset else None)
+        case.w.candidate=case.w.f.prepare(raw,at=wire.NOW+timedelta(seconds=30))
+        case.w.now=wire.NOW+timedelta(seconds=61)
+        case.w.material=publish_entry_data(case.w.consumer,case.w.record,
+            case.w.candidate['package_sha256'],now=case.w.now)
+        case.w.identity=case.w.material['identity']
+        return case
+
+    def legacy_control(self):
+        snapshot=collect_native(self.w.state,self.w.record)
+        quotes={p:dict(mark='100',observed_at=wire.stamp(self.w.now))for p in self.w.record['pairs']}
+        control=risk_control(snapshot,quotes,self.w.record,now=self.w.now)
+        atomic(self.w.control/'entry_gate.json',control,mode=0o444)
+        self.assertTrue(self.w.guard.allow(now=self.w.now)[0])
+        return snapshot,quotes,control
+
+    def test_unselected_staged_material_does_not_change_original_signals(self):
+        case=self.early();case.legacy_control();case.install()
+        for second in (61,120):
+            case.w.now=wire.NOW+timedelta(seconds=second);case.legacy_control()
+            result=case.populate(case.frame(wire.NOW+timedelta(seconds=60 if second==61 else 120)))
+            self.assertEqual(int(result['enter_long'].sum()),1)
+            self.assertEqual(result.iloc[-1]['qf_entry_version_json'],'')
+
+    def test_staging_another_candidate_preserves_current_active_material(self):
+        case=self.early();case.w.now=wire.NOW+timedelta(seconds=120);case.control();case.install()
+        active=case.populate().iloc[-1]['qf_entry_version_json']
+        following=case.w.f.prepare(case.w.f.package('following'),at=case.w.now)
+        case.w.now+=timedelta(seconds=1)
+        pending=publish_entry_data(case.w.consumer,case.w.record,following['package_sha256'],now=case.w.now)
+        self.assertNotEqual(pending['identity']['candidate_package_sha256'],case.w.identity['candidate_package_sha256'])
+        self.assertGreater(pending['identity']['effective_after'],wire.stamp(case.w.now))
+        result=case.populate(case.frame(wire.NOW+timedelta(seconds=120)))
+        self.assertEqual(result.iloc[-1]['qf_entry_version_json'],active)
+        self.assertEqual(int(result['enter_long'].sum()),1)
+
+    def test_subset_entry_callback_preserves_other_pairs_absolute_model_expiry(self):
+        case=self.early(subset=True);case.w.now=wire.NOW+timedelta(seconds=120);case.control();case.install()
+        case.populate()
+        self.assertEqual(case.strategy.model_valid_until,case.old_limits)
+        other=next(p for p in case.old_limits if p!=case.w.pair)
+        end=pd.Timestamp(case.old_limits[other])
+        bars=pd.DataFrame(dict(date=pd.date_range(end=end-pd.Timedelta(minutes=1),periods=61,freq='min'),
+            open=100.,close=100.,high=101.,low=99.,volume=10.))
+        self.assertEqual(case.strategy.populate_indicators(bars,{'pair':other}).iloc[-1]['do_predict'],0)
+
+    def test_reverting_active_control_cannot_use_an_already_armed_candidate_permit(self):
+        case=self.early();case.w.now=wire.NOW+timedelta(seconds=120)
+        case.w.args.update(slot=wire.stamp(case.w.now),entry_version=case.w.identity)
+        case.control();case.install();self.assertFalse(case.w.request());case.w.poll();self.assertTrue(case.w.request())
+        case.legacy_control()
+        kwargs=dict(pair=case.w.pair,side='buy',amount='0.2',rate='100',leverage='2',ordertype='limit',initial_order=True)
+        self.assertTrue(case.w.guard.validate_order(kwargs,now=case.w.now)[0])
+        with self.assertRaisesRegex(Blocked,'active_entry_version_changed'):
+            case.w.worker.before_create(case.w.args['client_id'],kwargs)
+        self.assertEqual(case.w.row()['phase'],'ARMED')
+
+    def test_activating_candidate_cannot_upgrade_an_armed_original_unversioned_request(self):
+        case=self.early();case.w.now=wire.NOW+timedelta(seconds=120)
+        case.w.args.update(slot=wire.stamp(case.w.now),entry_version=None)
+        snapshot,quotes,control=case.legacy_control()
+        self.assertFalse(case.w.request())
+        account=case.w.root.update(snapshot,control,lambda pairs:quotes)
+        atomic(case.w.control/'entry_gate.json',dict(control,account_gate=account),mode=0o444)
+        self.assertTrue(case.w.request())
+        case.w.now+=timedelta(seconds=1);case.control()
+        with self.assertRaisesRegex(Blocked,'active_entry_version_changed'):
+            case.w.worker.before_create(case.w.args['client_id'],dict(pair=case.w.pair,side='buy',
+                amount='0.2',rate='100',leverage='2',ordertype='limit'))
+        self.assertEqual(case.w.row()['phase'],'ARMED')
 
 
 if __name__=='__main__':unittest.main()

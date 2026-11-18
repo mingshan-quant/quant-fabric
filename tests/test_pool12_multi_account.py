@@ -209,6 +209,12 @@ class MultiAccount(unittest.TestCase):
             atomic(permit.permit,dict(value,state='AUTHORIZED',observed_at=stamp(NOW),
                 valid_until=stamp(NOW+timedelta(seconds=15)),
                 expires_at=stamp(NOW+timedelta(seconds=60)),risk_day=NOW.date().isoformat()))
+            # This handoff-only fixture now also supplies the existing Root
+            # control used by the final active-identity fence. No venue proof.
+            from executor.freqtrade_supervisor import risk_control
+            snapshot=dict(trades=[],orders=[],snapshot_sha256='e'*64)
+            quotes={p:dict(mark='100',observed_at=stamp(NOW))for p in binding['pairs']}
+            atomic(control/'entry_gate.json',risk_control(snapshot,quotes,binding,now=NOW),mode=0o444)
             self.assertTrue(permit.predispatch(c,client_id='qf-b',slot=stamp(NOW),pair=SOL))
 
     def test_reserved_source_wait_expires_without_holding_next_coin(self):
