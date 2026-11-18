@@ -80,6 +80,9 @@ class OriginalR5Slots(unittest.TestCase):
         CREATE TABLE order_events(run_id,body);CREATE TABLE account_gate_scope(body,policy_hash,scope);
         CREATE TABLE account_gate_intents(body,client_order_id,intent_id,order_id,reason,receipt,scope,signal_id,state,strategy_id);''')
         obj=object.__new__(K.IncidentContract);obj.hids={K.OLD_RUN,*('dry-'+str(i)*32 for i in range(1,6))};obj.history={}
+        # This fixture isolates the original cold _db contract, not warm recovery
+        # or a transaction batch. The real constructor initializes both fields.
+        obj.warm=False;obj._batch=None
         def row(pkg,rid,state):
             rec={'package_sha256':pkg,'run_id':rid,'account_gate_scope':{'environment':'TEST','exchange':'binance','account_id':'qfthin-binance-test'}}
             c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(pkg,rid,state,'2026-10-26T18:00:00Z',P.canonical(rec)));return rec
@@ -155,23 +158,28 @@ class ExistingWiring(unittest.TestCase):
         self.assertEqual(len(binds),1);self.assertTrue(binds[0].endswith('/R44_PREPARE_TEST_ONCE_'+P.INACTIVE_PACKAGE+'/NATIVE_PROFILE.json'))
         self.assertIn('--property=ProtectHome=tmpfs',argv);self.assertIn('--property=MemoryMax=134217728',argv)
         self.assertIn('--property=MemorySwapMax=0',argv);self.assertIn('--property=TasksMax=32',argv)
-    def test_exact_PR85_consumer_generates_all_five_order_keys(self):
-        raw=(HERE/'executor/freqtrade_consumer.py').read_bytes()
-        self.assertEqual(pin(raw),{'bytes':21369,'sha256':'75802551c9c9241d2425d960da3d13179e0c6089c5047f0ca1f3c7a2560c1b64'})
-        node=next(n for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef)and n.name=='config_for')
-        env={};exec(compile(ast.Module(body=[node],type_ignores=[]),'fixture-config-for','exec'),env)
-        out=env['config_for']({'timeframe':'5m','pairs':['ETH/USDT:USDT']})
-        self.assertEqual(out['order_types'],{'entry':'limit','exit':'limit','stoploss':'limit','stoploss_on_exchange':False,'stoploss_on_exchange_interval':60})
-    def test_R5_exact_provider_pin_and_original_risk_methods_unchanged(self):
+    # Current order configuration and its generated-file hash are covered by
+    # test_freqtrade_consumer.ConsumerTests.test_prepared_config_pins_complete_keyless_order_types.
+    # This historical fixture namespace must not pin the whole current consumer.
+    def test_R5_provider_pin_and_preserved_v1_risk_methods(self):
         self.assertEqual(K.ROOT_PROVIDER_SHA256,pin((HERE/'executor/keyless_test_incident_root_source_v1.py').read_bytes())['sha256'])
         authority=(HERE/'tools/r44_stopped098_authority.py').read_text()
         original_authority=(SUPPORT/'original_authority_builder.py').read_text()
-        self.assertEqual(authority,original_authority.replace("PROVIDER_SHA='ccaa36dd9feea11b99291bc804febf115319315ff3cbba9f947edd18f0217b8b'","PROVIDER_SHA='"+K.ROOT_PROVIDER_SHA256+"'"))
+        def top_function(source,name):
+            return ast.dump(next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef)and n.name==name),include_attributes=False)
+        # V2 adds warm recovery below the preserved V1 builder. Compare the
+        # original builder itself; whole-file equality would reject that extension.
+        self.assertEqual(top_function(authority,'build'),top_function(original_authority,'build'))
+        warm_pin=next(ast.literal_eval(n.value)for n in ast.parse(authority).body if isinstance(n,ast.Assign)
+          and any(isinstance(t,ast.Name)and t.id=='WARM_PROVIDER_SHA'for t in n.targets))
+        self.assertEqual(warm_pin,K.ROOT_PROVIDER_SHA256)
         old=(SUPPORT/'original_r5.py').read_text();new=(HERE/'executor/keyless_test_incident_v1.py').read_text()
         def method(s,name):
             cls=next(n for n in ast.parse(s).body if isinstance(n,ast.ClassDef)and n.name=='IncidentContract')
             return ast.dump(next(n for n in cls.body if isinstance(n,ast.FunctionDef)and n.name==name),include_attributes=False)
-        for name in ('check','entry_reason','risk_view','reconcile_targets','assert_mutable_intent'):
+        # check/risk_view now include batch freshness and warm-state handling;
+        # the unchanged financial and immutable-history guards stay bound here.
+        for name in ('entry_reason','reconcile_targets','assert_mutable_intent'):
             self.assertEqual(method(old,name),method(new,name))
 
 

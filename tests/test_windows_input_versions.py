@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-HERE = (Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime"))
+HERE = Path(__file__).resolve().parents[1] / "core"
 sys.path.insert(0, str(HERE / "producer"))
 import input_versions as I
 import supply_core as S
