@@ -131,10 +131,10 @@ def collect(start, end, selected):
     from executor.live_venue_v1 import BinanceReads
     reader = BinanceReads(scope["credentials_file"], credential_identity=scope["credentials_identity"])
     income = read_window(reader, start, end)
-    mode = reader.read("/fapi/v1/multiAssetsMargin")
-    if mode.get("multiAssetsMargin") is not False:
-        raise ValueError("ACCOUNT_REPORT_USDT_SCOPE_UNPROVEN")
     try:
+        mode = reader.read("/fapi/v1/multiAssetsMargin")
+        if mode.get("multiAssetsMargin") is not False:
+            raise ValueError("ACCOUNT_REPORT_USDT_SCOPE_UNPROVEN")
         sample = _account_sample(reader)
     except (OSError, TypeError, KeyError, ValueError, RuntimeError, AttributeError) as error:
         sample = {"status": "UNKNOWN", "reason": _reason(error)}

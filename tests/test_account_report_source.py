@@ -84,6 +84,22 @@ class AccountIncomeTest(unittest.TestCase):
         self.assertEqual(source._account_sample(reader),
                          dict(status="READ", at=END, equity="0", wallet="0", unrealized="0"))
 
+    def test_unknown_equity_scope_preserves_verified_income(self):
+        selected = "a" * 64
+        scope = dict(package_sha256=selected, credentials_file="unused", credentials_identity="unused",
+                     run_id="live-example", account_id="configured-label")
+        binding = {"_binding": lambda _: (Path("."), scope, "same-selection")}
+        reader = Reader([[income("TRANSFER", 1, "15")], {"multiAssetsMargin": True}])
+        reader.sources = []
+        with (patch("runpy.run_path", return_value=binding),
+              patch.object(source.sys, "path", list(source.sys.path)),
+              patch("executor.live_venue_v1.BinanceReads", return_value=reader)):
+            result = source.collect(START, END, selected)
+        self.assertEqual(result["status"], "READ")
+        self.assertEqual(result["cashflow"]["usdt_transfer"], "15")
+        self.assertEqual(result["sample"], {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_USDT_SCOPE_UNPROVEN"})
+        self.assertEqual(len(reader.calls), 2)
+
 
 class AccountReportCompositionTest(unittest.TestCase):
     def test_current_capture_uses_old_report_and_same_window_only(self):
@@ -106,6 +122,7 @@ def _owner_scale_markdown(report, current, view, test_draft):
             "_ri_dump": lambda obj: json.dumps(obj, sort_keys=True).encode(),
             "_current_document": lambda path, bound: ({"selected_package_sha256": selected}, {}),
         }
+        ns["digest"] = lambda value: sha256(ns["_ri_dump"](value)).hexdigest()
         exec(compile(compiled, "actual-composer-fixture", "exec"), ns)
         observed = source._stamp(END) + timedelta(seconds=8)
         payload = {"schema": "qf.report-account-source.v1", "status": "READ",
@@ -139,13 +156,23 @@ def _owner_scale_markdown(report, current, view, test_draft):
             command.assert_called_once()
         unknown = new["current_mini_hub_v1"]["owner_account_v1"]
         carry = ns["preserve_sealed_account_readout"]
-        carry({"research_operating_v1": new}, {"research_operating_v1": dict(view, projection_sha256="invalid")})
+        current = new["current_mini_hub_v1"]
+        marks = {"current_mini_hub_v1": {"sha256": ns["digest"](current)}}
+        snapshot = {"research_operating_v1": new, "current_state": {"current_mini_hub_v1": current},
+                    "source_watermarks": marks, "source_identity": ns["digest"](marks)}
+        previous = {"research_operating_v1": view, "report_id": "prior", "revision": 1,
+                    "source_identity": "a" * 64}
+        carry(snapshot, dict(previous, research_operating_v1=dict(view, projection_sha256="invalid")))
         self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], unknown)
         other = dict(new, window=dict(window, start="2026-11-17T21:00:00Z"))
-        carry({"research_operating_v1": other}, {"research_operating_v1": view})
+        carry(dict(snapshot, research_operating_v1=other), previous)
         self.assertEqual(other["current_mini_hub_v1"]["owner_account_v1"], unknown)
-        carry({"research_operating_v1": new}, {"research_operating_v1": view})
+        carry(snapshot, previous)
         self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], payload)
+        self.assertEqual(current["owner_account_v1"], unknown)
+        self.assertEqual(ns["digest"](current), marks["current_mini_hub_v1"]["sha256"])
+        self.assertEqual(marks["sealed_account_readout"]["account_sha256"], ns["digest"](payload))
+        self.assertEqual(ns["digest"](marks), snapshot["source_identity"])
         body = {k: v for k, v in new.items() if k != "projection_sha256"}
         self.assertEqual(new["projection_sha256"], sha256(ns["_ri_dump"](body)).hexdigest())
 

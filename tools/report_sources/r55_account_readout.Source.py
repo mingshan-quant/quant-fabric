@@ -71,6 +71,10 @@ def preserve_sealed_account_readout(snapshot, previous):
         cash = account['cashflow']
         sample = account['sample']
         current = view['current_mini_hub_v1']
+        watermarks = snapshot['source_watermarks']
+        seal_source = {'status': 'CARRIED_FROM_VERIFIED_SEAL', 'report_id': previous['report_id'],
+                       'revision': previous['revision'], 'source_identity': previous['source_identity'],
+                       'projection_sha256': prior['projection_sha256'], 'account_sha256': digest(account)}
         if (current.get('owner_account_v1', {}).get('reason') != 'ACCOUNT_SAMPLE_MISSED_NATURAL_WINDOW'
                 or account.get('schema') != 'qf.report-account-source.v1'
                 or account.get('status') != 'READ' or prior['window'] != view['window']
@@ -84,7 +88,13 @@ def preserve_sealed_account_readout(snapshot, previous):
             return
     except (KeyError, TypeError, ValueError, AttributeError):
         return
+    # collect_snapshot shares this dict with current_state and freezes the
+    # latter's watermark before the generator carries closed-window evidence.
+    view['current_mini_hub_v1'] = dict(current)
     _attach_account_readout(view, account)
+    if view['current_mini_hub_v1'].get('owner_account_v1') is account:
+        watermarks['sealed_account_readout'] = seal_source
+        snapshot['source_identity'] = digest(watermarks)
 
 
 _account_previous_render = _owner_scale_markdown
