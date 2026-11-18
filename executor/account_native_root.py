@@ -485,8 +485,6 @@ class NativeAccountRoot:
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
         if 'entry_version' in body:
             permit['entry_version']=body['entry_version']
-            permit['valid_until']=stamp(min(now+timedelta(seconds=15),deadline,
-                                           utc(body['entry_version']['valid_until'])))
         if local['phase']=='REQUESTED' and native is None:
             if current_control['new_entries_allowed']:
                 row=self.gate.reserve_intent(body)
@@ -504,6 +502,11 @@ class NativeAccountRoot:
             # Never turn this into another authorization. The already-read grant
             # remains valid only for its original short validity and signal TTL.
             return state
+        if permit['state']=='AUTHORIZED' and 'entry_version' in body:
+            # Only index the candidate after the original Gate has validated
+            # it. A malformed worker field must reject this request locally.
+            permit['valid_until']=stamp(min(utc(permit['valid_until']),deadline,
+                                           utc(body['entry_version']['valid_until'])))
         atomic(self.base/'control/account_permit.json',permit,mode=0o444)
         state['last_intent_id']=body['intent_id'];state['permit_state']=permit['state']
         return state

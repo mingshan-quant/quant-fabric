@@ -257,7 +257,14 @@ class AccountGate:
                 or body['pair'] not in r.get('pairs',[])):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if 'entry_version' in body:
             if self.entry_version_check is None:return 'ENTRY_VERSION_READER_NOT_INSTALLED'
-            try:self.entry_version_check(c,r,body,now)
+            try:
+                self.entry_version_check(c,r,body,now)
+                # Full signed/prepared reads can cross both candidate and
+                # signal deadlines. Recheck all later predicates at the final
+                # sample, within the same original SQLite transaction.
+                now=self.clock()
+                from executor.account_native_client import check_entry_identity
+                check_entry_identity(r,body['entry_version'],body['pair'],body['signal_at'],now=now)
             except (OSError,ValueError,KeyError,TypeError,AttributeError,OverflowError):return 'ENTRY_VERSION_INVALID'
         elif utc(r['expires_at'])<=now:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if self.dynamic:

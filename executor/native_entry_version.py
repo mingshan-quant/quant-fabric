@@ -266,14 +266,15 @@ def publish_entry_data(consumer, writer, candidate_digest, *, now):
     owner = consumer.db.stat().st_uid
     effective = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
     identity = dict(material['identity'], effective_after=effective.isoformat().replace('+00:00', 'Z'))
-    need(effective < utc(identity['valid_until']), 'activation_after_expiry')
     if path.exists():
         previous = read_fixed(path, owner, 50_000)
         prior = previous.get('identity', {})
         if prior.get('candidate_package_sha256') == candidate_digest:
             identity['effective_after'] = prior.get('effective_after')
             need(identity == prior and previous.get('data') == material['data'], 'published_identity_changed')
+            need(current_entry_data(consumer,writer,now=now)==previous,'publication_changed_during_read')
             return previous
+    need(effective < utc(identity['valid_until']), 'activation_after_expiry')
     value = dict(schema_version=1, identity=identity, data=material['data'])
     # Same original atomic+directory-fsync writer; the existing mount is read-only
     # to the worker. No candidate Python or writable path is imported.

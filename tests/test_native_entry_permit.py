@@ -151,5 +151,49 @@ class EntryPermit(unittest.TestCase):
                 amount='0.2',rate='100',leverage='2',ordertype='limit'))
         self.assertEqual(self.row()['phase'],'ARMED')
 
+    def test_protected_candidate_read_crossing_short_permit_boundary_denies_create(self):
+        self.assertFalse(self.request());self.poll();self.assertTrue(self.request())
+        permit=json.loads((self.control/'account_permit.json').read_bytes())
+        from executor.daily_probe_ctl import utc
+        end=utc(permit['valid_until'])
+        ticks=iter((end-timedelta(microseconds=1),end))
+        self.worker.clock=lambda:next(ticks)
+        with self.assertRaisesRegex(Blocked,'permit_stale_or_expired'):
+            self.worker.before_create(self.args['client_id'],dict(pair=self.pair,side='buy',
+                amount='0.2',rate='100',leverage='2',ordertype='limit'))
+        self.assertEqual(self.row()['phase'],'ARMED')
+
+    def test_real_root_reverification_crossing_candidate_and_signal_deadline_denies(self):
+        self.now=NOW+timedelta(seconds=1199,microseconds=999999)
+        self.args['slot']=stamp(NOW+timedelta(seconds=1140))
+        self.assertFalse(self.request());self.poll()
+        original=self.root.gate.entry_version_check
+        def crosses(connection,record,body,now):
+            result=original(connection,record,body,now)
+            self.now=NOW+timedelta(seconds=1200)
+            return result
+        self.root.gate.entry_version_check=crosses
+        result=self.root.gate.revalidate_unconsumed_permit(self.args['client_id'])
+        self.assertFalse(result['allowed'])
+        self.assertEqual(result['reason'],'ENTRY_VERSION_INVALID')
+        self.assertEqual(self.row()['phase'],'REQUESTED')
+
+    def test_incomplete_version_in_original_worker_journal_is_local_rejection(self):
+        self.assertFalse(self.request())
+        body=self.row()['body'];body['entry_version']={'kind':'BROKEN'}
+        with sqlite3.connect(self.worker.db) as c:
+            c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?',
+                      (json.dumps(body),self.args['client_id']))
+        atomic(self.state/'account_request.json',{'schema_version':1,'intent':body})
+        self.assertEqual(self.poll()['permit_state'],'REJECTED')
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',
+                             (self.record['package_sha256'],)).fetchone()[0],'RUNNING')
+
+    def test_same_publication_retransmission_in_last_five_seconds_is_identical(self):
+        self.now=NOW+timedelta(seconds=1195)
+        self.assertEqual(publish_entry_data(self.consumer,self.record,
+            self.candidate['package_sha256'],now=self.now),self.material)
+
 
 if __name__=='__main__':unittest.main()

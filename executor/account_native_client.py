@@ -172,24 +172,29 @@ class WorkerPermit:
                 result = _without_signal_context(result)
         return result
     def _entry_version(self,identity,pair,slot):
-        check_entry_identity(self.binding,identity,pair,slot,now=self.clock())
         value=read_fixed(self.permit.parent/'entry_version.json',self.owner,50_000)
         need(type(value) is dict and set(value)=={'schema_version','identity','data'}
              and type(value['schema_version']) is int and value['schema_version']==1
              and value['identity']==identity,'account_entry_version_publication')
         raw=json.dumps(value['data'],ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
         need(hashlib.sha256(raw).hexdigest()==identity['data_sha256'],'account_entry_version_data')
+        check_entry_identity(self.binding,identity,pair,slot,now=self.clock())
         return value
     def _permit(self,body):
-        value=read_fixed(self.permit,self.owner);now=utc(self.clock())
+        value=read_fixed(self.permit,self.owner)
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope
              and value.get('intent_sha256')==h(body) and value.get('intent_id')==body['intent_id']
              and value.get('run_id')==body['run_id'] and value.get('package_sha256')==body['package_sha256']
              and value.get('execution_version')==body['execution_version'],'account_permit_binding')
         need(value.get('entry_version')==body.get('entry_version'),'account_permit_entry_version')
-        if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
+        if 'entry_version' in body:self._entry_version(body['entry_version'],body['pair'],body['signal_at'])
+        # Candidate I/O may cross the short permit/signal boundary. Use one
+        # final clock for every deadline after all protected reads and hashes.
+        now=utc(self.clock())
+        if 'entry_version' in body:
+            check_entry_identity(self.binding,body['entry_version'],body['pair'],body['signal_at'],now=now)
         at,end=utc(value['observed_at']),utc(value['valid_until'])
         deadline=utc(body['signal_at'])+timedelta(seconds=self.cfg['signal_ttl_seconds'])
         need(0<=(now-at).total_seconds()<=15 and now<end<=at+timedelta(seconds=15)
@@ -248,7 +253,6 @@ class WorkerPermit:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             row=self.row(c,client_id)
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
-            self._permit(row['body'])
             need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')in (('buy','sell') if self.environment=='LIVE' else ('buy',))
                  and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
                  and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
@@ -264,6 +268,7 @@ class WorkerPermit:
                          and current<=dec(position['notional'])
                          and current/dec(kwargs['leverage'])<=dec(position['margin']),
                          'account_final_frozen_position_changed')
+            self._permit(row['body'])
             c.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED',reason='BEFORE_ORIGINAL_CREATE' WHERE client_id=?",(client_id,))
     def returned(self,client_id,order,*,recovered=False):
         from executor.execution_environment import order_id_valid
