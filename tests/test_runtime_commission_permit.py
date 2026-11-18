@@ -341,3 +341,38 @@ class RuntimeCommissionPermit(unittest.TestCase):
         with self.assertRaisesRegex(ContractError,'native_current_commission_dynamic_required'):
             self.consumer.prepare(digest,now=NOW,native_profile=target)
         self.assertFalse((self.consumer.directory/digest).exists())
+
+    def legacy_files(self):
+        values={n.targets[0].id:ast.literal_eval(n.value) for n in ast.parse(self.files['strategy.py']).body
+            if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name)
+            and n.targets[0].id in ('FROZEN_EXPORTS','COMMISSION_OBSERVATIONS','MODEL_VALID_UNTIL')}
+        files=dict(self.files);evidence=copy.deepcopy(self.evidence);evidence.pop('execution_commission_read')
+        files['evidence.json']=canonical(evidence)
+        files['strategy.py']=render(values['FROZEN_EXPORTS'],values['COMMISSION_OBSERVATIONS'],
+            valid_until=values['MODEL_VALID_UNTIL']).encode()
+        return files
+
+    def test_shared_current_profile_preserves_unmarked_prepared_support(self):
+        before=self.profile.read_bytes();helper='executor/current_commission.py'
+        record=self.prepare(self.package('legacy-shared-profile',self.legacy_files()))
+        self.assertNotIn('execution_commission_read',record)
+        self.assertNotIn(helper,record['daily_support_sha256'])
+        self.assertIn(helper,json.loads(before)['support_sha256'])
+        inp=self.consumer.directory/record['package_sha256']/'input'
+        self.assertFalse((inp/'qf_daily_support'/helper).exists())
+        self.assertEqual(record['native_profile_sha256'],hashlib.sha256(before).hexdigest())
+        self.assertEqual(self.profile.read_bytes(),before)
+        self.consumer._check_prepared(record)
+
+    def test_unused_current_helper_still_requires_known_hash_and_physical_file(self):
+        cfg=json.loads(self.profile.read_bytes());helper='executor/current_commission.py'
+        for label,edit,reason in [('bad-extra-hash',lambda x:x['support_sha256'].update({helper:'0'*64}),
+                                   'daily_support_hash_mismatch'),
+                                  ('unknown-extra',lambda x:x['support_sha256'].update({'executor/unknown.py':'0'*64}),
+                                   'daily_fixed_support_manifest_required')]:
+            changed=copy.deepcopy(cfg);edit(changed)
+            target=self.path/(label+'.json');target.write_bytes(canonical(changed));target.chmod(0o444)
+            raw=self.package(label,self.legacy_files());digest=self.intake.package(raw)['manifest_sha256']
+            with self.assertRaisesRegex(ContractError,reason):
+                self.consumer.prepare(digest,now=NOW,native_profile=target)
+            self.assertFalse((self.consumer.directory/digest).exists())

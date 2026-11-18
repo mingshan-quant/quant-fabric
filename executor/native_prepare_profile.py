@@ -168,17 +168,23 @@ def prepare_profile(path, *, owner, record, manifest, now):
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
     support=(LIVE_SUPPORT if live else SUPPORT)|({'executor/position_policy.py'} if dynamic else set())
     if record.get('execution_commission_read') is not None:support|={'executor/current_commission.py'}
-    need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==support,
+    available=set(cfg['support_sha256']) if type(cfg['support_sha256']) is dict else set()
+    # One current dynamic profile also receives unmarked packages. Validate the
+    # known extra helper, but keep their prepared Worker support exactly legacy.
+    compatible=(dynamic and record.get('execution_commission_read') is None
+                and available==support|{'executor/current_commission.py'})
+    need(type(cfg['support_sha256']) is dict and (available==support or compatible),
          'daily_fixed_support_manifest_required')
     root=Path(cfg['support_directory'])
     need(root.is_absolute() and root.resolve()==root and root.is_dir(), 'daily_physical_support_directory_required')
-    for relative in sorted(support):
+    for relative in sorted(available):
         expected=cfg['support_sha256'][relative]
         need(type(expected) is str and re.fullmatch(r'[0-9a-f]{64}',expected), 'daily_support_hash_required')
         data=protected(root/relative,owner=owner,maximum=100000)
         need(sha256(data)==expected, 'daily_support_hash_mismatch')
-        files['qf_daily_support/'+relative]=data
-    fields['daily_support_sha256']=cfg['support_sha256']
+        if relative in support:
+            files['qf_daily_support/'+relative]=data
+    fields['daily_support_sha256']={name:cfg['support_sha256'][name] for name in sorted(support)}
     if cfg['daily_diagnostic'] and not dynamic and live and 'ETH/USDT:USDT' not in record['pairs']:
         fields['daily_diagnostic_status'] = 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE'
     elif cfg['daily_diagnostic']:
