@@ -345,6 +345,7 @@ class LiveAccountRoot(NativeAccountRoot):
             live_venue={'rounds':rounds,'permissions':permissions,'source_sha256':source_sha,
                         'observed_at':at,'reconciliation':checked},
             new_entries_allowed=bool(current_control.get('live_candidate_entry_eligible'))and self.enabled()and checked['reconciled']
+                and not current_control.get('capacity_blocker')
                 and (is_dynamic(self.cfg) or not account['day_halt'])and not account['drawdown_halt'])
         bundle={self.record['run_id']:{'record':self.record,'snapshot':current_snapshot,'control':current_control,'state_path':self.base/'state'}}
         return observation,account,bundle
