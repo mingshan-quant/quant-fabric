@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
+sys.path.insert(0, str(HERE / 'core/producer'))
 import supply_core as S
 import contract_v1 as C
 import pack_new as P
@@ -27,7 +27,7 @@ def load(name, path):
 
 
 OLD = load('original_delivery', HERE/'tests/source_fixtures/r44_result_delivery_original.py')
-NEW = load('candidate_delivery', (HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/result_delivery.py')
+NEW = load('candidate_delivery', HERE / 'core/producer/result_delivery.py')
 NOW = datetime(2026, 10, 26, 18, 0, tzinfo=timezone.utc).timestamp()
 
 

@@ -9,10 +9,9 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-HERE = (Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime"))
+HERE = Path(__file__).resolve().parents[1] / "core"
 sys.path.insert(0, str(HERE / "producer"))
-# -I script execution omits the repository/cwd. The reviewed storage helper
-# lives in repo producer/, while the installed Windows runtime puts it beside S.
+# -I omits the repository/cwd; the shared storage helper lives in repo producer/.
 sys.path.insert(1, str(Path(__file__).resolve().parents[1] / "producer"))
 import supply_core as S
 import consume_feedback as F
