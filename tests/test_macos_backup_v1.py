@@ -44,7 +44,7 @@ def data_fixture(root,count=3,sharded=False,pending=False):
   (runtime/"outbox"/(str(i)+".result-queued")).write_bytes(B.wire(dict(item=str(i),result_sha256=str(i)*64)))
  return runtime,jobs,cursor
 
-def selector_fixture(root,generation="a",forward=False):
+def selector_fixture(root,generation="a",forward=False,science=False):
  host=root/"host";host.mkdir();(host/"runtime-state").mkdir()
  source=host/"resident_host.py";source.write_bytes(b"# inert installed fixed Host; never imported\n")
  cid=generation*64;commit=generation*40;mp="b"*64;image=B.ENGINE_DIGEST
@@ -56,6 +56,7 @@ def selector_fixture(root,generation="a",forward=False):
  if forward:
   mounts.update({'/papers':['paper-vol',False],'/opt/qf':['paper-code',False]})
   sub.update({'/papers':'','/opt/qf':''})
+ if science:mounts['/deps']=[B.SCIENCE_DEPS,False];sub['/deps']=''
  env={"QF_NATIVE_SOURCE_COMMIT":commit,"QF_NODE_SOURCE_MANIFEST_SHA256":mp}
  cfg=dict(schema_version=1,mode="TEST",live=False,label="com.quant-fabric.research01",
   docker="/inert/docker",container_name="fixed-"+generation,source_commit=commit,
@@ -74,6 +75,10 @@ def selector_fixture(root,generation="a",forward=False):
    RestartPolicy=dict(Name="no",MaximumRetryCount=0),SecurityOpt=["no-new-privileges"],Memory=4*1024**3,
    NanoCpus=2000000000,PidsLimit=128,Mounts=[dict(Target=k,VolumeOptions={"Subpath":x})for k,x in sub.items()]),
   Mounts=[dict(Destination=k,Name=x[0],RW=x[1])for k,x in mounts.items()])
+ if science:
+  declared=next(m for m in v['HostConfig']['Mounts']if m['Target']=='/deps')
+  declared.clear();declared.update(Type='volume',Source=B.SCIENCE_DEPS,Target='/deps',ReadOnly=True)
+  next(m for m in v['Mounts']if m['Destination']=='/deps').update(Type='volume',Driver='local',Mode='z')
  return plist,cfg,v
 
 def stopped_fixture(plist,value,budget_exhausted=False):
@@ -165,9 +170,9 @@ class Backups(unittest.TestCase):
   t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
  def archive(self,root,**kw):
   out=io.BytesIO();meta=B.capture_tree(root,out,**kw);return out.getvalue(),meta
- def paired(self,count=3,pending=False,forward=False):
+ def paired(self,count=3,pending=False,forward=False,science=False):
   d=self.root/"data";d.mkdir();runtime,jobs,cursor=data_fixture(d,count,True,pending)
-  plist,cfg,v=selector_fixture(self.root,forward=forward)
+  plist,cfg,v=selector_fixture(self.root,forward=forward,science=science)
   fake=FakeDocker(d,v);self.addCleanup(fake.close)
   return d,runtime,jobs,cursor,plist,cfg,v,fake
  def test_import_and_help_no_actions(self):
@@ -286,13 +291,52 @@ class Backups(unittest.TestCase):
   value=json.loads(out.getvalue());self.assertEqual(rc,2);self.assertEqual(value["state"],"WAIT_BUSY")
   self.assertEqual(value["mini"]["state"],"VERIFIED");failure.assert_not_called()
   self.assertFalse(list(self.root.iterdir()))
- def test_two_generations_real_selector_and_13_or_15_declared_mounts(self):
-  for gen,forward in(("a",False),("e",True)):
-   folder=self.root/gen;folder.mkdir();plist,cfg,v=selector_fixture(folder,gen,forward)
+ def test_real_selector_retains_original_optional_papers_and_exact_science_mount(self):
+  for gen,forward,science in(("a",False,False),("e",True,False),("b",False,True),("c",True,True)):
+   folder=self.root/gen;folder.mkdir();plist,cfg,v=selector_fixture(folder,gen,forward,science)
    selected=B.selector(plist);actual=B.container_contract(selected,v)
-   self.assertEqual(actual["cid"],gen*64);self.assertEqual(len(actual["mounts"]),15 if forward else 13)
+   self.assertEqual(actual["cid"],gen*64);self.assertEqual(len(actual["mounts"]),13+2*forward+science)
    self.assertEqual(actual["subpaths"]["/qf/runtime"],"runtime")
+   self.assertEqual(actual['deps'],'deps')
+   if science:self.assertEqual(actual['mounts']['/deps'],[B.SCIENCE_DEPS,False])
    self.assertNotIn("host_key_path",repr(selected))
+ def test_science_mount_refuses_wrong_source_rw_subpath_and_unknown_declaration(self):
+  p,c,v=selector_fixture(self.root,forward=True,science=True);selected=B.selector(p)
+  for mode in('source','rw','subpath','type','driver','host-source','host-rw','unknown','helper-alias','data-alias'):
+   bad=copy.deepcopy(v);s=copy.deepcopy(selected)
+   actual=next(m for m in bad['Mounts']if m['Destination']=='/deps')
+   declared=next(m for m in bad['HostConfig']['Mounts']if m['Target']=='/deps')
+   if mode=='source':actual['Name']='other-deps';s['mounts']['/deps'][0]='other-deps';declared['Source']='other-deps'
+   elif mode=='rw':actual['RW']=True;s['mounts']['/deps'][1]=True;declared['ReadOnly']=False
+   elif mode=='subpath':declared['VolumeOptions']={'Subpath':'other'};s['subpaths']['/deps']='other'
+   elif mode=='type':actual['Type']='bind';declared['Type']='bind'
+   elif mode=='driver':actual['Driver']='unknown'
+   elif mode=='host-source':declared['Source']='other-deps'
+   elif mode=='host-rw':declared['ReadOnly']=False
+   elif mode in('helper-alias','data-alias'):
+    targets=['/qf/deps']if mode=='helper-alias'else['/qf/runtime/'+n for n in B.RW]
+    for target in targets:
+     s['mounts'][target][0]=B.SCIENCE_DEPS
+     next(m for m in bad['Mounts']if m['Destination']==target)['Name']=B.SCIENCE_DEPS
+   else:declared['UnknownOption']=True
+   with self.subTest(mode=mode),self.assertRaises(B.Refusal):B.container_contract(s,bad)
+ def test_science_mount_does_not_enter_data_archive_or_replace_restore_signing_dependency(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired(4,True,True,True)
+  before=copy.deepcopy(v);directory=self.root/'backups'
+  result=B.once(p,directory,fake)
+  self.assertEqual(result['state'],'VERIFIED');self.assertEqual(result['instance']['deps'],'deps')
+  self.assertEqual(result['instance']['mounts']['/deps'],[B.SCIENCE_DEPS,False])
+  index=B.read_index(directory)[1];receipt=B.decode((directory/index['history'][0]['receipt']).read_bytes())
+  self.assertEqual(receipt['restore']['cursor'],cursor);self.assertEqual(receipt['restore']['jobs'],4)
+  for args,kw in fake.calls:
+   if args[3]=='run':
+    mounts=[args[i+1]for i,x in enumerate(args)if x=='--mount']
+    self.assertFalse(any(B.SCIENCE_DEPS in x for x in mounts))
+    if any(x in args for x in('qf.backup.purpose=capture','qf.backup.purpose=restore')):
+     self.assertIn('type=volume,src=deps,dst=/deps,readonly',mounts)
+  with B.archive_reader(directory/index['history'][0]['archive'])as source:meta=B.validate_archive(source)
+  self.assertFalse(any(n.startswith('deps/')for n in meta['files']))
+  self.assertEqual(v,before)
  def test_forward_mounts_are_exact_readonly_and_only_papers_may_share_paper_volume(self):
   p,c,v=selector_fixture(self.root,forward=True);s=B.selector(p)
   instance=B.container_contract(s,v)

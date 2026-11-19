@@ -15,9 +15,11 @@ import time
 
 ROOT = '/qf/runtime'
 SCHEMA = 'QF_NATIVE_HISTORY_HOST_V1'
+FREQAI_DEPS_TARGET = '/deps'
+FREQAI_DEPS_VOLUME = 'qf-r159-freqai-deps-py314-arm64'
 PYTHON_BOOTSTRAP = ("import sys,json;from pathlib import Path;"
     "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner',"
-    "'/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages'];")
+    "'/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages','/deps'];")
 CHILD_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "raise SystemExit(N.run_request(Path('/qf/runtime'),sys.argv[1],sys.argv[2]))")
@@ -80,6 +82,14 @@ def child_mounts(parent, request):
              'history_parent_mount_kind')
         row['ReadOnly'] = True
         result.append(row)
+    if FREQAI_DEPS_TARGET in table:
+        deps = table[FREQAI_DEPS_TARGET]
+        need(deps['Type'] == 'volume' and deps['Source'] == FREQAI_DEPS_VOLUME
+             and deps.get('ReadOnly') is True and not deps.get('BindOptions')
+             and set(deps) <= {'Type','Source','Target','ReadOnly','VolumeOptions'}
+             and not deps.get('VolumeOptions', {}).get('Subpath'),
+             'history_parent_freqai_dependencies')
+        result.append(deepcopy(deps))
     records = table[ROOT+'/records']
     subpath = records.get('VolumeOptions', {}).get('Subpath')
     need(type(subpath) is str and subpath == 'runtime/records', 'history_records_subpath')

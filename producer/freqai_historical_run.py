@@ -25,6 +25,7 @@ SOURCES = ('producer/freqai_research.py', 'producer/freqai_historical_run.py',
     'core/producer/supply_core.py', 'core/producer/throughput.py')
 HOST_SCHEMA = 'QF_NATIVE_HISTORY_HOST_V1'
 HOST_POINTER = 'native_history_request'
+FREQAI_DEPS = Path('/deps')
 
 
 class InspectRunning(RuntimeError):
@@ -136,6 +137,25 @@ def other_running(root, experiment_id):
     return sorted(name for name,state in pending.items() if state == 'RUNNING' and name != experiment_id)
 
 
+def _freqai_deps_ready():
+    from importlib.machinery import PathFinder
+    if (FREQAI_DEPS.is_symlink() or not FREQAI_DEPS.is_dir()
+            or FREQAI_DEPS.resolve() != FREQAI_DEPS):return False
+    spec = PathFinder.find_spec('datasieve', [str(FREQAI_DEPS)])
+    return (spec is not None and spec.origin is not None
+            and Path(spec.origin).resolve().is_relative_to(FREQAI_DEPS))
+
+
+def host_wait_reason(spec):
+    """Fresh fits only; the original Host verifies and inherits this RO volume."""
+    if spec.get('backend') != 'NATIVE_FREQAI_BACKTEST':return None
+    plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    if 'prediction_cache' in plan:return 'WAIT_NATIVE_HOST_PREDICTION_CACHE'
+    if not _freqai_deps_ready():
+        return 'WAIT_NATIVE_HOST_FREQAI_DEPS'
+    return None
+
+
 def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     # Resolve installed runner dependencies before creating immutable stage
     # files; a missing import is not a partially prepared execution.
@@ -151,8 +171,10 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if other_running(root, experiment_id):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
-    if host and (spec['backend'] != 'NATIVE_RULE_BACKTEST' or 'prediction_cache' in plan):
-        raise ValueError('historical_host_rule_only')
+    if host and 'prediction_cache' in plan:
+        raise ValueError('historical_host_prediction_cache_unsupported')
+    if host and host_wait_reason(spec) is not None:
+        raise ValueError('historical_host_freqai_dependencies_unavailable')
     source = Path(__file__).resolve().parents[1]
     if host:
         origin, running = _running(root, experiment_id, spec)
@@ -309,7 +331,7 @@ def _run(context, *, readonly=False):
     paths = [str(source),
         str(sources['core/producer/supply_core.py'].parent),
         str(sources['core/runner/research_item.py'].parent), str(source/'producer')]
-    paths.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages']
+    paths.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages',str(FREQAI_DEPS)]
                  if readonly else [os.environ.get('PYTHONPATH','')])
     threads['PYTHONPATH'] = os.pathsep.join(paths)
     environment = {k:os.environ.get(k) for k in threads}
@@ -439,7 +461,7 @@ def _request(root, pointer):
     if (type(request) is not dict or set(request) != {'schema','plan','spec','argv','binding','engine',
             'registration_record_id','running_record_id','source_manifest_sha256'}
             or request['schema'] != HOST_SCHEMA or request['plan'] != request['spec']['inputs']['plan']
-            or request['spec'].get('backend') != 'NATIVE_RULE_BACKTEST'
+            or request['spec'].get('backend') not in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST')
             or any(request.get(k) != pointer[k] or request['binding'].get(k) != pointer[k]
                    for k in ('registration_record_id','running_record_id','source_manifest_sha256'))
             or request['binding'].get('experiment_id') != name
@@ -449,7 +471,7 @@ def _request(root, pointer):
     origin, _ = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
                          terminal=pointer['phase']=='EXITED')
     plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
-    if 'prediction_cache' in plan:raise ValueError('historical_host_rule_only')
+    if 'prediction_cache' in plan:raise ValueError('historical_host_prediction_cache_unsupported')
     if origin['record_id'] != pointer['registration_record_id']:
         raise ValueError('historical_host_registration_changed')
     if pointer['phase'] == 'REQUESTED':
