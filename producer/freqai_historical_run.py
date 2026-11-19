@@ -207,8 +207,11 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     engine = R.engine_metadata()
     if engine['freqtrade'] != '2026.10' or engine['machine'] != 'aarch64':
         raise ValueError('historical_engine')
-    guard = R.execution_guard(root) if admit else None
-    if admit and not guard['ok']:
+    # The original RUNNING binds the admission made before claiming. Both
+    # prepare and the finite child retain its effective thread/CPU decision.
+    guard = running['result'].get('resource_admission') if host else None
+    if guard is None and admit:guard=R.execution_guard(root)
+    if guard is not None and guard['ok'] is not True:
         raise BlockingIOError('historical_resource_wait')
     cache = Public.FrozenPublicCache(plan['public_cache_dir'], plan['public_freeze'],
         ledger_sha256=plan['public_ledger_sha256'], freeze_sha256=plan['public_freeze_sha256'])
@@ -645,14 +648,14 @@ def collect(root, pointer):
             if path.parent != stage/'user_data/backtest_results':raise ValueError('runner_artifact_path')
         failed = bool(runner['exit_code'] or runner['timed_out'] or runner['resource_stop'])
         if current['host_exit']['exit_code'] != int(failed):raise ValueError('host_runner_exit_differs')
-    except (ValueError,OSError,KeyError,TypeError,InspectRunning) as error:
+    except (ValueError,OSError,KeyError,TypeError,ImportError,InspectRunning) as error:
         raise InspectRunning('historical_host_collect_requires_inspection:'+str(error)) from error
     if failed:
         error = KnownExitedFailure('historical_engine_failed:'+str(stage/'main.execution.json'))
         error.host_execution = _host_evidence(current)
         raise error
     try:output = _output(context, runner)
-    except (ValueError,OSError,KeyError,TypeError) as error:
+    except (ValueError,OSError,KeyError,TypeError,ImportError) as error:
         raise InspectRunning('historical_host_output_requires_inspection:'+str(error)) from error
     output['host_execution'] = _host_evidence(current)
     return output

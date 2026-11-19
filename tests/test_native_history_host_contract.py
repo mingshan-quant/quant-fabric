@@ -121,6 +121,37 @@ class HostContract(unittest.TestCase):
         with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}), patch.object(Core,'observation_command',side_effect=command):
             return N.run_request(self.root,pointer['request']['path'],pointer['request']['sha256'])
 
+    def test_native_resource_wait_precedes_claim_and_same_registration_can_run(self):
+        self.register(running=False);journal=self.root/'records/qfthin_research.jsonl'
+        before=journal.read_bytes()
+        with patch.object(R,'execution_guard',return_value={'ok':False}):
+            waiting=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(waiting['experiments'][0]['state'],'WAIT_RESOURCE')
+        self.assertEqual(journal.read_bytes(),before)
+        def host_tick(_):
+            pointer=N.read_host_request(self.root)
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+        rows=[r for r in F._core_supply(self.root).journal_rows(journal)]
+        self.assertEqual([r['result']['state']for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertEqual(rows[1]['result']['resource_admission'],{'ok':True})
+
+    def test_missing_runner_on_collect_is_unknown_not_an_escaping_import_error(self):
+        import builtins
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        self.assertEqual(self.child(pointer),0)
+        N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        original=builtins.__import__
+        def missing(name,*args,**kwargs):
+            if name=='research_item':raise ImportError('TEST missing recovery dependency')
+            return original(name,*args,**kwargs)
+        with patch.object(builtins,'__import__',side_effect=missing):
+            with self.assertRaises(N.InspectRunning):N.collect(self.root,pointer)
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
     def test_already_admitted_child_does_not_repeat_transient_admission(self):
         self.register();pointer=N.prepare(self.root,self.name,self.spec)
         with patch.object(R,'execution_guard',return_value={'ok':False})as gate:

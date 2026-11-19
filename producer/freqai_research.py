@@ -1234,13 +1234,19 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 pending = other_running(root, name)
                 if pending:
                     outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
-            if spec.get('backend') == 'PAIRED_COST_BACKTEST':
+            admission=None
+            if (spec.get('backend') == 'PAIRED_COST_BACKTEST'
+                    or spec.get('backend') == 'NATIVE_RULE_BACKTEST' and _native_history_host_mode()):
                 from producer import runtime_context_v1 as R
-                if not R.execution_guard(root)['ok']:
+                checked_admission=R.execution_guard(root)
+                if not checked_admission['ok']:
                     outcomes.append(dict(experiment_id=name,state='WAIT_RESOURCE'));continue
+                if spec.get('backend') == 'NATIVE_RULE_BACKTEST':admission=checked_admission
             try:
-                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision,
-                    executor_pid=os.getpid(),started_at=core.now()),
+                running=dict(binding,state="RUNNING",parent_decision_record_id=parent_decision,
+                    executor_pid=os.getpid(),started_at=core.now())
+                if admission is not None:running['resource_admission']=admission
+                latest = append_trial(root, name, running,
                     correction_of=latest["record_id"])
             except ValueError as error:
                 if str(error) != "freqai_correction_parent":
