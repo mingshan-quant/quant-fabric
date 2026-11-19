@@ -95,13 +95,13 @@ def recipe_key(spec):
     return F.digest(dict(backend=spec['backend'], recipe=identity))
 
 
-def _validate_fee(plan, *, panel):
-    """Keep the original fee contract and allow only a pinned 2x panel sensitivity."""
+def _validate_fee(plan, *, backend):
+    """Keep the original fee and permit a pinned 2x rule-only sensitivity."""
     identity = plan['recipe_identity']
     parent_pin = plan.get('commission_stress_base')
     if identity['fee_per_side'] == .0007 and parent_pin is None:
         return
-    if (not panel or parent_pin is None or identity['fee_per_side'] != .0014
+    if (backend != 'NATIVE_RULE_BACKTEST' or parent_pin is None or identity['fee_per_side'] != .0014
             or plan.get('validation_stage') != 'IS_COMMISSION_STRESS_2X'):
         raise ValueError('historical_frozen_recipe')
     parent = json.loads(pinned(parent_pin, limit=500_000).read_bytes())
@@ -189,7 +189,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
                 or identity['holding_mode'] not in ('fixed', 'opposite_or_time')))
             or (not freqai and not panel and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
-    _validate_fee(plan, panel=panel)
+    _validate_fee(plan, backend=spec['backend'])
     data = Path(plan['datadir'])
     if not data.is_absolute() or data.resolve() != data:
         raise ValueError('historical_datadir')

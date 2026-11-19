@@ -123,25 +123,46 @@ class NativeRegistered(unittest.TestCase):
         rows,_=F._offline_records(self.root,['rule'])
         self.assertFalse(rows['rule']['latest']['result']['decision']['ranking_eligible'])
 
-    def test_commission_stress_changes_only_fee_against_the_pinned_panel_plan(self):
+    def test_commission_stress_changes_only_fee_against_the_pinned_rule_plan(self):
         parent = dict(recipe_identity=dict(fee_per_side=.0007, stake_amount=75),
                       data_files={'name': 'pinned'}, source_files={'strategy': 'pinned'})
-        N._validate_fee(parent, panel=False)
+        N._validate_fee(parent, backend='NATIVE_FREQAI_BACKTEST')
         self.plan.write_text(json.dumps(parent))
         stressed = deepcopy(parent)
         stressed['recipe_identity']['fee_per_side'] = .0014
         stressed['validation_stage'] = 'IS_COMMISSION_STRESS_2X'
         stressed['commission_stress_base'] = dict(path=str(self.plan),
             bytes=self.plan.stat().st_size, sha256=F.digest(self.plan.read_bytes()))
-        N._validate_fee(stressed, panel=True)
+        N._validate_fee(stressed, backend='NATIVE_RULE_BACKTEST')
         with self.assertRaisesRegex(ValueError,'historical_frozen_recipe'):
-            N._validate_fee(stressed, panel=False)
+            N._validate_fee(stressed, backend='NATIVE_FREQAI_BACKTEST')
         for name, replacement, error in (
                 ('recipe_identity', dict(fee_per_side=.0014, stake_amount=76), 'stress_identity'),
                 ('data_files', {'name': 'replacement'}, 'stress_inputs'),
                 ('source_files', {'strategy': 'replacement'}, 'stress_sources')):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError,error):
-                N._validate_fee(dict(stressed, **{name: replacement}), panel=True)
+                N._validate_fee(dict(stressed, **{name: replacement}), backend='NATIVE_RULE_BACKTEST')
+
+    def test_trend_fee_stress_retains_parent_data_and_frozen_parameters(self):
+        parent = dict(schema='QF_NATIVE_RULE_HISTORY_V1', recipe_identity=dict(
+            strategy='QFHistoricalTrend', timeframe='4h', fast=20, slow=80,
+            stake_amount=75, fee_per_side=.0007),
+            data_files={'prices': 'original'}, source_files={'strategy': 'original'})
+        self.plan.write_text(json.dumps(parent))
+        stressed = deepcopy(parent)
+        stressed['recipe_identity']['fee_per_side'] = .0014
+        stressed.update(validation_stage='IS_COMMISSION_STRESS_2X',
+            commission_stress_base=dict(path=str(self.plan),
+                bytes=self.plan.stat().st_size, sha256=F.digest(self.plan.read_bytes())))
+        N._validate_fee(stressed, backend='NATIVE_RULE_BACKTEST')
+        changed = deepcopy(stressed)
+        changed['recipe_identity']['slow'] = 200
+        with self.assertRaisesRegex(ValueError,'stress_identity'):
+            N._validate_fee(changed, backend='NATIVE_RULE_BACKTEST')
+        changed = deepcopy(stressed)
+        changed['data_files']['prices'] = 'replacement'
+        with self.assertRaisesRegex(ValueError,'stress_inputs'):
+            N._validate_fee(changed, backend='NATIVE_RULE_BACKTEST')
 
 
 if __name__=='__main__':unittest.main()
