@@ -258,12 +258,20 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             if (amount <= 0 or minimum is None or margin < decimal(minimum)
                     or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
                 raise ValueError('dynamic_native_minimum_or_available_balance')
+            # Binance's isolatedWallet is collateral AFTER the entry commission.
+            # Keep the gross margin/fee reservation above unchanged.
+            entry_fee = notional * fee
+            liquidation_wallet = margin - entry_fee
+            if liquidation_wallet <= 0:
+                raise ValueError('dynamic_native_minimum_or_available_balance')
+            attempt.update(estimated_entry_fee=str(entry_fee),
+                           liquidation_wallet_balance=str(liquidation_wallet))
             liquidation = bot.exchange.dry_run_liquidation_price(pair=pair, open_rate=float(rate),
                 is_short=side == 'short', amount=float(amount), stake_amount=float(margin),
-                leverage=float(leverage), wallet_balance=float(margin), open_trades=[])
+                leverage=float(leverage), wallet_balance=float(liquidation_wallet), open_trades=[])
             if (horizon is not None and type(liquidation) is float and liquidation < 0 and side == 'long' and leverage == 1
                     and bot.exchange.margin_mode == 'isolated' and bot.exchange.trading_mode == 'futures'
-                    and margin == amount * rate):
+                    and liquidation_wallet == amount * rate):
                 ratio, maintenance = bot.exchange.get_maintenance_ratio_and_amt(pair, float(margin))
                 if decimal(maintenance) == 0 and 0 <= decimal(ratio) < 1:
                     # The pinned SDK's isolated formula is exactly zero with full
