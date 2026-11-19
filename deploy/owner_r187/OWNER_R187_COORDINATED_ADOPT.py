@@ -46,7 +46,8 @@ def record(name,body,*,folder=None):
 
 def precheck():
     mini=original('R187_MINI_OWNER_SWITCH_DRAFT.py');pub=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
-    m=mini['mini_preflight']()
+    refresh=healthy_refresh_plan()
+    m=refresh['preflight']if refresh is not None else mini['mini_preflight']()
     if m['state']!='READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED':raise RuntimeError('MINI_READONLY_PREFLIGHT_BLOCKED:'+m['state'])
     r=subprocess.run(remote_argv('--precheck'),capture_output=True,timeout=60)
     if r.returncode:raise RuntimeError('HUB_READONLY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace'))
@@ -61,8 +62,12 @@ def precheck():
         raise RuntimeError('MODEL_AND_TARGET_POLICY_MISMATCH')
     m['target_model_sha256']=MODEL_CONFIG_SHA256
     before=pub['read_original_forward_rows'](m['old_container_id'],[])
-    return {'state':'SAME_ENVIRONMENT_BOTH_NODES_READONLY_PREFLIGHT_PASSED','mini':m,'hub':h,
+    result={'state':'SAME_ENVIRONMENT_BOTH_NODES_READONLY_PREFLIGHT_PASSED','mini':m,'hub':h,
         'target_policy':policy,'model_config_sha256':MODEL_CONFIG_SHA256,'forward_outbox_before':before}
+    if refresh is not None:
+        refresh_fee_identity(refresh,h['public'].get('current_execution_commission',{}))
+        result['healthy_refresh']=refresh
+    return result
 
 def unsigned_ready():
     """The same frozen Core, fresh paper originals, no network/key/production writes."""
@@ -273,21 +278,24 @@ def adopt(*,continuation=False):
             raw=bytes(raw)
             if not raw.endswith(bytes([10]))or len(raw)>200000:raise RuntimeError('HUB_HOLD_OUTPUT_BOUND')
             hold=json.loads(raw)
+            refresh=check.get('healthy_refresh')
+            initial_refresh=refresh is not None and not published
+            public=check['hub']['public']if initial_refresh else None
             state='HUB_HELD_READY_FOR_EXISTING_MINI'if published else'HUB_HELD_READY_FOR_MINI'
-            source=check['hub']['source_commit']if published else SOURCE
-            oldrun=check['hub']['old_run']if published else OLD_RUN
+            source=public['source_commit']if initial_refresh else check['hub']['source_commit']if published else SOURCE
+            oldrun=public['old_run']if initial_refresh else check['hub']['old_run']if published else OLD_RUN
             child='child_quiet'if published else'child_managing'
             receiver='intake_ready'if published else'api_candidate_loaded'
             if (hold['state']!=state or hold['source_commit']!=source or hold['old_run_id']!=oldrun
                 or not all(hold[k]is True for k in ['parent_stopped',child,'entries_closed','start_fence_armed',receiver])
                 or published and hold.get('receiver_source_commit')!=check['hub']['receiver_source_commit']
+                or initial_refresh and hold.get('receiver_source_commit')!=public['api_loaded_source_required_later']
                 or published and hold.get('child_managing')is not False):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
             phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
             # Hub starts its existing 600s publication wait at this frame.
             # Reserve 30s for the final original read and packet delivery.
             publication_deadline=time.monotonic()+570
-            refresh=check.get('healthy_refresh')
             partial=check.get('partial_refresh')
             if partial is not None:
                 confirmed_refresh_fee(partial,hold,budget_seconds=max(0,publication_deadline-time.monotonic()))

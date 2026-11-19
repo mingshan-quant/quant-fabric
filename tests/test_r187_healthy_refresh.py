@@ -231,6 +231,58 @@ class HealthyRefreshContinuation(unittest.TestCase):
         self.f.pub['read_original_forward_rows'].return_value={'rows':[]}
         with patch.object(self.o,'healthy_refresh_plan',return_value=self.refresh):return self.f.precheck()
 
+    def test_initial_precheck_uses_the_actual_healthy_plan_and_current_fee_identity(self):
+        import subprocess
+        target=self.f.root/'R187_MINI_FIXED_CANDIDATE';target.mkdir()
+        model=json.dumps({'qf_freqai':{'trade_horizon':60}}).encode()
+        (target/'forward-model-public-config.json').write_bytes(model)
+        self.refresh['preflight']={'state':'READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED','old_container_id':'healthy-current'}
+        public=dict(source_commit='e'*40,old_run='healthy-current',api_loaded_source_required_later='d'*40,
+            current_execution_commission=self.fee())
+        hub=dict(state='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
+            public=public,target_policy=self.f.hub['target_policy'])
+        legacy=Mock(side_effect=AssertionError('HISTORICAL_MINI_PREFLIGHT_REPLAYED'))
+        with patch.object(self.o,'original',side_effect=lambda name:
+                {'mini_preflight':legacy}if name=='R187_MINI_OWNER_SWITCH_DRAFT.py'else self.f.pub),\
+             patch.object(self.o,'healthy_refresh_plan',return_value=self.refresh),\
+             patch.object(self.o,'MODEL_CONFIG_SHA256',self.o.sha(model)),\
+             patch.object(self.o.subprocess,'run',side_effect=lambda *a,**kw:
+                subprocess.CompletedProcess([],0,json.dumps(hub).encode(),b'')):
+            check=self.o.precheck()
+            self.assertEqual(check['healthy_refresh'],self.refresh)
+            self.f.pub['read_original_forward_rows'].assert_called_once_with('healthy-current',[])
+            legacy.assert_not_called()
+            public['current_execution_commission']=dict(self.fee(),account_scope=['LIVE','binance','wrong'])
+            with self.assertRaisesRegex(RuntimeError,'HEALTHY_REFRESH_FEE_SCOPE_CHANGED'):self.o.precheck()
+
+    def test_initial_healthy_hold_uses_prechecked_root_identity_and_rejects_wrong_receiver(self):
+        import contextlib,io,os
+        from types import SimpleNamespace as NS
+        check=dict(healthy_refresh=self.refresh,mini={},forward_outbox_before={'rows':[]},
+            hub={'public':dict(source_commit='e'*40,old_run='healthy-current',api_loaded_source_required_later='d'*40)})
+        for wrong in (False,True):
+            with self.subTest(wrong_receiver=wrong):
+                folder=self.f.root/('initial-wrong'if wrong else'initial-good');folder.mkdir()
+                frame=dict(state='HUB_HELD_READY_FOR_MINI',source_commit='e'*40,old_run_id='healthy-current',
+                    receiver_source_commit=('f'*40 if wrong else'd'*40),parent_stopped=True,
+                    child_managing=True,entries_closed=True,start_fence_armed=True,api_candidate_loaded=True,
+                    current_execution_commission=self.fee())
+                read,write=os.pipe();os.write(write,(json.dumps(frame)+'\n').encode());os.close(write)
+                stdout=os.fdopen(read,'rb');self.addCleanup(stdout.close)
+                process=NS(stdout=stdout,stdin=io.BytesIO(),returncode=0,poll=lambda:0,terminate=Mock())
+                process.communicate=lambda **_: (json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM'}).encode(),None)
+                switch=Mock(return_value={'new_container_id':'cold-target'});wait=Mock(return_value=self.f.receipt)
+                with patch.object(self.o,'OUT',folder),patch.object(self.o,'precheck',return_value=check),\
+                     patch.object(self.o,'original',side_effect=lambda name:
+                        {'mini_switch':switch}if name=='R187_MINI_OWNER_SWITCH_DRAFT.py'else self.f.pub),\
+                     patch.object(self.o.subprocess,'Popen',return_value=process),\
+                     patch.dict(self.f.pub,wait_original_unique_receipt=wait),contextlib.redirect_stdout(io.StringIO()):
+                    if wrong:
+                        with self.assertRaisesRegex(RuntimeError,'HUB_HOLD_NOT_CONFIRMED_INSPECT'):self.o.adopt()
+                        switch.assert_not_called();wait.assert_not_called()
+                    else:
+                        self.o.adopt();switch.assert_called_once();wait.assert_called_once_with('cold-target',[],deadline_seconds=unittest.mock.ANY)
+
     def test_absent_receipt_can_prepare_only_the_fixed_original_refresh_without_any_action(self):
         check=self.check()
         self.assertEqual(check['state'],'SAME_ENVIRONMENT_HEALTHY_REFRESH_READONLY_READY')
