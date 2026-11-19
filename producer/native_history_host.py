@@ -245,7 +245,9 @@ class Monitor:
         custody = self.state.get('native_history', {})
         expected = expected_descriptor(self.contract, self.parent, request, self.image)
         if custody.get('request_sha256') != identity:
-            need(not custody.get('request_sha256') or custody.get('phase') == 'EXITED_PUBLISHED',
+            # The original consumer can settle the committed completion and
+            # publish its next request before our exec client gets a reply.
+            need(not custody.get('request_sha256') or custody.get('phase') in ('EXITED_PUBLISHED','EXIT_PUBLISH_INTENT'),
                  'history_previous_custody_unresolved')
             self.state['native_history'] = {}
             if request['phase'] == 'EXITED':

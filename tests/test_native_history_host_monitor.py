@@ -115,6 +115,38 @@ class HostCustody(unittest.TestCase):
         self.assertEqual((self.count('create'),self.count('start')), (1,1))
         self.assertEqual(self.state['state'], 'ATTACH_EXISTING')
 
+    def test_committed_completion_with_unknown_exec_result_does_not_block_next(self):
+        self.setup_monitor();self.tick()
+        self.engine.created['State'].update(Status='exited',Running=False)
+        original=self.engine.call
+        def committed_but_unknown(args,*,timeout):
+            result=original(args,timeout=timeout)
+            if args[0]=='exec'and args[6]==H.COMPLETE_CODE:
+                raise subprocess.TimeoutExpired(args,timeout)
+            return result
+        self.monitor.call=committed_but_unknown;self.tick()
+        self.assertEqual(self.state['native_history']['phase'],'EXIT_PUBLISH_INTENT')
+        self.assertEqual(self.engine.request['phase'],'EXITED')
+        request=deepcopy(self.engine.request)
+        request.update(experiment_id='registered_next',running_record_id='7'*64,
+                       phase='REQUESTED',host_exit=None)
+        request['request']=dict(path=H.ROOT+'/records/registered_next/native_history/REQUEST.json',
+                               bytes=1024,sha256='8'*64)
+        self.engine.request=request;self.engine.created=None
+        self.monitor.call=original;self.tick()
+        self.assertEqual(self.count('create'),2)
+        self.assertEqual(self.state['native_history']['request_sha256'],'8'*64)
+
+    def test_unresolved_create_or_start_custody_still_rejects_another_request(self):
+        for phase in ('CREATE_INTENT','CREATED','START_INTENT','START_REQUESTED'):
+            with self.subTest(phase=phase):
+                self.setup_monitor()
+                self.state['native_history']=dict(request_sha256='9'*64,phase=phase)
+                self.tick()
+                self.assertEqual(self.count('create'),0)
+                self.assertEqual(self.state['native_history']['reason'],
+                                 'history_previous_custody_unresolved')
+
     def test_create_client_timeout_inspects_same_name_without_creating_again(self):
         self.setup_monitor(); self.engine.create_timeout = True; self.tick()
         self.assertEqual(self.state['native_history']['phase'], 'CREATE_INTENT')

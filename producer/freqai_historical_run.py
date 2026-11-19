@@ -507,7 +507,12 @@ def prepare(root, experiment_id, spec):
         state = S.state_locked(root)
         if state.get(HOST_POINTER) != before:raise InspectRunning('historical_host_publish_changed')
         _request(root, pointer)
-        state[HOST_POINTER] = pointer; S.save_state(root, state)
+        state[HOST_POINTER] = pointer
+        try:S.save_state(root, state)
+        except Exception as error:
+            # replace may have committed before directory fsync failed. The
+            # original request is unknown, never a proved FAILED execution.
+            raise InspectRunning('historical_host_publish_unknown') from error
     return pointer
 
 

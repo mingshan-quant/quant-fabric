@@ -353,6 +353,38 @@ class HostContract(unittest.TestCase):
         self.assertIsNone(F.next_registered_evaluation(self.root))
         self.assertEqual(F.run_registered_batch(self.root,[self.name])['fits'],0)
 
+    def test_prior_exited_pointer_and_new_unpublished_running_do_not_exit_selector(self):
+        self.register(running=False)
+        def host_tick(_):
+            pointer=N.read_host_request(self.root)
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            F.run_registered_batch(self.root,[self.name])
+        self.name='TEST_UNPUBLISHED_NEXT'
+        plan=deepcopy(self.plan);plan['recipe_identity'].update(fast=50,slow=200)
+        next_plan=self.root/'records/input/next-plan.json';self.write(next_plan,plan)
+        self.spec=dict(self.spec,inputs={'plan':self.pin(next_plan)});self.register()
+        journal=self.root/'records/qfthin_research.jsonl';before=journal.read_bytes();notes=[]
+        self.assertIsNone(F.next_registered_evaluation(self.root,observations=notes))
+        self.assertTrue(any(n['state']=='INSPECT_RUNNING_UNKNOWN'for n in notes))
+        self.assertEqual(journal.read_bytes(),before)
+
+    def test_published_pointer_with_unknown_save_result_stays_original_running(self):
+        self.register(running=False);S=F._core_supply(self.root);save=S.save_state;fired=[]
+        def publish_then_fail(root,state):
+            result=save(root,state)
+            if N.HOST_POINTER in state and not fired:
+                fired.append(True);raise OSError('TEST directory fsync after replace')
+            return result
+        with patch.object(S,'save_state',side_effect=publish_then_fail):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        rows=F._offline_records(self.root,[self.name])[0][self.name]
+        self.assertEqual(rows['latest']['result']['state'],'RUNNING')
+        self.assertEqual(N.read_host_request(self.root)['phase'],'REQUESTED')
+        self.assertEqual(len(fired),1)
+
     def test_original_selector_never_selects_or_reruns_unknown_running(self):
         self.register(running=False);clocks=iter((0,361))
         with patch.object(N,'time',SimpleNamespace(monotonic=lambda:next(clocks),sleep=lambda _:None)):

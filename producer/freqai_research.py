@@ -1170,7 +1170,7 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                                 and request['running_record_id']==row['latest']['record_id']):
                             return dict(experiment_id=name,state='RUNNING',
                                 registration_record_id=row['origin']['record_id'])
-                    except (ValueError,OSError,KeyError,TypeError)as error:
+                    except (history.InspectRunning,ValueError,OSError,KeyError,TypeError)as error:
                         note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN',reason=str(error)[:256]))
                         continue
                 note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
