@@ -13,8 +13,6 @@
 |dot|dot新职责：每小时检查，正常静默；08:00总览，周日附Main清点数字。Main超3.5小时、现场超4小时、云审超7小时先核执行记录，有实际进展不报。同一异常不重复；新本人事项照报。Main与现场均逾期：原因待核，Mini供电、网络或平台故障都有可能。|
 |GPT归并与审议|按总则第4项独立取证、比较方案与检验反例，复核自己旧结论和采用后效；基于已证缺陷或可检验改进假设提具体差额，其他席同样可反驳本席。结论直接发现役互督≤15行，PR交原写域明确审查、Main合入；不设定时；核调度不等于授权修改任务，尊重暂停；不加放行层，不让明山转话。|
 
-管理键映射既有职责：`intake_feedback`归Owner/程序；`engineering_claim`、`release_regression`、`evidence_followup`、`knowledge_adoption`归Main；`gpt_claude_review`依两Claude职责；`next_improvement`归反馈再决策，不另造流水线。
-
 ## 工程方式
 Main依SOP补缺/验证/去冗余；外部验必要约束，内部复用类型。单次不预抽象，复用/复杂/清晰概念才抽。主流程明、细节下沉；注释讲隐含约束/反直觉；生成件改源重生；测真实实现、少mock。取证依SOP S1/S20—22
 
@@ -52,4 +50,4 @@ Main依SOP补缺/验证/去冗余；外部验必要约束，内部复用类型�
 - 跨机决定无通道→改用对方可观测事实触发。
 - 等待类失败写终态、直拷在用SQLite→分可重试，用一致性快照。
 
-模型身份分记provider/base_url、请求与response.model、原effort/映射、实际版本、源时刻及费用；xhigh与Ultra不等同。成绩按SOP的G1/G2/O1取原证，缺源UNKNOWN，不重置原计时。
+模型身份分记provider/base_url、请求与response.model、原effort/映射、实际版本、源时刻及费用；xhigh与Ultra不等同。成绩按SOP的G1/O1/G2取原证，缺源UNKNOWN，不重置原计时。
