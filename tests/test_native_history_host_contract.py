@@ -1,0 +1,453 @@
+"""Original journal/REQUEST/runner contract; OS namespace and ZIP are boundaries.
+
+Only a tiny fixed stdlib child executes, never Freqtrade or an alpha experiment.
+Host/Docker, Linux network-none mounts, public proxy and exact ZIP are not faked
+into an integration PASS: their boundaries are explicit below.
+"""
+from contextlib import ExitStack
+from copy import deepcopy
+import fcntl
+import gzip
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(REPO/'core/producer'), str(REPO/'core/runner'), str(REPO/'producer'), str(REPO)]
+from producer import freqai_historical_run as N, freqai_research as F
+from producer import node_runtime_v1 as Node, runtime_context_v1 as R, public_market_proxy_v1 as Public
+import research_item as Core
+
+
+class NoNetworkServer:
+    def __init__(self, *args):pass
+    def serve_forever(self):pass
+    def shutdown(self):pass
+    def server_close(self):pass
+
+
+class HostContract(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()/'runtime'; (self.root/'state').mkdir(parents=True)
+        self.stack = ExitStack(); self.addCleanup(self.stack.close)
+        files = {}
+        for name in Node.SOURCE_FILES+Node.LOCAL_EXTRAS:
+            target = name.removeprefix('core/'); path = self.root/target
+            path.parent.mkdir(parents=True, exist_ok=True); raw = (REPO/name).read_bytes(); path.write_bytes(raw)
+            files[target] = dict(git_path=name, bytes=len(raw), sha256=F.digest(raw), mode='100644')
+        manifest = dict(source_commit='a'*40, source_tag='r55-mini-contract-test', files=files,
+                        engine_image=Node.LOCAL_IMAGE, engine_profile=Node.LOCAL_ENGINE)
+        self.write(self.root/'NODE_SOURCE_MANIFEST.json', manifest)
+        env = dict(QF_NATIVE_HISTORY_HOST='1', QF_NATIVE_TEST_RESIDENT='1', QF_NATIVE_TEST_OFFLINE_ONCE='0',
+            QF_LOCAL_RESEARCH_ONLY='1', QF_RESEARCH_CONCURRENCY='1', PYTHONDONTWRITEBYTECODE='1', QF_NATIVE_SOURCE_COMMIT='a'*40,
+            QF_NATIVE_SOURCE_TAG=manifest['source_tag'],
+            QF_NODE_SOURCE_MANIFEST_SHA256=F.digest((self.root/'NODE_SOURCE_MANIFEST.json').read_bytes()))
+        self.stack.enter_context(patch.dict(os.environ, env))
+        self.stack.enter_context(patch.object(N, '__file__', str(self.root/'producer/freqai_historical_run.py')))
+        self.stack.enter_context(patch.object(R, 'engine_metadata', return_value=dict(
+            freqtrade='2026.10', machine='aarch64', executable=str(Path(sys.executable).resolve()))))
+        self.stack.enter_context(patch.object(R, 'execution_guard', return_value={'ok':True}))
+        self.stack.enter_context(patch.object(Public, 'FrozenPublicCache', return_value=type('Cache',(),{'sha256':'c'*64})()))
+        self.stack.enter_context(patch.object(Public, 'Server', NoNetworkServer))
+        self.stack.enter_context(patch.object(F, '_joint_once_loopback'))
+        import throughput as T
+        self.stack.enter_context(patch.object(T, 'child_environment', return_value={'OMP_NUM_THREADS':'1'}))
+        self.metrics = self.stack.enter_context(patch.object(Node, 'exact_backtest_metrics', return_value=({'TEST':1},{'TEST':True})))
+        self.data = self.root/'public-data'; (self.data/'futures').mkdir(parents=True)
+        data_files = {}
+        for suffix in ('4h-futures','1h-mark','1h-funding_rate'):
+            name = 'BTC_USDT_USDT-'+suffix+'.json.gz'; path = self.data/'futures'/name
+            path.write_bytes(gzip.compress(b'[]',mtime=0)); data_files[name] = self.pin(path, path=False)
+        pricing = dict(order_book_top=1, price_side='same', use_order_book=True)
+        cfg = dict(dry_run=True, trading_mode='futures', margin_mode='isolated', timeframe='4h',
+            stake_currency='USDT', max_open_trades=1, dry_run_wallet=2500, available_capital=2500,
+            stake_amount=75, fee=.0007, tradable_balance_ratio=.99, datadir=str(self.data),
+            exchange=dict(name='binance',pair_whitelist=['BTC/USDT:USDT'],skip_pair_validation=True),
+            entry_pricing=pricing,exit_pricing=pricing,pairlists=[dict(method='StaticPairList')],
+            unfilledtimeout=dict(entry=10,exit=10))
+        names = tuple(n for n in N.SOURCES if n not in ('producer/freqai_historical_strategy.py',
+            'producer/freqai_multi_target_strategy.py','producer/freqai/QFMultiTargetRegressor.py'))+('producer/historical_trend_strategy.py',)
+        self.plan = dict(schema='QF_NATIVE_RULE_HISTORY_V1', recipe_identity=dict(strategy='QFHistoricalTrend',
+            pair='BTC/USDT:USDT',timeframe='4h',timerange='20250101-20260101',capital=2500,
+            stake_amount=75,fee_per_side=.0007,fast=20,slow=80,
+            data_sha256={n:p['sha256'] for n,p in data_files.items()},public_metadata_sha256='c'*64),
+            datadir=str(self.data),data_files=data_files,source_files={n:{k:files[n.removeprefix('core/')][k]
+                for k in ('bytes','sha256')}for n in names},base_config=cfg,
+            public_cache_dir=str(self.root/'cache'),public_freeze=str(self.root/'freeze.json'),
+            public_ledger_sha256='b'*64,public_freeze_sha256='d'*64,backtest_valuation_grid=[])
+        self.plan_path = self.root/'records/input/plan.json'; self.write(self.plan_path,self.plan)
+        self.spec = dict(backend='NATIVE_RULE_BACKTEST',hypothesis='TEST fixed ordinary rule contract',
+            data_use='SEEN_DEVELOPMENT',source_sha256=F.digest(Path(F.__file__).read_bytes()),
+            as_of='2026-11-18T00:00:00Z',ready_at='2026-11-18T00:00:00Z',inputs={'plan':self.pin(self.plan_path)})
+        self.name = 'TEST_HISTORY_CONTRACT'
+
+    def write(self, path, value):
+        path.parent.mkdir(parents=True,exist_ok=True); path.write_text(json.dumps(value,sort_keys=True))
+
+    def pin(self, filename, *, path=True):
+        result = dict(bytes=filename.stat().st_size,sha256=F.digest(filename.read_bytes()))
+        if path:result['path']=str(filename)
+        return result
+
+    def register(self, *, running=True):
+        origin = F.append_trial(self.root,self.name,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=self.spec))
+        if running:
+            return F.append_trial(self.root,self.name,dict(kind=F.OFFLINE_BATCH_KIND,state='RUNNING',
+                registration_record_id=origin['record_id'],recipe_key=N.recipe_key(self.spec)),correction_of=origin['record_id'])
+        return origin
+
+    def host_exit(self, pointer, code=0):
+        return dict(container_id='e'*64,container_name='qf-native-history-'+pointer['running_record_id'][:24],
+            request_sha256=pointer['request']['sha256'],running_record_id=pointer['running_record_id'],
+            source_manifest_sha256=pointer['source_manifest_sha256'],exit_code=code,finished_at='2026-11-19T01:00:00Z')
+
+    def child(self, pointer, code=0):
+        if not Core.HAVE_PSUTIL:self.skipTest('original runner needs psutil; no replacement sampler')
+        stage = Path(pointer['request']['path']).parent
+        script = ('from pathlib import Path;import sys;'
+            'Path('+repr(str(stage/'user_data/backtest_results/TEST.bin'))+').write_bytes(b"TEST");'
+            'sys.stderr.write("TEST ONLY\\n");sys.exit('+str(code)+')')
+        def command(*args):
+            with (self.root/'state/.core-snapshot.lock').open('rb')as lock:
+                with self.assertRaises(BlockingIOError):fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            return ['-B','-c',script]
+        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}), patch.object(Core,'observation_command',side_effect=command):
+            return N.run_request(self.root,pointer['request']['path'],pointer['request']['sha256'])
+
+    def test_native_resource_wait_precedes_claim_and_same_registration_can_run(self):
+        self.register(running=False);journal=self.root/'records/qfthin_research.jsonl'
+        before=journal.read_bytes()
+        with patch.object(R,'execution_guard',return_value={'ok':False}):
+            waiting=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(waiting['experiments'][0]['state'],'WAIT_RESOURCE')
+        self.assertEqual(journal.read_bytes(),before)
+        def host_tick(_):
+            pointer=N.read_host_request(self.root)
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+        rows=[r for r in F._core_supply(self.root).journal_rows(journal)]
+        self.assertEqual([r['result']['state']for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertEqual(rows[1]['result']['resource_admission'],{'ok':True})
+
+    def test_missing_runner_on_collect_is_unknown_not_an_escaping_import_error(self):
+        import builtins
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        self.assertEqual(self.child(pointer),0)
+        N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        original=builtins.__import__
+        def missing(name,*args,**kwargs):
+            if name=='research_item':raise ImportError('TEST missing recovery dependency')
+            return original(name,*args,**kwargs)
+        with patch.object(builtins,'__import__',side_effect=missing):
+            with self.assertRaises(N.InspectRunning):N.collect(self.root,pointer)
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
+    def test_already_admitted_child_does_not_repeat_transient_admission(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        with patch.object(R,'execution_guard',return_value={'ok':False})as gate:
+            self.assertEqual(self.child(pointer),0)
+        self.assertEqual(gate.call_count,0)
+        self.assertTrue(Path(pointer['request']['path']).with_name('main.execution.json').is_file())
+
+    def test_missing_runner_import_creates_no_stage_or_pointer(self):
+        import builtins
+        self.register();original=builtins.__import__
+        def missing(name,*args,**kwargs):
+            if name=='research_item':raise ImportError('TEST missing original runner')
+            return original(name,*args,**kwargs)
+        with patch.object(builtins,'__import__',side_effect=missing):
+            with self.assertRaises(ImportError):N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+        self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
+
+    def test_prepare_and_reader_bind_real_origin_running_and_full_sources(self):
+        running = self.register(); journal = (self.root/'records/qfthin_research.jsonl').read_bytes()
+        pointer = N.prepare(self.root,self.name,self.spec)
+        self.assertEqual(pointer['running_record_id'],running['record_id'])
+        self.assertEqual(N.prepare(self.root,self.name,self.spec),pointer)
+        self.assertEqual(N.read_host_request(self.root),pointer)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        self.assertEqual(request['binding']['running_record_id'],running['record_id'])
+        self.assertEqual(request['spec'],self.spec)
+        self.assertEqual(journal,(self.root/'records/qfthin_research.jsonl').read_bytes())
+
+    def test_real_runner_child_cannot_settle_without_host_and_never_reexecutes(self):
+        self.register(); pointer = N.prepare(self.root,self.name,self.spec)
+        state = (self.root/'state/continuation.json').read_bytes()
+        journal = (self.root/'records/qfthin_research.jsonl').read_bytes()
+        self.assertEqual(self.child(pointer),0)
+        self.assertEqual(state,(self.root/'state/continuation.json').read_bytes())
+        self.assertEqual(journal,(self.root/'records/qfthin_research.jsonl').read_bytes())
+        with self.assertRaises(N.InspectRunning):N.collect(self.root,pointer)
+        with self.assertRaisesRegex(N.InspectRunning,'prior_child'):self.child(pointer)
+        completed = N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        self.assertEqual(N.read_host_request(self.root),completed)
+        self.assertEqual(N.collect(self.root,pointer)['metrics'],{'TEST':1})
+        output=N.collect(self.root,pointer)
+        self.assertEqual(output['fits'],0)
+        self.assertEqual(output['host_execution']['request'],pointer['request'])
+        self.assertEqual(output['host_execution']['host_exit']['container_id'],'e'*64)
+        self.assertEqual(journal,(self.root/'records/qfthin_research.jsonl').read_bytes())
+
+    def test_original_f_runs_prepare_child_collect_result_decision_once(self):
+        self.register(running=False); calls=[]
+        def host_tick(_):
+            pointer = N.read_host_request(self.root); calls.append(pointer['running_record_id'])
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result = F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'DECIDED'); self.assertEqual(len(calls),1)
+        self.assertEqual(F.run_registered_batch(self.root,[self.name])['fits'],0)
+        self.assertEqual(N.read_host_request(self.root)['phase'],'EXITED')
+        rows = list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))
+        self.assertEqual([r['result']['state']for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        custody=rows[2]['result']['output']['host_execution']
+        self.assertEqual(custody['running_record_id'],rows[1]['record_id'])
+        self.assertEqual(custody['host_exit']['container_id'],'e'*64)
+
+    def test_idle_wait_reads_metadata_without_rehashing_source_each_poll(self):
+        self.register(running=False); polls=[]
+        original=N._source_manifest
+        with patch.object(N,'_source_manifest',wraps=original)as source_check:
+            def host_tick(_):
+                polls.append(source_check.call_count)
+                if len(polls)<3:
+                    if len(polls)==2:self.assertEqual(polls[0],polls[1])
+                    return
+                self.assertEqual(polls[0],polls[2])
+                pointer=N.read_host_request(self.root)
+                self.assertEqual(self.child(pointer),0)
+                N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+            with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+                result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+        self.assertEqual(len(polls),3)
+
+    def test_nonzero_runner_is_failed_only_after_original_host_exit(self):
+        self.register(running=False)
+        def host_tick(_):
+            pointer=N.read_host_request(self.root); self.assertEqual(self.child(pointer,7),1)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer,1))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'FAILED')
+        latest=F._offline_records(self.root,[self.name])[0][self.name]['latest']
+        self.assertEqual(latest['result']['error_type'],'KnownExitedFailure')
+        receipt=json.loads((self.root/'records'/self.name/'native_history/main.execution.json').read_text())
+        self.assertEqual(receipt['status'],'EXITED');self.assertEqual(receipt['result']['exit_code'],7)
+        self.assertEqual(N.read_host_request(self.root)['host_exit']['exit_code'],1)
+        original=self.root/'records'/self.name/'native_history/HOST_EXIT.json'
+        self.assertEqual(json.loads(original.read_text())['host_exit']['container_id'],'e'*64)
+
+    def test_parent_timeout_keeps_original_running_and_requested_custody(self):
+        self.register(running=False)
+        with patch.object(N.time,'monotonic',side_effect=[0,361]):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        self.assertEqual(N.read_host_request(self.root)['phase'],'REQUESTED')
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
+    def test_host_completion_cas_identity_utc_idempotence_and_conflict(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec); completion=self.host_exit(pointer)
+        for key,value in (('container_id','bad'),('container_name','qf-other'),('running_record_id','f'*64),
+                ('source_manifest_sha256','f'*64),('request_sha256','f'*64),('exit_code',True),
+                ('finished_at','2026-11-19T01:00:00'),('finished_at','2026-11-19T01:00:00+01:00')):
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):
+                N.host_complete(self.root,pointer['request']['sha256'],dict(completion,**{key:value}))
+        with self.assertRaises(N.InspectRunning):N.host_complete(self.root,'f'*64,completion)
+        a=N.host_complete(self.root,pointer['request']['sha256'],completion)
+        self.assertEqual(N.host_complete(self.root,pointer['request']['sha256'],completion),a)
+        with self.assertRaisesRegex(ValueError,'conflict'):
+            N.host_complete(self.root,pointer['request']['sha256'],dict(completion,container_id='f'*64))
+        with self.assertRaises(N.InspectRunning):N.collect(self.root,pointer)
+
+    def test_original_readonly_fence_same_inode_no_create_and_gate_released(self):
+        self.register(); path=self.root/'state/.core-snapshot.lock'; before=path.stat()
+        with N._readonly_snapshot(self.root):
+            self.assertEqual(before.st_ino,path.stat().st_ino)
+            with path.open('rb')as lock:
+                with self.assertRaises(BlockingIOError):fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            with (path.parent/'.core-snapshot-gate.lock').open('rb')as gate:
+                fcntl.flock(gate,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            with N._readonly_snapshot(self.root):pass
+        self.assertFalse(path.exists())
+
+    def test_optin_requires_claim_and_rule_and_rejects_changed_data_before_stage(self):
+        self.register(running=False)
+        with self.assertRaises(N.InspectRunning):N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+        self.register(); bad=next((self.data/'futures').iterdir()); bad.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError,'input_changed'):N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+
+    def test_child_rejects_request_and_config_mutation_before_spawn(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}):
+            with self.assertRaises(N.InspectRunning):N.run_request(self.root,pointer['request']['path'],'f'*64)
+            config=Path(pointer['request']['path']).parent/'config.json'; config.write_text('{}')
+            with self.assertRaisesRegex(ValueError,'config_changed'):
+                N.run_request(self.root,pointer['request']['path'],pointer['request']['sha256'])
+        self.assertFalse(config.with_name('main.execution.json').exists())
+
+    def test_parent_refuses_wait_under_original_outer_snapshot_and_offline_bypasses_bridge(self):
+        self.register();S=F._core_supply(self.root)
+        with S.snapshot_writes(self.root),self.assertRaisesRegex(N.InspectRunning,'inside_snapshot'):
+            N.execute(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}),patch.object(N,'prepare',side_effect=AssertionError('host route')):
+            self.assertFalse(N._host_mode())
+        for env in ({'QF_NATIVE_HISTORY_HOST':'0'},{'QF_NATIVE_TEST_RESIDENT':'0'}):
+            with patch.dict(os.environ,env):self.assertFalse(N._host_mode())
+
+    def test_offline_once_executes_original_direct_path_without_host_schema(self):
+        if not Core.HAVE_PSUTIL:self.skipTest('original runner needs psutil')
+        self.register()
+        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}), \
+                patch.object(N,'prepare',side_effect=AssertionError('host route')), \
+                patch.object(Core,'observation_command',return_value=['-B','-c','print("TEST DIRECT ONLY")']):
+            output=N.execute(self.root,self.name,self.spec)
+        request=json.loads((self.root/'records'/self.name/'native_history/REQUEST.json').read_bytes())
+        self.assertEqual(set(request),{'argv','binding','engine'})
+        self.assertNotIn('host_execution',output)
+        self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
+
+    def test_unsupported_backend_and_prediction_cache_create_no_stage(self):
+        for freqai in (False,True):
+            with self.subTest(freqai=freqai):
+                if freqai:
+                    self.plan['schema']='QF_NATIVE_FREQAI_HISTORY_V1'
+                    self.plan['recipe_identity']['model_recipe']={}
+                    self.spec['backend']='NATIVE_FREQAI_BACKTEST'
+                else:self.plan['prediction_cache']={}
+                self.write(self.plan_path,self.plan);self.spec['inputs']['plan']=self.pin(self.plan_path)
+                self.name='TEST_UNSUPPORTED_'+str(freqai);self.register()
+                with self.assertRaisesRegex(ValueError,'rule_only'):N.prepare(self.root,self.name,self.spec)
+                self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+                # Close the synthetic rejected attempt, preserving its failure.
+                row=F._offline_records(self.root,[self.name])[0][self.name]['latest']
+                F.append_trial(self.root,self.name,dict(row['result'],state='FAILED',error='TEST rejected'),
+                               correction_of=row['record_id'])
+
+    def test_unknown_or_changed_runner_and_host_cannot_be_a_false_result(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        with self.assertRaises(N.InspectRunning):N.collect(self.root,None)
+        self.assertEqual(self.child(pointer),0)
+        completed=N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer,137))
+        with self.assertRaisesRegex(N.InspectRunning,'host_runner_exit'):N.collect(self.root,pointer)
+        receipt_path=Path(pointer['request']['path']).parent/'main.execution.json'
+        receipt=json.loads(receipt_path.read_text());receipt['status']='STARTING';self.write(receipt_path,receipt)
+        with self.assertRaisesRegex(N.InspectRunning,'runner_not_confirmed'):N.collect(self.root,pointer)
+        self.assertEqual(N.read_host_request(self.root),completed)
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
+    def test_source_and_stage_symlink_are_rejected_before_publish(self):
+        self.register(); source=self.root/'producer/historical_trend_strategy.py'; raw=source.read_bytes()
+        source.write_bytes(raw+b'\n# TEST mutation\n')
+        with self.assertRaisesRegex(ValueError,'source_bytes'):N.prepare(self.root,self.name,self.spec)
+        source.write_bytes(raw)
+        outside=self.root.parent/'outside';outside.mkdir()
+        (self.root/'records'/self.name).symlink_to(outside,target_is_directory=True)
+        with self.assertRaisesRegex(ValueError,'stage_path'):N.prepare(self.root,self.name,self.spec)
+        self.assertEqual(list(outside.iterdir()),[])
+        self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
+
+    def test_confirmed_zero_with_invalid_metric_evidence_keeps_running(self):
+        self.register(running=False)
+        def host_tick(_):
+            pointer=N.read_host_request(self.root);self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        self.metrics.side_effect=ValueError('TEST exact ZIP evidence invalid')
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
+    def test_changed_published_pointer_never_turns_unknown_into_new_attempt(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        bad=deepcopy(pointer);bad['request']['sha256']='f'*64;S=F._core_supply(self.root)
+        with S.snapshot_writes(self.root):S.observe(self.root,**{N.HOST_POINTER:bad})
+        with self.assertRaises(N.InspectRunning):N.execute(self.root,self.name,self.spec)
+        self.assertFalse(Path(pointer['request']['path']).with_name('main.execution.json').exists())
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
+    def test_original_selector_recovers_confirmed_running_without_execute_or_new_child(self):
+        self.register(running=False)
+        clocks=iter((0,361))
+        with patch.object(N,'time',SimpleNamespace(monotonic=lambda:next(clocks),sleep=lambda _:None)):
+            first=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(first['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        pointer=N.read_host_request(self.root);self.assertEqual(self.child(pointer),0)
+        N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        selected=F.next_registered_evaluation(self.root)
+        self.assertEqual((selected['experiment_id'],selected['state']),(self.name,'RUNNING'))
+        with patch.object(N,'execute',side_effect=AssertionError('recovery must not execute')):
+            result=F.run_registered_batch(self.root,[selected['experiment_id']])
+        self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+        rows=list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))
+        self.assertEqual([r['result']['state']for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertEqual(rows[2]['result']['output']['host_execution']['running_record_id'],rows[1]['record_id'])
+        self.assertIsNone(F.next_registered_evaluation(self.root))
+        self.assertEqual(F.run_registered_batch(self.root,[self.name])['fits'],0)
+
+    def test_prior_exited_pointer_and_new_unpublished_running_do_not_exit_selector(self):
+        self.register(running=False)
+        def host_tick(_):
+            pointer=N.read_host_request(self.root)
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            F.run_registered_batch(self.root,[self.name])
+        self.name='TEST_UNPUBLISHED_NEXT'
+        plan=deepcopy(self.plan);plan['recipe_identity'].update(fast=50,slow=200)
+        next_plan=self.root/'records/input/next-plan.json';self.write(next_plan,plan)
+        self.spec=dict(self.spec,inputs={'plan':self.pin(next_plan)});self.register()
+        journal=self.root/'records/qfthin_research.jsonl';before=journal.read_bytes();notes=[]
+        self.assertIsNone(F.next_registered_evaluation(self.root,observations=notes))
+        self.assertTrue(any(n['state']=='INSPECT_RUNNING_UNKNOWN'for n in notes))
+        self.assertEqual(journal.read_bytes(),before)
+
+    def test_published_pointer_with_unknown_save_result_stays_original_running(self):
+        self.register(running=False);S=F._core_supply(self.root);save=S.save_state;fired=[]
+        def publish_then_fail(root,state):
+            result=save(root,state)
+            if N.HOST_POINTER in state and not fired:
+                fired.append(True);raise OSError('TEST directory fsync after replace')
+            return result
+        with patch.object(S,'save_state',side_effect=publish_then_fail):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        rows=F._offline_records(self.root,[self.name])[0][self.name]
+        self.assertEqual(rows['latest']['result']['state'],'RUNNING')
+        self.assertEqual(N.read_host_request(self.root)['phase'],'REQUESTED')
+        self.assertEqual(len(fired),1)
+
+    def test_original_selector_never_selects_or_reruns_unknown_running(self):
+        self.register(running=False);clocks=iter((0,361))
+        with patch.object(N,'time',SimpleNamespace(monotonic=lambda:next(clocks),sleep=lambda _:None)):
+            F.run_registered_batch(self.root,[self.name])
+        observations=[]
+        self.assertIsNone(F.next_registered_evaluation(self.root,observations=observations))
+        self.assertTrue(any(o['state']=='INSPECT_RUNNING_UNKNOWN'for o in observations))
+        with patch.object(N,'execute',side_effect=AssertionError('unknown must not execute')):
+            result=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(result['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        pointer=N.read_host_request(self.root)
+        self.assertEqual(pointer['phase'],'REQUESTED')
+        self.assertFalse(Path(pointer['request']['path']).with_name('main.execution.json').exists())
+        self.assertEqual(len(list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))),2)
+
+
+if __name__=='__main__':unittest.main()

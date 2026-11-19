@@ -1153,9 +1153,27 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                     note(dict(experiment_id=name,state='INSPECT_SOURCE_CHANGED',ready_at=spec['ready_at']))
                 elif now<datetime.fromisoformat(spec['ready_at'].replace('Z','+00:00')):
                     note(dict(experiment_id=name,state='WAIT_MATURITY',ready_at=spec['ready_at']))
+                elif spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and _native_history_host_mode():
+                    note(dict(experiment_id=name,state='WAIT_NATIVE_HOST_RULE_ONLY'))
                 elif candidate is None:
                     candidate=dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
-            elif state=='RUNNING':note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
+            elif state=='RUNNING':
+                # Only collect an original Host-confirmed exit. A missing or
+                # unknown child remains RUNNING and is never re-executed.
+                if spec.get('backend')=='NATIVE_RULE_BACKTEST':
+                    from producer import freqai_historical_run as history
+                    try:
+                        request=history.read_host_request(root)
+                        if (request is not None and request['phase']=='EXITED'
+                                and request['experiment_id']==name
+                                and request['registration_record_id']==row['origin']['record_id']
+                                and request['running_record_id']==row['latest']['record_id']):
+                            return dict(experiment_id=name,state='RUNNING',
+                                registration_record_id=row['origin']['record_id'])
+                    except (history.InspectRunning,ValueError,OSError,KeyError,TypeError)as error:
+                        note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN',reason=str(error)[:256]))
+                        continue
+                note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
         return candidate
     for row in core.journal_rows(path):
         body=row.get('result',{})
@@ -1169,11 +1187,11 @@ def next_registered_evaluation(root, *, at=None, observations=None):
         names.append(name)
         if len(names)==8:
             found=eligible(names)
-            if found is not None and found['state']=='RESULT':return found
+            if found is not None and found['state']in('RESULT','RUNNING'):return found
             if ready is None:ready=found
             names=[]
     found=eligible(names)if names else None
-    selected=found if found is not None and found['state']=='RESULT'else ready or found
+    selected=found if found is not None and found['state']in('RESULT','RUNNING')else ready or found
     if selected is not None and selected['state']=='READY'and previous is not None:
         try:
             records,_=_offline_records(root,[previous['experiment_id']]);latest=records[previous['experiment_id']]['latest']
@@ -1181,6 +1199,11 @@ def next_registered_evaluation(root, *, at=None, observations=None):
         except (ValueError,KeyError,TypeError,AttributeError):
             note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
     return selected
+
+
+def _native_history_host_mode():
+    from producer import freqai_historical_run as history
+    return history._host_mode()
 
 
 def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
@@ -1200,6 +1223,8 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
         spec = origin["result"]["spec"]; state = latest["result"]["state"]
         binding = dict(kind=OFFLINE_BATCH_KIND, registration_record_id=origin["record_id"], recipe_key=_offline_spec_key(spec))
         if state == "READY":
+            if spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and _native_history_host_mode():
+                outcomes.append(dict(experiment_id=name,state='WAIT_NATIVE_HOST_RULE_ONLY'));continue
             if datetime.now(timezone.utc) < datetime.fromisoformat(spec["ready_at"].replace("Z", "+00:00")):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
@@ -1209,13 +1234,19 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 pending = other_running(root, name)
                 if pending:
                     outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
-            if spec.get('backend') == 'PAIRED_COST_BACKTEST':
+            admission=None
+            if (spec.get('backend') == 'PAIRED_COST_BACKTEST'
+                    or spec.get('backend') == 'NATIVE_RULE_BACKTEST' and _native_history_host_mode()):
                 from producer import runtime_context_v1 as R
-                if not R.execution_guard(root)['ok']:
+                checked_admission=R.execution_guard(root)
+                if not checked_admission['ok']:
                     outcomes.append(dict(experiment_id=name,state='WAIT_RESOURCE'));continue
+                if spec.get('backend') == 'NATIVE_RULE_BACKTEST':admission=checked_admission
             try:
-                latest = append_trial(root, name, dict(binding, state="RUNNING", parent_decision_record_id=parent_decision,
-                    executor_pid=os.getpid(),started_at=core.now()),
+                running=dict(binding,state="RUNNING",parent_decision_record_id=parent_decision,
+                    executor_pid=os.getpid(),started_at=core.now())
+                if admission is not None:running['resource_admission']=admission
+                latest = append_trial(root, name, running,
                     correction_of=latest["record_id"])
             except ValueError as error:
                 if str(error) != "freqai_correction_parent":
@@ -1226,18 +1257,44 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                     if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST') else _offline_evaluate(spec))
             except Exception as error:
                 if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
-                    from producer.freqai_historical_run import InspectRunning
-                    if isinstance(error, InspectRunning):
+                    from producer import freqai_historical_run as history
+                    if isinstance(error, history.InspectRunning):
                         outcomes.append(dict(experiment_id=name, state='INSPECT_RUNNING_UNKNOWN',
                             record_id=latest['record_id'], error=str(error)[:512]))
                         break
-                latest = append_trial(root, name, dict(binding, state="FAILED", error_type=type(error).__name__,
-                    error=str(error)[:512]), correction_of=latest["record_id"])
+                failure=dict(binding,state="FAILED",error_type=type(error).__name__,error=str(error)[:512])
+                if (spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST')
+                        and isinstance(error,history.KnownExitedFailure)):
+                    failure['host_execution']=error.host_execution
+                latest = append_trial(root,name,failure,correction_of=latest["record_id"])
                 outcomes.append(dict(experiment_id=name, state="FAILED", record_id=latest["record_id"])); continue
             latest = append_trial(root, name, dict(binding, state="RESULT", output=output,
                 completed_at=core.now(),executor_pid=os.getpid()), correction_of=latest["record_id"])
             fits += output.get('fits', 0)
             state = "RESULT"
+        elif state == 'RUNNING' and spec.get('backend') == 'NATIVE_RULE_BACKTEST':
+            from producer import freqai_historical_run as history
+            try:
+                request=history.read_host_request(root)
+                if (request is None or request['phase']!='EXITED'
+                        or request['experiment_id']!=name
+                        or request['registration_record_id']!=origin['record_id']
+                        or request['running_record_id']!=latest['record_id']):
+                    raise history.InspectRunning('historical_original_host_exit_not_observed')
+                output=history.collect(root,request)
+            except history.KnownExitedFailure as error:
+                latest=append_trial(root,name,dict(binding,state='FAILED',
+                    error_type=type(error).__name__,error=str(error)[:512],
+                    host_execution=error.host_execution),correction_of=latest['record_id'])
+                outcomes.append(dict(experiment_id=name,state='FAILED',record_id=latest['record_id']))
+                continue
+            except (history.InspectRunning,ValueError,OSError,KeyError,TypeError)as error:
+                outcomes.append(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN',
+                    record_id=latest['record_id'],error=str(error)[:512]))
+                break
+            latest=append_trial(root,name,dict(binding,state='RESULT',output=output,
+                completed_at=core.now(),executor_pid=os.getpid()),correction_of=latest['record_id'])
+            state='RESULT'
         if state == "RESULT":
             latest = append_trial(root, name, dict(binding, state="DECIDED", result_record_id=latest["record_id"],
                 decision=_offline_decision(latest["result"]["output"]),decided_at=core.now(),

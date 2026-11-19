@@ -51,6 +51,24 @@ def configuration_probe(c):
  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
  return dependency,probe
 
+def history_monitor(c,parent,call,inspect,state,persist):
+ """Optional frozen child custody in this same Host; never loads a key."""
+ policy=c.get('native_history')
+ enabled=c.get('guest_env',{}).get('QF_NATIVE_HISTORY_HOST')=='1'
+ need(enabled==(policy is not None),'history_Host_guest_binding')
+ if policy is None:return None
+ need(type(policy)is dict and set(policy)=={'module','descriptor'},'history_Host_policy')
+ values={}
+ for key,filename,maximum in(('module','native_history_host.py',65536),('descriptor','NATIVE_HISTORY_CHILD_DESCRIPTOR.json',65536)):
+  pin=policy[key];need(type(pin)is dict and set(pin)=={'filename','bytes','sha256'}and pin['filename']==filename and type(pin['bytes'])is int and 0<pin['bytes']<=maximum and re.fullmatch('[a-f0-9]{64}',str(pin['sha256'])),'history_Host_'+key+'_pin')
+  path=HERE/filename;need(not path.is_symlink()and path.is_file()and path.stat().st_size==pin['bytes'],'history_Host_'+key+'_path')
+  raw=path.read_bytes();need(sha(raw)==pin['sha256'],'history_Host_'+key+'_changed');values[key]=raw
+ import types
+ module=types.ModuleType('_qf_fixed_native_history_host');module.__file__=str(HERE/'native_history_host.py')
+ exec(compile(values['module'],module.__file__,'exec'),module.__dict__)
+ return module.Monitor(parent=parent,contract=json.loads(values['descriptor']),image=IMAGE,
+  call=call,inspect=inspect,state=state,persist=persist)
+
 def run(pin):
  c=cfg(pin);state_dir=HERE/'runtime-state';state_dir.mkdir(mode=0o700,exist_ok=True);sync_directory(HERE);statefile=state_dir/'HOST_STATE.json'
  with(state_dir/'HOST.lock').open('a+b')as lock:
@@ -105,6 +123,7 @@ def run(pin):
   except subprocess.TimeoutExpired:return hold('public_config_probe_unknown_no_restart')
   (state_dir/'CONFIG_DEPENDENCY_LAST.stdout').write_bytes(check.stdout);(state_dir/'CONFIG_DEPENDENCY_LAST.stderr').write_bytes(check.stderr)
   if check.returncode!=0 or check.stdout.strip()!=b'FIXED_PUBLIC_CONFIG_VERIFIED':return hold('public_config_dependency_changed_no_key_read')
+  history=history_monitor(c,value,call,inspect,state,lambda s:atomic(statefile,s))
   (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(value['State']))
   if value['State'].get('Paused')or value['State'].get('Restarting')or value['State'].get('Dead'):return hold('container_transition_inspect_required')
   if stop[0]:return 0
@@ -138,6 +157,7 @@ def run(pin):
      # Only stop this Host monitor. The existing business container is not killed.
      state.update(state='HOST_MONITOR_DETACHED_BUSINESS_STATE_UNKNOWN',at_epoch=time.time());atomic(statefile,state);return 0
     if max(outpath.stat().st_size,errpath.stat().st_size)>16_000_000:return hold('Host_log_bound_inspect_business_still_may_run')
+    if history is not None:history.tick()
     time.sleep(1)
   try:observed=inspect(cid)['State']
   except (ValueError,OSError,subprocess.TimeoutExpired):
