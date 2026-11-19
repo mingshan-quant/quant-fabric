@@ -40,6 +40,7 @@ class NativeNR(unittest.TestCase):
                     (L,'guardrails',{'ok':guard}),(Delivery,'_capacity',False)):
                 stack.enter_context(patch.object(target,key,return_value=value))
             stack.enter_context(patch.object(S,'observe',side_effect=lambda root,**fields:self.observations.append(fields)))
+            stack.enter_context(patch.object(S,'observe_changed',side_effect=lambda root,**fields:self.observations.append(fields)))
             return L.native_iteration(self.root,python=sys.executable)
 
     def test_portable_installation_without_repository_core_uses_same_original_module(self):
@@ -167,6 +168,19 @@ print('OK')
         before=(self.root/'records/qfthin_research.jsonl').read_bytes()
         self.assertEqual(self.native(),'WAIT_RESULT_CAPACITY_POLICY')
         self.assertEqual(self.observations[-1]['nr_evaluation'],
+                         {'state':'NO_READY_EVALUATION','bounded_observations':[]})
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
+
+    def test_repeated_empty_observation_clears_success_only_once(self):
+        self.register('ready')
+        F.run_registered_batch(self.root,['ready'])
+        S.observe(self.root,nr_evaluation={'state':'DECIDED'})
+        before=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        with patch.object(S,'save_state',wraps=S.save_state) as saved:
+            L._native_registered_evaluation(self.root)
+            L._native_registered_evaluation(self.root)
+        self.assertEqual(saved.call_count,1)
+        self.assertEqual(S.load(self.root/'state/continuation.json')['nr_evaluation'],
                          {'state':'NO_READY_EVALUATION','bounded_observations':[]})
         self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
 

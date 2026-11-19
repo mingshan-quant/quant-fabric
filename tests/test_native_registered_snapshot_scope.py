@@ -37,6 +37,7 @@ class NativeRegisteredSnapshotScope(unittest.TestCase):
             self.stack.enter_context(patch.object(target, name, return_value=value))
         self.observations = []
         self.stack.enter_context(patch.object(S, 'observe', side_effect=self.observe))
+        self.stack.enter_context(patch.object(S, 'observe_changed', side_effect=self.observe))
 
     def in_thread(self, function):
         result = []

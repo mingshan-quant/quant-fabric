@@ -781,13 +781,13 @@ def _native_registered_evaluation(root):
                 if any(r['state']in('DECIDED','FAILED')for r in evaluated['experiments']):return 'PROGRESS'
             else:
                 with snapshot_writes(root):
-                    S.observe(root,nr_evaluation=dict(registered,state='WAIT_RESOURCE',
+                    S.observe_changed(root,nr_evaluation=dict(registered,state='WAIT_RESOURCE',
                         resource_admission=resources,bounded_observations=observations))
         else:
             waiting={'state':'NO_READY_EVALUATION','bounded_observations':observations}
             if registered is not None:waiting.update(registered,state='WAIT_PAUSE')
             with snapshot_writes(root):
-                S.observe(root,nr_evaluation=waiting)
+                S.observe_changed(root,nr_evaluation=waiting)
     except (ValueError,OSError,KeyError,TypeError)as error:
         with snapshot_writes(root):
             S.observe(root,nr_evaluation={'state':'INCOMPLETE','error_type':type(error).__name__,
