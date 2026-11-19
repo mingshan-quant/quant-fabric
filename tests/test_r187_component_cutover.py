@@ -1,7 +1,7 @@
 """Exact component handoff boundaries on private SQLite, no actuator or venue."""
 from pathlib import Path
 from types import SimpleNamespace as NS
-from unittest.mock import patch
+from unittest.mock import Mock,patch
 import importlib.util,json,os,sqlite3,tempfile,unittest
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -66,7 +66,8 @@ class FrozenSourceBoundary(unittest.TestCase):
    original=Path(o.__file__).read_bytes();o.__file__=str(work/'operator.py');Path(o.__file__).write_bytes(original)
    tag='r55-net-isolated-collateral-20261120-pr515';releases=o.HOME/'06_services/research-executor-v1/releases'
    m=dict(ready=True,operator_sha256=o.sha(original),source_commit='b'*40,work=str(work),tag=tag,
-    release=str(releases/tag),old_run_id='live-'+'a'*32)
+    release=str(releases/tag),old_run_id='live-'+'a'*32,receiver_source_commit='c'*40,
+    standby=str(releases/tag)+'-standby',standby_profile_sha256='d'*64)
    for k in ('manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):m[k]='a'*64
    path=work/o.BEFORE_POST_META_NAME;read=o.read
    def freeze(value):
@@ -75,9 +76,14 @@ class FrozenSourceBoundary(unittest.TestCase):
    with patch.object(o,'read',side_effect=lambda p,**kw:read(p,**dict(kw,owner=os.getuid()))),\
         patch.object(o,'command',side_effect=AssertionError('metadata must not actuate')):
     self.assertEqual(o.before_post_meta()[0],m)
+    freeze({k:v for k,v in m.items()if k!='receiver_source_commit'})
+    with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_RECEIVER_SOURCE_REQUIRED'):o.before_post_meta()
+    freeze(dict(m,standby_profile_sha256='not-a-hash'))
+    with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_STANDBY_REQUIRED'):o.before_post_meta()
+    freeze(m)
     path.write_bytes(o.wire(dict(m,source_commit='c'*40)))
     with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_META_PIN'):o.before_post_meta()
-    freeze(dict(m,release=str(releases/'different-target')))
+    freeze(dict(m,release=str(releases/'different-target'),standby=str(releases/'different-target')+'-standby'))
     with self.assertRaisesRegex(RuntimeError,'FIXED_STAGED_RELEASE_REQUIRED'):o.before_post_meta()
     freeze(dict(m,source_commit='not-a-commit'))
     with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_HASH_REQUIRED'):o.before_post_meta()
@@ -86,6 +92,28 @@ class FrozenSourceBoundary(unittest.TestCase):
     freeze(dict(m,uninitialized_predecessor={'kind':'R185_EXECUTOR_IMPORT_FAILED',
      'work':str(work),'selection_sha256':'not-a-hash','failure_sha256':'a'*64}))
     with self.assertRaisesRegex(RuntimeError,'PREDECESSOR_INITIALIZATION_REQUIRED'):o.before_post_meta()
+
+ def test_before_post_checks_tag_standby_and_receiver_before_any_command(self):
+  for failure in ('tag','standby','standby-profile','receiver'):
+   with self.subTest(failure=failure):
+    o=operator();m=dict(source_commit='b'*40,tag='fixed',release='/inert/fixed',standby='/inert/fixed-standby',
+     old_release='/inert/old',manifest_sha256='a'*64,profile_sha256='b'*64,
+     standby_profile_sha256='c'*64,old_manifest_sha256='d'*64,receiver_source_commit='e'*40)
+    verify=[({'tag':'wrong'if failure=='tag'else'fixed'},{}),
+     ({'tag':'fixed'},{'policy':'incompatible'}if failure=='standby-profile'else{}),({},{})]
+    if failure=='standby':verify[1]=RuntimeError('STANDBY_HASH_CHANGED')
+    controller=NS(intake_ready=Mock(side_effect=RuntimeError('INTAKE_NOT_READY')))
+    constructor=Mock(return_value=controller);modules=Mock(return_value={'ReadOnlyConsumer':lambda:NS(),
+     'N':NS(),'R':NS(),'Controller':constructor})
+    with patch.object(o.os,'geteuid',return_value=0),patch.object(o,'before_post_meta',return_value=(m,'pin')),\
+         patch.object(o,'verify_release',side_effect=verify)as validation,patch.object(o,'modules',modules),\
+         patch.object(o,'command',side_effect=AssertionError('NO_ACTUATOR'))as command:
+     expected={'tag':'STAGED_TAG_CHANGED','standby':'STANDBY_HASH_CHANGED',
+      'standby-profile':'STANDBY_COMPATIBILITY_CHANGED','receiver':'INTAKE_NOT_READY'}[failure]
+     with self.assertRaisesRegex(RuntimeError,expected):o.prepare_before_post()
+     command.assert_not_called()
+     if failure!='receiver':modules.assert_not_called()
+     else:controller.intake_ready.assert_called_once_with(m['receiver_source_commit'])
 
  def test_post_prepare_metadata_accepts_exact_new_source_but_still_needs_external_pin(self):
   with tempfile.TemporaryDirectory() as t:
