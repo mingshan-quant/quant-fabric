@@ -304,9 +304,10 @@ class NativeQueue(NativeFixture):
         def tick(*a,**k):
             with self.assertRaises(BlockingIOError):
                 with S.lock(self.root/'state/.core-loop.lock',wait=False):pass
-            from producer.macos_backup_v1 import snapshot_boundary, Refusal
-            with self.assertRaisesRegex(Refusal,'WAIT_BUSY'):
-                with snapshot_boundary(self.root,timeout=0):pass
+            from producer.macos_backup_v1 import snapshot_boundary
+            # The iteration now owns its short write fences. A whole mocked
+            # iteration must not retain the old parent snapshot reader.
+            with snapshot_boundary(self.root,timeout=0):pass
             seen.append(True);stop.set();return 'WAIT_NATIVE_NEW_FROZEN_INPUT'
         worker=Mock()
         with patch.object(L,'SideWork',return_value=worker),patch.object(L,'native_iteration',side_effect=tick):

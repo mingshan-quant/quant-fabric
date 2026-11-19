@@ -721,24 +721,21 @@ def _native_bo2_preheat(root, version, python):
     return {"state":"PREHEAT_NATIVE_PLAN_PREDECLARED","registration":registered,"blocks_input":False}
 
 
-def native_iteration(root, *, python=PY, run=run_research):
-    """Original queue, exactly one native child; no replay of original96."""
+def _native_before_registered(root, python):
     from producer import runtime_context_v1 as R
-    import input_versions as I
     import result_delivery as D
-    root=Path(root);R.native_policy(root)
     jobs=S.jobs(root)
     for job in jobs[96:]:
         if job["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
             updated=recover(root,job)
             if updated["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
-                return "WAIT_RECOVERY"
+                return "WAIT_RECOVERY", None
     from consume_feedback import advance_bar_replay
     try:replay=advance_bar_replay(root,python=python)
     except (ValueError,OSError,RuntimeError)as exc:
         S.observe(root,feedback_replay={'state':'INCOMPLETE','error_type':type(exc).__name__,'independent_supply_continues':True})
         replay=None
-    if replay is not None:return replay
+    if replay is not None:return replay, None
     # Finish attribution even when no successor is available or new work pauses.
     with S.lock(root/"state/.core-write.lock"):
         state=S.state_locked(root);pointer=R.local_pointer(state)
@@ -764,7 +761,11 @@ def native_iteration(root, *, python=PY, run=run_research):
             if D.queue(root,job["item"],job["param_id"],S.load(path),"TEST") is None:
                 delivery_wait='WAIT_RESULT_DELIVERY_POLICY'
                 break
-            return "PROGRESS"
+            return "PROGRESS", None
+    return None, delivery_wait
+
+
+def _native_registered_evaluation(root):
     # Cached NR evaluations use the SAME trial journal and research slot. They
     # do not need Hub result capacity and never replace the transport SideWork.
     from producer import freqai_research as F
@@ -776,13 +777,21 @@ def native_iteration(root, *, python=PY, run=run_research):
                 evaluated=F.run_registered_batch(root,[registered['experiment_id']],
                     parent_decision_record_id=registered.get('parent_decision_record_id'))
                 if observations:evaluated['bounded_observations']=observations
-                S.observe(root,nr_evaluation=evaluated)
+                with snapshot_writes(root):S.observe(root,nr_evaluation=evaluated)
                 if any(r['state']in('DECIDED','FAILED')for r in evaluated['experiments']):return 'PROGRESS'
         elif observations:
-            S.observe(root,nr_evaluation={'state':'NO_READY_EVALUATION','bounded_observations':observations})
+            with snapshot_writes(root):
+                S.observe(root,nr_evaluation={'state':'NO_READY_EVALUATION','bounded_observations':observations})
     except (ValueError,OSError,KeyError,TypeError)as error:
-        S.observe(root,nr_evaluation={'state':'INCOMPLETE','error_type':type(error).__name__,
-            'independent_supply_continues':True})
+        with snapshot_writes(root):
+            S.observe(root,nr_evaluation={'state':'INCOMPLETE','error_type':type(error).__name__,
+                'independent_supply_continues':True})
+
+
+def _native_after_registered(root, delivery_wait, python, run):
+    from producer import runtime_context_v1 as R
+    import input_versions as I
+    import result_delivery as D
     if delivery_wait is not None:return delivery_wait
     if S.control(root)["pause_new"]:
         return "WAIT_PAUSE"
@@ -845,6 +854,21 @@ def native_iteration(root, *, python=PY, run=run_research):
     return "PROGRESS"
 
 
+def native_iteration(root, *, python=PY, run=run_research):
+    """Keep queue order; registered evaluation owns its own slot and write fences."""
+    from producer import runtime_context_v1 as R
+    root=Path(root);R.native_policy(root)
+    with snapshot_writes(root):
+        result,delivery_wait=_native_before_registered(root,python)
+    if result is not None:return result
+    # A registered child needs its own snapshot reader. Keep only F's original
+    # research slot across its execution/wait; fence observations separately.
+    result=_native_registered_evaluation(root)
+    if result is not None:return result
+    with snapshot_writes(root):
+        return _native_after_registered(root,delivery_wait,python,run)
+
+
 def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, research_only=False):
     from producer import runtime_context_v1 as R
     root=Path(root);stop=stop or threading.Event()
@@ -859,12 +883,13 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
             worker=SideWork(root,signer=signer,opener=opener,native=True);worker.start()
         try:
             while not stop.is_set():
-                with snapshot_writes(root):
-                    try:
-                        result=native_iteration(root,python=python)
-                    except (BlockingIOError,ValueError,OSError) as exc:
-                        result="WAIT_NATIVE_REPAIR"
+                try:
+                    result=native_iteration(root,python=python)
+                except (BlockingIOError,ValueError,OSError) as exc:
+                    result="WAIT_NATIVE_REPAIR"
+                    with snapshot_writes(root):
                         S.observe(root,action=result,native_error=type(exc).__name__,native_reason=str(exc)[:256])
+                with snapshot_writes(root):
                     if result=="PROGRESS":
                         S.observe(root,action=result,native_error=None,native_reason=None,
                                   checked_at=S.now(),next_check_seconds=0)
