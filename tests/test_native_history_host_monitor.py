@@ -156,6 +156,16 @@ class HostCustody(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'history_duplicate_environment'):
             H.environment(['QF_X=1','QF_X=2'])
 
+    def test_actual_public_config_root_volume_does_not_require_a_subpath(self):
+        request,parent,contract=fixture()
+        config=next(row for row in parent['HostConfig']['Mounts'] if row['Target']==H.ROOT+'/config')
+        config.pop('VolumeOptions')
+        args=H.create_arguments(parent,request,IMAGE)
+        mounts=[args[i+1]for i,part in enumerate(args[:-1])if part=='--mount']
+        actual=next(value for value in mounts if 'dst='+H.ROOT+'/config' in value)
+        self.assertNotIn('volume-subpath',actual)
+        self.assertTrue(actual.endswith(',readonly'))
+
 
 class HostBackendScope(unittest.TestCase):
     def test_model_backend_stays_ready_until_its_own_write_contract_is_supported(self):
