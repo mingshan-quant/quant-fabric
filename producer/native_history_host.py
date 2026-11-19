@@ -15,16 +15,16 @@ import time
 
 ROOT = '/qf/runtime'
 SCHEMA = 'QF_NATIVE_HISTORY_HOST_V1'
-CHILD_CODE = ("import sys;from pathlib import Path;"
-    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner'];"
+PYTHON_BOOTSTRAP = ("import sys,json;from pathlib import Path;"
+    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner',"
+    "'/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages'];")
+CHILD_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "raise SystemExit(N.run_request(Path('/qf/runtime'),sys.argv[1],sys.argv[2]))")
-READ_CODE = ("import sys,json;from pathlib import Path;"
-    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner'];"
+READ_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.read_host_request(Path('/qf/runtime')),sort_keys=True))")
-COMPLETE_CODE = ("import sys,json;from pathlib import Path;"
-    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner'];"
+COMPLETE_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_complete(Path('/qf/runtime'),sys.argv[1],"
     "json.loads(sys.argv[2])),sort_keys=True))")
