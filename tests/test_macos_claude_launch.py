@@ -1,5 +1,6 @@
 """No subscription, SSH, Git mutation, launchctl or real network in these tests."""
 import hashlib,json,sys,subprocess,tempfile,unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 from tools import macos_claude_launch as L
@@ -7,6 +8,12 @@ from tools import macos_claude_launch as L
 
 def response(value,returncode=0,stderr=b'original-stderr'):
     return subprocess.CompletedProcess([],returncode,json.dumps(value).encode(),stderr)
+
+
+def included(result,command,date='Fri, 20 Nov 2026 00:00:01 GMT'):
+    if '--include'not in command:return result
+    headers='HTTP/2.0 200 OK\r\n'+('Date: '+date+'\r\n' if date is not None else '')+'\r\n'
+    return subprocess.CompletedProcess(result.args,result.returncode,headers.encode()+result.stdout,result.stderr)
 
 
 def node(n,body=None,issue=228,updated='2026-11-12T10:00:00Z'):
@@ -28,7 +35,8 @@ def rest(n,body='changed original',issue=228):
 
 def saved(n=10,pending=None,issue=228):
     return dict(schema_version=1,issue_number=issue,read_comment_id=n,cursor='C'+str(n),
-        baseline={'kind':'ACKNOWLEDGED_CURSOR'},pending=pending or {})
+        baseline={'kind':'ACKNOWLEDGED_CURSOR'},pending=pending or {},
+        revision_since='2026-11-20T00:00:00Z')
 
 
 def output(receipt,pending=(),error=False):
@@ -37,15 +45,24 @@ def output(receipt,pending=(),error=False):
 
 
 class ClaudeLaunch(unittest.TestCase):
-    def api(self,pages,pending=None,queue=None,issue=228):
+    def setUp(self):
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return cls(2026,11,20,0,0,1,tzinfo=timezone.utc).astimezone(tz)
+        clock=patch.object(L,'datetime',Clock);clock.start();self.addCleanup(clock.stop)
+        elapsed=patch.object(L.time,'monotonic',return_value=100);elapsed.start();self.addCleanup(elapsed.stop)
+
+    def api(self,pages,pending=None,queue=None,issue=228,revisions=None):
         pages=iter(pages);pending=pending or {}
-        def run(command,**kwargs):
+        revisions=iter(revisions or [response([])])
+        def plain(command,**kwargs):
             self.assertEqual(kwargs,{'capture_output':True,'timeout':30})
             if command[2]==f'repos/{L.REPOSITORY}/issues/233':
                 return response({'body':queue if queue is not None else f'现役互督入口：[当前](https://github.com/{L.REPOSITORY}/issues/{issue})\n'})
             if command[2]=='graphql':return next(pages)
+            if '/comments?'in command[2]:return next(revisions)
             return pending[int(command[2].rsplit('/',1)[1])]
-        return run
+        return lambda command,**kwargs:included(plain(command,**kwargs),command)
 
     def test_continuous_and_preexisting_logs_keep_latest_bytes(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -107,13 +124,14 @@ class ClaudeLaunch(unittest.TestCase):
             self.assertEqual(L.latest_comments()['issue_number'],228)
 
     def history(self,count,body):
-        def run(command,**kwargs):
+        def plain(command,**kwargs):
             if command[2]==f'repos/{L.REPOSITORY}/issues/233':
                 return response({'body':'Main232｜原账565｜**现役互督入口：** [#228](https://github.com/aba415319ming/quant-fabric/issues/228)。**主线：TEST**'})
+            if '/comments?'in command[2]:return response([])
             after=next((part for part in command if part.startswith('after=')),None)
             first=int(after.removeprefix('after=C'))+1 if after else 1
             return page(list(range(first,count+1)),body=body)
-        return run
+        return lambda command,**kwargs:included(plain(command,**kwargs),command)
 
     def test_beginning_is_batched_by_complete_material_and_resumes_midpage(self):
         body='完整中文正文'*3000
@@ -207,7 +225,8 @@ class ClaudeLaunch(unittest.TestCase):
         with patch.object(L.subprocess,'run',side_effect=self.api([page([n])]))as run:
             receipt=L.latest_comments(saved(6_900_000_000))
         self.assertEqual(receipt['read_through'],n)
-        self.assertEqual(run.call_args_list[-1].args[0][-1],'after=C6900000000')
+        query=next(call.args[0]for call in run.call_args_list if call.args[0][2]=='graphql')
+        self.assertEqual(query[-1],'after=C6900000000')
         self.assertEqual(receipt['comments']['nodes'][0]['comment_id'],n)
 
     def test_explicit_main_baseline_without_edge_cursor_is_located_once(self):
@@ -286,6 +305,7 @@ class ClaudeLaunch(unittest.TestCase):
         originals={n:node(n,letter*90000)for n,letter in ((5,'p'),(6,'q'),(11,'n'),(12,'m'),(13,'k'))}
         previous=saved(pending={str(n):L._fingerprint(dict(originals[n],issue_number=228))for n in (5,6)})
         def api(command,**kwargs):
+            if '/comments?'in command[2]:return included(response([]),command)
             if command[2]=='graphql':
                 after=int(next(part for part in command if part.startswith('after=C')).removeprefix('after=C'))
                 ids=[n for n in (11,12,13)if n>after]
@@ -359,6 +379,172 @@ class ClaudeLaunch(unittest.TestCase):
             self.assertTrue(L.commit_read(path,previous,receipt,0,output(receipt,[11])))
             self.assertEqual(json.loads(path.read_bytes())['read_comment_id'],12)
             self.assertEqual(set(json.loads(path.read_bytes())['pending']),{'11'})
+
+    def test_closed_old_edit_is_read_without_rewinding_new_comment_cursor(self):
+        original=json.loads(rest(3,'corrected closed finding').stdout)
+        prior=saved();prior['revision_since']='2026-11-12T09:00:00Z'
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([11])],revisions=[response([original])]))as calls:
+            receipt=L.latest_comments(prior,issue=228)
+        self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['revision_ids'],[3])
+        self.assertEqual(receipt['read_through'],11);self.assertEqual(receipt['cursor'],'C11')
+        self.assertEqual({n['comment_id']for n in receipt['comments']['nodes']},{3,11})
+        endpoint=calls.call_args_list[0].args[0][2]
+        self.assertIn('since=2026-11-12T09:00:00Z',endpoint);self.assertNotIn('sort=',endpoint)
+
+    def test_legacy_cursor_backfills_all_old_comments_over_real_rest_pages(self):
+        prior=saved(110);prior.pop('revision_since')
+        rows=[json.loads(rest(n).stdout)for n in range(1,111)]
+        rows[0]['updated_at']=rows[0]['created_at'] # Equal seconds cannot prove no edit after its old read.
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([111])],revisions=[response(rows[:100]),response(rows[100:])]))as calls:
+            receipt=L.latest_comments(prior,issue=228)
+        self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['revision_ids'],list(range(1,111)))
+        requests=[call.args[0][2]for call in calls.call_args_list if '/comments?'in call.args[0][2]]
+        self.assertEqual(len(requests),2);self.assertIn('page=2',requests[1])
+        self.assertTrue(all('since='not in request for request in requests))
+        self.assertEqual(receipt['read_through'],111)
+
+    def test_budget_deferred_edit_survives_watermark_and_monthly_issue_change(self):
+        prior=saved();first=json.loads(rest(3,'甲'*14000).stdout);second=json.loads(rest(6,'乙'*14000).stdout)
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([11])],revisions=[response([first,second])])):
+            receipt=L.latest_comments(prior,issue=228,material_limit=70000)
+        self.assertEqual(receipt['revision_ids'],[3]);self.assertTrue(receipt['has_more'])
+        self.assertNotIn('乙',L._input(receipt).decode());self.assertLessEqual(len(L._input(receipt)),70000)
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior))
+            self.assertTrue(L.commit_read(path,prior,receipt,0,output(receipt)))
+            state=L._state(path);self.assertEqual(set(state['pending']),{'6'})
+            self.assertTrue(state['pending']['6']['revision_review'])
+            self.assertEqual(state['revision_since'],'2026-11-20T00:00:00Z')
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([20],issue=300)],{6:response(second)},issue=300)):
+                next_batch=L.latest_comments(state,issue=300,material_limit=70000)
+            self.assertEqual(next_batch['status'],'READ');self.assertEqual(next_batch['read_through'],20)
+            old=next(n for n in next_batch['comments']['nodes']if n['comment_id']==6)
+            self.assertEqual(old['issue_number'],228);self.assertEqual(old['body'],second['body'])
+            self.assertTrue(L.commit_read(path,state,next_batch,0,output(next_batch)))
+            self.assertEqual(L._state(path)['pending'],{})
+
+    def test_edit_during_scan_is_eligible_from_scan_start_next_time(self):
+        prior=saved();prior['revision_since']='2026-11-19T00:00:00Z'
+        first=json.loads(rest(3,'first correction').stdout);first['updated_at']='2026-11-19T23:59:59Z'
+        later={**first,'body':'second correction during API scan','updated_at':'2026-11-20T00:00:01Z'}
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior))
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],revisions=[response([first])])):
+                receipt=L.latest_comments(prior,issue=228)
+            L.commit_read(path,prior,receipt,0,output(receipt));state=L._state(path)
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],revisions=[response([later])]))as calls:
+                following=L.latest_comments(state,issue=228)
+            self.assertIn('since=2026-11-20T00:00:00Z',calls.call_args_list[0].args[0][2])
+            self.assertGreater(later['updated_at'],state['revision_since'])
+            self.assertEqual(following['revision_ids'],[3]);self.assertEqual(following['read_through'],10)
+            self.assertEqual(following['comments']['nodes'][0]['body'],later['body'])
+
+    def test_server_watermark_survives_fast_host_rtt_fresh_and_rotated_issue(self):
+        for kind in ('existing','fresh','rotated'):
+            prior=None if kind=='fresh' else saved()
+            issue=300 if kind=='rotated' else 228
+            if kind=='rotated':
+                prior['pending']={'5':L._fingerprint(dict(node(5),issue_number=228))};prior['pending_first']=True
+            def api(command,**kwargs):
+                if '/comments?'in command[2]:result=response([])
+                elif command[2]=='graphql':result=page([11],issue=issue)
+                else:result=rest(5)
+                return included(result,command,'Fri, 20 Nov 2026 00:00:10 GMT')
+            with self.subTest(kind=kind),tempfile.TemporaryDirectory()as folder:
+                path=Path(folder)/'state'
+                if prior:path.write_text(json.dumps(prior))
+                with patch.object(L,'datetime')as host,patch.object(L.time,'monotonic',side_effect=[100,102.25]+[103]*30),patch.object(L.subprocess,'run',side_effect=api)as calls:
+                    host.now.return_value=datetime(2026,11,20,0,0,31,tzinfo=timezone.utc)
+                    receipt=L.latest_comments(prior,issue=issue)
+                self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['_revision_since'],'2026-11-20T00:00:06Z')
+                self.assertEqual(sum('--include'in call.args[0]for call in calls.call_args_list),1)
+                L.commit_read(path,prior,receipt,0,output(receipt));state=L._state(path)
+                changed=json.loads(rest(11,'edit after scan but before the fast host clock',issue=issue).stdout)
+                changed['updated_at']='2026-11-20T00:00:20Z'
+                with patch.object(L.subprocess,'run',side_effect=self.api([page([],issue=issue)],revisions=[response([changed])]))as next_calls:
+                    following=L.latest_comments(state,issue=issue)
+                self.assertIn('since=2026-11-20T00:00:06Z',next_calls.call_args_list[0].args[0][2])
+                self.assertEqual(following['revision_ids'],[11]);self.assertEqual(following['read_through'],11)
+
+    def test_missing_or_invalid_server_date_never_changes_any_cursor(self):
+        for prior,issue in ((None,228),(saved(),228),(saved(),300)):
+            for date in (None,'invalid-date'):
+                def api(command,**kwargs):
+                    result=response([])if '/comments?'in command[2]else page([11],issue=issue)
+                    return included(result,command,date)
+                with self.subTest(prior=prior,issue=issue,date=date),tempfile.TemporaryDirectory()as folder:
+                    path=Path(folder)/'state'
+                    if prior:path.write_text(json.dumps(prior))
+                    before=path.read_bytes()if path.exists()else None
+                    with patch.object(L.subprocess,'run',side_effect=api):receipt=L.latest_comments(prior,issue=issue)
+                    self.assertEqual(receipt['status'],'UNKNOWN')
+                    self.assertFalse(L.commit_read(path,prior,receipt,0,{}))
+                    self.assertEqual(path.read_bytes()if path.exists()else None,before)
+
+    def test_revision_failure_or_incomplete_ack_preserves_original_state(self):
+        prior=saved(120);prior['revision_since']='2026-11-12T09:00:00Z'
+        rows=[json.loads(rest(n).stdout)for n in range(1,101)]
+        failed=subprocess.CompletedProcess([],1,b'partial revision page',b'original 403')
+        with patch.object(L.subprocess,'run',side_effect=self.api([],revisions=[response(rows),failed])):
+            receipt=L.latest_comments(prior,issue=228)
+        self.assertEqual(receipt['status'],'UNKNOWN');self.assertEqual(receipt['stderr'],'original 403')
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior));before=path.read_bytes()
+            self.assertFalse(L.commit_read(path,prior,receipt,0,{}));self.assertEqual(path.read_bytes(),before)
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],revisions=[response(rows[:1])])):
+                complete=L.latest_comments(prior,issue=228)
+            for code,capture in ((7,output(complete)),(0,output(complete,error=True)),(0,{'stdout':b'{"is_error":false,"result":"not acknowledged"}'})):
+                try:L.commit_read(path,prior,complete,code,capture)
+                except ValueError:pass
+                self.assertEqual(path.read_bytes(),before)
+
+    def test_oversized_revision_rotates_without_blocking_later_edits_or_new_work(self):
+        prior=saved();big=json.loads(rest(3,'大'*100000).stdout);small=json.loads(rest(6,'complete correction').stdout)
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([11])],revisions=[response([big,small])])):
+            receipt=L.latest_comments(prior,issue=228)
+        self.assertEqual(receipt['read_through'],11);self.assertEqual(receipt['gap']['comment_id'],3)
+        self.assertEqual(receipt['revision_ids'],[])
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior))
+            L.commit_read(path,prior,receipt,0,output(receipt));state=L._state(path)
+            self.assertEqual(set(state['pending']),{'3','6'});self.assertEqual(state['pending_review_after'],3)
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([12])],{3:response(big),6:response(small)})):
+                following=L.latest_comments(state,issue=228)
+            self.assertEqual(following['revision_ids'],[6]);self.assertEqual(following['read_through'],12)
+            self.assertEqual(following['pending_deferred_count'],1);self.assertTrue(following['has_more'])
+
+    def test_revision_pending_fingerprint_does_not_repeat_after_explicit_ack(self):
+        prior=saved();changed=json.loads(rest(3).stdout)
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior))
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],revisions=[response([changed])])):
+                receipt=L.latest_comments(prior,issue=228)
+            L.commit_read(path,prior,receipt,0,output(receipt,[3]));state=L._state(path)
+            self.assertNotIn('revision_review',state['pending']['3'])
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],{3:response(changed)})):
+                following=L.latest_comments(state,issue=228)
+            self.assertEqual(following['revision_ids'],[]);self.assertEqual(following['updated_pending_ids'],[])
+
+    def test_read_state_is_local_and_never_acknowledges_another_seat(self):
+        prior=saved();changed=json.loads(rest(3).stdout)
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([])],revisions=[response([changed])])):
+            receipt=L.latest_comments(prior,issue=228)
+        with tempfile.TemporaryDirectory()as folder:
+            one=Path(folder)/'field-state';other=Path(folder)/'main-state'
+            one.write_text(json.dumps(prior));other.write_text(json.dumps(prior));before=other.read_bytes()
+            L.commit_read(one,prior,receipt,0,output(receipt,[3]))
+            self.assertEqual(other.read_bytes(),before);self.assertNotEqual(one.read_bytes(),before)
+
+    def test_bad_revision_page_or_watermark_cannot_be_committed(self):
+        first=json.loads(rest(3).stdout);other={**first,'issue_url':'https://api.github.com/repos/other/repo/issues/228'}
+        for rows in ([first,first],[other]):
+            with self.subTest(rows=rows),patch.object(L.subprocess,'run',side_effect=self.api([],revisions=[response(rows)])):
+                self.assertEqual(L.latest_comments(saved(),issue=228)['status'],'UNKNOWN')
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state'
+            for bad in (12,'2026-11-20T00:00:00Z&unreviewed=true'):
+                path.write_text(json.dumps({**saved(),'revision_since':bad}))
+                with self.assertRaisesRegex(ValueError,'revision_since_shape'):L._state(path)
 
     def test_unchanged_state_is_not_rewritten_or_notified(self):
         previous=saved();
