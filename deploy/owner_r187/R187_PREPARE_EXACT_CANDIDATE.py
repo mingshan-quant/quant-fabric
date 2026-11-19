@@ -48,7 +48,7 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     intake = ReadOnlyIntake()
     with intake.connect() as c:
         row = c.execute('SELECT receipt,status,archive FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
-        assert row and row[1] == 'VERIFIED'
+        assert row and row[1] == 'VERIFIED' and row[2], 'ACTIVE_VERIFIED_PACKAGE_REQUIRED'
         receipt = row[0]
         archive_sha = hashlib.sha256(row[2]).hexdigest()
         assert c.execute('SELECT count(*)FROM packages WHERE digest=?', (PINS['package'],)).fetchone()[0] == 1
