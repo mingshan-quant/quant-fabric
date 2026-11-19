@@ -140,7 +140,7 @@ class NativePlanContract(unittest.TestCase):
         order, result = plan(bot, binding, control)
         request = bot.exchange.dry_run_liquidation_price.call_args.kwargs
         margin, entry_fee = Decimal(result['margin']), Decimal(order['notional']) * Decimal(order['fee_rate'])
-        self.assertEqual(Decimal(str(request['stake_amount'])), margin)
+        self.assertEqual(request['stake_amount'], float(margin))  # SDK accepts binary floats.
         self.assertAlmostEqual(Decimal(str(request['wallet_balance'])), margin-entry_fee, places=12)
         self.assertLess(Decimal(str(request['wallet_balance'])), margin)
         self.assertLessEqual(margin+entry_fee, Decimal(result['available_before'])-Decimal(result['unreflected_reservations']))
