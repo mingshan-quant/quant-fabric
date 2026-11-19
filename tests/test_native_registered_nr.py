@@ -24,6 +24,7 @@ class NativeNR(unittest.TestCase):
     def setUp(self):
         fixture=fixtures.OfflineBatch();fixture.setUp();self.addCleanup(fixture.doCleanups)
         self.fixture=fixture;self.root=fixture.root
+        self.observations=[]
 
     def register(self,name,pair='ETH/USDT:USDT',**changes):
         spec=self.fixture.spec(pair);spec.update(changes)
@@ -38,7 +39,8 @@ class NativeNR(unittest.TestCase):
                     (R,'local_pointer',None),(S,'control',{'pause_new':pause}),
                     (L,'guardrails',{'ok':guard}),(Delivery,'_capacity',False)):
                 stack.enter_context(patch.object(target,key,return_value=value))
-            stack.enter_context(patch.object(S,'observe'))
+            stack.enter_context(patch.object(S,'observe',side_effect=lambda root,**fields:self.observations.append(fields)))
+            stack.enter_context(patch.object(S,'observe_changed',side_effect=lambda root,**fields:self.observations.append(fields)))
             return L.native_iteration(self.root,python=sys.executable)
 
     def test_portable_installation_without_repository_core_uses_same_original_module(self):
@@ -149,10 +151,38 @@ print('OK')
         self.assertEqual(result.stdout.splitlines(),['APPENDED','APPENDED','OK'])
 
     def test_pause_and_resource_pressure_do_not_claim_new_registered_work(self):
-        self.register('ready');before=self.fixture.rows()
+        origin=self.register('ready');before=self.fixture.rows()
         self.assertEqual(self.native(pause=True),'WAIT_PAUSE')
+        paused=self.observations[-1]['nr_evaluation']
+        self.assertEqual((paused['state'],paused['experiment_id'],paused['registration_record_id']),
+                         ('WAIT_PAUSE','ready',origin['record_id']))
         self.assertEqual(self.native(guard=False),'WAIT_RESULT_CAPACITY_POLICY')
+        refused=self.observations[-1]['nr_evaluation']
+        self.assertEqual((refused['state'],refused['experiment_id'],refused['resource_admission']),
+                         ('WAIT_RESOURCE','ready',{'ok':False}))
         self.assertEqual(self.fixture.rows(),before)
+
+    def test_empty_registry_observation_replaces_old_success_without_registering_work(self):
+        self.register('ready');self.assertEqual(self.native(),'PROGRESS')
+        self.assertEqual(self.observations[-1]['nr_evaluation']['experiments'][0]['state'],'DECIDED')
+        before=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        self.assertEqual(self.native(),'WAIT_RESULT_CAPACITY_POLICY')
+        self.assertEqual(self.observations[-1]['nr_evaluation'],
+                         {'state':'NO_READY_EVALUATION','bounded_observations':[]})
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
+
+    def test_repeated_empty_observation_clears_success_only_once(self):
+        self.register('ready')
+        F.run_registered_batch(self.root,['ready'])
+        S.observe(self.root,nr_evaluation={'state':'DECIDED'})
+        before=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        with patch.object(S,'save_state',wraps=S.save_state) as saved:
+            L._native_registered_evaluation(self.root)
+            L._native_registered_evaluation(self.root)
+        self.assertEqual(saved.call_count,1)
+        self.assertEqual(S.load(self.root/'state/continuation.json')['nr_evaluation'],
+                         {'state':'NO_READY_EVALUATION','bounded_observations':[]})
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),before)
 
     def test_durable_result_is_decided_under_pause_without_second_evaluation(self):
         self.register('ready');real=F.append_trial
