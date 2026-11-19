@@ -121,6 +121,24 @@ class HostContract(unittest.TestCase):
         with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}), patch.object(Core,'observation_command',side_effect=command):
             return N.run_request(self.root,pointer['request']['path'],pointer['request']['sha256'])
 
+    def test_already_admitted_child_does_not_repeat_transient_admission(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        with patch.object(R,'execution_guard',return_value={'ok':False})as gate:
+            self.assertEqual(self.child(pointer),0)
+        self.assertEqual(gate.call_count,0)
+        self.assertTrue(Path(pointer['request']['path']).with_name('main.execution.json').is_file())
+
+    def test_missing_runner_import_creates_no_stage_or_pointer(self):
+        import builtins
+        self.register();original=builtins.__import__
+        def missing(name,*args,**kwargs):
+            if name=='research_item':raise ImportError('TEST missing original runner')
+            return original(name,*args,**kwargs)
+        with patch.object(builtins,'__import__',side_effect=missing):
+            with self.assertRaises(ImportError):N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+        self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
+
     def test_prepare_and_reader_bind_real_origin_running_and_full_sources(self):
         running = self.register(); journal = (self.root/'records/qfthin_research.jsonl').read_bytes()
         pointer = N.prepare(self.root,self.name,self.spec)

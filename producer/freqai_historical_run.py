@@ -137,6 +137,10 @@ def other_running(root, experiment_id):
 
 
 def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
+    # Resolve installed runner dependencies before creating immutable stage
+    # files; a missing import is not a partially prepared execution.
+    import research_item
+    import throughput
     from producer import node_runtime_v1 as Node, public_market_proxy_v1 as Public
     from producer import runtime_context_v1 as R
     recipe_key(spec)
@@ -571,7 +575,10 @@ def run_request(root, request_path, request_sha256):
             or pointer['request']['path'] != str(request_path) or pointer['request']['sha256'] != request_sha256):
         raise InspectRunning('historical_host_child_request_changed')
     request = _request(root, pointer)
-    context = _build(root, pointer['experiment_id'], request['spec'], host=True, write=False)
+    # The original prepared RUNNING was already admitted. Do not turn a
+    # transient second admission into an exited child with no runner receipt.
+    # Fixed Docker limits and the original cgroup-bounded thread setup remain.
+    context = _build(root, pointer['experiment_id'], request['spec'], host=True, write=False, admit=False)
     if os.path.lexists(context['stage']/'main.execution.json'):
         raise InspectRunning('historical_host_prior_child_requires_inspection')
     F._joint_once_loopback()
