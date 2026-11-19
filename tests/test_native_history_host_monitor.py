@@ -1,0 +1,177 @@
+"""Original Host custody: unknown create/start never creates a second child."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from producer import native_history_host as H
+
+
+IMAGE = 'sha256:'+'1'*64
+CID = 'c'*64
+
+
+def fixture():
+    request = dict(schema=H.SCHEMA, experiment_id='registered_rule',
+        registration_record_id='a'*64, running_record_id='b'*64,
+        recipe_key='d'*64, source_manifest_sha256='e'*64,
+        request=dict(path=H.ROOT+'/records/registered_rule/native_history/REQUEST.json',
+                     bytes=1024, sha256='f'*64), phase='REQUESTED', host_exit=None)
+    mounts = []
+    for target in ('', '/config', '/freeze', '/state', '/records'):
+        mounts.append(dict(Type='volume', Source='qf-public-source' if not target else 'qf-data',
+            Target=H.ROOT+target, ReadOnly=not target,
+            VolumeOptions=dict(Subpath='runtime'+target)))
+    parent = dict(Id='2'*64, Config=dict(Env=['PATH=/usr/local/bin',
+        'QF_NODE_SOURCE_MANIFEST_SHA256='+'e'*64, 'QF_NATIVE_SOURCE_COMMIT='+'3'*40,
+        'QF_NATIVE_HISTORY_HOST=1', 'QF_RAM_SIGNER_FD=9']), HostConfig=dict(Mounts=mounts))
+    config = dict(Image=IMAGE, User='1000:1000', Entrypoint=['/usr/local/bin/python3.14'],
+        WorkingDir=H.ROOT, OpenStdin=False, StdinOnce=False, Tty=False,
+        ExposedPorts=None, Volumes=None, Hostname='qf-native-history', Cmd=[], Labels={},
+        Env=['PATH=/usr/local/bin']+[k+'='+v for k,v in sorted(H.child_environment(parent).items())])
+    host = dict(NetworkMode='none', ReadonlyRootfs=True, Privileged=False, CapDrop=['ALL'],
+        CapAdd=None, RestartPolicy={'Name':'no','MaximumRetryCount':0}, AutoRemove=False,
+        Memory=4*1024**3, NanoCpus=2_000_000_000, PidsLimit=128,
+        ExtraHosts=['qf-public-egress:127.0.0.1'], SecurityOpt=['no-new-privileges'],
+        Binds=None, Devices=[], DeviceRequests=None, PortBindings={}, VolumesFrom=None,
+        Links=None, PidMode='', IpcMode='private', UTSMode='', UsernsMode='', Mounts=[])
+    return request, parent, dict(schema='QF_NATIVE_HISTORY_CHILD_DESCRIPTOR_V1',
+                                Config=config, HostConfig=host)
+
+
+class Engine:
+    def __init__(self, request, parent, contract):
+        self.request, self.parent, self.contract = deepcopy(request), parent, contract
+        self.created = None
+        self.calls = []
+        self.create_timeout = self.start_timeout = self.corrupt = False
+
+    def call(self, args, *, timeout):
+        self.calls.append(deepcopy(args))
+        if args[0] == 'exec':
+            if args[6] == H.READ_CODE:
+                value = self.request
+            elif args[6] == H.COMPLETE_CODE:
+                completion = json.loads(args[8])
+                self.request = dict(self.request, phase='EXITED', host_exit=completion)
+                value = self.request
+            else: raise AssertionError('unrecognized guest command')
+            return subprocess.CompletedProcess(args, 0, json.dumps(value).encode(), b'')
+        if args[0] == 'create':
+            if self.created is not None: raise AssertionError('duplicate create')
+            expected = H.expected_descriptor(self.contract, self.parent, self.request, IMAGE)
+            self.created = dict(expected, Id=CID, Image=IMAGE,
+                Name='/'+H.child_name(self.request),
+                State=dict(Status='created', Running=False, Restarting=False, Dead=False,
+                           ExitCode=0, FinishedAt='2026-11-19T03:00:00Z'),
+                Mounts=[dict(Destination=r['Target'], Name=r['Source'], RW=not r.get('ReadOnly',False))
+                        for r in expected['HostConfig']['Mounts']])
+            if self.corrupt: self.created['HostConfig']['UnexpectedDaemonField'] = True
+            if self.create_timeout: raise subprocess.TimeoutExpired(args, timeout)
+            return subprocess.CompletedProcess(args, 0, (CID+'\n').encode(), b'')
+        if args[0] == 'start':
+            if self.start_timeout: raise subprocess.TimeoutExpired(args, timeout)
+            self.created['State'].update(Status='running', Running=True)
+            return subprocess.CompletedProcess(args, 0, (CID+'\n').encode(), b'')
+        raise AssertionError('non-fixed Docker operation')
+
+    def inspect(self, identity):
+        if self.created is None: raise FileNotFoundError('original name not observed')
+        if identity not in (CID, H.child_name(self.request)): raise AssertionError(identity)
+        return deepcopy(self.created)
+
+
+class HostCustody(unittest.TestCase):
+    def setup_monitor(self):
+        request, parent, contract = fixture()
+        self.engine = Engine(request, parent, contract)
+        self.saved = []
+        self.state = {'state':'ATTACH_EXISTING', 'generation':1}
+        self.monitor = H.Monitor(parent=parent, contract=contract, image=IMAGE,
+            call=self.engine.call, inspect=self.engine.inspect, state=self.state,
+            persist=lambda value:self.saved.append(deepcopy(value)))
+
+    def tick(self):
+        self.monitor.next_read = 0
+        self.monitor.tick()
+
+    def count(self, operation):
+        return sum(c[0] == operation for c in self.engine.calls)
+
+    def test_exact_one_child_and_exit_publish_are_idempotent(self):
+        self.setup_monitor(); self.tick()
+        self.assertEqual((self.count('create'),self.count('start')), (1,1))
+        self.tick()
+        self.engine.created['State'].update(Status='exited', Running=False)
+        self.tick()
+        self.assertEqual(self.state['native_history']['phase'], 'EXITED_PUBLISHED')
+        saved = len(self.saved)
+        self.tick()
+        self.assertEqual(len(self.saved), saved)
+        self.assertEqual((self.count('create'),self.count('start')), (1,1))
+        self.assertEqual(self.state['state'], 'ATTACH_EXISTING')
+
+    def test_create_client_timeout_inspects_same_name_without_creating_again(self):
+        self.setup_monitor(); self.engine.create_timeout = True; self.tick()
+        self.assertEqual(self.state['native_history']['phase'], 'CREATE_INTENT')
+        self.tick()
+        self.assertEqual((self.count('create'),self.count('start')), (1,1))
+        self.assertEqual(self.state['native_history']['container_id'], CID)
+
+    def test_unknown_start_with_created_object_does_not_repeat_start(self):
+        self.setup_monitor(); self.engine.start_timeout = True
+        self.tick(); self.tick(); self.tick()
+        self.assertEqual((self.count('create'),self.count('start')), (1,1))
+        self.assertEqual(self.state['native_history']['phase'], 'START_INTENT')
+        self.assertEqual(self.state['native_history']['observation'], 'INSPECT_ORIGINAL_NO_RESTART')
+
+    def test_unknown_full_descriptor_field_is_rejected_before_start(self):
+        self.setup_monitor(); self.engine.corrupt = True; self.tick()
+        self.assertEqual(self.count('start'),0)
+        self.assertEqual(self.state['native_history']['reason'], 'history_full_container_descriptor_changed')
+
+    def test_fixed_arguments_exclude_signer_and_keep_original_lock_mount(self):
+        request, parent, contract = fixture()
+        args = H.create_arguments(parent, request, IMAGE)
+        self.assertNotIn('QF_RAM_SIGNER_FD=9', args)
+        self.assertNotIn('--privileged',args)
+        self.assertIn('none',args)
+        mounts = H.child_mounts(parent, request)
+        state = next(r for r in mounts if r['Target'] == H.ROOT+'/state')
+        original = next(r for r in parent['HostConfig']['Mounts'] if r['Target'] == H.ROOT+'/state')
+        self.assertEqual((state['Source'],state['VolumeOptions']),
+                         (original['Source'],original['VolumeOptions']))
+        self.assertTrue(state['ReadOnly'])
+        self.assertEqual(sum(not r.get('ReadOnly',False) for r in mounts),1)
+
+    def test_pointer_path_and_environment_duplicates_are_rejected(self):
+        request, parent, contract = fixture()
+        request['request']['path'] = '/root/.ssh/authorized_keys'
+        with self.assertRaisesRegex(ValueError,'history_request_pin'):
+            H.pointer(request,'e'*64)
+        with self.assertRaisesRegex(ValueError,'history_duplicate_environment'):
+            H.environment(['QF_X=1','QF_X=2'])
+
+
+class HostBackendScope(unittest.TestCase):
+    def test_model_backend_stays_ready_until_its_own_write_contract_is_supported(self):
+        from tests.test_freqai_historical_run import NativeRegistered
+        from producer import freqai_research as F, freqai_historical_run as N
+        case=NativeRegistered('test_rule_backend_uses_same_journal_without_a_model_or_economic_promotion')
+        case.setUp();self.addCleanup(case.doCleanups)
+        case.register('pending_model')
+        journal=case.root/'records/qfthin_research.jsonl';before=journal.read_bytes()
+        with patch.object(N,'_host_mode',return_value=True):
+            notes=[]
+            self.assertIsNone(F.next_registered_evaluation(case.root,observations=notes))
+            self.assertEqual(notes[0]['state'],'WAIT_NATIVE_HOST_RULE_ONLY')
+            result=F.run_registered_batch(case.root,['pending_model'])
+        self.assertEqual(result['experiments'][0]['state'],'WAIT_NATIVE_HOST_RULE_ONLY')
+        self.assertEqual(journal.read_bytes(),before)
+
+
+if __name__ == '__main__': unittest.main()

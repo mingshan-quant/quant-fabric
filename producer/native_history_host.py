@@ -1,0 +1,297 @@
+"""Finite, no-key historical child within the existing Mini Host monitor.
+
+The original journal owns work; this is custody of one existing RUNNING
+request, not a queue or a claim mechanism. Unknown create/start outcomes are
+inspected under their original name/CID, never restarted from a timeout.
+"""
+from copy import deepcopy
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+
+
+ROOT = '/qf/runtime'
+SCHEMA = 'QF_NATIVE_HISTORY_HOST_V1'
+CHILD_CODE = ("import sys;from pathlib import Path;"
+    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner'];"
+    "from producer import freqai_historical_run as N;"
+    "raise SystemExit(N.run_request(Path('/qf/runtime'),sys.argv[1],sys.argv[2]))")
+READ_CODE = ("import sys,json;from pathlib import Path;"
+    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner'];"
+    "from producer import freqai_historical_run as N;"
+    "print(json.dumps(N.read_host_request(Path('/qf/runtime')),sort_keys=True))")
+COMPLETE_CODE = ("import sys,json;from pathlib import Path;"
+    "sys.path[:0]=['/qf/runtime','/qf/runtime/producer','/qf/runtime/runner'];"
+    "from producer import freqai_historical_run as N;"
+    "print(json.dumps(N.host_complete(Path('/qf/runtime'),sys.argv[1],"
+    "json.loads(sys.argv[2])),sort_keys=True))")
+
+
+def need(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def environment(rows):
+    result = {}
+    for row in rows:
+        key, value = row.split('=', 1)
+        need(key not in result, 'history_duplicate_environment')
+        result[key] = value
+    return result
+
+
+def pointer(value, manifest):
+    fields = {'schema', 'experiment_id', 'registration_record_id', 'running_record_id',
+        'recipe_key', 'source_manifest_sha256', 'request', 'phase', 'host_exit'}
+    need(type(value) is dict and set(value) == fields and value['schema'] == SCHEMA,
+         'history_pointer_shape')
+    need(value['phase'] in ('REQUESTED', 'EXITED')
+         and value['source_manifest_sha256'] == manifest, 'history_pointer_source')
+    for key in ('registration_record_id', 'running_record_id', 'recipe_key'):
+        need(re.fullmatch('[a-f0-9]{64}', str(value[key])), 'history_pointer_identity')
+    name = value['experiment_id']
+    need(re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)), 'history_experiment_identity')
+    pin = value['request']
+    need(type(pin) is dict and set(pin) == {'path', 'bytes', 'sha256'}
+         and pin['path'] == ROOT+'/records/'+name+'/native_history/REQUEST.json'
+         and type(pin['bytes']) is int and 0 < pin['bytes'] <= 65536
+         and re.fullmatch('[a-f0-9]{64}', str(pin['sha256'])), 'history_request_pin')
+    return value
+
+
+def child_name(request):
+    return 'qf-native-history-'+request['running_record_id'][:24]
+
+
+def child_mounts(parent, request):
+    """Same named source/DATA and original lock inodes, no signer/transport."""
+    table = {row['Target']: row for row in parent['HostConfig']['Mounts']}
+    targets = (ROOT, ROOT+'/config', ROOT+'/freeze', ROOT+'/state', ROOT+'/records')
+    need(all(key in table for key in targets), 'history_parent_mounts_missing')
+    result = []
+    for target in targets:
+        row = deepcopy(table[target])
+        need(row['Type'] == 'volume' and not row.get('BindOptions')
+             and set(row) <= {'Type', 'Source', 'Target', 'ReadOnly', 'VolumeOptions'},
+             'history_parent_mount_kind')
+        row['ReadOnly'] = True
+        result.append(row)
+    records = table[ROOT+'/records']
+    subpath = records.get('VolumeOptions', {}).get('Subpath')
+    need(type(subpath) is str and subpath == 'runtime/records', 'history_records_subpath')
+    output = deepcopy(records)
+    output.update(Target=ROOT+'/records/'+request['experiment_id']+'/native_history')
+    # Docker's Mount JSON omits false ReadOnly; retain an exact full-tree
+    # comparison rather than normalize unknown fields after inspection.
+    output.pop('ReadOnly', None)
+    output['VolumeOptions'] = dict(records['VolumeOptions'],
+        Subpath=subpath+'/'+request['experiment_id']+'/native_history')
+    result.append(output)
+    return result
+
+
+def child_environment(parent):
+    public = {'QF_NODE_SOURCE_MANIFEST_SHA256', 'QF_NATIVE_SOURCE_COMMIT',
+        'QF_NATIVE_SOURCE_TAG', 'QF_NATIVE_TEST_POLICY_SHA256', 'QF_NATIVE_ENGINE_IMAGE',
+        'QF_PUBLIC_CACHE_DIR', 'QF_PUBLIC_FREEZE', 'QF_THIN_DATA_DIR', 'QF_THIN_ROOT'}
+    current = environment(parent['Config']['Env'])
+    result = {key: current[key] for key in public if key in current}
+    need('QF_NODE_SOURCE_MANIFEST_SHA256' in result, 'history_parent_source_missing')
+    result.update(QF_NATIVE_TEST_RESIDENT='1', QF_NATIVE_TEST_OFFLINE_ONCE='1',
+        QF_LOCAL_RESEARCH_ONLY='1', QF_RESEARCH_CONCURRENCY='1', QF_NATIVE_HISTORY_HOST='0')
+    return result
+
+
+def child_labels(request):
+    return {'com.quant-fabric.native-history': SCHEMA,
+        'com.quant-fabric.native-history.running': request['running_record_id'],
+        'com.quant-fabric.native-history.request': request['request']['sha256'],
+        'com.quant-fabric.native-history.source': request['source_manifest_sha256']}
+
+
+def create_arguments(parent, request, image):
+    """No request-supplied command, mount, environment or resource parameter."""
+    args = ['create', '--pull', 'never', '--platform', 'linux/arm64',
+        '--name', child_name(request), '--hostname', 'qf-native-history',
+        '--network', 'none', '--add-host', 'qf-public-egress:127.0.0.1',
+        '--read-only', '--user', '1000:1000', '--cap-drop', 'ALL',
+        '--security-opt', 'no-new-privileges', '--memory', '4g', '--cpus', '2',
+        '--pids-limit', '128', '--restart', 'no', '--workdir', ROOT,
+        '--tmpfs', '/tmp:rw,nosuid,nodev,size=268435456',
+        '--entrypoint', '/usr/local/bin/python3.14']
+    for row in child_mounts(parent, request):
+        subpath = row.get('VolumeOptions', {}).get('Subpath')
+        need(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,150}', row['Source'])
+             and type(subpath) is str and not subpath.startswith('/')
+             and '..' not in Path(subpath).parts and ',' not in subpath,
+             'history_named_mount_argument')
+        value = 'type=volume,src='+row['Source']+',dst='+row['Target']+',volume-subpath='+subpath
+        if row.get('ReadOnly', False):
+            value += ',readonly'
+        args += ['--mount', value]
+    for key, value in sorted(child_environment(parent).items()):
+        args += ['--env', key+'='+value]
+    for key, value in sorted(child_labels(request).items()):
+        args += ['--label', key+'='+value]
+    return args+[image, '-I', '-B', '-c', CHILD_CODE,
+                 request['request']['path'], request['request']['sha256']]
+
+
+def expected_descriptor(contract, parent, request, image):
+    """Substitute only the original attempt identity in a cold-tested descriptor."""
+    need(type(contract) is dict and set(contract) == {'schema', 'Config', 'HostConfig'}
+         and contract['schema'] == 'QF_NATIVE_HISTORY_CHILD_DESCRIPTOR_V1',
+         'history_descriptor_schema')
+    config, host = deepcopy(contract['Config']), deepcopy(contract['HostConfig'])
+    config['Cmd'] = ['-I', '-B', '-c', CHILD_CODE,
+                     request['request']['path'], request['request']['sha256']]
+    config['Labels'] = child_labels(request)
+    host['Mounts'] = child_mounts(parent, request)
+    need(config['Image'] == image and config['User'] == '1000:1000'
+         and config['Entrypoint'] == ['/usr/local/bin/python3.14']
+         and config['WorkingDir'] == ROOT and not config['OpenStdin']
+         and not config['StdinOnce'] and not config['Tty']
+         and not config.get('ExposedPorts') and not config.get('Volumes'),
+         'history_child_command_contract')
+    env = environment(config['Env'])
+    wanted = child_environment(parent)
+    need({key: value for key, value in env.items() if key.startswith('QF_')} == wanted,
+         'history_child_public_environment')
+    need(host['NetworkMode'] == 'none' and host['ReadonlyRootfs'] is True
+         and host['Privileged'] is False and host['CapDrop'] == ['ALL']
+         and not host['CapAdd'] and host['RestartPolicy'] == {'Name': 'no', 'MaximumRetryCount': 0}
+         and host['AutoRemove'] is False and host['Memory'] == 4*1024**3
+         and host['NanoCpus'] == 2_000_000_000 and host['PidsLimit'] == 128
+         and host['ExtraHosts'] == ['qf-public-egress:127.0.0.1']
+         and host['SecurityOpt'] == ['no-new-privileges']
+         and not any(host.get(key) for key in ('Binds', 'Devices', 'DeviceRequests',
+             'PortBindings', 'VolumesFrom', 'Links'))
+         and host.get('IpcMode') == 'private'
+         and not any(host.get(key) for key in ('PidMode', 'UTSMode', 'UsernsMode')),
+         'history_child_isolation_contract')
+    return {'Config': config, 'HostConfig': host}
+
+
+def verify_container(value, expected, name, image):
+    need(value['Name'] == '/'+name and value['Image'] == image,
+         'history_container_identity')
+    # Compare every Config/HostConfig leaf, including unanticipated new fields.
+    need(value['Config'] == expected['Config'] and value['HostConfig'] == expected['HostConfig'],
+         'history_full_container_descriptor_changed')
+    mounts = {row['Destination']: (row.get('Name'), row['RW']) for row in value['Mounts']}
+    wanted = {row['Target']: (row['Source'], not row.get('ReadOnly', False))
+              for row in expected['HostConfig']['Mounts']}
+    need(mounts == wanted, 'history_actual_mounts_changed')
+
+
+class Monitor:
+    """One original Host's custody; original Loop/journal still own all claims."""
+    def __init__(self, *, parent, contract, image, call, inspect, state, persist):
+        self.parent, self.contract, self.image = parent, contract, image
+        self.call, self.inspect, self.state, self.persist = call, inspect, state, persist
+        self.next_read = 0
+
+    def _save(self, **changes):
+        value = dict(self.state.get('native_history', {}), **changes)
+        if value != self.state.get('native_history'):
+            self.state['native_history'] = value
+            self.persist(self.state)
+        return self.state['native_history']
+
+    def _reader(self, code, *args):
+        result = self.call(['exec', self.parent['Id'], '/usr/local/bin/python3.14',
+                            '-I', '-B', '-c', code, *args], timeout=20)
+        need(result.returncode == 0 and len(result.stdout) <= 65536,
+             'history_original_reader_unknown')
+        return json.loads(result.stdout)
+
+    def tick(self):
+        """Bounded steps in the existing monitor; no new timer or start loop."""
+        if time.monotonic() < self.next_read:
+            return
+        self.next_read = time.monotonic()+10
+        try:
+            self._tick()
+        except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+            # Do not terminate the original monitor, signer, or business child.
+            self._save(observation='INSPECT_ORIGINAL_NO_RESTART',
+                reason=str(error)[:160] if isinstance(error, ValueError) else type(error).__name__)
+
+    def _tick(self):
+        request = self._reader(READ_CODE)
+        if request is None:
+            return
+        pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
+        identity = request['request']['sha256']
+        custody = self.state.get('native_history', {})
+        expected = expected_descriptor(self.contract, self.parent, request, self.image)
+        if custody.get('request_sha256') != identity:
+            need(not custody.get('request_sha256') or custody.get('phase') == 'EXITED_PUBLISHED',
+                 'history_previous_custody_unresolved')
+            self.state['native_history'] = {}
+            if request['phase'] == 'EXITED':
+                completed = request['host_exit']
+                need(type(completed) is dict and completed.get('request_sha256') == identity,
+                     'history_prior_completion_unknown')
+                custody = self._save(request_sha256=identity,
+                    running_record_id=request['running_record_id'], name=child_name(request),
+                    container_id=completed['container_id'], phase='EXIT_PUBLISH_INTENT')
+            else:
+                custody = self._create(request)
+        if (custody.get('phase') == 'EXITED_PUBLISHED' and request['phase'] == 'EXITED'
+                and custody.get('completion') == request['host_exit']):
+            return
+        self._observe_child(request, custody, expected)
+
+    def _create(self, request):
+        identity = request['request']['sha256']
+        custody = self._save(request_sha256=identity,
+            running_record_id=request['running_record_id'], name=child_name(request),
+            container_id=None, phase='CREATE_INTENT', reason=None)
+        result = self.call(create_arguments(self.parent, request, self.image), timeout=30)
+        need(result.returncode == 0, 'history_create_outcome_requires_inspection')
+        cid = result.stdout.decode().strip()
+        need(re.fullmatch('[a-f0-9]{64}', cid), 'history_created_identity_unknown')
+        return self._save(container_id=cid, phase='CREATED')
+
+    def _observe_child(self, request, custody, expected):
+        identity = request['request']['sha256']
+        cid = custody.get('container_id')
+        if cid is None:
+            # A completed create can outlive its client. Only inspect its
+            # original name; absence is not permission to create again.
+            value = self.inspect(custody['name'])
+            verify_container(value, expected, custody['name'], self.image)
+            cid = value['Id']
+            need(re.fullmatch('[a-f0-9]{64}', cid), 'history_original_create_identity')
+            custody = self._save(container_id=cid, phase='CREATED')
+        need(type(cid) is str and re.fullmatch('[a-f0-9]{64}', cid),
+             'history_original_create_requires_inspection')
+        value = self.inspect(cid)
+        verify_container(value, expected, custody['name'], self.image)
+        observed = value['State']
+        if observed['Status'] == 'created':
+            need(custody['phase'] == 'CREATED', 'history_prior_start_unknown_no_repeat')
+            self._save(phase='START_INTENT')
+            result = self.call(['start', cid], timeout=20)
+            need(result.returncode == 0, 'history_start_outcome_requires_inspection')
+            self._save(phase='START_REQUESTED')
+            return
+        if observed['Running']:
+            self._save(observation='EXACT_CHILD_RUNNING')
+            return
+        need(observed['Status'] == 'exited' and not observed['Restarting']
+             and not observed['Dead'], 'history_child_exit_unknown')
+        completion = dict(container_id=cid, container_name=custody['name'],
+            request_sha256=identity, running_record_id=request['running_record_id'],
+            source_manifest_sha256=request['source_manifest_sha256'],
+            exit_code=observed['ExitCode'], finished_at=observed['FinishedAt'])
+        self._save(phase='EXIT_PUBLISH_INTENT', completion=completion)
+        reply = self._reader(COMPLETE_CODE, identity, json.dumps(completion, sort_keys=True))
+        need(reply == dict(request, phase='EXITED', host_exit=completion),
+             'history_original_completion_unknown')
+        self._save(phase='EXITED_PUBLISHED', observation='EXACT_CHILD_EXIT_PUBLISHED')

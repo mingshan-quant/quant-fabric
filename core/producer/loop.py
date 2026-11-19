@@ -771,7 +771,7 @@ def _native_registered_evaluation(root):
     from producer import freqai_research as F
     try:
         observations=[];registered=F.next_registered_evaluation(root,observations=observations)
-        if registered is not None and (registered['state']=='RESULT'or not S.control(root)['pause_new']):
+        if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):
             resources=guardrails(root)if registered['state']=='READY'else{'ok':True}
             if resources['ok']:
                 evaluated=F.run_registered_batch(root,[registered['experiment_id']],

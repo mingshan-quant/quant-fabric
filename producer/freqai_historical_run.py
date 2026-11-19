@@ -11,6 +11,9 @@ from pathlib import Path
 import re
 import sys
 import threading
+import time
+from contextlib import contextmanager, nullcontext
+from datetime import datetime, timedelta
 
 from producer import freqai_research as F
 
@@ -20,10 +23,16 @@ SOURCES = ('producer/freqai_research.py', 'producer/freqai_historical_run.py',
     'core/runner/research_item.py', 'producer/node_runtime_v1.py',
     'producer/public_market_proxy_v1.py', 'producer/runtime_context_v1.py',
     'core/producer/supply_core.py', 'core/producer/throughput.py')
+HOST_SCHEMA = 'QF_NATIVE_HISTORY_HOST_V1'
+HOST_POINTER = 'native_history_request'
 
 
 class InspectRunning(RuntimeError):
     """Do not treat an uncertain child result as permission to run it again."""
+
+
+class KnownExitedFailure(ValueError):
+    """The same Host-confirmed child has a durable failed runner original."""
 
 
 def pinned(pin, *, limit):
@@ -127,11 +136,9 @@ def other_running(root, experiment_id):
     return sorted(name for name,state in pending.items() if state == 'RUNNING' and name != experiment_id)
 
 
-def execute(root, experiment_id, spec):
-    import research_item as Core
+def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     from producer import node_runtime_v1 as Node, public_market_proxy_v1 as Public
     from producer import runtime_context_v1 as R
-    import throughput as T
     recipe_key(spec)
     S = F._core_supply(root)
     root = Path(root).resolve()
@@ -140,7 +147,12 @@ def execute(root, experiment_id, spec):
     if other_running(root, experiment_id):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
+    if host and (spec['backend'] != 'NATIVE_RULE_BACKTEST' or 'prediction_cache' in plan):
+        raise ValueError('historical_host_rule_only')
     source = Path(__file__).resolve().parents[1]
+    if host:
+        origin, running = _running(root, experiment_id, spec)
+        manifest = _source_manifest(source)
     freqai = spec['backend']=='NATIVE_FREQAI_BACKTEST'
     identity = plan['recipe_identity']
     panel = not freqai and identity.get('strategy') == 'QFHistoricalPanel'
@@ -191,14 +203,14 @@ def execute(root, experiment_id, spec):
     engine = R.engine_metadata()
     if engine['freqtrade'] != '2026.10' or engine['machine'] != 'aarch64':
         raise ValueError('historical_engine')
-    guard = R.execution_guard(root)
-    if not guard['ok']:
+    guard = R.execution_guard(root) if admit else None
+    if admit and not guard['ok']:
         raise BlockingIOError('historical_resource_wait')
     cache = Public.FrozenPublicCache(plan['public_cache_dir'], plan['public_freeze'],
         ledger_sha256=plan['public_ledger_sha256'], freeze_sha256=plan['public_freeze_sha256'])
     if cache.sha256 != identity['public_metadata_sha256']:
         raise ValueError('historical_public_source')
-    F._joint_once_loopback()
+    if not host:F._joint_once_loopback()
     stage = root/'records'/experiment_id/'native_history'
     userdir = stage/'user_data'
     cache_pins = []
@@ -224,8 +236,8 @@ def execute(root, experiment_id, spec):
                 raise ValueError('historical_prediction_cache_name')
             cache_pins.append(dict(pin,path=str(directory/name)))
         for pin in cache_pins:pinned(pin,limit=64_000_000)
-    with S.snapshot_writes(root):
-        (stage/'user_data/backtest_results').mkdir(parents=True, exist_ok=False)
+    with S.snapshot_writes(root) if write else nullcontext():
+        if write:(stage/'user_data/backtest_results').mkdir(parents=True, exist_ok=False)
         # The userdir model cache belongs to this recipe, not a paper/live model.
         config = Node.local_backtest_config(dict(config=plan['base_config']))
         if freqai:config.update(F.render())
@@ -243,7 +255,10 @@ def execute(root, experiment_id, spec):
         else:
             config['qf_trend_history']=dict(fast=identity['fast'],slow=identity['slow'])
         config['exchange']['pair_whitelist'] = pairs
-        S.exclusive(stage/'config.json', S.canonical(config)+b'\n')
+        config_raw = S.canonical(config)+b'\n'
+        if write:S.exclusive(stage/'config.json', config_raw)
+        elif _regular(stage/'config.json', 65_536) != config_raw:
+            raise ValueError('historical_host_config_changed')
     binding = dict(experiment_id=experiment_id, recipe_key=recipe_key(spec),
         source_sha256=spec['source_sha256'], data_sha256=identity['data_sha256'],
         strategy_sha256=plan['source_files'][strategy_file]['sha256'],
@@ -258,24 +273,49 @@ def execute(root, experiment_id, spec):
         '--export', 'trades', '--backtest-directory', str(stage/'user_data/backtest_results')]
     if freqai:args += ['--freqaimodel','QFMultiTargetRegressor','--freqaimodel-path',
         str(sources['producer/freqai/QFMultiTargetRegressor.py'].parent)]
-    with S.snapshot_writes(root):
-        S.exclusive(stage/'REQUEST.json', S.canonical(dict(argv=args, binding=binding, engine=engine))+b'\n')
+    request = dict(argv=args, binding=binding, engine=engine)
+    if host:
+        binding.update(registration_record_id=origin['record_id'], running_record_id=running['record_id'],
+                       source_manifest_sha256=manifest)
+        request.update(schema=HOST_SCHEMA, plan=spec['inputs']['plan'], spec=spec,
+                       registration_record_id=origin['record_id'], running_record_id=running['record_id'],
+                       source_manifest_sha256=manifest)
+    raw = S.canonical(request)+b'\n'
+    if host and len(raw)>65_536:raise ValueError('historical_host_request_bound')
+    with S.snapshot_writes(root) if write else nullcontext():
+        if write:S.exclusive(stage/'REQUEST.json', raw)
+        elif _regular(stage/'REQUEST.json', 65_536) != raw:
+            raise ValueError('historical_host_request_changed')
+    return dict(root=root, source=source, sources=sources, plan=plan, spec=spec, stage=stage,
+        userdir=userdir, guard=guard, cache=cache, cache_pins=cache_pins, freqai=freqai, request=request)
+
+
+def _run(context, *, readonly=False):
+    import research_item as Core
+    import throughput as T
+    from producer import public_market_proxy_v1 as Public
+    root, source, sources, stage = (context[k] for k in ('root','source','sources','stage'))
+    S = F._core_supply(root)
+    args, binding = (context['request'][k] for k in ('argv','binding'))
     prior = {k:(hasattr(Core,k),getattr(Core,k,None)) for k in ('ROOT','PY','INPUT_BINDING')}
-    threads = T.child_environment(root, admission=guard)
-    threads['PYTHONPATH'] = os.pathsep.join([str(source),
+    threads = T.child_environment(root, admission=context['guard'])
+    paths = [str(source),
         str(sources['core/producer/supply_core.py'].parent),
-        str(sources['core/runner/research_item.py'].parent), str(source/'producer'),
-        os.environ.get('PYTHONPATH','')])
+        str(sources['core/runner/research_item.py'].parent), str(source/'producer')]
+    paths.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages']
+                 if readonly else [os.environ.get('PYTHONPATH','')])
+    threads['PYTHONPATH'] = os.pathsep.join(paths)
     environment = {k:os.environ.get(k) for k in threads}
-    server = Public.Server(('127.0.0.1', 8080), cache)
+    server = Public.Server(('127.0.0.1', 8080), context['cache'])
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         Core.ROOT, Core.PY, Core.INPUT_BINDING = str(stage), sys.executable, binding
         os.environ.update(threads)
         try:
-            with S.snapshot_writes(root):
-                runner = Core.run_freqtrade(args, 'main', str(stage))
+            with _readonly_snapshot(root) if readonly else S.snapshot_writes(root):
+                with _child_once(stage) if readonly else nullcontext():
+                    runner = Core.run_freqtrade(args, 'main', str(stage))
         except Exception as error:
             raise InspectRunning('historical_child_requires_inspection:'+str(stage)) from error
     finally:
@@ -286,19 +326,346 @@ def execute(root, experiment_id, spec):
             if value is None:os.environ.pop(k,None)
             else:os.environ[k]=value
         server.shutdown(); server.server_close(); thread.join()
+    return runner
+
+
+def _output(context, runner):
+    from producer import node_runtime_v1 as Node
+    root, stage, userdir, spec = (context[k] for k in ('root','stage','userdir','spec'))
+    S = F._core_supply(root)
+    args, binding = (context['request'][k] for k in ('argv','binding'))
     # Failed SDK runs stay durable failures, never a fabricated zero-trade score.
     if runner['exit_code'] or runner['timed_out'] or runner['resource_stop']:
         raise ValueError('historical_engine_failed:'+str(stage/'main.execution.json'))
-    for pin in cache_pins:pinned(pin,limit=64_000_000)
+    for pin in context['cache_pins']:pinned(pin,limit=64_000_000)
     metrics, evidence = Node.exact_backtest_metrics(runner['artifacts'], dict(argv=args,
         input_binding=binding, execution_config_sha256=binding['execution_config_sha256']))
     models = sorted((userdir/'models').rglob('*_metadata.json'))
     fit_lines = sum('Starting training' in line for line in
         Path(runner['stderr_path']).read_text().splitlines())
-    return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if freqai else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
-        engine=engine, runner=runner, metrics=metrics, evidence=evidence,
+    return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if context['freqai'] else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
+        engine=context['request']['engine'], runner=runner, metrics=metrics, evidence=evidence,
         fits=fit_lines, persisted_model_checkpoints=len(models),
-        reused_prediction_files=len(cache_pins),
+        reused_prediction_files=len(context['cache_pins']),
         model_metadata=[dict(path=str(p),sha256=S.file_hash(p)) for p in models],
         ranking_eligible=False, economic_qualification='NOT_GRANTED',
         actual_costs='UNKNOWN_CONFIGURED_FEE_AND_HISTORICAL_FUNDING_ARE_NOT_ACTUAL_FILLS')
+
+
+def _regular(path, maximum, *, empty=False):
+    import stat
+    path = Path(path)
+    if not path.is_absolute() or path.resolve() != path:
+        raise ValueError('historical_host_regular_path')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        st = os.fstat(fd)
+        if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1
+                or not (0 if empty else 1) <= st.st_size <= maximum):
+            raise ValueError('historical_host_regular_bound')
+        with os.fdopen(fd, 'rb', closefd=False) as source:raw = source.read(maximum+1)
+        if (len(raw) != st.st_size or (st.st_dev, st.st_ino) != (path.stat().st_dev, path.stat().st_ino)):
+            raise ValueError('historical_host_regular_changed')
+        return raw
+    finally:os.close(fd)
+
+
+def _source_manifest(source):
+    from producer import node_runtime_v1 as Node
+    Node._local_source_contract(source)
+    return hashlib.sha256(_regular(Path(source)/'NODE_SOURCE_MANIFEST.json', 524_288)).hexdigest()
+
+
+def _running(root, name, spec, *, running_id=None, terminal=False):
+    if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):
+        raise ValueError('historical_experiment_id')
+    records, _ = F._offline_records(root, [name])
+    row = records[name]; origin, latest = row['origin'], row['latest']
+    if (origin['result']['spec'] != spec or spec['source_sha256'] != F.digest(Path(F.__file__).read_bytes())):
+        raise ValueError('historical_host_registration_changed')
+    running = latest
+    if terminal and latest['result']['state'] in ('RESULT','DECIDED','FAILED'):
+        running = next((r for r in F._core_supply(root).journal_rows(Path(root)/'records/qfthin_research.jsonl')
+                        if r.get('record_id') == running_id and r.get('experiment_id') == name), {})
+    if (running.get('result', {}).get('state') != 'RUNNING'
+            or running_id is not None and running.get('record_id') != running_id
+            or running['result']['registration_record_id'] != origin['record_id']
+            or running['result']['recipe_key'] != recipe_key(spec)):
+        raise InspectRunning('historical_host_original_running_required')
+    if other_running(root, name):raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
+    return origin, running
+
+
+def _completion(pointer, value):
+    fields = {'container_id','container_name','request_sha256','running_record_id',
+              'source_manifest_sha256','exit_code','finished_at'}
+    if (type(value) is not dict or set(value) != fields
+            or not re.fullmatch('[a-f0-9]{64}', str(value.get('container_id')))
+            or value.get('container_name') != 'qf-native-history-'+pointer['running_record_id'][:24]
+            or value.get('request_sha256') != pointer['request']['sha256']
+            or value.get('running_record_id') != pointer['running_record_id']
+            or value.get('source_manifest_sha256') != pointer['source_manifest_sha256']
+            or type(value.get('exit_code')) is not int or not 0 <= value['exit_code'] <= 255
+            or type(value.get('finished_at')) is not str):
+        raise ValueError('historical_host_completion_identity')
+    try:clock = datetime.fromisoformat(value['finished_at'].replace('Z','+00:00'))
+    except ValueError as error:raise ValueError('historical_host_completion_utc') from error
+    if clock.utcoffset() != timedelta(0):raise ValueError('historical_host_completion_utc')
+    return value
+
+
+def _request(root, pointer):
+    S = F._core_supply(root); root = Path(root).resolve()
+    fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
+              'source_manifest_sha256','request','phase','host_exit'}
+    if (type(pointer) is not dict or set(pointer) != fields or pointer.get('schema') != HOST_SCHEMA
+            or pointer.get('phase') not in ('REQUESTED','EXITED')
+            or any(not re.fullmatch('[a-f0-9]{64}',str(pointer.get(k))) for k in (
+                'registration_record_id','running_record_id','recipe_key','source_manifest_sha256'))):
+        raise ValueError('historical_host_pointer')
+    name = pointer['experiment_id']
+    if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):raise ValueError('historical_experiment_id')
+    expected = root/'records'/name/'native_history/REQUEST.json'
+    pin = pointer['request']; path = pinned(pin, limit=65_536)
+    if path != expected:raise ValueError('historical_host_request_path')
+    request = json.loads(_regular(path, 65_536))
+    if (type(request) is not dict or set(request) != {'schema','plan','spec','argv','binding','engine',
+            'registration_record_id','running_record_id','source_manifest_sha256'}
+            or request['schema'] != HOST_SCHEMA or request['plan'] != request['spec']['inputs']['plan']
+            or request['spec'].get('backend') != 'NATIVE_RULE_BACKTEST'
+            or any(request.get(k) != pointer[k] or request['binding'].get(k) != pointer[k]
+                   for k in ('registration_record_id','running_record_id','source_manifest_sha256'))
+            or request['binding'].get('experiment_id') != name
+            or request['binding'].get('recipe_key') != pointer['recipe_key']
+            or request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
+        raise ValueError('historical_host_request_identity')
+    origin, _ = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
+                         terminal=pointer['phase']=='EXITED')
+    plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
+    if 'prediction_cache' in plan:raise ValueError('historical_host_rule_only')
+    if origin['record_id'] != pointer['registration_record_id']:
+        raise ValueError('historical_host_registration_changed')
+    if pointer['phase'] == 'REQUESTED':
+        if pointer['host_exit'] is not None:raise ValueError('historical_host_pointer_phase')
+    else:_completion(pointer, pointer['host_exit'])
+    return request
+
+
+def _pointer_read(root):
+    """Read bounded current metadata without expanding all immutable job shards."""
+    root = Path(root).resolve(); S = F._core_supply(root)
+    control = json.loads(_regular(root/'state/continuation.json', S.MAX_STATE))
+    if type(control) is not dict:raise ValueError('historical_host_control_shape')
+    return control.get(HOST_POINTER)
+
+
+def read_host_request(root):
+    """Read the same observe pointer, including EXITED custody; never claim."""
+    root = Path(root).resolve(); S = F._core_supply(root)
+    pointer = _pointer_read(root)
+    if pointer is not None:_request(root, pointer)
+    return pointer
+
+
+def _host_mode():
+    from producer import runtime_context_v1 as R
+    return (os.environ.get('QF_NATIVE_HISTORY_HOST') == '1' and R.native_mode()
+            and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE') != '1')
+
+
+def prepare(root, experiment_id, spec):
+    """Publish one original RUNNING request, not a second work queue."""
+    if not _host_mode():raise ValueError('historical_host_explicit_resident_required')
+    root = Path(root).resolve(); S = F._core_supply(root)
+    origin, running = _running(root, experiment_id, spec)
+    before = S.state_locked(root).get(HOST_POINTER)
+    if before is not None:
+        try:
+            if before.get('running_record_id') == running['record_id']:
+                _request(root, before); return before
+            if before.get('phase') != 'EXITED':raise InspectRunning('historical_host_prior_request_unknown')
+            _completion(before, before['host_exit'])
+            old_exit = Path(before['request']['path']).parent/'HOST_EXIT.json'
+            if _regular(old_exit, 65_536) != S.canonical(_host_evidence(before))+b'\n':
+                raise ValueError('historical_host_prior_exit_changed')
+            old, _ = F._offline_records(root, [before['experiment_id']])
+            if old[before['experiment_id']]['latest']['result']['state'] not in ('DECIDED','FAILED'):
+                raise InspectRunning('historical_host_prior_request_unsettled')
+        except (ValueError,OSError,KeyError,TypeError,AttributeError) as error:
+            raise InspectRunning('historical_host_prior_request_requires_inspection') from error
+    if os.path.lexists(root/'records'/experiment_id/'native_history'):
+        raise InspectRunning('historical_host_prior_stage_requires_inspection')
+    stage = root/'records'/experiment_id/'native_history'
+    if stage.resolve() != stage:raise ValueError('historical_host_stage_path')
+    context = _build(root, experiment_id, spec, host=True)
+    path = context['stage']/'REQUEST.json'; raw = _regular(path, 65_536)
+    pointer = dict(schema=HOST_SCHEMA, experiment_id=experiment_id,
+        registration_record_id=origin['record_id'], running_record_id=running['record_id'],
+        recipe_key=recipe_key(spec), source_manifest_sha256=context['request']['source_manifest_sha256'],
+        request=dict(path=str(path), bytes=len(raw), sha256=S.digest(raw)), phase='REQUESTED', host_exit=None)
+    with S.snapshot_writes(root), S.lock(root/'state/.core-write.lock'):
+        state = S.state_locked(root)
+        if state.get(HOST_POINTER) != before:raise InspectRunning('historical_host_publish_changed')
+        _request(root, pointer)
+        state[HOST_POINTER] = pointer; S.save_state(root, state)
+    return pointer
+
+
+@contextmanager
+def _child_once(stage):
+    import fcntl
+    import stat
+    path = Path(stage)/'.host-child.lock'
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:
+            raise InspectRunning('historical_host_child_lock_type')
+        if (st.st_dev,st.st_ino) != (path.stat().st_dev,path.stat().st_ino):
+            raise InspectRunning('historical_host_child_lock_changed')
+        try:fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:raise InspectRunning('historical_host_child_lock_busy') from error
+        if os.path.lexists(Path(stage)/'main.execution.json'):
+            raise InspectRunning('historical_host_prior_child_requires_inspection')
+        yield
+    finally:os.close(fd)
+
+
+@contextmanager
+def _readonly_snapshot(root):
+    """Same original lock inodes on a readonly state mount; never create."""
+    import fcntl
+    import stat
+    descriptors = []
+    try:
+        for name in ('.core-snapshot-gate.lock','.core-snapshot.lock'):
+            path = Path(root)/'state'/name
+            if path.resolve() != path:raise ValueError('historical_host_fence_path')
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW); descriptors.append(fd)
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1:
+                raise ValueError('historical_host_fence_owner_or_type')
+            fcntl.flock(fd, fcntl.LOCK_SH)
+            if (st.st_dev,st.st_ino) != (path.stat().st_dev,path.stat().st_ino):
+                raise ValueError('historical_host_fence_changed')
+        fcntl.flock(descriptors[0], fcntl.LOCK_UN)
+        yield
+    finally:
+        for fd in reversed(descriptors):os.close(fd)
+
+
+def run_request(root, request_path, request_sha256):
+    """One fixed no-key child; it cannot write state or the research journal."""
+    from producer import runtime_context_v1 as R
+    if (not R.native_mode() or os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE') != '1'
+            or os.environ.get('QF_LOCAL_RESEARCH_ONLY') != '1'
+            or os.environ.get('QF_RESEARCH_CONCURRENCY') != '1'):
+        raise ValueError('historical_host_explicit_child_required')
+    pointer = read_host_request(root)
+    if (pointer is None or pointer['phase'] != 'REQUESTED'
+            or pointer['request']['path'] != str(request_path) or pointer['request']['sha256'] != request_sha256):
+        raise InspectRunning('historical_host_child_request_changed')
+    request = _request(root, pointer)
+    context = _build(root, pointer['experiment_id'], request['spec'], host=True, write=False)
+    if os.path.lexists(context['stage']/'main.execution.json'):
+        raise InspectRunning('historical_host_prior_child_requires_inspection')
+    F._joint_once_loopback()
+    runner = _run(context, readonly=True)
+    return 1 if runner['exit_code'] or runner['timed_out'] or runner['resource_stop'] else 0
+
+
+def _host_evidence(pointer):
+    return {k:pointer[k] for k in ('schema','experiment_id','registration_record_id','running_record_id',
+            'recipe_key','source_manifest_sha256','request','host_exit')}
+
+
+def host_complete(root, request_sha256, host_exit):
+    """CAS only the same original REQUESTED pointer; identical exit is idempotent."""
+    root = Path(root).resolve(); S = F._core_supply(root)
+    with S.snapshot_writes(root), S.lock(root/'state/.core-write.lock'):
+        state = S.state_locked(root); pointer = state.get(HOST_POINTER)
+        if pointer is None:raise InspectRunning('historical_host_complete_request_changed')
+        _request(root, pointer)
+        if pointer['request']['sha256'] != request_sha256:
+            raise InspectRunning('historical_host_complete_request_changed')
+        _completion(pointer, host_exit)
+        if pointer['phase'] == 'EXITED':
+            if pointer['host_exit'] != host_exit:raise ValueError('historical_host_complete_conflict')
+            return pointer
+        pointer = dict(pointer, phase='EXITED', host_exit=dict(host_exit))
+        stage = Path(pointer['request']['path']).parent
+        S.exclusive(stage/'HOST_EXIT.json', S.canonical(_host_evidence(pointer))+b'\n')
+        state[HOST_POINTER] = pointer; S.save_state(root, state)
+        return pointer
+
+
+def collect(root, pointer):
+    """No new child: only original confirmed EXITED evidence can settle RUNNING."""
+    if type(pointer) is not dict:raise InspectRunning('historical_host_collect_pointer_required')
+    root = Path(root).resolve(); S = F._core_supply(root)
+    try:
+        current = read_host_request(root)
+        if (current is None or current['phase'] != 'EXITED'
+                or {k:v for k,v in current.items() if k not in ('phase','host_exit')}
+                    != {k:v for k,v in pointer.items() if k not in ('phase','host_exit')}):
+            raise ValueError('completion_not_available')
+        request = _request(root, current)
+        _running(root, current['experiment_id'], request['spec'], running_id=current['running_record_id'])
+        context = _build(root, current['experiment_id'], request['spec'], host=True, write=False, admit=False)
+        stage = context['stage']
+        if _regular(stage/'HOST_EXIT.json', 65_536) != S.canonical(_host_evidence(current))+b'\n':
+            raise ValueError('host_exit_original_changed')
+        receipt = json.loads(_regular(stage/'main.execution.json', 1_048_576))
+        invocation = dict(argv=request['argv'], python=sys.executable, input_binding=request['binding'])
+        if (receipt.get('status') != 'EXITED' or receipt.get('invocation') != invocation
+                or receipt.get('binding') != S.digest(invocation)):
+            raise ValueError('runner_not_confirmed')
+        runner = receipt['result']
+        if (type(runner.get('exit_code')) is not int or type(runner.get('timed_out')) is not bool
+                or runner.get('resource_stop') is not None and type(runner['resource_stop']) is not str):
+            raise ValueError('runner_exit_shape')
+        for stream in ('stdout','stderr'):
+            path = stage/('main.'+stream+'.txt')
+            if runner.get(stream+'_path') != str(path):raise ValueError('runner_log_path')
+            _regular(path, 16_000_000, empty=True)
+        for artifact in runner['artifacts']:
+            path = pinned(artifact, limit=2_000_000_000)
+            if path.parent != stage/'user_data/backtest_results':raise ValueError('runner_artifact_path')
+        failed = bool(runner['exit_code'] or runner['timed_out'] or runner['resource_stop'])
+        if current['host_exit']['exit_code'] != int(failed):raise ValueError('host_runner_exit_differs')
+    except (ValueError,OSError,KeyError,TypeError,InspectRunning) as error:
+        raise InspectRunning('historical_host_collect_requires_inspection:'+str(error)) from error
+    if failed:
+        error = KnownExitedFailure('historical_engine_failed:'+str(stage/'main.execution.json'))
+        error.host_execution = _host_evidence(current)
+        raise error
+    try:output = _output(context, runner)
+    except (ValueError,OSError,KeyError,TypeError) as error:
+        raise InspectRunning('historical_host_output_requires_inspection:'+str(error)) from error
+    output['host_execution'] = _host_evidence(current)
+    return output
+
+
+def execute(root, experiment_id, spec):
+    if not _host_mode():
+        context = _build(root, experiment_id, spec)
+        return _output(context, _run(context))
+    S = F._core_supply(root); root = Path(root).resolve()
+    if str(root) in getattr(S._snapshot_scopes, 'active', set()):
+        raise InspectRunning('historical_host_wait_inside_snapshot')
+    pointer = prepare(root, experiment_id, spec)
+    deadline = time.monotonic()+360
+    while True:
+        try:
+            current = _pointer_read(root)
+            if (type(current) is not dict or set(current) != set(pointer)
+                    or current.get('phase') not in ('REQUESTED','EXITED')
+                    or {k:v for k,v in current.items() if k not in ('phase','host_exit')}
+                        != {k:v for k,v in pointer.items() if k not in ('phase','host_exit')}
+                    or current['phase']=='REQUESTED' and current['host_exit'] is not None):
+                raise InspectRunning('historical_host_wait_request_changed')
+        except (OSError,ValueError,KeyError,TypeError) as error:
+            raise InspectRunning('historical_host_wait_requires_inspection') from error
+        if current['phase'] == 'EXITED':return collect(root, pointer)
+        if time.monotonic() >= deadline:raise InspectRunning('historical_host_wait_timeout')
+        time.sleep(.25)
