@@ -168,6 +168,7 @@ def expected_descriptor(contract, parent, request, image):
          and not host['CapAdd'] and host['RestartPolicy'] == {'Name': 'no', 'MaximumRetryCount': 0}
          and host['AutoRemove'] is False and host['Memory'] == 4*1024**3
          and host['NanoCpus'] == 2_000_000_000 and host['PidsLimit'] == 128
+         and (host.get('OomKillDisable') is None or host.get('OomKillDisable') is False)
          and host['ExtraHosts'] == ['qf-public-egress:127.0.0.1']
          and host['SecurityOpt'] == ['no-new-privileges']
          and not any(host.get(key) for key in ('Binds', 'Devices', 'DeviceRequests',
@@ -182,12 +183,24 @@ def verify_container(value, expected, name, image):
     need(value['Name'] == '/'+name and value['Image'] == image,
          'history_container_identity')
     # Compare every Config/HostConfig leaf, including unanticipated new fields.
-    need(value['Config'] == expected['Config'] and value['HostConfig'] == expected['HostConfig'],
+    host = deepcopy(expected['HostConfig'])
+    # The finite Docker lifecycle probe observed precisely false -> null
+    # after start, with identical fixed creation parameters. Never accept
+    # true, a pre-start difference, or another unlisted descriptor change.
+    transitions = []
+    state = value['State']
+    if (host.get('OomKillDisable') is False and value['HostConfig'].get('OomKillDisable') is None
+            and state.get('Status') in ('running','exited')
+            and state.get('StartedAt') and not state['StartedAt'].startswith('0001-')):
+        host['OomKillDisable'] = None
+        transitions.append({'path':'/HostConfig/OomKillDisable','before':False,'after':None})
+    need(value['Config'] == expected['Config'] and value['HostConfig'] == host,
          'history_full_container_descriptor_changed')
     mounts = {row['Destination']: (row.get('Name'), row['RW']) for row in value['Mounts']}
     wanted = {row['Target']: (row['Source'], not row.get('ReadOnly', False))
               for row in expected['HostConfig']['Mounts']}
     need(mounts == wanted, 'history_actual_mounts_changed')
+    return transitions
 
 
 class Monitor:
@@ -274,7 +287,8 @@ class Monitor:
         need(type(cid) is str and re.fullmatch('[a-f0-9]{64}', cid),
              'history_original_create_requires_inspection')
         value = self.inspect(cid)
-        verify_container(value, expected, custody['name'], self.image)
+        transitions = verify_container(value, expected, custody['name'], self.image)
+        if transitions:self._save(descriptor_lifecycle_changes=transitions)
         observed = value['State']
         if observed['Status'] == 'created':
             need(custody['phase'] == 'CREATED', 'history_prior_start_unknown_no_repeat')

@@ -134,6 +134,24 @@ class HostCustody(unittest.TestCase):
         self.assertEqual(self.count('start'),0)
         self.assertEqual(self.state['native_history']['reason'], 'history_full_container_descriptor_changed')
 
+    def test_only_observed_started_false_to_null_oom_field_is_permitted(self):
+        self.setup_monitor();self.engine.contract['HostConfig']['OomKillDisable']=False
+        self.tick()
+        original=self.engine.created
+        expected=H.expected_descriptor(self.engine.contract,self.monitor.parent,
+            self.engine.request,IMAGE)
+        original['HostConfig']['OomKillDisable']=None
+        original['State'].update(Status='running',Running=True,StartedAt='2026-11-19T03:00:00Z')
+        changes=H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
+        self.assertEqual(len(changes),1)
+        original['HostConfig']['OomKillDisable']=True
+        with self.assertRaisesRegex(ValueError,'history_full_container_descriptor_changed'):
+            H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
+        original['HostConfig']['OomKillDisable']=None
+        original['State'].update(Status='created',Running=False)
+        with self.assertRaisesRegex(ValueError,'history_full_container_descriptor_changed'):
+            H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
+
     def test_fixed_arguments_exclude_signer_and_keep_original_lock_mount(self):
         request, parent, contract = fixture()
         args = H.create_arguments(parent, request, IMAGE)
