@@ -304,12 +304,16 @@ def before_post_meta():
     pin=globals().get('_PINNED_BEFORE_POST_META_SHA256')
     need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin)and sha(raw)==pin,'BEFORE_POST_META_PIN_REQUIRED')
     m=json.loads(raw)
-    need(m.get('ready')is True and (predecessor_status(m)=='UNVERIFIED' or m['source_commit']==SOURCE_BASE),
-         'BEFORE_POST_META_NOT_READY')
+    need(m.get('ready')is True,'BEFORE_POST_META_NOT_READY')
+    predecessor_status(m)  # Validate its proof; healthy successors also use exact external pins.
+    if m['source_commit']!=SOURCE_BASE:
+        need(type(m.get('receiver_source_commit'))is str and re.fullmatch('[0-9a-f]{40}',m['receiver_source_commit']),
+             'BEFORE_POST_RECEIVER_SOURCE_REQUIRED')
+        need(m.get('standby')==m['release']+'-standby' and type(m.get('standby_profile_sha256'))is str
+             and re.fullmatch('[0-9a-f]{64}',m['standby_profile_sha256']),'BEFORE_POST_STANDBY_REQUIRED')
     need(sha(read(Path(__file__),maximum=100_000))==m['operator_sha256'],'OPERATOR_CHANGED')
     need(type(m['tag'])is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,150}',m['tag']),'FIXED_TAG_REQUIRED')
-    need(Path(m['release'])==HOME/'06_services/research-executor-v1/releases'/m['tag']
-         and (predecessor_status(m)=='UNVERIFIED' or m['tag']=='r55-frozen-checkpoint-renewal-20261112-r185'),
+    need(Path(m['release'])==HOME/'06_services/research-executor-v1/releases'/m['tag'],
          'FIXED_STAGED_RELEASE_REQUIRED')
     work=Path(__file__).resolve().parent
     need(work==Path(m['work'])and work.parent==CANDIDATES,
@@ -324,8 +328,16 @@ def prepare_before_post():
     """Read-only old facts and candidate source. No newbase/newrec/prepare/API adoption."""
     need(os.geteuid()==0,'ROOT_REQUIRED');m,meta_pin=before_post_meta()
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
+    need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    if m['source_commit']!=SOURCE_BASE:
+        standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
+        need(standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
+        need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
+             {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
     old_manifest,_=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
+    if m['source_commit']!=SOURCE_BASE:
+        D['Controller'](root=HOME).intake_ready(receiver_source_commit(m))
     oldbase=ROOT/m['old_package_sha256'];previous=read_preimages(m,oldbase,before_post=True)
     cfg=json.loads(previous[CONFIG]);deployment=json.loads(previous[DEPLOY]);switch=json.loads(previous[SWITCH])
     if previous[SELECTION]is not None:
