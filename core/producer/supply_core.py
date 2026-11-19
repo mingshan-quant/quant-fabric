@@ -799,6 +799,14 @@ def observe(root, **fields):
     with lock(Path(root) / "state/.core-write.lock"):
         state = state_locked(root); state.update(fields); save_state(root, state)
 
+def observe_changed(root, **fields):
+    """Persist a diagnostic change under the original writer lock."""
+    with lock(Path(root) / "state/.core-write.lock"):
+        state = state_locked(root)
+        if any(k not in state or state[k] != value for k, value in fields.items()):
+            state.update(fields)
+            save_state(root, state)
+
 def process_alive(pid, born):
     try:
         import psutil

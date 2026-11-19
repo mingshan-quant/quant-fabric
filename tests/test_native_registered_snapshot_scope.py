@@ -37,6 +37,7 @@ class NativeRegisteredSnapshotScope(unittest.TestCase):
             self.stack.enter_context(patch.object(target, name, return_value=value))
         self.observations = []
         self.stack.enter_context(patch.object(S, 'observe', side_effect=self.observe))
+        self.stack.enter_context(patch.object(S, 'observe_changed', side_effect=self.observe))
 
     def in_thread(self, function):
         result = []
@@ -139,15 +140,18 @@ class NativeRegisteredSnapshotScope(unittest.TestCase):
     def test_registry_observation_and_old_suffix_keep_short_snapshot_fences(self):
         def no_ready(root, *, observations):
             self.assertTrue(self.backup_available())
-            observations.append({'state': 'WAIT_MATURITY'})
+            observations.extend(notes)
         def capacity(root):
             self.assertFalse(self.backup_available(), 'old suffix escaped its fence')
             return False
-        with patch.object(F, 'next_registered_evaluation', side_effect=no_ready) as registry, \
-                patch.object(Delivery, '_capacity', side_effect=capacity) as suffix:
-            self.assertEqual(L.native_iteration(self.root), 'WAIT_RESULT_CAPACITY_POLICY')
-        self.assertEqual(registry.call_count, 1); self.assertEqual(suffix.call_count, 1)
-        self.assertEqual(self.observations[-1]['nr_evaluation']['state'], 'NO_READY_EVALUATION')
+        for notes in ([{'state': 'WAIT_MATURITY'}], []):
+            with self.subTest(notes=notes), \
+                    patch.object(F, 'next_registered_evaluation', side_effect=no_ready) as registry, \
+                    patch.object(Delivery, '_capacity', side_effect=capacity) as suffix:
+                self.assertEqual(L.native_iteration(self.root), 'WAIT_RESULT_CAPACITY_POLICY')
+            self.assertEqual(registry.call_count, 1); self.assertEqual(suffix.call_count, 1)
+            self.assertEqual(self.observations[-1]['nr_evaluation'],
+                             {'state': 'NO_READY_EVALUATION', 'bounded_observations': notes})
 
     def test_exception_releases_fences_and_preserves_resident_wait_logging(self):
         stop = threading.Event()
