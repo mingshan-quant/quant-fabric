@@ -157,6 +157,18 @@ class NativePlanContract(unittest.TestCase):
         self.assertGreater(spent, Decimal("74.9999"))
         bot.exchange.create_order.assert_not_called()
 
+    def test_signed_fee_override_drives_net_collateral_without_sdk_fee_fallback(self):
+        bot, binding, control = native_fixture()
+        binding['execution_commission_read'] = {'policy_sha256': 'b' * 64}
+        bot.exchange.get_fee.side_effect = AssertionError('signed fee must not fall back')
+        order, result = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'market', fee_rate='.003')
+        request = bot.exchange.dry_run_liquidation_price.call_args.kwargs
+        self.assertEqual(Decimal(order['fee_rate']), Decimal('.003'))
+        self.assertAlmostEqual(request['wallet_balance'],
+            float(Decimal(result['margin'])-Decimal(order['notional'])*Decimal('.003')), places=12)
+        bot.exchange.get_fee.assert_not_called()
+        bot.exchange.create_order.assert_not_called()
+
     def test_tightened_native_tier_is_applied_to_concrete_order(self):
         bot, binding, control = native_fixture()
         bot.exchange.get_max_leverage.side_effect = [8, 2]
@@ -470,6 +482,27 @@ class ForecastPlanContract(unittest.TestCase):
             bot.exchange.dry_run_liquidation_price.return_value = invalid
             with self.assertRaises(ValueError):
                 P.native_plan(bot, binding, control, PAIR, '2400', 'long', 'market')
+        bot.exchange.create_order.assert_not_called()
+
+    def test_official_one_x_long_positive_fee_uses_positive_net_liquidation_without_zero_adjustment(self):
+        from freqtrade.exchange.binance import Binance
+        from freqtrade.enums import TradingMode, MarginMode
+        bot, binding, control, frame = self.fixture()
+        control['account_gate'].update(equity='653', available_balance='653', unreflected_reservations='0')
+        bot.wallets.get_available_stake_amount.return_value = 653
+        bot.exchange.get_max_leverage.return_value = 1
+        bot.exchange.get_fee.side_effect = lambda **kw: .0005
+        bot.exchange.amount_to_precision.side_effect = None
+        bot.exchange.amount_to_precision.return_value = '.046'
+        native = SimpleNamespace(margin_mode=MarginMode.ISOLATED, trading_mode=TradingMode.FUTURES,
+            get_maintenance_ratio_and_amt=lambda pair, stake: (.004, 0))
+        bot.exchange.dry_run_liquidation_price.side_effect = lambda **kw: Binance.dry_run_liquidation_price(native, **kw)
+        order, result = P.native_plan(bot, binding, control, PAIR, '2400', 'long', 'market')
+        self.assertGreater(Decimal(result['liquidation_price']), 0)
+        self.assertLess(Decimal(result['liquidation_price']), Decimal(result['stop_price']))
+        self.assertNotIn('liquidation_zero_adjustment', result['leverage_attempts'][-1])
+        self.assertEqual(Decimal(result['leverage_attempts'][-1]['liquidation_wallet_balance']),
+            Decimal(result['margin'])-Decimal(order['notional'])*Decimal(order['fee_rate']))
         bot.exchange.create_order.assert_not_called()
 
     def test_forecast_keeps_minimum_balance_and_actual_liquidation_rejections(self):
