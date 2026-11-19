@@ -60,6 +60,33 @@ class ClosedHistoryBoundary(unittest.TestCase):
     with sqlite3.connect(self.journal) as c:c.execute('DELETE FROM '+table+" WHERE "+('phase' if table=='account_native_requests' else 'state')+"='UNKNOWN'")
 
 class FrozenSourceBoundary(unittest.TestCase):
+ def test_before_post_metadata_accepts_pinned_healthy_source_without_historical_r185_identity(self):
+  with tempfile.TemporaryDirectory() as t:
+   o=operator();o.CANDIDATES=Path(t).resolve();work=o.CANDIDATES/'fixed';work.mkdir()
+   original=Path(o.__file__).read_bytes();o.__file__=str(work/'operator.py');Path(o.__file__).write_bytes(original)
+   tag='r55-net-isolated-collateral-20261120-pr515';releases=o.HOME/'06_services/research-executor-v1/releases'
+   m=dict(ready=True,operator_sha256=o.sha(original),source_commit='b'*40,work=str(work),tag=tag,
+    release=str(releases/tag),old_run_id='live-'+'a'*32)
+   for k in ('manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):m[k]='a'*64
+   path=work/o.BEFORE_POST_META_NAME;read=o.read
+   def freeze(value):
+    raw=o.wire(value);path.write_bytes(raw);o._PINNED_BEFORE_POST_META_SHA256=o.sha(raw)
+   freeze(m)
+   with patch.object(o,'read',side_effect=lambda p,**kw:read(p,**dict(kw,owner=os.getuid()))),\
+        patch.object(o,'command',side_effect=AssertionError('metadata must not actuate')):
+    self.assertEqual(o.before_post_meta()[0],m)
+    path.write_bytes(o.wire(dict(m,source_commit='c'*40)))
+    with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_META_PIN'):o.before_post_meta()
+    freeze(dict(m,release=str(releases/'different-target')))
+    with self.assertRaisesRegex(RuntimeError,'FIXED_STAGED_RELEASE_REQUIRED'):o.before_post_meta()
+    freeze(dict(m,source_commit='not-a-commit'))
+    with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_HASH_REQUIRED'):o.before_post_meta()
+    freeze(dict(m,ready=False))
+    with self.assertRaisesRegex(RuntimeError,'BEFORE_POST_META_NOT_READY'):o.before_post_meta()
+    freeze(dict(m,uninitialized_predecessor={'kind':'R185_EXECUTOR_IMPORT_FAILED',
+     'work':str(work),'selection_sha256':'not-a-hash','failure_sha256':'a'*64}))
+    with self.assertRaisesRegex(RuntimeError,'PREDECESSOR_INITIALIZATION_REQUIRED'):o.before_post_meta()
+
  def test_post_prepare_metadata_accepts_exact_new_source_but_still_needs_external_pin(self):
   with tempfile.TemporaryDirectory() as t:
    o=operator();o.CANDIDATES=Path(t);work=Path(t)/'fixed';work.mkdir()
