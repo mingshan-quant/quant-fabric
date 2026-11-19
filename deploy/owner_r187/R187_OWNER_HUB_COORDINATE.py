@@ -155,7 +155,7 @@ def recover_held(g):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(oldscope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
@@ -237,7 +237,7 @@ def recover_failed_selected_hold(g):
     oldrec=consumer._authoritative(oldrec);scope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([scope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(scope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+    need(g['old_financial_source_matches'](scope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,
@@ -444,7 +444,7 @@ def prepare_exact(g,packet,*,p0=None):
     exec(compile(raw,str(path),'exec'),namespace)
     fixed=target(p0)if p0 is not None else FIXED
     extra={}
-    if p0 is not None:
+    if p0 is not None and (p0['m'].get('uninitialized_predecessor')is not None or 'receiver_source_commit'in p0['m']):
         extra={'target':{k:fixed[v]for k,v in (('release','release'),('source','source_commit'),
                 ('manifest','manifest_sha256'),('profile','profile_sha256'))},
             ('predecessor'if p0['m'].get('uninitialized_predecessor')is not None else'current'):

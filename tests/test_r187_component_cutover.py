@@ -60,6 +60,16 @@ class ClosedHistoryBoundary(unittest.TestCase):
     with sqlite3.connect(self.journal) as c:c.execute('DELETE FROM '+table+" WHERE "+('phase' if table=='account_native_requests' else 'state')+"='UNKNOWN'")
 
 class FrozenSourceBoundary(unittest.TestCase):
+ def test_parent_component_source_does_not_replace_the_financial_binding(self):
+  o=operator();manifest=dict(source_commit='parent',scope='INACTIVE_PARENT_ONLY',runtime_financial_profile_separate=True)
+  self.assertTrue(o.old_financial_source_matches('financial','financial','financial',manifest))
+  self.assertTrue(o.old_financial_source_matches('same','same','same',{'source_commit':'same'}))
+  self.assertFalse(o.old_financial_source_matches('financial','changed','financial',manifest))
+  self.assertFalse(o.old_financial_source_matches('financial','financial','changed',manifest))
+  for change in ({'scope':'EXECUTION_RELEASE'},{'runtime_financial_profile_separate':False},
+                 {'runtime_financial_profile_separate':'true'}):
+   self.assertFalse(o.old_financial_source_matches('financial','financial','financial',dict(manifest,**change)))
+
  def test_before_post_metadata_accepts_pinned_healthy_source_without_historical_r185_identity(self):
   with tempfile.TemporaryDirectory() as t:
    o=operator();o.CANDIDATES=Path(t).resolve();work=o.CANDIDATES/'fixed';work.mkdir()
