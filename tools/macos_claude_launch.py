@@ -1,6 +1,6 @@
 """Owner-authorized launchd entry points; Claude never updates the checkout itself."""
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import json
 import hashlib
@@ -11,6 +11,8 @@ from pathlib import Path
 import selectors
 import signal
 import subprocess
+import time
+from email.utils import parsedate_to_datetime
 
 LOG_LIMIT = 5_000_000  # each stream; at most about 10 MB per service
 GH = "/Users/macmini/.local/bin/gh"
@@ -27,8 +29,10 @@ class ReadFailure(ValueError):
         super().__init__(receipt.get("error", "comment_read_failed")); self.receipt = receipt
 
 
-def _json_command(command):
+def _json_command(command, shape=dict, server_start=False):
+    if server_start:command=[*command,"--include"]
     receipt = {"status": "UNKNOWN", "command": command}
+    started=time.monotonic()
     try:
         result = subprocess.run(command, capture_output=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -39,11 +43,22 @@ def _json_command(command):
         raise ReadFailure(receipt) from None
     receipt.update(returncode=result.returncode, stdout=result.stdout.decode("utf-8", "replace"),
                    stderr=result.stderr.decode("utf-8", "replace"))
+    elapsed=time.monotonic()-started
     try:
         if result.returncode:raise ValueError("github_read_returncode")
-        value = json.loads(result.stdout)
-        if not isinstance(value, dict) or value.get("errors"):raise ValueError("github_read_shape_or_errors")
-        return value
+        body=receipt["stdout"]
+        if server_start:
+            headers,separator,body=body.replace("\r\n","\n").partition("\n\n")
+            dates=[line.partition(":")[2].strip()for line in headers.splitlines()if line.lower().startswith("date:")]
+            if not separator or not headers.startswith("HTTP/")or len(dates)!=1:raise ValueError("github_response_date_missing")
+            stamp=parsedate_to_datetime(dates[0])
+            if stamp.tzinfo is None:raise ValueError("github_response_date_timezone_missing")
+            # Server time minus the whole monotonic request duration is no later
+            # than the scan start, regardless of the Mac's wall-clock skew.
+            boundary=(stamp.astimezone(timezone.utc)-timedelta(seconds=elapsed+1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        value = json.loads(body)
+        if not isinstance(value, shape) or isinstance(value,dict) and value.get("errors"):raise ValueError("github_read_shape_or_errors")
+        return (value,boundary) if server_start else value
     except (ValueError, TypeError) as exc:
         receipt["error"] = str(exc);raise ReadFailure(receipt) from None
 
@@ -73,6 +88,15 @@ def _number(url, issue):
     return int(match[1])
 
 
+def _rest_node(raw, issue):
+    if raw["issue_url"]!=f"https://api.github.com/repos/{REPOSITORY}/issues/{issue}":raise ValueError("comment_rest_issue_binding")
+    node=dict(id=raw.get("node_id"),url=raw["html_url"],createdAt=raw["created_at"],updatedAt=raw["updated_at"],
+        author={"login":(raw.get("user")or {}).get("login")},body=raw["body"],comment_id=raw["id"],issue_number=issue)
+    if (type(raw["id"])is not int or _number(node["url"],issue)!=raw["id"]or not isinstance(node["body"],str)
+            or not isinstance(node["updatedAt"],str)):raise ValueError("comment_rest_shape")
+    return node
+
+
 def _state(path):
     if not path.exists():return None
     value=json.loads(path.read_bytes())
@@ -87,8 +111,12 @@ def _state(path):
     for key,row in value["pending"].items():
         if (not isinstance(key,str)or not re.fullmatch('[1-9][0-9]*',key)or not isinstance(row,dict)
                 or type(row.get("issue_number"))is not int or row["issue_number"]<=0
-                or not {"updated_at","body_sha256"}<=set(row)):
+                or not {"updated_at","body_sha256"}<=set(row)
+                or type(row.get("revision_review",False))is not bool):
             raise ValueError("comment_pending_state_shape")
+    since=value.get("revision_since")
+    if since is not None and (not isinstance(since,str)or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z",since)):
+        raise ValueError("comment_revision_since_shape")
     return value
 
 
@@ -109,17 +137,44 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
         same=state is not None and state["issue_number"]==issue
         read_id=state["read_comment_id"] if same else 0
         cursor=state.get("cursor") if same else None
-        pending=state.get("pending",{}) if state else {}
+        pending=dict(state.get("pending",{})) if state else {}
+        cached={}
+        # Check edits before moving the new-comment cursor. REST issue comments
+        # are ID-ascending and support since, not sort. Legacy states without a
+        # watermark cover ALL already-read comments once, never skip to now.
+        since=state.get("revision_since") if same else None
+        window_start=None
+        def fetch(command,shape=dict):
+            nonlocal window_start
+            if window_start is None:
+                value,window_start=_json_command(command,shape,server_start=True)
+                return value
+            return _json_command(command,shape)
+        page=1;last=0
+        while read_id:
+            endpoint=f"repos/{REPOSITORY}/issues/{issue}/comments?per_page=100&page={page}"
+            if since is not None:endpoint+="&since="+since
+            rows=fetch([GH,"api",endpoint],list)
+            for raw in rows:
+                node=_rest_node(raw,issue);number=node["comment_id"]
+                if number<=last:raise ValueError("comment_revision_id_order")
+                last=number
+                if number>read_id:break
+                cached[number]=node
+                if str(number)not in pending:
+                    pending[str(number)]={**_fingerprint(node),"revision_review":True}
+            if len(rows)<100 or last>read_id:break
+            page+=1
         review_after=state.get("pending_review_after",0) if state else 0
         pending_first=state.get("pending_first",False) if state else False
         baseline=(state.get("baseline",{"kind":"ACKNOWLEDGED_CURSOR"}) if same else
                   {"kind":"BEGINNING","previous_issue":state["issue_number"] if state else None})
         receipt=dict(status="READ",source=source,issue_number=issue,baseline=baseline,
             after_comment_id=read_id,read_through=read_id,cursor=cursor,page_count=0,
-            changed=False,comments={"nodes":[]},pending_ids=[],updated_pending_ids=[],
+            changed=False,comments={"nodes":[]},pending_ids=[],updated_pending_ids=[],revision_ids=[],
             has_more=False,pending_deferred_count=len(pending),gap=None,
             _metadata={},_retained_pending=dict(pending),_pending_review_after=review_after,
-            _pending_first_next=pending_first)
+            _pending_first_next=pending_first,_revision_since=window_start)
         def fits(value):return fixed_prompt_bytes+len(_input(value))<=material_limit
         if not fits(receipt):raise ValueError("fixed_prompt_and_batch_context_exceed_material_budget")
         def add(node, edge_cursor=None):
@@ -129,6 +184,7 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
                 trial.update(pending_ids=[*receipt["pending_ids"],number],
                     updated_pending_ids=[*receipt["updated_pending_ids"],number]if node.get("pending_update")else receipt["updated_pending_ids"],
                     pending_deferred_count=receipt["pending_deferred_count"]-1)
+                if node.get("revision_review"):trial["revision_ids"]=[*receipt["revision_ids"],number]
             else:trial.update(read_through=number,cursor=edge_cursor)
             if not fits(trial):
                 # Distinguish a normal full batch from one unrepresentable comment.
@@ -151,12 +207,11 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
             keys=[key for key in keys if int(key)>review_after]+[key for key in keys if int(key)<=review_after]
             for key in keys:
                 number=int(key);previous=pending[key];origin=previous["issue_number"]
-                raw=_json_command([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"])
-                if raw["id"]!=number or raw["issue_url"]!=f"https://api.github.com/repos/{REPOSITORY}/issues/{origin}":raise ValueError("pending_comment_binding")
-                node=dict(id=raw.get("node_id"),url=raw["html_url"],createdAt=raw["created_at"],updatedAt=raw["updated_at"],
-                    author={"login":raw["user"]["login"]},body=raw["body"],comment_id=number,issue_number=origin)
-                _number(node["url"],origin);fingerprint=_fingerprint(node)
-                node.update(pending_review=True,pending_update=fingerprint!=previous)
+                node=cached.get(number) or _rest_node(fetch([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"]),origin)
+                if node["comment_id"]!=number:raise ValueError("pending_comment_binding")
+                fingerprint=_fingerprint(node);revision=previous.get("revision_review",False)
+                node.update(pending_review=True,revision_review=revision,
+                    pending_update=revision or fingerprint!={key:previous[key]for key in fingerprint})
                 if not add(node):
                     # A separately unrepresentable original stays unresolved;
                     # ACKing its precise gap may rotate scheduling, never read ID.
@@ -172,7 +227,7 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
             while True:
                 command=[GH,"api","graphql","-f","query="+COMMENT_QUERY,"-F","number="+str(issue)]
                 if cursor is not None:command += ["-f","after="+cursor]
-                value=_json_command(command);page=value["data"]["repository"]["issue"]
+                value=fetch(command);page=value["data"]["repository"]["issue"]
                 if page["url"]!=source:raise ValueError("comment_issue_binding")
                 connection=page["comments"];edges=connection["edges"];info=connection["pageInfo"]
                 if not isinstance(edges,list)or type(info["hasNextPage"])is not bool:raise ValueError("comment_page_shape")
@@ -195,6 +250,7 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
         # fitting new comment a turn within two successful batches. No extra job.
         for read in ((read_pending,read_new) if pending_first else (read_new,read_pending)):read()
         if pending and new_seen:receipt["_pending_first_next"]=not pending_first
+        receipt["_revision_since"]=window_start
         receipt["has_more"]=bool(stopped or receipt["pending_deferred_count"])
         if not fits(receipt):raise ValueError("batch_context_exceeds_material_budget")
         return receipt
@@ -217,6 +273,7 @@ def commit_read(path, previous, receipt, returncode, capture):
                 or len(ids)!=len(set(ids))):raise ValueError("claude_read_receipt_mismatch")
         state=dict(schema_version=1,issue_number=receipt["issue_number"],read_comment_id=ack["read_through"],
             cursor=receipt["cursor"],baseline=receipt["baseline"],
+            revision_since=receipt["_revision_since"],
             pending={**receipt.get("_retained_pending",{}),
                      **{str(n):receipt["_metadata"][str(n)]for n in sorted(ids)}})
         if state["pending"]:
@@ -335,7 +392,7 @@ def field_command(claude, root, settings, read_directories=(), issue=None):
             "--tools", "Bash,Read,Glob,Grep", "--allowedTools",
             *value["permissions"]["allow"], "--restricted", "--settings", session_settings,
             "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings
-            + "\n每个Bash调用只用一条白名单命令。互督入口取#233顶部‘现役互督入口’，启动器stdin按≤200KB总材料预算提供实际已读游标后的完整评论批次及更新旧未决，不是最近N条。has_more为真须注明尚有未读，不声称追平。gap是未交付原文的准确缺证，禁止猜读、截断或原样重试超限正文。"
+            + "\n每个Bash调用只用一条白名单命令。互督入口取#233顶部‘现役互督入口’，启动器stdin按≤200KB总材料预算提供新评论、旧未决和已读评论修订的完整批次，不是最近N条。revision_review不推进新评论游标。has_more为真须注明尚有未读，不声称追平。gap是未交付原文的准确缺证，禁止猜读、截断或原样重试超限正文。"
             + "UNKNOWN保原错，不前移游标，其余现场核证照常。无新评论不等于无业务变化；按原职责判断，不为本地读回执额外发通知。"
             + "核证完成时在CLI最终result单独追加一行，例如 QF_COMMENT_READ {\"read_through\":0,\"unresolved\":[]}；将0替换为stdin实际完整读至的数字评论ID，数组只列本批仍未决的数字评论ID；未装入本批的旧未决由启动器保留。"
             + "read_through须覆盖stdin全批；未读完不确认。该行只给启动器本地保存，不要求发到GitHub，不改变原正文或已有发布职责。",
