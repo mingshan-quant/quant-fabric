@@ -60,6 +60,16 @@ class ClosedHistoryBoundary(unittest.TestCase):
     with sqlite3.connect(self.journal) as c:c.execute('DELETE FROM '+table+" WHERE "+('phase' if table=='account_native_requests' else 'state')+"='UNKNOWN'")
 
 class FrozenSourceBoundary(unittest.TestCase):
+ def test_parent_component_source_does_not_replace_the_financial_binding(self):
+  o=operator();manifest=dict(source_commit='parent',scope='INACTIVE_PARENT_ONLY',runtime_financial_profile_separate=True)
+  self.assertTrue(o.old_financial_source_matches('financial','financial','financial',manifest))
+  self.assertTrue(o.old_financial_source_matches('same','same','same',{'source_commit':'same'}))
+  self.assertFalse(o.old_financial_source_matches('financial','changed','financial',manifest))
+  self.assertFalse(o.old_financial_source_matches('financial','financial','changed',manifest))
+  for change in ({'scope':'EXECUTION_RELEASE'},{'runtime_financial_profile_separate':False},
+                 {'runtime_financial_profile_separate':'true'}):
+   self.assertFalse(o.old_financial_source_matches('financial','financial','financial',dict(manifest,**change)))
+
  def test_before_post_metadata_accepts_pinned_healthy_source_without_historical_r185_identity(self):
   with tempfile.TemporaryDirectory() as t:
    o=operator();o.CANDIDATES=Path(t).resolve();work=o.CANDIDATES/'fixed';work.mkdir()
@@ -211,6 +221,35 @@ class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
    self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',self.oldraw))
   runtime=json.loads((self.work/'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())
   self.assertEqual(runtime['commission_source'],self.fee)
+ def test_healthy_coordinator_reaches_real_exact_helper_with_current_and_commission(self):
+  import builtins
+  from producer.contract_v1 import sha256
+  spec=importlib.util.spec_from_file_location('healthy_root_coordinator',
+   ROOT/'deploy/owner_r187/R187_OWNER_HUB_COORDINATE.py')
+  h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
+  with self.consumer.connect()as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))
+  m=dict(source_commit=self.commit,receiver_source_commit=self.receiver,tag='synthetic',
+   release=str(self.release),standby=str(self.standby),
+   manifest_sha256=sha256((self.release/'SOURCE_MANIFEST.json').read_bytes()),
+   profile_sha256=sha256((self.release/'live-profile.json').read_bytes()),
+   standby_profile_sha256=sha256((self.standby/'live-profile.json').read_bytes()),
+   old_package_sha256=self.old,old_run_id=self.oldrec['run_id'],old_record_sha256=sha256(self.oldraw),
+   commission_source=self.fee)
+  packet=dict(digest=self.digest,receipt_id='package-'+self.digest,
+   archive_sha256=sha256(self.archive),expires_at=self.signed['expires_at'])
+  helper=self.work/'R187_PREPARE_EXACT_CANDIDATE.py';before=self.cfgpath.read_bytes()
+  def fixture_exec(code,namespace):
+   builtins.exec(code,namespace)
+   namespace['Path']=self.mapped_path  # Only the declared Root filesystem boundary.
+  with self.isolated_host(),patch.object(h,'WORK',self.work),\
+       patch.object(h,'helper_source',return_value=(helper,helper.read_bytes())),\
+       patch.object(h,'exec',side_effect=fixture_exec,create=True):
+   result=h.prepare_exact({},packet,p0={'m':m})
+  self.assertEqual(result['record']['account_gate_scope']['source_commit'],self.commit)
+  self.assertEqual(self.cfgpath.read_bytes(),before)
+  self.assertEqual(json.loads((self.work/'PREPARED_NATIVE_LIVE_RUNTIME.json').read_bytes())['commission_source'],self.fee)
+  with self.consumer.connect()as c:
+   self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),('RUNNING',self.oldraw))
  def test_changed_predecessor_or_target_is_rejected_before_preparation(self):
   from producer.contract_v1 import sha256
   target=dict(release=str(self.release),source=self.commit,

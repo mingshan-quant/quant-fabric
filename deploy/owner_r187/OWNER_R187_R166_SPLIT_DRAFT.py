@@ -243,6 +243,12 @@ def no_pending(c,m):
         (m['account_scope'],*HELD)).fetchone()[0]==0,'HELD_INTENT_DEFER')
 
 
+def old_financial_source_matches(scope,deployment,switch,manifest):
+    return scope==deployment==switch and (scope==manifest['source_commit']or
+        manifest.get('runtime_financial_profile_separate')is True
+        and manifest.get('scope')=='INACTIVE_PARENT_ONLY')
+
+
 def old_flat(p):
     if predecessor_status(p['m'])=='UNVERIFIED':
         proof=p['m']['uninitialized_predecessor'];work=Path(proof['work'])
@@ -359,7 +365,7 @@ def prepare_before_post():
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(oldscope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+    need(old_financial_source_matches(oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']))
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))

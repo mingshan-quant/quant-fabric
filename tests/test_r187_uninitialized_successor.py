@@ -314,6 +314,37 @@ class FailedSelectionCommit(unittest.TestCase):
 
 
 class SeparateReceiverRelease(unittest.TestCase):
+    def test_healthy_successor_reuses_receiver_and_reports_separate_execution_source(self):
+        h=load('R187_OWNER_HUB_COORDINATE')
+        with tempfile.TemporaryDirectory()as folder:
+            root=Path(folder);environ=root/'environ'
+            environ.write_bytes(b'QF_RESEARCH_READ_SOURCE_COMMIT='+b'd'*40+
+                b'\0QF_RESEARCH_FEEDBACK_V1=1\0QF_RESEARCH_TURNOVER_V1=1\0')
+            def controller(**kw):
+                value=Controller.__new__(Controller)
+                value.run=Mock(return_value=subprocess.CompletedProcess([],0,b'123\n',b''));return value
+            m=dict(source_commit='e'*40,receiver_source_commit='d'*40,old_run_id='healthy',
+                tag='current',release='/current',standby='/current-standby',
+                manifest_sha256='f'*64,profile_sha256='a'*64,standby_profile_sha256='b'*64)
+            held=json.dumps(dict(old_parent_stopped=True,old_child_retained=True,
+                old_new_entries_allowed=False,start_fence_armed=True)).encode()
+            p=dict(m=m,D={'Controller':controller},before_post_hold_receipt=held)
+            g=dict(read=lambda *a,**kw:held,held_old_management=Mock(),HOME=root,event=Mock())
+            with patch('executor.live_ctl.Path',return_value=environ),patch.object(h,'helper_source')as helper:
+                api=h.api_adopt(g,p)
+                answer=h.ready_frame(g,p,api)
+                self.assertEqual(answer['source_commit'],'e'*40)
+                self.assertEqual(answer['receiver_source_commit'],'d'*40)
+                self.assertTrue(answer['api_candidate_loaded'])
+                self.assertFalse(api['api_adoption_performed']);helper.assert_not_called()
+                g['event'].reset_mock()
+                with self.assertRaisesRegex(ValueError,'intake_live_release_not_loaded'):
+                    h.api_adopt(g,dict(p,m=dict(m,receiver_source_commit='f'*40)))
+                g['event'].assert_not_called();helper.assert_not_called()
+            self.assertEqual(h.target(p)['source_commit'],'e'*40)
+            with self.assertRaisesRegex(RuntimeError,'FAILED_SUCCESSOR_TARGET_REQUIRED'):
+                h.target(dict(p,m={k:v for k,v in m.items()if k!='standby_profile_sha256'}))
+
     def test_real_receiver_probe_accepts_frozen_api_without_claiming_executor_loaded(self):
         h=load('R187_OWNER_HUB_COORDINATE')
         with tempfile.TemporaryDirectory()as folder:

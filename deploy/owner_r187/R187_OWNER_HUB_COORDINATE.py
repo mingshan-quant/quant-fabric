@@ -40,13 +40,14 @@ def prepare_checked(g):
     # These deterministic checks used to run only after hold/API/POST/prepare.
     # Use the same candidate/profile policy before any of those mutations.
     p0=g['prepare_before_post']()
-    helpers=('R187_PREPARE_EXACT_CANDIDATE.py',)if p0['m'].get('uninitialized_predecessor')is not None else HELPER_PINS
+    helpers=('R187_PREPARE_EXACT_CANDIDATE.py',)if (p0['m'].get('uninitialized_predecessor')is not None
+        or 'receiver_source_commit'in p0['m'])else HELPER_PINS
     for name in helpers:helper_source(g,name)
     return check_target(g,p0)
 
 
 def target(p0):
-    if p0['m'].get('uninitialized_predecessor')is None:return FIXED
+    if p0['m'].get('uninitialized_predecessor')is None and 'receiver_source_commit'not in p0['m']:return FIXED
     m=p0['m'];keys=('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')
     need(all(k in m for k in keys),'FAILED_SUCCESSOR_TARGET_REQUIRED')
     need(m['standby']==m['release']+'-standby','FAILED_SUCCESSOR_STANDBY_REQUIRED')
@@ -56,8 +57,8 @@ def target(p0):
 def receiver_source(p0):
     # Receiver and execution releases are separate components. The already
     # adopted receiver remains pinned; repairing the executor does not adopt it.
-    if p0['m'].get('uninitialized_predecessor')is None:return FIXED['source_commit']
-    commit=p0['m'].get('receiver_source_commit')
+    commit=p0['m'].get('receiver_source_commit',
+        None if p0['m'].get('uninitialized_predecessor')is not None else FIXED['source_commit'])
     need(type(commit)is str and re.fullmatch('[0-9a-f]{40}',commit),'FAILED_SUCCESSOR_RECEIVER_SOURCE_REQUIRED')
     return commit
 
@@ -68,7 +69,7 @@ def check_target(g,p0):
         need(p0['m'][key]==fixed[key],'FIXED_CANDIDATE_META_CHANGED')
     policy=p0['D']['validate_policy'](p0['D']['policy_for'](p0['profile']))
     old=p0['D']['policy_for'](p0['oldscope'])
-    need(policy==(old if p0['m'].get('uninitialized_predecessor')else FIXED['policy'])
+    need(policy==(old if p0['m'].get('uninitialized_predecessor')or 'receiver_source_commit'in p0['m']else FIXED['policy'])
          and p0['profile']['source_commit']==fixed['source_commit'],
          'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
     standby_manifest,standby=g['verify_release'](fixed['standby'],fixed['manifest_sha256'],
@@ -154,7 +155,7 @@ def recover_held(g):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(oldscope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
@@ -236,7 +237,7 @@ def recover_failed_selected_hold(g):
     oldrec=consumer._authoritative(oldrec);scope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([scope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(scope['source_commit']==deployment['source_commit']==switch['source_commit']==old_manifest['source_commit'],
+    need(g['old_financial_source_matches'](scope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,
@@ -332,11 +333,18 @@ def precheck(g):
     return {'state':'BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
         'operator_sha256':OPERATOR_SHA256,'meta_sha256':BEFORE_META_SHA256,'work':str(WORK),
         'public':p0['public'],'target_policy':p0['target_policy'],
-        'profile_sha256':FIXED['profile_sha256'],'standby_profile_sha256':FIXED['standby_profile_sha256'],
+        'profile_sha256':target(p0)['profile_sha256'],'standby_profile_sha256':target(p0)['standby_profile_sha256'],
         'new_run_required':False,'financial_write':False,'parent_stopped':False}
 
 
 def api_adopt(g,p0):
+    if 'receiver_source_commit'in p0['m']:
+        receiver=receiver_source(p0)
+        p0['D']['Controller'](root=g['HOME']).intake_ready(receiver)
+        g['held_old_management'](p0)
+        answer={'state':'API_RECEIVER_ALREADY_LOADED','source_commit':receiver,'api_adoption_performed':False}
+        g['event'](WORK,'R187_API_LOADED_BEFORE_MINI',dict(answer,intake_ready_passed=True))
+        return answer
     path,_raw=helper_source(g,'R187_API_ADOPT_FIXED_CANDIDATE.py')
     argv=[sys.executable,'-I','-B',str(path)]
     # The original fixed helper's stdout never enters the engineering protocol.
@@ -382,11 +390,12 @@ def ready_frame(g,p0,api):
         if 'commission_source'in p0['m']:
             answer['current_execution_commission']=p0['public']['current_execution_commission']
         return answer
-    answer={'state':'HUB_HELD_READY_FOR_MINI','source_commit':FIXED['source_commit'],
+    answer={'state':'HUB_HELD_READY_FOR_MINI','source_commit':fixed['source_commit'],
         'old_run_id':p0['m']['old_run_id'],'parent_stopped':original['old_parent_stopped'],
         'child_managing':original['old_child_retained'],'entries_closed':original['old_new_entries_allowed']is False,
         'start_fence_armed':original['start_fence_armed'],
-        'api_candidate_loaded':api['state']=='API_RECEIVER_ADOPTED'and api['source_commit']==FIXED['source_commit']}
+        'receiver_source_commit':receiver,
+        'api_candidate_loaded':api['state']in('API_RECEIVER_ADOPTED','API_RECEIVER_ALREADY_LOADED')and api['source_commit']==receiver}
     need(all(answer[k]is True for k in('parent_stopped','child_managing','entries_closed','start_fence_armed','api_candidate_loaded')),
         'HUB_HOLD_NOT_CONFIRMED_INSPECT')
     if 'commission_source'in p0['m']:
@@ -435,10 +444,11 @@ def prepare_exact(g,packet,*,p0=None):
     exec(compile(raw,str(path),'exec'),namespace)
     fixed=target(p0)if p0 is not None else FIXED
     extra={}
-    if p0 is not None and p0['m'].get('uninitialized_predecessor')is not None:
+    if p0 is not None and (p0['m'].get('uninitialized_predecessor')is not None or 'receiver_source_commit'in p0['m']):
         extra={'target':{k:fixed[v]for k,v in (('release','release'),('source','source_commit'),
                 ('manifest','manifest_sha256'),('profile','profile_sha256'))},
-            'predecessor':{k:p0['m'][k]for k in ('old_package_sha256','old_run_id','old_record_sha256')}}
+            ('predecessor'if p0['m'].get('uninitialized_predecessor')is not None else'current'):
+                {k:p0['m'][k]for k in ('old_package_sha256','old_run_id','old_record_sha256')}}
     if p0 is not None and 'commission_source'in p0['m']:
         extra['commission_source']=p0['m']['commission_source']
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
@@ -453,7 +463,7 @@ def prepare_exact(g,packet,*,p0=None):
 def bind_dynamic_meta(g,p0,packet,result):
     fixed=target(p0)
     scope=result['record']['account_gate_scope'];policy=p0['D']['validate_policy'](p0['D']['policy_for'](scope))
-    expected=p0['target_policy']if p0['m'].get('uninitialized_predecessor')is not None else FIXED['policy']
+    expected=p0['target_policy']
     need(policy==expected and scope['source_commit']==fixed['source_commit'],'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
     need(result['profile_sha256']==fixed['profile_sha256'],'EXACT_PREPARATION_PROFILE_CHANGED')
     standby_pin=sha(g['read'](Path(fixed['standby'])/'live-profile.json',maximum=16384))
