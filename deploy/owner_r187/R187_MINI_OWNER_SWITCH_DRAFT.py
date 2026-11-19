@@ -156,8 +156,8 @@ def _switch_bindings(refresh=None):
     need(type(refresh)is dict and set(refresh)==keys,'refresh_fixed_profile_required')
     need(all(type(v)is str for v in refresh.values()),'refresh_profile_types')
     old,new=(Path(refresh[k])for k in ('old_release','new_release'))
-    need(old==OLD.parent/'r55-mini-resident-load-20261113-r258'and new.parent==OLD.parent
-         and re.fullmatch(r'r55-mini-[a-z0-9][a-z0-9.-]{0,90}',new.name)and old!=new,
+    need(old.parent==new.parent==OLD.parent
+         and all(re.fullmatch(r'r55-mini-[a-z0-9][a-z0-9.-]{0,90}',p.name)for p in(old,new))and old!=new,
          'refresh_project_release_binding')
     need(old.resolve()==old and new.resolve()==new and old.is_dir()and new.is_dir(),
          'refresh_physical_releases')

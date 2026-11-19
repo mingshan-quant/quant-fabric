@@ -42,6 +42,20 @@ class HealthyRefreshBindings(unittest.TestCase):
         self.assertEqual((str(old),str(new)),(self.profile['old_release'],self.profile['new_release']))
         self.assertEqual((oldid,newid,config,policy,old_config),('1'*64,'2'*64,'b'*64,'c'*64,'a'*64))
 
+    def test_current_healthy_predecessor_is_not_relabelled_as_historical_r258(self):
+        current=self.root/'r55-mini-native-freqai-20261119-pr508';current.mkdir()
+        profile=dict(self.profile,old_release=str(current))
+        with patch.object(self.m,'call')as command:
+            bindings=self.m._switch_bindings(profile)
+            self.assertEqual(bindings[0],current)
+            for change in ({'old_release':str(current.parent.parent/current.name)},
+                    {'old_release':str(self.root/'other')},
+                    {'old_release':profile['new_release']},
+                    {'old_container_id':profile['new_container_id']}):
+                with self.subTest(change=change),self.assertRaises(RuntimeError):
+                    self.m._switch_bindings(dict(profile,**change))
+        command.assert_not_called()
+
     def test_unknown_release_alias_identity_or_fields_refuse_without_commands(self):
         alias=self.root/'r55-mini-alias';alias.symlink_to(self.profile['new_release'],target_is_directory=True)
         changes=[{'extra':'not allowed'},{'old_release':str(self.root/'other')},
