@@ -231,21 +231,48 @@ class HostCustody(unittest.TestCase):
         self.assertNotIn('volume-subpath',actual)
         self.assertTrue(actual.endswith(',readonly'))
 
+    def test_freqai_inherits_only_the_fixed_parent_readonly_dependencies(self):
+        request,parent,contract=fixture()
+        deps=dict(Type='volume',Source=H.FREQAI_DEPS_VOLUME,Target=H.FREQAI_DEPS_TARGET,ReadOnly=True)
+        parent['HostConfig']['Mounts'].append(deps)
+        mounts=H.child_mounts(parent,request)
+        self.assertIn(deps,mounts)
+        self.assertEqual(sum(not r.get('ReadOnly',False) for r in mounts),1)
+        args=H.create_arguments(parent,request,IMAGE)
+        self.assertIn('type=volume,src='+H.FREQAI_DEPS_VOLUME+',dst=/deps,readonly',args)
+        self.assertNotIn('QF_RAM_SIGNER_FD=9',args)
+        engine=Engine(request,parent,contract);engine.call(args,timeout=30)
+        expected=H.expected_descriptor(contract,parent,request,IMAGE)
+        H.verify_container(engine.created,expected,H.child_name(request),IMAGE)
+        actual=next(r for r in engine.created['Mounts']if r['Destination']=='/deps')
+        actual['RW']=True
+        with self.assertRaisesRegex(ValueError,'actual_mounts_changed'):
+            H.verify_container(engine.created,expected,H.child_name(request),IMAGE)
+        for change in ({'ReadOnly':False},{'Source':'other-deps'},
+                       {'Type':'bind'},{'VolumeOptions':{'Subpath':'other'}},
+                       {'BindOptions':{'Propagation':'rshared'}}):
+            with self.subTest(change=change):
+                parent['HostConfig']['Mounts'][-1]=dict(deps,**change)
+                with self.assertRaisesRegex(ValueError,'parent_freqai_dependencies'):
+                    H.create_arguments(parent,request,IMAGE)
+        self.assertLess(H.PYTHON_BOOTSTRAP.index('/freqtrade'),H.PYTHON_BOOTSTRAP.index('/deps'))
+        self.assertLess(H.PYTHON_BOOTSTRAP.index('/home/ftuser/.local'),H.PYTHON_BOOTSTRAP.index('/deps'))
+
 
 class HostBackendScope(unittest.TestCase):
-    def test_model_backend_stays_ready_until_its_own_write_contract_is_supported(self):
+    def test_model_backend_stays_ready_without_fixed_dependencies(self):
         from tests.test_freqai_historical_run import NativeRegistered
         from producer import freqai_research as F, freqai_historical_run as N
         case=NativeRegistered('test_rule_backend_uses_same_journal_without_a_model_or_economic_promotion')
         case.setUp();self.addCleanup(case.doCleanups)
         case.register('pending_model')
         journal=case.root/'records/qfthin_research.jsonl';before=journal.read_bytes()
-        with patch.object(N,'_host_mode',return_value=True):
+        with patch.object(N,'_host_mode',return_value=True), patch.object(N,'FREQAI_DEPS',case.base/'missing-deps'):
             notes=[]
             self.assertIsNone(F.next_registered_evaluation(case.root,observations=notes))
-            self.assertEqual(notes[0]['state'],'WAIT_NATIVE_HOST_RULE_ONLY')
+            self.assertEqual(notes[0]['state'],'WAIT_NATIVE_HOST_FREQAI_DEPS')
             result=F.run_registered_batch(case.root,['pending_model'])
-        self.assertEqual(result['experiments'][0]['state'],'WAIT_NATIVE_HOST_RULE_ONLY')
+        self.assertEqual(result['experiments'][0]['state'],'WAIT_NATIVE_HOST_FREQAI_DEPS')
         self.assertEqual(journal.read_bytes(),before)
 
 

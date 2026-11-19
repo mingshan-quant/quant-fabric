@@ -164,5 +164,33 @@ class NativeRegistered(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'stress_inputs'):
             N._validate_fee(changed, backend='NATIVE_RULE_BACKTEST')
 
+    def test_missing_or_empty_dependency_directory_keeps_host_model_ready(self):
+        from producer import runtime_context_v1 as R
+        self.register('missing-deps');journal=self.root/'records/qfthin_research.jsonl'
+        before=journal.read_bytes();empty=self.base/'empty-deps';empty.mkdir()
+        link=self.base/'linked-deps';link.symlink_to(empty,target_is_directory=True)
+        for directory in (self.base/'absent',empty,link):
+            with self.subTest(directory=directory),patch.object(N,'_host_mode',return_value=True), \
+                    patch.object(N,'FREQAI_DEPS',directory),patch.object(R,'execution_guard')as guard:
+                notes=[];self.assertIsNone(F.next_registered_evaluation(self.root,observations=notes))
+                self.assertEqual(notes[0]['state'],'WAIT_NATIVE_HOST_FREQAI_DEPS')
+                self.assertEqual(F.run_registered_batch(self.root,['missing-deps'])['experiments'][0]['state'],notes[0]['state'])
+                guard.assert_not_called()
+                self.assertEqual(journal.read_bytes(),before)
+                self.assertFalse((self.root/'records/missing-deps/native_history').exists())
+
+    def test_host_model_maturity_and_source_checks_precede_dependency_wait(self):
+        self.spec['ready_at']='2999-01-01T00:00:00Z';self.register('future')
+        with patch.object(N,'_host_mode',return_value=True), \
+                patch.object(N,'_freqai_deps_ready',side_effect=AssertionError('premature dependency probe')):
+            self.assertEqual(F.run_registered_batch(self.root,['future'])['experiments'][0]['state'],'WAIT_MATURITY')
+        # A different semantic recipe avoids introducing a duplicate registration in this fixture.
+        self.plan=self.base/'changed-plan.json'
+        self.body['recipe_identity']['threshold_multiple']=2;self.write_plan();self.spec['source_sha256']='0'*64
+        self.register('changed')
+        with patch.object(N,'_host_mode',return_value=True), \
+                patch.object(N,'_freqai_deps_ready',side_effect=AssertionError('changed source dependency probe')):
+            self.assertEqual(F.run_registered_batch(self.root,['changed'])['experiments'][0]['state'],'INSPECT_SOURCE_CHANGED')
+
 
 if __name__=='__main__':unittest.main()

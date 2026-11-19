@@ -10,6 +10,7 @@ HUB_LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
 LIMITS = dict(HUB_LIMITS, data=16000000000, gzip=20000000000, archive=18000000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
+SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
 JOURNAL = "runtime/records/qfthin_research.jsonl"
 RW = ("freeze", "handoff", "inbox", "items", "outbox", "packages", "records", "state", "strategies")
@@ -200,7 +201,9 @@ def container_contract(s,v):
  rows=v["Mounts"];mounts={m["Destination"]:[m.get("Name"),m["RW"]]for m in rows}
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
  extra=set(s["mounts"])-rw-ro
- need(extra in(set(),{'/papers','/opt/qf'}),"NAMED_MOUNTS");ro|=extra
+ need(extra-{'/deps'} in(set(),{'/papers','/opt/qf'}),"NAMED_MOUNTS");ro|=extra
+ if '/deps'in extra:need(s['mounts']['/deps']==[SCIENCE_DEPS,False]
+  and s['mounts']['/deps'][1]is False,'SCIENCE_DEPS_MOUNT')
  need(len(rows)==len(mounts)==len(rw|ro)and mounts==s["mounts"]and set(mounts)==rw|ro
   and all(mounts[n][1]is True for n in rw)and all(mounts[n][1]is False for n in ro)
   and len({mounts[n][0]for n in rw})==1
@@ -209,6 +212,12 @@ def container_contract(s,v):
  expected={"/qf/runtime/"+n:"runtime/"+n for n in RW}
  expected.update({n:"runtime"if n=="/qf/runtime"else""for n in ro})
  need(len(rows)==len(expected)and subs==s["subpaths"]==expected,"SUBPATHS")
+ if '/deps'in extra:
+  actual=next(m for m in v['Mounts']if m['Destination']=='/deps')
+  declared=next(m for m in rows if m['Target']=='/deps')
+  need(all(n=='/deps'or m[0]!=SCIENCE_DEPS for n,m in mounts.items())
+   and actual.get('Type')=='volume'and actual.get('Driver')=='local'and declared.get('ReadOnly')is True and declared==dict(
+   Type='volume',Source=SCIENCE_DEPS,Target='/deps',ReadOnly=True),'SCIENCE_DEPS_MOUNT')
  env=dict(x.split("=",1)for x in c.get("Env",[]))
  need(all(env.get(k)==v for k,v in s["source_env"].items())
   and env.get("QF_NATIVE_SOURCE_COMMIT")==s["source"]

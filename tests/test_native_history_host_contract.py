@@ -324,22 +324,13 @@ class HostContract(unittest.TestCase):
         self.assertNotIn('host_execution',output)
         self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
 
-    def test_unsupported_backend_and_prediction_cache_create_no_stage(self):
-        for freqai in (False,True):
-            with self.subTest(freqai=freqai):
-                if freqai:
-                    self.plan['schema']='QF_NATIVE_FREQAI_HISTORY_V1'
-                    self.plan['recipe_identity']['model_recipe']={}
-                    self.spec['backend']='NATIVE_FREQAI_BACKTEST'
-                else:self.plan['prediction_cache']={}
-                self.write(self.plan_path,self.plan);self.spec['inputs']['plan']=self.pin(self.plan_path)
-                self.name='TEST_UNSUPPORTED_'+str(freqai);self.register()
-                with self.assertRaisesRegex(ValueError,'rule_only'):N.prepare(self.root,self.name,self.spec)
-                self.assertFalse((self.root/'records'/self.name/'native_history').exists())
-                # Close the synthetic rejected attempt, preserving its failure.
-                row=F._offline_records(self.root,[self.name])[0][self.name]['latest']
-                F.append_trial(self.root,self.name,dict(row['result'],state='FAILED',error='TEST rejected'),
-                               correction_of=row['record_id'])
+    def test_prediction_cache_creates_no_stage(self):
+        self.plan['prediction_cache']={}
+        self.write(self.plan_path,self.plan);self.spec['inputs']['plan']=self.pin(self.plan_path)
+        self.register()
+        with self.assertRaisesRegex(ValueError,'prediction_cache_unsupported'):
+            N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
 
     def test_unknown_or_changed_runner_and_host_cannot_be_a_false_result(self):
         self.register();pointer=N.prepare(self.root,self.name,self.spec)
@@ -448,6 +439,76 @@ class HostContract(unittest.TestCase):
         self.assertEqual(pointer['phase'],'REQUESTED')
         self.assertFalse(Path(pointer['request']['path']).with_name('main.execution.json').exists())
         self.assertEqual(len(list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))),2)
+
+
+class FreshFreqAIHost(unittest.TestCase):
+    """Real journal/stdlib runner, with the scientific import boundary explicit."""
+    def setUp(self):
+        c=self.case=HostContract('test_original_f_runs_prepare_child_collect_result_decision_once')
+        c.setUp();self.addCleanup(c.doCleanups)
+        identity=c.plan['recipe_identity']
+        identity.pop('fast');identity.pop('slow')
+        identity.update(strategy='QFMinuteHistorical',timeframe='1m',threshold_multiple=1,
+                        holding_mode='fixed',model_recipe=F.render()['freqai'])
+        c.plan['data_files'].pop('BTC_USDT_USDT-4h-futures.json.gz')
+        data=c.data/'futures/BTC_USDT_USDT-1m-futures.json.gz'
+        data.write_bytes(gzip.compress(b'[]',mtime=0));c.plan['data_files'][data.name]=c.pin(data,path=False)
+        identity['data_sha256']={n:p['sha256']for n,p in c.plan['data_files'].items()}
+        pins=json.loads((c.root/'NODE_SOURCE_MANIFEST.json').read_bytes())['files']
+        c.plan.update(schema='QF_NATIVE_FREQAI_HISTORY_V1',source_files={n:
+            {k:pins[n.removeprefix('core/')][k]for k in('bytes','sha256')}for n in N.SOURCES})
+        c.plan['base_config']['timeframe']='1m'
+        c.write(c.plan_path,c.plan);c.spec.update(backend='NATIVE_FREQAI_BACKTEST',inputs={'plan':c.pin(c.plan_path)})
+        # These contract tests run stdlib, not imports/fit of optional scientific libraries.
+        ready=patch.object(N,'_freqai_deps_ready',return_value=True)
+        ready.start();self.addCleanup(ready.stop)
+
+    def test_fresh_model_runs_same_journal_resource_admission_and_no_second_execution(self):
+        self.case.test_native_resource_wait_precedes_claim_and_same_registration_can_run()
+        self.assertEqual(F.run_registered_batch(self.case.root,[self.case.name])['fits'],0)
+
+    def test_confirmed_model_exit_recovers_without_execute_or_reclaim(self):
+        self.case.test_original_selector_recovers_confirmed_running_without_execute_or_new_child()
+
+    def test_unknown_model_running_is_not_reclaimed(self):
+        self.case.test_original_selector_never_selects_or_reruns_unknown_running()
+
+    def test_model_nonzero_is_failed_only_after_same_host_exit(self):
+        self.case.test_nonzero_runner_is_failed_only_after_original_host_exit()
+
+    def test_model_and_runner_paths_are_bound_to_this_stage_and_vendor_precedes_deps(self):
+        c=self.case;c.register();pointer=N.prepare(c.root,c.name,c.spec)
+        request=json.loads(Path(pointer['request']['path']).read_bytes());args=request['argv']
+        self.assertEqual(args[args.index('--freqaimodel')+1],'QFMultiTargetRegressor')
+        self.assertEqual(args[args.index('--freqaimodel-path')+1],str(c.root/'producer/freqai'))
+        config=json.loads(Path(pointer['request']['path']).with_name('config.json').read_bytes())
+        self.assertEqual(config['freqai'],F.render()['freqai'])
+        self.assertEqual(config['user_data_dir'],str(Path(pointer['request']['path']).parent/'user_data'))
+        self.assertEqual(config['fee'],.0007)
+        def inspect_paths(*args):
+            paths=os.environ['PYTHONPATH'].split(os.pathsep)
+            self.assertLess(paths.index('/freqtrade'),paths.index(str(N.FREQAI_DEPS)))
+            self.assertLess(paths.index('/home/ftuser/.local/lib/python3.14/site-packages'),paths.index(str(N.FREQAI_DEPS)))
+            return dict(exit_code=0,timed_out=False,resource_stop=None)
+        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}),patch.object(Core,'run_freqtrade',side_effect=inspect_paths):
+            self.assertEqual(N.run_request(c.root,pointer['request']['path'],pointer['request']['sha256']),0)
+
+    def test_model_prediction_cache_keeps_ready_without_stage_or_pointer(self):
+        c=self.case;c.plan['prediction_cache']={};c.write(c.plan_path,c.plan)
+        c.spec['inputs']['plan']=c.pin(c.plan_path);c.register(running=False)
+        journal=c.root/'records/qfthin_research.jsonl';before=journal.read_bytes();notes=[]
+        self.assertIsNone(F.next_registered_evaluation(c.root,observations=notes))
+        self.assertEqual(notes[0]['state'],'WAIT_NATIVE_HOST_PREDICTION_CACHE')
+        self.assertEqual(F.run_registered_batch(c.root,[c.name])['experiments'][0]['state'],notes[0]['state'])
+        self.assertEqual(journal.read_bytes(),before)
+        self.assertFalse((c.root/'records'/c.name/'native_history').exists())
+
+    def test_changed_model_recipe_cannot_spawn(self):
+        c=self.case;c.plan['recipe_identity']['model_recipe']['model_training_parameters']['alpha']=2
+        c.write(c.plan_path,c.plan);c.spec['inputs']['plan']=c.pin(c.plan_path);c.register()
+        with self.assertRaisesRegex(ValueError,'historical_model_recipe'):
+            N.prepare(c.root,c.name,c.spec)
+        self.assertFalse((c.root/'records'/c.name/'native_history').exists())
 
 
 if __name__=='__main__':unittest.main()
