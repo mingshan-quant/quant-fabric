@@ -161,6 +161,21 @@ class HostCustody(unittest.TestCase):
         self.assertEqual(self.state['native_history']['phase'], 'START_INTENT')
         self.assertEqual(self.state['native_history']['observation'], 'INSPECT_ORIGINAL_NO_RESTART')
 
+    def test_only_environment_order_may_differ_not_duplicates_or_keys_or_values(self):
+        self.setup_monitor();self.tick();value=deepcopy(self.engine.created)
+        expected=H.expected_descriptor(self.engine.contract,self.engine.parent,
+                                       self.engine.request,IMAGE)
+        value['Config']['Env'].reverse()
+        changes=H.verify_container(value,expected,H.child_name(self.engine.request),IMAGE)
+        self.assertTrue(any(c['path']=='/Config/Env'for c in changes))
+        env=deepcopy(value['Config']['Env'])
+        for bad in (env+['QF_RAM_SIGNER_FD=9'],env+[env[0]],env[1:],
+                    [x+'-changed'if x.startswith('PATH=')else x for x in env]):
+            with self.subTest(env=bad):
+                value['Config']['Env']=bad
+                with self.assertRaises(ValueError):
+                    H.verify_container(value,expected,H.child_name(self.engine.request),IMAGE)
+
     def test_unknown_full_descriptor_field_is_rejected_before_start(self):
         self.setup_monitor(); self.engine.corrupt = True; self.tick()
         self.assertEqual(self.count('start'),0)

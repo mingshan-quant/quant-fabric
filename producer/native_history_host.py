@@ -183,18 +183,25 @@ def verify_container(value, expected, name, image):
     need(value['Name'] == '/'+name and value['Image'] == image,
          'history_container_identity')
     # Compare every Config/HostConfig leaf, including unanticipated new fields.
-    host = deepcopy(expected['HostConfig'])
+    config, host = deepcopy(expected['Config']), deepcopy(expected['HostConfig'])
     # The finite Docker lifecycle probe observed precisely false -> null
     # after start, with identical fixed creation parameters. Never accept
     # true, a pre-start difference, or another unlisted descriptor change.
     transitions = []
+    if value['Config'].get('Env') != config.get('Env'):
+        # Independent fixed creates observed Docker reordering Env only.
+        # Duplicate keys, changed values or any added/missing key still fail.
+        need(environment(value['Config']['Env']) == environment(config['Env']),
+             'history_full_container_environment_changed')
+        config['Env'] = value['Config']['Env']
+        transitions.append({'path':'/Config/Env','change':'ORDER_ONLY_EXACT_KEYS_AND_VALUES'})
     state = value['State']
     if (host.get('OomKillDisable') is False and value['HostConfig'].get('OomKillDisable') is None
             and state.get('Status') in ('running','exited')
             and state.get('StartedAt') and not state['StartedAt'].startswith('0001-')):
         host['OomKillDisable'] = None
         transitions.append({'path':'/HostConfig/OomKillDisable','before':False,'after':None})
-    need(value['Config'] == expected['Config'] and value['HostConfig'] == host,
+    need(value['Config'] == config and value['HostConfig'] == host,
          'history_full_container_descriptor_changed')
     mounts = {row['Destination']: (row.get('Name'), row['RW']) for row in value['Mounts']}
     wanted = {row['Target']: (row['Source'], not row.get('ReadOnly', False))
