@@ -20,7 +20,7 @@ class CapacityBudget(unittest.TestCase):
 
  def test_local_capacity_changes_without_widening_remote_hub_budget(self):
   self.assertEqual((B.LIMITS['data'], B.LIMITS['gzip'], B.LIMITS['archive']),
-                   (12000000000, 16000000000, 10000000000))
+                   (16000000000, 20000000000, 18000000000))
   self.assertEqual(getattr(B, 'HUB_LIMITS', {}), dict(file=16000000,
    manifest=128000000, data=8000000000, files=500000, gzip=10000000000,
    archive=7000000000))
@@ -99,29 +99,39 @@ class CapacityBudget(unittest.TestCase):
    self.diagnostic(lambda:B.capture_tree(source,io.BytesIO(),limits,paper_root=papers,paper_volume='fixture'),
                    24,1,'runtime+papers',limits)
 
- def test_hub_prepare_read_cleanup_keep_exact_r433_generated_identities(self):
+ def test_hub_prepare_read_cleanup_ignore_mini_only_capacity_changes(self):
   expected=dict(schema=1,run_id='0'*32,bytes=123,sha256='a'*64)
-  cases=[(dict(run='0'*32,action='prepare'),'60768741018944dfbdfbe6a87fb6ac6165257dd0d3c279cc2262d683a9a667a6'),
-   (dict(run='0'*32,action='read',expected=expected,offset=0,prefix=B.sha(b'')),
-    '2263b549ffd979b16b07ba3bd2f66cffeca68fd20dacd124754c89416d13035e'),
-   (dict(run='0'*32,action='cleanup',expected=expected),
-    '15d1c6ec8f0e4c553ad74f9f4cc76bfebd2fc66ad6d360f17dd80ff1209c1ea9')]
-  for request,pin in cases:
+  cases=[dict(run='0'*32,action='prepare'),
+   dict(run='0'*32,action='read',expected=expected,offset=0,prefix=B.sha(b'')),
+   dict(run='0'*32,action='cleanup',expected=expected)]
+  for request in cases:
    with self.subTest(action=request['action']):
-    self.assertEqual(B.sha(B.hub_helper_source(request).encode()),pin)
+    text=B.hub_helper_source(request)
+    old=dict(B.HUB_LIMITS,data=12000000000,gzip=16000000000,archive=10000000000)
+    with patch.object(B,'LIMITS',old):self.assertEqual(B.hub_helper_source(request),text)
+    definitions=text.split('\nREQUEST=',1)[0];namespace={}
+    exec(compile(definitions,'readonly-helper-definitions','exec'),namespace)
+    self.assertEqual(namespace['LIMITS'],B.HUB_LIMITS)
 
  def test_original_prearchive_refusal_reconnects_and_unknown_still_refuses(self):
-  text=B.hub_helper_source(dict(run='0'*32,action='prepare'))
+  run='b'*32;text=B.hub_helper_source(dict(run=run,action='prepare'))
   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
    ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),
    ('need',' if not ok: raise Refusal(code)')]
   frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
   raw=B.wire(dict(stage='status_check_begin'))+B.wire(dict(code='HUB_SELECTION_CHANGED',error_class='Refusal',frames=frames))
-  prior=dict(run_id='b'*32,state='INSPECT_REQUIRED',transfer_schema=1,reason='HUB_SELECTION_CHANGED')
+  prior=dict(run_id=run,state='INSPECT_REQUIRED',transfer_schema=1,reason='HUB_SELECTION_CHANGED')
   B.phase_stderr(self.root,prior['run_id'],'capture',B.stderr_diagnostic(raw,2))
+  # A new helper without its original stdout/source evidence is not the old
+  # r433 program. Keep refusing that legacy-only interpretation.
+  self.assertIsNone(B.hub_source_refusal_retry(self.root,prior))
+  meta=B.decode((self.root/'capture.stderr.json').read_bytes())
+  meta.update(stdout_bytes=0,helper_sha256=B.sha(text.encode()),
+              request=dict(run=run,action='prepare'))
+  (self.root/'capture.stderr.json').write_bytes(B.wire(meta))
   proof=B.hub_source_refusal_retry(self.root,prior)
-  self.assertEqual(proof['helper_template_sha256'],B.sha(text.encode()))
+  self.assertEqual(proof['helper_sha256'],B.sha(text.encode()))
   self.assertEqual(proof['diagnostic_sha256'],B.sha(raw))
   meta=B.decode((self.root/'capture.stderr.json').read_bytes());meta['partial']=True
   (self.root/'capture.stderr.json').write_bytes(B.wire(meta))
