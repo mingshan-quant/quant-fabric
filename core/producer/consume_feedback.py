@@ -1673,9 +1673,9 @@ def _nr_replay_source(root, rule):
     for node in ast.parse(source).body:
         if isinstance(node,ast.Assign)and len(node.targets)==1 and isinstance(node.targets[0],ast.Name):
             name=node.targets[0].id
-            if name in names:constants[name]=ast.literal_eval(node.value)
+            if name in names|{'EXECUTION_COMMISSION_READ'}:constants[name]=ast.literal_eval(node.value)
     cfg=S.load(directory/'config_fragment.json')
-    if (set(constants)!=names or set(constants['FROZEN_EXPORTS'])!=set(rule['execution_pairs'])
+    if (set(constants)-{'EXECUTION_COMMISSION_READ'}!=names or set(constants['FROZEN_EXPORTS'])!=set(rule['execution_pairs'])
             or cfg['pairs']!=rule['execution_pairs']or cfg['timeframe']!='1m'
             or rule['pair']!=rule['execution_pairs'][0]
             or S.digest(source.encode())!=rule['strategy_sha256']):
@@ -1839,6 +1839,51 @@ def _bar_replay_disposition(root, payload, sequence):
                            'sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}}
 
 
+def _nr_replay_commission(frozen, rule, body, context):
+    """Bind a historical runtime quote without granting a current permit.
+
+    Only the explicitly frozen current-fee contract may replace the original
+    observation. Funding and all other cost inputs are still compared below.
+    """
+    import copy
+    from producer import freqai_research as F
+    pair=context['pair'];base=copy.deepcopy(frozen['COMMISSION_OBSERVATIONS'][pair]['60'])
+    if 'EXECUTION_COMMISSION_READ' not in frozen:return base
+    policy=frozen['EXECUTION_COMMISSION_READ'];quote=body.get('commission_quote')
+    def need(ok):
+        if not ok:raise ValueError('NR_RUNTIME_COMMISSION_BINDING_UNKNOWN')
+    need(type(policy)is dict and set(policy)=={'schema_version','mode','producer_id',
+        'account_scope','reader_source_commit','model_valid_until'})
+    scope=policy['account_scope'];limits=policy['model_valid_until']
+    need(type(policy['schema_version'])is int and policy['schema_version']==1
+        and policy['mode']=='ROOT_CURRENT_V1' and policy['producer_id']==rule['producer_id']
+        and type(scope)is list and len(scope)==3 and scope[0]in('LIVE','TEST') and scope[1]=='binance'
+        and all(type(v)is str and v for v in scope)
+        and type(policy['reader_source_commit'])is str and re.fullmatch('[0-9a-f]{40}',policy['reader_source_commit'])
+        and type(limits)is dict and pair in limits and set(limits)<=set(frozen['MODEL_VALID_UNTIL'])
+        and all(v==frozen['MODEL_VALID_UNTIL'][p]for p,v in limits.items()))
+    need(type(quote)is dict and set(quote)=={'schema_version','policy_sha256','source_sha256',
+        'pair','observed_at','valid_until','fee_rate','decided_at'}
+        and type(quote['schema_version'])is int and quote['schema_version']==1
+        and quote['policy_sha256']==S.digest(policy) and quote['pair']==pair
+        and type(quote['source_sha256'])is str and re.fullmatch('[0-9a-f]{64}',quote['source_sha256'])
+        and type(quote['fee_rate'])is str)
+    try:
+        rate=Decimal(quote['fee_rate']);request_rate=Decimal(str(body['fee_rate']))
+        need(rate.is_finite() and 0<=rate<=1 and rate==request_rate)
+    except InvalidOperation as error:
+        raise ValueError('NR_RUNTIME_COMMISSION_BINDING_UNKNOWN') from error
+    observed,decided,until=(F._commission_utc(quote[k])for k in('observed_at','decided_at','valid_until'))
+    at=lambda value:datetime.fromisoformat(value.replace('Z','+00:00'))
+    decision=at(context['decision_observed_at']);slot=at(body['signal_at'])
+    need(observed<=decided<=decision and slot<=decided
+        and decision<min(until,at(limits[pair])))
+    base.update(observed_at=quote['observed_at'],valid_until=quote['valid_until'],
+        source_ref='CURRENT_ACCOUNT_COMMISSION#'+quote['source_sha256'])
+    for side in ('long','short'):base[side].update(entry_fee_rate=float(rate),exit_fee_rate=float(rate))
+    return base
+
+
 def _perform_nr_signal_replay(root, payload, rule):
     """Recompute the original selected signal, not a fictitious portfolio PnL.
 
@@ -1846,7 +1891,7 @@ def _perform_nr_signal_replay(root, payload, rule):
     emit the last bar. Ordinary historical backtesting is not an equivalent
     execution. Missing peer/state inputs keep the whole-round result incomplete.
     """
-    import copy,inspect,json,math,textwrap
+    import inspect,json,math,textwrap
     from producer import freqai_research as F
     result=dict(status='INCOMPLETE',reason='NR_JOINT_EXECUTION_STATE_UNKNOWN',
         comparison_scope='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL',signal_comparison='UNKNOWN',
@@ -1894,7 +1939,7 @@ def _perform_nr_signal_replay(root, payload, rule):
                     or not at(rule['declared_at'])<=closed<=observed<=at(execution['opened_at'])
                     or at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']):
                 raise ValueError('NR_INPUT_AVAILABLE_TIME_UNKNOWN')
-            costs=context['commission_funding_observation'];base=copy.deepcopy(frozen['COMMISSION_OBSERVATIONS'][pair]['60'])
+            costs=context['commission_funding_observation'];base=_nr_replay_commission(frozen,rule,body,context)
             for side in ('long','short'):base[side]['funding_cost_rate']=0.0
             extras=('funding_observed_at','funding_timestamp','funding_source_ref')
             if ({k:v for k,v in costs.items()if k not in extras}!=base

@@ -39,7 +39,27 @@ class NRReplay(unittest.TestCase):
         self.addCleanup(patch.stopall)
         patch.object(pack_new,'datetime',Clock).start()
 
-    def publish(self):
+    def commission_packet(self, observed, until, rate='.0008'):
+        import base64
+        path,_=self.fixture.current_commission(stamp(observed),stamp(until))
+        doc=json.loads(path.read_bytes())
+        doc.update(schema_version=1,producer_id='research-01',account_scope=['LIVE','binance','SYNTHETIC'],
+            reader_source_commit='5'*40,valid_until=stamp(until).replace('+00:00','Z'))
+        for ref in doc['original_sources']:
+            body=json.loads(base64.b64decode(ref['body_base64']));body['takerCommissionRate']=rate
+            raw=S.canonical(body);ref.update(received_at=stamp(observed).replace('+00:00','Z'),
+                bytes=len(raw),sha256=S.digest(raw),body_base64=base64.b64encode(raw).decode())
+        path.write_bytes(S.canonical(doc));return path
+
+    def publish(self, runtime=False):
+        if runtime:
+            path=self.commission_packet(10,13)
+            costs=P.execution_commission_projection(path.read_bytes(),self.fixture.costs,
+                producer='research-01',account_scope=['LIVE','binance','SYNTHETIC'],
+                reader_source_commit='5'*40,at=stamp(12))
+            cfg=S.load(self.root/'config/forward_prepare.json')
+            cfg.update(execution_commission_path=str(path),commission_observations=costs,runtime_commission=True)
+            S.atomic(self.root/'config/forward_prepare.json',cfg)
         result=IO.native_prepare_forward_paper(self.root,signer=self.key)
         self.assertEqual(result['state'],'FORWARD_PACKAGE_QUEUED',result)
         self.row=S.load(self.root/'outbox'/(result['package_id']+'.queued'))
@@ -70,13 +90,28 @@ class NRReplay(unittest.TestCase):
         self.attach_context(payload,context)
         return payload,context
 
-    def attach_context(self,payload,context):
+    def attach_context(self,payload,context,**fields):
         pair=payload['event']['pair'];raw=json.dumps(context,sort_keys=True,separators=(',',':'))
         plan=dict(side='long',signal_inputs={pair:dict(signal_context_json=raw,
             signal_context_sha256=S.digest(raw.encode()))})
         # The real bootstrap's slot is candle.date + timeframe, not wall time.
-        request=original(payload,position_plan=plan,signal_at=stamp(14))
+        request=original(payload,position_plan=plan,signal_at=stamp(14),**fields)
         attach(payload,[request]);return request
+
+    def runtime_event(self, rate='.0008'):
+        self.publish(runtime=True);payload,context=self.event()
+        _,frozen=F._nr_replay_source(self.root,self.rule)
+        # A new original provider packet, not a rewritten signed package.
+        from executor import current_commission as Q
+        path=self.commission_packet(13.5,20,rate)
+        policy=frozen['EXECUTION_COMMISSION_READ'];pair=context['pair']
+        quote=Q.quotes(path.read_bytes(),policy,at=stamp(14.01))[pair]
+        quote['decided_at']=stamp(14.005).replace('+00:00','Z')
+        costs=context['commission_funding_observation']
+        costs.update(observed_at=quote['observed_at'],valid_until=quote['valid_until'],
+            source_ref='CURRENT_ACCOUNT_COMMISSION#'+quote['source_sha256'])
+        for side in('long','short'):costs[side].update(entry_fee_rate=float(quote['fee_rate']),exit_fee_rate=float(quote['fee_rate']))
+        return payload,context,quote
 
     def test_actual_publish_registers_before_outbox_and_recovers_without_refreezing(self):
         prior=pack_new.S.atomic
@@ -119,6 +154,63 @@ class NRReplay(unittest.TestCase):
         result=F._perform_nr_signal_replay(self.root,payload,self.rule)
         self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','INCONSISTENT'),result)
         self.assertFalse(result['signal_checks'][0]['prediction_consistent'])
+
+    def test_current_quote_replays_at_original_time_after_static_and_current_quotes_expire(self):
+        payload,context,quote=self.runtime_event()
+        self.attach_context(payload,context,commission_quote=quote,fee_rate=quote['fee_rate'])
+        before=S.canonical(payload)
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','CONSISTENT'),result)
+        self.assertEqual(result['reason'],'NR_JOINT_EXECUTION_STATE_UNKNOWN')
+        self.assertFalse(result['counts_as_OOS']);self.assertEqual(S.canonical(payload),before)
+        self.assertEqual(F.replay_sample_counts(self.root,self.package)['completed'],0)
+
+    def test_runtime_quote_binding_time_rate_and_other_cost_changes_remain_unknown(self):
+        payload,context,quote=self.runtime_event()
+        cases=[dict(policy_sha256='0'*64),dict(source_sha256='f'*64),dict(pair='BTC/USDT:USDT'),
+            dict(fee_rate='NaN'),dict(fee_rate='sNaN'),dict(fee_rate='Infinity'),dict(fee_rate='bad'),
+            dict(fee_rate=True),dict(fee_rate='0.0009'),dict(schema_version=True),
+            dict(valid_until=stamp(14.005).replace('+00:00','Z')),
+            dict(decided_at=stamp(14.02).replace('+00:00','Z')),
+            dict(decided_at=stamp(13.99).replace('+00:00','Z')),
+            dict(observed_at=stamp(14.006).replace('+00:00','Z'))]
+        for changes in cases:
+            with self.subTest(changes=changes):
+                q=dict(quote,**changes)
+                self.attach_context(payload,context,commission_quote=q,fee_rate=quote['fee_rate'])
+                result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+                self.assertEqual(result['signal_comparison'],'UNKNOWN',result)
+        self.attach_context(payload,context,fee_rate=quote['fee_rate'])
+        self.assertEqual(F._perform_nr_signal_replay(self.root,payload,self.rule)['signal_comparison'],'UNKNOWN')
+        for change in [lambda c:c.update(source_ref='CURRENT_ACCOUNT_COMMISSION#'+'a'*64),
+                lambda c:c.update(complete=False),lambda c:c['long'].update(funding_cost_rate=.01)]:
+            changed=copy.deepcopy(context);change(changed['commission_funding_observation'])
+            self.attach_context(payload,changed,commission_quote=quote,fee_rate=quote['fee_rate'])
+            self.assertEqual(F._perform_nr_signal_replay(self.root,payload,self.rule)['signal_comparison'],'UNKNOWN')
+
+    def test_current_fee_change_must_match_original_request_and_context(self):
+        payload,context,quote=self.runtime_event(rate='.0006')
+        self.attach_context(payload,context,commission_quote=quote,fee_rate=quote['fee_rate'])
+        result=F._perform_nr_signal_replay(self.root,payload,self.rule)
+        self.assertEqual(result['signal_comparison'],'CONSISTENT',result)
+        self.attach_context(payload,context,commission_quote=quote,fee_rate='0.0005')
+        self.assertEqual(F._perform_nr_signal_replay(self.root,payload,self.rule)['signal_comparison'],'UNKNOWN')
+
+    def test_runtime_replay_keeps_durable_ACK_and_no_joint_followup(self):
+        payload,context,quote=self.runtime_event()
+        self.attach_context(payload,context,commission_quote=quote,fee_rate=quote['fee_rate'])
+        cycle(self.root,self.key,Hub(self.key,[dict(sequence=1,payload=payload)]))
+        prior=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json'))
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'],1)
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused'),'PROGRESS')
+        path=self.root/'state/feedback_replays'/F._replay_key(payload)/'decision.json'
+        decision=path.read_bytes();result=S.load(path)
+        self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','CONSISTENT'),result)
+        self.assertEqual(result['parent_feedback_id'],payload['event']['event_id'])
+        self.assertFalse(F.native_followup_requests(self.root))
+        self.assertIsNone(F.advance_bar_replay(self.root,python='unused'))
+        self.assertEqual(path.read_bytes(),decision)
+        self.assertEqual(S.load(self.root/'state/feedback_consumed.json'),prior)
 
     def test_real_bootstrap_closed_slot_allows_later_observation_before_fill(self):
         self.publish();payload,context=self.event()
