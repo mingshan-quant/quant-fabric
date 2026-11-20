@@ -117,7 +117,15 @@ def wait_for_flat(*,budget_seconds=7200,interval_seconds=30,clock=time.monotonic
         remaining=budget_seconds-(clock()-start)
         if remaining<=0:raise RuntimeError('FLAT_WAIT_EXPIRED_NO_FINANCIAL_EFFECT')
         response=subprocess.run(remote_argv('--precheck',flat_wait=True),capture_output=True,timeout=min(60,remaining))
-        if response.returncode:raise RuntimeError('FLAT_WAIT_READONLY_FAILED_INSPECT')
+        if response.returncode:
+            error=RuntimeError('FLAT_WAIT_READONLY_FAILED_INSPECT')
+            # Keep response identity, never arbitrary remote text or credentials.
+            code=re.search(rb'(?m)^RuntimeError: ([A-Z][A-Z0-9_]*(?::[A-Z0-9_.-]+)*)\r?$',response.stderr)
+            error.readonly_failure=dict(returncode=response.returncode,
+                stdout_bytes=len(response.stdout),stdout_sha256=sha(response.stdout),
+                stderr_bytes=len(response.stderr),stderr_sha256=sha(response.stderr),
+                error_code=code.group(1).decode()if code else None)
+            raise error
         if clock()-start>=budget_seconds:raise RuntimeError('FLAT_WAIT_EXPIRED_NO_FINANCIAL_EFFECT')
         if sha(source.read_bytes())!=identity:raise RuntimeError('FLAT_WAIT_CALLER_CHANGED')
         if sha(plan.read_bytes())!=HEALTHY_REFRESH_PLAN_SHA256:raise RuntimeError('FLAT_WAIT_PLAN_CHANGED')
@@ -437,12 +445,37 @@ def adopt(*,continuation=False):
             process.terminate()
         raise
 
+def record_foreground_exit(error,phase):
+    """Best-effort evidence; preserve the original exception and never retry."""
+    try:
+        code=str(error)
+        record('OWNER_R187_FOREGROUND_EXIT_'+str(time.time_ns())+'.json',dict(
+            state='OWNER_FOREGROUND_EXIT_INSPECT_NO_REPLAY',phase=phase,
+            observed_at=datetime.now(timezone.utc).isoformat(),
+            caller_sha256=sha(Path(__file__).read_bytes()),exception=type(error).__name__,
+            error_code=code if re.fullmatch(r'[A-Z][A-Z0-9_:.\-]{0,255}',code)else None,
+            readonly_failure=getattr(error,'readonly_failure',None),
+            financial_effect='UNKNOWN_INSPECT_ORIGINAL_PHASES'if phase=='ADOPT_STARTED'else'NONE_BEFORE_ADOPT'))
+    except Exception as receipt_error:
+        print(json.dumps(dict(state='OWNER_FOREGROUND_EXIT_RECEIPT_NOT_WRITTEN',
+            exception=type(receipt_error).__name__)),file=sys.stderr,flush=True)
+
+
 if __name__=='__main__':
     if sys.argv[1:]==['--precheck']:print(json.dumps(precheck(),ensure_ascii=False))
     elif sys.argv[1:]==['--resume-precheck']:print(json.dumps(resume_precheck(),ensure_ascii=False))
     elif sys.argv[1:]==['--resume']:
         with mini_maintenance_fence():adopt(continuation=True)
     elif not sys.argv[1:]:
-        wait_for_flat()
-        with mini_maintenance_fence():adopt()
+        phase='WAIT_FLAT'
+        try:
+            wait_for_flat()
+            phase='MAINTENANCE_FENCE'
+            with mini_maintenance_fence():
+                phase='ADOPT_STARTED'
+                adopt()
+        except BaseException as error:
+            # A terminal exit is evidence, not permission to repeat an action.
+            record_foreground_exit(error,phase)
+            raise
     else:raise SystemExit('Use --precheck for readonly; no args is the explicit Owner adoption.')

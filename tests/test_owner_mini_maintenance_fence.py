@@ -23,7 +23,7 @@ class MaintenanceFence(unittest.TestCase):
         self.module=runpy.run_path(str(SOURCE),run_name='readonly_fence_test')
         self.fence=self.module['mini_maintenance_fence']
         self.globals=self.fence.__wrapped__.__globals__
-        self.patch=patch.dict(self.globals,MINI_BACKUP_LOCK=self.lock,MINI_SOURCE_MAINTENANCE=None)
+        self.patch=patch.dict(self.globals,MINI_BACKUP_LOCK=self.lock,MINI_SOURCE_MAINTENANCE=None,OUT=self.root)
         self.patch.start();self.addCleanup(self.patch.stop)
         self.cli=ast.parse(SOURCE.read_text()).body[-1]
 
