@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import patch
+from urllib.request import Request
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'core/producer'),str(ROOT/'producer'),str(ROOT/'tests')]
@@ -161,6 +162,26 @@ class NativeDiagnostic(unittest.TestCase):
             self.assertEqual(self.native(pause=True),'PROGRESS')
         self.assertEqual(self.rows()[-1]['result']['parent_feedback'],first['result']['spec']['parent_feedback'])
         self.assertEqual(self.rows()[-1]['result']['state'],'DECIDED')
+
+    def test_local_disposition_without_confirmed_hub_ack_cannot_create_a_child(self):
+        self.f.publish();payload,_=self.f.event();entry=dict(sequence=1,payload=payload)
+        page=dict(schema_version=1,producer_id='research-01',after_cursor=0,next_cursor=1,
+            events=[entry],has_more=False,ack_cursor=0,ack_allowed=True,deletion_enabled=False,
+            unacknowledged_retention_days_at_least=7)
+        Feedback.receive_transport_page(self.root,S.canonical(page),0)
+        clock=datetime.fromisoformat(replay.stamp(74.4)).timestamp()
+        self.assertIsNone(Feedback.advance_bar_replay(self.root,python='unused',clock=clock))
+        self.assertIsNone(F.register_nr_feedback_diagnostic(self.root));self.assertFalse(self.rows())
+        raw=Feedback.transport_ack_request(self.root,self.f.key)
+        hub=replay.Hub(self.f.key,[entry])
+        receipt=hub.open(Request(replay.IO.HUB+'/api/research/feedback/ack',data=raw,method='POST')).read()
+        Feedback.confirm_transport_ack(self.root,receipt)
+        self.assertEqual(Feedback.advance_bar_replay(self.root,python='unused',clock=clock),'PROGRESS')
+        registration=F.register_nr_feedback_diagnostic(self.root)
+        parent=registration['result']['spec']['parent_feedback']
+        self.assertIn('acknowledgement',parent)
+        with patch.object(Feedback,'_transport_state',side_effect=AssertionError('must use pinned first ACK')):
+            Feedback.nr_diagnostic_context(self.root,parent)
 
 
 if __name__=='__main__':unittest.main()

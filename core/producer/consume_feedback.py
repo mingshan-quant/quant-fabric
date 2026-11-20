@@ -2173,6 +2173,8 @@ def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False):
                 raise ValueError('replay_original_rule_changed')
             if nr_diagnostic and (rule.get('rule')!='FROZEN_NR_SIGNAL_REPLAY_V1'
                     or rule.get('diagnostic_followup')!='NR_ROUND_COST_DIAGNOSTIC_V1'):continue
+            if nr_diagnostic:
+                _nr_diagnostic_ack(root,d['nr_diagnostic_ack'],d['transport_sequence'])
             saved=FeedbackStore(root).record(d['feedback_key'])
             reception=saved.get('receptions')if isinstance(saved,dict)else None
             if (not isinstance(reception,dict)or saved.get('ack_plan')is not None
@@ -2192,10 +2194,12 @@ def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False):
             if nr_diagnostic:
                 parent.update(kind='NR_CONDITIONAL_DIAGNOSTIC_V1',round_identity=p.name,
                     replay_rule_sha256=d['replay_rule_sha256'],parent_source_ref=reception['source_ref'],
-                    payload_sha256=reception['payload_sha256'],signal_comparison=d['signal_comparison'])
+                    payload_sha256=reception['payload_sha256'],signal_comparison=d['signal_comparison'],
+                    acknowledgement=d['nr_diagnostic_ack'])
             else:parent.update(family=rule['family'],pair=rule['pair'],base_row=rule['base_row'])
             requests.append(parent)
         except (ValueError,OSError,KeyError,TypeError,AttributeError)as exc:
+            if isinstance(exc,OSError)and not nr_diagnostic:raise
             errors.append({'path':str(p.relative_to(root)),'reason':str(exc)[:256]})
     return requests
 
@@ -2209,6 +2213,22 @@ def nr_diagnostic_context(root, parent):
     import continuing_plan as C
     decision=S.load(C._safe(root,parent['replay_decision_ref']))
     return payload,decision
+
+
+def _nr_diagnostic_ack(root,refs,sequence):
+    import contract_v1 as C
+    from feedback_state import _json
+    request=_json(_transport_read(root,refs['request']))
+    receipt=_json(_transport_read(root,refs['receipt']))
+    unsigned={k:v for k,v in request.items()if k!='signature'}
+    if (receipt.get('domain')!='qf.research.feedback.ack.v1'
+            or receipt.get('producer_id')!='research-01' or receipt.get('live')is not False
+            or receipt.get('receipt_id')!='feedback-ack-'+S.digest(C.canonical_bytes(unsigned))
+            or type(receipt.get('ack_cursor'))is not int
+            or receipt['ack_cursor']<sequence or receipt.get('through_cursor')!=request.get('through_cursor')
+            or receipt['through_cursor']<sequence
+            or receipt.get('scope_sha256')!=S.digest(C.canonical_bytes(sorted(TRANSPORT_OWNERS)))):
+        raise ValueError('nr_diagnostic_ack_not_confirmed')
 
 
 def compare_bar_replay(rule, execution, trades):
@@ -2413,14 +2433,25 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
         if decision.get('status')!='REPLAY_PENDING':continue
         payload=reception['payload'];rule=_bar_replay_rule(root,payload['event']['package_sha256'])
         if rule is None:continue
-        work=Path(root)/'state/feedback_replays'/_replay_key(payload);work.mkdir(parents=True,exist_ok=True)
+        work=Path(root)/'state/feedback_replays'/_replay_key(payload)
         intent={'feedback_key':key,'scope_identity':reception['scope_identity'],
             'event_id':payload['event']['event_id'],'run_id':payload['event']['run_id'],
             'package_sha256':payload['event']['package_sha256'],'transport_sequence':reception['transport_sequence'],
             'replay_rule_sha256':S.file_hash(_bar_rule_path(root,payload['event']['package_sha256'])),
             'parent_source_ref':reception['source_ref'],'G2_improvement':False}
         prior_intent=S.load(work/'intent.json',{})
+        if rule.get('diagnostic_followup')=='NR_ROUND_COST_DIAGNOSTIC_V1':
+            try:
+                if 'nr_diagnostic_ack'in prior_intent:ack=prior_intent['nr_diagnostic_ack']
+                else:
+                    _,_,meta=_transport_state(root)
+                    if meta['remote_ack_cursor']<reception['transport_sequence']:continue
+                    ack=dict(request=meta['last_ack_request_ref'],receipt=meta['last_ack_receipt_ref'])
+                _nr_diagnostic_ack(root,ack,reception['transport_sequence'])
+                intent['nr_diagnostic_ack']=ack
+            except (ValueError,OSError,KeyError,TypeError):continue
         if prior_intent and prior_intent!=intent:continue  # Same trade's detail event never derives twice.
+        work.mkdir(parents=True,exist_ok=True)
         S.exclusive(work/'intent.json',S.canonical(intent)+b'\n')
         try:
             payload_sha256=S.digest(payload)
