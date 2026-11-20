@@ -40,12 +40,23 @@ class QFMinuteHistorical(QFMinuteMultiTarget):
             raise ValueError("historical_cost_scenario")
         if 'residual_calibration' in setting:
             method = setting['residual_calibration']
-            if (type(method) is not dict or set(method) != {'method','lookback_minutes','min_completed'}
-                    or method['method'] != 'MATURED_ERROR_MEAN'
+            fields = {'method', 'lookback_minutes', 'min_completed'}
+            if type(method) is dict and method.get('method') == 'MATURED_ERROR_SNR':
+                fields.add('snr_threshold')
+            if (type(method) is not dict or set(method) != fields
+                    or method['method'] not in ('MATURED_ERROR_MEAN', 'MATURED_ERROR_SNR')
                     or type(method['lookback_minutes']) is not int
                     or type(method['min_completed']) is not int
                     or not 1 <= method['min_completed'] <= method['lookback_minutes']):
                 raise ValueError('historical_residual_calibration')
+            if method['method'] == 'MATURED_ERROR_SNR':
+                try:
+                    snr = float(method['snr_threshold'])
+                except (ValueError, TypeError, OverflowError):
+                    raise ValueError('historical_residual_snr') from None
+                if (type(method['snr_threshold']) not in (int, float)
+                        or not math.isfinite(snr) or snr <= 0):
+                    raise ValueError('historical_residual_snr')
         return setting, threshold
 
     def _historical_forecasts(self, dataframe):
@@ -82,6 +93,9 @@ class QFMinuteHistorical(QFMinuteMultiTarget):
             dataframe['qf_residual_completed'] = window.count().to_numpy()
             dataframe['qf_forecast_correction'] = correction.to_numpy()
             forecast = forecast+correction.to_numpy()
+            if method['method'] == 'MATURED_ERROR_SNR':
+                # Overlapping mature errors give a noise scale, not a confidence interval.
+                dataframe['qf_forecast_error_sigma'] = window.std(ddof=0).to_numpy()
         return forecast
 
     def populate_indicators(self, dataframe, metadata):
@@ -92,10 +106,17 @@ class QFMinuteHistorical(QFMinuteMultiTarget):
         return super().populate_indicators(dataframe, metadata)
 
     def populate_entry_trend(self, dataframe, metadata):
-        _, threshold = self._historical_settings()
+        setting, threshold = self._historical_settings()
         forecast = self._historical_forecasts(dataframe)
-        dataframe["enter_long"] = forecast.gt(threshold).astype(int)
-        dataframe["enter_short"] = forecast.lt(-threshold).astype(int)
+        admitted = True
+        method = setting.get('residual_calibration', {})
+        if method.get('method') == 'MATURED_ERROR_SNR':
+            import numpy as np
+            sigma = dataframe['qf_forecast_error_sigma']
+            usable = np.isfinite(sigma) & sigma.gt(0)
+            admitted = (forecast.abs()/sigma.where(usable)).ge(float(method['snr_threshold']))
+        dataframe["enter_long"] = (forecast.gt(threshold) & admitted).astype(int)
+        dataframe["enter_short"] = (forecast.lt(-threshold) & admitted).astype(int)
         dataframe["enter_tag"] = None
         dataframe.loc[(dataframe["enter_long"] + dataframe["enter_short"]).gt(0), "enter_tag"] = "freqai_60m"
         return dataframe
