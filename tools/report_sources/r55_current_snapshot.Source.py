@@ -597,56 +597,47 @@ def _comment_report_intervals(path, window_start, window_end, observed):
 
 
 def _owner_scale_markdown(report,current,view,test_draft):
+    """A short QQ view of the unchanged sealed sources, not a new metric."""
     from datetime import timezone, timedelta
     def text(v):return str('UNKNOWN'if v is None else v).replace('\n',' ').replace('\r',' ')[:200]
+    def jst(v):
+        return _ri_time(v).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')if v else 'UNKNOWN'
     scale=current['owner_scale_v1'];engine=current['engine'];feedback=current['feedback']
-    prefix='/opt/quant-fabric/'
-    when=_ri_time(report['scheduled_at']).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')
-    lines=['Quant Fabric｜'+when+'｜窗 '+text(view['window']['start'])+'→'+text(view['window']['end'])]
+    lines=['Quant Fabric日报｜'+jst(report['scheduled_at'])+'｜统计 '+jst(view['window']['start'])+' → '+jst(view['window']['end'])]
     if test_draft:lines.append('测试样稿，未自然封口/投递。')
-    lines.append('G1｜成交按已完成订单；成本/净盈亏归当窗平仓回合，净值已含费与资金费（USDT）。')
-    for mode in('LIVE','TEST'):
-        m=scale[mode];reconcile=engine.get('reconciliation')if engine.get('execution_mode')==mode else None
-        lines.append(mode+'：成交单 '+text(m['filled_orders'])+'，平仓 '+text(m['closed_rounds'])+'，费用 '+text(m['fees'])+'，资金费 '+text(m['funding'])+'，扣费净盈亏 '+text(m['net_profit'])+'，对账 '+text(reconcile)+'。源 '+mode+'。')
+    money=[]
+    for mode,label in(('LIVE','实盘'),('TEST','模拟TEST')):
+        m=scale[mode]
+        part=(label+'：成交 '+text(m['filled_orders'])+' 单，平仓 '+text(m['closed_rounds'])+
+            ' 回合，费用 '+text(m['fees'])+'，资金费 '+text(m['funding'])+'，全日净额 '+text(m['net_profit'])+' USDT')
         if mode=='LIVE'and any(m.get('covered_rounds',{}).values()):
             k=m['known_costs'];c=m['covered_rounds']
-            lines.append('LIVE实付已核小计：费用 '+text(k['fees'])+'（'+str(c['fees'])+'回合），资金费 '+text(k['funding'])+'（'+str(c['funding'])+'回合），净盈亏 '+text(k['net_profit'])+'（'+str(c['net_profit'])+'回合）；缺库/缺证时上述日合计仍UNKNOWN，不以小计补齐。')
-        if mode=='LIVE':
-            for retired in m.get('never_loaded_not_applicable',[]):
-                lines.append('LIVE已证不适用：历史未加载即退役run '+text(retired['run_id'])+'；包 '+text(retired['package_sha256'])+'；完整原件链SHA '+text(retired['retirement_packet']['sha256'])+'；不计成交或收益。')
-            for gap in m.get('cost_gaps',[]):
-                if gap.get('reason')=='MONEY_TRADE_DATABASE_MISSING':
-                    lines.append('LIVE缺证：run '+text(gap.get('run_id'))+'；包 '+text(gap['package_sha256'])+'；UNKNOWN '+text(gap.get('retirement_classification',{}).get('reason')or gap['reason'])+'；不补零。')
-        suffix='/state/'+('trades.live.sqlite'if mode=='LIVE'else'trades.dryrun.sqlite')
-        archived=sum(path.endswith('/state.ext4') for path in m.get('databases', []))
-        image_info='（另读状态镜像 '+str(archived)+'）' if archived else ''
-        lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+image_info+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
-    gp=engine.get('sources',{}).get('gate',{}).get('path')
-    lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
+            part+='；已核小计：费用 '+text(k['fees'])+'（'+str(c['fees'])+'回合），资金费 '+text(k['funding'])+'（'+str(c['funding'])+'回合），净额 '+text(k['net_profit'])+'（'+str(c['net_profit'])+'回合）'
+        money.append(part)
+    lines.append('G1｜'+'。'.join(money)+'。成本归当窗平仓回合，净额已含手续费及资金费；小计不代全日或账户权益净变动，缺证不补零。')
+    reconcile=engine.get('reconciliation')if engine.get('execution_mode')=='LIVE'else None
+    running=('运行｜实盘对账 '+text(reconcile)+'；Hub实载 '+text(engine.get('live_process_version'))+
+        '（进程观察 '+jst(engine.get('source_observed_at'))+'）；Mini实载 UNKNOWN（缺直接进程原件）')
     if engine.get('selected_package_sha256'):
-        label='Hub已选'if engine.get('selected_stable')is True else'Hub选中读取未核稳'
-        failure=text(engine['read_failure_stage'])+'/'+text(engine.get('error_class'))if engine.get('read_failure_stage')else'无'
-        lines.append(label+'｜run '+text(engine.get('selected_run_id'))+'；包 '+text(engine['selected_package_sha256'])+'；库状态 '+text(engine.get('selected_consumer_status'))+'；读失败 '+failure+'；选中不等于加载。')
+        running+='；'+('配置已选'if engine.get('selected_stable')is True else'配置选中未核稳')+'，选中不等于加载'
+    if engine.get('read_failure_stage'):
+        running+='；读取失败 '+text(engine['read_failure_stage'])+'/'+text(engine.get('error_class'))+'（详情见原JSON）'
     cutover=current.get('cutover',{})
     if cutover.get('status')=='ORIGINAL_CUTOVER_HOLD_BOUND':
-        lines.append('换包｜原hold '+text(cutover['hold_started_at'])+'；旧Parent已停、Child继续管理存量；'+text(cutover['stage'])+'。下一步：'+text(cutover['next_action'])+'。')
-        lines.append('换包源='+text(cutover['sources']['marker']['path'])+'；gate原观测 '+text(cutover.get('gate_observed_at'))+'，不作新boot故障或当前交易所对账；本报不改gate。')
-    elif cutover.get('status')=='UNKNOWN':lines.append('换包｜UNKNOWN：原hold与当前节点绑定未核同，不推断恢复故障或准新开。')
-    lines.append('G2｜闭环轮数 UNKNOWN（缺同一反馈ID的Mini决定及后继实跑）；MATCH/MISMATCH UNKNOWN/UNKNOWN（缺Mini同窗回放结果）；改进数 UNKNOWN（缺已采用版本的可比后效）。')
-    lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；ACK只证交接。')
-    lines.append('研究产出｜新增有效试验 UNKNOWN；成熟对答预测 UNKNOWN；晋级候选 UNKNOWN；Mini磁盘净增（行情/模型/试验结果/日志缓存及可重建部分）UNKNOWN。缺Mini同窗原件，Hub收件数不代产出。')
-    lines.append('O1｜人手动作 UNKNOWN（缺跨节点真实操作者及动作ID）；转话 UNKNOWN（缺跨席转发事件与原消息ID）；各方最长掉线 UNKNOWN（缺连续存活区间）。')
-    lines.append('源O1=/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json；首断点/停留 UNKNOWN（缺同对象的首坏样本与前次正常样本）。')
-    intervals=current.get('report_intervals',{})
-    gaps=[]
+        stages={'WAIT_MINI_HOST_ORIGINAL_PUBLICATION':'等待Mini原交付',
+            'PUBLICATION_RECORDED_WAIT_HUB_ADOPTION':'交付已记，待Hub采用',
+            'R258_RESUME_RECORDED_WAIT_PUBLICATION':'接续已记，待交付'}
+        running+='；换包自 '+jst(cutover['hold_started_at'])+' 暂停新开，旧父进程已停、子进程仍管存量，'+stages.get(cutover['stage'],text(cutover['stage']))+'；本报不改门禁，不把旧门禁观测当作当前对账'
+    elif cutover.get('status')=='UNKNOWN':
+        running+='；换包 UNKNOWN（原等待与当前节点未绑定，不推断故障或准新开）'
+    lines.append(running+'。')
+    intervals=current.get('report_intervals',{});gaps=[]
     for role in('Main','dot','Claude现场','Claude云审'):
         seconds=intervals.get('roles',{}).get(role,{}).get('max_completed_gap_seconds')
         gaps.append(role+' '+('UNKNOWN'if seconds is None else str(round(seconds/3600,2))+'h'))
-    lines.append('O1回报间隔（#228评论，非掉线；已观测完整两次回报间最大值）：'+'；'.join(gaps)+'。')
-    covered=intervals.get('covered_through')
-    through=_ri_time(covered).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')if covered else 'UNKNOWN'
-    lines.append('源回报='+text(intervals.get('source'))+'；覆盖至 '+through+'；完整统计窗='+text(intervals.get('window_complete'))+'，未覆盖部分未知。')
-    lines.append('原日报 '+text(report.get('report_id'))+'；缺源保UNKNOWN，技术运行与经济资格分记。')
+    lines.append('O1｜人手动作/转话/最长掉线/首阻停留 UNKNOWN：缺操作者动作ID、原消息、连续存活及首坏样本；不能报零。评论最长回报间隔（非掉线）：'+'；'.join(gaps)+'；覆盖至 '+jst(intervals.get('covered_through'))+'，完整统计窗 '+text(intervals.get('window_complete'))+'。')
+    lines.append('G2｜闭环轮数 UNKNOWN（缺同一反馈ID的Mini决定及后继实跑）；MATCH/MISMATCH UNKNOWN/UNKNOWN（缺Mini同窗回放结果）；改进数 UNKNOWN（缺已采用版本的可比后效）。反馈游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；ACK只证交接。')
+    lines.append('研究与原件｜新增有效试验/成熟预测/晋级候选/Mini磁盘净增 UNKNOWN（缺Mini同窗原件，Hub收件不代产出）。原日报 '+text(report.get('report_id'))+'：完整源、逐项缺证、历史未加载及校验值保留在同一封口JSON；UNKNOWN表示缺证，技术运行与经济资格分记。')
     return '\n'.join(lines)+'\n'
 
 
