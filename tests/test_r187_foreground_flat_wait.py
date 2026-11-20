@@ -94,9 +94,10 @@ class LocalAndVenueExposure(unittest.TestCase):
         record=self.p['oldrec'];record['account_gate_scope']=dict(entry_mode='STRATEGY',source_commit='b'*40)
         self.p['m']=dict(account_scope='["LIVE","binance","SYNTHETIC"]',old_run_id=record['run_id'],
                          old_package_sha256=record['package_sha256'],old_policy_hash='c'*64)
-        body=dict(intent_id='test-intent',client_order_id='qf-SYNTHETIC',scope=self.p['m']['account_scope'],
+        body=dict(intent_id='qf-SYNTHETIC',client_order_id='qf-SYNTHETIC',scope=self.p['m']['account_scope'],
             run_id=record['run_id'],package_sha256=record['package_sha256'],policy_sha256='c'*64,
-            execution_version='b'*40,strategy_id='Synthetic',pair='ETH/USDT:USDT',signal_at='2026-11-18T01:00:00Z')
+            execution_version='b'*40,strategy_id='Synthetic',pair='ETH/USDT:USDT',signal_at='2026-11-18T01:00:00Z',
+            signal_id='sig-synthetic',notional='20',leverage='1',expires_at='2026-11-18T01:01:00Z')
         gate=sqlite3.connect(':memory:');self.addCleanup(gate.close)
         gate.execute('CREATE TABLE account_gate_intents(scope TEXT,intent_id TEXT,body TEXT,state TEXT,order_id TEXT)')
         gate.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?)',
@@ -108,7 +109,8 @@ class LocalAndVenueExposure(unittest.TestCase):
             db.execute('ALTER TABLE account_native_requests ADD COLUMN body TEXT')
             db.execute('ALTER TABLE account_native_requests ADD COLUMN order_id TEXT')
             db.execute('INSERT INTO account_native_requests VALUES(?,?,?,?)',
-                       ('ORDER_RETURNED',body['client_order_id'],json.dumps(body),'101'))
+                       ('ORDER_RETURNED',body['client_order_id'],
+                        json.dumps({k:v for k,v in body.items()if k not in('scope','expires_at','policy_sha256')}),'101'))
             db.execute('INSERT INTO order_bindings VALUES(?,?,?,?)',(body['pair'],'101',body['signal_at'],'ENTRY'))
             db.execute('DROP TABLE live_wire_v1')
             db.execute('CREATE TABLE live_wire_v1(client_id TEXT,body TEXT,seed TEXT,state TEXT,returned TEXT)')
@@ -142,6 +144,29 @@ class LocalAndVenueExposure(unittest.TestCase):
         self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
         with sqlite3.connect(self.c.journal)as db:db.execute("UPDATE live_wire_v1 SET state='ADOPTED_NO_ORDER'")
         with self.assertRaisesRegex(RuntimeError,'HELD_WIRE_ORDER'):self.o.old_flat(self.p,allow_exposure=True)
+
+    def test_partial_or_changed_original_request_is_not_a_known_held_order(self):
+        gate,body=self.held_fixture();self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+        original={k:v for k,v in body.items()if k not in('scope','expires_at','policy_sha256')}
+        for local in({'pair':body['pair'],'signal_at':body['signal_at']},
+                      {k:v for k,v in original.items()if k!='run_id'},dict(original,notional='999'),
+                      dict(original,unknown_field='unexpected')):
+            with self.subTest(local_keys=list(local)):
+                with sqlite3.connect(self.c.journal)as db:db.execute('UPDATE account_native_requests SET body=?',(json.dumps(local),))
+                with self.assertRaisesRegex(RuntimeError,'HELD_WORKER_ORDER'):self.o.old_flat(self.p,allow_exposure=True)
+
+    def test_wire_return_and_seed_each_remain_bound_to_the_original_entry(self):
+        gate,body=self.held_fixture();self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+        with sqlite3.connect(self.c.journal)as db:
+            original=db.execute('SELECT seed,returned FROM live_wire_v1').fetchone()
+        for column,key in(('returned','id'),('returned','clientOrderId'),('returned','symbol'),
+                           ('seed','kind'),('seed','pair'),('seed','signal_at')):
+            with self.subTest(column=column,key=key):
+                seed,returned=map(json.loads,original);value=seed if column=='seed'else returned
+                value[key]='WRONG'
+                with sqlite3.connect(self.c.journal)as db:
+                    db.execute('UPDATE live_wire_v1 SET seed=?,returned=?',(json.dumps(seed),json.dumps(returned)))
+                with self.assertRaisesRegex(RuntimeError,'HELD_WIRE_BINDING'):self.o.old_flat(self.p,allow_exposure=True)
 
 
 class RootReadonlyReply(unittest.TestCase):

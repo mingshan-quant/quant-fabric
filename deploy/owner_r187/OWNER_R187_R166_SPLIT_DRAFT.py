@@ -271,8 +271,13 @@ def known_order_intents(p,snap,journal):
         need(trade['strategy']==body['strategy_id']and order['ft_order_side']==('sell'if trade['is_short']else'buy'),
              'HELD_ORIGINAL_ENTRY_UNKNOWN')
         local,native=NativeAccountRoot.worker_row(reader,{'state_path':p['oldbase']/'state','record':p['oldrec']},body['client_order_id'])
+        original={k:v for k,v in body.items()if k not in('scope','expires_at','policy_sha256')}
+        required={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256',
+                  'execution_version','strategy_id','pair','notional','leverage'}
+        need(required<=set(original)<=required|{'fee_rate','order_plan','position_plan','commission_quote'},
+             'HELD_ORDER_REQUEST_UNKNOWN')
         need(local is not None and local['phase']=='ORDER_RETURNED'
-             and local['body']=={k:body[k]for k in local['body']}
+             and local['body']==original
              and local['order_id']==str(order['order_id'])and native is not None and native[1]==str(order['order_id']),
              'HELD_WORKER_ORDER_UNKNOWN')
         wire=journal.execute('SELECT body,seed,state,returned FROM live_wire_v1 WHERE client_id=?',
