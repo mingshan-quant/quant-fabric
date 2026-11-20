@@ -455,13 +455,16 @@ def _source_manifest(source):
     return hashlib.sha256(_regular(Path(source)/'NODE_SOURCE_MANIFEST.json', 524_288)).hexdigest()
 
 
-def _running(root, name, spec, *, running_id=None, terminal=False):
+def _running(root, name, spec, *, running_id=None, terminal=False, historical=False):
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):
         raise ValueError('historical_experiment_id')
     records, _ = F._offline_records(root, [name])
     row = records[name]; origin, latest = row['origin'], row['latest']
-    if (origin['result']['spec'] != spec or spec['source_sha256'] != F.digest(Path(F.__file__).read_bytes())):
+    if (origin['result']['spec'] != spec
+            or not historical and spec['source_sha256'] != F.digest(Path(F.__file__).read_bytes())):
         raise ValueError('historical_host_registration_changed')
+    if historical and latest['result']['state'] not in ('DECIDED','FAILED'):
+        raise InspectRunning('historical_host_prior_request_unsettled')
     running = latest
     if terminal and latest['result']['state'] in ('RESULT','DECIDED','FAILED'):
         running = next((r for r in F._core_supply(root).journal_rows(Path(root)/'records/qfthin_research.jsonl')
@@ -471,7 +474,8 @@ def _running(root, name, spec, *, running_id=None, terminal=False):
             or running['result']['registration_record_id'] != origin['record_id']
             or running['result']['recipe_key'] != recipe_key(spec)):
         raise InspectRunning('historical_host_original_running_required')
-    if other_running(root, name):raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
+    if not historical and other_running(root, name):
+        raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     return origin, running
 
 
@@ -493,7 +497,7 @@ def _completion(pointer, value):
     return value
 
 
-def _request(root, pointer):
+def _request(root, pointer, *, historical=False):
     S = F._core_supply(root); root = Path(root).resolve()
     fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
               'source_manifest_sha256','request','phase','host_exit'}
@@ -503,6 +507,8 @@ def _request(root, pointer):
                 'registration_record_id','running_record_id','recipe_key','source_manifest_sha256'))):
         raise ValueError('historical_host_pointer')
     name = pointer['experiment_id']
+    if historical and pointer['phase'] != 'EXITED':
+        raise InspectRunning('historical_host_prior_request_unsettled')
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):raise ValueError('historical_experiment_id')
     expected = root/'records'/name/'native_history/REQUEST.json'
     pin = pointer['request']; path = pinned(pin, limit=65_536)
@@ -516,10 +522,10 @@ def _request(root, pointer):
                    for k in ('registration_record_id','running_record_id','source_manifest_sha256'))
             or request['binding'].get('experiment_id') != name
             or request['binding'].get('recipe_key') != pointer['recipe_key']
-            or request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
+            or not historical and request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
         raise ValueError('historical_host_request_identity')
     origin, _ = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
-                         terminal=pointer['phase']=='EXITED')
+                         terminal=pointer['phase']=='EXITED', historical=historical)
     plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
     if 'prediction_cache' in plan:
         expected_cache = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
@@ -534,7 +540,10 @@ def _request(root, pointer):
         raise ValueError('historical_host_registration_changed')
     if pointer['phase'] == 'REQUESTED':
         if pointer['host_exit'] is not None:raise ValueError('historical_host_pointer_phase')
-    else:_completion(pointer, pointer['host_exit'])
+    else:
+        _completion(pointer, pointer['host_exit'])
+        if historical and _regular(path.with_name('HOST_EXIT.json'),65_536) != S.canonical(_host_evidence(pointer))+b'\n':
+            raise ValueError('historical_host_prior_exit_changed')
     return request
 
 
@@ -550,7 +559,10 @@ def read_host_request(root):
     """Read the same observe pointer, including EXITED custody; never claim."""
     root = Path(root).resolve(); S = F._core_supply(root)
     pointer = _pointer_read(root)
-    if pointer is not None:_request(root, pointer)
+    if pointer is not None:
+        historical = isinstance(pointer,dict) and pointer.get('source_manifest_sha256') != _source_manifest(Path(__file__).resolve().parents[1])
+        _request(root, pointer, historical=historical)
+        if historical:return None  # Settled custody stays on disk; the new Host must not execute it.
     return pointer
 
 

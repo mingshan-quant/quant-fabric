@@ -410,6 +410,57 @@ class HostContract(unittest.TestCase):
         self.assertTrue(any(n['state']=='INSPECT_RUNNING_UNKNOWN'for n in notes))
         self.assertEqual(journal.read_bytes(),before)
 
+    def test_successor_after_finalized_request_runs_without_reclaim_or_old_child(self):
+        first=self.name;self.register(running=False)
+        second='TEST_HISTORY_SUCCESSOR';plan=deepcopy(self.plan)
+        plan['recipe_identity'].update(fast=50,slow=200)
+        pin=self.root/'records/input/successor-plan.json';self.write(pin,plan)
+        spec=dict(self.spec,inputs={'plan':self.pin(pin)})
+        F.append_trial(self.root,second,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+        calls=[]
+        def host_tick(_):
+            pointer=N.read_host_request(self.root);calls.append(pointer['experiment_id'])
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result=F.run_registered_batch(self.root,[first,second])
+        self.assertEqual([r['state']for r in result['experiments']],['DECIDED','DECIDED'])
+        self.assertEqual(calls,[first,second])
+        rows,_=F._offline_records(self.root,[first,second])
+        self.assertEqual([r['latest']['result']['state']for r in rows.values()],['DECIDED','DECIDED'])
+
+    def test_closed_prior_source_is_read_without_rebinding_or_erasing_its_pointer(self):
+        self.test_original_f_runs_prepare_child_collect_result_decision_once()
+        old=F._core_supply(self.root).state_locked(self.root)[N.HOST_POINTER]
+        manifest=self.root/'NODE_SOURCE_MANIFEST.json';v=json.loads(manifest.read_bytes())
+        v['source_tag']='r55-mini-next-source-test';self.write(manifest,v)
+        with patch.dict(os.environ,{'QF_NATIVE_SOURCE_TAG':v['source_tag'],
+                'QF_NODE_SOURCE_MANIFEST_SHA256':F.digest(manifest.read_bytes())}):
+            self.assertIsNone(N.read_host_request(self.root))
+            self.assertEqual(F._core_supply(self.root).state_locked(self.root)[N.HOST_POINTER],old)
+            exit_path=Path(old['request']['path']).with_name('HOST_EXIT.json')
+            exit_path.write_text('{}')
+            with self.assertRaisesRegex(ValueError,'prior_exit_changed'):
+                N.read_host_request(self.root)
+
+    def test_new_source_never_hides_inflight_or_unsettled_prior_request(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        manifest=self.root/'NODE_SOURCE_MANIFEST.json';v=json.loads(manifest.read_bytes())
+        v['source_tag']='r55-mini-next-source-test';self.write(manifest,v)
+        env={'QF_NATIVE_SOURCE_TAG':v['source_tag'],
+             'QF_NODE_SOURCE_MANIFEST_SHA256':F.digest(manifest.read_bytes())}
+        with patch.dict(os.environ,env):
+            with self.assertRaisesRegex(N.InspectRunning,'prior_request_unsettled'):
+                N.read_host_request(self.root)
+        # An EXITED projection alone is insufficient: the original ledger is still RUNNING.
+        completed=dict(pointer,phase='EXITED',host_exit=self.host_exit(pointer))
+        S=F._core_supply(self.root)
+        with S.snapshot_writes(self.root):S.observe(self.root,**{N.HOST_POINTER:completed})
+        with patch.dict(os.environ,env):
+            with self.assertRaisesRegex(N.InspectRunning,'prior_request_unsettled'):
+                N.read_host_request(self.root)
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
     def test_published_pointer_with_unknown_save_result_stays_original_running(self):
         self.register(running=False);S=F._core_supply(self.root);save=S.save_state;fired=[]
         def publish_then_fail(root,state):
