@@ -121,7 +121,14 @@ def _state(path):
 
 
 def _input(receipt):
-    return (json.dumps({k:v for k,v in receipt.items()if not k.startswith("_")},ensure_ascii=False)+"\n").encode()
+    value={k:v for k,v in receipt.items()if not k.startswith("_")}
+    if receipt.get("status")=="READ":
+        # A batch can end in an older pending finding. Its ID is not the new
+        # comment cursor; repeat the exact ACK contract after the full originals.
+        value["read_receipt_contract"]={"read_through":receipt["read_through"],
+            "condition":"本批全部正文已读才确认；未读完不确认。旧未决末条ID不替代新评论游标。",
+            "unresolved":"只列本批仍未决的数字评论ID；未交付旧项由启动器保留。"}
+    return (json.dumps(value,ensure_ascii=False)+"\n").encode()
 
 
 def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_limit=MATERIAL_LIMIT):
@@ -394,8 +401,8 @@ def field_command(claude, root, settings, read_directories=(), issue=None):
             "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings
             + "\n每个Bash调用只用一条白名单命令。互督入口取#233顶部‘现役互督入口’，启动器stdin按≤200KB总材料预算提供新评论、旧未决和已读评论修订的完整批次，不是最近N条。revision_review不推进新评论游标。has_more为真须注明尚有未读，不声称追平。gap是未交付原文的准确缺证，禁止猜读、截断或原样重试超限正文。"
             + "UNKNOWN保原错，不前移游标，其余现场核证照常。无新评论不等于无业务变化；按原职责判断，不为本地读回执额外发通知。"
-            + "核证完成时在CLI最终result单独追加一行，例如 QF_COMMENT_READ {\"read_through\":0,\"unresolved\":[]}；将0替换为stdin实际完整读至的数字评论ID，数组只列本批仍未决的数字评论ID；未装入本批的旧未决由启动器保留。"
-            + "read_through须覆盖stdin全批；未读完不确认。该行只给启动器本地保存，不要求发到GitHub，不改变原正文或已有发布职责。",
+            + "完整读完本批正文后，在CLI最终result单独追加 QF_COMMENT_READ {\"read_through\":<stdin末尾read_receipt_contract.read_through的数字>,\"unresolved\":[本批仍未决的数字评论ID]}。"
+            + "read_through是启动器给定的新评论游标，不是comments.nodes末条ID；仅旧未决复核时仍用该给定值，不倒退。未读完不确认，不能用has_more为真冒追平。未交付旧项由启动器保留。该行只给启动器本地保存，不要求发到GitHub，不改变原正文或已有发布职责。",
 
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",

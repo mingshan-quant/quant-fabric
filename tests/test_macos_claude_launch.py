@@ -364,6 +364,25 @@ class ClaudeLaunch(unittest.TestCase):
             state=L._state(path);self.assertEqual(state['pending_review_after'],5)
             self.assertTrue(state['pending_first']);self.assertEqual(state['read_comment_id'],11)
 
+    def test_pending_last_id_is_not_the_explicit_batch_ack_cursor(self):
+        prior=saved(7023012110,pending={'6757118083':L._fingerprint(dict(node(6757118083),issue_number=228))})
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([])],{6757118083:rest(6757118083)})):
+            receipt=L.latest_comments(prior,issue=228)
+        delivered=json.loads(L._input(receipt))
+        self.assertEqual(delivered['comments']['nodes'][-1]['comment_id'],6757118083)
+        contract=delivered['read_receipt_contract']
+        self.assertEqual(contract['read_through'],7023012110)
+        self.assertEqual(list(delivered)[-1],'read_receipt_contract')
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior));before=path.read_bytes()
+            wrong=output({'read_through':6757118083})
+            with self.assertRaisesRegex(ValueError,'claude_read_receipt_mismatch'):
+                L.commit_read(path,prior,receipt,0,wrong)
+            self.assertEqual(path.read_bytes(),before)
+            self.assertTrue(L.commit_read(path,prior,receipt,0,output(contract)))
+            state=L._state(path);self.assertEqual(state['read_comment_id'],7023012110)
+            self.assertEqual(state['pending'],{})
+
     def test_only_successful_explicit_full_read_ack_advances(self):
         with patch.object(L.subprocess,'run',side_effect=self.api([page([11,12])])):
             receipt=L.latest_comments(saved())
@@ -600,7 +619,7 @@ class ClaudeLaunch(unittest.TestCase):
                 root=Path(folder);(root/'docs').mkdir();(root/'docs/CLAUDE_FIELD_CHECK.md').write_text('Owner original')
                 settings=root/'settings.json';settings.write_text(json.dumps({'permissions':{'allow':['Read']}}))
                 args=['launcher','field-check','--claude','/fixed/claude','--project',folder,'--logs',folder,'--settings',str(settings),'--evidence',folder]
-                code="import sys,json;r=json.load(sys.stdin);print(json.dumps({'is_error':False,'result':'QF_COMMENT_READ '+json.dumps({'read_through':r['read_through'],'unresolved':[11]})}));sys.exit("+str(returncode)+")"
+                code="import sys,json;r=json.load(sys.stdin);print(json.dumps({'is_error':False,'result':'QF_COMMENT_READ '+json.dumps({'read_through':r['read_receipt_contract']['read_through'],'unresolved':[11]})}));sys.exit("+str(returncode)+")"
                 with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
                      patch.object(L.subprocess,'run',side_effect=self.api([page([11])])), \
                      patch.object(L,'field_command',return_value=[sys.executable,'-c',code]):
