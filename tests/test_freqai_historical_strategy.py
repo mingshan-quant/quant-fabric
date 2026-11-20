@@ -155,6 +155,85 @@ class HistoricalMethods(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'historical_residual_calibration'):
                 self.Historical(configuration(residual_calibration=change))
 
+    def snr_settings(self, **changes):
+        value = dict(method='MATURED_ERROR_SNR', lookback_minutes=240,
+            min_completed=3, snr_threshold=1)
+        return dict(value, **changes)
+
+    def snr_frame(self):
+        frame = self.frame((.003,)*180); frame['close'] = 100.
+        frame.loc[60:64, 'close'] = [101., 103., 102., 99., 101.]
+        return frame
+
+    def test_snr_population_scale_and_configured_threshold_gate_both_directions(self):
+        for prediction, side in ((.003, 'enter_long'), (-.04, 'enter_short')):
+            frame = self.snr_frame(); frame.loc[62, '&-return_60m'] = prediction
+            result = self.Historical(configuration(
+                residual_calibration=self.snr_settings())).populate_entry_trend(frame.copy(), {})
+            # Mature errors .007, .027, .017: mean .017, population sigma sqrt(2*.01**2/3).
+            self.assertAlmostEqual(result.qf_forecast_correction.loc[62], .017)
+            self.assertAlmostEqual(result.qf_forecast_error_sigma.loc[62], (2*.01**2/3)**.5)
+            self.assertTrue(result.qf_forecast_error_sigma.iloc[:62].isna().all())
+            self.assertEqual(result.loc[62, side], 1)
+            stricter = self.Historical(configuration(residual_calibration=
+                self.snr_settings(snr_threshold=3))).populate_entry_trend(frame.copy(), {})
+            self.assertEqual(stricter.loc[62, side], 0)
+            mean = self.Historical(configuration(residual_calibration=dict(
+                method='MATURED_ERROR_MEAN', lookback_minutes=240, min_completed=3)))
+            baseline = mean.populate_entry_trend(frame.copy(), {})
+            pd.testing.assert_series_equal(baseline.qf_forecast_correction, result.qf_forecast_correction)
+            self.assertNotIn('qf_forecast_error_sigma', baseline)
+            self.assertEqual(baseline.loc[62, side], 1)
+
+    def test_snr_zero_or_missing_scale_skips_entry_and_does_not_hide_opposite_exit(self):
+        frame = self.frame((0.,)*65); frame['close'] = 100.
+        frame.loc[60:, '&-return_60m'] = .01
+        result = self.Historical(configuration(residual_calibration=self.snr_settings()))
+        flat = result.populate_entry_trend(frame.copy(), {})
+        self.assertEqual(flat.qf_forecast_error_sigma.loc[62], 0)
+        self.assertEqual(flat.enter_long.sum()+flat.enter_short.sum(), 0)
+        invalid = frame.copy(); invalid.loc[60:, 'close'] = float('inf')
+        invalid = result.populate_entry_trend(invalid, {})
+        self.assertTrue(invalid.qf_forecast_error_sigma.isna().all())
+        self.assertEqual(invalid.enter_long.sum()+invalid.enter_short.sum(), 0)
+        baseline = self.Historical(configuration()).populate_entry_trend(frame.copy(), {})
+        self.assertEqual(baseline.enter_long.loc[62], 1)
+        strategy = self.Historical(configuration(holding_mode='opposite_or_time',
+            residual_calibration=self.snr_settings()))
+        source = self.snr_frame()
+        entry = strategy.populate_entry_trend(source.copy(), {})
+        exits = strategy.populate_exit_trend(source.copy(), {})
+        self.assertEqual(entry.enter_long.loc[63], 0)
+        self.assertEqual(exits.exit_short.loc[63], 1)
+
+    def test_snr_maturity_uses_time_and_available_original_prediction(self):
+        frame = self.frame((.003,)*125); frame['close'] = 100.
+        frame.loc[1, 'do_predict'] = 0; frame = frame.drop(index=2)
+        frame.loc[60, 'close'] = 101.; frame.loc[63, 'close'] = 102.
+        result = self.Historical(configuration(residual_calibration=
+            self.snr_settings(min_completed=2))).populate_entry_trend(frame, {})
+        self.assertEqual(result.loc[60:63, 'qf_residual_completed'].tolist(), [1, 1, 1, 2])
+        self.assertTrue(result.qf_forecast_error_sigma.loc[:62].isna().all())
+        self.assertAlmostEqual(result.qf_forecast_error_sigma.loc[63], .005)
+
+    def test_snr_future_suffix_cannot_change_past_statistics_or_entry_flags(self):
+        frame = self.snr_frame()
+        strategy = self.Historical(configuration(residual_calibration=self.snr_settings()))
+        prefix = strategy.populate_entry_trend(frame.iloc[:150].copy(), {})
+        frame.loc[150:, 'close'] = 10000.; frame.loc[150:, '&-return_60m'] = -.9
+        extended = strategy.populate_entry_trend(frame, {})
+        pd.testing.assert_frame_equal(prefix, extended.iloc[:150])
+
+    def test_snr_requires_explicit_finite_positive_numeric_threshold(self):
+        for threshold in (0, -1, True, '1', None, float('nan'), float('inf'), 10**400):
+            with self.subTest(threshold=threshold), self.assertRaisesRegex(ValueError, 'historical_residual_snr'):
+                self.Historical(configuration(residual_calibration=self.snr_settings(snr_threshold=threshold)))
+        absent = self.snr_settings(); absent.pop('snr_threshold')
+        extra = dict(self.snr_settings(), method='MATURED_ERROR_MEAN')
+        for setting in (absent, extra):
+            with self.assertRaisesRegex(ValueError, 'historical_residual_calibration'):
+                self.Historical(configuration(residual_calibration=setting))
+
     def test_sdk_model_can_be_constructed_before_start_sets_live(self):
         strategy = self.Historical(configuration())
         class StartingModel:
