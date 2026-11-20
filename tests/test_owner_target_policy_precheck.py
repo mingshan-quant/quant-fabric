@@ -30,6 +30,7 @@ class TargetPolicyPrecheck(unittest.TestCase):
                        account_policy=copy.deepcopy(policy or fixed['policy']))
         p0 = dict(m=dict(copy.deepcopy(fixed), old_policy_hash=digest(dynamic_policy())),
                   profile=profile, public={}, manifest={'tag':fixed['tag']},
+                  before_post_meta_sha256='a'*64,
                   oldscope={'account_policy':dynamic_policy(), 'signal_ttl_seconds':60},
                   D=dict(validate_policy=validate_policy, policy_for=policy_for, digest=digest))
         g = dict(prepare_before_post=Mock(return_value=p0),
@@ -41,11 +42,12 @@ class TargetPolicyPrecheck(unittest.TestCase):
         hub = load('R187_OWNER_HUB_COORDINATE')
         self.assertEqual(hub.FIXED['policy'], dynamic_policy(
             algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60))
-        _, g = self.context(hub)
+        p0, g = self.context(hub)
         with patch.object(hub, 'helper_source') as helpers:
             result = hub.precheck(g)
         self.assertEqual(helpers.call_count, len(hub.HELPER_PINS))
         self.assertEqual(result['target_policy'], hub.FIXED['policy'])
+        self.assertEqual(result['meta_sha256'], p0['before_post_meta_sha256'])
         self.assertFalse(result['financial_write'])
         self.assertFalse(result['parent_stopped'])
         g['hold_before_post'].assert_not_called()
@@ -141,11 +143,13 @@ class TargetPolicyPrecheck(unittest.TestCase):
         with patch.object(hub,'recover_held',return_value=p0),patch.object(hub,'ready_frame',return_value={}),\
              patch.object(hub,'read_publication',return_value={'receipt':'exact'}),\
              patch.object(hub,'exact_receipt',side_effect=lambda *a:calls.append('receipt')),\
-             patch.object(hub,'prepare_exact',side_effect=lambda *a:calls.append('prepare_exact')or{}),\
+             patch.object(hub,'prepare_exact',side_effect=lambda *a,**kw:calls.append('prepare_exact')or{})as prepare,\
              patch.object(hub,'bind_dynamic_meta',side_effect=lambda *a:calls.append('bind')),\
              patch.object(hub,'api_adopt')as api,contextlib.redirect_stdout(io.StringIO()):
             result=hub.resume(g)
         api.assert_not_called();g['hold_before_post'].assert_not_called()
+        prepare.assert_called_once_with(g,{'receipt':'exact'},p0=p0)
+        self.assertIs(prepare.call_args.kwargs['p0'],p0)
         self.assertEqual(calls,['lock','window','R187_RESUME_INTENT','receipt','prepare_exact','bind','prepare',('finish',17,17),'unlock'])
         self.assertTrue(result['loaded']['loaded'])
 
