@@ -1678,6 +1678,9 @@ def hub_once(directory,ssh_config,runner=None):
    if refusal_retry:row['source_refusal_retry_of']=refusal_retry
    if remote is not None:row['remote']=remote
    cas(state,wire(row),sha(read_file(state,524288))if state.exists()else None)
+  def pending(received):
+   status('TRANSFERRING',received_bytes=received)
+   return dict(state='TRANSFER_PENDING',run_id=run,received_bytes=received,total_bytes=remote['bytes'],previous_verified_retained=bool(old))
   try:
    if remote is None:
     status('CAPTURING')
@@ -1694,15 +1697,22 @@ def hub_once(directory,ssh_config,runner=None):
     need(offset<=remote['bytes'],'HUB_PARTIAL_CHANGED')
     if offset==remote['bytes']:break
     remaining=deadline-time.monotonic()
-    if remaining<=0:
-     status('TRANSFERRING',received_bytes=offset)
-     return dict(state='TRANSFER_PENDING',run_id=run,received_bytes=offset,total_bytes=remote['bytes'],previous_verified_retained=bool(old))
+    if remaining<=0:return pending(offset)
     with os.fdopen(os.open(partial,os.O_RDWR|os.O_NOFOLLOW),'r+b')as out:
      need(ident(os.fstat(out.fileno()))==ident(partial.lstat())and os.fstat(out.fileno()).st_size==offset,'HUB_PARTIAL_CHANGED')
      out.seek(offset)
      try:
       hub_remote_call(directory,run,ssh_config,dict(run=run,action='read',expected=remote,offset=offset,prefix=prefix),
        runner=runner,out=out,timeout=min(900,remaining))
+     except Refusal as error:
+      received=os.fstat(out.fileno()).st_size
+      # Only our shortened total budget, with bounded progress on the same file.
+      if(error.code=='HUB_TRANSFER_TIMEOUT'and isinstance(error.__cause__,subprocess.TimeoutExpired)
+       and 0<remaining<900 and error.__cause__.timeout==remaining and time.monotonic()>=deadline
+       and ident(os.fstat(out.fileno()))[:2]==ident(partial.lstat())[:2]
+       and offset<received<=offset+min(16*1048576,remote['bytes']-offset)):
+       return pending(received)
+      raise
      finally:out.flush();os.fsync(out.fileno())
     need(partial.stat().st_size==offset+min(16*1048576,remote['bytes']-offset),'HUB_TRANSFER_SIZE')
     status('TRANSFERRING',received_bytes=partial.stat().st_size)

@@ -657,6 +657,52 @@ class HubBackupTests(unittest.TestCase):
   self.assertEqual(pending['received_bytes'],len(before));self.assertEqual(len(runner.calls),calls)
   self.assertEqual(partial.read_bytes(),before);self.assertEqual(len(runner.snapshots),1)
   self.assertEqual(B.hub_once(self.directory,self.config,runner)['state'],'VERIFIED')
+ def test_budget_timeout_with_progress_yields_and_next_schedule_restores_same_archive(self):
+  previous=B.hub_once(self.directory,self.config,self.runner(self.archive()));hub=self.directory/'hub'
+  retained={name:(hub/name).read_bytes()for name in ('LATEST_VERIFIED.json',previous['archive'],previous['receipt'])}
+  failure=hub/'LAST_FAILURE.json';failure.write_bytes(b'original failure retained');original=failure.read_bytes()
+  state,normal=self.interrupted_transfer();run=state['run_id'];partial=hub/(run+'.partial');before=partial.read_bytes()
+  def budget(argv,**kw):
+   request=self.request(kw);self.assertEqual(request['action'],'read')
+   self.assertEqual((request['run'],request['offset'],request['prefix']),(run,len(before),B.sha(before)))
+   source=self.root/'08_backups'/('.qf-transfer-'+run)/'archive.tar.gz';raw=source.read_bytes()
+   kw['stdout'].write(raw[len(before):len(before)+(len(raw)-len(before))//2])
+   raise subprocess.TimeoutExpired(argv,kw['timeout'],stderr=b'SYNTHETIC_BUDGET_END')
+  with patch.object(B.time,'monotonic',side_effect=[0,4438.5,4500]):
+   pending=B.hub_once(self.directory,self.config,budget)
+  saved=B.decode((hub/'RUN_STATE.json').read_bytes());received=partial.read_bytes()
+  self.assertEqual((pending['state'],pending['run_id'],pending['received_bytes']),('TRANSFER_PENDING',run,len(received)))
+  self.assertGreater(len(received),len(before));self.assertEqual(saved['state'],'TRANSFERRING')
+  self.assertNotIn('reason',saved);self.assertEqual(saved['remote'],state['remote']);self.assertTrue(pending['previous_verified_retained'])
+  self.assertEqual({name:(hub/name).read_bytes()for name in retained},retained);self.assertEqual(failure.read_bytes(),original)
+  diagnostic=B.decode((hub/'capture.stderr.json').read_bytes())
+  self.assertEqual((diagnostic['exception_type'],diagnostic['timeout_seconds']),('TimeoutExpired',61.5))
+  self.assertEqual((hub/'capture.stderr.raw').read_bytes(),b'SYNTHETIC_BUDGET_END')
+  result=B.hub_once(self.directory,self.config,normal)
+  reads=[r for r in normal.calls if r['action']=='read'];self.assertEqual((reads[-1]['offset'],reads[-1]['prefix']),(len(received),B.sha(received)))
+  self.assertEqual((result['state'],result['archive'],result['sha256']),('VERIFIED',run+'.tar.gz',state['remote']['sha256']))
+  self.assertEqual(result['restore']['state'],'RESTORE_VERIFIED');self.assertEqual(len(normal.snapshots),1)
+  self.assertEqual((hub/result['archive']).read_bytes()[:len(received)],received);self.assertFalse((hub/previous['archive']).exists())
+  self.assertEqual(failure.read_bytes(),original)
+ def test_budget_yield_does_not_hide_early_stalled_invalid_or_remote_failures(self):
+  for case in ('early','per_call','wrong_timeout','stalled','over_archive','over_chunk','replaced','ssh','missing'):
+   with self.subTest(case=case):
+    self.directory=self.base/('backups-'+case);self.directory.mkdir(mode=0o700)
+    state,_=self.interrupted_transfer();hub=self.directory/'hub';run=state['run_id'];partial=hub/(run+'.partial')
+    offset=partial.stat().st_size
+    if case=='over_chunk':
+     state['remote']['bytes']=offset+16*1048576+2;(hub/'RUN_STATE.json').write_bytes(B.wire(state))
+    def fail(argv,**kw):
+     out=kw['stdout'];out.write(b'x'if case!='stalled'else b'')
+     if case in ('over_archive','over_chunk'):out.truncate(state['remote']['bytes']+1 if case=='over_archive'else offset+16*1048576+1)
+     if case=='replaced':partial.rename(partial.with_suffix('.original'));partial.write_bytes(b'replacement')
+     if case in ('ssh','missing'):
+      return subprocess.CompletedProcess(argv,2,b'',B.wire(dict(code='HUB_REMOTE_MISSING'))if case=='missing'else b'SYNTHETIC_SSH_FAILURE')
+     raise subprocess.TimeoutExpired(argv,900 if case=='wrong_timeout'else kw['timeout'],stderr=b'SYNTHETIC_TIMEOUT')
+    code='HUB_REMOTE_MISSING'if case=='missing'else'HUB_CAPTURE_FAILED'if case=='ssh'else'HUB_TRANSFER_TIMEOUT'
+    with patch.object(B.time,'monotonic',side_effect=[0,3500 if case=='per_call'else 4438.5,4499 if case=='early'else 4500]):
+     with self.assertRaisesRegex(B.Refusal,code):B.hub_once(self.directory,self.config,fail)
+    self.assertEqual(B.decode((hub/'RUN_STATE.json').read_bytes())['reason'],code)
  def test_lost_cleanup_receipt_is_reconciled_before_new_capture(self):
   seen=[]
   def cut(request,kw):
