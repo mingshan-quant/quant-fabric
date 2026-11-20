@@ -723,15 +723,18 @@ class OwnerDailyScale(unittest.TestCase):
         engine={'selected_package_sha256':'a'*64,'selected_run_id':'live-'+'b'*32,
                 'selected_consumer_status':'UNVERIFIED','read_failure_stage':'loaded_runtime',
                 'error_class':'FileNotFoundError','live_process_version':None}
-        for stable,label in ((True,'Hub已选'),(False,'Hub选中读取未核稳')):
+        for stable,label in ((True,'配置已选'),(False,'配置选中未核稳')):
             with self.subTest(stable=stable):
+                current={'owner_scale_v1':scale,'engine':{**engine,'selected_stable':stable},'feedback':{}}
+                before=copy.deepcopy(current)
                 text=self.render({'scheduled_at':self.end,'report_id':'synthetic-selected'},
-                    {'owner_scale_v1':scale,'engine':{**engine,'selected_stable':stable},'feedback':{}},
-                    {'window':{'start':self.start,'end':self.end}},False)
-                for value in(label,engine['selected_run_id'],engine['selected_package_sha256'],
-                             '库状态 UNVERIFIED','读失败 loaded_runtime/FileNotFoundError',
-                             'Hub实载 UNKNOWN','LIVE：成交单 UNKNOWN','选中不等于加载'):
+                    current,{'window':{'start':self.start,'end':self.end}},False)
+                for value in(label,'读取失败 loaded_runtime/FileNotFoundError',
+                             'Hub实载 UNKNOWN','实盘：成交 UNKNOWN','选中不等于加载'):
                     self.assertIn(value,text)
+                self.assertNotIn(engine['selected_run_id'],text)
+                self.assertNotIn(engine['selected_package_sha256'],text)
+                self.assertEqual(current,before)  # Exact identity remains in the original JSON.
 
     def test_unmounted_test_archive_includes_fills_in_wal(self):
         from subprocess import CompletedProcess
@@ -813,7 +816,7 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertEqual(value['known_costs'],dict(fees='0.03',funding='-0.002',net_profit='3.968'))
         scale={'LIVE':value,'TEST':self.read(self.root,'TEST',self.start,self.end)}
         text=self.render({'scheduled_at':self.end,'report_id':'synthetic'},dict(owner_scale_v1=scale,engine={},feedback={}),{'window':dict(start=self.start,end=self.end)},False)
-        for label in('LIVE：成交单 UNKNOWN','LIVE实付已核小计：费用 0.03','净盈亏 3.968','日合计仍UNKNOWN'):self.assertIn(label,text)
+        for label in('实盘：成交 UNKNOWN','全日净额 UNKNOWN USDT','已核小计：费用 0.03','净额 3.968（1回合）','小计不代全日或账户权益净变动','缺证不补零'):self.assertIn(label,text)
 
     def test_live_duplicate_sources_partial_cancelled_fill_and_no_double_charging(self):
         c,p,run,pair,receipts,funding,original=self.live_receipts()
@@ -872,22 +875,41 @@ class OwnerDailyScale(unittest.TestCase):
                  'window_first_received':4000,'window_original_decisions':{'KEEP':3000,'TEST':1000,'REJECT':0}}}}},
             {'window':{'start':self.start,'end':self.end}},True)
         self.assertIn('11/09 09:00 JST',text)
-        self.assertIn('进程观察 2026-11-09T00:00:02Z',text)
-        for word in('G1','G2','O1','源LIVE=','源TEST=','游标 7000／待交 0','ACK只证交接。',
+        self.assertIn('进程观察 11/09 09:00 JST',text)
+        for word in('G1','G2','O1','实盘：','模拟TEST：','游标 7000／待交 0','ACK只证交接。',
                     '闭环轮数 UNKNOWN（缺同一反馈ID的Mini决定及后继实跑）',
                     'MATCH/MISMATCH UNKNOWN/UNKNOWN（缺Mini同窗回放结果）',
                     '改进数 UNKNOWN（缺已采用版本的可比后效）',
-                    '人手动作 UNKNOWN（缺跨节点真实操作者及动作ID）',
-                    '转话 UNKNOWN（缺跨席转发事件与原消息ID）',
-                    '各方最长掉线 UNKNOWN（缺连续存活区间）',
-                    '首断点/停留 UNKNOWN（缺同对象的首坏样本与前次正常样本）'):
+                    '人手动作/转话/最长掉线/首阻停留 UNKNOWN',
+                    '缺操作者动作ID、原消息、连续存活及首坏样本；不能报零',
+                    '评论最长回报间隔（非掉线）'):
             self.assertIn(word,text)
-        output=next(line for line in text.splitlines() if line.startswith('研究产出｜'))
-        for field in('新增有效试验 UNKNOWN','成熟对答预测 UNKNOWN','晋级候选 UNKNOWN',
-                     '可重建部分）UNKNOWN','缺Mini同窗原件'):
+        output=next(line for line in text.splitlines() if line.startswith('研究与原件｜'))
+        for field in('新增有效试验/成熟预测/晋级候选/Mini磁盘净增 UNKNOWN','缺Mini同窗原件',
+                     '原日报 same-original','完整源、逐项缺证、历史未加载及校验值保留在同一封口JSON'):
             self.assertIn(field,output)
         self.assertNotRegex(output,r'\d')  # Receipts and ACKs cannot supply Mini production counts.
-        self.assertLessEqual(len(text.splitlines()),16)
+        self.assertLessEqual(len(text.splitlines()),7)  # Includes the required draft warning.
+
+    def test_qq_summary_keeps_unknown_zero_and_full_evidence_in_sealed_view(self):
+        self.live_receipts()
+        self.run_database('LIVE',digest='b'*64,missing=True,status='STOPPED')
+        live=self.read(self.root,'LIVE',self.start,self.end)
+        live['cost_gaps']*=100  # Detail volume cannot push the account line out of QQ.
+        scale={'LIVE':live,'TEST':{'filled_orders':0,'closed_rounds':0,'fees':'0',
+                                 'funding':'0','net_profit':'0'}}
+        current={'owner_scale_v1':scale,'engine':{},'feedback':{}}
+        before=copy.deepcopy(current)
+        text=self.render({'scheduled_at':self.end,'report_id':'retained-evidence'},current,
+            {'window':{'start':self.start,'end':self.end}},False)
+        self.assertIn('全日净额 UNKNOWN USDT',text)
+        self.assertIn('模拟TEST：成交 0 单，平仓 0 回合，费用 0，资金费 0，全日净额 0 USDT',text)
+        self.assertIn('净额 3.968（1回合）',text)
+        self.assertNotIn('b'*64,text)
+        self.assertIn('原日报 retained-evidence',text)
+        self.assertEqual(current,before)
+        self.assertEqual(len(text.splitlines()),6)
+        self.assertLess(len(text),3000)  # Keep room for the existing G1 account wrapper.
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
