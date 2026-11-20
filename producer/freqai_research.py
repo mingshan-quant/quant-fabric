@@ -942,10 +942,26 @@ def run_registered_joint_once(root, study, source):
 
 
 OFFLINE_BATCH_KIND = "OFFLINE_EVALUATE_BATCH_V1"
+NR_ROUND_DIAGNOSTIC = 'NR_ROUND_COST_DIAGNOSTIC_V1'
 
 
 def _offline_spec_key(spec):
     """One cached evaluation identity, independent of its name or file location."""
+    if type(spec)is dict and spec.get('backend')==NR_ROUND_DIAGNOSTIC:
+        import re
+        required={'backend','hypothesis','data_use','source_sha256','as_of','ready_at','parent_feedback'}
+        parent=spec.get('parent_feedback')
+        if (set(spec)!=required or spec['data_use']!='OBSERVED_EXECUTION_DIAGNOSTIC'
+                or type(spec['hypothesis'])is not str or not 0<len(spec['hypothesis'])<=4096
+                or not re.fullmatch('[0-9a-f]{64}',str(spec['source_sha256']))
+                or type(parent)is not dict or parent.get('kind')!='NR_CONDITIONAL_DIAGNOSTIC_V1'
+                or any(not re.fullmatch('[0-9a-f]{64}',str(parent.get(k)))
+                    for k in ('round_identity','decision_sha256','payload_sha256','replay_rule_sha256'))):
+            raise ValueError('nr_diagnostic_spec')
+        clocks=[datetime.fromisoformat(spec[k].replace('Z','+00:00'))for k in ('as_of','ready_at')]
+        if any(t.tzinfo is None for t in clocks)or clocks[0]>clocks[1]:
+            raise ValueError('nr_diagnostic_clock')
+        return digest(dict(kind=NR_ROUND_DIAGNOSTIC,parent_feedback=parent))
     if type(spec) is dict and spec.get('backend') == 'PAIRED_COST_BACKTEST':
         from producer.paired_backtest import recipe_key
         return recipe_key(spec)
@@ -1036,6 +1052,8 @@ def _offline_records(root, experiment_ids):
 
 def _offline_evaluate(spec, *, root=None, experiment_id=None):
     """The existing evaluator, with hash-bound JSON/Feather only; never pickle/code."""
+    if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
+        return _nr_round_diagnostic(root,spec)
     if spec.get('backend') == 'PAIRED_COST_BACKTEST':
         from producer.paired_backtest import execute
         return execute(root, experiment_id, spec)
@@ -1075,6 +1093,10 @@ def _offline_evaluate(spec, *, root=None, experiment_id=None):
 
 
 def _offline_decision(output):
+    if output.get('scope')==NR_ROUND_DIAGNOSTIC:
+        return dict(observation='OBSERVED_ROUND_COST_ATTRIBUTION',action='NO_CHANGE',
+            economic_qualification='NOT_GRANTED',independent_successes=0,new_alpha=0,
+            joint_state='UNKNOWN',actual_costs='ORIGINAL_ROUND_ONLY',gaps=output['gaps'])
     if output.get('scope') in ('NATIVE_FREQAI_COST_SCENARIO','NATIVE_RULE_COST_SCENARIO','PAIRED_SUPPLIED_PRICE_COST_SCENARIO'):
         return dict(observation=('SUPPLIED_PAIRED_SCENARIO_NOT_QUALIFICATION'
                 if output['scope']=='PAIRED_SUPPLIED_PRICE_COST_SCENARIO'
@@ -1087,6 +1109,70 @@ def _offline_decision(output):
         "DIRECTION_DIAGNOSTIC_ONLY" if any(t["model"]["calls"] for t in targets) else "NO_INFORMATION")
     return dict(observation=observation, action="CONTINUE_NEXT_READY", economic_qualification="NOT_GRANTED",
         independent_successes=0, actual_costs="ONLY_MATCHED_RECEIPTS_OTHERWISE_UNKNOWN")
+
+
+def register_nr_feedback_diagnostic(root):
+    """At most one prospective diagnostic per trade, in the original trial journal."""
+    import consume_feedback as feedback
+    core=_core_supply(root);root=Path(root)
+    try:
+        with core.lock(root/'state/.core-research.lock',wait=False):
+            for parent in feedback._replay_followup_requests(root,nr_diagnostic=True):
+                name='nr_feedback_'+digest([NR_ROUND_DIAGNOSTIC,parent['round_identity']])
+                journal=root/'records/qfthin_research.jsonl'
+                if journal.exists()and any(r.get('experiment_id')==name for r in core.journal_rows(journal)):
+                    continue
+                payload,decision=feedback.nr_diagnostic_context(root,parent)
+                spec=dict(backend=NR_ROUND_DIAGNOSTIC,data_use='OBSERVED_EXECUTION_DIAGNOSTIC',
+                    hypothesis='Attribute this observed round to filled price movement, paid fees and funding; no model selection or joint-PNL claim',
+                    source_sha256=digest(Path(__file__).read_bytes()),as_of=payload['event']['closed_at'],
+                    ready_at=decision['completed_at'],parent_feedback=parent)
+                _offline_spec_key(spec)
+                return append_trial(root,name,dict(kind=OFFLINE_BATCH_KIND,state='READY',spec=spec))
+    except BlockingIOError:return None
+    return None
+
+
+def _nr_round_diagnostic(root,spec):
+    """Exact observed fill arithmetic; missing costs never become zero or a label."""
+    from decimal import Decimal
+    import consume_feedback as feedback
+    payload,decision=feedback.nr_diagnostic_context(root,spec['parent_feedback'])
+    if (spec['as_of']!=payload['event']['closed_at']
+            or datetime.fromisoformat(spec['ready_at'].replace('Z','+00:00'))
+                <datetime.fromisoformat(decision['completed_at'].replace('Z','+00:00'))):
+        raise ValueError('nr_diagnostic_original_clock')
+    execution=feedback._round_execution(payload)
+    if execution is None:raise ValueError('nr_diagnostic_execution_missing')
+    gaps=[]
+    def number(value,label):
+        if value=='UNKNOWN':
+            gaps.append(label);return None
+        return Decimal(value)
+    amounts={leg:[]for leg in ('ENTRY','EXIT')}
+    notionals={leg:[]for leg in amounts}
+    for fill in execution['fills']:
+        price=number(fill['price'],'FILL_PRICE');quantity=number(fill['quantity'],'FILL_QUANTITY')
+        amounts[fill['leg']].append(quantity)
+        notionals[fill['leg']].append(None if price is None or quantity is None else price*quantity)
+    gross=None
+    if all(v is not None for rows in notionals.values()for v in rows):
+        if sum(amounts['ENTRY'])==sum(amounts['EXIT']):
+            gross=(sum(notionals['EXIT'])-sum(notionals['ENTRY']))*(1 if execution['direction']=='LONG'else-1)
+        else:gaps.append('FILL_QUANTITY_UNBALANCED')
+    fees=[number(f['amount'],'PAID_FEE')if f['currency']=='USDT'else None for f in execution['fees'].values()]
+    paid=sum(fees)if all(f is not None for f in fees)else None
+    if paid is None:gaps.append('USDT_PAID_FEES')
+    funding=number(execution['funding_fees'],'FUNDING');net=number(execution['net_profit'],'NET_PROFIT')
+    derived=None if gross is None or paid is None or funding is None else gross-paid+funding
+    wire=lambda value:'UNKNOWN'if value is None else str(value)
+    return dict(scope=NR_ROUND_DIAGNOSTIC,parent_feedback=spec['parent_feedback'],
+        signal_comparison=decision['signal_comparison'],joint_state='UNKNOWN',
+        gross_fill_pnl=wire(gross),paid_fees=wire(paid),funding=wire(funding),
+        derived_net=wire(derived),reported_net=wire(net),
+        net_arithmetic_residual=wire(None if derived is None or net is None else derived-net),
+        holding_seconds=execution['holding_seconds'],gaps=sorted(set(gaps)),
+        counts_as_OOS=False,ranking_eligible=False,new_alpha=0,fits=0)
 
 
 def run_registered_batch(root, experiment_ids, *, parent_decision_record_id=None):
@@ -1156,6 +1242,11 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                 elif (host_wait := _native_history_host_wait(spec)) is not None:
                     note(dict(experiment_id=name,state=host_wait))
                 elif candidate is None:
+                    if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
+                        import consume_feedback as feedback
+                        try:feedback.nr_diagnostic_context(root,spec['parent_feedback'])
+                        except (ValueError,OSError,KeyError,TypeError)as error:
+                            note(dict(experiment_id=name,state='INSPECT_PARENT',reason=str(error)[:256]));continue
                     candidate=dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
             elif state=='RUNNING':
                 # Only collect an original Host-confirmed exit. A missing or
@@ -1227,11 +1318,15 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
         current = records[name]; origin = current["origin"]; latest = current["latest"]
         spec = origin["result"]["spec"]; state = latest["result"]["state"]
         binding = dict(kind=OFFLINE_BATCH_KIND, registration_record_id=origin["record_id"], recipe_key=_offline_spec_key(spec))
+        if spec.get('backend')==NR_ROUND_DIAGNOSTIC:binding['parent_feedback']=spec['parent_feedback']
         if state == "READY":
             if datetime.now(timezone.utc) < datetime.fromisoformat(spec["ready_at"].replace("Z", "+00:00")):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
             if spec["source_sha256"] != digest(Path(__file__).read_bytes()):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
+            if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
+                import consume_feedback as feedback
+                feedback.nr_diagnostic_context(root,spec['parent_feedback'])
             host_wait = _native_history_host_wait(spec)
             if host_wait is not None:
                 outcomes.append(dict(experiment_id=name,state=host_wait));continue
@@ -1260,7 +1355,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_CONCURRENT_CLAIM")); break
             try:
                 output = (_offline_evaluate(spec, root=root, experiment_id=name)
-                    if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST') else _offline_evaluate(spec))
+                    if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST',NR_ROUND_DIAGNOSTIC) else _offline_evaluate(spec))
             except Exception as error:
                 if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
                     from producer import freqai_historical_run as history

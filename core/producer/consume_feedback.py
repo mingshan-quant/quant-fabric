@@ -1655,6 +1655,8 @@ def _nr_replay_source(root, rule):
             or rule.get('profit_stake_tolerance')!='0.005'
             or rule.get('comparison_scope')!='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL'):
         raise ValueError('feedback_nr_replay_rule')
+    if rule.get('diagnostic_followup') not in (None,'NR_ROUND_COST_DIAGNOSTIC_V1'):
+        raise ValueError('feedback_nr_diagnostic_protocol')
     directory=C._safe(root,rule['package_directory'])
     manifest=S.load(directory/'manifest.json')
     if (S.file_hash(directory/'manifest.json')!=rule['manifest_file_sha256']
@@ -1737,6 +1739,7 @@ def freeze_forward_package_replay(root, prepared, directory, manifest, package):
         prediction_absolute_tolerance='0.000000000001',profit_stake_tolerance='0.005',
         minimum_replays_before_pause=3,minimum_match_fraction='2/3',
         qualification='NOT_GRANTED',family_elimination=False,Hub_action=False,
+        diagnostic_followup='NR_ROUND_COST_DIAGNOSTIC_V1',
         declared_at=S.now(),after_cursor=transport_cursor(root)['fetch_cursor'])
     _nr_replay_source(root,rule)
     S.exclusive(path,S.canonical(rule)+b'\n')
@@ -2155,16 +2158,21 @@ def feedback_members(parent, members):
     return [m for _,_,m in sorted(out)]
 
 
-def _replay_followup_requests(root, *, errors=None):
+def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False):
     errors=[]if errors is None else errors
     requests=[]
     for p in _replay_directories(root):
         try:
             decision_path,d=_replay_decision(p)
-            if d.get('status')!='MATCH':continue
+            if nr_diagnostic:
+                if (d.get('status')!='INCOMPLETE' or d.get('signal_comparison')not in('CONSISTENT','INCONSISTENT')
+                        or d.get('reason')!='NR_JOINT_EXECUTION_STATE_UNKNOWN'):continue
+            elif d.get('status')!='MATCH':continue
             rule=_bar_replay_rule(root,d['package_sha256'])
             if rule is None or S.file_hash(_bar_rule_path(root,d['package_sha256']))!=d['replay_rule_sha256']:
                 raise ValueError('replay_original_rule_changed')
+            if nr_diagnostic and (rule.get('rule')!='FROZEN_NR_SIGNAL_REPLAY_V1'
+                    or rule.get('diagnostic_followup')!='NR_ROUND_COST_DIAGNOSTIC_V1'):continue
             saved=FeedbackStore(root).record(d['feedback_key'])
             reception=saved.get('receptions')if isinstance(saved,dict)else None
             if (not isinstance(reception,dict)or saved.get('ack_plan')is not None
@@ -2177,14 +2185,30 @@ def _replay_followup_requests(root, *, errors=None):
             page=_json(_transport_read(root,reception['source_ref']))
             if not any(e['sequence']==d['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
                 raise ValueError('replay_parent_original_page_changed')
-            requests.append({'kind':'BAR_REPLAY_NEIGHBOR','feedback_key':d['feedback_key'],
+            parent={'kind':'BAR_REPLAY_NEIGHBOR','feedback_key':d['feedback_key'],
                 'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(decision_path),
-                'family':rule['family'],'pair':rule['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
-                'package_sha256':d['package_sha256'],'base_row':rule['base_row'],
-                'replay_decision_ref':str(decision_path.relative_to(root))})
-        except (ValueError,KeyError,TypeError,AttributeError)as exc:
+                'pair':reception['payload']['event']['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
+                'package_sha256':d['package_sha256'],'replay_decision_ref':str(decision_path.relative_to(root))}
+            if nr_diagnostic:
+                parent.update(kind='NR_CONDITIONAL_DIAGNOSTIC_V1',round_identity=p.name,
+                    replay_rule_sha256=d['replay_rule_sha256'],parent_source_ref=reception['source_ref'],
+                    payload_sha256=reception['payload_sha256'],signal_comparison=d['signal_comparison'])
+            else:parent.update(family=rule['family'],pair=rule['pair'],base_row=rule['base_row'])
+            requests.append(parent)
+        except (ValueError,OSError,KeyError,TypeError,AttributeError)as exc:
             errors.append({'path':str(p.relative_to(root)),'reason':str(exc)[:256]})
     return requests
+
+
+def nr_diagnostic_context(root, parent):
+    """A separate conditional parent, never a BAR/whole-round economic MATCH."""
+    if parent not in _replay_followup_requests(root,nr_diagnostic=True):
+        raise ValueError('nr_diagnostic_parent_changed')
+    saved=FeedbackStore(root).record(parent['feedback_key'])
+    payload=saved['receptions']['payload']
+    import continuing_plan as C
+    decision=S.load(C._safe(root,parent['replay_decision_ref']))
+    return payload,decision
 
 
 def compare_bar_replay(rule, execution, trades):
