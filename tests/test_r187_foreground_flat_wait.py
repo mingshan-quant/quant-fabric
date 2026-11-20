@@ -211,6 +211,7 @@ class OwnerForeground(unittest.TestCase):
         self.caller=self.root/'caller.py';self.caller.write_bytes(b'FROZEN_TEST_NOT_AN_ENTRY')
         self.lock=self.root/'backup.lock';self.lock.touch(mode=0o600)
         self.m.SOURCES=self.root;self.m.__file__=str(self.caller)
+        self.m.OUT=self.root
         self.m.HEALTHY_REFRESH_PLAN_SHA256=self.m.sha(self.plan.read_bytes())
         self.m.MINI_BACKUP_LOCK=self.lock;self.m.MINI_SOURCE_MAINTENANCE=None
         self.time=0.;self.sleep_calls=[]
@@ -285,6 +286,65 @@ class OwnerForeground(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,error):self.invoke(adopt)
             adopt.assert_called_once()
         self.assertEqual(self.sleep_calls,[])
+
+    def test_failed_readonly_exit_retains_response_identity_without_remote_text(self):
+        stdout=b'{"state":"UNKNOWN","private_value":"SYNTHETIC_PRIVATE"}'
+        stderr=b'SYNTHETIC_PRIVATE\nRuntimeError: SYNTHETIC_PRIVATE_VALUE_0123456789\n'
+        self.run.return_value=NS(returncode=1,stdout=stdout,stderr=stderr)
+        adopt=Mock()
+        with self.assertRaisesRegex(RuntimeError,'FLAT_WAIT_READONLY_FAILED_INSPECT'):
+            self.invoke(adopt)
+        adopt.assert_not_called()
+        path,=self.root.glob('OWNER_R187_FOREGROUND_EXIT_*.json')
+        raw=path.read_bytes();value=json.loads(raw)
+        self.assertEqual(value['phase'],'WAIT_FLAT')
+        self.assertEqual(value['financial_effect'],'NONE_BEFORE_ADOPT')
+        self.assertEqual(value['readonly_failure'],dict(returncode=1,
+            stdout_bytes=len(stdout),stdout_sha256=self.m.sha(stdout),
+            stderr_bytes=len(stderr),stderr_sha256=self.m.sha(stderr)))
+        self.assertNotIn(b'SYNTHETIC_PRIVATE',raw)
+        self.assertEqual(path.stat().st_mode&0o777,0o600)
+
+    def test_interrupt_and_deadline_leave_terminal_receipts_without_adoption(self):
+        for interrupt in(False,True):
+            with self.subTest(interrupt=interrupt):
+                self.time=0;self.run.side_effect=KeyboardInterrupt if interrupt else None
+                self.run.return_value=self.root_reply(response(1));adopt=Mock()
+                with self.assertRaises((RuntimeError,KeyboardInterrupt)):self.invoke(adopt)
+                adopt.assert_not_called()
+        receipts=[json.loads(p.read_bytes())for p in self.root.glob('OWNER_R187_FOREGROUND_EXIT_*.json')]
+        self.assertEqual({r['exception']for r in receipts},{'RuntimeError','KeyboardInterrupt'})
+        self.assertEqual({r['financial_effect']for r in receipts},{'NONE_BEFORE_ADOPT'})
+
+    def test_unknown_adopt_effect_is_not_claimed_readonly_or_retried(self):
+        self.run.return_value=self.root_reply()
+        adopt=Mock(side_effect=RuntimeError('SYNTHETIC_PRIVATE_VALUE_0123456789'))
+        with self.assertRaisesRegex(RuntimeError,'SYNTHETIC_PRIVATE_VALUE_0123456789'):self.invoke(adopt)
+        adopt.assert_called_once()
+        path,=self.root.glob('OWNER_R187_FOREGROUND_EXIT_*.json')
+        value=json.loads(path.read_bytes())
+        self.assertEqual(value['phase'],'ADOPT_STARTED')
+        self.assertEqual(value['financial_effect'],'UNKNOWN_INSPECT_ORIGINAL_PHASES')
+        self.assertNotIn(b'SYNTHETIC_PRIVATE',path.read_bytes())
+
+    def test_receipt_write_failure_keeps_original_failure_and_never_adopts(self):
+        self.run.side_effect=KeyboardInterrupt;adopt=Mock();errors=io.StringIO()
+        with patch.object(self.m,'record',side_effect=PermissionError),redirect_stdout(io.StringIO()),\
+                patch.object(self.m.sys,'stderr',errors),self.assertRaises(KeyboardInterrupt):
+            self.invoke(adopt)
+        adopt.assert_not_called()
+        self.assertIn('OWNER_FOREGROUND_EXIT_RECEIPT_NOT_WRITTEN',errors.getvalue())
+
+    def test_closed_stderr_and_interrupted_receipt_cannot_replace_original_failure(self):
+        self.run.side_effect=RuntimeError('ORIGINAL_FAILURE_INSPECT');adopt=Mock()
+        errors=io.StringIO();errors.close()
+        for receipt_failure in(PermissionError,KeyboardInterrupt):
+            with self.subTest(receipt_failure=receipt_failure),\
+                    patch.object(self.m,'record',side_effect=receipt_failure),\
+                    patch.object(self.m.sys,'stderr',errors),\
+                    self.assertRaisesRegex(RuntimeError,'ORIGINAL_FAILURE_INSPECT'):
+                self.invoke(adopt)
+        adopt.assert_not_called()
 
     def test_wait_flag_can_never_be_attached_to_root_adopt_or_resume(self):
         for mode in('--adopt','--resume','--resume-precheck'):
