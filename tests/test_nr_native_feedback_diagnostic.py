@@ -174,7 +174,7 @@ class NativeDiagnostic(unittest.TestCase):
         self.assertIsNone(F.register_nr_feedback_diagnostic(self.root));self.assertFalse(self.rows())
         raw=Feedback.transport_ack_request(self.root,self.f.key)
         hub=replay.Hub(self.f.key,[entry])
-        receipt=hub.open(Request(replay.IO.HUB+'/api/research/feedback/ack',data=raw,method='POST')).read()
+        receipt=hub.open(Request(replay.IO.HUB+'/api/research/feedback/ack',data=raw,method='POST')).read(16001)
         Feedback.confirm_transport_ack(self.root,receipt)
         self.assertEqual(Feedback.advance_bar_replay(self.root,python='unused',clock=clock),'PROGRESS')
         registration=F.register_nr_feedback_diagnostic(self.root)
