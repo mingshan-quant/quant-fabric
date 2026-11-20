@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sqlite3
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -50,8 +51,15 @@ class CutoverRotationLocks(unittest.TestCase):
         for path in (o.ROOT/'single_bot.lock',o.CFGDIR/'live_transition.lock'):
             path.touch(mode=0o600)
         self.work=self.root/'work';self.work.mkdir()
+        self.db=o.ROOT/'consumer.sqlite3';raw=o.wire({'original':'run binding'})
+        with sqlite3.connect(self.db)as c:
+            c.execute('CREATE TABLE runs(digest TEXT,run_id TEXT,status TEXT,prepared_at TEXT,record BLOB)')
+            c.execute('INSERT INTO runs VALUES (?,?,?,?,?)',('a'*64,'live-test','RUNNING','original',raw))
+            c.execute('CREATE TABLE account_gate_intents(scope TEXT,state TEXT)')
         self.p={'before_post':True,'D':{'selection_lock':selection_lock},
-            'm':{'old_run_id':'live-test','old_package_sha256':'a'*64},
+            'm':{'old_run_id':'live-test','old_package_sha256':'a'*64,
+                'old_record_sha256':o.sha(raw),'account_scope':'isolated-test'},
+            'consumer':SimpleNamespace(connect=lambda:o.sql(self.db)),
             'work':self.work,'public':{},'oldbase':self.root/'old',
             'oldrec':{},'R':Mock(),'old':Mock(),'post_possible':False,
             'api_adoption_requested':False}
@@ -115,6 +123,20 @@ class CutoverRotationLocks(unittest.TestCase):
         failure=json.loads((self.work/'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json').read_text())
         self.assertIs(failure['old_parent_auto_restart'],False)
         self.assertFalse((self.work/'BEFORE_POST_PARENT_HELD.json').exists())
+        self.stop.assert_called_once();self.fence.assert_called_once()
+
+    def test_parent_lock_error_marking_run_unverified_stops_before_held_or_post(self):
+        def stopped_parent_failure(*args):
+            with sqlite3.connect(self.db)as c:c.execute("UPDATE runs SET status='UNVERIFIED'")
+            return b''
+        self.stop.side_effect=stopped_parent_failure
+        with self.assertRaisesRegex(RuntimeError,'RUN_ROW_CHANGED_INSPECT'):
+            with self.o.hold_before_post(self.p):self.fail('POST entered')
+        with sqlite3.connect(self.db)as c:
+            self.assertEqual(c.execute('SELECT status FROM runs').fetchone(),('UNVERIFIED',))
+        self.assertFalse((self.work/'BEFORE_POST_PARENT_HELD.json').exists())
+        failure=json.loads((self.work/'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json').read_text())
+        self.assertIs(failure['possible_post'],False)
         self.stop.assert_called_once();self.fence.assert_called_once()
 
 

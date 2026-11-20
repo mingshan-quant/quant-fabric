@@ -431,6 +431,10 @@ def hold_before_post(p):
                 need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
                      'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
             preimages_equal(p,fenced=True);old_flat(p);venue_flat(p)
+            with p['consumer'].connect()as c:
+                m=p['m']
+                record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
+                no_pending(c,m)
             event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':not failed,'old_child_quiet':failed,
                 'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False})
             p['before_post_hold_receipt']=read(p['work']/'BEFORE_POST_PARENT_HELD.json')
