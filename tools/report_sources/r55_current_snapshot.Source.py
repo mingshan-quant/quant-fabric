@@ -637,7 +637,7 @@ def _owner_scale_markdown(report,current,view,test_draft):
         gaps.append(role+' '+('UNKNOWN'if seconds is None else str(round(seconds/3600,2))+'h'))
     lines.append('O1｜人手动作/转话/最长掉线/首阻停留 UNKNOWN：缺操作者动作ID、原消息、连续存活及首坏样本；不能报零。评论最长回报间隔（非掉线）：'+'；'.join(gaps)+'；覆盖至 '+jst(intervals.get('covered_through'))+'，完整统计窗 '+text(intervals.get('window_complete'))+'。')
     lines.append('G2｜闭环轮数 UNKNOWN（缺同一反馈ID的Mini决定及后继实跑）；MATCH/MISMATCH UNKNOWN/UNKNOWN（缺Mini同窗回放结果）；改进数 UNKNOWN（缺已采用版本的可比后效）。反馈游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；ACK只证交接。')
-    lines.append('研究与原件｜新增有效试验/成熟预测/晋级候选/Mini磁盘净增 UNKNOWN（缺Mini同窗原件，Hub收件不代产出）。原日报 '+text(report.get('report_id'))+'：完整源、逐项缺证、历史未加载及校验值保留在同一封口JSON；UNKNOWN表示缺证，技术运行与经济资格分记。')
+    lines.append('研究与原件｜新增有效试验/成熟预测/晋级候选/Mini磁盘净增 UNKNOWN（缺Mini同窗原件，Hub收件不代产出）。原日报 '+text(report.get('report_id'))+'：源索引、逐项缺证、历史分类及校验值保留在同一封口JSON；UNKNOWN表示缺证，技术运行与经济资格分记。')
     return '\n'.join(lines)+'\n'
 
 
