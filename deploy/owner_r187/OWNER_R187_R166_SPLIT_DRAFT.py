@@ -5,7 +5,7 @@ inert. prepare() reads only; it never constructs Consumer/Intake/AccountGate,
 prepares a package, creates a table, formats/mounts state or stops a service.
 """
 from pathlib import Path
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, ExitStack
 from datetime import datetime, timezone, timedelta
 import base64, fcntl, hashlib, importlib.util, json, os, re, sqlite3, stat, subprocess, sys, time
 
@@ -406,7 +406,11 @@ def hold_before_post(p):
     """
     need(globals().get('_READONLY_BEFORE_POST_META')is None,'READONLY_PREVIEW_CANNOT_HOLD')
     need(p.get('before_post')is True,'BEFORE_POST_CONTEXT_REQUIRED')
-    with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
+    with existing_lock(CFGDIR/'live_transition.lock')as transition_fd, ExitStack()as rotation:
+        # Same order as rotation: selection transaction, then single_bot flock.
+        # A busy rotation fails before intent/fence/stop. Do not hold across POST.
+        rotation.enter_context(p['D']['selection_lock'](HOME))
+        rotation.enter_context(existing_lock(ROOT/'single_bot.lock'))
         preimages_equal(p);old_flat(p);venue_flat(p);window()
         try:
             event(p['work'],'ADOPTION_INTENT',p['public']);arm_start_fence(p)
@@ -427,10 +431,15 @@ def hold_before_post(p):
                 need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
                      'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
             preimages_equal(p,fenced=True);old_flat(p);venue_flat(p)
+            with p['consumer'].connect()as c:
+                m=p['m']
+                record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
+                no_pending(c,m)
             event(p['work'],'BEFORE_POST_PARENT_HELD',{'old_parent_stopped':True,'old_child_retained':not failed,'old_child_quiet':failed,
                 'old_new_entries_allowed':False,'start_fence_armed':True,'new_run_required':False})
             p['before_post_hold_receipt']=read(p['work']/'BEFORE_POST_PARENT_HELD.json')
             p['transition_fd']=transition_fd
+            rotation.close()
             yield p
         except BaseException as error:
             event(p['work'],'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY',{'error_type':type(error).__name__,
