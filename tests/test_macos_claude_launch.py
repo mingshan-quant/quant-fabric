@@ -27,6 +27,12 @@ def page(ids,more=False,issue=228,body=None):
                     'edges':[{'cursor':'C'+str(n),'node':node(n,body,issue)}for n in ids]}}}}})
 
 
+def edit_page(nodes,more=False,issue=228):
+    return response({'data':{'repository':{'issue':{'url':f'https://github.com/{L.REPOSITORY}/issues/{issue}',
+        'comments':{'pageInfo':{'hasNextPage':more,'endCursor':'C'+str(nodes[-1]['url'].rsplit('-',1)[1])if nodes else None},
+                    'edges':[{'cursor':'C'+v['url'].rsplit('-',1)[1],'node':v}for v in nodes]}}}}})
+
+
 def rest(n,body='changed original',issue=228):
     v=node(n,body,issue,updated='2026-11-12T11:00:00Z')
     return response(dict(id=n,node_id=v['id'],html_url=v['url'],body=v['body'],user=v['author'],
@@ -52,14 +58,15 @@ class ClaudeLaunch(unittest.TestCase):
         clock=patch.object(L,'datetime',Clock);clock.start();self.addCleanup(clock.stop)
         elapsed=patch.object(L.time,'monotonic',return_value=100);elapsed.start();self.addCleanup(elapsed.stop)
 
-    def api(self,pages,pending=None,queue=None,issue=228,revisions=None):
+    def api(self,pages,pending=None,queue=None,issue=228,revisions=None,edits=None):
         pages=iter(pages);pending=pending or {}
         revisions=iter(revisions or [response([])])
+        edits=iter(edits or [])
         def plain(command,**kwargs):
             self.assertEqual(kwargs,{'capture_output':True,'timeout':30})
             if command[2]==f'repos/{L.REPOSITORY}/issues/233':
                 return response({'body':queue if queue is not None else f'现役互督入口：[当前](https://github.com/{L.REPOSITORY}/issues/{issue})\n'})
-            if command[2]=='graphql':return next(pages)
+            if command[2]=='graphql':return next(edits)if 'query RevisionMetadata'in command[4]else next(pages)
             if '/comments?'in command[2]:return next(revisions)
             return pending[int(command[2].rsplit('/',1)[1])]
         return lambda command,**kwargs:included(plain(command,**kwargs),command)
@@ -410,17 +417,60 @@ class ClaudeLaunch(unittest.TestCase):
         endpoint=calls.call_args_list[0].args[0][2]
         self.assertIn('since=2026-11-12T09:00:00Z',endpoint);self.assertNotIn('sort=',endpoint)
 
-    def test_legacy_cursor_backfills_all_old_comments_over_real_rest_pages(self):
+    def test_legacy_cursor_checks_edit_metadata_instead_of_rereading_unedited_comments(self):
         prior=saved(110);prior.pop('revision_since')
-        rows=[json.loads(rest(n).stdout)for n in range(1,111)]
-        rows[0]['updated_at']=rows[0]['created_at'] # Equal seconds cannot prove no edit after its old read.
-        with patch.object(L.subprocess,'run',side_effect=self.api([page([111])],revisions=[response(rows[:100]),response(rows[100:])]))as calls:
+        rows=[dict(node(n,updated='2026-11-12T09:00:00Z'),lastEditedAt=None)for n in range(1,111)]
+        rows[1]['lastEditedAt']=rows[1]['createdAt'] # Same-second edit must still be reviewed.
+        rows[109]['lastEditedAt']='2026-11-12T10:00:00Z';rows[109]['updatedAt']=rows[109]['lastEditedAt']
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([111])],edits=[edit_page(rows[:100],True),edit_page(rows[100:])]))as calls:
             receipt=L.latest_comments(prior,issue=228)
-        self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['revision_ids'],list(range(1,111)))
-        requests=[call.args[0][2]for call in calls.call_args_list if '/comments?'in call.args[0][2]]
-        self.assertEqual(len(requests),2);self.assertIn('page=2',requests[1])
-        self.assertTrue(all('since='not in request for request in requests))
+        self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['revision_ids'],[2,110])
+        self.assertEqual(receipt['unedited_revision_count'],108)
+        requests=[call.args[0]for call in calls.call_args_list if 'query RevisionMetadata'in call.args[0][4]]
+        self.assertEqual(len(requests),2);self.assertEqual(requests[1][-1],'after=C100')
         self.assertEqual(receipt['read_through'],111)
+
+    def test_existing_migration_pruning_preserves_real_findings_and_requires_successful_ack(self):
+        rows={n:dict(node(n,'stored-'+str(n),updated='2026-11-12T09:00:00Z'),lastEditedAt=None)for n in (5,6,7,8)}
+        prior=saved(pending={str(n):L._fingerprint(dict(v,issue_number=228))for n,v in rows.items()})
+        for n in (5,6,8):prior['pending'][str(n)]['revision_review']=True
+        rows[6]['lastEditedAt']=rows[6]['createdAt']
+        rows[8]['body']='unexpected different original' # Null editor cannot override a hash mismatch.
+        with patch.object(L.subprocess,'run',side_effect=self.api([page([11])],{7:rest(7,'stored-7')},edits=[edit_page(list(rows.values()))])):
+            receipt=L.latest_comments(prior,issue=228)
+        self.assertEqual(receipt['status'],'READ');self.assertEqual(receipt['unedited_revision_count'],1)
+        self.assertEqual(set(receipt['pending_ids']),{6,7,8});self.assertEqual(receipt['revision_ids'],[6,8])
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior));before=path.read_bytes()
+            self.assertFalse(L.commit_read(path,prior,receipt,7,output(receipt,[6,7,8])))
+            self.assertEqual(path.read_bytes(),before)
+            self.assertTrue(L.commit_read(path,prior,receipt,0,output(receipt,[6,7,8])))
+            state=L._state(path);self.assertEqual(set(state['pending']),{'6','7','8'})
+            self.assertEqual(state['read_comment_id'],11)
+
+    def test_missing_edit_metadata_keeps_migration_original_and_cursor(self):
+        prior=saved(pending={'5':{**L._fingerprint(dict(node(5),issue_number=228)),'revision_review':True}})
+        with patch.object(L.subprocess,'run',side_effect=self.api([],edits=[edit_page([node(5)])])):
+            receipt=L.latest_comments(prior,issue=228)
+        self.assertEqual(receipt['status'],'UNKNOWN');self.assertEqual(receipt['error'],'comment_edit_metadata_shape')
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior));before=path.read_bytes()
+            self.assertFalse(L.commit_read(path,prior,receipt,0,{}));self.assertEqual(path.read_bytes(),before)
+
+    def test_edit_after_unedited_metadata_scan_is_reviewed_next_batch(self):
+        prior=saved();prior.pop('revision_since')
+        never=dict(node(3,updated='2026-11-12T09:00:00Z'),lastEditedAt=None)
+        with tempfile.TemporaryDirectory()as folder:
+            path=Path(folder)/'state';path.write_text(json.dumps(prior))
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],edits=[edit_page([never])])):
+                first=L.latest_comments(prior,issue=228)
+            self.assertEqual(first['unedited_revision_count'],1)
+            L.commit_read(path,prior,first,0,output(first));state=L._state(path)
+            changed=json.loads(rest(3,'edited during metadata query').stdout);changed['updated_at']='2026-11-20T00:00:01Z'
+            with patch.object(L.subprocess,'run',side_effect=self.api([page([])],revisions=[response([changed])]))as calls:
+                following=L.latest_comments(state,issue=228)
+            self.assertIn('since=2026-11-20T00:00:00Z',calls.call_args_list[0].args[0][2])
+            self.assertEqual(following['revision_ids'],[3]);self.assertEqual(following['read_through'],10)
 
     def test_budget_deferred_edit_survives_watermark_and_monthly_issue_change(self):
         prior=saved();first=json.loads(rest(3,'甲'*14000).stdout);second=json.loads(rest(6,'乙'*14000).stdout)
