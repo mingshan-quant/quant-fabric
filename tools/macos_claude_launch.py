@@ -20,6 +20,8 @@ REPOSITORY = "aba415319ming/quant-fabric"
 COMMENT_QUERY = ('query($number:Int!,$after:String) { repository(owner:"aba415319ming", name:"quant-fabric") { '
     'issue(number:$number) { url comments(first:100,after:$after) { '
     'pageInfo { hasNextPage endCursor } edges { cursor node { id url createdAt updatedAt author { login } body } } } } } }')
+EDIT_QUERY = COMMENT_QUERY.replace('query(', 'query RevisionMetadata(', 1).replace(
+    'updatedAt author', 'updatedAt lastEditedAt author', 1)
 STATE_NAME = "quant-fabric-claude-field-check.comments.json"
 MATERIAL_LIMIT = 200_000  # complete fixed command/context plus UTF-8 stdin, never partial comments
 
@@ -112,7 +114,8 @@ def _state(path):
         if (not isinstance(key,str)or not re.fullmatch('[1-9][0-9]*',key)or not isinstance(row,dict)
                 or type(row.get("issue_number"))is not int or row["issue_number"]<=0
                 or not {"updated_at","body_sha256"}<=set(row)
-                or type(row.get("revision_review",False))is not bool):
+                or type(row.get("revision_review",False))is not bool
+                or type(row.get("edit_checked",False))is not bool):
             raise ValueError("comment_pending_state_shape")
     since=value.get("revision_since")
     if since is not None and (not isinstance(since,str)or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z",since)):
@@ -148,7 +151,8 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
         cached={}
         # Check edits before moving the new-comment cursor. REST issue comments
         # are ID-ascending and support since, not sort. Legacy states without a
-        # watermark cover ALL already-read comments once, never skip to now.
+        # watermark inspect explicit edit metadata once; equal REST timestamps
+        # alone cannot exclude an edit made in the same second as creation.
         since=state.get("revision_since") if same else None
         window_start=None
         def fetch(command,shape=dict):
@@ -158,7 +162,7 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
                 return value
             return _json_command(command,shape)
         page=1;last=0
-        while read_id:
+        while read_id and since is not None:
             endpoint=f"repos/{REPOSITORY}/issues/{issue}/comments?per_page=100&page={page}"
             if since is not None:endpoint+="&since="+since
             rows=fetch([GH,"api",endpoint],list)
@@ -169,9 +173,50 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
                 if number>read_id:break
                 cached[number]=node
                 if str(number)not in pending:
-                    pending[str(number)]={**_fingerprint(node),"revision_review":True}
+                    pending[str(number)]={**_fingerprint(node),"revision_review":True,
+                        "edit_checked":node["createdAt"]!=node["updatedAt"]}
             if len(rows)<100 or last>read_id:break
             page+=1
+        unchecked={key for key,row in pending.items()if row.get("revision_review")
+            and not row.get("edit_checked") and row["issue_number"]==issue and int(key)<=read_id}
+        unedited=0
+        if read_id and (since is None or unchecked):
+            # One paginated metadata/body scan also repairs old migration-only
+            # pending entries. Explicitly ACKed unresolved findings never enter
+            # this set. The same scan-start watermark covers subsequent edits.
+            after=None;visited=set();last=0
+            while True:
+                command=[GH,"api","graphql","-f","query="+EDIT_QUERY,"-F","number="+str(issue)]
+                if after is not None:command += ["-f","after="+after]
+                value=fetch(command);page=value["data"]["repository"]["issue"]
+                if page["url"]!=source:raise ValueError("comment_edit_issue_binding")
+                connection=page["comments"];edges=connection["edges"];info=connection["pageInfo"]
+                if not isinstance(edges,list)or type(info["hasNextPage"])is not bool:raise ValueError("comment_edit_page_shape")
+                if not edges and info["hasNextPage"]:raise ValueError("empty_incomplete_edit_page")
+                for edge in edges:
+                    node=dict(edge["node"]);number=_number(node["url"],issue);key=str(number)
+                    if number<=last:raise ValueError("comment_edit_id_order")
+                    last=number
+                    if number>read_id:break
+                    if (not isinstance(node["body"],str)or not isinstance(node["createdAt"],str)
+                            or not isinstance(node["updatedAt"],str)or "lastEditedAt"not in node
+                            or node["lastEditedAt"]is not None and not isinstance(node["lastEditedAt"],str)):
+                        raise ValueError("comment_edit_metadata_shape")
+                    node.update(comment_id=number,issue_number=issue)
+                    if key not in pending and since is not None:continue
+                    previous=pending.get(key)
+                    if previous is not None and key not in unchecked:continue
+                    fingerprint=_fingerprint(node)
+                    if (node["lastEditedAt"]is None and node["createdAt"]==node["updatedAt"]
+                            and (previous is None or fingerprint=={k:previous[k]for k in fingerprint})):
+                        pending.pop(key,None);unchecked.discard(key);unedited+=1
+                    else:
+                        pending[key]={**(previous or fingerprint),"revision_review":True,"edit_checked":True}
+                        cached[number]=node;unchecked.discard(key)
+                if last>read_id or not info["hasNextPage"]or since is not None and not unchecked:break
+                next_cursor=info["endCursor"]
+                if not isinstance(next_cursor,str)or next_cursor in visited or next_cursor==after:raise ValueError("comment_edit_cursor_stalled")
+                visited.add(next_cursor);after=next_cursor
         review_after=state.get("pending_review_after",0) if state else 0
         pending_first=state.get("pending_first",False) if state else False
         baseline=(state.get("baseline",{"kind":"ACKNOWLEDGED_CURSOR"}) if same else
@@ -179,6 +224,7 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
         receipt=dict(status="READ",source=source,issue_number=issue,baseline=baseline,
             after_comment_id=read_id,read_through=read_id,cursor=cursor,page_count=0,
             changed=False,comments={"nodes":[]},pending_ids=[],updated_pending_ids=[],revision_ids=[],
+            unedited_revision_count=unedited,
             has_more=False,pending_deferred_count=len(pending),gap=None,
             _metadata={},_retained_pending=dict(pending),_pending_review_after=review_after,
             _pending_first_next=pending_first,_revision_since=window_start)
