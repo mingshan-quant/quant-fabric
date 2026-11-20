@@ -120,6 +120,41 @@ class HistoricalMethods(unittest.TestCase):
         extended = strategy.populate_entry_trend(future, {})
         pd.testing.assert_frame_equal(prefix, extended.iloc[:2])
 
+    def test_residual_correction_waits_for_mature_labels_and_keeps_prefix(self):
+        settings=dict(method='MATURED_ERROR_MEAN',lookback_minutes=240,min_completed=3)
+        strategy=self.Historical(configuration(residual_calibration=settings))
+        frame=self.frame((.003,)*300);frame['close']=100.
+        prefix=strategy.populate_entry_trend(frame.iloc[:150].copy(),{})
+        # 60m targets become observable at the closing clock of row 60;
+        # three completed origins first exist at row 62, never before it.
+        self.assertTrue(prefix.qf_forecast_correction.iloc[:62].isna().all())
+        self.assertAlmostEqual(prefix.qf_forecast_correction.iloc[62],-.003)
+        self.assertEqual(prefix.qf_residual_completed.iloc[62],3)
+        self.assertEqual(prefix.enter_long.sum()+prefix.enter_short.sum(),0)
+        changed=frame.copy();changed.loc[150:,'close']=10000.
+        changed.loc[150:,'&-return_60m']=-.9
+        extended=strategy.populate_entry_trend(changed,{})
+        pd.testing.assert_frame_equal(prefix,extended.iloc[:150])
+        baseline=self.Historical(configuration()).populate_entry_trend(frame.copy(),{})
+        self.assertEqual(baseline.enter_long.sum(),len(frame))
+
+    def test_residual_maturity_uses_elapsed_time_and_excludes_missing_predictions(self):
+        strategy=self.Historical(configuration(residual_calibration=dict(
+            method='MATURED_ERROR_MEAN',lookback_minutes=240,min_completed=1)))
+        frame=self.frame((.003,)*125);frame['close']=100.
+        frame.loc[1,'do_predict']=0
+        frame=frame.drop(index=2)
+        result=strategy.populate_entry_trend(frame.copy(),{})
+        self.assertEqual(result.loc[60,'qf_residual_completed'],1)
+        self.assertEqual(result.loc[61,'qf_residual_completed'],1)
+        self.assertEqual(result.loc[62,'qf_residual_completed'],1)
+        self.assertEqual(result.loc[63,'qf_residual_completed'],2)
+        for change in (dict(method='OTHER',lookback_minutes=10,min_completed=1),
+                dict(method='MATURED_ERROR_MEAN',lookback_minutes=10,min_completed=11),
+                dict(method='MATURED_ERROR_MEAN',lookback_minutes=True,min_completed=1)):
+            with self.assertRaisesRegex(ValueError,'historical_residual_calibration'):
+                self.Historical(configuration(residual_calibration=change))
+
     def test_sdk_model_can_be_constructed_before_start_sets_live(self):
         strategy = self.Historical(configuration())
         class StartingModel:
@@ -184,6 +219,13 @@ class HistoricalMethods(unittest.TestCase):
 
 @unittest.skipUnless(SDK, "official SDK absent; actual SDK constructor not tested")
 class OfficialSDKContract(unittest.TestCase):
+    def test_cache_reader_cannot_fit_train_or_predict_on_a_miss(self):
+        from producer.freqai.QFCachedPredictionReader import QFCachedPredictionReader
+        reader=QFCachedPredictionReader.__new__(QFCachedPredictionReader)
+        for method in ('fit','train','predict'):
+            with self.subTest(method=method),self.assertRaisesRegex(ValueError,'prediction_cache_miss'):
+                getattr(reader,method)()
+
     def test_actual_import_constructor_and_parent_pipeline(self):
         from freqtrade.enums import RunMode
         from producer.freqai_historical_strategy import QFMinuteHistorical

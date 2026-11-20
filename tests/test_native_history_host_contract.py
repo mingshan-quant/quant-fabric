@@ -328,7 +328,7 @@ class HostContract(unittest.TestCase):
         self.plan['prediction_cache']={}
         self.write(self.plan_path,self.plan);self.spec['inputs']['plan']=self.pin(self.plan_path)
         self.register()
-        with self.assertRaisesRegex(ValueError,'prediction_cache_unsupported'):
+        with self.assertRaisesRegex(ValueError,'rule_prediction_cache_not_applicable'):
             N.prepare(self.root,self.name,self.spec)
         self.assertFalse((self.root/'records'/self.name/'native_history').exists())
 
@@ -410,6 +410,57 @@ class HostContract(unittest.TestCase):
         self.assertTrue(any(n['state']=='INSPECT_RUNNING_UNKNOWN'for n in notes))
         self.assertEqual(journal.read_bytes(),before)
 
+    def test_successor_after_finalized_request_runs_without_reclaim_or_old_child(self):
+        first=self.name;self.register(running=False)
+        second='TEST_HISTORY_SUCCESSOR';plan=deepcopy(self.plan)
+        plan['recipe_identity'].update(fast=50,slow=200)
+        pin=self.root/'records/input/successor-plan.json';self.write(pin,plan)
+        spec=dict(self.spec,inputs={'plan':self.pin(pin)})
+        F.append_trial(self.root,second,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+        calls=[]
+        def host_tick(_):
+            pointer=N.read_host_request(self.root);calls.append(pointer['experiment_id'])
+            self.assertEqual(self.child(pointer),0)
+            N.host_complete(self.root,pointer['request']['sha256'],self.host_exit(pointer))
+        with patch.object(N,'time',SimpleNamespace(monotonic=time.monotonic,sleep=host_tick)):
+            result=F.run_registered_batch(self.root,[first,second])
+        self.assertEqual([r['state']for r in result['experiments']],['DECIDED','DECIDED'])
+        self.assertEqual(calls,[first,second])
+        rows,_=F._offline_records(self.root,[first,second])
+        self.assertEqual([r['latest']['result']['state']for r in rows.values()],['DECIDED','DECIDED'])
+
+    def test_closed_prior_source_is_read_without_rebinding_or_erasing_its_pointer(self):
+        self.test_original_f_runs_prepare_child_collect_result_decision_once()
+        old=F._core_supply(self.root).state_locked(self.root)[N.HOST_POINTER]
+        manifest=self.root/'NODE_SOURCE_MANIFEST.json';v=json.loads(manifest.read_bytes())
+        v['source_tag']='r55-mini-next-source-test';self.write(manifest,v)
+        with patch.dict(os.environ,{'QF_NATIVE_SOURCE_TAG':v['source_tag'],
+                'QF_NODE_SOURCE_MANIFEST_SHA256':F.digest(manifest.read_bytes())}):
+            self.assertIsNone(N.read_host_request(self.root))
+            self.assertEqual(F._core_supply(self.root).state_locked(self.root)[N.HOST_POINTER],old)
+            exit_path=Path(old['request']['path']).with_name('HOST_EXIT.json')
+            exit_path.write_text('{}')
+            with self.assertRaisesRegex(ValueError,'prior_exit_changed'):
+                N.read_host_request(self.root)
+
+    def test_new_source_never_hides_inflight_or_unsettled_prior_request(self):
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        manifest=self.root/'NODE_SOURCE_MANIFEST.json';v=json.loads(manifest.read_bytes())
+        v['source_tag']='r55-mini-next-source-test';self.write(manifest,v)
+        env={'QF_NATIVE_SOURCE_TAG':v['source_tag'],
+             'QF_NODE_SOURCE_MANIFEST_SHA256':F.digest(manifest.read_bytes())}
+        with patch.dict(os.environ,env):
+            with self.assertRaisesRegex(N.InspectRunning,'prior_request_unsettled'):
+                N.read_host_request(self.root)
+        # An EXITED projection alone is insufficient: the original ledger is still RUNNING.
+        completed=dict(pointer,phase='EXITED',host_exit=self.host_exit(pointer))
+        S=F._core_supply(self.root)
+        with S.snapshot_writes(self.root):S.observe(self.root,**{N.HOST_POINTER:completed})
+        with patch.dict(os.environ,env):
+            with self.assertRaisesRegex(N.InspectRunning,'prior_request_unsettled'):
+                N.read_host_request(self.root)
+        self.assertEqual(F._offline_records(self.root,[self.name])[0][self.name]['latest']['result']['state'],'RUNNING')
+
     def test_published_pointer_with_unknown_save_result_stays_original_running(self):
         self.register(running=False);S=F._core_supply(self.root);save=S.save_state;fired=[]
         def publish_then_fail(root,state):
@@ -463,6 +514,70 @@ class FreshFreqAIHost(unittest.TestCase):
         ready=patch.object(N,'_freqai_deps_ready',return_value=True)
         ready.start();self.addCleanup(ready.stop)
 
+    def cached_case(self):
+        """Synthetic original journal/pins; no actual Feather decoding or fit."""
+        c=self.case;c.name='TEST_CACHE_PARENT'
+        c.plan['recipe_identity']['model_recipe']['identifier']='qf_1m_0123456789abcdef'
+        c.write(c.plan_path,c.plan);c.spec['inputs']['plan']=c.pin(c.plan_path)
+        origin=c.register(running=False)
+        binding=dict(kind=F.OFFLINE_BATCH_KIND,registration_record_id=origin['record_id'],
+                     recipe_key=N.recipe_key(c.spec))
+        latest=F.append_trial(c.root,c.name,dict(binding,state='RUNNING'),correction_of=origin['record_id'])
+        modeldir=c.root/'records'/c.name/'native_history/user_data/models/qf_1m_0123456789abcdef'
+        predictions=modeldir/'backtesting_predictions';predictions.mkdir(parents=True)
+        files={};metadata=[]
+        for day in range(365):
+            stamp=str(1735689600+day*86400);name='cb_btc_'+stamp
+            p=predictions/(name+'_prediction.feather');p.write_bytes(b'TEST PIN ONLY '+stamp.encode())
+            files[p.name]=c.pin(p,path=False)
+            p=modeldir/('sub-train-BTC_'+stamp)/(name+'_metadata.json');c.write(p,{'TEST':stamp})
+            metadata.append(dict(path=str(p),sha256=F.digest(p.read_bytes())))
+        result=F.append_trial(c.root,c.name,dict(binding,state='RESULT',
+            output=dict(model_metadata=metadata)),correction_of=latest['record_id'])
+        F.append_trial(c.root,c.name,dict(binding,state='DECIDED',result_record_id=result['record_id'],
+            decision={}),correction_of=result['record_id'])
+        parent=c.name;c.name='TEST_CACHE_CHILD';c.plan=deepcopy(c.plan)
+        c.plan['recipe_identity'].update(threshold_multiple=2,residual_calibration=dict(
+            method='MATURED_ERROR_MEAN',lookback_minutes=10080,min_completed=1440))
+        c.plan['prediction_cache']=dict(experiment_id=parent,result_record_id=result['record_id'],files=files)
+        name='producer/freqai/QFCachedPredictionReader.py';c.plan['source_files'][name]=c.pin(c.root/name,path=False)
+        c.plan_path=c.root/'records/input/cached-plan.json';c.write(c.plan_path,c.plan)
+        c.spec=dict(c.spec,inputs={'plan':c.pin(c.plan_path)})
+        return predictions
+
+    def test_cache_parent_identity_private_metadata_and_original_child_completion(self):
+        c=self.case;predictions=self.cached_case();before={p.name:p.read_bytes()for p in predictions.iterdir()}
+        c.register();pointer=N.prepare(c.root,c.name,c.spec)
+        request=json.loads(Path(pointer['request']['path']).read_bytes())
+        cfg=json.loads(Path(pointer['request']['path']).with_name('config.json').read_bytes())
+        self.assertEqual(cfg['user_data_dir'],str(Path(pointer['request']['path']).parent/'user_data'))
+        self.assertEqual(cfg['freqai']['identifier'],'qf_1m_0123456789abcdef')
+        self.assertNotEqual(cfg['freqai']['identifier'],F.render()['freqai']['identifier'])
+        self.assertEqual(request['argv'][request['argv'].index('--freqaimodel')+1],'QFCachedPredictionReader')
+        self.assertIn('residual_calibration',cfg['qf_freqai_historical'])
+        transient=N.host_read_view(c.root)
+        self.assertEqual(transient['_prediction_cache_mount']['parent_experiment_id'],'TEST_CACHE_PARENT')
+        self.assertEqual(N.read_host_request(c.root),pointer)
+        self.assertNotIn('_prediction_cache_mount',pointer)
+        # The parent sees only the empty target. Docker's child-only RO submount
+        # is a separate tested boundary, not faked as present in this unit test.
+        target=Path(cfg['user_data_dir'])/'models'/cfg['freqai']['identifier']/'backtesting_predictions'
+        self.assertEqual(list(target.iterdir()),[])
+        self.assertEqual(c.child(pointer),0)
+        N.host_complete(c.root,pointer['request']['sha256'],c.host_exit(pointer))
+        output=N.collect(c.root,pointer)
+        self.assertEqual((output['fits'],output['persisted_model_checkpoints'],output['reused_prediction_files']),(0,0,365))
+        self.assertEqual(output['prediction_cache_source']['parent_experiment_id'],'TEST_CACHE_PARENT')
+        self.assertEqual({p.name:p.read_bytes()for p in predictions.iterdir()},before)
+        self.assertEqual(F.run_registered_batch(c.root,[c.name])['experiments'][0]['state'],'DECIDED')
+
+    def test_cache_mutation_is_rejected_before_new_stage(self):
+        c=self.case;predictions=self.cached_case();c.register()
+        next(predictions.iterdir()).write_bytes(b'CHANGED')
+        with self.assertRaisesRegex(ValueError,'historical_input_changed'):
+            N.prepare(c.root,c.name,c.spec)
+        self.assertFalse((c.root/'records'/c.name/'native_history').exists())
+
     def test_fresh_model_runs_same_journal_resource_admission_and_no_second_execution(self):
         self.case.test_native_resource_wait_precedes_claim_and_same_registration_can_run()
         self.assertEqual(F.run_registered_batch(self.case.root,[self.case.name])['fits'],0)
@@ -493,15 +608,17 @@ class FreshFreqAIHost(unittest.TestCase):
         with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}),patch.object(Core,'run_freqtrade',side_effect=inspect_paths):
             self.assertEqual(N.run_request(c.root,pointer['request']['path'],pointer['request']['sha256']),0)
 
-    def test_model_prediction_cache_keeps_ready_without_stage_or_pointer(self):
+    def test_malformed_model_cache_fails_without_stage_or_pointer(self):
         c=self.case;c.plan['prediction_cache']={};c.write(c.plan_path,c.plan)
+        name='producer/freqai/QFCachedPredictionReader.py'
+        c.plan['source_files'][name]=c.pin(c.root/name,path=False)
+        c.write(c.plan_path,c.plan)
         c.spec['inputs']['plan']=c.pin(c.plan_path);c.register(running=False)
-        journal=c.root/'records/qfthin_research.jsonl';before=journal.read_bytes();notes=[]
-        self.assertIsNone(F.next_registered_evaluation(c.root,observations=notes))
-        self.assertEqual(notes[0]['state'],'WAIT_NATIVE_HOST_PREDICTION_CACHE')
-        self.assertEqual(F.run_registered_batch(c.root,[c.name])['experiments'][0]['state'],notes[0]['state'])
-        self.assertEqual(journal.read_bytes(),before)
+        selected=F.next_registered_evaluation(c.root,observations=[])
+        self.assertEqual(selected['state'],'READY')
+        self.assertEqual(F.run_registered_batch(c.root,[c.name])['experiments'][0]['state'],'FAILED')
         self.assertFalse((c.root/'records'/c.name/'native_history').exists())
+        self.assertNotIn(N.HOST_POINTER,F._core_supply(c.root).state_locked(c.root))
 
     def test_changed_model_recipe_cannot_spawn(self):
         c=self.case;c.plan['recipe_identity']['model_recipe']['model_training_parameters']['alpha']=2

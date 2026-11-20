@@ -9,6 +9,7 @@ import math
 
 from freqtrade.enums import RunMode
 from producer.freqai_multi_target_strategy import QFMinuteMultiTarget
+from producer.freqai_research import indexed
 
 
 class QFMinuteHistorical(QFMinuteMultiTarget):
@@ -22,7 +23,7 @@ class QFMinuteHistorical(QFMinuteMultiTarget):
         if self.config.get("dry_run") is not True or self.config.get("runmode") is not RunMode.BACKTEST:
             raise ValueError("historical_backtest_only")
         setting = self.config.get("qf_freqai_historical")
-        if (type(setting) is not dict or set(setting) != {
+        if (type(setting) is not dict or set(setting)-{'residual_calibration'} != {
                 "horizon", "cost_floor_rate", "threshold_multiple", "holding_mode"}
                 or type(setting["horizon"]) is not int or setting["horizon"] != 60
                 or setting["holding_mode"] not in ("fixed", "opposite_or_time")
@@ -37,13 +38,21 @@ class QFMinuteHistorical(QFMinuteMultiTarget):
         if (not floor.is_finite() or floor <= 0 or multiple not in (Decimal(1), Decimal(2))
                 or not math.isfinite(threshold) or threshold <= 0):
             raise ValueError("historical_cost_scenario")
+        if 'residual_calibration' in setting:
+            method = setting['residual_calibration']
+            if (type(method) is not dict or set(method) != {'method','lookback_minutes','min_completed'}
+                    or method['method'] != 'MATURED_ERROR_MEAN'
+                    or type(method['lookback_minutes']) is not int
+                    or type(method['min_completed']) is not int
+                    or not 1 <= method['min_completed'] <= method['lookback_minutes']):
+                raise ValueError('historical_residual_calibration')
         return setting, threshold
 
     def _historical_forecasts(self, dataframe):
         """Validate every available row, including rows below the entry threshold."""
         import numpy as np
         import pandas as pd
-        self._historical_settings()
+        setting, _ = self._historical_settings()
         empty = pd.Series(float("nan"), index=dataframe.index)
         forecast = pd.to_numeric(dataframe.get("&-return_60m", empty), errors="coerce")
         available = dataframe.get("do_predict", empty).eq(1) & np.isfinite(forecast)
@@ -56,7 +65,24 @@ class QFMinuteHistorical(QFMinuteMultiTarget):
             valid = bound & epoch.gt(0) & trained.notna() & decision.notna() & trained.le(decision)
             if (available & ~valid).any():
                 raise ValueError("historical_prediction_model_time_binding")
-        return forecast.where(available)
+        forecast = forecast.where(available)
+        if 'residual_calibration' in setting:
+            # date is candle OPEN. At decision date+1m, an origin date-h has
+            # just acquired its h-minute target close. Never shift across gaps.
+            frame = indexed(dataframe)
+            close = pd.to_numeric(frame['close'],errors='coerce').where(lambda x:x.gt(0))
+            prior = frame.index-pd.Timedelta(minutes=setting['horizon'])
+            old_forecast = pd.Series(forecast.to_numpy(),index=frame.index).reindex(prior).to_numpy()
+            realized = close.to_numpy()/close.reindex(prior).to_numpy()-1
+            errors = pd.Series(realized-old_forecast,index=frame.index).replace([np.inf,-np.inf],np.nan)
+            method = setting['residual_calibration']
+            window = errors.rolling(str(method['lookback_minutes'])+'min',closed='right',
+                min_periods=method['min_completed'])
+            correction = window.mean()
+            dataframe['qf_residual_completed'] = window.count().to_numpy()
+            dataframe['qf_forecast_correction'] = correction.to_numpy()
+            forecast = forecast+correction.to_numpy()
+        return forecast
 
     def populate_indicators(self, dataframe, metadata):
         self._historical_settings()

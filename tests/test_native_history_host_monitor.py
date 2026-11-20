@@ -46,6 +46,7 @@ def fixture():
 class Engine:
     def __init__(self, request, parent, contract):
         self.request, self.parent, self.contract = deepcopy(request), parent, contract
+        self.cache = None
         self.created = None
         self.calls = []
         self.create_timeout = self.start_timeout = self.corrupt = False
@@ -54,7 +55,7 @@ class Engine:
         self.calls.append(deepcopy(args))
         if args[0] == 'exec':
             if args[6] == H.READ_CODE:
-                value = self.request
+                value = dict(self.request,_prediction_cache_mount=self.cache) if self.cache else self.request
             elif args[6] == H.COMPLETE_CODE:
                 completion = json.loads(args[8])
                 self.request = dict(self.request, phase='EXITED', host_exit=completion)
@@ -63,7 +64,7 @@ class Engine:
             return subprocess.CompletedProcess(args, 0, json.dumps(value).encode(), b'')
         if args[0] == 'create':
             if self.created is not None: raise AssertionError('duplicate create')
-            expected = H.expected_descriptor(self.contract, self.parent, self.request, IMAGE)
+            expected = H.expected_descriptor(self.contract, self.parent, self.request, IMAGE,self.cache)
             self.created = dict(expected, Id=CID, Image=IMAGE,
                 Name='/'+H.child_name(self.request),
                 State=dict(Status='created', Running=False, Restarting=False, Dead=False,
@@ -86,6 +87,39 @@ class Engine:
 
 
 class HostCustody(unittest.TestCase):
+    def test_cache_view_never_changes_durable_completion_identity(self):
+        self.setup_monitor()
+        self.engine.cache=dict(parent_experiment_id='prior_model',model_identifier='qf_1m_0123456789abcdef',
+            request_sha256=self.engine.request['request']['sha256'])
+        self.tick();self.tick()
+        self.assertEqual((self.count('create'),self.count('start')),(1,1))
+        self.engine.created['State'].update(Status='exited',Running=False)
+        self.tick()
+        self.assertEqual(self.state['native_history']['phase'],'EXITED_PUBLISHED')
+        self.assertNotIn('_prediction_cache_mount',self.engine.request)
+        self.assertEqual(len(self.engine.created['HostConfig']['Mounts']),7)
+        altered=deepcopy(self.engine.created);altered['HostConfig']['Mounts'][-1]['ReadOnly']=False
+        expected=H.expected_descriptor(self.engine.contract,self.engine.parent,self.engine.request,IMAGE,self.engine.cache)
+        with self.assertRaisesRegex(ValueError,'descriptor_changed'):
+            H.verify_container(altered,expected,H.child_name(self.engine.request),IMAGE)
+
+    def test_cached_mount_is_readonly_same_volume_and_exact_request_bound(self):
+        request,parent,contract=fixture()
+        cache=dict(parent_experiment_id='prior_model',model_identifier='qf_1m_0123456789abcdef',
+                   request_sha256=request['request']['sha256'])
+        expected=H.expected_descriptor(contract,parent,request,IMAGE,cache)
+        mount=expected['HostConfig']['Mounts'][-1]
+        self.assertTrue(mount['ReadOnly']);self.assertEqual(mount['Source'],'qf-data')
+        self.assertEqual(mount['VolumeOptions']['Subpath'],
+            'runtime/records/prior_model/native_history/user_data/models/qf_1m_0123456789abcdef/backtesting_predictions')
+        args=H.create_arguments(parent,request,IMAGE,cache)
+        self.assertIn('type=volume,src=qf-data,dst='+mount['Target']+
+            ',volume-subpath='+mount['VolumeOptions']['Subpath']+',readonly',args)
+        for change in (dict(parent_experiment_id='../other'),dict(model_identifier='bad/path'),
+                       dict(request_sha256='0'*64),dict(parent_experiment_id=request['experiment_id'])):
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,'cache_mount_binding'):
+                H.child_mounts(parent,request,dict(cache,**change))
+
     def setup_monitor(self):
         request, parent, contract = fixture()
         self.engine = Engine(request, parent, contract)

@@ -25,7 +25,7 @@ CHILD_CODE = (PYTHON_BOOTSTRAP+
     "raise SystemExit(N.run_request(Path('/qf/runtime'),sys.argv[1],sys.argv[2]))")
 READ_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
-    "print(json.dumps(N.read_host_request(Path('/qf/runtime')),sort_keys=True))")
+    "print(json.dumps(N.host_read_view(Path('/qf/runtime')),sort_keys=True))")
 COMPLETE_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_complete(Path('/qf/runtime'),sys.argv[1],"
@@ -69,7 +69,7 @@ def child_name(request):
     return 'qf-native-history-'+request['running_record_id'][:24]
 
 
-def child_mounts(parent, request):
+def child_mounts(parent, request, cache=None):
     """Same named source/DATA and original lock inodes, no signer/transport."""
     table = {row['Target']: row for row in parent['HostConfig']['Mounts']}
     targets = (ROOT, ROOT+'/config', ROOT+'/freeze', ROOT+'/state', ROOT+'/records')
@@ -101,6 +101,20 @@ def child_mounts(parent, request):
     output['VolumeOptions'] = dict(records['VolumeOptions'],
         Subpath=subpath+'/'+request['experiment_id']+'/native_history')
     result.append(output)
+    if cache is not None:
+        need(type(cache) is dict and set(cache) == {
+            'parent_experiment_id','model_identifier','request_sha256'}
+            and cache['request_sha256'] == request['request']['sha256']
+            and re.fullmatch('[A-Za-z0-9_-]{1,160}',str(cache['parent_experiment_id']))
+            and cache['parent_experiment_id'] != request['experiment_id']
+            and re.fullmatch('[A-Za-z0-9_-]{1,160}',str(cache['model_identifier'])),
+            'history_prediction_cache_mount_binding')
+        suffix = '/native_history/user_data/models/'+cache['model_identifier']+'/backtesting_predictions'
+        predictions = deepcopy(records)
+        predictions.update(Target=ROOT+'/records/'+request['experiment_id']+suffix,ReadOnly=True)
+        predictions['VolumeOptions'] = dict(records['VolumeOptions'],
+            Subpath=subpath+'/'+cache['parent_experiment_id']+suffix)
+        result.append(predictions)
     return result
 
 
@@ -123,7 +137,7 @@ def child_labels(request):
         'com.quant-fabric.native-history.source': request['source_manifest_sha256']}
 
 
-def create_arguments(parent, request, image):
+def create_arguments(parent, request, image, cache=None):
     """No request-supplied command, mount, environment or resource parameter."""
     args = ['create', '--pull', 'never', '--platform', 'linux/arm64',
         '--name', child_name(request), '--hostname', 'qf-native-history',
@@ -133,7 +147,7 @@ def create_arguments(parent, request, image):
         '--pids-limit', '128', '--restart', 'no', '--workdir', ROOT,
         '--tmpfs', '/tmp:rw,nosuid,nodev,size=268435456',
         '--entrypoint', '/usr/local/bin/python3.14']
-    for row in child_mounts(parent, request):
+    for row in child_mounts(parent, request, cache):
         subpath = row.get('VolumeOptions', {}).get('Subpath', '')
         need(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,150}', row['Source'])
              and type(subpath) is str and not subpath.startswith('/')
@@ -153,7 +167,7 @@ def create_arguments(parent, request, image):
                  request['request']['path'], request['request']['sha256']]
 
 
-def expected_descriptor(contract, parent, request, image):
+def expected_descriptor(contract, parent, request, image, cache=None):
     """Substitute only the original attempt identity in a cold-tested descriptor."""
     need(type(contract) is dict and set(contract) == {'schema', 'Config', 'HostConfig'}
          and contract['schema'] == 'QF_NATIVE_HISTORY_CHILD_DESCRIPTOR_V1',
@@ -162,7 +176,7 @@ def expected_descriptor(contract, parent, request, image):
     config['Cmd'] = ['-I', '-B', '-c', CHILD_CODE,
                      request['request']['path'], request['request']['sha256']]
     config['Labels'] = child_labels(request)
-    host['Mounts'] = child_mounts(parent, request)
+    host['Mounts'] = child_mounts(parent, request, cache)
     need(config['Image'] == image and config['User'] == '1000:1000'
          and config['Entrypoint'] == ['/usr/local/bin/python3.14']
          and config['WorkingDir'] == ROOT and not config['OpenStdin']
@@ -257,10 +271,11 @@ class Monitor:
         request = self._reader(READ_CODE)
         if request is None:
             return
+        cache = request.pop('_prediction_cache_mount',None)
         pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
         identity = request['request']['sha256']
         custody = self.state.get('native_history', {})
-        expected = expected_descriptor(self.contract, self.parent, request, self.image)
+        expected = expected_descriptor(self.contract, self.parent, request, self.image, cache)
         if custody.get('request_sha256') != identity:
             # The original consumer can settle the committed completion and
             # publish its next request before our exec client gets a reply.
@@ -275,18 +290,18 @@ class Monitor:
                     running_record_id=request['running_record_id'], name=child_name(request),
                     container_id=completed['container_id'], phase='EXIT_PUBLISH_INTENT')
             else:
-                custody = self._create(request)
+                custody = self._create(request, cache)
         if (custody.get('phase') == 'EXITED_PUBLISHED' and request['phase'] == 'EXITED'
                 and custody.get('completion') == request['host_exit']):
             return
         self._observe_child(request, custody, expected)
 
-    def _create(self, request):
+    def _create(self, request, cache=None):
         identity = request['request']['sha256']
         custody = self._save(request_sha256=identity,
             running_record_id=request['running_record_id'], name=child_name(request),
             container_id=None, phase='CREATE_INTENT', reason=None)
-        result = self.call(create_arguments(self.parent, request, self.image), timeout=30)
+        result = self.call(create_arguments(self.parent, request, self.image, cache), timeout=30)
         need(result.returncode == 0, 'history_create_outcome_requires_inspection')
         cid = result.stdout.decode().strip()
         need(re.fullmatch('[a-f0-9]{64}', cid), 'history_created_identity_unknown')

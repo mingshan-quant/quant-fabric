@@ -147,13 +147,54 @@ def _freqai_deps_ready():
 
 
 def host_wait_reason(spec):
-    """Fresh fits only; the original Host verifies and inherits this RO volume."""
+    """The original Host verifies and inherits this RO dependency volume."""
     if spec.get('backend') != 'NATIVE_FREQAI_BACKTEST':return None
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
-    if 'prediction_cache' in plan:return 'WAIT_NATIVE_HOST_PREDICTION_CACHE'
     if not _freqai_deps_ready():
         return 'WAIT_NATIVE_HOST_FREQAI_DEPS'
     return None
+
+
+def _prediction_cache(root, plan):
+    """Keep the original model/forecast identity, not the current renderer's ID."""
+    identity, reuse = plan['recipe_identity'], plan['prediction_cache']
+    if type(reuse) is not dict or set(reuse) != {'experiment_id','result_record_id','files'}:
+        raise ValueError('historical_cache_reuse')
+    parent_id = reuse['experiment_id']
+    if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(parent_id)):
+        raise ValueError('historical_cache_parent_identity')
+    rows, _ = F._offline_records(root, [parent_id]); parent = rows[parent_id]
+    if (parent['result'] is None or parent['latest']['result']['state'] != 'DECIDED'
+            or parent['result']['record_id'] != reuse['result_record_id']):
+        raise ValueError('historical_cache_parent_result')
+    prior = json.loads(pinned(parent['origin']['result']['spec']['inputs']['plan'],limit=500_000).read_bytes())
+    for key in ('model_recipe','data_sha256','pair','timeframe'):
+        if identity[key] != prior['recipe_identity'][key]:
+            raise ValueError('historical_cache_recipe_changed')
+    identifier = identity['model_recipe']['identifier']
+    if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(identifier)):
+        raise ValueError('historical_cache_identifier')
+    base = Path(root)/'records'/parent_id/'native_history/user_data/models'/identifier
+    directory = base/'backtesting_predictions'
+    names = sorted(p.name for p in directory.glob('*.feather'))
+    if names != sorted(reuse['files']) or len(names) != 365:
+        raise ValueError('historical_cache_full_year_required')
+    pins, metadata = [], {}
+    original = parent['result']['result']['output']['model_metadata']
+    by_path = {r['path']:r['sha256'] for r in original}
+    if len(by_path) != len(original):raise ValueError('historical_cache_metadata_identity')
+    for name in names:
+        match = re.fullmatch(r'cb_btc_([0-9]+)_prediction\.feather', name)
+        if not match:raise ValueError('historical_prediction_cache_name')
+        pins.append(dict(reuse['files'][name],path=str(directory/name)))
+        relative = 'sub-train-BTC_'+match[1]+'/cb_btc_'+match[1]+'_metadata.json'
+        path = base/relative
+        if str(path) not in by_path:raise ValueError('historical_cache_metadata_identity')
+        raw = _regular(path,65_536)
+        if F.digest(raw) != by_path[str(path)]:raise ValueError('historical_cache_metadata_changed')
+        metadata[relative] = raw
+    for pin in pins:pinned(pin,limit=64_000_000)
+    return pins, metadata
 
 
 def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
@@ -171,8 +212,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if other_running(root, experiment_id):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
-    if host and 'prediction_cache' in plan:
-        raise ValueError('historical_host_prediction_cache_unsupported')
+    if 'prediction_cache' in plan and spec['backend'] != 'NATIVE_FREQAI_BACKTEST':
+        raise ValueError('rule_prediction_cache_not_applicable')
     if host and host_wait_reason(spec) is not None:
         raise ValueError('historical_host_freqai_dependencies_unavailable')
     source = Path(__file__).resolve().parents[1]
@@ -188,6 +229,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     names = SOURCES if freqai else tuple(n for n in SOURCES if n not in (
         'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
         'producer/freqai/QFMultiTargetRegressor.py'))+(strategy_file,)
+    if 'prediction_cache' in plan:
+        names += ('producer/freqai/QFCachedPredictionReader.py',)
     if set(plan['source_files']) != set(names):
         raise ValueError('historical_sources')
     sources = pinned_sources(source, plan['source_files'])
@@ -224,8 +267,14 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         pinned(dict(pin, path=str(data/'futures'/name)), limit=2_000_000_000)
     if identity['data_sha256'] != {k:v['sha256'] for k,v in plan['data_files'].items()}:
         raise ValueError('historical_recipe_data')
-    if freqai and identity['model_recipe'] != F.render()['freqai']:
-        raise ValueError('historical_model_recipe')
+    if freqai:
+        declared, current = identity['model_recipe'], F.render()['freqai']
+        if 'prediction_cache' in plan:
+            # Identifier embeds whole source hashes. The original parent ID is
+            # retained, and this reader cannot run any current model or fit.
+            declared = {k:v for k,v in declared.items() if k != 'identifier'}
+            current = {k:v for k,v in current.items() if k != 'identifier'}
+        if declared != current:raise ValueError('historical_model_recipe')
     engine = R.engine_metadata()
     if engine['freqtrade'] != '2026.10' or engine['machine'] != 'aarch64':
         raise ValueError('historical_engine')
@@ -242,34 +291,26 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if not host:F._joint_once_loopback()
     stage = root/'records'/experiment_id/'native_history'
     userdir = stage/'user_data'
-    cache_pins = []
+    cache_pins, cache_metadata = [], {}
     if 'prediction_cache' in plan:
         if not freqai:raise ValueError('rule_prediction_cache_not_applicable')
-        reuse = plan['prediction_cache']
-        prior_rows,_ = F._offline_records(root,[reuse['experiment_id']])
-        parent = prior_rows[reuse['experiment_id']]
-        if (parent['result'] is None or parent['latest']['result']['state'] != 'DECIDED'
-                or parent['result']['record_id'] != reuse['result_record_id']):
-            raise ValueError('historical_cache_parent_result')
-        parent_plan = json.loads(pinned(parent['origin']['result']['spec']['inputs']['plan'],limit=500_000).read_bytes())
-        for key in ('model_recipe','data_sha256','pair','timeframe'):
-            if identity[key] != parent_plan['recipe_identity'][key]:
-                raise ValueError('historical_cache_recipe_changed')
-        userdir = root/'records'/reuse['experiment_id']/'native_history/user_data'
-        directory = userdir/'models'/identity['model_recipe']['identifier']/'backtesting_predictions'
-        expected = sorted(p.name for p in directory.glob('*.feather'))
-        if expected != sorted(reuse['files']) or len(expected) != 365:
-            raise ValueError('historical_cache_full_year_required')
-        for name,pin in reuse['files'].items():
-            if Path(name).name != name or not name.endswith('.feather'):
-                raise ValueError('historical_prediction_cache_name')
-            cache_pins.append(dict(pin,path=str(directory/name)))
-        for pin in cache_pins:pinned(pin,limit=64_000_000)
+        if not host:raise ValueError('historical_cache_requires_readonly_host')
+        cache_pins, cache_metadata = _prediction_cache(root,plan)
     with S.snapshot_writes(root) if write else nullcontext():
         if write:(stage/'user_data/backtest_results').mkdir(parents=True, exist_ok=False)
+        if cache_pins:
+            modeldir = userdir/'models'/identity['model_recipe']['identifier']
+            if write:(modeldir/'backtesting_predictions').mkdir(parents=True,exist_ok=False)
+            for relative, raw in cache_metadata.items():
+                path = modeldir/relative
+                if write:S.exclusive(path,raw)
+                elif _regular(path,65_536) != raw:raise ValueError('historical_cache_metadata_changed')
         # The userdir model cache belongs to this recipe, not a paper/live model.
         config = Node.local_backtest_config(dict(config=plan['base_config']))
         if freqai:config.update(F.render())
+        if cache_pins:
+            config['freqai'] = identity['model_recipe']
+            config['freqaimodel'] = 'QFCachedPredictionReader'
         config.update(strategy=identity['strategy'], timeframe=identity['timeframe'],
             strategy_path=str(sources[strategy_file].parent), datadir=str(data),
             dataformat_ohlcv='jsongz', dry_run=True, dry_run_wallet=2500, available_capital=2500,
@@ -278,6 +319,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         if freqai:
             config['qf_freqai_historical']=dict(horizon=60,cost_floor_rate='0.0014',
                 threshold_multiple=identity['threshold_multiple'],holding_mode=identity['holding_mode'])
+            if 'residual_calibration' in identity:
+                config['qf_freqai_historical']['residual_calibration'] = identity['residual_calibration']
         elif panel:
             config['qf_panel_history']=dict(lookback_hours=identity['lookback_hours'],
                 rebalance_hours=identity['rebalance_hours'],pairs=pairs)
@@ -295,13 +338,17 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         backtest_observation=dict(path=str(sources['producer/backtest_observation.py']),
             **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
         backtest_valuation_grid=plan['backtest_valuation_grid'])
+    if cache_pins:
+        binding['prediction_cache'] = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
+            parent_result_record_id=plan['prediction_cache']['result_record_id'],
+            model_recipe_sha256=F.digest(identity['model_recipe']),manifest_sha256=F.digest(plan['prediction_cache']))
     args = ['-m', 'freqtrade', 'backtesting', '--config', str(stage/'config.json'),
         '--datadir', str(data), '--data-format-ohlcv', 'jsongz', '--userdir', str(userdir),
         '--strategy-path', str(sources[strategy_file].parent), '--strategy', identity['strategy'],
         '--timeframe', identity['timeframe'], '--timerange', identity['timerange'], '--cache', 'none',
         '--export', 'trades', '--backtest-directory', str(stage/'user_data/backtest_results')]
-    if freqai:args += ['--freqaimodel','QFMultiTargetRegressor','--freqaimodel-path',
-        str(sources['producer/freqai/QFMultiTargetRegressor.py'].parent)]
+    if freqai:args += ['--freqaimodel','QFCachedPredictionReader' if cache_pins else 'QFMultiTargetRegressor',
+        '--freqaimodel-path',str(sources['producer/freqai/QFMultiTargetRegressor.py'].parent)]
     request = dict(argv=args, binding=binding, engine=engine)
     if host:
         binding.update(registration_record_id=origin['record_id'], running_record_id=running['record_id'],
@@ -372,10 +419,13 @@ def _output(context, runner):
     models = sorted((userdir/'models').rglob('*_metadata.json'))
     fit_lines = sum('Starting training' in line for line in
         Path(runner['stderr_path']).read_text().splitlines())
+    if context['cache_pins'] and fit_lines:
+        raise ValueError('historical_cached_run_trained')
     return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if context['freqai'] else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
         engine=context['request']['engine'], runner=runner, metrics=metrics, evidence=evidence,
-        fits=fit_lines, persisted_model_checkpoints=len(models),
+        fits=fit_lines, persisted_model_checkpoints=0 if context['cache_pins'] else len(models),
         reused_prediction_files=len(context['cache_pins']),
+        prediction_cache_source=context['request']['binding'].get('prediction_cache'),
         model_metadata=[dict(path=str(p),sha256=S.file_hash(p)) for p in models],
         ranking_eligible=False, economic_qualification='NOT_GRANTED',
         actual_costs='UNKNOWN_CONFIGURED_FEE_AND_HISTORICAL_FUNDING_ARE_NOT_ACTUAL_FILLS')
@@ -405,13 +455,16 @@ def _source_manifest(source):
     return hashlib.sha256(_regular(Path(source)/'NODE_SOURCE_MANIFEST.json', 524_288)).hexdigest()
 
 
-def _running(root, name, spec, *, running_id=None, terminal=False):
+def _running(root, name, spec, *, running_id=None, terminal=False, historical=False):
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):
         raise ValueError('historical_experiment_id')
     records, _ = F._offline_records(root, [name])
     row = records[name]; origin, latest = row['origin'], row['latest']
-    if (origin['result']['spec'] != spec or spec['source_sha256'] != F.digest(Path(F.__file__).read_bytes())):
+    if (origin['result']['spec'] != spec
+            or not historical and spec['source_sha256'] != F.digest(Path(F.__file__).read_bytes())):
         raise ValueError('historical_host_registration_changed')
+    if historical and latest['result']['state'] not in ('DECIDED','FAILED'):
+        raise InspectRunning('historical_host_prior_request_unsettled')
     running = latest
     if terminal and latest['result']['state'] in ('RESULT','DECIDED','FAILED'):
         running = next((r for r in F._core_supply(root).journal_rows(Path(root)/'records/qfthin_research.jsonl')
@@ -421,7 +474,8 @@ def _running(root, name, spec, *, running_id=None, terminal=False):
             or running['result']['registration_record_id'] != origin['record_id']
             or running['result']['recipe_key'] != recipe_key(spec)):
         raise InspectRunning('historical_host_original_running_required')
-    if other_running(root, name):raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
+    if not historical and other_running(root, name):
+        raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     return origin, running
 
 
@@ -443,7 +497,7 @@ def _completion(pointer, value):
     return value
 
 
-def _request(root, pointer):
+def _request(root, pointer, *, historical=False):
     S = F._core_supply(root); root = Path(root).resolve()
     fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
               'source_manifest_sha256','request','phase','host_exit'}
@@ -453,6 +507,8 @@ def _request(root, pointer):
                 'registration_record_id','running_record_id','recipe_key','source_manifest_sha256'))):
         raise ValueError('historical_host_pointer')
     name = pointer['experiment_id']
+    if historical and pointer['phase'] != 'EXITED':
+        raise InspectRunning('historical_host_prior_request_unsettled')
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(name)):raise ValueError('historical_experiment_id')
     expected = root/'records'/name/'native_history/REQUEST.json'
     pin = pointer['request']; path = pinned(pin, limit=65_536)
@@ -466,17 +522,28 @@ def _request(root, pointer):
                    for k in ('registration_record_id','running_record_id','source_manifest_sha256'))
             or request['binding'].get('experiment_id') != name
             or request['binding'].get('recipe_key') != pointer['recipe_key']
-            or request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
+            or not historical and request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
         raise ValueError('historical_host_request_identity')
     origin, _ = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
-                         terminal=pointer['phase']=='EXITED')
+                         terminal=pointer['phase']=='EXITED', historical=historical)
     plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
-    if 'prediction_cache' in plan:raise ValueError('historical_host_prediction_cache_unsupported')
+    if 'prediction_cache' in plan:
+        expected_cache = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
+            parent_result_record_id=plan['prediction_cache']['result_record_id'],
+            model_recipe_sha256=F.digest(plan['recipe_identity']['model_recipe']),
+            manifest_sha256=F.digest(plan['prediction_cache']))
+        if request['binding'].get('prediction_cache') != expected_cache:
+            raise ValueError('historical_host_cache_binding')
+    elif 'prediction_cache' in request['binding']:
+        raise ValueError('historical_host_cache_binding')
     if origin['record_id'] != pointer['registration_record_id']:
         raise ValueError('historical_host_registration_changed')
     if pointer['phase'] == 'REQUESTED':
         if pointer['host_exit'] is not None:raise ValueError('historical_host_pointer_phase')
-    else:_completion(pointer, pointer['host_exit'])
+    else:
+        _completion(pointer, pointer['host_exit'])
+        if historical and _regular(path.with_name('HOST_EXIT.json'),65_536) != S.canonical(_host_evidence(pointer))+b'\n':
+            raise ValueError('historical_host_prior_exit_changed')
     return request
 
 
@@ -492,8 +559,24 @@ def read_host_request(root):
     """Read the same observe pointer, including EXITED custody; never claim."""
     root = Path(root).resolve(); S = F._core_supply(root)
     pointer = _pointer_read(root)
-    if pointer is not None:_request(root, pointer)
+    if pointer is not None:
+        historical = isinstance(pointer,dict) and pointer.get('source_manifest_sha256') != _source_manifest(Path(__file__).resolve().parents[1])
+        _request(root, pointer, historical=historical)
+        if historical:return None  # Settled custody stays on disk; the new Host must not execute it.
     return pointer
+
+
+def host_read_view(root):
+    """Transient mount facts; the original durable pointer/ACK stays unchanged."""
+    pointer = read_host_request(root)
+    if pointer is None:return None
+    request = _request(root,pointer)
+    if 'prediction_cache' not in request['binding']:return pointer
+    plan = json.loads(pinned(request['plan'],limit=500_000).read_bytes())
+    return dict(pointer, _prediction_cache_mount=dict(
+        parent_experiment_id=plan['prediction_cache']['experiment_id'],
+        model_identifier=plan['recipe_identity']['model_recipe']['identifier'],
+        request_sha256=pointer['request']['sha256']))
 
 
 def _host_mode():
