@@ -84,17 +84,60 @@ def original(name):
     if sha(raw)!=PINS[name]:raise RuntimeError('FIXED_LOCAL_SOURCE_CHANGED:'+name)
     return runpy.run_path(str(p),run_name='r187_owner_import')
 
-def remote_argv(mode,*,expected_before_post_meta_sha256=None):
+def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
     path,pin=(WORK+'/'+HUB_RESUME_DRIVER_NAME,HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume')else(REMOTE,HUB_DRIVER_SHA256)
     initial={}
+    if flat_wait:
+        if mode!='--precheck':raise RuntimeError('FLAT_WAIT_READONLY_ONLY')
+        initial['_OWNER_WAIT_FLAT_READONLY']=True
     if expected_before_post_meta_sha256 is not None:
         if mode!='--adopt'or not re.fullmatch('[0-9a-f]{64}',expected_before_post_meta_sha256):
             raise RuntimeError('CURRENT_PRECHECK_HASH_REQUIRED')
         initial['_EXPECTED_BEFORE_POST_META_SHA256']=expected_before_post_meta_sha256
     code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__",init_globals='+repr(initial)+')'
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
+
+
+def wait_for_flat(*,budget_seconds=7200,interval_seconds=30,clock=time.monotonic,sleep=time.sleep):
+    """Only the current Owner foreground invocation waits; no intent or lock.
+
+    The final adopt still performs its own fresh strict precheck under the
+    original maintenance fence. A failure after that point never loops here.
+    """
+    if HEALTHY_REFRESH_PLAN_SHA256 is None:return
+    source=Path(__file__);identity=sha(source.read_bytes());start=clock();last=None
+    counts={'status_open_trades','status_open_orders','local_open_trades',
+            'local_open_orders','venue_positions','venue_open_orders'}
+    while True:
+        if sha(source.read_bytes())!=identity:raise RuntimeError('FLAT_WAIT_CALLER_CHANGED')
+        plan=SOURCES/'R187_MINI_HEALTHY_REFRESH_PLAN.json'
+        if sha(plan.read_bytes())!=HEALTHY_REFRESH_PLAN_SHA256:raise RuntimeError('FLAT_WAIT_PLAN_CHANGED')
+        remaining=budget_seconds-(clock()-start)
+        if remaining<=0:raise RuntimeError('FLAT_WAIT_EXPIRED_NO_FINANCIAL_EFFECT')
+        response=subprocess.run(remote_argv('--precheck',flat_wait=True),capture_output=True,timeout=min(60,remaining))
+        if response.returncode:raise RuntimeError('FLAT_WAIT_READONLY_FAILED_INSPECT')
+        if clock()-start>=budget_seconds:raise RuntimeError('FLAT_WAIT_EXPIRED_NO_FINANCIAL_EFFECT')
+        if sha(source.read_bytes())!=identity:raise RuntimeError('FLAT_WAIT_CALLER_CHANGED')
+        if sha(plan.read_bytes())!=HEALTHY_REFRESH_PLAN_SHA256:raise RuntimeError('FLAT_WAIT_PLAN_CHANGED')
+        value=json.loads(response.stdout);reading=value.get('wait_counts')
+        if (value.get('financial_write')is not False or value.get('parent_stopped')is not False
+                or type(reading)is not dict or set(reading)!=counts
+                or any(type(n)is not int or n<0 for n in reading.values())):
+            raise RuntimeError('FLAT_WAIT_READONLY_RESPONSE_INVALID')
+        if value.get('state')=='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION':
+            if any(reading.values()):raise RuntimeError('FLAT_WAIT_FALSE_READY')
+            return
+        if value.get('state')!='BEFORE_POST_READONLY_WAIT_FLAT_NO_HOLD_NO_SIGN_NO_ADOPTION'or not any(reading.values()):
+            raise RuntimeError('FLAT_WAIT_UNKNOWN_STATE_INSPECT')
+        if reading!=last:
+            print(json.dumps(dict(state='WAIT_FLAT_OWNER_FOREGROUND',counts=reading,
+                maximum_wait_seconds=budget_seconds,cancel='Ctrl-C',financial_write=False)),flush=True);last=reading
+        remaining=budget_seconds-(clock()-start)
+        if remaining<=0:raise RuntimeError('FLAT_WAIT_EXPIRED_NO_FINANCIAL_EFFECT')
+        sleep(min(interval_seconds,remaining))
+
 
 def record(name,body,*,folder=None):
     folder=OUT if folder is None else folder
@@ -400,5 +443,6 @@ if __name__=='__main__':
     elif sys.argv[1:]==['--resume']:
         with mini_maintenance_fence():adopt(continuation=True)
     elif not sys.argv[1:]:
+        wait_for_flat()
         with mini_maintenance_fence():adopt()
     else:raise SystemExit('Use --precheck for readonly; no args is the explicit Owner adoption.')

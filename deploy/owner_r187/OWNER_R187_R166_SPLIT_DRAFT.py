@@ -249,7 +249,22 @@ def old_financial_source_matches(scope,deployment,switch,manifest):
         and manifest.get('scope')=='INACTIVE_PARENT_ONLY')
 
 
-def old_flat(p):
+def local_exposure(snap):
+    """Known management obligations; an unknown order is never a flat wait."""
+    terminal={'closed','canceled','cancelled','expired','rejected'}
+    for t in snap['trades']:
+        need(type(t['is_open'])in(bool,int)and t['is_open']in(False,True,0,1),
+             'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER')
+    for o in snap['orders']:
+        flag=o['ft_is_open']
+        need(type(flag)in(bool,int)and flag in(False,True,0,1)
+             and o['status']in({'open','new','partially_filled'}if flag else terminal),
+             'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER')
+    return dict(open_trades=sum(bool(t['is_open'])for t in snap['trades']),
+                open_orders=sum(bool(o['ft_is_open'])for o in snap['orders']))
+
+
+def old_flat(p,*,allow_exposure=False):
     if predecessor_status(p['m'])=='UNVERIFIED':
         proof=p['m']['uninitialized_predecessor'];work=Path(proof['work'])
         need(work.parent==CANDIDATES and work.resolve()==work,
@@ -275,10 +290,8 @@ def old_flat(p):
     snap=p['D']['collect_native'](p['oldbase']/'state',p['oldrec'])
     # Closed history stays in its original DB and is hashed again at commit.
     # Only outstanding management obligations prevent an empty-boundary cutover.
-    need(all(t['is_open'] in (False,0) for t in snap['trades'])
-         and all(o['ft_is_open'] in (False,0) and o['status'] in
-                 ('closed','canceled','cancelled','expired','rejected') for o in snap['orders']),
-         'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER')
+    exposure=local_exposure(snap)
+    need(allow_exposure or not any(exposure.values()),'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER')
     db=p['oldbase']/'state/entry_attempts.sqlite3';uid=p['old'].limits.uid
     need(db.resolve()==db and db.stat().st_uid==uid and not db.is_symlink(),'WORKER_JOURNAL_BOUNDARY')
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=3))as c:
@@ -290,17 +303,18 @@ def old_flat(p):
         if 'daily_native_intents'in tables:
             need(c.execute("SELECT count(*) FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL')").fetchone()[0]==0,'DAILY_PENDING_DEFER')
     return {'trades':len(snap['trades']),'orders':len(snap['orders']),
-            'open_trades':0,'open_orders':0,'worker_unsettled':0,
+            **exposure,'worker_unsettled':0,
             'snapshot_sha256':snap['snapshot_sha256']}
 
 
-def venue_flat(p):
+def venue_flat(p,*,allow_exposure=False):
     scope=p.get('newrec',p['oldrec'])['account_gate_scope'];reader=p['D']['BinanceReads'](scope['credentials_file'],credential_identity=scope['credentials_identity'])
     venue=reader.snapshot();permissions=reader.permissions()
     at=datetime.fromisoformat(venue['observed_at'].replace('Z','+00:00'))
     need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
-    need(all(permissions.values()) and venue['modes_ok'] and not venue['positions'] and not venue['open_orders'],'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER')
-    return {'observed_at':venue['observed_at'],'position_count':0,'open_order_count':0,
+    need(all(permissions.values()) and venue['modes_ok'],'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER')
+    need(allow_exposure or not venue['positions'] and not venue['open_orders'],'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER')
+    return {'observed_at':venue['observed_at'],'position_count':len(venue['positions']),'open_order_count':len(venue['open_orders']),
             'source_sha256':sha(wire(venue['sources'])),'permissions':permissions}
 
 
@@ -333,9 +347,11 @@ def before_post_meta():
     return m,pin
 
 
-def prepare_before_post():
+def prepare_before_post(*,allow_exposure=False):
     """Read-only old facts and candidate source. No newbase/newrec/prepare/API adoption."""
     need(os.geteuid()==0,'ROOT_REQUIRED');m,meta_pin=before_post_meta()
+    need(type(allow_exposure)is bool and (not allow_exposure or predecessor_status(m)!='UNVERIFIED'),
+         'FLAT_WAIT_REQUIRES_HEALTHY_PREDECESSOR')
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
     if m['source_commit']!=SOURCE_BASE:
@@ -378,8 +394,9 @@ def prepare_before_post():
              'FAILED_OLD_RUNTIME_FACT_CHANGED')
     else:
         need(status.get('phase')=='ON'and status.get('actual_loaded_live')is True and status.get('run_id')==m['old_run_id']
-             and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS'
-             and status.get('open_trade_count')==status.get('open_order_count')==0,'OLD_LIVE_FACT_CHANGED')
+             and status.get('engine')=='2026.10'and status.get('reconciliation')=='PASS','OLD_LIVE_FACT_CHANGED')
+        need(all(type(status.get(k))is int and status[k]>=0 for k in('open_trade_count','open_order_count'))
+             and (allow_exposure or status['open_trade_count']==status['open_order_count']==0),'OLD_LIVE_FACT_CHANGED')
         loaded=json.loads(read(oldbase/'state/loaded_runtime.json',maximum=100_000,owner=old.limits.uid))
         need(loaded.get('run_id')==m['old_run_id']and loaded.get('package_sha256')==m['old_package_sha256']and loaded.get('dry_run')is False
              and loaded.get('pairs')==oldrec['pairs']and loaded.get('account_gate_config_sha256')==oldrec['account_gate_config_sha256']
@@ -387,7 +404,16 @@ def prepare_before_post():
     work=Path(m['work']);need(not os.path.lexists(work/'ADOPTION_INTENT.json')and not os.path.lexists(work/'CUTOVER_IN_PROGRESS'),
          'UNKNOWN_PRIOR_INTENT_INSPECT_NO_REPEAT')
     p=locals();p.update(before_post=True,before_post_meta_sha256=meta_pin,post_possible=False,api_adoption_requested=False)
-    p['flat']=old_flat(p);p['venue']=venue_flat(p)
+    if allow_exposure:
+        child=old._inspect('qf-native-'+m['old_run_id']+'.service')
+        need(child is not None and child.get('ActiveState')=='active'and int(child.get('MainPID','0'))>0,
+             'OLD_CHILD_MANAGEMENT_NOT_ACTIVE')
+    p['flat']=old_flat(p,allow_exposure=True)if allow_exposure else old_flat(p)
+    p['venue']=venue_flat(p,allow_exposure=True)if allow_exposure else venue_flat(p)
+    if allow_exposure:
+        p['wait_counts']=dict(status_open_trades=status['open_trade_count'],status_open_orders=status['open_order_count'],
+            local_open_trades=p['flat']['open_trades'],local_open_orders=p['flat']['open_orders'],
+            venue_positions=p['venue']['position_count'],venue_open_orders=p['venue']['open_order_count'])
     p['public']={'state':'READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN','source_commit':m['source_commit'],
         'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],'flat':p['flat'],'venue':p['venue'],
         'api_loaded_source_required_later':receiver_source_commit(m),
