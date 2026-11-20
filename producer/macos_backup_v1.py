@@ -7,7 +7,7 @@ import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uu
 HUB_LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
  files=500000, gzip=10000000000, archive=7000000000)
 # Mini/local capture and restore remain bounded while retaining trial data.
-LIMITS = dict(HUB_LIMITS, data=16000000000, gzip=20000000000, archive=18000000000)
+LIMITS = dict(HUB_LIMITS, data=18000000000, gzip=20000000000, archive=18000000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'

@@ -20,7 +20,7 @@ class CapacityBudget(unittest.TestCase):
 
  def test_local_capacity_changes_without_widening_remote_hub_budget(self):
   self.assertEqual((B.LIMITS['data'], B.LIMITS['gzip'], B.LIMITS['archive']),
-                   (16000000000, 20000000000, 18000000000))
+                   (18000000000, 20000000000, 18000000000))
   self.assertEqual(getattr(B, 'HUB_LIMITS', {}), dict(file=16000000,
    manifest=128000000, data=8000000000, files=500000, gzip=10000000000,
    archive=7000000000))
