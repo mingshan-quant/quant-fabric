@@ -99,9 +99,10 @@ class LocalAndVenueExposure(unittest.TestCase):
             execution_version='b'*40,strategy_id='Synthetic',pair='ETH/USDT:USDT',signal_at='2026-11-18T01:00:00Z',
             signal_id='sig-synthetic',notional='20',leverage='1',expires_at='2026-11-18T01:01:00Z')
         gate=sqlite3.connect(':memory:');self.addCleanup(gate.close)
-        gate.execute('CREATE TABLE account_gate_intents(scope TEXT,intent_id TEXT,body TEXT,state TEXT,order_id TEXT)')
-        gate.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?)',
-                     (body['scope'],body['intent_id'],json.dumps(body),'ORDER_KNOWN','ETHUSDT:101'))
+        gate.execute('CREATE TABLE account_gate_intents(scope TEXT,intent_id TEXT,body TEXT,state TEXT,order_id TEXT,client_order_id TEXT,strategy_id TEXT,signal_id TEXT)')
+        gate.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,?,?,?)',
+                     (body['scope'],body['intent_id'],json.dumps(body),'ORDER_KNOWN','ETHUSDT:101',
+                      body['client_order_id'],body['strategy_id'],body['signal_id']))
         with sqlite3.connect(self.c.db)as db:
             db.execute('UPDATE trades SET is_open=1');db.execute('DELETE FROM orders WHERE id=2')
         with sqlite3.connect(self.c.journal)as db:
@@ -167,6 +168,15 @@ class LocalAndVenueExposure(unittest.TestCase):
                 with sqlite3.connect(self.c.journal)as db:
                     db.execute('UPDATE live_wire_v1 SET seed=?,returned=?',(json.dumps(seed),json.dumps(returned)))
                 with self.assertRaisesRegex(RuntimeError,'HELD_WIRE_BINDING'):self.o.old_flat(self.p,allow_exposure=True)
+
+
+    def test_gate_columns_cannot_disagree_with_the_frozen_request(self):
+        gate,body=self.held_fixture()
+        for key in('client_order_id','strategy_id','signal_id'):
+            with self.subTest(key=key):
+                gate.execute('UPDATE account_gate_intents SET '+key+'=?',('WRONG',))
+                with self.assertRaisesRegex(RuntimeError,'HELD_ORDER_COLUMNS'):self.o.known_pending(gate,self.p['m'])
+                gate.execute('UPDATE account_gate_intents SET '+key+'=?',(body[key],))
 
 
 class RootReadonlyReply(unittest.TestCase):

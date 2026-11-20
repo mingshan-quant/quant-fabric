@@ -245,10 +245,14 @@ def no_pending(c,m):
 
 def known_pending(c,m):
     from executor.account_gate_v1 import HELD
-    rows=c.execute('SELECT intent_id,body,state,order_id FROM account_gate_intents WHERE scope=? AND state IN ('+','.join('?'for _ in HELD)+')',
+    rows=c.execute('SELECT intent_id,body,state,order_id,client_order_id,strategy_id,signal_id FROM account_gate_intents WHERE scope=? AND state IN ('+','.join('?'for _ in HELD)+')',
         (m['account_scope'],*HELD)).fetchall()
     need(all(row[2]=='ORDER_KNOWN'for row in rows),'HELD_INTENT_DEFER')
-    return rows
+    for row in rows:
+        body=json.loads(row[1])
+        need(tuple(row[4:])==tuple(body[k]for k in('client_order_id','strategy_id','signal_id')),
+             'HELD_ORDER_COLUMNS_UNKNOWN')
+    return [row[:4]for row in rows]
 
 
 def known_order_intents(p,snap,journal):
