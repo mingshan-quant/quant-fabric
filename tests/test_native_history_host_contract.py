@@ -578,6 +578,84 @@ class FreshFreqAIHost(unittest.TestCase):
             N.prepare(c.root,c.name,c.spec)
         self.assertFalse((c.root/'records'/c.name/'native_history').exists())
 
+    def verification_case(self):
+        self.cached_case();c=self.case
+        parent=F._offline_records(c.root,['TEST_CACHE_PARENT'])[0]['TEST_CACHE_PARENT']
+        pin=parent['origin']['result']['spec']['inputs']['plan']
+        c.plan['recipe_identity']=deepcopy(json.loads(Path(pin['path']).read_bytes())['recipe_identity'])
+        c.plan.update(counts_as_new_hypothesis=False,verification=dict(
+            kind='FROZEN_CACHE_BASELINE_REPRODUCTION',parent_plan=pin,
+            parent_experiment_id='TEST_CACHE_PARENT',parent_result_record_id=parent['result']['record_id']))
+        self.repin_verification()
+        return parent
+
+    def repin_verification(self):
+        c=self.case;c.write(c.plan_path,c.plan);c.spec['inputs']['plan']=c.pin(c.plan_path)
+
+    def test_reproduction_consumes_original_journal_and_reports_no_new_hypothesis(self):
+        self.verification_case();c=self.case;c.register()
+        pointer=N.prepare(c.root,c.name,c.spec)
+        self.assertEqual(c.child(pointer),0)
+        N.host_complete(c.root,pointer['request']['sha256'],c.host_exit(pointer))
+        output=N.collect(c.root,pointer)
+        self.assertIs(output['counts_as_new_hypothesis'],False)
+        self.assertEqual(output['verification'],c.plan['verification'])
+        self.assertEqual((output['fits'],output['reused_prediction_files']),(0,365))
+        result=F.run_registered_batch(c.root,[c.name])
+        self.assertEqual(result['experiments'][0]['state'],'DECIDED')
+        rows=F._offline_records(c.root,[c.name])[0][c.name]
+        self.assertFalse(rows['latest']['result']['decision']['ranking_eligible'])
+
+    def test_reproduction_names_locations_and_ignored_notes_cannot_defeat_dedup(self):
+        self.verification_case();c=self.case;key=N.recipe_key(c.spec)
+        c.register(running=False);c.name='TEST_RENAMED';c.plan_path=c.root/'records/input/renamed.json'
+        c.plan['ignored_note']='a different timestamp';self.repin_verification()
+        c.spec['hypothesis']='different prose'
+        self.assertEqual(N.recipe_key(c.spec),key)
+        c.register(running=False)
+        with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
+            F._offline_records(c.root,[c.name])
+
+    def test_corrected_execution_wiring_is_verification_not_a_new_scientific_trial(self):
+        parent=self.verification_case();c=self.case;key=N.recipe_key(c.spec)
+        c.plan['public_cache_dir']=str(c.root/'corrected-public-cache');self.repin_verification()
+        self.assertNotEqual(N.recipe_key(c.spec),key)
+        c.plan.pop('verification');self.repin_verification()
+        # A flag by itself is not permission to repeat a scientific recipe.
+        self.assertEqual(N.recipe_key(c.spec),N.recipe_key(parent['origin']['result']['spec']))
+        c.register(running=False)
+        with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
+            F._offline_records(c.root,[c.name])
+
+    def test_reproduction_key_uses_only_effective_base_config(self):
+        self.verification_case();c=self.case;key=N.recipe_key(c.spec)
+        c.plan['recipe_identity']['mechanism_sha256']='f'*64
+        c.plan['base_config'].update(bot_name='ignored-name',user_data_dir='/ignored/userdir',
+            datadir='/ignored/base-datadir',available_capital=3000,stake_amount=25,
+            dry_run_wallet=3000,max_open_trades=7,fee=.0014)
+        c.plan['base_config']['exchange']['pair_whitelist']=['ETH/USDT:USDT']
+        self.repin_verification();self.assertEqual(N.recipe_key(c.spec),key)
+        c.plan['base_config']['tradable_balance_ratio']=.95
+        self.repin_verification();self.assertNotEqual(N.recipe_key(c.spec),key)
+
+    def test_changed_science_or_new_trial_claim_is_not_engineering_reproduction(self):
+        self.verification_case();c=self.case;original=deepcopy(c.plan)
+        for key,value,error in (('threshold_multiple',2,'recipe_changed'),
+                ('residual_calibration',dict(method='MATURED_ERROR_MEAN',lookback_minutes=10080,min_completed=1440),'recipe_changed')):
+            c.plan=deepcopy(original);c.plan['recipe_identity'][key]=value;self.repin_verification()
+            with self.assertRaisesRegex(ValueError,error):N.recipe_key(c.spec)
+        c.plan=deepcopy(original);c.plan['counts_as_new_hypothesis']=True;self.repin_verification()
+        with self.assertRaisesRegex(ValueError,'verification_binding'):N.recipe_key(c.spec)
+
+    def test_reproduction_cannot_substitute_a_different_parent_plan(self):
+        self.verification_case();c=self.case
+        original=Path(c.plan['verification']['parent_plan']['path'])
+        duplicate=c.root/'records/input/duplicate-parent.json';duplicate.write_bytes(original.read_bytes())
+        c.plan['verification']['parent_plan']=c.pin(duplicate);self.repin_verification();c.register()
+        with self.assertRaisesRegex(ValueError,'verification_parent_plan_changed'):
+            N.prepare(c.root,c.name,c.spec)
+        self.assertFalse((c.root/'records'/c.name/'native_history').exists())
+
     def test_fresh_model_runs_same_journal_resource_admission_and_no_second_execution(self):
         self.case.test_native_resource_wait_precedes_claim_and_same_registration_can_run()
         self.assertEqual(F.run_registered_batch(self.case.root,[self.case.name])['fits'],0)

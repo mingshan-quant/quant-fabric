@@ -93,7 +93,40 @@ def recipe_key(spec):
     identity = dict(plan['recipe_identity'])
     if spec['backend']=='NATIVE_FREQAI_BACKTEST':
         identity['model_recipe'] = {k:v for k,v in identity['model_recipe'].items() if k != 'identifier'}
-    return F.digest(dict(backend=spec['backend'], recipe=identity))
+    scientific = F.digest(dict(backend=spec['backend'], recipe=identity))
+    if 'verification' not in plan:return scientific
+    v=plan['verification'];cache=plan.get('prediction_cache',{})
+    if (spec['backend']!='NATIVE_FREQAI_BACKTEST' or plan.get('counts_as_new_hypothesis')is not False
+            or type(v)is not dict or type(cache)is not dict
+            or set(v)!={'kind','parent_plan','parent_experiment_id','parent_result_record_id'}
+            or v['kind']!='FROZEN_CACHE_BASELINE_REPRODUCTION'
+            or v['parent_experiment_id']!=cache.get('experiment_id')
+            or v['parent_result_record_id']!=cache.get('result_record_id')):
+        raise ValueError('historical_verification_binding')
+    parent=json.loads(pinned(v['parent_plan'],limit=500_000).read_bytes())
+    # Code regression is allowed; a changed scientific recipe is a new trial,
+    # not an engineering reproduction. The original cache must still be used.
+    before=dict(parent['recipe_identity']);after=dict(plan['recipe_identity'])
+    before.pop('mechanism_sha256',None);after.pop('mechanism_sha256',None)
+    if before!=after:raise ValueError('historical_verification_recipe_changed')
+    identity.pop('mechanism_sha256',None)
+    scientific=F.digest(dict(backend=spec['backend'],recipe=identity))
+    # Bind the actual consumed execution inputs, not names, timestamps or
+    # ignored metadata. Identical reproduction requests remain idempotent.
+    execution={k:plan[k]for k in ('source_files','data_files','datadir',
+        'public_cache_dir','public_freeze','public_ledger_sha256','public_freeze_sha256',
+        'backtest_valuation_grid','prediction_cache')}
+    from producer import runtime_context_v1 as R
+    config=R.execution_config(plan['base_config'])
+    # _build overrides these economic fields from the already-bound recipe.
+    # R's original projection also removes bot names and inactive file paths.
+    for key in ('dry_run','timeframe','max_open_trades','dry_run_wallet',
+                'available_capital','stake_amount','fee'):
+        config.pop(key)
+    config['exchange'].pop('pair_whitelist')
+    execution['base_config']=config
+    return F.digest(dict(kind=v['kind'],scientific=scientific,
+        parent_result_record_id=v['parent_result_record_id'],execution=execution))
 
 
 def _validate_fee(plan, *, backend):
@@ -168,6 +201,9 @@ def _prediction_cache(root, plan):
             or parent['result']['record_id'] != reuse['result_record_id']):
         raise ValueError('historical_cache_parent_result')
     prior = json.loads(pinned(parent['origin']['result']['spec']['inputs']['plan'],limit=500_000).read_bytes())
+    if ('verification' in plan
+            and plan['verification']['parent_plan'] != parent['origin']['result']['spec']['inputs']['plan']):
+        raise ValueError('historical_verification_parent_plan_changed')
     for key in ('model_recipe','data_sha256','pair','timeframe'):
         if identity[key] != prior['recipe_identity'][key]:
             raise ValueError('historical_cache_recipe_changed')
@@ -421,6 +457,9 @@ def _output(context, runner):
         Path(runner['stderr_path']).read_text().splitlines())
     if context['cache_pins'] and fit_lines:
         raise ValueError('historical_cached_run_trained')
+    verification = context['plan'].get('verification')
+    purpose = (dict(verification=verification, counts_as_new_hypothesis=False)
+               if verification is not None else {})
     return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if context['freqai'] else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
         engine=context['request']['engine'], runner=runner, metrics=metrics, evidence=evidence,
         fits=fit_lines, persisted_model_checkpoints=0 if context['cache_pins'] else len(models),
@@ -428,7 +467,7 @@ def _output(context, runner):
         prediction_cache_source=context['request']['binding'].get('prediction_cache'),
         model_metadata=[dict(path=str(p),sha256=S.file_hash(p)) for p in models],
         ranking_eligible=False, economic_qualification='NOT_GRANTED',
-        actual_costs='UNKNOWN_CONFIGURED_FEE_AND_HISTORICAL_FUNDING_ARE_NOT_ACTUAL_FILLS')
+        actual_costs='UNKNOWN_CONFIGURED_FEE_AND_HISTORICAL_FUNDING_ARE_NOT_ACTUAL_FILLS', **purpose)
 
 
 def _regular(path, maximum, *, empty=False):
