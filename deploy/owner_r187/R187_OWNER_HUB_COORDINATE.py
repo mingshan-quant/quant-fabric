@@ -11,6 +11,7 @@ OPERATOR=WORK/'OWNER_R187_R166_SPLIT_DRAFT.py'
 OPERATOR_SHA256 = '3a3ec205e254b953a270c91104db3cbe9b5ecd65cf4855ee4f6657e3f6eab593'
 BEFORE_META_SHA256='3583b0df775595230f442c43faac7ec16a0ebb5cb8a6d7fca9a1dc2801df6bcb'
 INPUT_TIMEOUT_SECONDS=600
+CURRENT_PREDECESSOR_PLAN_SHA256=None
 FIXED={'source_commit': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'tag': 'r55-frozen-checkpoint-renewal-20261112-r185', 'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'standby': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185-standby', 'manifest_sha256': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile_sha256': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b', 'standby_profile_sha256': '50bb0b8d9bd92516488a10ff8997d98b38ec0165c7b6fb170f5cb27758e2800e', 'policy': {'algorithm': 'FORECAST_HORIZON_EXPOSURE_V1', 'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE', 'drawdown_fraction': '0.20', 'engine_stake_seed': '0.0001', 'max_execution_concurrency': 1, 'max_pending_intents': 1, 'risk_day': 'UTC', 'schema_version': 2, 'signal_ttl_seconds': 60, 'horizon_minutes': 60, 'prediction_column': '&-return_60m'}}
 HELPER_PINS = {'R187_API_ADOPT_FIXED_CANDIDATE.py': 'ab67b62d03b051e777c6be14a83e6f6cc47c295688ff6c889a6251feaf74f2e9', 'R187_PREPARE_EXACT_CANDIDATE.py': 'f91be9b3d16aac38fc76aa04bca207bf1db6ae2bc5c2e6b8fd872027eb09d0c6'}
 
@@ -34,6 +35,72 @@ def helper_source(g,name):
     path=WORK/name;raw=g['read'](path,maximum=100000)
     need(sha(raw)==HELPER_PINS[name],'FIXED_HELPER_CHANGED')
     return path,raw
+
+
+def bind_current_predecessor(g):
+    """Preview the current predecessor; only the target/identity plan is frozen early."""
+    names=(g['BEFORE_POST_META_NAME'],g['META_NAME'],'ADOPTION_INTENT.json',
+        'CUTOVER_IN_PROGRESS','APPLIED.json','R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json')
+    need(not any(os.path.lexists(WORK/n)for n in names),'CURRENT_ATTEMPT_EXISTS_INSPECT')
+    raw=g['read'](WORK/'CURRENT_PREDECESSOR_PLAN.json',maximum=10000)
+    need(type(CURRENT_PREDECESSOR_PLAN_SHA256)is str and
+         sha(raw)==CURRENT_PREDECESSOR_PLAN_SHA256,'CURRENT_PREDECESSOR_PLAN_CHANGED')
+    plan=json.loads(raw)
+    keys={'schema','source_commit','receiver_source_commit','tag','release','standby',
+        'manifest_sha256','profile_sha256','standby_profile_sha256','old_release',
+        'old_manifest_sha256','old_financial_source_commit','old_policy_hash','commission_source'}
+    need(set(plan)==keys and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1',
+         'CURRENT_PREDECESSOR_PLAN_CONTRACT')
+    for key in ('source_commit','receiver_source_commit','old_financial_source_commit'):
+        need(type(plan[key])is str and re.fullmatch('[0-9a-f]{40}',plan[key]),'CURRENT_PLAN_SOURCE_REQUIRED')
+    manifest,_=g['verify_release'](plan['release'],plan['manifest_sha256'],
+        plan['source_commit'],plan['profile_sha256'])
+    g['verify_release'](plan['standby'],plan['manifest_sha256'],plan['source_commit'],
+        plan['standby_profile_sha256'])
+    need(manifest['tag']==plan['tag'],'CURRENT_PLAN_TAG_CHANGED')
+    g['verify_release'](plan['old_release'],plan['old_manifest_sha256'])
+    before=g['read'](g['CONFIG']);cfg=json.loads(before);digest=cfg['selected_package_sha256']
+    need(cfg['limits']['release_root']==plan['old_release'],'CURRENT_PLAN_OLD_RELEASE_CHANGED')
+    with g['sql'](g['ROOT']/'consumer.sqlite3')as c:
+        row=c.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(digest,)).fetchone()
+    need(row is not None and row[1]=='RUNNING','CURRENT_PREDECESSOR_NOT_RUNNING')
+    record=json.loads(row[2]);oldraw=g['blob'](row[2]);oldbase=g['ROOT']/digest
+    need(record['account_gate_scope']['source_commit']==plan['old_financial_source_commit'],
+         'CURRENT_PLAN_OLD_FINANCIAL_SOURCE_CHANGED')
+    need(g['read'](oldbase/'input/binding.json')==oldraw,'CURRENT_PREDECESSOR_BINDING_CHANGED')
+    D=g['modules'](plan);scope=[record['account_gate_scope'][k]for k in('environment','exchange','account_id')]
+    need(plan['commission_source']['account_scope']==scope and
+         D['digest'](D['policy_for'](record['account_gate_scope']))==plan['old_policy_hash'],
+         'CURRENT_PLAN_ACCOUNT_OR_POLICY_CHANGED')
+    D['Controller'](root=g['HOME']).intake_ready(plan['receiver_source_commit'])
+    paths={g[k]for k in('CONFIG','DEPLOY','SWITCH','DROP','WRAPPER','SELECTION')}
+    paths|={oldbase/n for n in('input/binding.json','control/native_current_start_attempt.json',
+        'control/native_rotation_clock.json','input/config.json','input/manifest.json')}
+    pins={}
+    for path in paths:
+        if not os.path.lexists(path):need(path==g['SELECTION'],'CURRENT_PREIMAGE_MISSING');pins[str(path)]=None
+        else:pins[str(path)]=sha(g['read'](path))
+    need(g['read'](g['CONFIG'])==before,'CURRENT_CHANGED_DURING_PREVIEW')
+    m={k:v for k,v in plan.items()if k not in('schema','old_financial_source_commit')}
+    m.update(ready=True,work=str(WORK),operator_sha256=OPERATOR_SHA256,
+        old_package_sha256=digest,old_run_id=row[0],old_record_sha256=sha(oldraw),
+        account_scope=D['encoded'](scope),preimages=pins)
+    preview=g['wire'](m)
+    g['_READONLY_BEFORE_POST_META']=preview
+    g['_PINNED_BEFORE_POST_META_SHA256']=sha(preview)
+
+
+def freeze_current_predecessor(g,p0):
+    """The same Owner invocation binds its fresh preview once, before the original hold."""
+    raw=g['_READONLY_BEFORE_POST_META'];expected=globals().get('_EXPECTED_BEFORE_POST_META_SHA256')
+    need(type(expected)is str and re.fullmatch('[0-9a-f]{64}',expected)and
+         sha(raw)==expected==p0['before_post_meta_sha256'],'CURRENT_PRECHECK_PREIMAGE_CHANGED')
+    path=WORK/g['BEFORE_POST_META_NAME']
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
+    g['sync_directory'](WORK)
+    need(g['read'](path,maximum=100000)==raw,'CURRENT_FROZEN_META_READBACK_CHANGED')
+    del g['_READONLY_BEFORE_POST_META']
 
 
 def prepare_checked(g):
@@ -331,7 +398,8 @@ def resume(g):
 def precheck(g):
     p0=prepare_checked(g)
     return {'state':'BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
-        'operator_sha256':OPERATOR_SHA256,'meta_sha256':BEFORE_META_SHA256,'work':str(WORK),
+        'operator_sha256':OPERATOR_SHA256,'meta_sha256':p0['before_post_meta_sha256'],'work':str(WORK),
+        'current_predecessor_plan_sha256':CURRENT_PREDECESSOR_PLAN_SHA256,
         'public':p0['public'],'target_policy':p0['target_policy'],
         'profile_sha256':target(p0)['profile_sha256'],'standby_profile_sha256':target(p0)['standby_profile_sha256'],
         'new_run_required':False,'financial_write':False,'parent_stopped':False}
@@ -493,6 +561,7 @@ def bind_dynamic_meta(g,p0,packet,result):
 def adopt(g):
     p0=prepare_checked(g)
     need(p0['m'].get('uninitialized_predecessor')is None,'COMMITTED_SELECTION_REQUIRES_RESUME')
+    if CURRENT_PREDECESSOR_PLAN_SHA256 is not None:freeze_current_predecessor(g,p0)
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
         if 'commission_source'in p0['m']:
@@ -514,6 +583,9 @@ def main():
     try:
         need(sys.argv[1:]in(['--precheck'],['--resume-precheck'],['--adopt'],['--resume']),'USE_PRECHECK_OR_EXPLICIT_OWNER_ADOPT')
         g=load_operator()
+        if CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
+            need(sys.argv[1:]in(['--precheck'],['--adopt']),'CURRENT_RESUME_REQUIRES_FROZEN_ORIGINAL')
+            bind_current_predecessor(g)
         answer=(precheck(g)if sys.argv[1:]==['--precheck']else
                 resume_precheck(g)if sys.argv[1:]==['--resume-precheck']else
                 resume(g)if sys.argv[1:]==['--resume']else adopt(g))

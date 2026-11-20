@@ -30,11 +30,16 @@ def original(name):
     if sha(raw)!=PINS[name]:raise RuntimeError('FIXED_LOCAL_SOURCE_CHANGED:'+name)
     return runpy.run_path(str(p),run_name='r187_owner_import')
 
-def remote_argv(mode):
+def remote_argv(mode,*,expected_before_post_meta_sha256=None):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
     path,pin=(WORK+'/'+HUB_RESUME_DRIVER_NAME,HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume')else(REMOTE,HUB_DRIVER_SHA256)
-    code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__")'
+    initial={}
+    if expected_before_post_meta_sha256 is not None:
+        if mode!='--adopt'or not re.fullmatch('[0-9a-f]{64}',expected_before_post_meta_sha256):
+            raise RuntimeError('CURRENT_PRECHECK_HASH_REQUIRED')
+        initial['_EXPECTED_BEFORE_POST_META_SHA256']=expected_before_post_meta_sha256
+    code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__",init_globals='+repr(initial)+')'
     return SSH+['/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '+shlex.quote(code)]
 
 def record(name,body,*,folder=None):
@@ -262,7 +267,9 @@ def adopt(*,continuation=False):
             emit(json.dumps({'phase':('CONTINUE_ORIGINAL_HELD_PARTIAL_ATTEMPT'if check.get('partial_refresh')is not None
                 else'ROOT_CONFIRMED_NO_EFFECT_SAME_INTENT'),'precheck':check}))
         with stderr_path.open('ab'if append else'xb')as errorlog:
-            process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt'),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
+            kwargs=({'expected_before_post_meta_sha256':check['hub']['meta_sha256']}
+                if not continuation and check['hub'].get('current_predecessor_plan_sha256')is not None else{})
+            process=subprocess.Popen(remote_argv('--resume'if continuation else'--adopt',**kwargs),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=errorlog)
             # The original hold may use stop=120s and API=180s; do not cut
             # the engineering session off before those bounded steps finish.
             raw=bytearray();until=time.monotonic()+600
