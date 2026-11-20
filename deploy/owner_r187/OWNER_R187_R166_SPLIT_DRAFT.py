@@ -306,7 +306,10 @@ def venue_flat(p):
 
 def before_post_meta():
     """A separate fixed old-only recipe; no pretend digest/run for an unsigned package."""
-    path=Path(__file__).with_name(BEFORE_POST_META_NAME);raw=read(path,maximum=100_000)
+    path=Path(__file__).with_name(BEFORE_POST_META_NAME)
+    raw=globals().get('_READONLY_BEFORE_POST_META')
+    if raw is None:raw=read(path,maximum=100_000)
+    else:need(type(raw)is bytes and len(raw)<=100_000,'BEFORE_POST_PREVIEW_BYTES_REQUIRED')
     pin=globals().get('_PINNED_BEFORE_POST_META_SHA256')
     need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin)and sha(raw)==pin,'BEFORE_POST_META_PIN_REQUIRED')
     m=json.loads(raw)
@@ -401,6 +404,7 @@ def hold_before_post(p):
     spans POST. On failure leave the durable fence for inspection; never restart
     R150 here. Old bot stays alive with entries closed and exits still managed.
     """
+    need(globals().get('_READONLY_BEFORE_POST_META')is None,'READONLY_PREVIEW_CANNOT_HOLD')
     need(p.get('before_post')is True,'BEFORE_POST_CONTEXT_REQUIRED')
     with existing_lock(CFGDIR/'live_transition.lock')as transition_fd:
         preimages_equal(p);old_flat(p);venue_flat(p);window()
