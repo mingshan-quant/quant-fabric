@@ -339,8 +339,20 @@ class EntryObservationLogTests(unittest.TestCase):
                 self.assertEqual(json.loads(lines[-1].split("qf_entry_observation ", 1)[1])["number"], 19)
                 self.assertEqual(len(list(Path(directory).glob("freqtrade.log*"))), 2)
                 self.assertEqual(console_bytes.getvalue(), "")
-                with patch.object(handler, "handle", side_effect=OSError("unwritable")):
+                with logfile.open(encoding="utf-8") as readonly, \
+                     patch.object(handler, "stream", readonly), patch("sys.stderr", new=io.StringIO()) as stderr:
                     self.assertIsNone(boot.write_entry_observation({"kind": "ANALYSIS"}))
+                    self.assertEqual(stderr.getvalue(), "")
+                    self.assertEqual(console_bytes.getvalue(), "")
+
+    def test_observed_candle_exposes_commission_suppression(self):
+        frame = NS(empty=False, iloc=[dict(date=NOW, enter_long=0, enter_short=0,
+                                           qf_commission_quote_status="ValueError")])
+        bot = NS(strategy=NS(timeframe="1m"), dataprovider=NS(
+            get_analyzed_dataframe=lambda *_: (frame, NOW)))
+        row = boot.analysis_cursor(bot, [PAIR])["pairs"][PAIR]
+        self.assertEqual(row["commission_signal_suppression"], "ValueError")
+        self.assertEqual((row["enter_long"], row["enter_short"]), (0, 0))
 
     def test_reason_records_code_without_appending_upstream_details(self):
         self.assertEqual(boot.entry_observation_reason("ordinary_incident_request_rejected:private detail"),

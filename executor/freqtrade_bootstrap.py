@@ -428,6 +428,10 @@ def analysis_cursor(bot, pairs):
                 "cache_updated_at": analyzed_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
                     if isinstance(analyzed_at, datetime) and analyzed_at.tzinfo is not None else None,
                 **{k: int(row[k] == 1) if k in row else None for k in ("enter_long", "enter_short")}}
+            status = row.get("qf_commission_quote_status")
+            if isinstance(status, str) and status:
+                cursors[pair]["commission_signal_suppression"] = (
+                    status if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", status) else "UNKNOWN")
         except Exception as exc:
             cursors[pair] = {"state": "UNKNOWN", "error": type(exc).__name__}
     return {"state": "CACHED_AFTER_PROCESS", "timeframe": bot.strategy.timeframe, "pairs": cursors}
@@ -453,7 +457,19 @@ def write_entry_observation(event):
                 message = json.dumps(event, separators=(",", ":"))
                 record = logger.makeRecord("quant_fabric.entry", logging.INFO, __file__, 0,
                     "qf_entry_observation %s", (message,), None)
-                handler.handle(record)
+                filtered = handler.filter(record)
+                if not filtered:
+                    break
+                if isinstance(filtered, logging.LogRecord):
+                    record = filtered
+                # Keep the handler's lock and rotation. emit() reports write
+                # faults on stderr, which is not rotated by this handler.
+                with handler.lock:
+                    if handler.shouldRollover(record):
+                        handler.doRollover()
+                    if handler.stream is not None:
+                        handler.stream.write(handler.format(record) + handler.terminator)
+                        handler.flush()
                 break
     except Exception:
         pass  # Missing observation is a coverage gap and must never change execution.
@@ -499,6 +515,7 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
             client.need(self.model_exports==models and self.model_valid_until==limits,
                         'account_commission_checkpoint_changed')
             result['qf_commission_quote_json']=''
+            result['qf_commission_quote_status']=''
             if result.iloc[-1].get('enter_long',0)==1 or result.iloc[-1].get('enter_short',0)==1:
                 result.loc[result.index[-1],'qf_commission_quote_json']=client.encoded(quote)
             return result
@@ -647,7 +664,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 if closed > at:
                     continue
                 signal_at = closed.isoformat().replace("+00:00", "Z")
-                state = (signal_at, row["enter_long"], row["enter_short"], allowed, gate_reason)
+                suppression = row.get("commission_signal_suppression")
+                state = (signal_at, row["enter_long"], row["enter_short"], suppression, allowed, gate_reason)
                 if last_analysis.get(pair) == state:
                     continue
                 last_analysis[pair] = state
@@ -655,6 +673,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     at=at.isoformat().replace("+00:00", "Z"), signal_at=signal_at,
                     cache_updated_at=row["cache_updated_at"],
                     enter_long=row["enter_long"], enter_short=row["enter_short"],
+                    commission_signal_suppression=suppression,
                     gate_before_process=allowed, gate_reason=gate_reason))
         except Exception:
             pass  # Incomplete sampling never changes the original process result.
@@ -734,9 +753,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             try:
                 entry_extra={}
                 commission_quote=guard.commission_quote_for(pair,signal_at,frame.iloc[-1].get('qf_commission_quote_json'))
-                if commission_quote is not None:entry_extra['commission_quote']=commission_quote
-                if observed is not None:
-                    observed["commission_checked_at"] = stamp()
+                if commission_quote is not None:
+                    entry_extra['commission_quote']=commission_quote
+                    if observed is not None:
+                        observed["commission_checked_at"] = stamp()
+                elif observed is not None:
+                    observed["commission_quote"] = "ABSENT"
                 if is_dynamic(binding):
                     rate=price if price is not None else bot.exchange.get_rate(pair,side='entry',
                         is_short=bool(kw.get('is_short')),refresh=True)
@@ -759,6 +781,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     current=Decimal(order_plan['amount'])*Decimal(str(rate))
                     if observed is not None:
                         observed["plan_checked_at"] = stamp()
+                        observed["plan_source"] = "FROZEN" if frozen else "NEW"
                     if current>Decimal(order_plan['notional']):
                         if observed is not None:
                             observed.update(outcome="SKIPPED", reason="CURRENT_COST_ABOVE_FROZEN", outcome_at=stamp())
