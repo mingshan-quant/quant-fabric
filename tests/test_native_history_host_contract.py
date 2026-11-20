@@ -629,6 +629,7 @@ class FreshFreqAIHost(unittest.TestCase):
 
     def test_reproduction_key_uses_only_effective_base_config(self):
         self.verification_case();c=self.case;key=N.recipe_key(c.spec)
+        c.plan['recipe_identity']['mechanism_sha256']='f'*64
         c.plan['base_config'].update(bot_name='ignored-name',user_data_dir='/ignored/userdir',
             datadir='/ignored/base-datadir',available_capital=3000,stake_amount=25,
             dry_run_wallet=3000,max_open_trades=7,fee=.0014)

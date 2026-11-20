@@ -109,6 +109,8 @@ def recipe_key(spec):
     before=dict(parent['recipe_identity']);after=dict(plan['recipe_identity'])
     before.pop('mechanism_sha256',None);after.pop('mechanism_sha256',None)
     if before!=after:raise ValueError('historical_verification_recipe_changed')
+    identity.pop('mechanism_sha256',None)
+    scientific=F.digest(dict(backend=spec['backend'],recipe=identity))
     # Bind the actual consumed execution inputs, not names, timestamps or
     # ignored metadata. Identical reproduction requests remain idempotent.
     execution={k:plan[k]for k in ('source_files','data_files','datadir',
