@@ -372,7 +372,17 @@ def venue_flat(p,*,allow_exposure=False):
     if allow_exposure:
         from executor.live_venue_v1 import reconcile
         current=reconcile(p['_readonly_snapshot'],venue)
-        need(current['reconciled']is True and current['unknown_orders']==0,'VENUE_CURRENT_RECONCILIATION_UNKNOWN')
+        if current['reconciled']is not True or current['unknown_orders']!=0:
+            # Detect an interleaved local change, without accepting the cached
+            # Gate rows. The coordinator must repeat its complete read once.
+            previous=p['_readonly_snapshot']['snapshot_sha256']
+            old_flat(p,allow_exposure=True)
+            current=reconcile(p['_readonly_snapshot'],venue)
+            need(current['reconciled']is True and current['unknown_orders']==0,'VENUE_CURRENT_RECONCILIATION_UNKNOWN')
+            need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
+            need(previous!=p['_readonly_snapshot']['snapshot_sha256'],'VENUE_CURRENT_RECONCILIATION_UNKNOWN')
+            raise RuntimeError('READONLY_LOCAL_CHANGED_RECHECK')
+        need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
     return {'observed_at':venue['observed_at'],'position_count':len(venue['positions']),'open_order_count':len(venue['open_orders']),
             'source_sha256':sha(wire(venue['sources'])),'permissions':permissions}
 

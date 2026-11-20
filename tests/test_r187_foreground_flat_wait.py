@@ -74,8 +74,8 @@ class LocalAndVenueExposure(unittest.TestCase):
         now=datetime.now(timezone.utc);venue=dict(observed_at=now.isoformat(),modes_ok=True,
             positions=[{'SYNTHETIC':1}],quantities={'ETH/USDT:USDT':'0.01'},open_orders=[],sources={})
         reader=NS(snapshot=lambda:venue,permissions=lambda:{'read':True,'trade':True})
-        p=dict(oldrec={'account_gate_scope':dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})},
-               D={'BinanceReads':lambda *a,**kw:reader},_readonly_snapshot=snapshot)
+        self.p['oldrec']['account_gate_scope']=dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})
+        p=dict(self.p,D=dict(self.p['D'],BinanceReads=lambda *a,**kw:reader),_readonly_snapshot=snapshot)
         self.assertEqual(self.o.venue_flat(p,allow_exposure=True)['position_count'],1)
         with self.assertRaisesRegex(RuntimeError,'VENUE_EXPOSURE'):self.o.venue_flat(p)
         reader.permissions=lambda:{'read':True,'trade':False}
@@ -89,6 +89,48 @@ class LocalAndVenueExposure(unittest.TestCase):
         venue['quantities']['ETH/USDT:USDT']='0.01'
         venue['open_orders']=[dict(symbol='ETHUSDT',orderId='999',executedQty='0')]
         with self.assertRaisesRegex(RuntimeError,'CURRENT_RECONCILIATION'):self.o.venue_flat(p,allow_exposure=True)
+
+    def test_normal_exit_during_venue_get_is_resampled_once_and_not_a_strict_handoff(self):
+        with sqlite3.connect(self.c.db)as db:
+            closed=db.execute('SELECT * FROM orders WHERE id=2').fetchone()
+            db.execute('UPDATE trades SET is_open=1');db.execute('DELETE FROM orders WHERE id=2')
+        self.p['oldrec']['account_gate_scope']=dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})
+        before=self.o.old_flat(self.p,allow_exposure=True)
+        self.assertEqual(before['open_trades'],1)
+        venue=dict(observed_at=datetime.now(timezone.utc).isoformat(),modes_ok=True,
+                   positions=[],quantities={},open_orders=[],sources={})
+        def completed_exit():
+            with sqlite3.connect(self.c.db)as db:
+                db.execute('UPDATE trades SET is_open=0')
+                db.execute('INSERT INTO orders VALUES('+','.join('?'for _ in closed)+')',closed)
+            return venue
+        reader=NS(snapshot=completed_exit,permissions=lambda:{'read':True,'trade':True})
+        self.p['D']['BinanceReads']=lambda *a,**kw:reader
+        with patch.object(self.o,'old_flat',wraps=self.o.old_flat)as refresh:
+            with self.assertRaisesRegex(RuntimeError,'READONLY_LOCAL_CHANGED_RECHECK'):
+                self.o.venue_flat(self.p,allow_exposure=True)
+            refresh.assert_called_once_with(self.p,allow_exposure=True)
+        # This local proof never returns a successful precheck or financial readiness.
+        self.assertEqual(before['open_trades'],1)
+        self.assertEqual(self.o.local_exposure(self.p['_readonly_snapshot'])['open_trades'],0)
+        reader.snapshot=lambda:venue
+        with sqlite3.connect(self.c.journal)as db:db.execute("INSERT INTO account_native_requests VALUES('UNKNOWN')")
+        venue['quantities']={'ETH/USDT:USDT':'1'}
+        with self.assertRaisesRegex(RuntimeError,'WORKER_PENDING_DEFER'):
+            self.o.venue_flat(self.p,allow_exposure=True)
+
+    def test_venue_resample_does_not_hide_foreign_orders_or_stale_observation(self):
+        self.p['oldrec']['account_gate_scope']=dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})
+        self.o.old_flat(self.p,allow_exposure=True)
+        venue=dict(observed_at=datetime.now(timezone.utc).isoformat(),modes_ok=True,
+            positions=[],quantities={},open_orders=[dict(symbol='ETHUSDT',orderId='999',executedQty='0')],sources={})
+        self.p['D']['BinanceReads']=lambda *a,**kw:NS(snapshot=lambda:venue,permissions=lambda:{'read':True})
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_RECONCILIATION'):
+            self.o.venue_flat(self.p,allow_exposure=True)
+        venue['open_orders']=[];venue['observed_at']=(datetime.now(timezone.utc)-timedelta(seconds=21)).isoformat()
+        with patch.object(self.o,'old_flat',wraps=self.o.old_flat)as refresh:
+            with self.assertRaisesRegex(RuntimeError,'STALE'):self.o.venue_flat(self.p,allow_exposure=True)
+            refresh.assert_not_called()
 
     def held_fixture(self):
         record=self.p['oldrec'];record['account_gate_scope']=dict(entry_mode='STRATEGY',source_commit='b'*40)
@@ -127,6 +169,31 @@ class LocalAndVenueExposure(unittest.TestCase):
         self.assertEqual(self.o.old_flat(self.p,allow_exposure=True)['known_order_intents'],1)
         with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):self.o.no_pending(gate,self.p['m'])
         self.assertEqual(self.c.journal.read_bytes(),before)
+
+    def test_gate_becoming_unknown_during_exit_is_rejected_on_complete_recheck(self):
+        # Real Gate SQL, worker/wire journal and collector; only the external
+        # prepare wrapper and venue GET boundary are isolated here.
+        gate,body=self.held_fixture()
+        self.p['oldrec']['account_gate_scope'].update(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})
+        venue=dict(observed_at=datetime.now(timezone.utc).isoformat(),modes_ok=True,
+                   positions=[],quantities={},open_orders=[],sources={})
+        def close_and_invalidate():
+            with sqlite3.connect(self.c.db)as db:
+                db.execute('UPDATE trades SET is_open=0')
+                db.execute("INSERT INTO orders VALUES(2,1,'ETH/USDT:USDT','102','closed',.01,.01,2001,2001,'2026-11-18 02:00:00','sell',0)")
+            gate.execute("UPDATE account_gate_intents SET state='UNKNOWN'")
+            return venue
+        self.p['D']['BinanceReads']=lambda *a,**kw:NS(snapshot=close_and_invalidate,permissions=lambda:{'read':True})
+        def full_read(g,*,allow_exposure):
+            self.assertTrue(allow_exposure)
+            self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+            self.o.old_flat(self.p,allow_exposure=True)
+            self.o.venue_flat(self.p,allow_exposure=True)
+            self.fail('unknown Gate cannot yield a successful precheck')
+        h=load('R187_OWNER_HUB_COORDINATE')
+        with patch.object(h,'prepare_checked',side_effect=full_read)as checked,patch.object(h,'adopt')as adopt:
+            with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):h.precheck({},allow_flat_wait=True)
+            self.assertEqual(checked.call_count,2);adopt.assert_not_called()
         for state in('RESERVED','SUBMITTING','UNKNOWN'):
             gate.execute('UPDATE account_gate_intents SET state=?',(state,))
             with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):self.o.known_pending(gate,self.p['m'])
@@ -180,6 +247,29 @@ class LocalAndVenueExposure(unittest.TestCase):
 
 
 class RootReadonlyReply(unittest.TestCase):
+    def test_changed_local_read_repeats_full_gate_source_check_once_only(self):
+        h=load('R187_OWNER_HUB_COORDINATE')
+        p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),
+               venue={'observed_at':datetime.now(timezone.utc).isoformat()})
+        with patch.object(h,'prepare_checked',side_effect=[RuntimeError('READONLY_LOCAL_CHANGED_RECHECK'),p])as checked,\
+             patch.object(h,'target',return_value=dict(profile_sha256='b'*64,standby_profile_sha256='c'*64)):
+            self.assertEqual(h.precheck({},allow_flat_wait=True)['state'],WAIT)
+            self.assertEqual(checked.call_count,2)
+            self.assertTrue(all(call.kwargs=={'allow_exposure':True}for call in checked.call_args_list))
+        for second in ('HELD_INTENT_DEFER','POLICY_CHANGED_INSPECT','PREIMAGE_CHANGED_INSPECT',
+                       'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER','READONLY_LOCAL_CHANGED_RECHECK'):
+            with self.subTest(second=second),patch.object(h,'prepare_checked',side_effect=[
+                    RuntimeError('READONLY_LOCAL_CHANGED_RECHECK'),RuntimeError(second)])as checked:
+                with self.assertRaisesRegex(RuntimeError,second):h.precheck({},allow_flat_wait=True)
+                self.assertEqual(checked.call_count,2)
+        for first in ('VENUE_CURRENT_RECONCILIATION_UNKNOWN','WORKER_PENDING_DEFER','PREIMAGE_CHANGED_INSPECT'):
+            with self.subTest(first=first),patch.object(h,'prepare_checked',side_effect=RuntimeError(first))as checked:
+                with self.assertRaisesRegex(RuntimeError,first):h.precheck({},allow_flat_wait=True)
+                self.assertEqual(checked.call_count,1)
+        with patch.object(h,'prepare_checked',side_effect=RuntimeError('READONLY_LOCAL_CHANGED_RECHECK'))as checked:
+            with self.assertRaisesRegex(RuntimeError,'READONLY_LOCAL_CHANGED_RECHECK'):h.precheck({})
+            self.assertEqual(checked.call_count,1)
+
     def test_wait_reply_only_after_full_checked_prepare_and_never_on_mutating_mode(self):
         h=load('R187_OWNER_HUB_COORDINATE')
         p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),

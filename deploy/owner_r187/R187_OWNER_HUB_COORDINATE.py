@@ -396,7 +396,13 @@ def resume(g):
 
 
 def precheck(g,*,allow_flat_wait=False):
-    p0=prepare_checked(g,allow_exposure=True)if allow_flat_wait else prepare_checked(g)
+    try:
+        p0=prepare_checked(g,allow_exposure=True)if allow_flat_wait else prepare_checked(g)
+    except RuntimeError as error:
+        if not allow_flat_wait or str(error)!='READONLY_LOCAL_CHANGED_RECHECK':raise
+        # One complete fresh read, including Gate/source/worker/permissions.
+        # A second failure propagates; this never retries the financial handoff.
+        p0=prepare_checked(g,allow_exposure=True)
     state='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION'
     if allow_flat_wait and any(p0['wait_counts'].values()):
         state='BEFORE_POST_READONLY_WAIT_FLAT_NO_HOLD_NO_SIGN_NO_ADOPTION'
