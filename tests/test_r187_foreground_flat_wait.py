@@ -17,7 +17,7 @@ from unittest.mock import Mock, patch
 ROOT=Path(__file__).resolve().parents[1]
 D=ROOT/'deploy/owner_r187'
 KEYS=('status_open_trades','status_open_orders','local_open_trades',
-      'local_open_orders','venue_positions','venue_open_orders')
+      'local_open_orders','venue_positions','venue_open_orders','known_order_intents')
 READY='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION'
 WAIT='BEFORE_POST_READONLY_WAIT_FLAT_NO_HOLD_NO_SIGN_NO_ADOPTION'
 
@@ -68,11 +68,14 @@ class LocalAndVenueExposure(unittest.TestCase):
                 self.o.local_exposure(dict(trades=[],orders=[dict(ft_is_open=flag,status=status)]))
 
     def test_venue_permissions_modes_and_freshness_remain_mandatory_with_exposure(self):
+        with sqlite3.connect(self.c.db)as db:
+            db.execute('UPDATE trades SET is_open=1');db.execute('DELETE FROM orders WHERE id=2')
+        snapshot=self.p['D']['collect_native'](self.p['oldbase']/'state',self.p['oldrec'])
         now=datetime.now(timezone.utc);venue=dict(observed_at=now.isoformat(),modes_ok=True,
-            positions=[{'SYNTHETIC':1}],open_orders=[],sources={})
+            positions=[{'SYNTHETIC':1}],quantities={'ETH/USDT:USDT':'0.01'},open_orders=[],sources={})
         reader=NS(snapshot=lambda:venue,permissions=lambda:{'read':True,'trade':True})
         p=dict(oldrec={'account_gate_scope':dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})},
-               D={'BinanceReads':lambda *a,**kw:reader})
+               D={'BinanceReads':lambda *a,**kw:reader},_readonly_snapshot=snapshot)
         self.assertEqual(self.o.venue_flat(p,allow_exposure=True)['position_count'],1)
         with self.assertRaisesRegex(RuntimeError,'VENUE_EXPOSURE'):self.o.venue_flat(p)
         reader.permissions=lambda:{'read':True,'trade':False}
@@ -81,6 +84,64 @@ class LocalAndVenueExposure(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'PERMISSIONS'):self.o.venue_flat(p,allow_exposure=True)
         venue['modes_ok']=True;venue['observed_at']=(now-timedelta(seconds=30)).isoformat()
         with self.assertRaisesRegex(RuntimeError,'STALE'):self.o.venue_flat(p,allow_exposure=True)
+        venue['observed_at']=now.isoformat();venue['quantities']['ETH/USDT:USDT']='0.02'
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_RECONCILIATION'):self.o.venue_flat(p,allow_exposure=True)
+        venue['quantities']['ETH/USDT:USDT']='0.01'
+        venue['open_orders']=[dict(symbol='ETHUSDT',orderId='999',executedQty='0')]
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_RECONCILIATION'):self.o.venue_flat(p,allow_exposure=True)
+
+    def held_fixture(self):
+        record=self.p['oldrec'];record['account_gate_scope']=dict(entry_mode='STRATEGY',source_commit='b'*40)
+        self.p['m']=dict(account_scope='["LIVE","binance","SYNTHETIC"]',old_run_id=record['run_id'],
+                         old_package_sha256=record['package_sha256'],old_policy_hash='c'*64)
+        body=dict(intent_id='test-intent',client_order_id='qf-SYNTHETIC',scope=self.p['m']['account_scope'],
+            run_id=record['run_id'],package_sha256=record['package_sha256'],policy_sha256='c'*64,
+            execution_version='b'*40,strategy_id='Synthetic',pair='ETH/USDT:USDT',signal_at='2026-11-18T01:00:00Z')
+        gate=sqlite3.connect(':memory:');self.addCleanup(gate.close)
+        gate.execute('CREATE TABLE account_gate_intents(scope TEXT,intent_id TEXT,body TEXT,state TEXT,order_id TEXT)')
+        gate.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?)',
+                     (body['scope'],body['intent_id'],json.dumps(body),'ORDER_KNOWN','ETHUSDT:101'))
+        with sqlite3.connect(self.c.db)as db:
+            db.execute('UPDATE trades SET is_open=1');db.execute('DELETE FROM orders WHERE id=2')
+        with sqlite3.connect(self.c.journal)as db:
+            db.execute('ALTER TABLE account_native_requests ADD COLUMN client_id TEXT')
+            db.execute('ALTER TABLE account_native_requests ADD COLUMN body TEXT')
+            db.execute('ALTER TABLE account_native_requests ADD COLUMN order_id TEXT')
+            db.execute('INSERT INTO account_native_requests VALUES(?,?,?,?)',
+                       ('ORDER_RETURNED',body['client_order_id'],json.dumps(body),'101'))
+            db.execute('INSERT INTO order_bindings VALUES(?,?,?,?)',(body['pair'],'101',body['signal_at'],'ENTRY'))
+            db.execute('DROP TABLE live_wire_v1')
+            db.execute('CREATE TABLE live_wire_v1(client_id TEXT,body TEXT,seed TEXT,state TEXT,returned TEXT)')
+            db.execute('INSERT INTO live_wire_v1 VALUES(?,?,?,?,?)',(body['client_order_id'],
+                json.dumps(dict(run_id=body['run_id'],symbol=body['pair'])),
+                json.dumps(dict(kind='ENTRY',pair=body['pair'],signal_at=body['signal_at'])),'ADOPTED',
+                json.dumps(dict(id='101',clientOrderId=body['client_order_id'],symbol=body['pair']))))
+        return gate,body
+
+    def test_known_gate_entry_uses_scoped_order_and_preserves_original_strict_handoff(self):
+        gate,body=self.held_fixture();before=self.c.journal.read_bytes()
+        self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+        self.assertEqual(self.o.old_flat(self.p,allow_exposure=True)['known_order_intents'],1)
+        with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):self.o.no_pending(gate,self.p['m'])
+        self.assertEqual(self.c.journal.read_bytes(),before)
+        for state in('RESERVED','SUBMITTING','UNKNOWN'):
+            gate.execute('UPDATE account_gate_intents SET state=?',(state,))
+            with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):self.o.known_pending(gate,self.p['m'])
+
+    def test_gate_wrong_binding_or_unproven_worker_wire_cannot_become_wait(self):
+        gate,body=self.held_fixture()
+        for key in('run_id','package_sha256','scope','policy_sha256','execution_version'):
+            with self.subTest(key=key):
+                wrong=dict(body,**{key:'WRONG'});gate.execute('UPDATE account_gate_intents SET body=?',(json.dumps(wrong),))
+                self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+                with self.assertRaisesRegex(RuntimeError,'HELD_ORDER_BINDING'):self.o.old_flat(self.p,allow_exposure=True)
+        gate.execute('UPDATE account_gate_intents SET body=?,order_id=?',(json.dumps(body),'SOLUSDT:101'))
+        self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+        with self.assertRaisesRegex(RuntimeError,'HELD_ORIGINAL_ORDER'):self.o.old_flat(self.p,allow_exposure=True)
+        gate.execute('UPDATE account_gate_intents SET order_id=?',('ETHUSDT:101',))
+        self.p['held_order_intents']=self.o.known_pending(gate,self.p['m'])
+        with sqlite3.connect(self.c.journal)as db:db.execute("UPDATE live_wire_v1 SET state='ADOPTED_NO_ORDER'")
+        with self.assertRaisesRegex(RuntimeError,'HELD_WIRE_ORDER'):self.o.old_flat(self.p,allow_exposure=True)
 
 
 class RootReadonlyReply(unittest.TestCase):
@@ -95,6 +156,8 @@ class RootReadonlyReply(unittest.TestCase):
             self.assertEqual(result['state'],WAIT);self.assertFalse(result['financial_write'])
             self.assertEqual(result['wait_counts'],p['wait_counts'])
             self.assertEqual(result['observed_at'],p['venue']['observed_at'])
+            p['wait_counts']=dict.fromkeys(KEYS,0);p['wait_counts']['known_order_intents']=1
+            self.assertEqual(h.precheck({},allow_flat_wait=True)['state'],WAIT)
             checked.reset_mock();p['wait_counts']=dict.fromkeys(KEYS,0)
             self.assertEqual(h.precheck({},allow_flat_wait=True)['state'],READY)
             checked.reset_mock();self.assertEqual(h.precheck({})['state'],READY);checked.assert_called_once_with({})
