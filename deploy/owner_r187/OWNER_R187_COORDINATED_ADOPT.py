@@ -109,7 +109,7 @@ def wait_for_flat(*,budget_seconds=7200,interval_seconds=30,clock=time.monotonic
     if HEALTHY_REFRESH_PLAN_SHA256 is None:return
     source=Path(__file__);identity=sha(source.read_bytes());start=clock();last=None
     counts={'status_open_trades','status_open_orders','local_open_trades',
-            'local_open_orders','venue_positions','venue_open_orders'}
+            'local_open_orders','venue_positions','venue_open_orders','known_order_intents'}
     while True:
         if sha(source.read_bytes())!=identity:raise RuntimeError('FLAT_WAIT_CALLER_CHANGED')
         plan=SOURCES/'R187_MINI_HEALTHY_REFRESH_PLAN.json'

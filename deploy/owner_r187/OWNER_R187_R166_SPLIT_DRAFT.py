@@ -243,6 +243,58 @@ def no_pending(c,m):
         (m['account_scope'],*HELD)).fetchone()[0]==0,'HELD_INTENT_DEFER')
 
 
+def known_pending(c,m):
+    from executor.account_gate_v1 import HELD
+    rows=c.execute('SELECT intent_id,body,state,order_id,client_order_id,strategy_id,signal_id FROM account_gate_intents WHERE scope=? AND state IN ('+','.join('?'for _ in HELD)+')',
+        (m['account_scope'],*HELD)).fetchall()
+    need(all(row[2]=='ORDER_KNOWN'for row in rows),'HELD_INTENT_DEFER')
+    for row in rows:
+        body=json.loads(row[1])
+        need(tuple(row[4:])==tuple(body[k]for k in('client_order_id','strategy_id','signal_id')),
+             'HELD_ORDER_COLUMNS_UNKNOWN')
+    return [row[:4]for row in rows]
+
+
+def known_order_intents(p,snap,journal):
+    """Read original scoped IDs and worker bindings; never construct a writing Gate."""
+    from executor.account_native_root import NativeAccountRoot
+    from types import SimpleNamespace
+    reader=SimpleNamespace(uid=p['old'].limits.uid,record=p['oldrec'])
+    rows=p.get('held_order_intents',[]);trades={t['id']:t for t in snap['trades']}
+    for identity,raw,state,order_id in rows:
+        body=json.loads(raw)
+        need(state=='ORDER_KNOWN'and body['intent_id']==identity and body['scope']==p['m']['account_scope']
+             and body['run_id']==p['m']['old_run_id']and body['package_sha256']==p['m']['old_package_sha256']
+             and body['policy_sha256']==p['m']['old_policy_hash']
+             and body['execution_version']==p['oldrec']['account_gate_scope']['source_commit']
+             and body['strategy_id']==p['oldrec']['strategy_class']and body['pair']in p['oldrec']['pairs'],
+             'HELD_ORDER_BINDING_UNKNOWN')
+        matched=[o for o in snap['orders']if o['ft_pair']==body['pair']
+                 and NativeAccountRoot.scoped_order_id(reader,o['order_id'],o['ft_pair'])==order_id]
+        need(len(matched)==1,'HELD_ORIGINAL_ORDER_UNKNOWN');order=matched[0];trade=trades[order['ft_trade_id']]
+        need(trade['strategy']==body['strategy_id']and order['ft_order_side']==('sell'if trade['is_short']else'buy'),
+             'HELD_ORIGINAL_ENTRY_UNKNOWN')
+        local,native=NativeAccountRoot.worker_row(reader,{'state_path':p['oldbase']/'state','record':p['oldrec']},body['client_order_id'])
+        original={k:v for k,v in body.items()if k not in('scope','expires_at','policy_sha256')}
+        required={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256',
+                  'execution_version','strategy_id','pair','notional','leverage'}
+        need(required<=set(original)<=required|{'fee_rate','order_plan','position_plan','commission_quote'},
+             'HELD_ORDER_REQUEST_UNKNOWN')
+        need(local is not None and local['phase']=='ORDER_RETURNED'
+             and local['body']==original
+             and local['order_id']==str(order['order_id'])and native is not None and native[1]==str(order['order_id']),
+             'HELD_WORKER_ORDER_UNKNOWN')
+        wire=journal.execute('SELECT body,seed,state,returned FROM live_wire_v1 WHERE client_id=?',
+                             (body['client_order_id'],)).fetchone()
+        need(wire is not None and wire[2]=='ADOPTED'and wire[3]is not None,'HELD_WIRE_ORDER_UNKNOWN')
+        sent,seed,returned=json.loads(wire[0]),json.loads(wire[1]),json.loads(wire[3])
+        need(sent['run_id']==body['run_id']and sent['symbol']==body['pair']
+             and seed['kind']=='ENTRY'and seed['pair']==body['pair']and seed['signal_at']==body['signal_at']
+             and returned['clientOrderId']==body['client_order_id']and returned['symbol']==body['pair']
+             and str(returned['id'])==str(order['order_id']),'HELD_WIRE_BINDING_UNKNOWN')
+    return len(rows)
+
+
 def old_financial_source_matches(scope,deployment,switch,manifest):
     return scope==deployment==switch and (scope==manifest['source_commit']or
         manifest.get('runtime_financial_profile_separate')is True
@@ -292,19 +344,22 @@ def old_flat(p,*,allow_exposure=False):
     # Only outstanding management obligations prevent an empty-boundary cutover.
     exposure=local_exposure(snap)
     need(allow_exposure or not any(exposure.values()),'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER')
+    known=0
+    if allow_exposure:p['_readonly_snapshot']=snap
     db=p['oldbase']/'state/entry_attempts.sqlite3';uid=p['old'].limits.uid
     need(db.resolve()==db and db.stat().st_uid==uid and not db.is_symlink(),'WORKER_JOURNAL_BOUNDARY')
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=3))as c:
         c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF');c.execute('BEGIN')
         tables={r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
         need({'account_native_requests','live_wire_v1'}<=tables,'WORKER_SCHEMA_UNKNOWN')
+        if allow_exposure:known=known_order_intents(p,snap,c)
         need(c.execute("SELECT count(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]==0,'WORKER_PENDING_DEFER')
         need(c.execute("SELECT count(*) FROM live_wire_v1 WHERE state NOT IN ('ADOPTED','ADOPTED_NO_ORDER')").fetchone()[0]==0,'WIRE_UNSETTLED_DEFER')
         if 'daily_native_intents'in tables:
             need(c.execute("SELECT count(*) FROM daily_native_intents WHERE state NOT IN ('BOUND','NO_CREATE','NO_FILL')").fetchone()[0]==0,'DAILY_PENDING_DEFER')
     return {'trades':len(snap['trades']),'orders':len(snap['orders']),
             **exposure,'worker_unsettled':0,
-            'snapshot_sha256':snap['snapshot_sha256']}
+            'snapshot_sha256':snap['snapshot_sha256'],**({'known_order_intents':known}if allow_exposure else{})}
 
 
 def venue_flat(p,*,allow_exposure=False):
@@ -314,6 +369,10 @@ def venue_flat(p,*,allow_exposure=False):
     need(0<=(datetime.now(timezone.utc)-at).total_seconds()<=20,'VENUE_STALE_DEFER')
     need(all(permissions.values()) and venue['modes_ok'],'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER')
     need(allow_exposure or not venue['positions'] and not venue['open_orders'],'VENUE_EXPOSURE_OR_PERMISSIONS_DEFER')
+    if allow_exposure:
+        from executor.live_venue_v1 import reconcile
+        current=reconcile(p['_readonly_snapshot'],venue)
+        need(current['reconciled']is True and current['unknown_orders']==0,'VENUE_CURRENT_RECONCILIATION_UNKNOWN')
     return {'observed_at':venue['observed_at'],'position_count':len(venue['positions']),'open_order_count':len(venue['open_orders']),
             'source_sha256':sha(wire(venue['sources'])),'permissions':permissions}
 
@@ -375,7 +434,7 @@ def prepare_before_post(*,allow_exposure=False):
          and switch['run_id']==m['old_run_id']and switch['package_sha256']==m['old_package_sha256'],'OLD_LIVE_ON_REQUIRED')
     with consumer.connect()as c:
         oldrec,oldrow=record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
-        no_pending(c,m)
+        held_order_intents=known_pending(c,m)if allow_exposure else no_pending(c,m)
         need(c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()==(m['old_policy_hash'],),
              'POLICY_CHANGED_INSPECT')
         need(not c.execute("SELECT 1 FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",(m['old_run_id'],)).fetchone(),
@@ -413,7 +472,8 @@ def prepare_before_post(*,allow_exposure=False):
     if allow_exposure:
         p['wait_counts']=dict(status_open_trades=status['open_trade_count'],status_open_orders=status['open_order_count'],
             local_open_trades=p['flat']['open_trades'],local_open_orders=p['flat']['open_orders'],
-            venue_positions=p['venue']['position_count'],venue_open_orders=p['venue']['open_order_count'])
+            venue_positions=p['venue']['position_count'],venue_open_orders=p['venue']['open_order_count'],
+            known_order_intents=p['flat']['known_order_intents'])
     p['public']={'state':'READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN','source_commit':m['source_commit'],
         'old_run':m['old_run_id'],'old_package_sha256':m['old_package_sha256'],'flat':p['flat'],'venue':p['venue'],
         'api_loaded_source_required_later':receiver_source_commit(m),
