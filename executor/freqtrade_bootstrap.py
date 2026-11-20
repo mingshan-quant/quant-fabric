@@ -12,10 +12,14 @@ import hashlib
 import inspect
 import importlib.util
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
 import re
 from pathlib import Path
 import sqlite3
+
+FREQTRADE_LOG = "/state/freqtrade.log"
 
 
 def execution_environment(binding):
@@ -431,6 +435,30 @@ def analysis_cursor(bot, pairs):
 
 
 
+def entry_observation_reason(value):
+    # Caller-provided detail may come from the exchange. Keep only the reason code.
+    code = value.partition(":")[0] if isinstance(value, str) else ""
+    if code == "PASS" or re.fullmatch(r"[a-z]+_[a-z0-9_]{1,100}|[A-Z]+(?:_[A-Z0-9]+){1,12}", code):
+        return code
+    return "UNKNOWN"
+
+
+def write_entry_observation(event):
+    """Use the existing bounded Freqtrade file, without copying to stderr."""
+    try:
+        logger = logging.getLogger()
+        for handler in logger.handlers:
+            if (isinstance(handler, RotatingFileHandler) and handler.baseFilename == FREQTRADE_LOG
+                    and handler.maxBytes > 0 and handler.backupCount > 0):
+                message = json.dumps(event, separators=(",", ":"))
+                record = logger.makeRecord("quant_fabric.entry", logging.INFO, __file__, 0,
+                    "qf_entry_observation %s", (message,), None)
+                handler.handle(record)
+                break
+    except Exception:
+        pass  # Missing observation is a coverage gap and must never change execution.
+
+
 def install_current_commission_reader(strategy,guard,*,clock=None):
     """Only the signed opt-in: refresh costs at the original callback, not exits."""
     from copy import deepcopy
@@ -599,6 +627,38 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             receipt['account_execution_role'] = binding['account_execution_role']
         atomic("/state/loaded_runtime.json", receipt)
 
+    observe_entries = binding["mode"] == "LIVE" and ordinary is not None and is_dynamic(binding)
+    pending_observations = ContextVar("qf_entry_observations", default=None)
+    last_analysis = {}
+
+    def flush_entry_observations(cursor, attempts, allowed, reason):
+        for event in attempts:
+            write_entry_observation(event)
+        try:
+            if cursor.get("state") != "CACHED_AFTER_PROCESS":
+                return
+            at = datetime.now(timezone.utc)
+            interval = timedelta(seconds=timeframe_to_seconds(cursor["timeframe"]))
+            gate_reason = entry_observation_reason(reason)
+            for pair, row in cursor["pairs"].items():
+                if row["state"] != "OBSERVED":
+                    continue
+                closed = parsed(row["candle_open_at"]) + interval
+                if closed > at:
+                    continue
+                signal_at = closed.isoformat().replace("+00:00", "Z")
+                state = (signal_at, row["enter_long"], row["enter_short"], allowed, gate_reason)
+                if last_analysis.get(pair) == state:
+                    continue
+                last_analysis[pair] = state
+                write_entry_observation(dict(kind="ANALYSIS", run_id=binding["run_id"], pair=pair,
+                    at=at.isoformat().replace("+00:00", "Z"), signal_at=signal_at,
+                    cache_updated_at=row["cache_updated_at"],
+                    enter_long=row["enter_long"], enter_short=row["enter_short"],
+                    gate_before_process=allowed, gate_reason=gate_reason))
+        except Exception:
+            pass  # Incomplete sampling never changes the original process result.
+
     def process(bot):
         allowed, reason = guard.allow()
         if binding['mode']=='LIVE':
@@ -618,6 +678,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         # PAUSED continues order management/exits in official 2026.9 process().
         bot.state = State.RUNNING if allowed and (daily is None or ordinary is not None) else State.PAUSED
         cursor = {"state": "PROCESS_FAILED"}
+        attempts = [] if observe_entries else None
+        observation_token = pending_observations.set(attempts)
         try:
             result = original_process(bot)
             try:
@@ -637,10 +699,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                            'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':binding['mode']=='LIVE'})
             return result
         finally:
+            pending_observations.reset(observation_token)
             atomic("/state/guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
                    "process_start_ticks": process_start_ticks(),
                    "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid(),
                    "analysis_cursor": cursor})
+            if attempts is not None:
+                flush_entry_observations(cursor, attempts, allowed, reason)
 
     def enter(bot, pair, stake_amount, price=None, **kw):
         daily_request = daily.journal.context.get() if daily is not None else None
@@ -655,6 +720,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             last = frame.iloc[-1]["date"]
             signal_at = (last.to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
         direction="short" if kw.get("is_short") else "long"
+        observed = None
+        attempts = pending_observations.get()
+        if attempts is not None and daily_request is None:
+            observed = dict(kind="CALLBACK", run_id=binding["run_id"], pair=pair, signal_at=signal_at,
+                direction=direction, at=stamp(), outcome="INCOMPLETE")
+            attempts.append(observed)
         client=None
         order_plan=None
         position_plan=None
@@ -664,11 +735,19 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 entry_extra={}
                 commission_quote=guard.commission_quote_for(pair,signal_at,frame.iloc[-1].get('qf_commission_quote_json'))
                 if commission_quote is not None:entry_extra['commission_quote']=commission_quote
+                if observed is not None:
+                    observed["commission_checked_at"] = stamp()
                 if is_dynamic(binding):
                     rate=price if price is not None else bot.exchange.get_rate(pair,side='entry',
                         is_short=bool(kw.get('is_short')),refresh=True)
+                    if observed is not None:
+                        observed["price_ready_at"] = stamp()
                     frozen=ordinary.frozen_request(pair,signal_at,direction)
-                    if frozen and frozen['phase']!='REQUESTED':return False
+                    if frozen and frozen['phase']!='REQUESTED':
+                        if observed is not None:
+                            observed.update(outcome="SKIPPED", reason="original_signal_already_attempted_or_closed",
+                                outcome_at=stamp())
+                        return False
                     if frozen:
                         order_plan=frozen['body']['order_plan']
                         position_plan=frozen['body']['position_plan']
@@ -678,7 +757,11 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                             **({'fee_rate':commission_quote['fee_rate']}if commission_quote is not None else{}))
                     if order_plan['ordertype']=='limit':rate=Decimal(order_plan['price'])
                     current=Decimal(order_plan['amount'])*Decimal(str(rate))
+                    if observed is not None:
+                        observed["plan_checked_at"] = stamp()
                     if current>Decimal(order_plan['notional']):
+                        if observed is not None:
+                            observed.update(outcome="SKIPPED", reason="CURRENT_COST_ABOVE_FROZEN", outcome_at=stamp())
                         atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
                             signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_ABOVE_FROZEN'))
                         return False  # Keep REQUESTED/body/permit/signal untouched.
@@ -733,15 +816,25 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 else:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,**entry_extra)
             except Exception as exc:
                 from executor.daily_probe_ctl import Blocked
+                reason = (str(exc) if isinstance(exc,Blocked) or (isinstance(exc,ValueError)
+                    and re.fullmatch(r'dynamic_[a-z0-9_]{1,100}|commission_quote_expired', str(exc)))
+                    else type(exc).__name__)
+                if observed is not None:
+                    code = "UNKNOWN"
+                    if isinstance(exc, Blocked) or (isinstance(exc, ValueError)
+                            and re.fullmatch(r"(?:dynamic|commission)_[a-z0-9_]{1,100}", str(exc))):
+                        code = entry_observation_reason(str(exc))
+                    observed.update(outcome="SKIPPED", reason=code, error_kind=type(exc).__name__, outcome_at=stamp())
                 atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
-                    signal_at=signal_at,at=stamp(),state='SKIPPED',
-                    reason=str(exc) if isinstance(exc,Blocked) or (isinstance(exc,ValueError)
-                        and re.fullmatch(r'dynamic_[a-z0-9_]{1,100}|commission_quote_expired',
-                                         str(exc))) else type(exc).__name__))
+                    signal_at=signal_at,at=stamp(),state='SKIPPED',reason=reason))
                 return False  # Original exits continue; no signal is fabricated.
         else:
             allowed,key=guard.reserve_signal(pair,signal_at,direction)
             client=daily_request
+        if observed is not None:
+            observed.update(permit_checked_at=stamp(), outcome="PERMITTED" if allowed else "NOT_PERMITTED")
+            if not allowed:
+                observed["reason"] = entry_observation_reason(key)
         if not allowed:
             return False
         atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
@@ -759,7 +852,15 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         if binding['mode']=='LIVE':context['enter_tag']=kw.get('enter_tag')
         token = guard.context.set(context)
         try:
-            return original_entry(bot, pair, stake_amount, price, **kw)
+            result = original_entry(bot, pair, stake_amount, price, **kw)
+            if observed is not None:
+                observed.update(outcome="ORIGINAL_ENTRY_RETURNED", outcome_at=stamp(),
+                    original_entry_result=result if isinstance(result, bool) else None)
+            return result
+        except Exception as exc:
+            if observed is not None:
+                observed.update(outcome="ORIGINAL_ENTRY_ERROR", outcome_at=stamp(), error_kind=type(exc).__name__)
+            raise
         finally:
             try:
                 if ordinary is not None and daily_request is None:ordinary.finish_entry(client)
@@ -935,7 +1036,7 @@ def main():
     args.extend([
         "--userdir", "/state/user_data", "--strategy-path", "/input/strategies",
         "--strategy", binding["strategy_class"], "--db-url", "sqlite:////state/"+('trades.live.sqlite' if binding['mode']=='LIVE'else'trades.dryrun.sqlite'),
-        "--logfile", "/state/freqtrade.log"])
+        "--logfile", FREQTRADE_LOG])
     official_main(args)
 
 
