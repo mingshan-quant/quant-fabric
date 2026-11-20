@@ -886,7 +886,7 @@ class OwnerDailyScale(unittest.TestCase):
             self.assertIn(word,text)
         output=next(line for line in text.splitlines() if line.startswith('研究与原件｜'))
         for field in('新增有效试验/成熟预测/晋级候选/Mini磁盘净增 UNKNOWN','缺Mini同窗原件',
-                     '原日报 same-original','完整源、逐项缺证、历史未加载及校验值保留在同一封口JSON'):
+                     '原日报 same-original','源索引、逐项缺证、历史分类及校验值保留在同一封口JSON'):
             self.assertIn(field,output)
         self.assertNotRegex(output,r'\d')  # Receipts and ACKs cannot supply Mini production counts.
         self.assertLessEqual(len(text.splitlines()),7)  # Includes the required draft warning.
