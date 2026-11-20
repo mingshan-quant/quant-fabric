@@ -289,7 +289,7 @@ class OwnerForeground(unittest.TestCase):
 
     def test_failed_readonly_exit_retains_response_identity_without_remote_text(self):
         stdout=b'{"state":"UNKNOWN","private_value":"SYNTHETIC_PRIVATE"}'
-        stderr=b'SYNTHETIC_PRIVATE\nRuntimeError: ORIGINAL_FLAT_CHANGED\n'
+        stderr=b'SYNTHETIC_PRIVATE\nRuntimeError: SYNTHETIC_PRIVATE_VALUE_0123456789\n'
         self.run.return_value=NS(returncode=1,stdout=stdout,stderr=stderr)
         adopt=Mock()
         with self.assertRaisesRegex(RuntimeError,'FLAT_WAIT_READONLY_FAILED_INSPECT'):
@@ -301,8 +301,7 @@ class OwnerForeground(unittest.TestCase):
         self.assertEqual(value['financial_effect'],'NONE_BEFORE_ADOPT')
         self.assertEqual(value['readonly_failure'],dict(returncode=1,
             stdout_bytes=len(stdout),stdout_sha256=self.m.sha(stdout),
-            stderr_bytes=len(stderr),stderr_sha256=self.m.sha(stderr),
-            error_code='ORIGINAL_FLAT_CHANGED'))
+            stderr_bytes=len(stderr),stderr_sha256=self.m.sha(stderr)))
         self.assertNotIn(b'SYNTHETIC_PRIVATE',raw)
         self.assertEqual(path.stat().st_mode&0o777,0o600)
 
@@ -319,13 +318,14 @@ class OwnerForeground(unittest.TestCase):
 
     def test_unknown_adopt_effect_is_not_claimed_readonly_or_retried(self):
         self.run.return_value=self.root_reply()
-        adopt=Mock(side_effect=RuntimeError('UNKNOWN_ORIGINAL_HOLD_INSPECT'))
-        with self.assertRaisesRegex(RuntimeError,'UNKNOWN_ORIGINAL_HOLD_INSPECT'):self.invoke(adopt)
+        adopt=Mock(side_effect=RuntimeError('SYNTHETIC_PRIVATE_VALUE_0123456789'))
+        with self.assertRaisesRegex(RuntimeError,'SYNTHETIC_PRIVATE_VALUE_0123456789'):self.invoke(adopt)
         adopt.assert_called_once()
         path,=self.root.glob('OWNER_R187_FOREGROUND_EXIT_*.json')
         value=json.loads(path.read_bytes())
         self.assertEqual(value['phase'],'ADOPT_STARTED')
         self.assertEqual(value['financial_effect'],'UNKNOWN_INSPECT_ORIGINAL_PHASES')
+        self.assertNotIn(b'SYNTHETIC_PRIVATE',path.read_bytes())
 
     def test_receipt_write_failure_keeps_original_failure_and_never_adopts(self):
         self.run.side_effect=KeyboardInterrupt;adopt=Mock();errors=io.StringIO()
@@ -334,6 +334,17 @@ class OwnerForeground(unittest.TestCase):
             self.invoke(adopt)
         adopt.assert_not_called()
         self.assertIn('OWNER_FOREGROUND_EXIT_RECEIPT_NOT_WRITTEN',errors.getvalue())
+
+    def test_closed_stderr_and_interrupted_receipt_cannot_replace_original_failure(self):
+        self.run.side_effect=RuntimeError('ORIGINAL_FAILURE_INSPECT');adopt=Mock()
+        errors=io.StringIO();errors.close()
+        for receipt_failure in(PermissionError,KeyboardInterrupt):
+            with self.subTest(receipt_failure=receipt_failure),\
+                    patch.object(self.m,'record',side_effect=receipt_failure),\
+                    patch.object(self.m.sys,'stderr',errors),\
+                    self.assertRaisesRegex(RuntimeError,'ORIGINAL_FAILURE_INSPECT'):
+                self.invoke(adopt)
+        adopt.assert_not_called()
 
     def test_wait_flag_can_never_be_attached_to_root_adopt_or_resume(self):
         for mode in('--adopt','--resume','--resume-precheck'):
