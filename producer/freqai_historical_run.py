@@ -111,9 +111,18 @@ def recipe_key(spec):
     if before!=after:raise ValueError('historical_verification_recipe_changed')
     # Bind the actual consumed execution inputs, not names, timestamps or
     # ignored metadata. Identical reproduction requests remain idempotent.
-    execution={k:plan[k]for k in ('source_files','data_files','datadir','base_config',
+    execution={k:plan[k]for k in ('source_files','data_files','datadir',
         'public_cache_dir','public_freeze','public_ledger_sha256','public_freeze_sha256',
         'backtest_valuation_grid','prediction_cache')}
+    from producer import runtime_context_v1 as R
+    config=R.execution_config(plan['base_config'])
+    # _build overrides these economic fields from the already-bound recipe.
+    # R's original projection also removes bot names and inactive file paths.
+    for key in ('dry_run','timeframe','max_open_trades','dry_run_wallet',
+                'available_capital','stake_amount','fee'):
+        config.pop(key)
+    config['exchange'].pop('pair_whitelist')
+    execution['base_config']=config
     return F.digest(dict(kind=v['kind'],scientific=scientific,
         parent_result_record_id=v['parent_result_record_id'],execution=execution))
 

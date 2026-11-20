@@ -627,6 +627,16 @@ class FreshFreqAIHost(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
             F._offline_records(c.root,[c.name])
 
+    def test_reproduction_key_uses_only_effective_base_config(self):
+        self.verification_case();c=self.case;key=N.recipe_key(c.spec)
+        c.plan['base_config'].update(bot_name='ignored-name',user_data_dir='/ignored/userdir',
+            datadir='/ignored/base-datadir',available_capital=3000,stake_amount=25,
+            dry_run_wallet=3000,max_open_trades=7,fee=.0014)
+        c.plan['base_config']['exchange']['pair_whitelist']=['ETH/USDT:USDT']
+        self.repin_verification();self.assertEqual(N.recipe_key(c.spec),key)
+        c.plan['base_config']['tradable_balance_ratio']=.95
+        self.repin_verification();self.assertNotEqual(N.recipe_key(c.spec),key)
+
     def test_changed_science_or_new_trial_claim_is_not_engineering_reproduction(self):
         self.verification_case();c=self.case;original=deepcopy(c.plan)
         for key,value,error in (('threshold_multiple',2,'recipe_changed'),
