@@ -218,6 +218,72 @@ class HubBackupTests(unittest.TestCase):
     with self.assertRaisesRegex(B.Refusal,code):B.hub_once(f.directory,f.config,f.remote_runner())
     self.assertEqual(p.read_bytes(),b'unknown remote original')
    finally:f.doCleanups()
+ def truncated_selection_fixture(self,terminal=True):
+  run='b'*32;request=dict(run=run,action='prepare');text=B.hub_helper_source(request)
+  sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
+   ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
+   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+  frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+  last=dict(code='HUB_SELECTION_CHANGED',error_class='Refusal',sqlite_error=None,frames=frames)
+  raw=B.wire(dict(stage='status_begin'))+B.wire(dict(stage='status_done'))
+  raw+=B.wire(dict(stage='snapshot_done',file='live_trades.synthetic.sqlite3',bytes=94208))*1400
+  raw+=B.wire(dict(stage='status_check_begin'))+B.wire(last)
+  hub=B.private_dir(self.directory/'hub');prior=dict(run_id=run,state='INSPECT_REQUIRED',transfer_schema=1,reason='HUB_SELECTION_CHANGED')
+  B.exclusive(hub/'RUN_STATE.json',B.wire(prior));diagnostic=B.stderr_diagnostic(raw,2)
+  if not terminal:diagnostic.pop('terminal_refusal',None)
+  diagnostic.update(stdout_bytes=0,helper_sha256=B.sha(text.encode()),request=request)
+  B.phase_stderr(hub,run,'capture',diagnostic)
+  return hub,prior,raw,last
+ def test_truncated_selection_same_id_recaptures_only_through_existing_remote_guard(self):
+  hub,prior,raw,last=self.truncated_selection_fixture(terminal=False)
+  before=(hub/'RUN_STATE.json').read_bytes();prefix=(hub/'capture.stderr.raw').read_bytes()
+  proof=B.hub_source_refusal_retry(hub,prior)
+  self.assertTrue(proof['diagnostic_truncated']);self.assertFalse(proof['terminal_refusal_preserved'])
+  self.assertEqual(proof['observed_sha256'],B.sha(raw));self.assertEqual(proof['diagnostic_sha256'],B.sha(prefix))
+  self.assertTrue(proof['requires_remote_empty_capture']);self.assertEqual((hub/'RUN_STATE.json').read_bytes(),before)
+  runner=self.remote_runner();answer=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(runner.calls[0],dict(run=prior['run_id'],action='prepare',empty_capture_only=True))
+  self.assertEqual(answer['archive'],prior['run_id']+'.tar.gz')
+  self.assertEqual(B.decode((hub/(prior['run_id']+'.verified.json')).read_bytes())['backup_run_id'],prior['run_id'])
+  retained=B.decode((hub/'RUN_STATE.json').read_bytes())['source_refusal_retry_of']
+  self.assertEqual(retained['reason'],'HUB_SELECTION_CHANGED');self.assertEqual(retained['observed_sha256'],B.sha(raw))
+  self.assertEqual(retained['diagnostic_sha256'],B.sha(prefix));self.assertTrue(retained['diagnostic_truncated'])
+ def test_truncated_selection_requires_exact_observed_request_program_and_output(self):
+  hub,prior,raw,last=self.truncated_selection_fixture(terminal=False);meta=B.decode((hub/'capture.stderr.json').read_bytes())
+  changes=[dict(stdout_bytes=None),dict(stdout_bytes=True),dict(stdout_bytes=1),dict(returncode=0),dict(partial=True),
+   dict(helper_sha256='0'*64),dict(run_id='c'*32),dict(request=dict(run='c'*32,action='prepare')),
+   dict(request=dict(run=prior['run_id'],action='read')),dict(observed_bytes=65536),dict(observed_sha256='UNKNOWN'),dict(sha256='0'*64)]
+  for change in changes:
+   B.cas(hub/'capture.stderr.json',B.wire(dict(meta,**change)),B.sha((hub/'capture.stderr.json').read_bytes()))
+   with self.subTest(change=change):self.assertIsNone(B.hub_source_refusal_retry(hub,prior))
+  B.cas(hub/'capture.stderr.json',B.wire(meta),B.sha((hub/'capture.stderr.json').read_bytes()))
+  self.assertIsNone(B.hub_source_refusal_retry(hub,dict(prior,reason='HUB_MISSING_TRADES_LOADED_OR_UNKNOWN')))
+  source=B.hub_helper_source
+  with patch.object(B,'hub_helper_source',side_effect=lambda request:source(request)+'# changed program\n'):
+   self.assertIsNone(B.hub_source_refusal_retry(hub,prior))
+  (hub/(prior['run_id']+'.partial')).write_bytes(b'unknown original')
+  self.assertIsNone(B.hub_source_refusal_retry(hub,prior))
+ def test_truncated_selection_terminal_is_bounded_original_and_corruption_refuses(self):
+  hub,prior,raw,last=self.truncated_selection_fixture();meta=B.decode((hub/'capture.stderr.json').read_bytes())
+  body=base64.b64decode(meta['terminal_refusal']['raw_b64'],validate=True)
+  self.assertEqual(B.decode(body),last);self.assertEqual(meta['terminal_refusal']['sha256'],B.sha(body))
+  self.assertTrue(meta['truncated']);self.assertEqual(meta['observed_sha256'],B.sha(raw))
+  self.assertTrue(B.hub_source_refusal_retry(hub,prior)['terminal_refusal_preserved'])
+  for body in (B.wire(dict(last,frames=[])),B.wire(dict(last,code='HUB_CAPTURE_FAILED'))):
+   bad=dict(meta,terminal_refusal=dict(bytes=len(body),sha256=B.sha(body),raw_b64=base64.b64encode(body).decode()))
+   B.cas(hub/'capture.stderr.json',B.wire(bad),B.sha((hub/'capture.stderr.json').read_bytes()))
+   self.assertIsNone(B.hub_source_refusal_retry(hub,prior))
+  for body in (b'not-json',B.wire(dict(last,padding='x'*5000))):
+   self.assertNotIn('terminal_refusal',B.stderr_diagnostic(body,2))
+ def test_truncated_selection_nonempty_remote_is_never_replaced(self):
+  for name,code in [('archive.tar.gz','HUB_SOURCE_REFUSAL_REMOTE_NOT_EMPTY'),('archive.json','HUB_SOURCE_REFUSAL_REMOTE_NOT_EMPTY'),('archive.partial','HUB_REMOTE_CAPTURE_INCOMPLETE_INSPECT')]:
+   f=HubBackupTests();f.setUp()
+   try:
+    hub,prior,raw,last=f.truncated_selection_fixture(terminal=False)
+    folder=B.private_dir(f.root/'08_backups'/('.qf-transfer-'+prior['run_id']));original=folder/name;original.write_bytes(b'unknown remote original')
+    with self.assertRaisesRegex(B.Refusal,code):B.hub_once(f.directory,f.config,f.remote_runner())
+    self.assertEqual(original.read_bytes(),b'unknown remote original')
+   finally:f.doCleanups()
  def test_uncreated_selected_db_retains_closed_history_policy_and_explicit_unknown(self):
   _,old,policy=self.select_unloaded_fixture();raw=self.archive(self.unloaded_observe)
   proof=B.hub_restore(raw,self.directory);missing=proof['selected_trades_missing']

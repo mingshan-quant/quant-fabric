@@ -606,8 +606,21 @@ def helper_source(action,expected=None,paper_volume=None):
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  raw=raw or b""
  if type(raw)is str:raw=raw.encode("utf-8",errors="replace")
- return dict(raw=raw[:65536],returncode=returncode,partial=partial,truncated=len(raw)>65536,
+ value=dict(raw=raw[:65536],returncode=returncode,partial=partial,truncated=len(raw)>65536,
   observed_bytes=len(raw),observed_sha256=sha(raw),exception_type=exception)
+ # Preserve one complete bounded terminal event separately from verbose progress.
+ # The original prefix and its honest truncation/full-stream pins remain intact.
+ end=len(raw)-int(raw.endswith(b'\n'));start=raw.rfind(b'\n',max(0,end-4097),end)
+ if end-start-1<=4096 and(start>=0 or end<=4096):
+  terminal=raw[start+1:end]
+  try:
+   event=decode(terminal)
+   if(type(event)is dict and event.get('error_class')=='Refusal'
+    and type(event.get('code'))is str and re.fullmatch('[A-Z][A-Z0-9_]{0,95}',event['code'])
+    and type(event.get('frames'))is list):
+    value['terminal_refusal']=dict(bytes=len(terminal),sha256=sha(terminal),raw_b64=base64.b64encode(terminal).decode())
+  except(Refusal,ValueError,TypeError):pass
+ return value
 
 def phase_stderr(directory,run,phase,diagnostic):
  need(hexval(run,32)and phase in("capture","init","restore"),"DIAGNOSTIC_SLOT_SCOPE")
@@ -1535,15 +1548,69 @@ def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,time
  if out is None:
   need(len(result.stdout)<=4096,'HUB_REMOTE_RESPONSE_BOUND');return decode(result.stdout)
 
+def hub_truncated_selection_refusal_retry(prior,meta,raw):
+ """Separate known-program/zero-output evidence; not a complete stderr claim."""
+ run=prior['run_id'];saved=meta.get('request')
+ need(prior['reason']=='HUB_SELECTION_CHANGED'and meta.get('run_id')==run
+  and meta.get('phase')=='capture'and meta.get('returncode')==2
+  and meta.get('partial')is False and meta.get('exception_type')is None
+  and meta.get('truncated')is True and len(raw)==65536
+  and meta.get('bytes')==len(raw)and meta.get('sha256')==sha(raw)
+  and type(meta.get('observed_bytes'))is int and meta['observed_bytes']>len(raw)
+  and hexval(meta.get('observed_sha256')),'HUB_SOURCE_REFUSAL_TRUNCATED_UNPROVEN')
+ need(type(saved)is dict and set(saved)in({'run','action'},{'run','action','empty_capture_only'})
+  and saved.get('run')==run and saved.get('action')=='prepare'
+  and('empty_capture_only'not in saved or saved['empty_capture_only']is True)
+  and type(meta.get('stdout_bytes'))is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
+ request=dict(run=run,action='prepare')
+ if 'empty_capture_only'in saved:request['empty_capture_only']=True
+ # This exact Root program has one selection-change throw, before archive_begin.
+ # Any source change requires its own evidence; never infer this from an error name.
+ template=hub_helper_source(dict(run='0'*32,action='prepare'))
+ need(sha(template.encode())=='1cdceba3ba5f23afd0da790990f71bdff990d27913adb35c6e6bf2cfbede60cc',
+  'HUB_SOURCE_REFUSAL_TRUNCATED_HELPER_CHANGED')
+ text=hub_helper_source(request)
+ need(meta.get('helper_sha256')==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')
+ lines=raw.splitlines()
+ if not raw.endswith(b'\n'):lines=lines[:-1]
+ rows=[decode(line)for line in lines]
+ need(rows and all(type(row)is dict and type(row.get('stage'))is str and 'code'not in row
+   and not row['stage'].startswith('archive_')for row in rows)
+  and rows[0]['stage']=='status_begin'and any(row['stage']=='status_done'for row in rows),
+  'HUB_SOURCE_REFUSAL_PREFIX_UNKNOWN')
+ proof=dict(run_id=run,reason=prior['reason'],diagnostic_sha256=sha(raw),stdout_bytes=0,
+  helper_sha256=meta['helper_sha256'],request=request,
+  evidence='PINNED_PRE_ARCHIVE_PROGRAM_ZERO_STDOUT_TRUNCATED_PROGRESS',
+  diagnostic_truncated=True,observed_bytes=meta['observed_bytes'],observed_sha256=meta['observed_sha256'],
+  terminal_refusal_preserved=False,requires_remote_empty_capture=True)
+ if 'terminal_refusal'in meta:
+  terminal=meta['terminal_refusal']
+  need(type(terminal)is dict and set(terminal)=={'bytes','sha256','raw_b64'}
+   and type(terminal['bytes'])is int and 0<terminal['bytes']<=4096
+   and type(terminal['raw_b64'])is str and len(terminal['raw_b64'])<=5464,'HUB_SOURCE_REFUSAL_TERMINAL_UNKNOWN')
+  body=base64.b64decode(terminal['raw_b64'],validate=True)
+  need(len(body)==terminal['bytes']and sha(body)==terminal['sha256'],'HUB_SOURCE_REFUSAL_TERMINAL_CHANGED')
+  event=decode(body)
+  sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
+   ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
+   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+  frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+  need(type(event)is dict and event.get('code')==prior['reason']and event.get('error_class')=='Refusal'
+   and event.get('frames')==frames,'HUB_SOURCE_REFUSAL_TERMINAL_CHANGED')
+  proof.update(terminal_refusal_preserved=True,terminal_refusal=terminal)
+ return proof
+
 def hub_source_refusal_retry(directory,prior):
- """Only one completely observed pre-descriptor source refusal; never a reset."""
+ """Only complete diagnostic or limited pinned-program refusal proof; never a reset."""
  if not(prior.get('state')=='INSPECT_REQUIRED'and prior.get('transfer_schema')==1
   and prior.get('reason')in('HUB_MISSING_TRADES_LOADED_OR_UNKNOWN','HUB_SELECTION_CHANGED')and hexval(prior.get('run_id'),32)
   and prior.get('remote')is None and not prior.get('remote_cleanup_pending')):return None
  run=prior['run_id']
  if any(os.path.lexists(directory/(run+s))for s in('.partial','.tar.gz','.verified.json')):return None
  try:
-  meta=decode(read_file(directory/'capture.stderr.json',65536));raw=read_file(directory/'capture.stderr.raw',65536);last=decode(raw.splitlines()[-1])
+  meta=decode(read_file(directory/'capture.stderr.json',65536));raw=read_file(directory/'capture.stderr.raw',65536)
+  if meta.get('truncated')is True:return hub_truncated_selection_refusal_retry(prior,meta,raw)
+  last=decode(raw.splitlines()[-1])
   need(meta.get('run_id')==run and meta.get('phase')=='capture'and meta.get('returncode')==2
    and meta.get('partial')is False and meta.get('truncated')is False and meta.get('exception_type')is None
    and meta.get('bytes')==meta.get('observed_bytes')==len(raw)and meta.get('sha256')==meta.get('observed_sha256')==sha(raw)
