@@ -4,6 +4,8 @@
 pausing, deployment or financial adoption. No args is the final Owner operation.
 """
 from pathlib import Path
+from contextlib import contextmanager
+import fcntl,stat
 from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,runpy,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
@@ -21,9 +23,61 @@ MODEL_CONFIG_SHA256='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa
 # Filled only when the existing release builder has produced a verified cold
 # main/tag candidate. None retains the original read-only WAIT behavior.
 HEALTHY_REFRESH_PLAN_SHA256=None
+# Rendered only for a specific ordinary Mini maintenance operation; not a new queue.
+MINI_SOURCE_MAINTENANCE=None
+MINI_BACKUP_LOCK=Path('/Users/macmini/.local/state/quant-fabric/backups/research01/backup.lock')
 REMOTE=WORK+'/R187_OWNER_HUB_COORDINATE.py'
 SSH=['/usr/bin/ssh','-F','/Users/macmini/.config/quant-fabric/ssh_config','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','qf-hub-root']
 sha=lambda b:hashlib.sha256(b).hexdigest()
+
+@contextmanager
+def mini_maintenance_fence():
+    """Serialize the real Owner entry against ordinary source maintenance's EX.
+
+    Reuse the original Mini backup inode; never create it or upgrade a lock.
+    Unknown maintenance completion stays unknown after its process releases EX.
+    """
+    path=MINI_BACKUP_LOCK
+    if path.resolve()!=path:raise RuntimeError('MINI_MAINTENANCE_LOCK_ALIAS')
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    try:
+        st=os.fstat(fd)
+        if (not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_nlink!=1
+            or stat.S_IMODE(st.st_mode)!=0o600):raise RuntimeError('MINI_MAINTENANCE_LOCK_IDENTITY')
+        try:fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
+        except BlockingIOError:raise RuntimeError('MINI_MAINTENANCE_BUSY_NO_FINANCIAL_EFFECT') from None
+        if (st.st_dev,st.st_ino)!=(path.stat().st_dev,path.stat().st_ino):
+            raise RuntimeError('MINI_MAINTENANCE_LOCK_CHANGED')
+        boundary=MINI_SOURCE_MAINTENANCE
+        if boundary is not None:
+            if set(boundary)!={'intent','result','profile_sha256','old_id','new_id'}:
+                raise RuntimeError('MINI_MAINTENANCE_BOUNDARY_IDENTITY')
+            intent=Path(boundary['intent'])
+            if os.path.lexists(intent):
+                def read(p,*,digest_only=False):
+                    if p.resolve()!=p:raise RuntimeError('MINI_MAINTENANCE_RECEIPT_ALIAS')
+                    s=p.stat()
+                    if (not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or s.st_nlink!=1
+                        or not digest_only and s.st_size>8192):
+                        raise RuntimeError('MINI_MAINTENANCE_RECEIPT_IDENTITY')
+                    if not digest_only:return p.read_bytes()
+                    digest=hashlib.sha256()
+                    with p.open('rb')as stream:
+                        while chunk:=stream.read(262144):digest.update(chunk)
+                    after=p.stat()
+                    if (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns)!=(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns):
+                        raise RuntimeError('MINI_MAINTENANCE_RECEIPT_CHANGED')
+                    return digest.hexdigest()
+                intent_sha=read(intent,digest_only=True)
+                try:done=json.loads(read(Path(boundary['result'])))
+                except FileNotFoundError:raise RuntimeError('MINI_MAINTENANCE_UNRESOLVED_INSPECT') from None
+                if (done.get('profile_sha256')!=boundary['profile_sha256']
+                    or done.get('execution_intent_sha256')!=intent_sha
+                    or done.get('state')!='MINI_SOURCE_MAINTAINED_HOST_KEY_ENTRY_REUSED'
+                    or any(done.get(k)!=boundary[k] for k in ('old_id','new_id'))):
+                    raise RuntimeError('MINI_MAINTENANCE_UNRESOLVED_INSPECT')
+        yield
+    finally:os.close(fd)
 
 def original(name):
     p=SOURCES/name;raw=p.read_bytes()
@@ -343,6 +397,8 @@ def adopt(*,continuation=False):
 if __name__=='__main__':
     if sys.argv[1:]==['--precheck']:print(json.dumps(precheck(),ensure_ascii=False))
     elif sys.argv[1:]==['--resume-precheck']:print(json.dumps(resume_precheck(),ensure_ascii=False))
-    elif sys.argv[1:]==['--resume']:adopt(continuation=True)
-    elif not sys.argv[1:]:adopt()
+    elif sys.argv[1:]==['--resume']:
+        with mini_maintenance_fence():adopt(continuation=True)
+    elif not sys.argv[1:]:
+        with mini_maintenance_fence():adopt()
     else:raise SystemExit('Use --precheck for readonly; no args is the explicit Owner adoption.')
