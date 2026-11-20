@@ -103,10 +103,10 @@ def freeze_current_predecessor(g,p0):
     del g['_READONLY_BEFORE_POST_META']
 
 
-def prepare_checked(g):
+def prepare_checked(g,*,allow_exposure=False):
     # These deterministic checks used to run only after hold/API/POST/prepare.
     # Use the same candidate/profile policy before any of those mutations.
-    p0=g['prepare_before_post']()
+    p0=g['prepare_before_post'](allow_exposure=True)if allow_exposure else g['prepare_before_post']()
     helpers=('R187_PREPARE_EXACT_CANDIDATE.py',)if (p0['m'].get('uninitialized_predecessor')is not None
         or 'receiver_source_commit'in p0['m'])else HELPER_PINS
     for name in helpers:helper_source(g,name)
@@ -395,14 +395,19 @@ def resume(g):
         return {'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM','loaded':loaded}
 
 
-def precheck(g):
-    p0=prepare_checked(g)
-    return {'state':'BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION',
+def precheck(g,*,allow_flat_wait=False):
+    p0=prepare_checked(g,allow_exposure=True)if allow_flat_wait else prepare_checked(g)
+    state='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION'
+    if allow_flat_wait and any(p0['wait_counts'].values()):
+        state='BEFORE_POST_READONLY_WAIT_FLAT_NO_HOLD_NO_SIGN_NO_ADOPTION'
+    result={'state':state,
         'operator_sha256':OPERATOR_SHA256,'meta_sha256':p0['before_post_meta_sha256'],'work':str(WORK),
         'current_predecessor_plan_sha256':CURRENT_PREDECESSOR_PLAN_SHA256,
         'public':p0['public'],'target_policy':p0['target_policy'],
         'profile_sha256':target(p0)['profile_sha256'],'standby_profile_sha256':target(p0)['standby_profile_sha256'],
         'new_run_required':False,'financial_write':False,'parent_stopped':False}
+    if allow_flat_wait:result.update(wait_counts=p0['wait_counts'],observed_at=p0['venue']['observed_at'])
+    return result
 
 
 def api_adopt(g,p0):
@@ -586,7 +591,8 @@ def main():
         if CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
             need(sys.argv[1:]in(['--precheck'],['--adopt']),'CURRENT_RESUME_REQUIRES_FROZEN_ORIGINAL')
             bind_current_predecessor(g)
-        answer=(precheck(g)if sys.argv[1:]==['--precheck']else
+        answer=(precheck(g,allow_flat_wait=True)if sys.argv[1:]==['--precheck']and globals().get('_OWNER_WAIT_FLAT_READONLY')is True else
+                precheck(g)if sys.argv[1:]==['--precheck']else
                 resume_precheck(g)if sys.argv[1:]==['--resume-precheck']else
                 resume(g)if sys.argv[1:]==['--resume']else adopt(g))
         print(json.dumps(answer,sort_keys=True),flush=True);return 0

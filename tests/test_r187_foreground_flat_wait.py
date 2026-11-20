@@ -1,0 +1,211 @@
+"""Readonly flat waiting and one Owner dispatch; no live actuator or credentials."""
+import ast
+import shlex
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta, timezone
+import fcntl
+import importlib.util
+import io
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT=Path(__file__).resolve().parents[1]
+D=ROOT/'deploy/owner_r187'
+KEYS=('status_open_trades','status_open_orders','local_open_trades',
+      'local_open_orders','venue_positions','venue_open_orders')
+READY='BEFORE_POST_READONLY_PREFLIGHT_PASSED_NO_HOLD_NO_SIGN_NO_ADOPTION'
+WAIT='BEFORE_POST_READONLY_WAIT_FLAT_NO_HOLD_NO_SIGN_NO_ADOPTION'
+
+
+def load(name):
+    spec=importlib.util.spec_from_file_location('flat_wait_'+name,D/(name+'.py'))
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+
+
+def response(count=0, **changes):
+    return dict(state=WAIT if count else READY,financial_write=False,parent_stopped=False,
+                wait_counts=dict.fromkeys(KEYS,count),**changes)
+
+
+class LocalAndVenueExposure(unittest.TestCase):
+    def setUp(self):
+        from test_r187_component_cutover import ClosedHistoryBoundary
+        c=self.c=ClosedHistoryBoundary('test_closed_history_is_accepted_and_retained_byte_for_byte')
+        c.setUp();self.addCleanup(c.doCleanups);self.o=c.o;self.p=c.p
+        self.p['oldbase']=self.c.base.resolve()
+
+    def test_wait_reads_real_sqlite_known_exposure_but_strict_handoff_still_refuses(self):
+        with sqlite3.connect(self.c.db)as db:
+            db.execute('UPDATE trades SET is_open=1');db.execute('DELETE FROM orders WHERE id=2')
+        before=[p.read_bytes()for p in(self.c.db,self.c.journal)]
+        self.assertEqual(self.o.old_flat(self.p,allow_exposure=True)['open_trades'],1)
+        with self.assertRaisesRegex(RuntimeError,'OLD_EXPOSURE_OR_UNKNOWN_ORDER_DEFER'):self.o.old_flat(self.p)
+        self.assertEqual(before,[p.read_bytes()for p in(self.c.db,self.c.journal)])
+
+    def test_unknown_order_or_pending_request_is_never_wait_flat(self):
+        with sqlite3.connect(self.c.db)as db:db.execute("UPDATE orders SET status='unknown'")
+        with self.assertRaisesRegex(RuntimeError,'UNKNOWN_ORDER'):self.o.old_flat(self.p,allow_exposure=True)
+        with sqlite3.connect(self.c.db)as db:
+            db.execute("UPDATE orders SET status='closed'");db.execute('UPDATE trades SET is_open=1')
+            db.execute('DELETE FROM orders WHERE id=2')
+        for table,col in(('account_native_requests','phase'),('live_wire_v1','state'),('daily_native_intents','state')):
+            with self.subTest(table=table):
+                with sqlite3.connect(self.c.journal)as db:db.execute('INSERT INTO '+table+' VALUES(?)',('UNKNOWN',))
+                with self.assertRaisesRegex(RuntimeError,'PENDING_DEFER|UNSETTLED_DEFER'):
+                    self.o.old_flat(self.p,allow_exposure=True)
+                with sqlite3.connect(self.c.journal)as db:db.execute('DELETE FROM '+table+" WHERE "+col+"='UNKNOWN'")
+
+    def test_known_open_order_must_have_consistent_nonterminal_status(self):
+        snap=dict(trades=[dict(is_open=True)],orders=[dict(ft_is_open=True,status='open')])
+        self.assertEqual(self.o.local_exposure(snap),dict(open_trades=1,open_orders=1))
+        for flag,status in((False,'open'),(True,'unknown'),(True,'closed')):
+            with self.subTest(flag=flag,status=status),self.assertRaisesRegex(RuntimeError,'UNKNOWN_ORDER'):
+                self.o.local_exposure(dict(trades=[],orders=[dict(ft_is_open=flag,status=status)]))
+
+    def test_venue_permissions_modes_and_freshness_remain_mandatory_with_exposure(self):
+        now=datetime.now(timezone.utc);venue=dict(observed_at=now.isoformat(),modes_ok=True,
+            positions=[{'SYNTHETIC':1}],open_orders=[],sources={})
+        reader=NS(snapshot=lambda:venue,permissions=lambda:{'read':True,'trade':True})
+        p=dict(oldrec={'account_gate_scope':dict(credentials_file='/SYNTHETIC_NEVER_READ',credentials_identity={})},
+               D={'BinanceReads':lambda *a,**kw:reader})
+        self.assertEqual(self.o.venue_flat(p,allow_exposure=True)['position_count'],1)
+        with self.assertRaisesRegex(RuntimeError,'VENUE_EXPOSURE'):self.o.venue_flat(p)
+        reader.permissions=lambda:{'read':True,'trade':False}
+        with self.assertRaisesRegex(RuntimeError,'PERMISSIONS'):self.o.venue_flat(p,allow_exposure=True)
+        reader.permissions=lambda:{'read':True,'trade':True};venue['modes_ok']=False
+        with self.assertRaisesRegex(RuntimeError,'PERMISSIONS'):self.o.venue_flat(p,allow_exposure=True)
+        venue['modes_ok']=True;venue['observed_at']=(now-timedelta(seconds=30)).isoformat()
+        with self.assertRaisesRegex(RuntimeError,'STALE'):self.o.venue_flat(p,allow_exposure=True)
+
+
+class RootReadonlyReply(unittest.TestCase):
+    def test_wait_reply_only_after_full_checked_prepare_and_never_on_mutating_mode(self):
+        h=load('R187_OWNER_HUB_COORDINATE')
+        p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),
+               venue={'observed_at':datetime.now(timezone.utc).isoformat()})
+        with patch.object(h,'prepare_checked',return_value=p)as checked,patch.object(h,'target',
+                return_value=dict(profile_sha256='b'*64,standby_profile_sha256='c'*64)):
+            result=h.precheck({},allow_flat_wait=True)
+            checked.assert_called_once_with({},allow_exposure=True)
+            self.assertEqual(result['state'],WAIT);self.assertFalse(result['financial_write'])
+            self.assertEqual(result['wait_counts'],p['wait_counts'])
+            self.assertEqual(result['observed_at'],p['venue']['observed_at'])
+            checked.reset_mock();p['wait_counts']=dict.fromkeys(KEYS,0)
+            self.assertEqual(h.precheck({},allow_flat_wait=True)['state'],READY)
+            checked.reset_mock();self.assertEqual(h.precheck({})['state'],READY);checked.assert_called_once_with({})
+        g={};h._OWNER_WAIT_FLAT_READONLY=True
+        with patch.object(h,'load_operator',return_value=g),patch.object(h,'precheck')as ro,\
+                patch.object(h,'adopt',return_value={'state':'INERT_TEST'})as adopt,\
+                patch.object(h.sys,'argv',['fixed','--adopt']),redirect_stdout(io.StringIO()):
+            self.assertEqual(h.main(),0);adopt.assert_called_once_with(g);ro.assert_not_called()
+
+
+class OwnerForeground(unittest.TestCase):
+    def setUp(self):
+        self.m=load('OWNER_R187_COORDINATED_ADOPT')
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
+        self.plan=self.root/'R187_MINI_HEALTHY_REFRESH_PLAN.json';self.plan.write_bytes(b'{}')
+        self.caller=self.root/'caller.py';self.caller.write_bytes(b'FROZEN_TEST_NOT_AN_ENTRY')
+        self.lock=self.root/'backup.lock';self.lock.touch(mode=0o600)
+        self.m.SOURCES=self.root;self.m.__file__=str(self.caller)
+        self.m.HEALTHY_REFRESH_PLAN_SHA256=self.m.sha(self.plan.read_bytes())
+        self.m.MINI_BACKUP_LOCK=self.lock;self.m.MINI_SOURCE_MAINTENANCE=None
+        self.time=0.;self.sleep_calls=[]
+        self.run=self.enterContext(patch.object(self.m.subprocess,'run'))
+        self.enterContext(redirect_stdout(io.StringIO()))
+
+    def root_reply(self,value=None,code=0):
+        return NS(returncode=code,stdout=json.dumps(response()if value is None else value).encode(),stderr=b'')
+
+    def sleep(self,seconds):
+        # Actual kernel EX remains available throughout every foreground wait.
+        with self.lock.open('rb')as f:fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        self.sleep_calls.append(seconds);self.time+=seconds
+
+    def wait(self,**kw):
+        return self.m.wait_for_flat(budget_seconds=10,interval_seconds=2,
+            clock=lambda:self.time,sleep=self.sleep,**kw)
+
+    def invoke(self,callback):
+        tree=ast.parse((D/'OWNER_R187_COORDINATED_ADOPT.py').read_bytes())
+        ns=dict(vars(self.m),__name__='__main__',sys=NS(argv=['fixed']),
+                wait_for_flat=self.wait,adopt=callback)
+        exec(compile(ast.Module(body=[tree.body[-1]],type_ignores=[]),'actual_owner_cli','exec'),ns)
+
+    def test_wait_then_ready_calls_original_once_under_lock_without_background(self):
+        self.run.side_effect=[self.root_reply(response(1)),self.root_reply(response(1)),self.root_reply()]
+        calls=[]
+        def adopt():
+            with self.lock.open('rb')as f:
+                with self.assertRaises(BlockingIOError):fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            calls.append('original')
+        self.invoke(adopt);self.assertEqual(calls,['original']);self.assertEqual(self.sleep_calls,[2,2])
+        self.assertEqual({p.name for p in self.root.iterdir()},{self.plan.name,self.caller.name,self.lock.name})
+
+    def test_timeout_unknown_permission_failure_and_interruption_never_adopt(self):
+        for kind in('timeout','unknown','permission','interrupt'):
+            with self.subTest(kind=kind):
+                self.time=0;self.sleep_calls=[];adopt=Mock()
+                self.run.side_effect=None
+                if kind=='timeout':self.run.return_value=self.root_reply(response(1))
+                elif kind=='unknown':self.run.return_value=self.root_reply(dict(response(),state='UNKNOWN'))
+                elif kind=='permission':self.run.return_value=self.root_reply(code=1)
+                else:self.run.side_effect=KeyboardInterrupt
+                with self.assertRaises((RuntimeError,KeyboardInterrupt)):self.invoke(adopt)
+                adopt.assert_not_called()
+                if kind=='timeout':self.assertEqual(self.time,10)
+
+    def test_caller_or_plan_change_and_late_ready_refuse_before_adopt(self):
+        for kind in('caller','plan','deadline'):
+            with self.subTest(kind=kind):
+                self.time=0;self.plan.write_bytes(b'{}');self.caller.write_bytes(b'FROZEN_TEST_NOT_AN_ENTRY')
+                def returned(*a,**kw):
+                    if kind=='caller':self.caller.write_bytes(b'CHANGED')
+                    elif kind=='plan':self.plan.write_bytes(b'CHANGED')
+                    else:self.time=11
+                    return self.root_reply()
+                self.run.side_effect=returned;adopt=Mock()
+                with self.assertRaises(RuntimeError):self.invoke(adopt)
+                adopt.assert_not_called()
+
+    def test_invalid_or_false_ready_and_unknown_state_are_not_waits(self):
+        for value in(dict(response(1),state=READY),dict(response(),wait_counts={}),
+                dict(response(),financial_write=True),dict(response(),wait_counts=dict.fromkeys(KEYS,True))):
+            self.run.return_value=self.root_reply(value)
+            with self.assertRaises(RuntimeError):self.wait()
+            self.assertEqual(self.sleep_calls,[])
+
+    def test_changed_final_boundary_or_unknown_original_action_is_not_retried(self):
+        self.run.return_value=self.root_reply()
+        for error in('ORIGINAL_FLAT_RECHECK_FAILED','ORIGINAL_HOLD_RESULT_UNKNOWN_INSPECT'):
+            adopt=Mock(side_effect=RuntimeError(error))
+            with self.assertRaisesRegex(RuntimeError,error):self.invoke(adopt)
+            adopt.assert_called_once()
+        self.assertEqual(self.sleep_calls,[])
+
+    def test_wait_flag_can_never_be_attached_to_root_adopt_or_resume(self):
+        for mode in('--adopt','--resume','--resume-precheck'):
+            with self.assertRaisesRegex(RuntimeError,'READONLY_ONLY'):self.m.remote_argv(mode,flat_wait=True)
+        code=shlex.split(self.m.remote_argv('--precheck',flat_wait=True)[-1])[-1]
+        self.assertIn("'_OWNER_WAIT_FLAT_READONLY': True",code)
+
+    def test_actual_root_readonly_reply_can_be_consumed_by_original_foreground(self):
+        h=load('R187_OWNER_HUB_COORDINATE')
+        p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},
+               venue={'observed_at':datetime.now(timezone.utc).isoformat()},wait_counts=dict.fromkeys(KEYS,1))
+        def read(*a,**kw):
+            result=h.precheck({},allow_flat_wait=True)
+            p['wait_counts']=dict.fromkeys(KEYS,0)
+            return self.root_reply(result)
+        with patch.object(h,'prepare_checked',return_value=p),patch.object(h,'target',
+                return_value=dict(profile_sha256='b'*64,standby_profile_sha256='c'*64)):
+            self.run.side_effect=read;adopt=Mock();self.invoke(adopt)
+            adopt.assert_called_once_with();self.assertEqual(self.sleep_calls,[2])
+
+
+if __name__=='__main__':unittest.main()
