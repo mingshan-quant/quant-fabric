@@ -736,7 +736,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
                     signal_at=signal_at,at=stamp(),state='SKIPPED',
                     reason=str(exc) if isinstance(exc,Blocked) or (isinstance(exc,ValueError)
-                        and re.fullmatch(r'dynamic_[a-z0-9_]{1,100}',str(exc))) else type(exc).__name__))
+                        and re.fullmatch(r'dynamic_[a-z0-9_]{1,100}|commission_quote_expired',
+                                         str(exc))) else type(exc).__name__))
                 return False  # Original exits continue; no signal is fabricated.
         else:
             allowed,key=guard.reserve_signal(pair,signal_at,direction)
