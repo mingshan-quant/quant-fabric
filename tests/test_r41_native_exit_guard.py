@@ -10,7 +10,10 @@ separate evidence; no SDK source/log bundle belongs in this repository test.
 from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sqlite3
 import sys
@@ -318,6 +321,44 @@ class NativeExitGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(self.DependencyException, "live_path_forbidden"):
             self.bot.execute_trade_exit(self.trade, 2400, None)
         self.assertEqual(self.exchange.calls, [])
+
+
+class EntryObservationLogTests(unittest.TestCase):
+    def test_observation_only_uses_existing_rotating_runtime_log(self):
+        console_bytes = io.StringIO()
+        console = logging.StreamHandler(console_bytes)
+        with tempfile.TemporaryDirectory() as directory:
+            logfile = Path(directory) / "freqtrade.log"
+            handler = RotatingFileHandler(logfile, maxBytes=260, backupCount=1, encoding="utf-8")
+            self.addCleanup(handler.close)
+            with patch.object(boot, "FREQTRADE_LOG", str(logfile)), \
+                 patch.object(logging.getLogger(), "handlers", [console, handler]):
+                for i in range(20):
+                    boot.write_entry_observation({"kind": "CALLBACK", "number": i})
+                lines = logfile.read_text().splitlines()
+                self.assertEqual(json.loads(lines[-1].split("qf_entry_observation ", 1)[1])["number"], 19)
+                self.assertEqual(len(list(Path(directory).glob("freqtrade.log*"))), 2)
+                self.assertEqual(console_bytes.getvalue(), "")
+                with logfile.open(encoding="utf-8") as readonly, \
+                     patch.object(handler, "stream", readonly), patch("sys.stderr", new=io.StringIO()) as stderr:
+                    self.assertIsNone(boot.write_entry_observation({"kind": "ANALYSIS"}))
+                    self.assertEqual(stderr.getvalue(), "")
+                    self.assertEqual(console_bytes.getvalue(), "")
+
+    def test_observed_candle_exposes_commission_suppression(self):
+        frame = NS(empty=False, iloc=[dict(date=NOW, enter_long=0, enter_short=0,
+                                           qf_commission_quote_status="ValueError")])
+        bot = NS(strategy=NS(timeframe="1m"), dataprovider=NS(
+            get_analyzed_dataframe=lambda *_: (frame, NOW)))
+        row = boot.analysis_cursor(bot, [PAIR])["pairs"][PAIR]
+        self.assertEqual(row["commission_signal_suppression"], "ValueError")
+        self.assertEqual((row["enter_long"], row["enter_short"]), (0, 0))
+
+    def test_reason_records_code_without_appending_upstream_details(self):
+        self.assertEqual(boot.entry_observation_reason("ordinary_incident_request_rejected:private detail"),
+                         "ordinary_incident_request_rejected")
+        self.assertEqual(boot.entry_observation_reason("WAIT_ROOT_ACCOUNT_PERMIT"), "WAIT_ROOT_ACCOUNT_PERMIT")
+        self.assertEqual(boot.entry_observation_reason("unrecognized detail"), "UNKNOWN")
 
 
 if __name__ == "__main__":
