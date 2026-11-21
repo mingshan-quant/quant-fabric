@@ -1,8 +1,9 @@
 """Publish the already-durable Mini daily research scope over its existing signed route."""
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import hashlib
 import os
 from pathlib import Path
+from urllib.error import HTTPError
 
 import supply_core as S
 
@@ -12,6 +13,8 @@ SCOPE = "NATIVE_REGISTERED_DECISIONS_FULL_COUNT_UNKNOWN"
 ACTOR = "research-01"
 JST = timezone(timedelta(hours=9))
 RETRY_SECONDS = (60, 120, 240)
+TRANSPORT_EXPIRED = "summary_v2_transport_time_window"
+TRANSPORT_FIELDS = ("sent_at", "nonce", "signature")
 
 
 def _utc(value):
@@ -92,6 +95,32 @@ def registered_scope(root, start, end):
     )
 
 
+def _signed_transport(report, now, signer):
+    envelope = {"schema_version": 2, "producer_id": ACTOR, "report": report,
+                "body_sha256": S.digest(report), "sent_at": _wire_time(now),
+                "nonce": os.urandom(16).hex()}
+    envelope["signature"] = signer.sign(S.canonical(envelope)).hex()
+    return envelope
+
+
+def _prior_coverage(path, day):
+    suffix = ".request.json"
+    previous = max((prior.name.removesuffix(suffix) for prior in
+                    path.parent.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]" + suffix)
+                    if prior.name < path.name and prior.is_file() and not prior.is_symlink()), default=None)
+    if previous is None:
+        return {}
+    first_missing = date.fromisoformat(previous) + timedelta(days=1)
+    current = date.fromisoformat(day)
+    proof = {}
+    if first_missing < current:
+        proof["unobserved_request_days"] = {"from": first_missing.isoformat(),
+                                            "through": (current - timedelta(days=1)).isoformat()}
+    if not (path.parent / (previous + ".receipt.json")).is_file():
+        proof["previous_receipt_unobserved"] = previous
+    return proof
+
+
 def _freeze(root, path, *, day, start, end, now, signer):
     with S.lock(root / "state/.core-write.lock", wait=False):
         if path.exists():
@@ -100,11 +129,8 @@ def _freeze(root, path, *, day, start, end, now, signer):
         report = {"business_date": day, "window_start": _wire_time(start),
                   "window_end": _wire_time(end), "event_at": _wire_time(now),
                   "revision": 1, "previous_report_sha256": "", "summary": summary}
-        envelope = {"schema_version": 2, "producer_id": ACTOR, "report": report,
-                    "body_sha256": S.digest(report), "sent_at": _wire_time(now),
-                    "nonce": os.urandom(16).hex()}
-        envelope["signature"] = signer.sign(S.canonical(envelope)).hex()
-        formatted = {"envelope": envelope, "scope_proof": proof}
+        proof.update(_prior_coverage(path, day))
+        formatted = {"envelope": _signed_transport(report, now, signer), "scope_proof": proof}
         raw = S.canonical(formatted) + b"\n"
         if len(raw) > S.MAX_STATE:
             raise ValueError("daily_summary_scope_bound")
@@ -128,10 +154,73 @@ def _receipt(envelope, response):
     return response
 
 
-def publish_closed_day(root, *, signer, post, now=None):
-    """Retain exact requests across lost replies. The receiver deduplicates by nonce."""
-    from refresh_hub_status import _native_json
+def _attempt_state(path, wire):
+    attempt = S.load(path, {})
+    count = attempt.get("count", 0)
+    if (type(count) is not int or not 0 <= count <= len(RETRY_SECONDS)
+            or (attempt and attempt.get("request_sha256") != S.digest(wire))):
+        raise ValueError("daily_summary_attempt_changed")
+    return attempt
 
+
+def _replacement_transport(path, original, original_wire, now, signer):
+    original_sha256 = S.digest(original_wire)
+    if not path.exists():
+        saved = {"original_request_sha256": original_sha256,
+                 "envelope": _signed_transport(original["report"], now, signer)}
+        S.exclusive(path, S.canonical(saved) + b"\n")
+    saved = S.load(path)
+    envelope = saved["envelope"]
+    if (saved["original_request_sha256"] != original_sha256
+            or envelope["nonce"] == original["nonce"]
+            or {k: v for k, v in envelope.items() if k not in TRANSPORT_FIELDS}
+               != {k: v for k, v in original.items() if k not in TRANSPORT_FIELDS}):
+        raise ValueError("daily_summary_replacement_changed")
+    return envelope
+
+
+def _send(day, envelope, wire, attempt, path, receipt, post, now):
+    from refresh_hub_status import _content_encoding, _native_json
+
+    number = attempt.get("count", 0)
+    rejection = attempt.get("rejection", {})
+    if rejection.get("detail") == TRANSPORT_EXPIRED:
+        return {"state": "DAILY_SUMMARY_TRANSPORT_EXPIRED", "business_date": day}
+    if number == len(RETRY_SECONDS):
+        state = "DAILY_SUMMARY_REJECTED" if rejection else "DAILY_SUMMARY_RECEIPT_UNKNOWN"
+        return {"state": state, "business_date": day}
+    if now.timestamp() < attempt.get("next_attempt_epoch", 0):
+        return {"state": "DAILY_SUMMARY_WAIT_RETRY", "business_date": day}
+    next_attempt = {"count": number + 1, "request_sha256": S.digest(wire),
+                    "next_attempt_epoch": int(now.timestamp()) + RETRY_SECONDS[number]}
+    S.atomic(path, next_attempt)
+    try:
+        response = _native_json(post(PATH, wire))
+    except HTTPError as error:
+        if error.code != 422:
+            raise
+        with error:
+            encoding = _content_encoding(error)
+            raw = error.read(4097)
+        if encoding != "identity" or len(raw) > 4096:
+            raise ValueError("daily_summary_rejection_boundary") from error
+        answer = _native_json(raw)
+        if set(answer) != {"detail"} or type(answer["detail"]) is not str:
+            raise ValueError("daily_summary_rejection_shape") from error
+        detail = answer["detail"]
+        next_attempt["rejection"] = {"detail": detail, "http_status": 422,
+                                     "body_sha256": S.digest(raw), "observed_at": _wire_time(now)}
+        S.atomic(path, next_attempt)
+        state = ("DAILY_SUMMARY_TRANSPORT_EXPIRED" if detail == TRANSPORT_EXPIRED
+                 else "DAILY_SUMMARY_REJECTED")
+        return {"state": state, "business_date": day}
+    result = _receipt(envelope, response)
+    S.exclusive(receipt, S.canonical(result) + b"\n")
+    return {"state": "DAILY_SUMMARY_VERIFIED", "business_date": day, "receipt_id": result["receipt_id"]}
+
+
+def publish_closed_day(root, *, signer, post, now=None):
+    """Retry exact bytes first. A typed expiry permits one new transport of the same report."""
     root = Path(root)
     now = _utc(_wire_time(now or datetime.now(timezone.utc)))
     day, start, end = closed_window(now)
@@ -140,10 +229,18 @@ def publish_closed_day(root, *, signer, post, now=None):
     receipt = directory / (day + ".receipt.json")
     attempts = directory / (day + ".attempt.json")
 
-    if not path.exists() and not (root / "records/qfthin_research.jsonl").is_file():
-        return {"state": "DAILY_SUMMARY_WAIT_JOURNAL"}
-    original = S.load(path) if path.exists() else _freeze(root, path, day=day, start=start,
-                                                          end=end, now=now, signer=signer)
+    if path.exists():
+        original = S.load(path)
+    else:
+        if not (root / "records/qfthin_research.jsonl").is_file():
+            return {"state": "DAILY_SUMMARY_WAIT_JOURNAL"}
+        try:
+            original = _freeze(root, path, day=day, start=start, end=end, now=now, signer=signer)
+        except S.LockBusy:
+            raise
+        except Exception as error:
+            return {"state": "DAILY_SUMMARY_NOT_SENT", "business_date": day,
+                    "reason": type(error).__name__}
     envelope = original["envelope"]
     report = envelope["report"]
     if (envelope["producer_id"] != ACTOR or report["business_date"] != day
@@ -153,19 +250,12 @@ def publish_closed_day(root, *, signer, post, now=None):
         return {"state": "DAILY_SUMMARY_VERIFIED", "business_date": day,
                 "receipt_id": _receipt(envelope, S.load(receipt))["receipt_id"]}
 
-    attempt = S.load(attempts, {})
-    number = attempt.get("count", 0)
     wire = S.canonical(envelope)
-    wire_hash = S.digest(wire)
-    if (type(number) is not int or not 0 <= number <= len(RETRY_SECONDS)
-            or (attempt and attempt.get("request_sha256") != wire_hash)):
-        raise ValueError("daily_summary_attempt_changed")
-    if number >= len(RETRY_SECONDS):
-        return {"state": "DAILY_SUMMARY_RECEIPT_UNKNOWN", "business_date": day}
-    if now.timestamp() < attempt.get("next_attempt_epoch", 0):
-        return {"state": "DAILY_SUMMARY_WAIT_RETRY", "business_date": day}
-    S.atomic(attempts, {"count": number + 1, "request_sha256": wire_hash,
-                        "next_attempt_epoch": int(now.timestamp()) + RETRY_SECONDS[number]})
-    result = _receipt(envelope, _native_json(post(PATH, wire)))
-    S.exclusive(receipt, S.canonical(result) + b"\n")
-    return {"state": "DAILY_SUMMARY_VERIFIED", "business_date": day, "receipt_id": result["receipt_id"]}
+    attempt = _attempt_state(attempts, wire)
+    if attempt.get("rejection", {}).get("detail") == TRANSPORT_EXPIRED:
+        envelope = _replacement_transport(directory / (day + ".replacement.json"),
+                                          envelope, wire, now, signer)
+        wire = S.canonical(envelope)
+        attempts = directory / (day + ".replacement.attempt.json")
+        attempt = _attempt_state(attempts, wire)
+    return _send(day, envelope, wire, attempt, attempts, receipt, post, now)

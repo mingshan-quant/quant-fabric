@@ -6,6 +6,10 @@ import json
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
+from email.message import Message
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "core/producer"), str(ROOT / "core/runner"), str(ROOT)]
@@ -14,7 +18,7 @@ import refresh_hub_status as wire
 import supply_core as S
 from executor.intake_v1 import Intake
 from producer import freqai_research as F, native_daily_summary as daily
-from producer.contract_v1 import canonical
+from producer.contract_v1 import ContractError, canonical
 from producer.summary_v2 import receive_summary_v2, validate_summary_v2
 
 
@@ -32,7 +36,8 @@ class DailySummarySource(unittest.TestCase):
             path.write_bytes(b"[]")
             self.input_pins[name] = {"path": str(path), "bytes": 2, "sha256": S.digest(b"[]")}
 
-    def record_decision(self, pair, offset, *, completed=None):
+    def record_decision(self, pair, offset, *, completed=None, stamp=False,
+                        action="CONTINUE_NEXT_READY"):
         spec = {"hypothesis": "test case", "data_use": "SEEN_DEVELOPMENT",
                 "source_sha256": F.digest(Path(F.__file__).read_bytes()),
                 "pair": pair + "/USDT:USDT", "selected": [5],
@@ -49,10 +54,11 @@ class DailySummarySource(unittest.TestCase):
         result = F.append_trial(self.root, pair, dict(binding, state="RESULT", output=output,
             completed_at=(completed or observed).isoformat()), correction_of=running["record_id"])
         fields = dict(binding, state="DECIDED", result_record_id=result["record_id"],
-                      decision={"action": "CONTINUE_NEXT_READY"})
+                      decision={"action": action})
         if offset is not None:
             fields["decided_at"] = observed.isoformat()
-        decision = F.append_trial(self.root, pair, fields, correction_of=result["record_id"])
+        stamp_args = {"stamp_decided_at": True} if stamp else {}
+        decision = F.append_trial(self.root, pair, fields, correction_of=result["record_id"], **stamp_args)
         return output, result["record_id"], decision["record_id"]
 
     def test_collects_only_the_known_durable_window_and_preserves_the_journal(self):
@@ -71,16 +77,28 @@ class DailySummarySource(unittest.TestCase):
         self.assertEqual(proof["journal_sha256"], S.digest(before))
         self.assertEqual(journal.read_bytes(), before)
 
-    def test_exact_replay_after_lost_reply_uses_one_signed_transport(self):
+    def test_only_explicit_registered_decisions_count_as_keep_or_reject(self):
+        self.record_decision("ETH", -3, action="KEEP")
+        self.record_decision("SOL", -2, action="REJECT")
+        self.record_decision("ARB", -1, action="NO_CHANGE")
+        summary, _ = daily.registered_scope(self.root, self.start, self.end)
+        self.assertEqual((summary["research_count"], summary["keep_count"], summary["reject_count"]),
+                         (3, 1, 1))
+
+    def receiver(self):
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-        self.record_decision("ETH", -1)
         hub = Intake(self.root / "isolated-intake")
         key = Ed25519PrivateKey.generate()
         public = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
         with hub.connect() as conn:
             conn.execute("INSERT INTO producers VALUES(?,?,?)", (daily.ACTOR, public, "test fixture"))
 
+        return hub, key, public
+
+    def test_exact_replay_after_lost_reply_uses_one_signed_transport(self):
+        self.record_decision("ETH", -1)
+        hub, key, public = self.receiver()
         current, requests = self.now, []
         class Response(io.BytesIO):
             status = 200
@@ -106,7 +124,7 @@ class DailySummarySource(unittest.TestCase):
         waited = daily.publish_closed_day(self.root, signer=object(), post=send,
                                           now=current + timedelta(seconds=59))
         self.assertEqual(waited["state"], "DAILY_SUMMARY_WAIT_RETRY")
-        current += timedelta(seconds=61)
+        current += timedelta(seconds=301)
         accepted = daily.publish_closed_day(self.root, signer=object(), post=send, now=current)
         self.assertEqual(accepted["state"], "DAILY_SUMMARY_VERIFIED")
         self.assertEqual(requests[1].data, primary)
@@ -117,10 +135,102 @@ class DailySummarySource(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_documents").fetchone()[0], 1)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_transports").fetchone()[0], 1)
 
+    def test_unreceived_expired_transport_renews_the_same_frozen_report_once(self):
+        self.record_decision("ETH", -1)
+        hub, key, public = self.receiver()
+        current, requests = self.now, []
+
+        def send(path, raw):
+            requests.append(raw)
+            if len(requests) == 1:
+                raise TimeoutError("receiver never reached")
+            try:
+                return canonical(receive_summary_v2(hub.connect, raw, public, now=current))
+            except ContractError as error:
+                raise HTTPError(path, 422, str(error), Message(),
+                                io.BytesIO(canonical({"detail": str(error)}))) from error
+
+        with self.assertRaises(TimeoutError):
+            daily.publish_closed_day(self.root, signer=key, post=send, now=current)
+        current += timedelta(seconds=301)
+        expired = daily.publish_closed_day(self.root, signer=object(), post=send, now=current)
+        self.assertEqual(expired["state"], "DAILY_SUMMARY_TRANSPORT_EXPIRED")
+        self.assertEqual(requests, [requests[0], requests[0]])
+        current += timedelta(seconds=1)
+        accepted = daily.publish_closed_day(self.root, signer=key, post=send, now=current)
+        self.assertEqual(accepted["state"], "DAILY_SUMMARY_VERIFIED")
+        original, new = map(json.loads, (requests[0], requests[-1]))
+        self.assertEqual(canonical(new["report"]), canonical(original["report"]))
+        self.assertEqual(new["body_sha256"], original["body_sha256"])
+        self.assertNotEqual(new["nonce"], original["nonce"])
+        self.assertEqual(daily.publish_closed_day(self.root, signer=object(), post=self.fail, now=current),
+                         accepted)
+        with hub.connect() as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_documents").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_transports").fetchone()[0], 1)
+
+    def test_other_known_rejection_does_not_authorize_a_new_transport(self):
+        self.record_decision("ETH", -1)
+        _, key, _ = self.receiver()
+        requests = []
+
+        def reject_capacity(path, raw):
+            requests.append(raw)
+            raise HTTPError(path, 422, "capacity", Message(),
+                            io.BytesIO(canonical({"detail": "summary_v2_capacity_reached"})))
+
+        for delay in (0, 301):
+            outcome = daily.publish_closed_day(self.root, signer=key if delay == 0 else object(),
+                                               post=reject_capacity, now=self.now + timedelta(seconds=delay))
+            self.assertEqual(outcome["state"], "DAILY_SUMMARY_REJECTED")
+        self.assertEqual(requests, [requests[0], requests[0]])
+        self.assertFalse(list((self.root / "outbox/daily_summary_v2").glob("*.replacement.json")))
+
+    def test_gap_keeps_missed_day_and_unknown_prior_receipt_distinct(self):
+        self.record_decision("ETH", -1)
+        _, key, _ = self.receiver()
+
+        def unavailable(*args):
+            raise TimeoutError("fixture did not receive a reply")
+
+        for days in (0, 2):
+            with self.assertRaises(TimeoutError):
+                daily.publish_closed_day(self.root, signer=key, post=unavailable,
+                                         now=self.now + timedelta(days=days))
+        sealed = S.load(self.root / "outbox/daily_summary_v2/2026-11-23.request.json")["scope_proof"]
+        self.assertEqual(sealed["unobserved_request_days"], {"from": "2026-11-22", "through": "2026-11-22"})
+        self.assertEqual(sealed["previous_receipt_unobserved"], "2026-11-21")
+
+    def test_decision_uses_time_from_inside_the_same_lock_as_freeze(self):
+        core = F._core_supply(self.root)
+        original_lock = core.lock
+        locked = False
+
+        @contextmanager
+        def guarded(path, **kwargs):
+            nonlocal locked
+            with original_lock(path, **kwargs):
+                locked = True
+                try:
+                    yield
+                finally:
+                    locked = False
+
+        def after_cutoff():
+            self.assertTrue(locked)
+            return self.end.isoformat()
+
+        with patch.object(core, "lock", side_effect=guarded), patch.object(core, "now", side_effect=after_cutoff):
+            self.record_decision("ETH", -1, stamp=True)
+        self.assertEqual(daily.registered_scope(self.root, self.start, self.end)[0]["research_count"], 0)
+        next_summary, _ = daily.registered_scope(self.root, self.end, self.end + timedelta(days=1))
+        self.assertEqual(next_summary["research_count"], 1)
+
     def test_unbound_result_does_not_create_a_report_or_use_the_signer(self):
         self.record_decision("ETH", -2, completed=self.end + timedelta(seconds=3))
-        with self.assertRaisesRegex(ValueError, "daily_summary_decision_source"):
-            daily.publish_closed_day(self.root, signer=object(), post=self.fail, now=self.now)
+        outcome = daily.publish_closed_day(self.root, signer=object(), post=self.fail, now=self.now)
+        self.assertEqual(outcome, {"state": "DAILY_SUMMARY_NOT_SENT", "business_date": self.day,
+                                   "reason": "ValueError"})
         self.assertFalse((self.root / "outbox/daily_summary_v2").exists())
 
     def test_missing_evidence_is_not_a_signed_zero(self):

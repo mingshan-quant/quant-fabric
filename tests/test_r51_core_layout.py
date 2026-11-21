@@ -38,6 +38,8 @@ class CurrentCoreContracts(unittest.TestCase):
 
     def test_current_installation_whitelist_and_imports_are_observed(self):
         policy=json.loads((self.repo/"producer/node_installation_v1.json").read_bytes())
+        self.assertEqual(len(N.SOURCE_FILES), 46)
+        self.assertIn("producer/native_daily_summary.py", N.SOURCE_FILES)
         self.assertEqual(policy["source_files"],list(N.SOURCE_FILES))
         plan=N.local_installation_plan(self.repo,self.commit,"r53-mini-retirement-inert")
         expected={p.removeprefix("core/")if p.startswith("core/")else p for p in N.SOURCE_FILES}|set(N.LOCAL_EXTRAS)
