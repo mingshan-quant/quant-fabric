@@ -4,7 +4,7 @@ analysis. No signer/writer/CLI or retrospective funding/DD fabrication.
 """
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
-import base64, copy, hashlib, json, math
+import base64, copy, gzip, hashlib, io, json, math, os
 from pathlib import Path
 import sqlite3
 from producer.paper_forward_comparison import ARMS, compare, _equity
@@ -18,6 +18,8 @@ PROBE_KIND="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC"
 # Enumerate the three evaluation checks; no future check is silently waived.
 COMPARISON_CHECKS=frozenset(('sample_sufficient','net_positive','beats_baseline'))
 ORIGINAL_CHECKS=frozenset(('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
+FROZEN_PRICE_FILE="price_path.json"
+MAX_PRICE_SOURCE_BYTES=64*1024*1024
 
 
 def probe_scope(value):
@@ -48,9 +50,33 @@ def _time(value):
     return at.replace(tzinfo=timezone.utc)if at.tzinfo is None else at.astimezone(timezone.utc)
 
 
+def price_original(path):
+    """Return storage bytes and the original bytes that signed references bind."""
+    p=Path(path).absolute()
+    _need(p.name==FROZEN_PRICE_FILE and p.resolve()==p,"original_path_required")
+    if os.path.lexists(p):
+        _need(p.is_file(),"original_path_required")
+        raw=p.read_bytes()
+        return p,raw,raw
+    stored=p.with_name(p.name+".gz")
+    _need(stored.resolve()==stored and stored.is_file(),"original_path_required")
+    with stored.open("rb")as source:
+        encoded=source.read(MAX_PRICE_SOURCE_BYTES+1)
+    _need(0<len(encoded)<=MAX_PRICE_SOURCE_BYTES,"price_storage_bound")
+    with gzip.GzipFile(fileobj=io.BytesIO(encoded))as source:
+        raw=source.read(MAX_PRICE_SOURCE_BYTES+1)
+    _need(0<len(raw)<=MAX_PRICE_SOURCE_BYTES,"price_original_bound")
+    return stored,encoded,raw
+
+
 def _read(path, refs):
-    p=Path(path).absolute();_need(p.resolve()==p and p.is_file(),"original_path_required")
-    raw=p.read_bytes();refs.append(dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
+    p=Path(path).absolute()
+    if p.name==FROZEN_PRICE_FILE:
+        _,_,raw=price_original(p)
+    else:
+        _need(p.resolve()==p and p.is_file(),"original_path_required")
+        raw=p.read_bytes()
+    refs.append(dict(path=str(p),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
     return json.loads(raw)
 
 

@@ -9,7 +9,7 @@ No signer, ledger/outbox write or publication. Caller rechecks before publish.
 """
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
-import base64, copy, json, os, re, shutil, sqlite3, tempfile
+import base64, copy, gzip, json, os, re, shutil, sqlite3, tempfile
 from pathlib import Path
 import supply_core as S
 from producer import forward_paper_eligibility as E, freqai_frozen_strategy as G, freqai_research as F
@@ -21,6 +21,9 @@ PATHS = ('ledger_path','registration_path','start_path','end_path','public_sourc
 
 def _raw(path):
     p=Path(path).absolute()
+    if p.name==E.FROZEN_PRICE_FILE:
+        _,_,raw=E.price_original(p)
+        return p,raw
     E._need(p.resolve()==p and p.is_file(),'prepare_original_path')
     return p,p.read_bytes()
 
@@ -159,9 +162,13 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint):
         and kw['package_version']==version and kw['strategy_class']==strategy_class,'prepare_completed_identity')
     originals={}
     for name,ref in record['files'].items():
-        E._need(Path(name).name==name,'prepare_completed_filename');p,b=_raw(directory/name)
+        E._need(Path(name).name==name,'prepare_completed_filename')
+        if name==E.FROZEN_PRICE_FILE:
+            p,stored,b=E.price_original(directory/name)
+        else:
+            p,b=_raw(directory/name);stored=b
         E._need(len(b)==ref['bytes']and S.digest(b)==ref['sha256'],'prepare_completed_file_changed')
-        originals[name]=b;S.sync_file(p,b)
+        originals[name]=b;S.sync_file(p,stored)
     S.sync_file(marker,raw)
     if E._time(S.now())>=E._time(kw['not_after']):
         return dict(state='EXPIRED_UNSIGNED',packages=0,missing=['prepare_checkpoint_expired'],
@@ -267,7 +274,12 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             parent=directory.parent;E._need(parent.resolve()==parent,'prepare_freeze_path');parent.mkdir(parents=True,exist_ok=True)
             stage=Path(tempfile.mkdtemp(prefix='.prepare-',dir=parent));allfiles={}
             def freeze(name,raw):
-                S.exclusive(stage/name,raw);allfiles[name]=dict(bytes=len(raw),sha256=S.digest(raw))
+                path,stored=stage/name,raw
+                if name==E.FROZEN_PRICE_FILE and 0<len(raw)<=E.MAX_PRICE_SOURCE_BYTES:
+                    encoded=gzip.compress(raw,compresslevel=1,mtime=0)
+                    if len(encoded)<len(raw):path,stored=stage/(name+'.gz'),encoded
+                S.exclusive(path,stored)
+                allfiles[name]=dict(bytes=len(raw),sha256=S.digest(raw))
                 return dict(path=str((directory/name).relative_to(root)),sha256=S.digest(raw))
             def staged(ref):return stage/Path(ref['path']).name
             def document(name,value):return freeze(name,S.canonical(value))
