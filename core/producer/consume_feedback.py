@@ -1939,9 +1939,10 @@ def _perform_nr_signal_replay(root, payload, rule):
             if (closed-at(context['candle_open_at'])!=60
                     or not model['trained_timestamp']<=closed<=observed<at(context['model_valid_until'])
                     or closed!=at(body['signal_at'])
-                    or not at(rule['declared_at'])<=closed<=observed<=at(execution['opened_at'])
-                    or at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']):
+                    or not at(rule['declared_at'])<=closed<=observed<=at(execution['opened_at'])):
                 raise ValueError('NR_INPUT_AVAILABLE_TIME_UNKNOWN')
+            if at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']:
+                raise ValueError('NR_ENTRY_FILL_AFTER_REPLAY_WINDOW')
             costs=context['commission_funding_observation'];base=_nr_replay_commission(frozen,rule,body,context)
             for side in ('long','short'):base[side]['funding_cost_rate']=0.0
             extras=('funding_observed_at','funding_timestamp','funding_source_ref')
