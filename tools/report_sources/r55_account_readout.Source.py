@@ -31,10 +31,11 @@ def _previous_account_anchor(root, start):
         return None
 
 
-def _account_sample_comparison(python, readout, opening):
+def _account_sample_comparison(root, start, python, readout):
     import subprocess
 
     try:
+        opening = _previous_account_anchor(root, start)
         if opening is None or readout['sample']['status'] != 'READ':
             return {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_MISSING_SAMPLE_PAIR'}
         if not readout['sample'].get('venue_clock') or not opening['sample'].get('venue_clock'):
@@ -50,7 +51,7 @@ def _account_sample_comparison(python, readout, opening):
         return comparison
     except subprocess.TimeoutExpired:
         return {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_SAMPLE_COMPARISON_TIMEOUT'}
-    except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+    except Exception as error:
         return {'status': 'UNKNOWN', 'reason': type(error).__name__}
 
 
@@ -87,8 +88,7 @@ def _account_window_readout(root, window, observed):
                     readout['sample'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_SAMPLE_OUTSIDE_WINDOW'}
                     readout['sample_comparison'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_SAMPLE_OUTSIDE_WINDOW'}
                 else:
-                    opening = _previous_account_anchor(root, window['start'])
-                    readout['sample_comparison'] = _account_sample_comparison(python, readout, opening)
+                    readout['sample_comparison'] = _account_sample_comparison(root, window['start'], python, readout)
             elif sample.get('status') != 'UNKNOWN':
                 raise ValueError('ACCOUNT_REPORT_SAMPLE_STATUS')
             else:
@@ -111,9 +111,14 @@ def _attach_account_readout(view, readout):
     current['owner_account_v1'] = readout
     # Leave room for the projection's own digest within the original bound.
     if len(_ri_dump(view)) > 1_999_900:
-        current['owner_account_v1'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_VIEW_BOUND'}
+        comparison = readout.get('sample_comparison')
+        if isinstance(comparison, dict) and comparison.get('status') == 'READ':
+            current['owner_account_v1'] = dict(
+                readout, sample_comparison={'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_COMPARISON_VIEW_BOUND'})
         if len(_ri_dump(view)) > 1_999_900:
-            current.pop('owner_account_v1')
+            current['owner_account_v1'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_VIEW_BOUND'}
+            if len(_ri_dump(view)) > 1_999_900:
+                current.pop('owner_account_v1')
     view['projection_sha256'] = hashlib.sha256(_ri_dump(view)).hexdigest()
 
 

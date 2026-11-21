@@ -11,6 +11,7 @@ import runpy
 import sqlite3
 import subprocess
 import sys
+import time
 
 ROOT = Path("/opt/quant-fabric")
 INCOME = "/fapi/v1/income"
@@ -20,6 +21,7 @@ VENUE_TIME = "https://fapi.binance.com/fapi/v1/time"
 INCOME_LIMIT = 500
 MAX_WINDOW_REQUESTS = 7
 MAX_COMPARISON_INPUT = 620_000
+CLOCK_MARGIN_MS = 1_000
 TRADING_TYPES = ("REALIZED_PNL", "COMMISSION", "FUNDING_FEE")
 
 
@@ -219,21 +221,35 @@ def compare_equity(reader, anchor, scope, readout):
         start, end = _stamp(income["start"]), _stamp(income["end_exclusive"])
         first, opened = _sample_time_bounds(anchor["sample"], anchor["source_pins"], start)
         last, closed = _sample_time_bounds(sample, readout["source_pins"], end)
+        first, opened = first - CLOCK_MARGIN_MS, opened + CLOCK_MARGIN_MS
+        last, closed = last - CLOCK_MARGIN_MS, closed + CLOCK_MARGIN_MS
         if (end - start != timedelta(days=1)
                 or not _millisecond(start) <= first <= opened < last <= closed):
             raise ValueError("ACCOUNT_REPORT_SAMPLE_WINDOW")
         rows = income["rows"]
         tail = None
-        if closed >= _millisecond(end):
+        end_ms = _millisecond(end)
+        if closed >= end_ms:
             if income["requests"] >= MAX_WINDOW_REQUESTS:
                 raise ValueError("ACCOUNT_REPORT_SAMPLE_TAIL_BUDGET")
-            # The venue includes the final millisecond in an income request.
-            covered_until = end + timedelta(milliseconds=closed + 1 - _millisecond(end))
-            tail = read_window(reader, income["end_exclusive"], covered_until.isoformat(), max_requests=1)
+            margin = timedelta(milliseconds=CLOCK_MARGIN_MS)
+            after = _stamp(sample["venue_clock"]["after"]["received_at"])
+            wait = (after + margin - datetime.now(timezone.utc)).total_seconds()
+            if wait > margin.total_seconds():
+                raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+            if wait > 0:
+                time.sleep(wait)
+            covered_until = end + timedelta(milliseconds=closed + 1 - end_ms)
+            overlap_start = end - margin
+            tail = read_window(reader, overlap_start.isoformat(), covered_until.isoformat(), max_requests=1)
+            if ([row for row in rows if row["time_ms"] >= _millisecond(overlap_start)]
+                    != [row for row in tail["rows"] if row["time_ms"] < end_ms]):
+                raise ValueError("ACCOUNT_REPORT_INCOME_OVERLAP_CHANGED")
+            extension = [row for row in tail["rows"] if row["time_ms"] >= end_ms]
             day_ids = {(row["type"], row["transaction"]) for row in rows}
-            if any((row["type"], row["transaction"]) in day_ids for row in tail["rows"]):
+            if any((row["type"], row["transaction"]) in day_ids for row in extension):
                 raise ValueError("ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT")
-            rows = rows + tail["rows"]
+            rows = rows + extension
         with localcontext() as context:
             context.prec = 64
             transfers = Decimal(0)
@@ -252,6 +268,7 @@ def compare_equity(reader, anchor, scope, readout):
         return dict(status="READ", scope="BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET",
                     start=anchor["sample"]["at"], end=sample["at"],
                     opening_venue_bounds_ms=[first, opened], closing_venue_bounds_ms=[last, closed],
+                    venue_margin_ms=CLOCK_MARGIN_MS,
                     opening_equity_usdt=anchor["sample"]["equity"], usdt_transfer=str(transfers),
                     equity_change_excluding_transfer_usdt=str(change), prior_seal=anchor["seal"],
                     income_tail=tail)
@@ -291,7 +308,8 @@ def collect(start, end, selected):
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
     return {
         "schema": "qf.report-account-source.v1", "status": "READ", "cashflow": income,
-        "sample": sample, "binding_sha256": hashlib.sha256(original.encode()).hexdigest(),
+        "sample": sample, "binding_sha256": hashlib.sha256(original.encode()).hexdigest()
+        if type(original) is str else None,
         "run_id": scope["run_id"], "selected_package_sha256": selected,
         # This is a configured label. It alone cannot identify a venue account.
         "account_scope_label_sha256": hashlib.sha256(
@@ -310,7 +328,7 @@ def _compare_input():
         raise ValueError("ACCOUNT_REPORT_COMPARISON_INPUT")
     readout = value["readout"]
     reader, scope, binding, original = _reader_for(readout["selected_package_sha256"])
-    if readout["binding_sha256"] != hashlib.sha256(original.encode()).hexdigest():
+    if type(original) is not str or readout["binding_sha256"] != hashlib.sha256(original.encode()).hexdigest():
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
     result = compare_equity(reader, value["anchor"], scope, readout)
     if binding(ROOT)[2] != original:
