@@ -107,8 +107,10 @@ class DailySummarySource(unittest.TestCase):
             def open(self, request, *, timeout):
                 requests.append(request)
                 assert request.full_url.endswith(daily.PATH) and request.method == "POST" and timeout == 5
+                if len(requests) <= 2:
+                    raise TimeoutError("receiver never reached")
                 reply = receive_summary_v2(hub.connect, request.data, public, now=current)
-                if len(requests) == 1:
+                if len(requests) == 3:
                     raise TimeoutError("receipt lost after commit")
                 return Response(canonical(reply))
 
@@ -124,13 +126,17 @@ class DailySummarySource(unittest.TestCase):
         waited = daily.publish_closed_day(self.root, signer=object(), post=send,
                                           now=current + timedelta(seconds=59))
         self.assertEqual(waited["state"], "DAILY_SUMMARY_WAIT_RETRY")
-        current += timedelta(seconds=301)
+        for delay in (60, 180):
+            current = self.now + timedelta(seconds=delay)
+            with self.assertRaises(TimeoutError):
+                daily.publish_closed_day(self.root, signer=object(), post=send, now=current)
+        current = self.now + timedelta(seconds=420)
         accepted = daily.publish_closed_day(self.root, signer=object(), post=send, now=current)
         self.assertEqual(accepted["state"], "DAILY_SUMMARY_VERIFIED")
-        self.assertEqual(requests[1].data, primary)
+        self.assertEqual([request.data for request in requests], [primary] * 4)
         persisted = daily.publish_closed_day(self.root, signer=object(), post=send, now=current)
         self.assertEqual(persisted, accepted)
-        self.assertEqual(len(requests), 2)
+        self.assertEqual(len(requests), 4)
         with hub.connect() as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_documents").fetchone()[0], 1)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_transports").fetchone()[0], 1)
@@ -142,7 +148,7 @@ class DailySummarySource(unittest.TestCase):
 
         def send(path, raw):
             requests.append(raw)
-            if len(requests) == 1:
+            if len(requests) <= 3:
                 raise TimeoutError("receiver never reached")
             try:
                 return canonical(receive_summary_v2(hub.connect, raw, public, now=current))
@@ -150,12 +156,14 @@ class DailySummarySource(unittest.TestCase):
                 raise HTTPError(path, 422, str(error), Message(),
                                 io.BytesIO(canonical({"detail": str(error)}))) from error
 
-        with self.assertRaises(TimeoutError):
-            daily.publish_closed_day(self.root, signer=key, post=send, now=current)
-        current += timedelta(seconds=301)
+        for delay in (0, 60, 180):
+            current = self.now + timedelta(seconds=delay)
+            with self.assertRaises(TimeoutError):
+                daily.publish_closed_day(self.root, signer=key, post=send, now=current)
+        current = self.now + timedelta(seconds=420)
         expired = daily.publish_closed_day(self.root, signer=object(), post=send, now=current)
         self.assertEqual(expired["state"], "DAILY_SUMMARY_TRANSPORT_EXPIRED")
-        self.assertEqual(requests, [requests[0], requests[0]])
+        self.assertEqual(requests, [requests[0]] * 4)
         current += timedelta(seconds=1)
         accepted = daily.publish_closed_day(self.root, signer=key, post=send, now=current)
         self.assertEqual(accepted["state"], "DAILY_SUMMARY_VERIFIED")
@@ -179,7 +187,7 @@ class DailySummarySource(unittest.TestCase):
             raise HTTPError(path, 422, "capacity", Message(),
                             io.BytesIO(canonical({"detail": "summary_v2_capacity_reached"})))
 
-        for delay in (0, 301):
+        for delay in (0, 60):
             outcome = daily.publish_closed_day(self.root, signer=key if delay == 0 else object(),
                                                post=reject_capacity, now=self.now + timedelta(seconds=delay))
             self.assertEqual(outcome["state"], "DAILY_SUMMARY_REJECTED")
@@ -225,6 +233,32 @@ class DailySummarySource(unittest.TestCase):
         self.assertEqual(daily.registered_scope(self.root, self.start, self.end)[0]["research_count"], 0)
         next_summary, _ = daily.registered_scope(self.root, self.end, self.end + timedelta(days=1))
         self.assertEqual(next_summary["research_count"], 1)
+
+    def test_native_cycle_seals_and_hub_accepts_after_original_feedback_ack(self):
+        from tests.test_r55_feedback_native_mini import CAP, D, Hub, Response, entry
+
+        self.now = datetime.now(timezone.utc)
+        self.day, self.start, self.end = daily.closed_window(self.now)
+        self.record_decision("ETH", -1)
+        intake, key, public = self.receiver()
+
+        class Reporter(Hub):
+            def open(self, request, timeout=20):
+                if request.full_url.endswith(daily.PATH):
+                    assert self.ack == 3 and timeout == 5
+                    return Response(canonical(receive_summary_v2(intake.connect, request.data, public)))
+                return super().open(request, timeout)
+
+        hub = Reporter(key, [entry(1)])
+        with patch.object(D, "_capacity", return_value=CAP):
+            native = wire.native_cycle(self.root, signer=key, opener_factory=lambda: hub)
+        self.assertEqual(native["state"], "SIGNED_CURSOR_SYNCHRONIZED")
+        self.assertEqual(native["daily_summary"]["state"], "DAILY_SUMMARY_VERIFIED")
+        original = S.load(self.root / "outbox/daily_summary_v2" / (self.day + ".request.json"))
+        self.assertEqual(original["envelope"]["report"]["summary"]["research_count"], 1)
+        with intake.connect() as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM summary_v2_documents").fetchone()[0], 1)
+        self.assertEqual(hub.ack, 3)
 
     def test_unbound_result_does_not_create_a_report_or_use_the_signer(self):
         self.record_decision("ETH", -2, completed=self.end + timedelta(seconds=3))

@@ -12,7 +12,8 @@ PATH = "/api/research/daily_summary"
 SCOPE = "NATIVE_REGISTERED_DECISIONS_FULL_COUNT_UNKNOWN"
 ACTOR = "research-01"
 JST = timezone(timedelta(hours=9))
-RETRY_SECONDS = (60, 120, 240)
+RETRY_SECONDS = (60, 120, 240)  # Final exact replay is at least 420s after the first send.
+MAX_SENDS = 1 + len(RETRY_SECONDS)
 TRANSPORT_EXPIRED = "summary_v2_transport_time_window"
 TRANSPORT_FIELDS = ("sent_at", "nonce", "signature")
 
@@ -157,7 +158,7 @@ def _receipt(envelope, response):
 def _attempt_state(path, wire):
     attempt = S.load(path, {})
     count = attempt.get("count", 0)
-    if (type(count) is not int or not 0 <= count <= len(RETRY_SECONDS)
+    if (type(count) is not int or not 0 <= count <= MAX_SENDS
             or (attempt and attempt.get("request_sha256") != S.digest(wire))):
         raise ValueError("daily_summary_attempt_changed")
     return attempt
@@ -186,13 +187,14 @@ def _send(day, envelope, wire, attempt, path, receipt, post, now):
     rejection = attempt.get("rejection", {})
     if rejection.get("detail") == TRANSPORT_EXPIRED:
         return {"state": "DAILY_SUMMARY_TRANSPORT_EXPIRED", "business_date": day}
-    if number == len(RETRY_SECONDS):
+    if number == MAX_SENDS:
         state = "DAILY_SUMMARY_REJECTED" if rejection else "DAILY_SUMMARY_RECEIPT_UNKNOWN"
         return {"state": state, "business_date": day}
     if now.timestamp() < attempt.get("next_attempt_epoch", 0):
         return {"state": "DAILY_SUMMARY_WAIT_RETRY", "business_date": day}
-    next_attempt = {"count": number + 1, "request_sha256": S.digest(wire),
-                    "next_attempt_epoch": int(now.timestamp()) + RETRY_SECONDS[number]}
+    next_attempt = {"count": number + 1, "request_sha256": S.digest(wire)}
+    if number < len(RETRY_SECONDS):
+        next_attempt["next_attempt_epoch"] = int(now.timestamp()) + RETRY_SECONDS[number]
     S.atomic(path, next_attempt)
     try:
         response = _native_json(post(PATH, wire))
