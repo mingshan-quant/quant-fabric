@@ -934,6 +934,9 @@ class NativeSupervisor:
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
         _atomic(gate, value)
+        if (snapshot is not None and record['mode']=='LIVE' and 'account_gate_scope' in record
+                and value.get('reconciliation')=='PASS'):
+            account_adapter.retain_entry_evidence(value['account_gate'],eligible=value['new_entries_allowed'])
         feedback = None
         if (os.environ.get('QF_RESEARCH_FEEDBACK_V1') == '1' and snapshot is not None
                 and value.get('reconciliation') == 'PASS'):
