@@ -1,6 +1,6 @@
 # 历史原令 · TEST 采用阶段
 
-下文保留明山对当时 TEST 采用与退旧的完整指令。现役工程从 [README](../../README.md) 进入，规则见[根 SOP](../../SOP.md)，在途事项见[#233](https://github.com/aba415319ming/quant-fabric/issues/233)。
+下文保留明山对当时 TEST 采用与退旧的完整指令。现役工程从 [AGENTS](../../AGENTS.md) 进入，规则见[根 SOP](../../SOP.md)，在途事项见[#233](https://github.com/aba415319ming/quant-fabric/issues/233)。
 
 ~~~text
 Mac mini 本机 Codex／Main｜GPT-6.1 Sol｜Max
