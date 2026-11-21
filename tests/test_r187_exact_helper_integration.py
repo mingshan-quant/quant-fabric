@@ -127,6 +127,7 @@ class ExactHelperIntegration(unittest.TestCase):
     def package(self, version):
         strategy_class = 'QFThinNRFrozenRidge'
         strategy = render(exports(), strategy_class=strategy_class).encode()
+        strategy += b"\nraise RuntimeError('MUST_NOT_IMPORT_IN_PREPARER')\n"
         digest, manifest, files = self.intake.add(strategy=strategy)
         now = datetime.now(timezone.utc)
         stamp = lambda value: value.isoformat().replace('+00:00', 'Z')
