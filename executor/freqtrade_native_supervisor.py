@@ -520,14 +520,34 @@ class NativeSupervisor:
         total, available = _host_memory()
         _need(available-self.limits.memory_bytes >= total//4, "native_host_memory_reserve_below_25_percent")
         from executor import freqtrade_supervisor as reviewed
+        collector = Path(reviewed.__file__)
         _need(self.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
-              and sha256(_read(Path(reviewed.__file__))) == self.limits.collector_source_sha256,
+              and sha256(_read(collector)) == self.limits.collector_source_sha256,
               "native_reviewed_collector_pin_mismatch")
-        bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"), maximum=100000)
+        bootstrap_path = collector.with_name("freqtrade_bootstrap.py")
+        release = Path(self.limits.release_root)
+        selected_bootstrap = release/"executor/freqtrade_bootstrap.py"
+        split_release = (local_preflight.get('schema') in ('native_current_TEST_runtime_v1', 'native_current_LIVE_runtime_v1')
+                         and selected_bootstrap != bootstrap_path)
+        # The existing start plan pins the child release independently of the parent.
+        bootstrap = _read(selected_bootstrap if split_release else bootstrap_path, maximum=100000)
+        if split_release:
+            manifest = json.loads(_read(release/"SOURCE_MANIFEST.json"))
+            files = manifest.get('files', manifest.get('file_sha256'))
+            _need(type(files) is dict, "native_selected_bootstrap_manifest_mismatch")
+            digest = sha256(bootstrap)
+            pin = files.get('executor/freqtrade_bootstrap.py')
+            _need(pin in (digest, {'sha256': digest, 'bytes': len(bootstrap)}),
+                  "native_selected_bootstrap_manifest_mismatch")
+            _need(sha256(_read(selected_bootstrap.with_name(collector.name))) == self.limits.collector_source_sha256,
+                  "native_reviewed_collector_pin_mismatch")
         target = base/"input/qf_runtime_bootstrap.py"
-        if target.exists():
-            _need(not target.is_symlink() and (target.read_bytes()==bootstrap or
-                  record.get('freqtrade_version_required','2026.9')=='2026.9' and sha256(target.read_bytes())=='726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a'), "native_trusted_bootstrap_changed")
+        if split_release or target.exists():
+            _need(target.exists() and not target.is_symlink(), "native_trusted_bootstrap_changed")
+            prepared = _read(target, maximum=100000) if split_release else target.read_bytes()
+            legacy = (not split_release and record.get('freqtrade_version_required', '2026.9') == '2026.9'
+                      and sha256(prepared) == '726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a')
+            _need(prepared == bootstrap or legacy, "native_trusted_bootstrap_changed")
             if stat.S_IMODE(target.stat().st_mode) != 0o444: target.chmod(0o444)
         else:
             _write(target, bootstrap)

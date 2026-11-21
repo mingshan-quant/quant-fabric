@@ -236,17 +236,19 @@ class Receipts(Fixture):
         def is_set(self): return self.count >= self.iterations
         def wait(self, seconds): self.count += 1
 
-    def bootstrap_start(self):
+    def bootstrap_start(self, *, release_root=None, local_preflight=None):
         from executor import freqtrade_supervisor as reviewed
         self.record['freqtrade_version_required']='2026.10'
         self.supervisor.limits=limits(collector_source_sha256=n.sha256(Path(reviewed.__file__).read_bytes()))
+        if release_root is not None:
+            self.supervisor.limits=replace(self.supervisor.limits, release_root=str(release_root))
         original_read=n._read
         with patch.object(self.supervisor,'plan',return_value={}), \
              patch.object(self.supervisor,'_preflight'),patch.object(self.supervisor,'_firewall'), \
              patch.object(self.supervisor,'_quota'),patch.object(n,'_host_memory',return_value=(2**40,2**40)), \
              patch.object(n,'_read',side_effect=lambda p,**kw:original_read(p,owner=os.getuid(),**kw)), \
              patch.object(n.os,'fchown'),patch.object(self.supervisor,'_start_current_test',return_value='checked') as start:
-            try:return self.supervisor.start_or_resume(self.record,local_preflight={})
+            try:return self.supervisor.start_or_resume(self.record,local_preflight=local_preflight or {})
             finally:self.bootstrap_launches=start.call_count
 
     def test_existing_umask_restricted_bootstrap_recovers_only_mode_after_integrity_check(self):
@@ -278,6 +280,46 @@ class Receipts(Fixture):
                 self.assertEqual(target.read_bytes(),b'unknown bootstrap')
                 self.assertEqual(self.bootstrap_launches,0)
                 target.unlink()
+
+    def test_mixed_release_recovers_the_original_live_bootstrap(self):
+        from executor import freqtrade_supervisor as reviewed
+        selected = self.root/'old-release'
+        installed = selected/'executor'
+        installed.mkdir(parents=True)
+        old_bootstrap = b'# original prepared bootstrap\n'
+        (installed/'freqtrade_bootstrap.py').write_bytes(old_bootstrap)
+        collector = Path(reviewed.__file__).read_bytes()
+        (installed/'freqtrade_supervisor.py').write_bytes(collector)
+        manifest = selected/'SOURCE_MANIFEST.json'
+        manifest.write_text(json.dumps({'files': {
+            'executor/freqtrade_bootstrap.py': n.sha256(old_bootstrap),
+            'executor/freqtrade_supervisor.py': n.sha256(collector),
+        }}))
+        self.record.update(mode='LIVE', run_id='live-'+'2'*32)
+        proof = {'schema': 'native_current_LIVE_runtime_v1'}
+        target = self.base/'input/qf_runtime_bootstrap.py'
+        target.write_bytes(old_bootstrap)
+        attempt = self.base/'control/native_current_start_attempt.json'
+        attempt.write_bytes(b'original start identity')
+        baseline = target.stat()
+        self.assertEqual(self.bootstrap_start(release_root=selected, local_preflight=proof), 'checked')
+        self.assertEqual(self.bootstrap_launches, 1)
+        self.assertEqual(target.stat().st_ino, baseline.st_ino)
+        self.assertEqual(target.read_bytes(), old_bootstrap)
+        self.assertEqual(attempt.read_bytes(), b'original start identity')
+
+        target.chmod(0o600)
+        target.write_bytes(Path(reviewed.__file__).with_name('freqtrade_bootstrap.py').read_bytes())
+        with self.assertRaisesRegex(n.ContractError, 'native_trusted_bootstrap_changed'):
+            self.bootstrap_start(release_root=selected, local_preflight=proof)
+        self.assertEqual(self.bootstrap_launches, 0)
+
+        target.write_bytes(old_bootstrap)
+        manifest.write_text(json.dumps({'files': {'executor/freqtrade_bootstrap.py': 'f'*64}}))
+        with self.assertRaisesRegex(n.ContractError, 'native_selected_bootstrap_manifest_mismatch'):
+            self.bootstrap_start(release_root=selected, local_preflight=proof)
+        self.assertEqual(self.bootstrap_launches, 0)
+        self.assertEqual(attempt.read_bytes(), b'original start identity')
 
     def test_symlink_fifo_and_large_receipt_rejected(self):
         regular = self.root/"regular"; regular.write_text("{}")
