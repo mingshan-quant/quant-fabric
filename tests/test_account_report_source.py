@@ -230,8 +230,16 @@ class AccountEquityTests(unittest.TestCase):
             no_tail_clock = dict(before=clock(end-1_500, closing_clock["before"]["received_at"]),
                                  after=clock(end-1_400, closing_clock["after"]["received_at"]))
             no_tail, reads = calculate([], sample_value=dict(sample, venue_clock=no_tail_clock))
-            self.assertEqual(no_tail["status"], "READ")
-            self.assertIsNone(no_tail["income_tail"])
+            self.assertEqual(no_tail, dict(status="UNKNOWN", reason="ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN"))
+            self.assertEqual(reads, [])
+            delayed_clock = dict(before=clock(end+17_200, closing_clock["before"]["received_at"]),
+                                 after=clock(end+17_480, closing_clock["after"]["received_at"]))
+            boundary, reads = calculate([], sample_value=dict(sample, venue_clock=delayed_clock))
+            self.assertEqual(boundary["status"], "READ")
+            self.assertEqual(len(reads), 1)
+            delayed_clock["after"] = clock(end+17_479, closing_clock["after"]["received_at"])
+            boundary, reads = calculate([], sample_value=dict(sample, venue_clock=delayed_clock))
+            self.assertEqual(boundary, dict(status="UNKNOWN", reason="ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN"))
             self.assertEqual(reads, [])
             bad_order = dict(opening_clock, after=clock(LEFT+13_400, opening_clock["after"]["received_at"]))
             self.assertEqual(calculate([], prior=dict(anchor, sample=dict(anchor["sample"], venue_clock=bad_order)))[0]["reason"],
@@ -410,6 +418,20 @@ def _owner_scale_markdown(report, current, view, test_draft):
         compact = target["current_mini_hub_v1"]["owner_account_v1"]
         self.assertEqual(compact["cashflow"], base["cashflow"])
         self.assertEqual(compact["sample_comparison"]["reason"], "ACCOUNT_REPORT_COMPARISON_VIEW_BOUND")
+
+        # A valid sealed result fits by itself, but a revision with more
+        # unrelated data may only fit after dropping its optional comparison.
+        prior_account = dict(base, sample_comparison={"status": "READ", "padding": "x" * 400_000})
+        prior_view = dict(view, current_mini_hub_v1={"owner_account_v1": prior_account})
+        prior_view.pop("projection_sha256", None)
+        prior_view["projection_sha256"] = ns["digest"](prior_view)
+        new["current_mini_hub_v1"]["other"] = "x" * 1_650_000
+        carry(snapshot, dict(previous, research_operating_v1=prior_view))
+        carried = new["current_mini_hub_v1"]["owner_account_v1"]
+        self.assertEqual(carried["cashflow"], base["cashflow"])
+        self.assertEqual(carried["sample_comparison"]["reason"], "ACCOUNT_REPORT_COMPARISON_VIEW_BOUND")
+        self.assertEqual(marks["sealed_account_readout"]["account_sha256"], ns["digest"](prior_account))
+        self.assertEqual(marks["sealed_account_readout"]["carried_account_sha256"], ns["digest"](carried))
 
 
 if __name__ == "__main__":

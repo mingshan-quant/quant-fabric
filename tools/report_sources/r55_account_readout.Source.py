@@ -158,7 +158,10 @@ def preserve_sealed_account_readout(snapshot, previous):
     # latter's watermark before the generator carries closed-window evidence.
     view['current_mini_hub_v1'] = dict(current)
     _attach_account_readout(view, account)
-    if view['current_mini_hub_v1'].get('owner_account_v1') is account:
+    carried = view['current_mini_hub_v1'].get('owner_account_v1', {})
+    if carried.get('status') == 'READ':
+        if carried is not account:
+            seal_source['carried_account_sha256'] = digest(carried)
         watermarks['sealed_account_readout'] = seal_source
         snapshot['source_identity'] = digest(watermarks)
 

@@ -226,30 +226,32 @@ def compare_equity(reader, anchor, scope, readout):
         if (end - start != timedelta(days=1)
                 or not _millisecond(start) <= first <= opened < last <= closed):
             raise ValueError("ACCOUNT_REPORT_SAMPLE_WINDOW")
-        rows = income["rows"]
-        tail = None
+        # Reject if the base read could predate the overlap.
         end_ms = _millisecond(end)
-        if closed >= end_ms:
-            if income["requests"] >= MAX_WINDOW_REQUESTS:
-                raise ValueError("ACCOUNT_REPORT_SAMPLE_TAIL_BUDGET")
-            margin = timedelta(milliseconds=CLOCK_MARGIN_MS)
-            after = _stamp(sample["venue_clock"]["after"]["received_at"])
-            wait = (after + margin - datetime.now(timezone.utc)).total_seconds()
-            if wait > margin.total_seconds():
-                raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
-            if wait > 0:
-                time.sleep(wait)
-            covered_until = end + timedelta(milliseconds=closed + 1 - end_ms)
-            overlap_start = end - margin
-            tail = read_window(reader, overlap_start.isoformat(), covered_until.isoformat(), max_requests=1)
-            if ([row for row in rows if row["time_ms"] >= _millisecond(overlap_start)]
-                    != [row for row in tail["rows"] if row["time_ms"] < end_ms]):
-                raise ValueError("ACCOUNT_REPORT_INCOME_OVERLAP_CHANGED")
-            extension = [row for row in tail["rows"] if row["time_ms"] >= end_ms]
-            day_ids = {(row["type"], row["transaction"]) for row in rows}
-            if any((row["type"], row["transaction"]) in day_ids for row in extension):
-                raise ValueError("ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT")
-            rows = rows + extension
+        after = _stamp(sample["venue_clock"]["after"]["received_at"])
+        edge = datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=closed)
+        if after > edge or closed < end_ms:
+            raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+        if income["requests"] >= MAX_WINDOW_REQUESTS:
+            raise ValueError("ACCOUNT_REPORT_SAMPLE_TAIL_BUDGET")
+        margin = timedelta(milliseconds=CLOCK_MARGIN_MS)
+        wait = (after + margin - datetime.now(timezone.utc)).total_seconds()
+        if wait > margin.total_seconds():
+            raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+        if wait > 0:
+            time.sleep(wait)
+        overlap_start = end - margin
+        covered_until = edge + timedelta(milliseconds=1)
+        tail = read_window(reader, overlap_start.isoformat(), covered_until.isoformat(), max_requests=1)
+        rows = income["rows"]
+        if ([row for row in rows if row["time_ms"] >= _millisecond(overlap_start)]
+                != [row for row in tail["rows"] if row["time_ms"] < end_ms]):
+            raise ValueError("ACCOUNT_REPORT_INCOME_OVERLAP_CHANGED")
+        extension = [row for row in tail["rows"] if row["time_ms"] >= end_ms]
+        day_ids = {(row["type"], row["transaction"]) for row in rows}
+        if any((row["type"], row["transaction"]) in day_ids for row in extension):
+            raise ValueError("ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT")
+        rows = rows + extension
         with localcontext() as context:
             context.prec = 64
             transfers = Decimal(0)
@@ -277,8 +279,6 @@ def compare_equity(reader, anchor, scope, readout):
 
 
 def _reader_for(selected):
-    # Reuse the installed Root-owned read-only binding while preserving the
-    # counts command's fixed public output and no-argument contract.
     path = ROOT / "06_services/research-executor-v1/readonly-tools/claude_field_exchange_counts.py"
     binding = runpy.run_path(str(path))["_binding"]
     release, scope, original = binding(ROOT)
