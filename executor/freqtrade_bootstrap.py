@@ -663,9 +663,14 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         atomic("/state/loaded_runtime.json", receipt)
 
     observe_entries = binding["mode"] == "LIVE" and ordinary is not None and is_dynamic(binding)
-    account_policy = binding.get("account_gate_scope", {}).get("account_policy") or {}
-    forecast_column = (account_policy.get("prediction_column") if observe_entries
-        and account_policy.get("algorithm") == "FORECAST_HORIZON_EXPOSURE_V1" else None)
+    forecast_column = None
+    if observe_entries:
+        scope = binding.get("account_gate_scope", {})
+        policy = scope.get("account_policy") if isinstance(scope, dict) else None
+        if isinstance(policy, dict) and policy.get("algorithm") == "FORECAST_HORIZON_EXPOSURE_V1":
+            column = policy.get("prediction_column")
+            if isinstance(column, str) and column:
+                forecast_column = column
     pending_observations = ContextVar("qf_entry_observations", default=None)
     last_analysis = {}
 

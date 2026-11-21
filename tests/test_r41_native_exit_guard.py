@@ -117,8 +117,16 @@ class NativeExitGuardTests(unittest.TestCase):
         imports.start(); self.addCleanup(imports.stop)
         writes = patch.object(boot, "atomic", side_effect=AssertionError("unexpected runtime write"))
         writes.start(); self.addCleanup(writes.stop)
+        self.original_create_order = Exchange.create_order
         boot.install_hooks(self.binding, self.guard)
         self.trade = self.fresh_trade()
+
+    def test_optional_forecast_scope_does_not_block_dry_run_hooks(self):
+        binding = dict(self.binding, account_gate_scope=None)
+        previous_process = self.Bot.process
+        with patch.object(type(self.exchange), "create_order", self.original_create_order):
+            boot.install_hooks(binding, self.guard)
+        self.assertIsNot(self.Bot.process, previous_process)
 
     def test_successful_process_publishes_actual_cached_candle_not_heartbeat_time(self):
         self.process_hook = lambda bot: "original_result"
