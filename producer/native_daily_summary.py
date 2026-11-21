@@ -187,7 +187,7 @@ def _send(day, envelope, wire, attempt, path, receipt, post, now):
     rejection = attempt.get("rejection", {})
     if rejection.get("detail") == TRANSPORT_EXPIRED:
         return {"state": "DAILY_SUMMARY_TRANSPORT_EXPIRED", "business_date": day}
-    if number == MAX_SENDS:
+    if number == MAX_SENDS or (number == len(RETRY_SECONDS) and rejection):
         state = "DAILY_SUMMARY_REJECTED" if rejection else "DAILY_SUMMARY_RECEIPT_UNKNOWN"
         return {"state": state, "business_date": day}
     if now.timestamp() < attempt.get("next_attempt_epoch", 0):

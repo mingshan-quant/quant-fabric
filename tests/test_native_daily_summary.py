@@ -178,21 +178,31 @@ class DailySummarySource(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM summary_v2_transports").fetchone()[0], 1)
 
     def test_other_known_rejection_does_not_authorize_a_new_transport(self):
+        from producer import summary_v2 as receiver
+
         self.record_decision("ETH", -1)
-        _, key, _ = self.receiver()
-        requests = []
+        intake, key, public = self.receiver()
+        current, requests = self.now, []
 
-        def reject_capacity(path, raw):
+        def send(path, raw):
             requests.append(raw)
-            raise HTTPError(path, 422, "capacity", Message(),
-                            io.BytesIO(canonical({"detail": "summary_v2_capacity_reached"})))
+            with patch.object(receiver, "MIN_FREE_BYTES", 10**20):
+                try:
+                    return canonical(receive_summary_v2(intake.connect, raw, public, now=current))
+                except ContractError as error:
+                    raise HTTPError(path, 422, str(error), Message(),
+                                    io.BytesIO(canonical({"detail": str(error)}))) from error
 
-        for delay in (0, 60):
+        for delay in (0, 60, 180, 420, 421):
+            current = self.now + timedelta(seconds=delay)
             outcome = daily.publish_closed_day(self.root, signer=key if delay == 0 else object(),
-                                               post=reject_capacity, now=self.now + timedelta(seconds=delay))
+                                               post=send, now=current)
             self.assertEqual(outcome["state"], "DAILY_SUMMARY_REJECTED")
-        self.assertEqual(requests, [requests[0], requests[0]])
-        self.assertFalse(list((self.root / "outbox/daily_summary_v2").glob("*.replacement.json")))
+        self.assertEqual(requests, [requests[0]] * 3)
+        directory = self.root / "outbox/daily_summary_v2"
+        self.assertFalse(list(directory.glob("*.replacement.json")))
+        state = S.load(directory / (self.day + ".attempt.json"))
+        self.assertEqual(state["rejection"]["detail"], "summary_v2_capacity_reached")
 
     def test_gap_keeps_missed_day_and_unknown_prior_receipt_distinct(self):
         self.record_decision("ETH", -1)
