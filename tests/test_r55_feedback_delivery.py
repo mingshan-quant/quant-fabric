@@ -125,6 +125,7 @@ class Delivery(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'feedback_scope_change_requires_explicit_migration'):
             self.service.ack(second_wire)
         self.assertEqual(self.service.ack(first_wire), first_receipt)
+        self.assertEqual(next_scope.ack(first_wire), first_receipt)
         next_receipt = next_scope.ack(second_wire)
         self.assertEqual(next_receipt['ack_cursor'], second_page['next_cursor'])
         self.assertEqual(next_receipt['scope_sha256'], next_scope.scope_hash(NEW))
@@ -135,7 +136,14 @@ class Delivery(unittest.TestCase):
 
         consumer = Consumer(self.store, self.root / '14_ledgers/research_consumer_v1')
         record, snapshot, gate = native_execution(owner=NEW)
-        snapshot['events'] = []
+        entry = snapshot['orders'][0]
+        snapshot['events'] = [{
+            'kind': 'ENTRY', 'pair': entry['ft_pair'], 'order_id': entry['order_id'],
+            'signal_at': entry['order_date'],
+        }]
+        _, raw_events = rounds(record, snapshot, gate)
+        self.assertEqual(len(raw_events), 1)
+        event_id = raw_events[0]['event_id']
         control = consumer.directory / record['package_sha256'] / 'control'
         control.mkdir(parents=True)
         pending = control / 'feedback_pending_v1.json'
@@ -149,13 +157,21 @@ class Delivery(unittest.TestCase):
                 self.assertTrue(result['original_snapshot_retained'])
             retained = json.loads(pending.read_bytes())
             self.assertEqual(retained['snapshot']['entry_request_evidence_status'], 'UNKNOWN')
+            self.assertNotEqual(retained['snapshot'], snapshot)
             error = json.loads((control / 'feedback_pending_v1.error.json').read_bytes())
             self.assertEqual((error['operation'], error['sqlite_errorname']), ('feedback.publish_current', 'SQLITE_BUSY'))
-            self.assertEqual(persist_feedback_snapshot(consumer, record, snapshot, gate)['state'], 'PERSISTED')
+
+            # The fresh observation has no round. Only the retained snapshot can publish it.
+            empty_tables = {'trades': [], 'orders': []}
+            empty_hash = sha256(native_bytes(empty_tables))
+            fresh = dict(snapshot, **empty_tables, events=[], snapshot_sha256=empty_hash)
+            fresh_gate = dict(gate, snapshot_sha256=empty_hash)
+            result = persist_feedback_snapshot(consumer, record, fresh, fresh_gate)
+            self.assertEqual(result['state'], 'PERSISTED')
 
         self.assertFalse(pending.exists())
         page = self.service.page(NEW, 0, 64)
-        self.assertEqual(len(page['events']), 1)
+        self.assertEqual([item['payload']['event']['event_id'] for item in page['events']], [event_id])
         replay = self.service.publish(record, snapshot, gate)
         self.assertEqual((replay['persisted'], replay['duplicates']), (0, 1))
         self.assertEqual(self.service.page(NEW, 0, 64), page)
