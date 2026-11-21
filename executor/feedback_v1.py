@@ -334,6 +334,38 @@ class Feedback:
                  and actor in source and 0 < len(source) <= 4
                  and all(type(x) is str and re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',x) for x in source)
                  and len(set(source)) == len(source), 'feedback_root_policy')
+        expected = {
+            'research_feedback_sources_v1': ['digest', 'body', 'created_at'],
+            'research_feedback_events_v1': ['seq', 'owner', 'source', 'run_id', 'event_id', 'payload', 'first_seen_at'],
+            'research_feedback_ack_v1': ['actor', 'cursor', 'updated_at', 'scope_sha256'],
+            'research_feedback_ack_transports_v1': ['actor', 'nonce', 'digest', 'envelope', 'receipt', 'at'],
+        }
+
+        def storage_ready(connection):
+            for table, fields in expected.items():
+                columns = [row[1] for row in connection.execute('PRAGMA table_info(' + table + ')')]
+                if not columns:
+                    return False
+                need(columns == fields, 'feedback_storage_schema')
+            index = connection.execute(
+                "SELECT 1 FROM sqlite_schema WHERE type='index' AND name='research_feedback_owner_seq_v1'"
+            ).fetchone()
+            if index is None:
+                return False
+            for actor in owners:
+                previous = connection.execute(
+                    'SELECT scope_sha256 FROM research_feedback_ack_v1 WHERE actor=?', (actor,)
+                ).fetchone()
+                need(previous is None or previous[0] == self.scope_hash(actor),
+                     'feedback_scope_change_requires_explicit_migration')
+            return True
+
+        # Opening an installed ledger must coexist with an unrelated intake writer.
+        with self.connect() as c:
+            c.execute('BEGIN')
+            if storage_ready(c):
+                return
+
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             for sql in (
@@ -343,15 +375,7 @@ class Feedback:
                 'CREATE TABLE IF NOT EXISTS research_feedback_ack_transports_v1(actor TEXT NOT NULL,nonce TEXT NOT NULL,digest TEXT NOT NULL,envelope BLOB NOT NULL,receipt BLOB NOT NULL,at TEXT NOT NULL,PRIMARY KEY(actor,nonce))',
                 'CREATE INDEX IF NOT EXISTS research_feedback_owner_seq_v1 ON research_feedback_events_v1(owner,seq)'):
                 c.execute(sql)
-            expected = {'research_feedback_sources_v1':['digest','body','created_at'],
-                'research_feedback_events_v1':['seq','owner','source','run_id','event_id','payload','first_seen_at'],
-                'research_feedback_ack_v1':['actor','cursor','updated_at','scope_sha256'],
-                'research_feedback_ack_transports_v1':['actor','nonce','digest','envelope','receipt','at']}
-            for table, fields in expected.items():
-                need([x[1] for x in c.execute('PRAGMA table_info('+table+')')] == fields, 'feedback_storage_schema')
-            for actor in owners:
-                previous=c.execute('SELECT scope_sha256 FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone()
-                need(previous is None or previous[0]==self.scope_hash(actor),'feedback_scope_change_requires_explicit_migration')
+            need(storage_ready(c), 'feedback_storage_schema')
 
     def connect(self):
         # A busy intake may delay feedback, never the original risk observer.
@@ -519,15 +543,18 @@ class Feedback:
             rows=self._rows(c,actor,before,len(events)+1)
             expected=[{'sequence':seq,'event_id':json.loads(body)['event']['event_id']} for seq,body in rows[:len(events)]]
             need(events==expected and through==rows[len(events)-1][0],'feedback_ack_not_exact_prefix')
-            row=c.execute('SELECT cursor FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone();current=row[0] if row else 0
+            scope_sha = self.scope_hash(actor)
+            row = c.execute('SELECT cursor,scope_sha256 FROM research_feedback_ack_v1 WHERE actor=?', (actor,)).fetchone()
+            need(row is None or row[1] == scope_sha, 'feedback_scope_change_requires_explicit_migration')
+            current = row[0] if row else 0
             need(before<=current,'feedback_ack_out_of_order')
             cursor=max(current,through)
             receipt={'schema_version':1,'domain':ACK_DOMAIN,'producer_id':actor,'receipt_id':'feedback-ack-'+digest,
                      'ack_cursor':cursor,'through_cursor':through,'received_at':now,'live':False,
-                     'scope_sha256':self.scope_hash(actor)}
+                     'scope_sha256':scope_sha}
             body=canonical(receipt);self._usage(c,len(body)+len(raw),ack=True)
             need(c.execute('SELECT COUNT(*) FROM research_feedback_ack_transports_v1').fetchone()[0]<8192,'feedback_ack_capacity_reached')
-            c.execute('INSERT INTO research_feedback_ack_v1 VALUES(?,?,?,?) ON CONFLICT(actor) DO UPDATE SET cursor=excluded.cursor,updated_at=excluded.updated_at',(actor,cursor,now,self.scope_hash(actor)))
+            c.execute('INSERT INTO research_feedback_ack_v1 VALUES(?,?,?,?) ON CONFLICT(actor) DO UPDATE SET cursor=excluded.cursor,updated_at=excluded.updated_at',(actor,cursor,now,scope_sha))
             c.execute('INSERT INTO research_feedback_ack_transports_v1 VALUES(?,?,?,?,?,?)',(actor,value['nonce'],digest,raw,body,now))
         return receipt
 
