@@ -31,15 +31,15 @@
     "account_projection": {
       "path": "tools/report_sources/r55_account_readout.Source.py",
       "pin": {
-        "bytes": 9500,
-        "sha256": "0e338113f83dccabd3af67b3957606d6afbb0c9ba05f322fb7d976ce74637f90"
+        "bytes": 11162,
+        "sha256": "2cce3c94a61ab02d6e2bafb0f13645e769dba65efc006606d90313f76cd9d3b9"
       }
     },
     "account_source": {
       "path": "tools/account_report_source.py",
       "pin": {
-        "bytes": 12512,
-        "sha256": "07118ba92185595411863d628e3ad9e2048ea717e0a207855e1e379b664512a9"
+        "bytes": 15364,
+        "sha256": "900700ef2c628ce40f162eabe34b82a43470d8cdcfec44581afd2e622eb3a4d2"
       }
     },
     "addon": {
@@ -53,23 +53,23 @@
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "68c226e0a6edf7dcdb5b3aeba06dd7301109b4533dad08dd982931775d6a3195"
+      "sha256": "1b5eb7c94782709c0eaec9d6cb047b036044f1c7907a8b0e0038f38c61a24238"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "f3176729f672b455b2fe21fd2861c7240c701b048ab206e9ef34d8fb7163915a"
+      "sha256": "0dba09a71cb849aacea8269ce3212aca8b249571c270922a52c19a62539e7194"
     },
     "operating_report": {
       "bytes": 119566,
       "sha256": "671d74531d446bd405bdc38ca19e4a6f0a4c3d0bb3f70c231d1d6da9ef6db128"
     },
     "snapshot": {
-      "bytes": 235299,
-      "sha256": "7ce233a29e82d2e170bd7917be9970380343bd822b76174cc575a090d6dc78ad"
+      "bytes": 239885,
+      "sha256": "93516e4115eacfdd91bd1cf37f85c1508a70763a5b0ed6dfbe55bd5d2f14b88b"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "7deb8aeb7a03efc3bbfcd4300cc8695f33a515ef585c3d4732cd25811c2693b8"
+      "sha256": "b72effe34f9275289c91c1289179fcd7706dc7ece3b1fb813b2cd562b4b46cf0"
     }
   },
   "source_update": "account_sample_comparison_v1"

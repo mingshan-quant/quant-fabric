@@ -22,13 +22,36 @@ def _previous_account_anchor(root, start):
         return {
             'seal': {'report_id': report['report_id'], 'revision': report['revision'],
                      'report_sha256': pointer['json']['sha256'], 'projection_sha256': expected},
-            'sample': {k: sample[k] for k in ('status', 'at', 'equity')},
+            'sample': {k: sample[k] for k in ('status', 'at', 'equity', 'venue_clock') if k in sample},
             'source_pins': [{k: pin[k] for k in ('endpoint', 'received_at')}
                             for pin in account['source_pins']],
             **{k: account[k] for k in ('run_id', 'selected_package_sha256', 'account_scope_label_sha256')},
         }
     except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
+
+
+def _account_sample_comparison(python, readout, opening):
+    import subprocess
+
+    try:
+        if opening is None or readout['sample']['status'] != 'READ':
+            return {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_MISSING_SAMPLE_PAIR'}
+        if not readout['sample'].get('venue_clock') or not opening['sample'].get('venue_clock'):
+            return {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN'}
+        payload = _ri_dump({'readout': readout, 'anchor': opening})
+        if len(payload) > 620_000:
+            return {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_COMPARISON_INPUT_BOUND'}
+        argv = [str(python), '-I', '-B', '-c', _account_report_source, '--compare-samples']
+        result = subprocess.run(argv, input=payload, capture_output=True, timeout=5, check=True)
+        comparison = _ri_json(result.stdout, limit=600_000)
+        if comparison.get('status') not in ('READ', 'UNKNOWN'):
+            raise ValueError('ACCOUNT_REPORT_SAMPLE_COMPARISON_STATUS')
+        return comparison
+    except subprocess.TimeoutExpired:
+        return {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_SAMPLE_COMPARISON_TIMEOUT'}
+    except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
+        return {'status': 'UNKNOWN', 'reason': type(error).__name__}
 
 
 def _account_window_readout(root, window, observed):
@@ -48,10 +71,9 @@ def _account_window_readout(root, window, observed):
         python = root/'06_services/cloud-hub-api/venv/bin/python'
         argv = [str(python), '-I', '-B', '-c', _account_report_source,
                 window['start'], window['end'], digest]
-        opening = _previous_account_anchor(root, window['start'])
-        if opening is not None:
-            argv.append(_ri_dump(opening).decode())
-        result = subprocess.run(argv, capture_output=True, timeout=25, check=True)
+        # Preserve the original 25s budget plus two independently bounded
+        # public venue-clock requests. The optional tail has its own process.
+        result = subprocess.run(argv, capture_output=True, timeout=29, check=True)
         readout = _ri_json(result.stdout, limit=600_000)
         if readout.get('status') == 'READ':
             if (readout.get('schema') != 'qf.report-account-source.v1'
@@ -63,10 +85,14 @@ def _account_window_readout(root, window, observed):
             if sample.get('status') == 'READ':
                 if not 0 <= (_ri_time(sample['at']) - end).total_seconds() < 300:
                     readout['sample'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_SAMPLE_OUTSIDE_WINDOW'}
-                    if 'sample_comparison' in readout:
-                        readout['sample_comparison'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_SAMPLE_OUTSIDE_WINDOW'}
+                    readout['sample_comparison'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_SAMPLE_OUTSIDE_WINDOW'}
+                else:
+                    opening = _previous_account_anchor(root, window['start'])
+                    readout['sample_comparison'] = _account_sample_comparison(python, readout, opening)
             elif sample.get('status') != 'UNKNOWN':
                 raise ValueError('ACCOUNT_REPORT_SAMPLE_STATUS')
+            else:
+                readout['sample_comparison'] = {'status': 'UNKNOWN', 'reason': 'ACCOUNT_REPORT_MISSING_SAMPLE_PAIR'}
             return readout
         reason = readout.get('reason', 'ACCOUNT_SOURCE_UNAVAILABLE')
     except subprocess.TimeoutExpired:

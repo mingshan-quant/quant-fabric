@@ -9,15 +9,17 @@ from pathlib import Path
 import re
 import runpy
 import sqlite3
+import subprocess
 import sys
-import time
 
 ROOT = Path("/opt/quant-fabric")
 INCOME = "/fapi/v1/income"
 ACCOUNT = "/fapi/v3/account"
 ASSET_MODE = "/fapi/v1/multiAssetsMargin"
+VENUE_TIME = "https://fapi.binance.com/fapi/v1/time"
 INCOME_LIMIT = 500
 MAX_WINDOW_REQUESTS = 7
+MAX_COMPARISON_INPUT = 620_000
 TRADING_TYPES = ("REALIZED_PNL", "COMMISSION", "FUNDING_FEE")
 
 
@@ -119,6 +121,35 @@ def _account_sample(reader):
     }
 
 
+def _clock_millisecond(raw):
+    if len(raw) > 256:
+        raise ValueError("ACCOUNT_REPORT_VENUE_CLOCK_RESPONSE")
+    value = json.loads(raw)
+    if (type(value) is not dict or set(value) != {"serverTime"}
+            or type(value["serverTime"]) is not int
+            or not 0 < value["serverTime"] < 10**13):
+        raise ValueError("ACCOUNT_REPORT_VENUE_CLOCK_RESPONSE")
+    return value["serverTime"]
+
+
+def _venue_clock_pin():
+    # This public GET has a hard subprocess deadline independent of signed reads.
+    try:
+        result = subprocess.run(
+            ["/usr/bin/curl", "--disable", "--fail", "--silent", "--noproxy", "*",
+             "--proto", "=https", "--max-time", "1.5", "--max-filesize", "256",
+             VENUE_TIME],
+            capture_output=True, check=True, timeout=2,
+        )
+        raw = result.stdout
+        _clock_millisecond(raw)
+        return dict(response=raw.decode("ascii"),
+                    received_at=datetime.now(timezone.utc).isoformat(),
+                    sha256=hashlib.sha256(raw).hexdigest())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def _reason(error):
     reason = str(error)
     if not reason.startswith(("ACCOUNT_REPORT_", "live_read_")):
@@ -152,54 +183,75 @@ def _prior_live_scope(anchor, current):
 
 
 def _sample_time_bounds(sample, pins, cutoff):
-    # The mode request finished before we sampled the account. The account
-    # response pins the latest possible observation. Both use the same reader.
-    for earlier, later in zip(pins, pins[1:]):
-        if (earlier["endpoint"] == ASSET_MODE and later["endpoint"] == ACCOUNT
-                and later["received_at"] == sample["at"]):
-            lower, upper = _stamp(earlier["received_at"]), _stamp(sample["at"])
-            if cutoff <= lower <= upper < cutoff + timedelta(minutes=5):
-                return lower, upper
-    raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+    # Local times prove capture order and the report window. Only venue times
+    # classify exchange income rows.
+    at = _stamp(sample["at"])
+    if not 0 <= (at - cutoff).total_seconds() < 300 or not any(
+        earlier["endpoint"] == ASSET_MODE and later["endpoint"] == ACCOUNT
+        and cutoff <= _stamp(earlier["received_at"]) <= at
+        and later["received_at"] == sample["at"]
+        for earlier, later in zip(pins, pins[1:])
+    ):
+        raise ValueError("ACCOUNT_REPORT_SAMPLE_SCOPE_UNPROVEN")
+    clocks = sample.get("venue_clock")
+    if type(clocks) is not dict or set(clocks) != {"before", "after"}:
+        raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+    before, after = clocks["before"], clocks["after"]
+    if not _stamp(before["received_at"]) <= at <= _stamp(after["received_at"]):
+        raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+    times = []
+    for pin in (before, after):
+        raw = pin["response"].encode("ascii")
+        if hashlib.sha256(raw).hexdigest() != pin["sha256"]:
+            raise ValueError("ACCOUNT_REPORT_VENUE_CLOCK_PIN")
+        times.append(_clock_millisecond(raw))
+    if times[0] > times[1]:
+        raise ValueError("ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+    return times
 
 
-def compare_equity(reader, anchor, scope, sample, income, started):
-    if anchor is None or sample["status"] != "READ":
-        return dict(status="UNKNOWN", reason="ACCOUNT_REPORT_MISSING_SAMPLE_PAIR")
+def compare_equity(reader, anchor, scope, readout):
     try:
+        sample, income = readout["sample"], readout["cashflow"]
+        if anchor is None or sample["status"] != "READ":
+            raise ValueError("ACCOUNT_REPORT_MISSING_SAMPLE_PAIR")
         _prior_live_scope(anchor, scope)
         start, end = _stamp(income["start"]), _stamp(income["end_exclusive"])
         first, opened = _sample_time_bounds(anchor["sample"], anchor["source_pins"], start)
-        last, closed = _sample_time_bounds(sample, reader.sources, end)
-        if end - start != timedelta(days=1):
+        last, closed = _sample_time_bounds(sample, readout["source_pins"], end)
+        if (end - start != timedelta(days=1)
+                or not _millisecond(start) <= first <= opened < last <= closed):
             raise ValueError("ACCOUNT_REPORT_SAMPLE_WINDOW")
-        # Income uses millisecond timestamps and an inclusive API end. Read
-        # through the millisecond bucket containing the final account response.
-        covered_until = closed.replace(microsecond=closed.microsecond // 1000 * 1000) + timedelta(milliseconds=1)
-        if time.monotonic() - started > 8 or income["requests"] >= MAX_WINDOW_REQUESTS:
-            raise ValueError("ACCOUNT_REPORT_SAMPLE_TAIL_BUDGET")
-        tail = read_window(reader, income["end_exclusive"], covered_until.isoformat(), max_requests=1)
-        day_ids = {(row["type"], row["transaction"]) for row in income["rows"]}
-        if any((row["type"], row["transaction"]) in day_ids for row in tail["rows"]):
-            raise ValueError("ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT")
-        first_ms, opened_ms, last_ms = map(_millisecond, (first, opened, last))
-        rows = [r for r in income["rows"] if first_ms <= r["time_ms"]] + tail["rows"]
+        rows = income["rows"]
+        tail = None
+        if closed >= _millisecond(end):
+            if income["requests"] >= MAX_WINDOW_REQUESTS:
+                raise ValueError("ACCOUNT_REPORT_SAMPLE_TAIL_BUDGET")
+            # The venue includes the final millisecond in an income request.
+            covered_until = end + timedelta(milliseconds=closed + 1 - _millisecond(end))
+            tail = read_window(reader, income["end_exclusive"], covered_until.isoformat(), max_requests=1)
+            day_ids = {(row["type"], row["transaction"]) for row in rows}
+            if any((row["type"], row["transaction"]) in day_ids for row in tail["rows"]):
+                raise ValueError("ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT")
+            rows = rows + tail["rows"]
         with localcontext() as context:
             context.prec = 64
             transfers = Decimal(0)
             for row in rows:
+                if not first <= row["time_ms"] <= closed:
+                    continue
                 amount = _amount(row["amount"])
                 if not amount or row["type"] in TRADING_TYPES:
                     continue
                 if (row["type"], row["asset"]) != ("TRANSFER", "USDT"):
                     raise ValueError("ACCOUNT_REPORT_SAMPLE_FLOW_UNCLASSIFIED")
-                if row["time_ms"] <= opened_ms or row["time_ms"] >= last_ms:
+                if not opened < row["time_ms"] < last:
                     raise ValueError("ACCOUNT_REPORT_TRANSFER_AT_SAMPLE_EDGE")
                 transfers += amount
             change = _amount(sample["equity"]) - _amount(anchor["sample"]["equity"]) - transfers
         return dict(status="READ", scope="BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET",
                     start=anchor["sample"]["at"], end=sample["at"],
-                    start_request_bound=first.isoformat(), end_request_bound=last.isoformat(),
+                    opening_venue_bounds_ms=[first, opened], closing_venue_bounds_ms=[last, closed],
                     opening_equity_usdt=anchor["sample"]["equity"], usdt_transfer=str(transfers),
                     equity_change_excluding_transfer_usdt=str(change), prior_seal=anchor["seal"],
                     income_tail=tail)
@@ -207,8 +259,7 @@ def compare_equity(reader, anchor, scope, sample, income, started):
         return dict(status="UNKNOWN", reason=_reason(error))
 
 
-def collect(start, end, selected, anchor=None):
-    started = time.monotonic()
+def _reader_for(selected):
     # Reuse the installed Root-owned read-only binding while preserving the
     # counts command's fixed public output and no-argument contract.
     path = ROOT / "06_services/research-executor-v1/readonly-tools/claude_field_exchange_counts.py"
@@ -219,20 +270,28 @@ def collect(start, end, selected, anchor=None):
     sys.path.insert(0, str(release))
     from executor.live_venue_v1 import BinanceReads
     reader = BinanceReads(scope["credentials_file"], credential_identity=scope["credentials_identity"])
+    return reader, scope, binding, original
+
+
+def collect(start, end, selected):
+    reader, scope, binding, original = _reader_for(selected)
     income = read_window(reader, start, end)
     try:
         mode = reader.read(ASSET_MODE)
         if mode.get("multiAssetsMargin") is not False:
             raise ValueError("ACCOUNT_REPORT_USDT_SCOPE_UNPROVEN")
+        before = _venue_clock_pin()
         sample = _account_sample(reader)
+        after = _venue_clock_pin() if before is not None else None
+        if after is not None:
+            sample["venue_clock"] = dict(before=before, after=after)
     except (OSError, TypeError, KeyError, ValueError, RuntimeError, AttributeError) as error:
         sample = {"status": "UNKNOWN", "reason": _reason(error)}
-    comparison = compare_equity(reader, anchor, scope, sample, income, started)
     if binding(ROOT)[2] != original:
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
     return {
         "schema": "qf.report-account-source.v1", "status": "READ", "cashflow": income,
-        "sample": sample, "sample_comparison": comparison,
+        "sample": sample, "binding_sha256": hashlib.sha256(original.encode()).hexdigest(),
         "run_id": scope["run_id"], "selected_package_sha256": selected,
         # This is a configured label. It alone cannot identify a venue account.
         "account_scope_label_sha256": hashlib.sha256(
@@ -242,14 +301,27 @@ def collect(start, end, selected, anchor=None):
     }
 
 
+def _compare_input():
+    raw = sys.stdin.buffer.read(MAX_COMPARISON_INPUT + 1)
+    if len(raw) > MAX_COMPARISON_INPUT:
+        raise ValueError("ACCOUNT_REPORT_COMPARISON_INPUT_BOUND")
+    value = json.loads(raw)
+    if type(value) is not dict or set(value) != {"readout", "anchor"}:
+        raise ValueError("ACCOUNT_REPORT_COMPARISON_INPUT")
+    readout = value["readout"]
+    reader, scope, binding, original = _reader_for(readout["selected_package_sha256"])
+    if readout["binding_sha256"] != hashlib.sha256(original.encode()).hexdigest():
+        raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+    result = compare_equity(reader, value["anchor"], scope, readout)
+    if binding(ROOT)[2] != original:
+        raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+    return result
+
+
 def main():
     try:
         args = sys.argv[1:]
-        if len(args) == 4:
-            if len(args[-1]) > 4096:
-                raise ValueError("ACCOUNT_REPORT_PRIOR_SEAL_BOUND")
-            args[-1] = json.loads(args[-1])
-        report = collect(*args)
+        report = _compare_input() if args == ["--compare-samples"] else collect(*args)
     except (OSError, TypeError, KeyError, ValueError, RuntimeError, AttributeError) as error:
         report = {"status": "UNKNOWN", "reason": _reason(error)}
     print(json.dumps(report, sort_keys=True))

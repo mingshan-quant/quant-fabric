@@ -4,7 +4,6 @@ import re
 import sqlite3
 import sys
 import tempfile
-import time
 from types import SimpleNamespace
 from datetime import timedelta
 from pathlib import Path
@@ -22,6 +21,11 @@ LEFT = source._millisecond(source._stamp(START))
 
 def income(kind, txn, amount, *, asset="USDT", time=LEFT):
     return dict(incomeType=kind, tranId=txn, asset=asset, time=time, income=amount)
+
+
+def clock(timestamp_ms, received_at):
+    raw = json.dumps({"serverTime": timestamp_ms})
+    return dict(response=raw, received_at=received_at, sha256=hashlib.sha256(raw.encode()).hexdigest())
 
 
 class Reader:
@@ -90,6 +94,21 @@ class AccountIncomeTest(unittest.TestCase):
         self.assertEqual(source._account_sample(reader),
                          dict(status="READ", at=END, equity="0", wallet="0", unrealized="0"))
 
+    def test_wall_time_pin_uses_public_time_and_refuses_a_malformed_reply(self):
+        from subprocess import CompletedProcess, TimeoutExpired
+        raw = json.dumps({"serverTime": LEFT}).encode()
+        with patch.object(source.subprocess, "run", return_value=CompletedProcess([], 0, raw)) as command:
+            result = source._venue_clock_pin()
+            self.assertEqual(result["response"], raw.decode())
+            self.assertEqual(result["sha256"], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(command.call_args.args[0][-1], source.VENUE_TIME)
+            self.assertEqual(command.call_args.kwargs["timeout"], 2)
+        for bad in (b'{"serverTime":true}', b'{"serverTime":1.5}', b"x" * 257):
+            with patch.object(source.subprocess, "run", return_value=CompletedProcess([], 0, bad)):
+                self.assertIsNone(source._venue_clock_pin())
+        with patch.object(source.subprocess, "run", side_effect=TimeoutExpired([], 2)):
+            self.assertIsNone(source._venue_clock_pin())
+
     def test_unknown_equity_scope_preserves_verified_income(self):
         selected = "a" * 64
         scope = dict(package_sha256=selected, credentials_file="unused", credentials_identity="unused",
@@ -123,23 +142,28 @@ class AccountEquityTests(unittest.TestCase):
                 conn.execute("INSERT INTO runs VALUES (?, ?)", (selected, json.dumps(record)))
             opening_at = "2026-11-17T22:00:13.508822Z"
             closing_at = "2026-11-18T22:00:18.403665Z"
+            end = LEFT + 86_400_000
             pin = lambda endpoint, stamp: dict(endpoint=endpoint, received_at=stamp)
-            anchor = {"sample": dict(status="READ", equity="100", at=opening_at), "run_id": "old",
+            opening_clock = dict(before=clock(LEFT+13_450, "2026-11-17T22:00:13.485Z"),
+                                 after=clock(LEFT+13_560, "2026-11-17T22:00:13.600Z"))
+            closing_clock = dict(before=clock(end+18_250, "2026-11-18T22:00:18.260Z"),
+                                 after=clock(end+18_450, "2026-11-18T22:00:18.480Z"))
+            anchor = {"sample": dict(status="READ", equity="100", at=opening_at, venue_clock=opening_clock),
+                      "run_id": "old",
                       "selected_package_sha256": selected,
                       "account_scope_label_sha256": hashlib.sha256(b"paper-fixture").hexdigest(),
                       "seal": {"report_id": "original", "revision": 1},
                       "source_pins": [pin(source.ASSET_MODE, "2026-11-17T22:00:13.400Z"),
                                       pin(source.ACCOUNT, opening_at)]}
-            sample = dict(status="READ", equity="110.0734", at=closing_at)
-            end = LEFT + 86_400_000
+            sample = dict(status="READ", equity="110.0734", at=closing_at, venue_clock=closing_clock)
             day = source.read_window(Reader([[income("TRANSFER", 1, "30", time=LEFT+9),
                                               income("TRANSFER", 2, "10", time=LEFT+20_000)]]), START, END)
-            def calculate(page, *, current=None):
+            current_pins = [pin(source.ASSET_MODE, "2026-11-18T22:00:18.200Z"), pin(source.ACCOUNT, closing_at)]
+            def calculate(page, *, current=None, cashflow=day, prior=anchor):
                 read = Reader([page])
-                read.sources = [pin(source.ASSET_MODE, "2026-11-18T22:00:18.200Z"),
-                                pin(source.ACCOUNT, closing_at)]
                 with patch.object(source, "ROOT", root):
-                    result = source.compare_equity(read, anchor, current or scope, sample, day, time.monotonic())
+                    result = source.compare_equity(read, prior, current or scope,
+                                                   dict(sample=sample, cashflow=cashflow, source_pins=current_pins))
                 return result, read.calls
 
             known, calls = calculate([income("TRANSFER", 3, "1", time=end+1)])
@@ -149,8 +173,23 @@ class AccountEquityTests(unittest.TestCase):
             self.assertEqual(known["start"], opening_at)
             self.assertEqual(known["end"], closing_at)
             self.assertEqual(day["usdt_transfer"], "40")
-            self.assertEqual(calls, [(source.INCOME, dict(startTime=end, endTime=end+18_403,
+            self.assertEqual(known["opening_venue_bounds_ms"], [LEFT+13_450, LEFT+13_560])
+            self.assertEqual(calls, [(source.INCOME, dict(startTime=end, endTime=end+18_450,
                                                         limit=source.INCOME_LIMIT))])
+
+            # With a venue clock 50ms ahead, this transfer can already be in
+            # opening equity. A 13.508822 local receipt is no proof otherwise.
+            conflicted = source.read_window(Reader([[income("TRANSFER", 4, "5", time=LEFT+13_520)]]), START, END)
+            edge, _ = calculate([], cashflow=conflicted)
+            self.assertEqual(edge["reason"], "ACCOUNT_REPORT_TRANSFER_AT_SAMPLE_EDGE")
+            self.assertEqual(conflicted["usdt_transfer"], "5")
+            legacy, legacy_reads = calculate([], prior=dict(anchor, sample=dict(status="READ", at=opening_at,
+                                                                                  equity="100")))
+            self.assertEqual(legacy["reason"], "ACCOUNT_REPORT_SAMPLE_CLOCK_UNPROVEN")
+            self.assertEqual(legacy_reads, [])
+            bad_clock = dict(opening_clock, before=dict(opening_clock["before"], sha256="0" * 64))
+            bad_anchor = dict(anchor, sample=dict(anchor["sample"], venue_clock=bad_clock))
+            self.assertEqual(calculate([], prior=bad_anchor)[0]["reason"], "ACCOUNT_REPORT_VENUE_CLOCK_PIN")
 
             for row, reason in (
                 (income("TRANSFER", 3, "1", time=end+18_300), "ACCOUNT_REPORT_TRANSFER_AT_SAMPLE_EDGE"),
@@ -167,7 +206,7 @@ class AccountEquityTests(unittest.TestCase):
 class AccountReportCompositionTest(unittest.TestCase):
     def test_current_capture_uses_old_report_and_same_window_only(self):
         from hashlib import sha256
-        from subprocess import CompletedProcess
+        from subprocess import CompletedProcess, TimeoutExpired
 
         selected = "a" * 64
         window = {"start": START, "end": END}
@@ -193,7 +232,8 @@ def _owner_scale_markdown(report, current, view, test_draft):
                    "sample": {"status": "READ", "at": observed.isoformat(), "equity": "10"},
                    "cashflow": {"start": START, "end_exclusive": END,
                                 "usdt_realized_trade_cashflow": "-0.30", "usdt_transfer": "1",
-                                "non_usdt_trade_groups": 1}}
+                                "non_usdt_trade_groups": 1},
+                   "sample_comparison": {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_MISSING_SAMPLE_PAIR"}}
         with patch("subprocess.run", return_value=CompletedProcess([], 0, json.dumps(payload).encode())) as command:
             view = ns["collect_research_operating_v1"](source.ROOT, observed_at=observed.isoformat())
             current = view["current_mini_hub_v1"]
@@ -276,6 +316,29 @@ def _owner_scale_markdown(report, current, view, test_draft):
         carry(snapshot, previous)
         self.assertEqual(new["current_mini_hub_v1"]["owner_account_v1"], payload)
         self.assertEqual(current["owner_account_v1"]["reason"], "ACCOUNT_SOURCE_TIMEOUT")
+
+        # A timed-out optional comparison leaves the existing verified fields.
+        base_sample = dict(payload["sample"], venue_clock={"before": "fixture", "after": "fixture"})
+        base = dict(payload, sample=base_sample)
+        opening = {"sample": {"venue_clock": {"before": "previous", "after": "previous"}}}
+        reply = CompletedProcess([], 0, json.dumps(base).encode())
+        with (patch.dict(ns, {"_previous_account_anchor": lambda *args: opening}),
+              patch("subprocess.run", side_effect=[reply, TimeoutExpired([], 5)]) as command):
+            observed_base = ns["_account_window_readout"](source.ROOT, window, observed)
+        self.assertEqual(observed_base["status"], "READ")
+        self.assertEqual(observed_base["sample"], base_sample)
+        self.assertEqual(observed_base["cashflow"], payload["cashflow"])
+        self.assertEqual(observed_base["sample_comparison"]["reason"], "ACCOUNT_REPORT_SAMPLE_COMPARISON_TIMEOUT")
+        optional = command.call_args_list[1]
+        self.assertEqual(optional.args[0][-1], "--compare-samples")
+        self.assertNotIn("equity", " ".join(optional.args[0][-1:]))
+        self.assertEqual(json.loads(optional.kwargs["input"])["anchor"], opening)
+        with patch.dict(ns, {"_previous_account_anchor": lambda *args: {"sample": None}}):
+            with patch("subprocess.run", return_value=reply):
+                invalid = ns["_account_window_readout"](source.ROOT, window, observed)
+        self.assertEqual(invalid["sample"], base_sample)
+        self.assertEqual(invalid["cashflow"], payload["cashflow"])
+        self.assertEqual(invalid["sample_comparison"]["status"], "UNKNOWN")
 
 
 if __name__ == "__main__":
