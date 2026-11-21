@@ -66,6 +66,7 @@ def price_original(path):
     with gzip.GzipFile(fileobj=io.BytesIO(encoded))as source:
         raw=source.read(MAX_PRICE_SOURCE_BYTES+1)
     _need(0<len(raw)<=MAX_PRICE_SOURCE_BYTES,"price_original_bound")
+    _need(b"PRIVATE KEY-----" not in raw,"price_original_scope")
     return stored,encoded,raw
 
 

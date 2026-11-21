@@ -275,9 +275,12 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             stage=Path(tempfile.mkdtemp(prefix='.prepare-',dir=parent));allfiles={}
             def freeze(name,raw):
                 path,stored=stage/name,raw
-                if name==E.FROZEN_PRICE_FILE and 0<len(raw)<=E.MAX_PRICE_SOURCE_BYTES:
+                # Keep the original backup secret check visible for suspect bytes.
+                if (name==E.FROZEN_PRICE_FILE and 0<len(raw)<=E.MAX_PRICE_SOURCE_BYTES
+                        and b'PRIVATE KEY-----' not in raw):
                     encoded=gzip.compress(raw,compresslevel=1,mtime=0)
-                    if len(encoded)<len(raw):path,stored=stage/(name+'.gz'),encoded
+                    if len(encoded)<len(raw):
+                        path,stored=stage/(name+'.gz'),encoded
                 S.exclusive(path,stored)
                 allfiles[name]=dict(bytes=len(raw),sha256=S.digest(raw))
                 return dict(path=str((directory/name).relative_to(root)),sha256=S.digest(raw))

@@ -90,6 +90,9 @@ class ForwardPrepare(unittest.TestCase):
         with patch.object(P.E,'MAX_PRICE_SOURCE_BYTES',len(original)-1):
             refused=P.E.read_plan(**result['frozen_read_plan_inputs'],profit_for=profit_for)
         self.assertIn('price_original_bound',refused['missing'])
+        archive.write_bytes(gzip.compress(original+b'PRIVATE KEY-----'))
+        refused=P.E.read_plan(**result['frozen_read_plan_inputs'],profit_for=profit_for)
+        self.assertIn('price_original_scope',refused['missing'])
 
     def test_current_fee_wire_subset_and_UTC_stay_strict_in_Core_layout(self):
         path,_=self.current_commission();doc=json.loads(path.read_bytes())
