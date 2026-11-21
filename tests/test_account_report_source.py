@@ -1,5 +1,11 @@
+import hashlib
 import json
 import re
+import sqlite3
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
 from datetime import timedelta
 from pathlib import Path
 import unittest
@@ -101,6 +107,63 @@ class AccountIncomeTest(unittest.TestCase):
         self.assertEqual(len(reader.calls), 2)
 
 
+class AccountEquityTests(unittest.TestCase):
+    def test_same_bound_account_intersects_income_with_sample_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "14_ledgers/research_live_consumer_v1/consumer.sqlite3"
+            db.parent.mkdir(parents=True)
+            selected = "b" * 64
+            scope = {"environment": "LIVE", "exchange": "binance", "account_id": "paper-fixture",
+                     "credentials_file": "/unused", "credentials_identity": {"ino": 2}}
+            old = dict(scope, package_sha256=selected, run_id="old")
+            record = dict(mode="LIVE", run_id="old", package_sha256=selected, account_gate_scope=old)
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE TABLE runs(digest TEXT PRIMARY KEY, record TEXT)")
+                conn.execute("INSERT INTO runs VALUES (?, ?)", (selected, json.dumps(record)))
+            opening_at = "2026-11-17T22:00:13.508822Z"
+            closing_at = "2026-11-18T22:00:18.403665Z"
+            pin = lambda endpoint, stamp: dict(endpoint=endpoint, received_at=stamp)
+            anchor = {"sample": dict(status="READ", equity="100", at=opening_at), "run_id": "old",
+                      "selected_package_sha256": selected,
+                      "account_scope_label_sha256": hashlib.sha256(b"paper-fixture").hexdigest(),
+                      "seal": {"report_id": "original", "revision": 1},
+                      "source_pins": [pin(source.ASSET_MODE, "2026-11-17T22:00:13.400Z"),
+                                      pin(source.ACCOUNT, opening_at)]}
+            sample = dict(status="READ", equity="110.0734", at=closing_at)
+            end = LEFT + 86_400_000
+            day = source.read_window(Reader([[income("TRANSFER", 1, "30", time=LEFT+9),
+                                              income("TRANSFER", 2, "10", time=LEFT+20_000)]]), START, END)
+            def calculate(page, *, current=None):
+                read = Reader([page])
+                read.sources = [pin(source.ASSET_MODE, "2026-11-18T22:00:18.200Z"),
+                                pin(source.ACCOUNT, closing_at)]
+                with patch.object(source, "ROOT", root):
+                    result = source.compare_equity(read, anchor, current or scope, sample, day, time.monotonic())
+                return result, read.calls
+
+            known, calls = calculate([income("TRANSFER", 3, "1", time=end+1)])
+            self.assertEqual(known["status"], "READ")
+            self.assertEqual(known["equity_change_excluding_transfer_usdt"], "-0.9266")
+            self.assertEqual(known["usdt_transfer"], "11")
+            self.assertEqual(known["start"], opening_at)
+            self.assertEqual(known["end"], closing_at)
+            self.assertEqual(day["usdt_transfer"], "40")
+            self.assertEqual(calls, [(source.INCOME, dict(startTime=end, endTime=end+18_403,
+                                                        limit=source.INCOME_LIMIT))])
+
+            for row, reason in (
+                (income("TRANSFER", 3, "1", time=end+18_300), "ACCOUNT_REPORT_TRANSFER_AT_SAMPLE_EDGE"),
+                (income("OTHER_FLOW", 3, "1", time=end+1), "ACCOUNT_REPORT_SAMPLE_FLOW_UNCLASSIFIED"),
+                (income("TRANSFER", 2, "10", time=end+2), "ACCOUNT_REPORT_INCOME_DUPLICATE_CONFLICT"),
+            ):
+                with self.subTest(reason=reason):
+                    self.assertEqual(calculate([row])[0], dict(status="UNKNOWN", reason=reason))
+            changed, reads = calculate([], current=dict(scope, credentials_identity={"ino": 3}))
+            self.assertEqual(changed, dict(status="UNKNOWN", reason="ACCOUNT_REPORT_ACCOUNT_BINDING_CHANGED"))
+            self.assertEqual(reads, [])
+
+
 class AccountReportCompositionTest(unittest.TestCase):
     def test_current_capture_uses_old_report_and_same_window_only(self):
         from hashlib import sha256
@@ -142,6 +205,31 @@ def _owner_scale_markdown(report, current, view, test_draft):
             self.assertIn("手续费及资金费小计 -0.30", report)
             self.assertIn("USDT划转小计 1", report)
             self.assertIn("另有非USDT交易入账，完整净额待折算", report)
+            current["owner_account_v1"] = dict(payload, sample_comparison={
+                "status": "READ", "start": START, "end": observed.isoformat(),
+                "equity_change_excluding_transfer_usdt": "-0.22",
+            })
+            measured = ns["_owner_scale_markdown"]({}, current, view, False)
+            self.assertIn("两次采样扣除划转后权益变动 -0.22 USDT（含盯市）", measured)
+            legacy = assembly.compose_account_readout(compiled, assembly.ACCOUNT_READOUT.read_bytes(),
+                                                     source_bytes, replace_existing=True)
+            self.assertEqual(legacy, compiled)
+            previous_account = dict(payload, run_id="old-bound-run", account_scope_label_sha256="b" * 64,
+                                    source_pins=[dict(endpoint=source.ACCOUNT, received_at=observed.isoformat())])
+            previous = {"current_mini_hub_v1": {"owner_account_v1": previous_account},
+                        "window": window}
+            previous["projection_sha256"] = ns["digest"](previous)
+            sealed = {"report_id": "prior", "revision": 1, "research_operating_v1": previous,
+                      "window": dict(start=source._stamp(START).isoformat(), end=source._stamp(END).isoformat())}
+            pointer = {"json": {"sha256": "c" * 64}}
+            reader = SimpleNamespace(directory=lambda root, _: root,
+                                     read_ready=lambda *_: (sealed, b"bound", pointer))
+            with patch.dict(sys.modules, {"operating_report": reader}):
+                anchor = ns["_previous_account_anchor"](source.ROOT, END)
+                self.assertEqual(anchor["seal"]["report_sha256"], "c" * 64)
+                self.assertEqual(anchor["run_id"], "old-bound-run")
+                previous["projection_sha256"] = "tampered"
+                self.assertIsNone(ns["_previous_account_anchor"](source.ROOT, END))
             current["owner_account_v1"] = dict(payload, sample={"status": "UNKNOWN", "reason": "TimeoutError"})
             partial = ns["_owner_scale_markdown"]({}, current, view, False)
             self.assertIn("权益缺源 TimeoutError", partial)

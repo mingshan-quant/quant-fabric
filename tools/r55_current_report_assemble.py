@@ -318,7 +318,12 @@ def compose_automatic_correction(source, helper):
     return result
 
 
-def compose_account_readout(snapshot, projection, collector):
+def compose_account_readout(snapshot, projection, collector, *, replace_existing=False):
+    if replace_existing:
+        seam = b'\n\n_account_report_source = '
+        need(snapshot.count(seam) == 1, 'EXACT_INSTALLED_ACCOUNT_PROJECTION')
+        snapshot, _, previous = snapshot.partition(seam)
+        need(b'def preserve_sealed_account_readout(' in previous, 'ACCOUNT_REVISION_PRESERVATION')
     tree = ast.parse(snapshot)
     names = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
     need({'_owner_scale_markdown', 'collect_research_operating_v1'} <= names
@@ -377,7 +382,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
-                    'publication_retirement', 'account_readout_v1', 'owner_scale_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
+                    'owner_scale_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -394,14 +400,17 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
                 operating = compose_automatic_correction(operating, body)
                 need(pin(operating) == manifest['outputs']['operating_report'],
                      'FIXED_AUTOMATIC_CORRECTION_OUTPUT_PIN')
-    if update == 'account_readout_v1':
+    if update in ('account_readout_v1', 'account_sample_comparison_v1'):
         for key, path, raw in (('account_projection', ACCOUNT_READOUT, account_projection),
                                ('account_source', ACCOUNT_SOURCE, account_source)):
             ref = manifest['git_inputs'][key]
             need(raw is not None and ref['path'] == path.relative_to(ROOT).as_posix()
                  and ref['pin'] == pin(raw), 'ACCOUNT_REPORT_INPUT_PIN')
-        snapshot = compose_account_readout(captured['reporting_snapshot.py'], account_projection, account_source)
-        operating = compose_account_revision(operating)
+        replace_existing = update == 'account_sample_comparison_v1'
+        snapshot = compose_account_readout(captured['reporting_snapshot.py'], account_projection, account_source,
+                                           replace_existing=replace_existing)
+        if not replace_existing:
+            operating = compose_account_revision(operating)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_ACCOUNT_REVISION_OUTPUT_PIN')
     elif update == 'owner_scale_v1':
         snapshot = compose_owner_scale(captured['reporting_snapshot.py'], addon)
@@ -522,7 +531,7 @@ def main(argv=None):
     manifest = json.loads(physical_read(MANIFEST))
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
     reader = manifest['git_inputs'].get('result_reader')
-    account = manifest.get('source_update') == 'account_readout_v1'
+    account = manifest.get('source_update') in ('account_readout_v1', 'account_sample_comparison_v1')
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
