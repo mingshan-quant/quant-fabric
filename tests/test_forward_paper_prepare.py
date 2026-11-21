@@ -1,5 +1,5 @@
 """Hermetic WAL/original-byte prepare tests; no SDK, real key or publication."""
-import base64, copy, inspect, json, shutil, sqlite3, sys, unittest
+import base64, copy, gzip, inspect, json, shutil, sqlite3, sys, unittest
 from unittest.mock import patch
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parents[1]/'core/producer')]
@@ -55,6 +55,44 @@ class ForwardPrepare(unittest.TestCase):
             row['60'].update(observed_at=observed_at,valid_until=valid_until,source_ref='TEST_EXECUTION#'+sha)
             for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
         return path,costs
+
+    def test_frozen_price_storage_preserves_original_and_legacy_checkpoint(self):
+        f=fixture.ForwardEligibility()
+        f.setUp()
+        self.addCleanup(f.doCleanups)
+        bounded=f.bound_inputs()
+        profit_for=bounded.pop('profit_for')
+        f.active()
+        inputs=dict(f.args,**bounded)
+        analysis=f.evaluate(**bounded,profit_for=profit_for)
+        self.assertEqual(analysis['state'],'READONLY_ANALYSIS_READY',analysis)
+        analysis['as_of']=stamp(12)
+        p=f.write('bounded_analysis.json',analysis)
+        kwargs=dict(analysis_path=p,eligibility_inputs=inputs,profit_for=profit_for)
+        result=self.prepare(**kwargs)
+        self.assertEqual(result['state'],'PREPARED_UNSIGNED',result)
+        price=Path(result['frozen_read_plan_inputs']['price_path'])
+        archive=price.with_name(price.name+'.gz')
+        original=bounded['price_path'].read_bytes()
+        self.assertFalse(price.exists())
+        encoded=archive.read_bytes()
+        self.assertEqual(gzip.decompress(encoded),original)
+        pin=json.loads((price.parent/'PREPARED.json').read_bytes())['files'][price.name]
+        self.assertEqual(pin,dict(bytes=len(original),sha256=P.S.digest(original)))
+        validation=P.E.read_plan(**result['frozen_read_plan_inputs'],profit_for=profit_for)
+        self.assertEqual(validation['state'],'READY_TEST_VALIDATION',validation)
+        archive.unlink()
+        price.write_bytes(original)
+        self.assertEqual(P.E.read_plan(**result['frozen_read_plan_inputs'],profit_for=profit_for),validation)
+        self.assertEqual(self.prepare(**kwargs)['publish_kwargs'],result['publish_kwargs'])
+        price.unlink()
+        archive.write_bytes(encoded)
+        with patch.object(P.E,'MAX_PRICE_SOURCE_BYTES',len(original)-1):
+            refused=P.E.read_plan(**result['frozen_read_plan_inputs'],profit_for=profit_for)
+        self.assertIn('price_original_bound',refused['missing'])
+        archive.write_bytes(gzip.compress(original+b'PRIVATE KEY-----'))
+        refused=P.E.read_plan(**result['frozen_read_plan_inputs'],profit_for=profit_for)
+        self.assertIn('price_original_scope',refused['missing'])
 
     def test_current_fee_wire_subset_and_UTC_stay_strict_in_Core_layout(self):
         path,_=self.current_commission();doc=json.loads(path.read_bytes())
