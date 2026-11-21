@@ -21,7 +21,6 @@ from producer.research_activity_v1 import evaluate_research_activity
 
 RI_SCHEMA = "research_operating_v1"
 RI_PRODUCER = "local-01-qfthin"
-RI_CURRENT_PRODUCER = "research-01"
 RI_MAX_ROWS = 4096
 RI_MAX_DB_BYTES = 256 * 1024 * 1024
 RI_MAX_JSON_BYTES = 50_000
@@ -316,75 +315,7 @@ def _ri_research_result_receipts(connection, *, start, end, observed, result_cap
     return result
 
 
-def _ri_daily_summary(connection, producer, start, end, observed):
-    """Read one identity's revision chain from the existing bounded read-only snapshot."""
-    result = {"summary_history": [], "summary": None}
-    # business_date labels the JST 07:00 close, whose UTC date is the preceding day.
-    from datetime import timedelta
-    day = (end + timedelta(hours=9)).date().isoformat()
-    size = connection.execute("""SELECT COUNT(*),COALESCE(SUM(length(report)),0)
-        FROM summary_v2_documents WHERE producer=? AND business_date=?""",
-        (producer, day)).fetchone()
-    if size[0] > RI_MAX_SUMMARY_REVISIONS or size[1] > RI_MAX_SUMMARY_HISTORY_BYTES:
-        raise ValueError("RI_SUMMARY_HISTORY_BOUND")
-    rows = connection.execute("""SELECT revision,report,body_sha256,receipt,first_received_at
-        FROM summary_v2_documents WHERE producer=? AND business_date=?
-        AND length(report)<=50000 ORDER BY revision LIMIT ?""",
-        (producer, day, RI_MAX_SUMMARY_REVISIONS + 1)).fetchall()
-    if len(rows) != size[0]:
-        raise ValueError("RI_SUMMARY_HISTORY_COVERAGE")
-    heads = connection.execute("""SELECT revision,body_sha256,receipt FROM summary_v2_heads
-        WHERE producer=? AND business_date=?""", (producer, day)).fetchall()
-    if (len(heads) > 1 or bool(rows) != bool(heads)
-            or (rows and heads[0] != (rows[-1][0], rows[-1][2], rows[-1][3]))):
-        raise ValueError("RI_SUMMARY_HEAD_CONFLICT")
-    previous_hash, previous_received = "", None
-    for expected_revision, (revision, raw, body_hash, receipt, received) in enumerate(rows, 1):
-        report = _ri_json(raw)
-        if type(report) is not dict or hashlib.sha256(_ri_dump(report)).hexdigest() != body_hash:
-            raise ValueError("RI_SUMMARY_HASH")
-        if producer == RI_CURRENT_PRODUCER:
-            # The v2 writer binds the registered producer and report together in this receipt.
-            expected = "daily-v2-" + hashlib.sha256(_ri_dump({
-                "schema_version": 2, "producer_id": producer, "report": report})).hexdigest()
-            if report.get("business_date") != day or receipt != expected:
-                raise ValueError("RI_CURRENT_SUMMARY_IDENTITY")
-        if (type(revision) is not int or revision != expected_revision
-                or report.get("revision") != revision
-                or report.get("previous_report_sha256") != previous_hash
-                or (previous_received is not None and _ri_time(received) < previous_received)):
-            raise ValueError("RI_SUMMARY_REVISION_CHAIN")
-        if (_ri_time(report["window_start"]) != start or _ri_time(report["window_end"]) != end
-                or _ri_time(report["event_at"]) > _ri_time(received)):
-            raise ValueError("RI_SUMMARY_WINDOW_OR_CUTOFF")
-        summary = report["summary"]
-        keys = {"research_count", "keep_count", "reject_count", "effective_bytes",
-                "first_blocker", "next_step"}
-        if type(summary) is not dict or set(summary) != keys:
-            raise ValueError("RI_SUMMARY_FIELDS")
-        for name in keys - {"first_blocker", "next_step"}:
-            _ri_count(summary[name])
-        if (summary["keep_count"] + summary["reject_count"] > summary["research_count"]
-                or any(type(summary[name]) is not str for name in ("first_blocker", "next_step"))):
-            raise ValueError("RI_SUMMARY_VALUES")
-        document = {"schema_version": 2, "business_date": day,
-            "revision": report["revision"], "body_sha256": body_hash,
-            "receipt_id": receipt, "received_at": _ri_z(received),
-            "event_at": _ri_z(report["event_at"]), "window_start": _ri_z(start),
-            "window_end": _ri_z(end), "counts": summary,
-            "evidence_level": "REGISTERED_PRODUCER_SIGNED_SUMMARY_ACCEPTED_BY_EXISTING_INTAKE",
-            "reproducibility_and_economic_qualification": "UNKNOWN"}
-        previous_hash, previous_received = body_hash, _ri_time(received)
-        if previous_received <= observed:
-            result["summary_history"].append(document)
-    if result["summary_history"]:
-        result["summary"] = result["summary_history"][-1]
-    else:
-        result["summary_reason"] = "NO_VERIFIED_V2_SUMMARY_FOR_THIS_EXACT_WINDOW"
-    return result
-
-
-def _ri_intake(path, *, start, end, observed, result_capacity=False, include_current_summary=False):
+def _ri_intake(path, *, start, end, observed, result_capacity=False):
     result = {"status": "UNKNOWN", "source_at": None,
         "producer_registered": None, "package_total": None,
         "window_received": None, "window_verified": None,
@@ -392,10 +323,6 @@ def _ri_intake(path, *, start, end, observed, result_capacity=False, include_cur
         "package_receipts": [], "summary": None, "summary_history": [],
         "historical_verified_total": None, "last_event_status": None,
         "reason": "RESEARCH_INTAKE_NOT_READ"}
-    if include_current_summary:
-        current = {"producer_id": RI_CURRENT_PRODUCER, "status": "UNKNOWN", "summary": None,
-                   "summary_history": [], "reason": "CURRENT_SUMMARY_NOT_READ"}
-        result["current_daily_summary"] = current
     connection = None
     try:
         connection = _ri_readonly(path, result_capacity=result_capacity)
@@ -454,7 +381,62 @@ def _ri_intake(path, *, start, end, observed, result_capacity=False, include_cur
             historical_verified_total=len({r for _, r, s, _ in events if s == "VERIFIED"}),
             last_event_status=events[-1][2] if events else None,
             package_receipts=list(receipts.values()))
-        result.update(_ri_daily_summary(connection, RI_PRODUCER, start, end, observed))
+        # business_date labels the JST 07:00 close, whose UTC date is the preceding day.
+        from datetime import timedelta
+        day = (end + timedelta(hours=9)).date().isoformat()
+        size = connection.execute("""SELECT COUNT(*),COALESCE(SUM(length(report)),0)
+            FROM summary_v2_documents WHERE producer=? AND business_date=?""",
+            (RI_PRODUCER, day)).fetchone()
+        if size[0] > RI_MAX_SUMMARY_REVISIONS or size[1] > RI_MAX_SUMMARY_HISTORY_BYTES:
+            raise ValueError("RI_SUMMARY_HISTORY_BOUND")
+        rows = connection.execute("""SELECT revision,report,body_sha256,receipt,first_received_at
+            FROM summary_v2_documents WHERE producer=? AND business_date=?
+            AND length(report)<=50000 ORDER BY revision LIMIT ?""",
+            (RI_PRODUCER, day, RI_MAX_SUMMARY_REVISIONS + 1)).fetchall()
+        if len(rows) != size[0]:
+            raise ValueError("RI_SUMMARY_HISTORY_COVERAGE")
+        heads = connection.execute("""SELECT revision,body_sha256,receipt FROM summary_v2_heads
+            WHERE producer=? AND business_date=?""", (RI_PRODUCER, day)).fetchall()
+        if (len(heads) > 1 or bool(rows) != bool(heads)
+                or (rows and heads[0] != (rows[-1][0], rows[-1][2], rows[-1][3]))):
+            raise ValueError("RI_SUMMARY_HEAD_CONFLICT")
+        previous_hash, previous_received = "", None
+        for expected_revision, (revision, raw, body_hash, receipt, received) in enumerate(rows, 1):
+            report = _ri_json(raw)
+            if type(report) is not dict or hashlib.sha256(_ri_dump(report)).hexdigest() != body_hash:
+                raise ValueError("RI_SUMMARY_HASH")
+            if (type(revision) is not int or revision != expected_revision
+                    or report.get("revision") != revision
+                    or report.get("previous_report_sha256") != previous_hash
+                    or (previous_received is not None and _ri_time(received) < previous_received)):
+                raise ValueError("RI_SUMMARY_REVISION_CHAIN")
+            if (_ri_time(report["window_start"]) != start or _ri_time(report["window_end"]) != end
+                    or _ri_time(report["event_at"]) > _ri_time(received)):
+                raise ValueError("RI_SUMMARY_WINDOW_OR_CUTOFF")
+            summary = report["summary"]
+            keys = {"research_count", "keep_count", "reject_count", "effective_bytes",
+                    "first_blocker", "next_step"}
+            if type(summary) is not dict or set(summary) != keys:
+                raise ValueError("RI_SUMMARY_FIELDS")
+            for name in keys - {"first_blocker", "next_step"}:
+                _ri_count(summary[name])
+            if (summary["keep_count"] + summary["reject_count"] > summary["research_count"]
+                    or any(type(summary[name]) is not str for name in ("first_blocker", "next_step"))):
+                raise ValueError("RI_SUMMARY_VALUES")
+            document = {"schema_version": 2, "business_date": day,
+                "revision": report["revision"], "body_sha256": body_hash,
+                "receipt_id": receipt, "received_at": _ri_z(received),
+                "event_at": _ri_z(report["event_at"]), "window_start": _ri_z(start),
+                "window_end": _ri_z(end), "counts": summary,
+                "evidence_level": "REGISTERED_PRODUCER_SIGNED_SUMMARY_ACCEPTED_BY_EXISTING_INTAKE",
+                "reproducibility_and_economic_qualification": "UNKNOWN"}
+            previous_hash, previous_received = body_hash, _ri_time(received)
+            if previous_received <= observed:
+                result["summary_history"].append(document)
+        if result["summary_history"]:
+            result["summary"] = result["summary_history"][-1]
+        else:
+            result["summary_reason"] = "NO_VERIFIED_V2_SUMMARY_FOR_THIS_EXACT_WINDOW"
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, UnicodeError) as exc:
         result.update(status="UNKNOWN", reason="RESEARCH_INTAKE_READ_OR_INTEGRITY_FAILED",
             error_class=type(exc).__name__, window_received=None, window_verified=None,
@@ -462,17 +444,6 @@ def _ri_intake(path, *, start, end, observed, result_capacity=False, include_cur
     finally:
         result["research_result_receipts"] = _ri_research_result_receipts(
             connection, start=start, end=end, observed=observed, result_capacity=result_capacity)
-        if include_current_summary and connection is not None:
-            try:
-                registered = connection.execute("SELECT producer FROM producers WHERE producer=?",
-                                                (RI_CURRENT_PRODUCER,)).fetchone()
-                if registered is None:
-                    current["reason"] = "CURRENT_SUMMARY_PRODUCER_UNREGISTERED"
-                else:
-                    current.update(_ri_daily_summary(connection, RI_CURRENT_PRODUCER, start, end, observed),
-                                   status="READ", reason=None)
-            except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, UnicodeError) as exc:
-                current.update(reason="CURRENT_SUMMARY_READ_OR_INTEGRITY_FAILED", error_class=type(exc).__name__)
         if connection is not None:
             connection.close()
     return result
@@ -540,7 +511,7 @@ def _ri_simulation(path, intake, *, start, end, observed):
 
 def collect_research_operating_v1(root, *, window_start, window_end, observed_at,
         consumer_db=None, activity_snapshot=None, previous_activity=None,
-        activity_policy=None, status_v1=None, result_capacity=False, include_current_summary=False):
+        activity_policy=None, status_v1=None, result_capacity=False):
     """Collect only existing ledgers. Optional status/activity must be bound by caller.
 
     No path guessing for Windows state, money receipts or the consumer database.
@@ -552,8 +523,7 @@ def collect_research_operating_v1(root, *, window_start, window_end, observed_at
     if end <= start or observed < end or (end - start).total_seconds() != 86400:
         raise ValueError("RI_WINDOW")
     db = root / "14_ledgers/research_intake_v1/intake.sqlite3"
-    intake = _ri_intake(db, start=start, end=end, observed=observed, result_capacity=result_capacity,
-                        include_current_summary=include_current_summary)
+    intake = _ri_intake(db, start=start, end=end, observed=observed, result_capacity=result_capacity)
     result_receipts = intake.pop("research_result_receipts")
     source = {"path": str(db), "status": intake["status"],
         "source_at": intake["source_at"], "source_observed_at": _ri_z(observed),
@@ -647,13 +617,6 @@ def project_research_operating_v1(view, *, as_of):
         result["intake"]["summary_reason"] = "NO_SUMMARY_KNOWN_AT_KNOWLEDGE_CUTOFF"
     else:
         result["intake"].pop("summary_reason", None)
-    current = result["intake"].get("current_daily_summary")
-    if current is not None and current["status"] == "READ":
-        history = [doc for doc in current["summary_history"] if _ri_time(doc["received_at"]) <= known]
-        current["summary_history"] = history
-        current["summary"] = history[-1] if history else None
-        if not history:
-            current["summary_reason"] = "NO_SUMMARY_KNOWN_AT_KNOWLEDGE_CUTOFF"
     result["window_knowledge_cutoff"] = _ri_z(known)
     result.pop("projection_sha256", None)
     result["projection_sha256"] = hashlib.sha256(_ri_dump(result)).hexdigest()

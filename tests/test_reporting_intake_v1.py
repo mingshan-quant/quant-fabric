@@ -159,9 +159,11 @@ class ReportingIntakeTests(unittest.TestCase):
                 public_key = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
                 conn.execute("INSERT INTO producers VALUES(?,?,?)", (actor, public_key, 'synthetic'))
 
-        def receive(actor, count, *, revision=1, previous='', when=observed):
+        def receive(actor, count, *, revision=1, previous='', when=observed, ahead=None):
             envelope = message(revision=revision, previous=previous, nonce='n-' + str(revision))
             envelope.update(producer_id=actor, sent_at=stamp(when))
+            if ahead:
+                envelope["sent_at"] = envelope["report"]["event_at"] = stamp(when + ahead)
             envelope['report']['summary'].update(research_count=count, reject_count=count)
             signed = canonical(sign(bind(envelope), keys[actor]))
             return receive_summary_v2(store.connect, signed, store.key(actor), now=when)
@@ -177,40 +179,90 @@ class ReportingIntakeTests(unittest.TestCase):
         view = self.collect()
         self.assertEqual(view['intake']['summary']['receipt_id'], historical['receipt_id'])
         self.assertEqual(view['counts']['research_count'], 3)
-        self.assertNotIn('current_daily_summary', view['intake'])
-        initial = self.collect(include_current_summary=True)['intake']['current_daily_summary']
-        self.assertEqual(initial['producer_id'], actors[1])
-        self.assertEqual(initial['summary']['receipt_id'], current['receipt_id'])
-        self.assertEqual(initial['summary']['counts']['research_count'], 7)
-        updated = collect_research_operating_v1(self.root, window_start=START, window_end=END,
-            observed_at=stamp(later), include_current_summary=True)
-        chain = updated['intake']['current_daily_summary']['summary_history']
-        self.assertEqual([row['counts']['research_count'] for row in chain], [7, 9])
+        from tools import r55_current_report_assemble as assembler
+        base = (Path(__file__).resolve().parents[1] / 'executor/reporting_intake_v1.py').read_bytes()
+        # Use the actual original collector and projector. Only the separate account data is a fixture.
+        base += b"""
+CURRENT_ACTOR = "research-01"
+def _current_capacity(root): return False, None
+def _owner_scale_markdown(report, current, view, test_draft): return "original account report\\n"
+_account_previous_render = _owner_scale_markdown
+_original_fixture_collect = collect_research_operating_v1
+def collect_research_operating_v1(root, **kwargs):
+    view = _original_fixture_collect(root, **kwargs)
+    view["current_mini_hub_v1"] = {}
+    view.pop("projection_sha256")
+    view["projection_sha256"] = hashlib.sha256(_ri_dump(view)).hexdigest()
+    return view
+"""
+        built = assembler.compose_current_daily_summary(base, assembler.CURRENT_SUMMARY.read_bytes())
+        captured = {name: (base if name == "reporting_snapshot.py" else b"# retained fixture\n")
+                    for name in ("operating_report.py", "reporting_snapshot.py", "reporting_dimensions.py",
+                                 "reporting_evidence.py", "reporting_front.py")}
+        def members(files):
+            return {n: {"size_bytes": len(v), "sha256": assembler.pin(v)["sha256"]} for n,v in files.items()}
+        def entry(spec):
+            return ("_SPEC_ID = " + repr(assembler.pin(assembler.encoded(spec))["sha256"]) +
+                    "\n_SPEC = " + repr(spec) + "\n").encode()
+        old = {"old": members(captured), "new": members(captured)}
+        new = {"old": old["new"], "new": members(dict(captured, **{"reporting_snapshot.py": built}))}
+        sid = assembler.pin(assembler.encoded(new))["sha256"]
+        addon = assembler.ADDON.read_bytes()
+        src = assembler.CURRENT_SUMMARY.read_bytes()
+        manifest = {"source_update": "current_daily_summary_v1", "external_entry_shim": assembler.pin(entry(old)),
+            "external_five": {n: assembler.pin(v) for n,v in captured.items()},
+            "external_spec_id": assembler.pin(assembler.encoded(old))["sha256"],
+            "git_inputs": {"addon": {"pin": assembler.pin(addon)}, "current_summary": {
+                "path": assembler.CURRENT_SUMMARY.relative_to(assembler.ROOT).as_posix(), "pin": assembler.pin(src)}},
+            "outputs": {"snapshot": assembler.pin(built), "spec": assembler.pin(assembler.encoded(new)),
+                "entry": assembler.pin(entry(new)), "active": assembler.pin(assembler.encoded({
+                    "generation":"new", "schema":"quant-fabric/report-closure-pointer/1", "spec_id":sid}))}}
+        with self.assertRaisesRegex(ValueError, "CURRENT_SUMMARY_SOURCE_PIN"):
+            assembler.build(captured, addon, entry(old), manifest, current_summary=src + b' ')
+        files = assembler.build(captured, addon, entry(old), manifest, current_summary=src)
+        for name, original in captured.items():
+            self.assertEqual(files["generations/old/" + name], original)
+            if name != "reporting_snapshot.py":
+                self.assertEqual(files["generations/new/" + name], original)
+        built = files["generations/new/reporting_snapshot.py"]
+        namespace = {}
+        exec(compile(built, '<assembled-test-report>', 'exec'), namespace)
+        self.assertEqual(namespace['_owner_scale_markdown']({}, {}, {}, False), "original account report\n")
+        def collect_at(cutoff, start=START, end=END):
+            return namespace['collect_research_operating_v1'](self.root,
+                window_start=start, window_end=end, observed_at=cutoff)
+        def current_part(view):
+            return view['current_mini_hub_v1']['signed_daily_summary']
+        updated = collect_at(stamp(later))
         self.assertEqual(updated['counts']['research_count'], 3)
-        frozen = project_research_operating_v1(updated, as_of=NOW)
-        self.assertEqual(frozen['intake']['current_daily_summary']['summary_history'], chain[:1])
-        at_close = project_research_operating_v1(updated, as_of=END)
-        self.assertIsNone(at_close['intake']['current_daily_summary']['summary'])
-        next_day = collect_research_operating_v1(self.root, window_start=END,
-            window_end='2026-10-23T22:00:00Z', observed_at='2026-10-23T22:05:00Z',
-            include_current_summary=True)
-        self.assertIsNone(next_day['intake']['current_daily_summary']['summary'])
+        latest = current_part(updated)
+        self.assertEqual(latest['producer_id'], actors[1])
+        self.assertEqual([row['counts']['research_count'] for row in latest['summary_history']], [7, 9])
+        self.assertEqual(latest['summary']['receipt_id'], revision['receipt_id'])
+        self.assertIn('9 项', namespace['_owner_scale_markdown']({}, updated['current_mini_hub_v1'], updated, False))
+        initial = namespace['project_research_operating_v1'](updated, as_of=NOW)
+        self.assertEqual(current_part(initial)['summary']['receipt_id'], current['receipt_id'])
+        self.assertEqual(len(current_part(initial)['summary_history']), 1)
+        self.assertIsNone(current_part(collect_at(END))['summary'])
+        self.assertIsNone(current_part(collect_at('2026-10-23T22:05:00Z', END, '2026-10-23T22:00:00Z'))['summary'])
+        clock = later + timedelta(minutes=1)
+        skewed = receive(actors[1], 10, revision=3, previous=revision["body_sha256"], when=clock,
+                         ahead=timedelta(seconds=1))
+        self.assertEqual(current_part(collect_at(stamp(clock)))["summary"]["receipt_id"], revision["receipt_id"])
+        eventual = collect_at(stamp(clock + timedelta(seconds=2)))
+        self.assertEqual(current_part(eventual)["summary"]["receipt_id"], skewed["receipt_id"])
+        self.assertEqual(current_part(namespace["project_research_operating_v1"](
+            eventual, as_of=stamp(clock)))["summary"]["receipt_id"], revision["receipt_id"])
         with store.connect() as conn:
-            # Alter both rows consistently; the receipt still has to bind the current producer.
             conn.execute("UPDATE summary_v2_documents SET receipt='forged' WHERE producer=? AND revision=2", (actors[1],))
             conn.execute("UPDATE summary_v2_heads SET receipt='forged' WHERE producer=?", (actors[1],))
-        damaged = self.collect(include_current_summary=True)
-        self.assertEqual(damaged['intake']['current_daily_summary']['status'], 'UNKNOWN')
+        self.assertEqual(current_part(collect_at(NOW))['summary']['receipt_id'], current['receipt_id'])
+        damaged = collect_at(stamp(later))
+        self.assertEqual(current_part(damaged)['status'], 'UNKNOWN')
         self.assertEqual(damaged['counts']['research_count'], 3)
-
-    def test_unregistered_current_actor_does_not_borrow_registered_legacy_summary(self):
-        self.setup_intake()
-        self.add_summary()
-        view = self.collect(include_current_summary=True)
-        self.assertEqual(view['counts']['research_count'], 3)
-        current = view['intake']['current_daily_summary']
-        self.assertEqual(current['reason'], 'CURRENT_SUMMARY_PRODUCER_UNREGISTERED')
-        self.assertIsNone(current['summary'])
+        recovered = namespace['project_research_operating_v1'](damaged, as_of=NOW)
+        self.assertEqual(current_part(recovered)['summary']['receipt_id'], current['receipt_id'])
+        self.assertIsNone(current_part(namespace['project_research_operating_v1'](damaged, as_of=stamp(later)))['summary'])
 
     def test_summary_after_seal_unknown_in_initial_seal_but_known_in_revision(self):
         self.setup_intake()
