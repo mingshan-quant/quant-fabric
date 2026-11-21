@@ -442,7 +442,7 @@ def _core_supply(root=None):
     return core
 
 
-def append_trial(root, experiment_id, value, *, correction_of=None):
+def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decided_at=False):
     """One experiment row; changed conclusions require an explicit append correction."""
     core=_core_supply(root)
     path = Path(root) / "records/qfthin_research.jsonl"
@@ -465,6 +465,9 @@ def append_trial(root, experiment_id, value, *, correction_of=None):
             if first["result"] == value:
                 return first
             raise ValueError("freqai_changed_result_requires_correction")
+        if stamp_decided_at:
+            # The daily reader holds this same lock while sealing its window.
+            body["result"] = dict(value, decided_at=core.now())
         body["record_id"] = digest(body)
         core.append_once(path, body, "record_id", body["record_id"])
         return body
@@ -1399,8 +1402,8 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             state='RESULT'
         if state == "RESULT":
             latest = append_trial(root, name, dict(binding, state="DECIDED", result_record_id=latest["record_id"],
-                decision=_offline_decision(latest["result"]["output"]),decided_at=core.now(),
-                executor_pid=os.getpid()), correction_of=latest["record_id"])
+                decision=_offline_decision(latest["result"]["output"]),
+                executor_pid=os.getpid()), correction_of=latest["record_id"], stamp_decided_at=True)
             state = "DECIDED"
         if state == "DECIDED":
             parent_decision = latest["record_id"]

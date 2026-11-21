@@ -121,6 +121,47 @@ class MiniTransport(unittest.TestCase):
     def cycle(self,hub):return IO.native_cycle(self.root,signer=self.key,opener_factory=lambda:hub)
     def clear_backoff(self):
         p=self.root/'state/native_transport_io.json';value=S.load(p,{});value['next_attempt_epoch']=0;S.atomic(p,value)
+    def test_daily_summary_upload_uses_optional_path_and_preserves_finished_transports(self):
+        from producer import native_daily_summary as daily
+        original_control = self.root / 'state/native_transport_io.json'
+        before = []
+        posted = []
+
+        class DailyTimeout(Hub):
+            def open(self, request, timeout=20):
+                if request.full_url.endswith(daily.PATH):
+                    posted.append((request.get_method(), timeout))
+                    raise TimeoutError('fixture summary reply unavailable')
+                return super().open(request, timeout)
+
+        def publish(root, *, signer, post):
+            self.assertEqual(root, self.root)
+            self.assertIs(signer, self.key)
+            before.append(original_control.read_bytes())
+            return post(daily.PATH, b'fixture')
+
+        with patch.object(daily, 'publish_closed_day', side_effect=publish):
+            outcome = self.cycle(DailyTimeout(self.key, [entry(1)]))
+        self.assertEqual(outcome['state'], 'SIGNED_CURSOR_SYNCHRONIZED')
+        self.assertEqual(outcome['daily_summary'], {'state': 'DAILY_SUMMARY_RECEIPT_UNKNOWN',
+                                                    'reason': 'TimeoutError'})
+        self.assertEqual(posted, [('POST', 5)])
+        self.assertEqual(original_control.read_bytes(), before[0])
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'], 3)
+
+    def test_daily_summary_obeys_upload_pause_and_distinguishes_source_lock(self):
+        from producer import native_daily_summary as daily
+        with patch.object(S, 'control', return_value={'pause_upload': True, 'pause_new': False}):
+            with patch.object(daily, 'publish_closed_day') as publish:
+                paused = self.cycle(Hub(self.key, [entry(1)]))
+                publish.assert_not_called()
+        self.assertEqual(paused['daily_summary'], {'state': 'DAILY_SUMMARY_UPLOAD_PAUSED'})
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'], 3)
+        with patch.object(daily, 'publish_closed_day', side_effect=S.LockBusy('.core-write.lock', 11)):
+            locked = self.cycle(Hub(self.key, [entry(1)]))
+        self.assertEqual(locked['state'], 'SIGNED_CURSOR_SYNCHRONIZED')
+        self.assertEqual(locked['daily_summary'], {'state': 'DAILY_SUMMARY_WAIT_SOURCE_LOCK'})
+
     def test_local_upload_lock_defers_without_network_backoff_or_losing_unknown_request(self):
         path,row,env,raw=self.unknown();hub=Hub(self.key)
         control=self.root/'state/native_transport_io.json'
@@ -324,6 +365,7 @@ class MiniTransport(unittest.TestCase):
 
     def test_N1_loop_prefers_existing_legal_fresh_supply_before_new_download(self):
         import loop as L
+        (self.root / 'state').mkdir()
         import input_versions as I
         from producer import runtime_context_v1 as R
         state={'input_version_current':'f'*64,'native_test':{'fresh_waits':[]}}
@@ -333,6 +375,7 @@ class MiniTransport(unittest.TestCase):
         fresh.assert_called_once_with(self.root,'f'*64);run.assert_called_once()
     def test_N1_fresh_wait_keeps_calendar_branch_and_never_reopens_same_D24(self):
         import loop as L
+        (self.root / 'state').mkdir()
         import input_versions as I
         from producer import runtime_context_v1 as R
         state={'input_version_current':'f'*64,'native_test':{'fresh_waits':[]}}
