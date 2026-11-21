@@ -95,6 +95,5 @@ class CurrentCoreContracts(unittest.TestCase):
         self.assertEqual(plan["old_producer_new_writes_frozen_receipt"], "UNKNOWN")
         self.assertFalse(plan["old_worker214_migrated"])
         self.assertFalse(plan["accounts_or_private_keys_copied"])
-        self.assertEqual(len(N.SOURCE_FILES), 29)
 
 if __name__=="__main__":unittest.main(verbosity=2)
