@@ -154,9 +154,11 @@ class Delivery(unittest.TestCase):
             self.assertEqual(persist_feedback_snapshot(consumer, record, snapshot, gate)['state'], 'PERSISTED')
 
         self.assertFalse(pending.exists())
-        self.assertEqual(self.service.publish(record, snapshot, gate), {'persisted': 0, 'duplicates': 1})
         page = self.service.page(NEW, 0, 64)
         self.assertEqual(len(page['events']), 1)
+        replay = self.service.publish(record, snapshot, gate)
+        self.assertEqual((replay['persisted'], replay['duplicates']), (0, 1))
+        self.assertEqual(self.service.page(NEW, 0, 64), page)
         receipt = self.service.ack(self.ack(page))
         self.assertEqual(receipt['ack_cursor'], page['next_cursor'])
 
