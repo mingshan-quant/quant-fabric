@@ -14,6 +14,7 @@ import importlib.util
 import json
 import logging
 from logging.handlers import RotatingFileHandler
+from math import isfinite
 import os
 import re
 from pathlib import Path
@@ -410,7 +411,21 @@ def verify_parameter_values(strategy, values):
         if not valid:raise RuntimeError('loaded_strategy_special_parameter_mismatch')
 
 
-def analysis_cursor(bot, pairs):
+def _cached_forecast(row, column):
+    model = row.get("qf_frozen_model_version")
+    if not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,96}", model):
+        return None
+    try:
+        prediction = float(row[column])
+        ready = row.get("do_predict")
+        if ready in (0, 1) and isfinite(prediction):
+            return dict(model_version=model, target=column, prediction=prediction, do_predict=int(ready))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+    return None
+
+
+def analysis_cursor(bot, pairs, *, forecast_capture=None):
     """Observe cached analysis; its dates, not process time, show freshness."""
     cursors = {}
     for pair in pairs:
@@ -432,6 +447,9 @@ def analysis_cursor(bot, pairs):
             if isinstance(status, str) and status:
                 cursors[pair]["commission_signal_suppression"] = (
                     status if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", status) else "UNKNOWN")
+            if forecast_capture is not None:
+                column, observations = forecast_capture
+                observations[pair] = _cached_forecast(row, column)
         except Exception as exc:
             cursors[pair] = {"state": "UNKNOWN", "error": type(exc).__name__}
     return {"state": "CACHED_AFTER_PROCESS", "timeframe": bot.strategy.timeframe, "pairs": cursors}
@@ -645,10 +663,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         atomic("/state/loaded_runtime.json", receipt)
 
     observe_entries = binding["mode"] == "LIVE" and ordinary is not None and is_dynamic(binding)
+    account_policy = binding.get("account_gate_scope", {}).get("account_policy") or {}
+    forecast_column = (account_policy.get("prediction_column") if observe_entries
+        and account_policy.get("algorithm") == "FORECAST_HORIZON_EXPOSURE_V1" else None)
     pending_observations = ContextVar("qf_entry_observations", default=None)
     last_analysis = {}
 
-    def flush_entry_observations(cursor, attempts, allowed, reason):
+    def flush_entry_observations(cursor, attempts, allowed, reason, forecasts):
         for event in attempts:
             write_entry_observation(event)
         try:
@@ -665,7 +686,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     continue
                 signal_at = closed.isoformat().replace("+00:00", "Z")
                 suppression = row.get("commission_signal_suppression")
-                state = (signal_at, row["enter_long"], row["enter_short"], suppression, allowed, gate_reason)
+                forecast = forecasts.get(pair)
+                state = (signal_at, row["enter_long"], row["enter_short"], suppression, allowed, gate_reason, forecast)
                 if last_analysis.get(pair) == state:
                     continue
                 last_analysis[pair] = state
@@ -674,7 +696,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     cache_updated_at=row["cache_updated_at"],
                     enter_long=row["enter_long"], enter_short=row["enter_short"],
                     commission_signal_suppression=suppression,
-                    gate_before_process=allowed, gate_reason=gate_reason))
+                    gate_before_process=allowed, gate_reason=gate_reason,
+                    **({"forecast": forecast} if forecast is not None else {})))
         except Exception:
             pass  # Incomplete sampling never changes the original process result.
 
@@ -698,11 +721,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         bot.state = State.RUNNING if allowed and (daily is None or ordinary is not None) else State.PAUSED
         cursor = {"state": "PROCESS_FAILED"}
         attempts = [] if observe_entries else None
+        forecasts = {}
         observation_token = pending_observations.set(attempts)
         try:
             result = original_process(bot)
             try:
-                cursor = analysis_cursor(bot, binding["pairs"])
+                capture = (forecast_column, forecasts) if forecast_column is not None else None
+                cursor = analysis_cursor(bot, binding["pairs"], forecast_capture=capture)
             except Exception as exc:
                 cursor = {"state": "CURSOR_UNAVAILABLE", "error": type(exc).__name__}
             if daily is not None:
@@ -724,7 +749,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid(),
                    "analysis_cursor": cursor})
             if attempts is not None:
-                flush_entry_observations(cursor, attempts, allowed, reason)
+                flush_entry_observations(cursor, attempts, allowed, reason, forecasts)
 
     def enter(bot, pair, stake_amount, price=None, **kw):
         daily_request = daily.journal.context.get() if daily is not None else None
