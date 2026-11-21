@@ -1,5 +1,6 @@
 """Native backend uses the real existing journal/claims; engine is a boundary."""
 from copy import deepcopy
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
@@ -60,11 +61,44 @@ class NativeRegistered(unittest.TestCase):
 
     def test_failed_engine_is_not_a_zero_trade_result(self):
         self.register('failure')
-        with patch.object(N,'execute',side_effect=ValueError('historical_engine_failed:original')):
-            r=F.run_registered_batch(self.root,['failure'])
-        self.assertEqual(r['experiments'][0]['state'],'FAILED')
-        rows,_=F._offline_records(self.root,['failure'])
-        self.assertIsNone(rows['failure']['result'])
+        before = datetime.now(timezone.utc)
+        with patch.object(N, 'execute', side_effect=ValueError('historical_engine_failed:original')) as engine:
+            r = F.run_registered_batch(self.root, ['failure'])
+        self.assertEqual(r['experiments'][0]['state'], 'FAILED')
+        engine.assert_called_once()
+        records, _ = F._offline_records(self.root, ['failure'])
+        failure = records['failure']['latest']['result']
+        self.assertIsNone(records['failure']['result'])
+        observed = datetime.fromisoformat(failure['failure_observed_at'])
+        self.assertLessEqual(before, observed)
+        self.assertLessEqual(observed, datetime.now(timezone.utc))
+        journal = self.root / 'records/qfthin_research.jsonl'
+        original = journal.read_bytes()
+        with patch.object(N, 'execute', side_effect=AssertionError('known failure must not run again')):
+            self.assertEqual(F.run_registered_batch(self.root, ['failure'])['experiments'][0]['state'], 'FAILED')
+        self.assertEqual(journal.read_bytes(), original)
+
+    def test_host_failure_keeps_exit_evidence_and_records_when_collected(self):
+        origin = self.register('earlier-session')
+        started = F.append_trial(self.root, 'earlier-session', dict(kind=F.OFFLINE_BATCH_KIND,
+            state='RUNNING', registration_record_id=origin['record_id'], recipe_key=F._offline_spec_key(self.spec)),
+            correction_of=origin['record_id'])
+        host_exit = {'exited_at': '2026-11-19T00:00:00Z', 'returncode': 2}
+        error = N.KnownExitedFailure('historical child original failure')
+        error.host_execution = host_exit
+        receipt = dict(phase='EXITED', experiment_id='earlier-session',
+            registration_record_id=origin['record_id'], running_record_id=started['record_id'])
+        before = datetime.now(timezone.utc)
+        with patch.object(N, 'read_host_request', return_value=receipt), \
+                patch.object(N, 'collect', side_effect=error) as collect, \
+                patch.object(N, 'execute', side_effect=AssertionError('original child must not restart')):
+            report = F.run_registered_batch(self.root, ['earlier-session'])
+        collect.assert_called_once_with(self.root, receipt)
+        self.assertEqual(report['experiments'][0]['state'], 'FAILED')
+        records, _ = F._offline_records(self.root, ['earlier-session'])
+        failure = records['earlier-session']['latest']['result']
+        self.assertEqual(failure['host_execution'], host_exit)
+        self.assertLessEqual(before, datetime.fromisoformat(failure['failure_observed_at']))
 
     def test_unknown_other_native_registration_fences_a_new_child_across_calls(self):
         origin=self.register('uncertain')

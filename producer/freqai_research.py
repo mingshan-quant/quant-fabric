@@ -1363,7 +1363,8 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                         outcomes.append(dict(experiment_id=name, state='INSPECT_RUNNING_UNKNOWN',
                             record_id=latest['record_id'], error=str(error)[:512]))
                         break
-                failure=dict(binding,state="FAILED",error_type=type(error).__name__,error=str(error)[:512])
+                failure=dict(binding,state="FAILED",failure_observed_at=core.now(),
+                    error_type=type(error).__name__,error=str(error)[:512])
                 if (spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST')
                         and isinstance(error,history.KnownExitedFailure)):
                     failure['host_execution']=error.host_execution
@@ -1384,7 +1385,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                     raise history.InspectRunning('historical_original_host_exit_not_observed')
                 output=history.collect(root,request)
             except history.KnownExitedFailure as error:
-                latest=append_trial(root,name,dict(binding,state='FAILED',
+                latest=append_trial(root,name,dict(binding,state='FAILED',failure_observed_at=core.now(),
                     error_type=type(error).__name__,error=str(error)[:512],
                     host_execution=error.host_execution),correction_of=latest['record_id'])
                 outcomes.append(dict(experiment_id=name,state='FAILED',record_id=latest['record_id']))
