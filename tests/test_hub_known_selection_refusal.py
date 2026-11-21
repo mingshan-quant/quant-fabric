@@ -11,7 +11,7 @@ import test_hub_backup_in_existing_entry as Existing
 class KnownSelectionRefusalTests(unittest.TestCase):
  def setUp(self):
   self.f=Existing.HubBackupTests();self.f.setUp();self.addCleanup(self.f.doCleanups)
- def refused(self,*,stdout=b'',legacy=False):
+ def refused(self,*,stdout=b'',without_source_proof=False):
   def refuse(argv,**kw):
    request=self.f.request(kw);self.assertEqual(request['action'],'prepare')
    folder=B.private_dir(self.f.root/'08_backups'/('.qf-transfer-'+request['run']));B.exclusive(folder/'backup.lock',b'')
@@ -25,7 +25,7 @@ class KnownSelectionRefusalTests(unittest.TestCase):
    return subprocess.CompletedProcess(argv,2,stdout=stdout,stderr=raw)
   with self.assertRaisesRegex(B.Refusal,'HUB_SELECTION_CHANGED'):B.hub_once(self.f.directory,self.f.config,refuse)
   hub=self.f.directory/'hub';state=B.decode((hub/'RUN_STATE.json').read_bytes())
-  if legacy:
+  if without_source_proof:
    meta=B.decode((hub/'capture.stderr.json').read_bytes())
    for key in ('stdout_bytes','helper_sha256','request'):meta.pop(key,None)
    B.cas(hub/'capture.stderr.json',B.wire(meta),B.sha((hub/'capture.stderr.json').read_bytes()))
@@ -43,12 +43,12 @@ class KnownSelectionRefusalTests(unittest.TestCase):
   self.assertEqual(answer['archive'],state['run_id']+'.tar.gz')
   proof=B.decode((hub/'RUN_STATE.json').read_bytes())['source_refusal_retry_of']
   self.assertEqual(proof['reason'],'HUB_SELECTION_CHANGED');self.assertEqual(proof['diagnostic_sha256'],B.sha(raw))
- def test_legacy_complete_prearchive_program_is_explicit_not_fabricated_stdout_zero(self):
-  hub,state=self.refused(legacy=True);meta=B.decode((hub/'capture.stderr.json').read_bytes());self.assertNotIn('stdout_bytes',meta)
-  classified=B.hub_source_refusal_retry(hub,state)
-  self.assertEqual(classified['stdout_evidence'],'PINNED_LEGACY_PRE_ARCHIVE_PROGRAM');self.assertNotIn('stdout_bytes',classified)
-  runner=self.f.remote_runner();answer=B.hub_once(self.f.directory,self.f.config,runner)
-  self.assertEqual(answer['archive'],state['run_id']+'.tar.gz');self.assertTrue(runner.calls[0]['empty_capture_only'])
+ def test_current_program_cannot_retry_without_original_source_proof(self):
+  hub,state=self.refused(without_source_proof=True)
+  meta=B.decode((hub/'capture.stderr.json').read_bytes())
+  self.assertFalse({'stdout_bytes','helper_sha256','request'} & meta.keys())
+  self.assertIsNone(B.hub_source_refusal_retry(hub,state))
+  self.unknown_stays_local(hub)
  def test_partial_stdout_is_recorded_and_never_recaptured(self):
   hub,state=self.refused(stdout=b'{"schema":1')
   self.assertEqual(B.decode((hub/'capture.stderr.json').read_bytes())['stdout_bytes'],11)
@@ -78,8 +78,11 @@ class KnownSelectionRefusalTests(unittest.TestCase):
      with self.assertRaisesRegex(B.Refusal,code):B.hub_once(f.f.directory,f.f.config,f.f.remote_runner())
      self.assertEqual(p.read_bytes(),b'unknown remote original')
     finally:f.doCleanups()
- def test_legacy_wrong_stack_archive_stage_or_program_identity_refuses(self):
-  hub,state=self.refused(legacy=True);raw=(hub/'capture.stderr.raw').read_bytes();rows=[B.decode(x)for x in raw.splitlines()]
+ def test_current_receipt_with_altered_refusal_evidence_stays_local(self):
+  hub,state=self.refused()
+  self.assertIsNotNone(B.hub_source_refusal_retry(hub,state))
+  raw=(hub/'capture.stderr.raw').read_bytes()
+  rows=[B.decode(x)for x in raw.splitlines()]
   for changed in [rows[:-1]+[dict(stage='archive_begin')]+rows[-1:],rows[:-1]+[dict(rows[-1],frames=[dict(function='hub_capture')])],rows[:-1]+[[]]+rows[-1:]]:
    body=b''.join(B.wire(v)for v in changed);(hub/'capture.stderr.raw').write_bytes(body)
    meta=B.decode((hub/'capture.stderr.json').read_bytes());meta.update(bytes=len(body),observed_bytes=len(body),sha256=B.sha(body),observed_sha256=B.sha(body));(hub/'capture.stderr.json').write_bytes(B.wire(meta))
