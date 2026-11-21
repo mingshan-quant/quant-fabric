@@ -772,7 +772,7 @@ def _native_registered_evaluation(root):
     try:
         observations=[];registered=F.next_registered_evaluation(root,observations=observations)
         if registered is None and not S.control(root)['pause_new']:
-            if F.register_nr_feedback_diagnostic(root)is not None:
+            if F.register_nr_feedback_diagnostic(root, observations=observations) is not None:
                 registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):
             resources=guardrails(root)if registered['state']=='READY'else{'ok':True}

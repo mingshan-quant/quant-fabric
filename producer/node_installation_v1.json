@@ -15,6 +15,7 @@
     "producer/paper_forward_comparison.py",
     "producer/freqai_research.py",
     "producer/freqai_frozen_strategy.py",
+    "producer/native_daily_summary.py",
     "core/producer/consume_cost_observation.py",
     "core/producer/consume_cost_quote_v2.py",
     "core/producer/consume_feedback.py",

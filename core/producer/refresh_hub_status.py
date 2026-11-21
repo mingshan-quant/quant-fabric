@@ -184,11 +184,11 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
         raise
 
 
-def _native_post(path, raw, *, opener_factory, limit=MAX_RESPONSE):
-    if path not in('/api/research/feedback/ack','/api/research/result'):
+def _native_post(path, raw, *, opener_factory, limit=MAX_RESPONSE, timeout=20):
+    if path not in('/api/research/feedback/ack','/api/research/result','/api/research/daily_summary'):
         raise ValueError('native_post_path')
     request=urllib.request.Request(HUB+path,data=raw,method='POST',headers={'Content-Type':'application/json'})
-    with opener_factory().open(request,timeout=20)as response:
+    with opener_factory().open(request,timeout=timeout)as response:
         reply=response.read(limit+1)
         if response.status!=200 or len(reply)>limit or _content_encoding(response)!='identity':
             raise ValueError('native_post_status_or_bound')
@@ -466,12 +466,16 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
     def projected(raw):
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
+    # The resident runtime root is read-only. Paper readers mount only this state subdirectory.
+    public_path = root / 'state' / 'paper_execution_commission' / 'CURRENT.json'
+
     def public(raw, *, locked=False):
         try:
-            if locked:S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
+            if locked:
+                S.atomic_bytes(public_path, raw, 50_000)
             else:
-                with S.lock(root/'state/.core-pack.lock',wait=False):
-                    S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
+                with S.lock(root/'state/.core-pack.lock', wait=False):
+                    S.atomic_bytes(public_path, raw, 50_000)
         except (OSError,ValueError) as error:
             if diagnostics is not None:diagnostics['public_cache_error']=type(error).__name__
     if prior.get('scope_sha256')==key and prior.get('original_ref'):
@@ -598,8 +602,20 @@ def native_cycle(root, *, signer, opener_factory):
         else:package_upload={'state':'PACKAGE_UPLOAD_HELD'}
         S.atomic(control,{'state':'SIGNED_CURSOR_SYNCHRONIZED','failures':0,'next_attempt_epoch':0,
             'at':S.now(),'pages':pages,'events':events,'G2':False})
+        summary = {'state': 'DAILY_SUMMARY_UPLOAD_PAUSED'}
+        try:
+            if not S.control(root)['pause_upload']:
+                from producer.native_daily_summary import publish_closed_day
+                summary = publish_closed_day(root, signer=signer,
+                    post=lambda path, wire: _native_post(path, wire, opener_factory=opener_factory, timeout=5))
+        except S.LockBusy:
+            summary = {'state': 'DAILY_SUMMARY_WAIT_SOURCE_LOCK'}
+        except Exception as exc:
+            # Optional reporting cannot move the existing result or feedback state.
+            summary = {'state': 'DAILY_SUMMARY_RECEIPT_UNKNOWN', 'reason': type(exc).__name__}
         return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
-            'package_receipts':packages,'package':package,'package_upload':package_upload,'forward_prepare':forward_prepare}
+            'package_receipts':packages,'package':package,'package_upload':package_upload,
+            'forward_prepare':forward_prepare,'daily_summary':summary}
     except S.LockBusy as exc:
         # Only acquisition failed. Keep network uncertainty and exact saved
         # requests intact; the existing SideWork tick starts with receipt GET.
