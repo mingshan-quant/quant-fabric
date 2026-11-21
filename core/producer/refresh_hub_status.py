@@ -466,12 +466,16 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
     def projected(raw):
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
+    # The resident runtime root is read-only. Paper readers mount only this state subdirectory.
+    public_path = root / 'state' / 'paper_execution_commission' / 'CURRENT.json'
+
     def public(raw, *, locked=False):
         try:
-            if locked:S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
+            if locked:
+                S.atomic_bytes(public_path, raw, 50_000)
             else:
-                with S.lock(root/'state/.core-pack.lock',wait=False):
-                    S.atomic_bytes(root/'public-cache/execution_commission/CURRENT.json',raw,50000)
+                with S.lock(root/'state/.core-pack.lock', wait=False):
+                    S.atomic_bytes(public_path, raw, 50_000)
         except (OSError,ValueError) as error:
             if diagnostics is not None:diagnostics['public_cache_error']=type(error).__name__
     if prior.get('scope_sha256')==key and prior.get('original_ref'):

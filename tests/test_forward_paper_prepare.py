@@ -180,7 +180,7 @@ class ForwardPrepare(unittest.TestCase):
         transport=Opener();first_raw=packet(13,20,'.0008')
         with patch.object(IO,'datetime',Clock),patch.object(pack_new,'datetime',Clock),patch.object(IO.time,'sleep'):
             with patch.object(P.S,'now',return_value=stamp(14)):
-                public=self.root/'public-cache/execution_commission/CURRENT.json'
+                public=self.root/'state/paper_execution_commission/CURRENT.json'
                 original_atomic=P.S.atomic_bytes
                 def unavailable(path,*args,**kwargs):
                     if Path(path)==public:raise PermissionError('SYNTHETIC_PUBLIC_READONLY')
