@@ -343,12 +343,13 @@ def after(): return 'unchanged'
             self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
             self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
             self.assertNotEqual(M['outputs']['dimensions'],M['external_five']['reporting_dimensions.py'])
-        elif M.get('source_update') == 'account_readout_v1':
+        elif M.get('source_update') in ('account_readout_v1', 'account_sample_comparison_v1'):
             self.assertEqual(set(M['git_inputs']), {'addon', 'account_projection', 'account_source'})
             for name, path in (('account_projection', B.ACCOUNT_READOUT), ('account_source', B.ACCOUNT_SOURCE)):
                 self.assertEqual(M['git_inputs'][name]['pin'], B.pin(path.read_bytes()))
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
-            self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
+            self.assertEqual(M['outputs']['operating_report'] == M['external_five']['operating_report.py'],
+                             M['source_update'] == 'account_sample_comparison_v1')
         elif M.get('source_update') == 'owner_scale_v1':
             self.assertEqual(set(M['git_inputs']), {'addon'})
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
