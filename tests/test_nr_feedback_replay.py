@@ -228,12 +228,15 @@ class NRReplay(unittest.TestCase):
 
     def test_closed_slot_does_not_remove_one_bar_entry_boundary(self):
         self.publish();payload,_=self.event();execution=payload['round_execution']
-        for opened,expected in [(stamp(15),'CONSISTENT'),(stamp(15.001),'UNKNOWN')]:
+        for opened,expected,gap in [(stamp(15),'CONSISTENT',None),
+                                    (stamp(15.001),'UNKNOWN','NR_ENTRY_FILL_AFTER_REPLAY_WINDOW')]:
             execution['opened_at']=opened
             execution['holding_seconds']=str((datetime.fromisoformat(execution['closed_at'])-
                 datetime.fromisoformat(opened)).total_seconds())
             result=F._perform_nr_signal_replay(self.root,payload,self.rule)
             self.assertEqual(result['signal_comparison'],expected,result)
+            self.assertEqual(result.get('input_gap'),gap,result)
+            self.assertEqual((result['status'],result['economic_qualification']),('INCOMPLETE','NOT_GRANTED'),result)
 
     def test_missing_hash_future_inputs_costs_and_context_remain_unknown(self):
         self.publish();payload,context=self.event()
