@@ -90,6 +90,24 @@ class Delivery(unittest.TestCase):
                'disposition_sha256':'d'*64,'sent_at':self.now.isoformat().replace('+00:00','Z'),'nonce':nonce}
         value.update(changes);return canonical(sign(value,self.keys[actor]))
 
+    def test_installed_ledger_opens_while_another_writer_holds_the_intake_database(self):
+        args = native_execution()
+        self.service.publish(*args)
+        first_page = self.service.page(NEW, 0, 64)
+        ack = self.service.ack(self.ack(first_page))
+
+        with self.store.connect() as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            opened = Feedback(self.store, self.policy, clock=lambda: self.now)
+            with self.assertRaisesRegex(ContractError, 'feedback_scope_change_requires_explicit_migration'):
+                Feedback(self.store, {NEW: [NEW], OTHER: [OTHER]})
+            with self.assertRaises(sqlite3.OperationalError) as busy:
+                opened.publish(*args)
+            self.assertEqual(busy.exception.sqlite_errorcode, sqlite3.SQLITE_BUSY)
+
+        self.assertEqual(opened.page(NEW, 0, 64)['events'], first_page['events'])
+        self.assertEqual(opened.ack(self.ack(first_page)), ack)
+
     def test_execution_projection_preserves_existing_event_ACK_and_original_SQL(self):
         self.service.publish(*native_execution())
         old=self.service.page(NEW,0,64);ack=self.service.ack(self.ack(old))
