@@ -108,6 +108,58 @@ class Delivery(unittest.TestCase):
         self.assertEqual(opened.page(NEW, 0, 64)['events'], first_page['events'])
         self.assertEqual(opened.ack(self.ack(first_page)), ack)
 
+    def test_new_ack_rejects_stale_scope_but_replays_an_existing_receipt(self):
+        next_scope = Feedback(self.store, {NEW: [NEW], OTHER: [OTHER]}, clock=lambda: self.now)
+        self.service.publish(*native_execution(owner=NEW))
+        first_page = self.service.page(NEW, 0, 64)
+        first_wire = self.ack(first_page)
+        first_receipt = self.service.ack(first_wire)
+
+        self.service.publish(*native_execution(owner=NEW, rid='dry-' + '2' * 32))
+        second_page = self.service.page(NEW, first_receipt['ack_cursor'], 64)
+        second_wire = self.ack(second_page, nonce='b' * 32)
+        with self.store.connect() as connection:
+            connection.execute('UPDATE research_feedback_ack_v1 SET scope_sha256=? WHERE actor=?',
+                               (next_scope.scope_hash(NEW), NEW))
+
+        with self.assertRaisesRegex(ContractError, 'feedback_scope_change_requires_explicit_migration'):
+            self.service.ack(second_wire)
+        self.assertEqual(self.service.ack(first_wire), first_receipt)
+        next_receipt = next_scope.ack(second_wire)
+        self.assertEqual(next_receipt['ack_cursor'], second_page['next_cursor'])
+        self.assertEqual(next_receipt['scope_sha256'], next_scope.scope_hash(NEW))
+
+    def test_writer_contention_at_publish_replays_derived_and_raw_as_one_event(self):
+        from executor.freqtrade_consumer import Consumer
+        from executor.research_result_v1 import LEGACY_CAPACITY
+
+        consumer = Consumer(self.store, self.root / '14_ledgers/research_consumer_v1')
+        record, snapshot, gate = native_execution(owner=NEW)
+        snapshot['events'] = []
+        control = consumer.directory / record['package_sha256'] / 'control'
+        control.mkdir(parents=True)
+        pending = control / 'feedback_pending_v1.json'
+        with patch.dict(os.environ, QF_RESEARCH_FEEDBACK_V1='1'), \
+                patch.object(consumer, '_authoritative', return_value=record), \
+                patch('executor.read_delivery_v1.load_policy', return_value=self.policy), \
+                patch('executor.read_delivery_v1.load_capacity', return_value=LEGACY_CAPACITY):
+            with self.store.connect() as writer:
+                writer.execute('BEGIN IMMEDIATE')
+                result = persist_feedback_snapshot(consumer, record, snapshot, gate)
+                self.assertTrue(result['original_snapshot_retained'])
+            retained = json.loads(pending.read_bytes())
+            self.assertEqual(retained['snapshot']['entry_request_evidence_status'], 'UNKNOWN')
+            error = json.loads((control / 'feedback_pending_v1.error.json').read_bytes())
+            self.assertEqual((error['operation'], error['sqlite_errorname']), ('feedback.publish_current', 'SQLITE_BUSY'))
+            self.assertEqual(persist_feedback_snapshot(consumer, record, snapshot, gate)['state'], 'PERSISTED')
+
+        self.assertFalse(pending.exists())
+        self.assertEqual(self.service.publish(record, snapshot, gate), {'persisted': 0, 'duplicates': 1})
+        page = self.service.page(NEW, 0, 64)
+        self.assertEqual(len(page['events']), 1)
+        receipt = self.service.ack(self.ack(page))
+        self.assertEqual(receipt['ack_cursor'], page['next_cursor'])
+
     def test_execution_projection_preserves_existing_event_ACK_and_original_SQL(self):
         self.service.publish(*native_execution())
         old=self.service.page(NEW,0,64);ack=self.service.ack(self.ack(old))

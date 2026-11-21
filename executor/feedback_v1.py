@@ -543,15 +543,18 @@ class Feedback:
             rows=self._rows(c,actor,before,len(events)+1)
             expected=[{'sequence':seq,'event_id':json.loads(body)['event']['event_id']} for seq,body in rows[:len(events)]]
             need(events==expected and through==rows[len(events)-1][0],'feedback_ack_not_exact_prefix')
-            row=c.execute('SELECT cursor FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone();current=row[0] if row else 0
+            scope_sha = self.scope_hash(actor)
+            row = c.execute('SELECT cursor,scope_sha256 FROM research_feedback_ack_v1 WHERE actor=?', (actor,)).fetchone()
+            need(row is None or row[1] == scope_sha, 'feedback_scope_change_requires_explicit_migration')
+            current = row[0] if row else 0
             need(before<=current,'feedback_ack_out_of_order')
             cursor=max(current,through)
             receipt={'schema_version':1,'domain':ACK_DOMAIN,'producer_id':actor,'receipt_id':'feedback-ack-'+digest,
                      'ack_cursor':cursor,'through_cursor':through,'received_at':now,'live':False,
-                     'scope_sha256':self.scope_hash(actor)}
+                     'scope_sha256':scope_sha}
             body=canonical(receipt);self._usage(c,len(body)+len(raw),ack=True)
             need(c.execute('SELECT COUNT(*) FROM research_feedback_ack_transports_v1').fetchone()[0]<8192,'feedback_ack_capacity_reached')
-            c.execute('INSERT INTO research_feedback_ack_v1 VALUES(?,?,?,?) ON CONFLICT(actor) DO UPDATE SET cursor=excluded.cursor,updated_at=excluded.updated_at',(actor,cursor,now,self.scope_hash(actor)))
+            c.execute('INSERT INTO research_feedback_ack_v1 VALUES(?,?,?,?) ON CONFLICT(actor) DO UPDATE SET cursor=excluded.cursor,updated_at=excluded.updated_at',(actor,cursor,now,scope_sha))
             c.execute('INSERT INTO research_feedback_ack_transports_v1 VALUES(?,?,?,?,?,?)',(actor,value['nonce'],digest,raw,body,now))
         return receipt
 
