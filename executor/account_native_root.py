@@ -517,6 +517,8 @@ class NativeAccountRoot:
         need(local['body']==body,'account_request_original_journal_required')
         if body.get('execution_version')!=self.cfg['source_commit']:
             return {**state,'permit_state':'OLD_EXECUTION_RECONCILING_ONLY'}
+        if self.record['mode']=='LIVE' and local['phase']=='REQUESTED' and is_dynamic(self.cfg):
+            self.entry_evidence_plan=body.get('position_plan')
         now=self.clock();deadline=utc(body['signal_at'])+timedelta(seconds=self.cfg['signal_ttl_seconds'])
         permit={'schema_version':1,'scope':self.gate.scope,'intent_sha256':h(body),'intent_id':body['intent_id'],
             'run_id':body['run_id'],'package_sha256':body['package_sha256'],'execution_version':body['execution_version'],

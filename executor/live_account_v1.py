@@ -5,9 +5,11 @@ import copy
 import fcntl
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import re
+import stat
 import threading
 
 from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
@@ -18,11 +20,59 @@ from executor.execution_environment import environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
 
 
+LIVE_SOURCE_BYTES = 4_000_000
+LOG = logging.getLogger(__name__)
+
+
 def save_source(path,value):
     from executor.native_test_rotation import atomic
     raw=encoded(value).encode()
-    if len(raw)>4_000_000:raise ReadError('live_source_capacity')
+    if len(raw)>LIVE_SOURCE_BYTES:raise ReadError('live_source_capacity')
     atomic(path,raw)
+
+
+def retain_entry_observation(directory, latest_sha, plan, *, eligible, cutoff):
+    """Keep a bounded alias of each eligible publication until a request can bind it."""
+    window = directory / '.entry-source-window'
+    if not eligible and not os.path.lexists(window):
+        return
+    window.mkdir(mode=0o700, exist_ok=True)
+    info = window.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+        raise ReadError('live_entry_source_window')
+    if eligible:
+        # LATEST is replaced atomically. The alias keeps these same bytes after
+        # later polls or a fresh account adapter; it never changes LATEST.
+        alias = window / (latest_sha + '.json')
+        try:
+            os.link(directory / 'LATEST.json', alias, follow_symlinks=False)
+        except FileExistsError:
+            pass
+    source_sha = plan.get('source_sha256') if type(plan) is dict else None
+    # A committed request has priority over unused captures within the budget.
+    # Trim first so a failed original write cannot accumulate window entries.
+    aliases = []
+    for path in window.iterdir():
+        if re.fullmatch(r'[0-9a-f]{64}\.json', path.name):
+            info = path.lstat()
+            if stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid():
+                aliases.append((path.stem == source_sha, info.st_mtime_ns, info.st_size, path))
+    remaining = LIVE_SOURCE_BYTES
+    for _, mtime, size, path in sorted(aliases, reverse=True):
+        if mtime < cutoff * 1_000_000_000 or size > remaining:
+            path.unlink()
+        else:
+            remaining -= size
+    if isinstance(source_sha, str) and re.fullmatch('[0-9a-f]{64}', source_sha):
+        old = window / (source_sha + '.json')
+        original = directory / old.name
+        if old.is_file() and not old.is_symlink() and not os.path.lexists(original):
+            info = old.stat()
+            if info.st_mtime >= cutoff and 0 < info.st_size <= LIVE_SOURCE_BYTES:
+                raw = old.read_bytes()
+                stamp_matches = json.loads(raw)['venue']['observed_at'] == plan.get('observed_at')
+                if hashlib.sha256(raw).hexdigest() == source_sha and stamp_matches:
+                    atomic_bytes(original, raw, maximum=LIVE_SOURCE_BYTES)
 
 
 def commission_policy(value):
@@ -351,6 +401,17 @@ class LiveAccountRoot(NativeAccountRoot):
         bundle={self.record['run_id']:{'record':self.record,'snapshot':current_snapshot,'control':current_control,'state_path':self.base/'state'}}
         return observation,account,bundle
 
+    def retain_entry_evidence(self, account, *, eligible):
+        if not is_dynamic(self.cfg):
+            return
+        try:
+            # AccountGate may accept an observation up to 20 seconds old.
+            cutoff=self.clock().timestamp()-self.cfg['signal_ttl_seconds']-20
+            retain_entry_observation(Path(self.consumer.directory)/'live_sources',
+                account['source_sha256'],self.entry_evidence_plan,eligible=eligible,cutoff=cutoff)
+        except (OSError,ValueError,KeyError,TypeError) as error:
+            LOG.warning('live_entry_observation_unavailable: %s',type(error).__name__)
+
     def reconcile(self,bundle):
         if self.reconciled:
             for proof in self.no_order_proofs:
@@ -367,6 +428,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 'venue_receipt_sha256':digest(value),'source':'EXCHANGE_TERMINAL_ZERO_FILL'}
 
     def update(self,*args,**kwargs):
+        self.entry_evidence_plan=None
         result=super().update(*args,**kwargs)
         result['live_enabled']=self.enabled();result['environment']='LIVE'
         return result
