@@ -145,35 +145,17 @@ class FrozenSourceBoundary(unittest.TestCase):
     with self.assertRaisesRegex(RuntimeError,'EXTERNAL_META_PIN'):o.meta()
 
 
-# Reuse the actual exact-helper fixture boundaries, but supply the real frozen
-# strategy class for its FORECAST policy. Keep the original failing fixture and
-# its log unchanged; this new case does not claim venue/ext4/systemd coverage.
+# Use separate execution sources for the predecessor and successor fixtures.
 from tests import test_r187_exact_helper_integration as exact_fixture
 
 class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
  def package(self,version):
-  import io,zipfile
-  from executor.intake_v1 import unpack
-  from producer.contract_v1 import canonical,identity_hash,sha256
-  from producer.freqai_frozen_strategy import render
-  from tests.test_freqai_frozen_strategy import exports
+  from producer.contract_v1 import canonical
   profile=self.release/'live-profile.json'
   value=json.loads(profile.read_bytes())
   value['source_commit']=self.receiver if version=='old' else self.commit
   profile.write_bytes(canonical(value))
-  prior,_,raw=super().package(version)
-  manifest,files=unpack(raw)
-  files['strategy.py']=render(exports(),strategy_class='QFThinNRFrozenRidge').encode()
-  manifest['strategy_class']='QFThinNRFrozenRidge'
-  manifest['files']={name:dict(bytes=len(body),sha256=sha256(body)) for name,body in files.items()}
-  digest=identity_hash(manifest);out=io.BytesIO()
-  with zipfile.ZipFile(out,'w') as z:
-   for name,body in files.items():z.writestr(name,body)
-   z.writestr('manifest.json',canonical(manifest))
-  with self.intake.connect() as c:
-   c.execute('DELETE FROM packages WHERE digest=?',(prior,))
-   c.execute('INSERT INTO packages VALUES(?,?,?,?)',(digest,'VERIFIED',canonical(manifest),out.getvalue()))
-  return digest,manifest,out.getvalue()
+  return super().package(version)
  def test_archived_payload_is_refused_before_new_preparation_or_any_runtime_write(self):
   from producer.contract_v1 import sha256
   with self.consumer.connect() as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))

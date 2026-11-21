@@ -21,6 +21,7 @@ from unittest.mock import Mock, patch
 import zipfile
 
 from producer.contract_v1 import canonical, identity_hash, sha256
+from producer.freqai_frozen_strategy import render
 from executor import freqtrade_consumer as C, freqtrade_native_supervisor as N
 from executor import native_test_rotation as T, native_recovery_v1 as R
 from executor import live_ctl, native_prepare_profile as P
@@ -28,6 +29,7 @@ from tools.build_input_support import build
 from test_freqtrade_consumer import IntakeFixture
 from test_native_supervisor import limits
 from test_r55_ft10_execution import profile as execution_profile
+from tests.test_freqai_frozen_strategy import exports
 
 SOURCE = Path(__file__).resolve().parents[1]
 
@@ -123,7 +125,10 @@ class ExactHelperIntegration(unittest.TestCase):
         self.operator = load('OWNER_R187_R166_SPLIT_DRAFT', self.work)
 
     def package(self, version):
-        digest, manifest, files = self.intake.add()
+        strategy_class = 'QFThinNRFrozenRidge'
+        strategy = render(exports(), strategy_class=strategy_class).encode()
+        strategy += b"\nraise RuntimeError('MUST_NOT_IMPORT_IN_PREPARER')\n"
+        digest, manifest, files = self.intake.add(strategy=strategy)
         now = datetime.now(timezone.utc)
         stamp = lambda value: value.isoformat().replace('+00:00', 'Z')
         fragment = json.loads(files['config_fragment.json'])
@@ -132,7 +137,7 @@ class ExactHelperIntegration(unittest.TestCase):
         evidence = json.loads(files['evidence.json'])
         evidence['freqtrade_version'] = '2026.10'
         files['evidence.json'] = json.dumps(evidence).encode()
-        manifest.update(producer_id='research-01', package_version=version,
+        manifest.update(producer_id='research-01', package_version=version, strategy_class=strategy_class,
             generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)),
             files={name: dict(bytes=len(raw), sha256=sha256(raw)) for name, raw in files.items()})
         out = io.BytesIO()
