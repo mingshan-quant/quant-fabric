@@ -1,5 +1,6 @@
 """Synthetic reader/rendering regressions; no sender, keys or production DB."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import sqlite3
@@ -138,6 +139,78 @@ class ReportingIntakeTests(unittest.TestCase):
         self.assertEqual(view["counts"]["research_count"], 3)
         self.assertEqual(view["counts"]["effective_bytes"], 731)
         self.assertIsNone(view["last_worker_supply_at"])
+
+    @unittest.skipUnless(importlib.util.find_spec('cryptography'), 'requires Ed25519')
+    def test_legacy_projection_keeps_its_own_signed_revision_with_current_actor_present(self):
+        from datetime import timedelta
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        from executor.intake_v1 import Intake
+        from producer.contract_v1 import canonical, sign
+        from producer.summary_v2 import receive_summary_v2, stamp
+        from test_research_summary_v2 import NOW as observed, bind, message
+
+        store = Intake(self.db.parent)
+        actors = (RI_PRODUCER, 'research-01')
+        keys = {actor: Ed25519PrivateKey.from_private_bytes(bytes([n]) * 32)
+                for n, actor in enumerate(actors, 1)}
+        with store.connect() as conn:
+            for actor, key in keys.items():
+                public_key = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+                conn.execute("INSERT INTO producers VALUES(?,?,?)", (actor, public_key, 'synthetic'))
+
+        def receive(actor, count, *, revision=1, previous='', when=observed):
+            envelope = message(revision=revision, previous=previous, nonce='n-' + str(revision))
+            envelope.update(producer_id=actor, sent_at=stamp(when))
+            envelope['report']['summary'].update(research_count=count, reject_count=count)
+            signed = canonical(sign(bind(envelope), keys[actor]))
+            return receive_summary_v2(store.connect, signed, store.key(actor), now=when)
+
+        historical = receive(actors[0], 3)
+        current = receive(actors[1], 7)
+        duplicate = receive(actors[1], 7)
+        later = observed + timedelta(minutes=1)
+        revision = receive(actors[1], 9, revision=2, previous=current['body_sha256'], when=later)
+        self.assertTrue(duplicate['duplicate'])
+        self.assertEqual(duplicate['receipt_id'], current['receipt_id'])
+        self.assertNotEqual(current['receipt_id'], revision['receipt_id'])
+        view = self.collect()
+        self.assertEqual(view['intake']['summary']['receipt_id'], historical['receipt_id'])
+        self.assertEqual(view['counts']['research_count'], 3)
+        self.assertNotIn('current_daily_summary', view['intake'])
+        initial = self.collect(include_current_summary=True)['intake']['current_daily_summary']
+        self.assertEqual(initial['producer_id'], actors[1])
+        self.assertEqual(initial['summary']['receipt_id'], current['receipt_id'])
+        self.assertEqual(initial['summary']['counts']['research_count'], 7)
+        updated = collect_research_operating_v1(self.root, window_start=START, window_end=END,
+            observed_at=stamp(later), include_current_summary=True)
+        chain = updated['intake']['current_daily_summary']['summary_history']
+        self.assertEqual([row['counts']['research_count'] for row in chain], [7, 9])
+        self.assertEqual(updated['counts']['research_count'], 3)
+        frozen = project_research_operating_v1(updated, as_of=NOW)
+        self.assertEqual(frozen['intake']['current_daily_summary']['summary_history'], chain[:1])
+        at_close = project_research_operating_v1(updated, as_of=END)
+        self.assertIsNone(at_close['intake']['current_daily_summary']['summary'])
+        next_day = collect_research_operating_v1(self.root, window_start=END,
+            window_end='2026-10-23T22:00:00Z', observed_at='2026-10-23T22:05:00Z',
+            include_current_summary=True)
+        self.assertIsNone(next_day['intake']['current_daily_summary']['summary'])
+        with store.connect() as conn:
+            # Alter both rows consistently; the receipt still has to bind the current producer.
+            conn.execute("UPDATE summary_v2_documents SET receipt='forged' WHERE producer=? AND revision=2", (actors[1],))
+            conn.execute("UPDATE summary_v2_heads SET receipt='forged' WHERE producer=?", (actors[1],))
+        damaged = self.collect(include_current_summary=True)
+        self.assertEqual(damaged['intake']['current_daily_summary']['status'], 'UNKNOWN')
+        self.assertEqual(damaged['counts']['research_count'], 3)
+
+    def test_unregistered_current_actor_does_not_borrow_registered_legacy_summary(self):
+        self.setup_intake()
+        self.add_summary()
+        view = self.collect(include_current_summary=True)
+        self.assertEqual(view['counts']['research_count'], 3)
+        current = view['intake']['current_daily_summary']
+        self.assertEqual(current['reason'], 'CURRENT_SUMMARY_PRODUCER_UNREGISTERED')
+        self.assertIsNone(current['summary'])
 
     def test_summary_after_seal_unknown_in_initial_seal_but_known_in_revision(self):
         self.setup_intake()
