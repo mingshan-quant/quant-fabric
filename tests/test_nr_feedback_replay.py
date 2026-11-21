@@ -39,6 +39,19 @@ class NRReplay(unittest.TestCase):
         self.addCleanup(patch.stopall)
         patch.object(pack_new,'datetime',Clock).start()
 
+    def after_close_clock(self):
+        after_close = datetime.fromisoformat(stamp(76))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return after_close.astimezone(tz) if tz else after_close.replace(tzinfo=None)
+
+        self.addCleanup(patch.stopall)
+        patch.object(P.G.F, 'datetime', Clock).start()
+        patch.object(S, 'now', return_value=after_close.isoformat()).start()
+        return after_close.timestamp()
+
     def commission_packet(self, observed, until, rate='.0008'):
         import base64
         path,_=self.fixture.current_commission(stamp(observed),stamp(until))
@@ -154,6 +167,52 @@ class NRReplay(unittest.TestCase):
         result=F._perform_nr_signal_replay(self.root,payload,self.rule)
         self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','INCONSISTENT'),result)
         self.assertFalse(result['signal_checks'][0]['prediction_consistent'])
+        hub = Hub(self.key, [dict(sequence=1, payload=payload)])
+        cycle(self.root, self.key, hub)
+        self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after_close_clock()), 'PROGRESS')
+        replay = self.root/'state/feedback_replays'/F._replay_key(payload)/'decision.json'
+        original = replay.read_bytes()
+        original_feedback = (self.root/'state/feedback_consumed.json').read_bytes()
+        evaluator = P.G.F
+        first = evaluator.register_nr_feedback_diagnostic(self.root)
+        report = evaluator.run_registered_batch(self.root, [first['experiment_id']])
+        parent_id = report['experiments'][0]['record_id']
+        journal = self.root/'records/qfthin_research.jsonl'
+        self.assertEqual(json.loads(journal.read_bytes().splitlines()[-1])['result']['decision']['action'],
+                         evaluator.NR_RECHECK_ACTION)
+
+        parent = first['result']['spec']['parent_feedback']
+        damaged = dict(parent, round_identity='0'*64)
+        name = 'nr_feedback_' + evaluator.digest([evaluator.NR_ROUND_DIAGNOSTIC, damaged['round_identity']])
+        evaluator.append_trial(self.root, name, dict(kind=evaluator.OFFLINE_BATCH_KIND, state='READY', spec={}))
+        original_rows = journal.read_bytes().splitlines()
+        observations = []
+        with patch.object(F, '_replay_followup_requests', return_value=[damaged, parent]):
+            child = evaluator.register_nr_feedback_diagnostic(self.root, observations=observations)
+        self.assertEqual([item['state'] for item in observations], ['INSPECT_PARENT'])
+        self.assertEqual(child['result']['state'], 'READY')
+        self.assertEqual(child['result']['spec']['recheck_of'], parent_id)
+        selected = evaluator.next_registered_evaluation(self.root)
+        self.assertEqual(selected['experiment_id'], child['experiment_id'])
+        self.assertEqual(selected['parent_decision_record_id'], parent_id)
+        self.assertIsNone(evaluator.register_nr_feedback_diagnostic(self.root))
+        import loop as native_loop
+        with patch.object(native_loop, 'guardrails', return_value={'ok': True}):
+            self.assertEqual(native_loop._native_registered_evaluation(self.root), 'PROGRESS')
+        rows = journal.read_bytes().splitlines()
+        self.assertEqual(rows[:len(original_rows)], original_rows)
+        child_rows = [json.loads(line)['result'] for line in rows[len(original_rows):]]
+        self.assertEqual([v['state'] for v in child_rows], ['READY', 'RUNNING', 'RESULT', 'DECIDED'])
+        self.assertEqual(child_rows[1]['parent_decision_record_id'], parent_id)
+        self.assertEqual(child_rows[2]['output']['verification'], 'REPRODUCED')
+        self.assertFalse(child_rows[2]['output']['counts_as_OOS'])
+        self.assertEqual(child_rows[3]['decision']['action'], 'NO_CHANGE')
+        self.assertEqual(child_rows[3]['decision']['signal_checks_sha256'],
+                         child_rows[2]['output']['signal_checks_sha256'])
+        self.assertIsNone(evaluator.register_nr_feedback_diagnostic(self.root))
+        self.assertEqual((replay.read_bytes(), (self.root/'state/feedback_consumed.json').read_bytes()),
+                         (original, original_feedback))
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'], 1)
 
     def test_current_quote_replays_at_original_time_after_static_and_current_quotes_expire(self):
         payload,context,quote=self.runtime_event()
@@ -265,7 +324,7 @@ class NRReplay(unittest.TestCase):
         saved=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json'))
         self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'],1)
         self.assertEqual(next(iter(saved['successor_followups'].values()))['status'],'REPLAY_PENDING')
-        self.assertEqual(F.advance_bar_replay(self.root,python='unused'),'PROGRESS')
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after_close_clock()),'PROGRESS')
         work=self.root/'state/feedback_replays'/F._replay_key(payload)
         result=S.load(work/'decision.json')
         self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','CONSISTENT'),result)
@@ -274,6 +333,10 @@ class NRReplay(unittest.TestCase):
         self.assertFalse(F.native_followup_requests(self.root))
         self.assertIsNone(F.advance_bar_replay(self.root,python='unused'))
         self.assertEqual(S.load(self.root/'state/feedback_consumed.json'),saved)
+        evaluator = P.G.F
+        direct = evaluator.register_nr_feedback_diagnostic(self.root)
+        evaluator.run_registered_batch(self.root, [direct['experiment_id']])
+        self.assertIsNone(evaluator.register_nr_feedback_diagnostic(self.root))
 
 
 if __name__=='__main__':unittest.main()
