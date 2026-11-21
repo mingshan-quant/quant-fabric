@@ -117,8 +117,16 @@ class NativeExitGuardTests(unittest.TestCase):
         imports.start(); self.addCleanup(imports.stop)
         writes = patch.object(boot, "atomic", side_effect=AssertionError("unexpected runtime write"))
         writes.start(); self.addCleanup(writes.stop)
+        self.original_create_order = Exchange.create_order
         boot.install_hooks(self.binding, self.guard)
         self.trade = self.fresh_trade()
+
+    def test_optional_forecast_scope_does_not_block_dry_run_hooks(self):
+        binding = dict(self.binding, account_gate_scope=None)
+        previous_process = self.Bot.process
+        with patch.object(type(self.exchange), "create_order", self.original_create_order):
+            boot.install_hooks(binding, self.guard)
+        self.assertIsNot(self.Bot.process, previous_process)
 
     def test_successful_process_publishes_actual_cached_candle_not_heartbeat_time(self):
         self.process_hook = lambda bot: "original_result"
@@ -353,6 +361,23 @@ class EntryObservationLogTests(unittest.TestCase):
         row = boot.analysis_cursor(bot, [PAIR])["pairs"][PAIR]
         self.assertEqual(row["commission_signal_suppression"], "ValueError")
         self.assertEqual((row["enter_long"], row["enter_short"]), (0, 0))
+
+    def test_unfilled_forecast_is_captured_without_changing_the_heartbeat_cursor(self):
+        column = "&-return_60m"
+        row = {"date": NOW, "enter_long": 0, "enter_short": 0, column: -0.0002,
+               "qf_frozen_model_version": "frozen_eth_test", "do_predict": 1,
+               "qf_commission_quote_status": "commission_quote_expired"}
+        frame = NS(empty=False, iloc=[row])
+        bot = NS(strategy=NS(timeframe="1m"), dataprovider=NS(
+            get_analyzed_dataframe=lambda *_: (frame, NOW)))
+        original = boot.analysis_cursor(bot, [PAIR])
+        forecasts = {}
+        self.assertEqual(boot.analysis_cursor(bot, [PAIR], forecast_capture=(column, forecasts)), original)
+        self.assertEqual(forecasts, {PAIR: dict(model_version="frozen_eth_test",
+            target=column, prediction=-0.0002, do_predict=1)})
+        row[column] = float("nan")
+        self.assertEqual(boot.analysis_cursor(bot, [PAIR], forecast_capture=(column, forecasts)), original)
+        self.assertIsNone(forecasts[PAIR])
 
     def test_reason_records_code_without_appending_upstream_details(self):
         self.assertEqual(boot.entry_observation_reason("ordinary_incident_request_rejected:private detail"),
