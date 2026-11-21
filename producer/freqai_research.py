@@ -1112,7 +1112,8 @@ def _offline_decision(output):
     if output.get('scope') == NR_SIGNAL_RECHECK:
         return dict(observation=output['verification'], action='NO_CHANGE',
                     economic_qualification='NOT_GRANTED', independent_successes=0,
-                    new_alpha=0, joint_state='UNKNOWN', gaps=output['gaps'])
+                    new_alpha=0, joint_state='UNKNOWN', gaps=output['gaps'],
+                    signal_comparison=output['signal_comparison'], signal_checks_sha256=output['signal_checks_sha256'])
     if output.get('scope') in ('NATIVE_FREQAI_COST_SCENARIO','NATIVE_RULE_COST_SCENARIO','PAIRED_SUPPLIED_PRICE_COST_SCENARIO'):
         return dict(observation=('SUPPLIED_PAIRED_SCENARIO_NOT_QUALIFICATION'
                 if output['scope']=='PAIRED_SUPPLIED_PRICE_COST_SCENARIO'
@@ -1139,7 +1140,7 @@ def _nr_recheck_parent(root, parent):
     return None
 
 
-def register_nr_feedback_diagnostic(root):
+def register_nr_feedback_diagnostic(root, *, observations=None):
     """A cost attribution and, on proven signal disagreement, one bound recheck."""
     import consume_feedback as feedback
     core=_core_supply(root);root=Path(root)
@@ -1155,7 +1156,12 @@ def register_nr_feedback_diagnostic(root):
                     name = 'nr_feedback_' + digest([NR_SIGNAL_RECHECK, parent['round_identity']])
                     if any(r.get('experiment_id') == name for r in core.journal_rows(journal)):
                         continue
-                    predecessor = _nr_recheck_parent(root, parent)
+                    try:
+                        predecessor = _nr_recheck_parent(root, parent)
+                    except (ValueError, KeyError, TypeError, AttributeError) as error:
+                        if observations is not None and len(observations) < 3:
+                            observations.append(dict(experiment_id=name, state='INSPECT_PARENT', reason=str(error)[:256]))
+                        continue
                     if predecessor is None:
                         continue
                 payload,decision=feedback.nr_diagnostic_context(root,parent)
