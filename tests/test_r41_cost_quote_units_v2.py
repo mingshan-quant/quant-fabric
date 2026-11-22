@@ -89,12 +89,20 @@ class Units(unittest.TestCase):
   self.rawpath.write_bytes(b'x'*(U.MAX_METADATA+1));self.assertIsNone(self.load());self.replace_raw(self.doc)
   source=self.mapping[self.sources[0]['path']];source.write_bytes(b'x'*(U.MAX_SOURCE+1));self.assertIsNone(self.load())
  def test_14_file_change_during_read_is_detected(self):
-  real=os.read;changed=[]
+  self.assertIsNotNone(self.load())
+  real=os.read;changed=False
   def read(fd,n):
+   nonlocal changed
    raw=real(fd,n)
-   if not changed:changed.append(True);os.utime(self.file,None)
+   if not changed:
+    before=os.fstat(fd)
+    self.assertTrue(os.path.samestat(before,self.file.stat()))
+    os.utime(fd,ns=(before.st_atime_ns,before.st_mtime_ns-2_000_000_000))
+    self.assertNotEqual(os.fstat(fd).st_mtime_ns,before.st_mtime_ns)
+    changed=True
    return raw
   with patch.object(U.os,'read',side_effect=read):self.assertIsNone(self.load())
+  self.assertTrue(changed)
  def test_15_summary_validation_has_no_io_and_keeps_unknown_amount(self):
   s=self.load()['provenance']
   with patch.object(U,'_read_protected',side_effect=AssertionError('no IO')),patch.object(U,'_physical_path',side_effect=AssertionError('no IO')):
