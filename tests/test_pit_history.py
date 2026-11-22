@@ -10,9 +10,11 @@ import gzip
 import io
 import importlib.util
 import json
+import multiprocessing
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -26,6 +28,29 @@ from producer import pit_history as P
 from producer import freqai_research as F
 from producer import freqai_historical_run as N
 from producer import public_market_proxy_v1 as Public
+
+
+def registration_worker(queue, barrier, runtime, name, spec, actual_entry=None):
+    """Separate processes use the real Core flock and append-only file."""
+    try:
+        barrier.wait(timeout=15)
+        if actual_entry is None:
+            result=P._register_ready(runtime,name,spec)
+        else:
+            root,template,args=actual_entry
+            deadline=time.monotonic()+15
+            while True:
+                try:
+                    result=P.register_native(root,runtime,template,**args)
+                    break
+                except BlockingIOError:
+                    # The separate input projection has its own nonblocking
+                    # lock. Retry contention only; never retry a journal error.
+                    if time.monotonic()>=deadline:raise
+                    time.sleep(.02)
+        queue.put(dict(ok=True,result=result))
+    except BaseException as error:
+        queue.put(dict(ok=False,type=type(error).__name__,reason=str(error)))
 
 
 class PublicFixture:
@@ -261,19 +286,8 @@ class Acquisition(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_full_fixture_uses_existing_ready_reader_and_reuses_registration(self):
-        self.root=Path(self.temp.name).resolve()/'full'
-        P.initialize(self.root,'2024-11-30T00:00:00Z','2026-01-02T00:00:00Z')
-        self.source=PublicFixture(('BTCUSDT','OLDUSDT'))
-        self.discover()
-        P.collect(self.root,files=1000,read=self.source.read)
-        template=self.template()
-        runtime=self.root/'runtime';(runtime/'state').mkdir(parents=True)
-        args=dict(hypothesis='TEST ONLY known two-peer archive momentum; not profit evidence',as_of='2026-01-02T00:00:00Z')
+        template,runtime,args=self.full_input()
         first=P.register_native(self.root,runtime,template,**args)
-        # A later inventory observation must not manufacture another recipe or
-        # rewrite the prior registration's original plan pin.
-        def unavailable(url):raise HTTPError(url,451,'fixture unavailable',None,None)
-        P.observe_current_exchange_info(self.root,read=unavailable)
         second=P.register_native(self.root,runtime,template,**args)
         self.assertEqual(first,second)
         records,_=F._offline_records(runtime,[first['experiment_id']])
@@ -285,6 +299,155 @@ class Acquisition(unittest.TestCase):
             self.assertEqual(values[-1],[P.clock('2026-01-01T00:00:00Z'),100.,100.,100.,100.,0])
         self.assertEqual(len(list(F._core_supply(runtime).journal_rows(runtime/'records/qfthin_research.jsonl'))),1)
         self.assertEqual(first['qualification'],'NOT_GRANTED')
+
+    def full_input(self):
+        self.root=Path(self.temp.name).resolve()/'full'
+        P.initialize(self.root,'2024-11-30T00:00:00Z','2026-01-02T00:00:00Z')
+        self.source=PublicFixture(('BTCUSDT','OLDUSDT'))
+        self.discover()
+        P.collect(self.root,files=1000,read=self.source.read)
+        template=self.template()
+        runtime=self.root/'runtime';(runtime/'state').mkdir(parents=True)
+        args=dict(hypothesis='TEST ONLY known two-peer archive momentum; not profit evidence',as_of='2026-01-02T00:00:00Z')
+        return template,runtime,args
+
+    def origin_spec(self,runtime,receipt):
+        records,_=F._offline_records(runtime,[receipt['experiment_id']])
+        return records[receipt['experiment_id']]['origin']['result']['spec']
+
+    def competitors(self,runtime,requests,actual_entry=None):
+        context=multiprocessing.get_context('spawn')
+        queue=context.Queue();barrier=context.Barrier(len(requests))
+        workers=[context.Process(target=registration_worker,
+            args=(queue,barrier,str(runtime),name,spec,actual_entry)) for name,spec in requests]
+        for worker in workers:worker.start()
+        for worker in workers:
+            worker.join(timeout=25)
+            if worker.is_alive():
+                worker.terminate();worker.join()
+                self.fail('registration deadlock or exceeded bounded process test')
+            self.assertEqual(worker.exitcode,0)
+        result=[queue.get(timeout=3) for _ in workers]
+        queue.close();queue.join_thread()
+        return result
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_existing_other_id_same_recipe_rejected_without_appending(self):
+        template,seed,args=self.full_input()
+        first=P.register_native(self.root,seed,template,**args)
+        spec=self.origin_spec(seed,first)
+        runtime=self.root/'prior-runtime';(runtime/'state').mkdir(parents=True)
+        F.append_trial(runtime,'existing-research-id',dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+        journal=runtime/'records/qfthin_research.jsonl';before=journal.read_bytes()
+        with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
+            P.register_native(self.root,runtime,template,**args)
+        self.assertEqual(journal.read_bytes(),before)
+        records,_=F._offline_records(runtime,['existing-research-id'])
+        self.assertEqual(records['existing-research-id']['latest']['result']['state'],'READY')
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_existing_same_id_other_recipe_cannot_return_an_unrelated_receipt(self):
+        template,seed,args=self.full_input()
+        first=P.register_native(self.root,seed,template,**args)
+        spec=deepcopy(self.origin_spec(seed,first))
+        plan=json.loads(P.pinned(spec['inputs']['plan']))
+        plan['recipe_identity']['lookback_hours']=720
+        spec['inputs']['plan']=P.original(self.root,P.canonical(plan),'.json')
+        self.assertNotEqual(F._offline_spec_key(spec),first['recipe_key'])
+        runtime=self.root/'conflict-runtime';(runtime/'state').mkdir(parents=True)
+        F.append_trial(runtime,first['experiment_id'],dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+        journal=runtime/'records/qfthin_research.jsonl';before=journal.read_bytes()
+        with self.assertRaises(ValueError):
+            P.register_native(self.root,runtime,template,**args)
+        self.assertEqual(journal.read_bytes(),before)
+        records,_=F._offline_records(runtime,[first['experiment_id']])
+        self.assertEqual(records[first['experiment_id']]['origin']['result']['spec'],spec)
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_same_id_changed_spec_or_inventory_pin_refuses_without_touching_journal(self):
+        template,runtime,args=self.full_input()
+        first=P.register_native(self.root,runtime,template,**args)
+        journal=runtime/'records/qfthin_research.jsonl';before=journal.read_bytes()
+        with self.assertRaisesRegex(ValueError,'changed_result_requires_correction'):
+            P.register_native(self.root,runtime,template,**dict(args,hypothesis='different request text'))
+        self.assertEqual(journal.read_bytes(),before)
+        # Inventory growth changes the bound plan's provenance pin. It is not
+        # an exact retry; reject instead of returning a misleading old receipt.
+        P.observe_current_exchange_info(self.root,read=lambda url:P.canonical(dict(symbols=[
+            dict(symbol='NEWUSDT',contractType='PERPETUAL',status='TRADING')])))
+        with self.assertRaisesRegex(ValueError,'changed_result_requires_correction'):
+            P.register_native(self.root,runtime,template,**args)
+        self.assertEqual(journal.read_bytes(),before)
+        records,_=F._offline_records(runtime,[first['experiment_id']])
+        self.assertEqual(records[first['experiment_id']]['origin']['record_id'],first['registration_record_id'])
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_dedup_scans_past_eight_prior_recipes_and_never_rewrites_original_chain(self):
+        template,seed,args=self.full_input()
+        first=P.register_native(self.root,seed,template,**args)
+        spec=self.origin_spec(seed,first)
+        runtime=self.root/'many-prior';(runtime/'state').mkdir(parents=True)
+        original_plan=json.loads(P.pinned(spec['inputs']['plan']))
+        ids=[]
+        for i in range(12):
+            prior=deepcopy(spec);plan=deepcopy(original_plan)
+            plan['recipe_identity']['stake_amount']=80+i
+            prior['inputs']['plan']=P.original(self.root,P.canonical(plan),'.json')
+            name=f'prior-{i}';ids.append(name)
+            F.append_trial(runtime,name,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=prior))
+        F.append_trial(runtime,'same-recipe-at-13',dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+        journal=runtime/'records/qfthin_research.jsonl';before=journal.read_bytes()
+        with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
+            P.register_native(self.root,runtime,template,**args)
+        self.assertEqual(journal.read_bytes(),before)
+        for name in ids+['same-recipe-at-13']:F._offline_records(runtime,[name])
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_real_process_registration_conflicts_exact_retries_and_distinct_recipes(self):
+        template,seed,args=self.full_input()
+        first=P.register_native(self.root,seed,template,**args)
+        spec=self.origin_spec(seed,first)
+        other=deepcopy(spec);plan=json.loads(P.pinned(spec['inputs']['plan']))
+        plan['recipe_identity']['lookback_hours']=720
+        other['inputs']['plan']=P.original(self.root,P.canonical(plan),'.json')
+        cases=[('different-id-same-recipe',[('one',spec),('two',spec)],1),
+               ('same-id-exact-retry',[('one',spec),('one',spec)],1),
+               ('different-recipes',[('one',spec),('two',other)],2)]
+        for label,requests,rows in cases:
+            with self.subTest(case=label):
+                runtime=self.root/label;(runtime/'state').mkdir(parents=True)
+                results=self.competitors(runtime,requests)
+                successful=[r['result'] for r in results if r['ok']]
+                self.assertEqual(len(successful),1 if label=='different-id-same-recipe' else 2)
+                if label=='different-id-same-recipe':
+                    self.assertEqual([r['reason'] for r in results if not r['ok']],['offline_recipe_already_registered'])
+                if label=='same-id-exact-retry':self.assertEqual(successful[0],successful[1])
+                journal=runtime/'records/qfthin_research.jsonl'
+                self.assertEqual(len(list(F._core_supply(runtime).journal_rows(journal))),rows)
+                F._offline_records(runtime,sorted({r['experiment_id'] for r in successful}))
+        # Complete actual PIT entry points also share the same registration;
+        # input projection contention does not append a second READY.
+        runtime=self.root/'actual-entry';(runtime/'state').mkdir(parents=True)
+        results=self.competitors(runtime,[('unused',{}),('unused',{})],
+            actual_entry=(str(self.root),str(template),args))
+        self.assertTrue(all(r['ok'] for r in results),results)
+        self.assertEqual(results[0]['result'],results[1]['result'])
+        journal=runtime/'records/qfthin_research.jsonl'
+        self.assertEqual(len(list(F._core_supply(runtime).journal_rows(journal))),1)
+        F._offline_records(runtime,[results[0]['result']['experiment_id']])
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_exact_retry_of_running_id_reuses_original_without_resetting_it(self):
+        template,runtime,args=self.full_input()
+        first=P.register_native(self.root,runtime,template,**args)
+        F.append_trial(runtime,first['experiment_id'],dict(kind=F.OFFLINE_BATCH_KIND,state='RUNNING',
+            registration_record_id=first['registration_record_id'],recipe_key=first['recipe_key']),
+            correction_of=first['registration_record_id'])
+        journal=runtime/'records/qfthin_research.jsonl';before=journal.read_bytes()
+        retried=P.register_native(self.root,runtime,template,**args)
+        self.assertEqual(retried['state'],'RUNNING')
+        self.assertEqual(retried['registration_record_id'],first['registration_record_id'])
+        self.assertEqual(journal.read_bytes(),before)
 
 
 if __name__ == '__main__':
