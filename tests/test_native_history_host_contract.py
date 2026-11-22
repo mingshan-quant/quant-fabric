@@ -514,9 +514,20 @@ class FreshFreqAIHost(unittest.TestCase):
         ready=patch.object(N,'_freqai_deps_ready',return_value=True)
         ready.start();self.addCleanup(ready.stop)
 
-    def cached_case(self):
+    def cached_case(self, coin="BTC", cache_pin=None, linked_artifact=False):
         """Synthetic original journal/pins; no actual Feather decoding or fit."""
         c=self.case;c.name='TEST_CACHE_PARENT'
+        if coin != 'BTC':
+            identity = c.plan['recipe_identity']
+            identity['pair'] = coin + '/USDT:USDT'
+            pins = {}
+            for old in c.plan['data_files']:
+                target = c.data/'futures'/old.replace('BTC_', coin + '_', 1)
+                (c.data/'futures'/old).rename(target)
+                pins[target.name] = c.pin(target, path=False)
+            c.plan['data_files'] = pins
+            identity['data_sha256'] = {k:v['sha256'] for k,v in pins.items()}
+            c.plan['base_config']['exchange']['pair_whitelist'] = [identity['pair']]
         c.plan['recipe_identity']['model_recipe']['identifier']='qf_1m_0123456789abcdef'
         c.write(c.plan_path,c.plan);c.spec['inputs']['plan']=c.pin(c.plan_path)
         origin=c.register(running=False)
@@ -525,20 +536,36 @@ class FreshFreqAIHost(unittest.TestCase):
         latest=F.append_trial(c.root,c.name,dict(binding,state='RUNNING'),correction_of=origin['record_id'])
         modeldir=c.root/'records'/c.name/'native_history/user_data/models/qf_1m_0123456789abcdef'
         predictions=modeldir/'backtesting_predictions';predictions.mkdir(parents=True)
-        files={};metadata=[]
+        files={}
         for day in range(365):
-            stamp=str(1735689600+day*86400);name='cb_btc_'+stamp
+            stamp=str(1735689600+day*86400);name='cb_'+coin.lower()+'_'+stamp
             p=predictions/(name+'_prediction.feather');p.write_bytes(b'TEST PIN ONLY '+stamp.encode())
             files[p.name]=c.pin(p,path=False)
-            p=modeldir/('sub-train-BTC_'+stamp)/(name+'_metadata.json');c.write(p,{'TEST':stamp})
-            metadata.append(dict(path=str(p),sha256=F.digest(p.read_bytes())))
+            p=modeldir/('sub-train-'+coin+'_'+stamp)/(name+'_metadata.json');c.write(p,{'TEST':stamp})
+        if linked_artifact:
+            leaf = next(predictions.glob('*.feather'))
+            parked = leaf.with_suffix('.original')
+            leaf.rename(parked)
+            leaf.symlink_to(parked)
+        stage = c.root/'records'/c.name/'native_history'
+        stderr = stage/'test_child.stderr'
+        stderr.write_text('')
+        context = dict(root=c.root, stage=stage, userdir=stage/'user_data', spec=c.spec,
+                       plan=c.plan, freqai=True, cache_pins=[], request=dict(
+                           argv=[], engine={'fixture':True}, binding={'execution_config_sha256':'a'*64}))
+        output = N._output(context, dict(exit_code=0, timed_out=False, resource_stop=None,
+                                         artifacts=[], stderr_path=str(stderr)))
+        if cache_pin is not None:
+            output['prediction_files_sha256'] = cache_pin
         result=F.append_trial(c.root,c.name,dict(binding,state='RESULT',
-            output=dict(model_metadata=metadata)),correction_of=latest['record_id'])
+            output=output),correction_of=latest['record_id'])
         F.append_trial(c.root,c.name,dict(binding,state='DECIDED',result_record_id=result['record_id'],
             decision={}),correction_of=result['record_id'])
         parent=c.name;c.name='TEST_CACHE_CHILD';c.plan=deepcopy(c.plan)
-        c.plan['recipe_identity'].update(threshold_multiple=2,residual_calibration=dict(
-            method='MATURED_ERROR_MEAN',lookback_minutes=10080,min_completed=1440))
+        c.plan['recipe_identity']['threshold_multiple'] = 2
+        if coin == 'BTC':
+            c.plan['recipe_identity']['residual_calibration'] = dict(
+                method='MATURED_ERROR_MEAN',lookback_minutes=10080,min_completed=1440)
         c.plan['prediction_cache']=dict(experiment_id=parent,result_record_id=result['record_id'],files=files)
         name='producer/freqai/QFCachedPredictionReader.py';c.plan['source_files'][name]=c.pin(c.root/name,path=False)
         c.plan_path=c.root/'records/input/cached-plan.json';c.write(c.plan_path,c.plan)
@@ -570,6 +597,75 @@ class FreshFreqAIHost(unittest.TestCase):
         self.assertEqual(output['prediction_cache_source']['parent_experiment_id'],'TEST_CACHE_PARENT')
         self.assertEqual({p.name:p.read_bytes()for p in predictions.iterdir()},before)
         self.assertEqual(F.run_registered_batch(c.root,[c.name])['experiments'][0]['state'],'DECIDED')
+
+    def check_pair_cache(self, coin):
+        c = self.case
+        directory = self.cached_case(coin)
+        c.register()
+        pointer = N.prepare(c.root, c.name, c.spec)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        config = json.loads(Path(pointer['request']['path']).with_name('config.json').read_bytes())
+        self.assertEqual(config['exchange']['pair_whitelist'], [coin + '/USDT:USDT'])
+        self.assertEqual(config['freqaimodel'], 'QFCachedPredictionReader')
+        self.assertEqual(request['binding']['prediction_cache']['parent_result_record_id'],
+                         c.plan['prediction_cache']['result_record_id'])
+        self.assertEqual(N._prediction_files_sha256(directory.parent, coin, c.plan['recipe_identity']['timerange']),
+                         F.digest(c.plan['prediction_cache']['files']))
+        self.assertEqual(c.child(pointer), 0)
+        N.host_complete(c.root, pointer['request']['sha256'], c.host_exit(pointer))
+        result = N.collect(c.root, pointer)
+        self.assertEqual((result['fits'], result['reused_prediction_files']), (0, 365))
+        self.assertEqual(F.run_registered_batch(c.root, [c.name])['experiments'][0]['state'], 'DECIDED')
+
+    def test_unusable_optional_cache_keeps_parent_decision_and_refuses_reuse(self):
+        c = self.case
+        self.cached_case('ETH', linked_artifact=True)
+        parent = F._offline_records(c.root, ['TEST_CACHE_PARENT'])[0]['TEST_CACHE_PARENT']
+        self.assertEqual(parent['latest']['result']['state'], 'DECIDED')
+        output = parent['result']['result']['output']
+        self.assertIsNone(output['prediction_files_sha256'])
+        self.assertEqual(output['prediction_cache_unavailable'], 'historical_host_regular_path')
+        with self.assertRaisesRegex(ValueError, 'historical_cache_parent_predictions'):
+            N._prediction_cache(c.root, c.plan)
+
+    def test_eth_uses_eth_frozen_cache_and_parent_result(self):
+        self.check_pair_cache('ETH')
+
+    def test_sol_uses_sol_frozen_cache_and_parent_result(self):
+        self.check_pair_cache('SOL')
+
+    def test_non_btc_cache_requires_original_result_digest_and_unchanged_cost(self):
+        c = self.case
+        self.cached_case('ETH', cache_pin='f'*64)
+        with self.assertRaisesRegex(ValueError, 'historical_cache_parent_predictions'):
+            N._prediction_cache(c.root, c.plan)
+        for key, changed in [('fee_per_side', .002), ('timerange', '20240101-20250101'),
+                             ('pair', 'SOL/USDT:USDT'), ('model_recipe', {'identifier':'wrong-model'}),
+                             ('holding_mode', 'opposite_or_time')]:
+            plan = deepcopy(c.plan)
+            plan['recipe_identity'][key] = changed
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'historical_cache_recipe_changed'):
+                N._prediction_cache(c.root, plan)
+
+        changed = deepcopy(c.plan)
+        changed['base_config']['tradable_balance_ratio'] = .95
+        with self.assertRaisesRegex(ValueError, 'historical_cache_inputs_changed'):
+            N._prediction_cache(c.root, changed)
+        changed = deepcopy(c.plan)
+        changed['source_files']['producer/freqai_historical_strategy.py']['sha256'] = 'f'*64
+        with self.assertRaisesRegex(ValueError, 'historical_cache_sources_changed'):
+            N._prediction_cache(c.root, changed)
+
+    def test_prediction_archive_with_one_wrong_day_or_coin_cannot_bind_future_result(self):
+        c = self.case
+        directory = self.cached_case('ETH')
+        original = next(directory.iterdir())
+        for bad in ['cb_btc_1735689600_prediction.feather', 'cb_eth_0_prediction.feather']:
+            changed = directory/bad
+            original.rename(changed)
+            self.assertIsNone(N._prediction_files_sha256(directory.parent, 'ETH',
+                                                       c.plan['recipe_identity']['timerange']))
+            changed.rename(original)
 
     def test_cache_mutation_is_rejected_before_new_stage(self):
         c=self.case;predictions=self.cached_case();c.register()

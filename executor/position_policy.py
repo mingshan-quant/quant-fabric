@@ -73,6 +73,20 @@ def liquidation_outside_stop(*, price, stop, liquidation, side):
             price < stop < liquidation if side == 'short' else False)
 
 
+class LiquidationStopRefusal(ValueError):
+    """The final rejected attempt, using the values actually checked by the planner."""
+
+    def __init__(self, price, amount, leverage, stop, liquidation, fee, account):
+        super().__init__('dynamic_liquidation_not_outside_stop')
+        account_time = account.get('observed_at')
+        self.observation = {
+            'entry_price': str(price), 'amount': str(amount), 'leverage': str(leverage),
+            'stop_price': str(stop), 'liquidation_price': None if liquidation is None else str(liquidation),
+            'fee_rate': str(fee), 'account_source_sha256': str(account['source_sha256']),
+            'account_observed_at': None if account_time is None else str(account_time),
+        }
+
+
 def allocation(*, equity, available, unreflected_reservations, weights, pair,
                volatility, stop_distance, exchange_max_leverage, fee_rate,
                notional_first=False):
@@ -295,7 +309,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             attempt.update(stop_price=str(stop_price),liquidation_price=str(liquidation))
             if liquidation is None or not liquidation_outside_stop(price=rate, stop=stop_price,
                     liquidation=liquidation, side=side):
-                raise ValueError('dynamic_liquidation_not_outside_stop')
+                raise LiquidationStopRefusal(rate, amount, leverage, stop_price, liquidation, fee, account)
             attempt.update(state='ACCEPTED',margin=str(margin),notional=str(notional),
                 stop_price=str(stop_price),liquidation_price=str(liquidation))
             attempts.append(attempt)

@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import os
@@ -39,8 +40,8 @@ class AccessPackageTests(unittest.TestCase):
         spec.loader.exec_module(installer)
         files = json.loads(result.stdout)['files']
         self.assertEqual({name:files[name] for name in installer.PACKAGE_HASHES}, installer.PACKAGE_HASHES)
-        self.assertEqual((self.destination / 'r51_access_dispatcher.py').read_bytes(),
-                         SOURCE.with_name('r51_access_dispatcher.py').read_bytes())
+        self.assertEqual(hashlib.sha256((self.destination / 'r51_access_dispatcher.py').read_bytes()).hexdigest(),
+                         installer.PACKAGE_HASHES['r51_access_dispatcher.py'])
         plan = json.loads((self.destination / 'INSTALL_PLAN.json').read_bytes())
         self.assertFalse(plan['main_claim'])
         self.assertEqual(plan['main_preconditions'], 'NOT_CREATED_BY_INSTALLER')

@@ -548,7 +548,9 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
 
 def install_hooks(binding, guard, daily=None, ordinary=None):
     """Fixed official engine hooks, not strategy self-attestation."""
+    from executor import position_policy
     from executor.position_policy import is_dynamic, frozen_stake, native_plan
+    liquidation_refusal_type = getattr(position_policy, 'LiquidationStopRefusal', ())
     botref=[None]
     import freqtrade
     runtime_identity=verify_engine_runtime(binding)
@@ -744,8 +746,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     # Existing native management already ran. A daily fault is
                     # a closed entry path, never permission to replay an intent.
                     daily.controller.disable()
+                    reason_code = 'ValueError' if isinstance(e, liquidation_refusal_type) else type(e).__name__
                     atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
-                           'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':binding['mode']=='LIVE'})
+                           'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
             return result
         finally:
             pending_observations.reset(observation_token)
@@ -877,7 +880,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     if isinstance(exc, Blocked) or (isinstance(exc, ValueError)
                             and re.fullmatch(r"(?:dynamic|commission)_[a-z0-9_]{1,100}", str(exc))):
                         code = entry_observation_reason(str(exc))
-                    observed.update(outcome="SKIPPED", reason=code, error_kind=type(exc).__name__, outcome_at=stamp())
+                    liquidation_refusal = isinstance(exc, liquidation_refusal_type)
+                    observed.update(outcome="SKIPPED", reason=code,
+                        error_kind="ValueError" if liquidation_refusal else type(exc).__name__, outcome_at=stamp())
+                    if liquidation_refusal and all(value is None or (type(value) is str and len(value) <= 64)
+                            for value in exc.observation.values()):
+                        observed['liquidation_refusal'] = exc.observation
                 atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
                     signal_at=signal_at,at=stamp(),state='SKIPPED',reason=reason))
                 return False  # Original exits continue; no signal is fabricated.

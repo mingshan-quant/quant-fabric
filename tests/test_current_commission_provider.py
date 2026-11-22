@@ -2,6 +2,7 @@
 from datetime import datetime,timedelta,timezone
 import copy,hashlib,json,sqlite3,tempfile,threading,time,unittest
 from pathlib import Path
+import sys
 from types import SimpleNamespace as NS
 from unittest.mock import Mock,patch
 from executor.live_account_v1 import CommissionProvider,commission_policy
@@ -53,7 +54,9 @@ class CurrentCommission(unittest.TestCase):
         self.assertNotIn(b'SYNTHETIC_PRIVATE',captured['raw'])
         self.assertEqual(set(captured['obtained_pairs']),set(PAIRS))
         self.assertEqual(self.provider.publish(captured),'RECEIVED')
-        from core.producer.forward_paper_prepare import execution_commission_projection
+        core_producer = Path(__file__).resolve().parents[1] / 'core' / 'producer'
+        with patch.object(sys, 'path', [str(core_producer), *sys.path]):
+            from forward_paper_prepare import execution_commission_projection
         template={PAIRS[1]:{'60':{'complete':True,'source_ref':'HISTORICAL_UNCHANGED',
             'long':{'funding_cost_rate':None},'short':{'funding_cost_rate':None}}}}
         out=execution_commission_projection(captured['raw'],template,producer='research-01',
