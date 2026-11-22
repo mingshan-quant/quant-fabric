@@ -34,7 +34,7 @@ CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md'
  'core/README.md','producer/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
  'deploy/hermes/cron-hub-operations/SKILL.md',
  'deploy/hermes/quant-fabric-self-operating/references/hermes-version-audit-file-only.md',
- 'docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md','docs/OPERATING_BOUNDARIES.md',
+ 'docs/GPT_REVIEW.md','docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md','docs/OPERATING_BOUNDARIES.md',
  'tools/cloud/README.md','tools/cloud/start.md')
 
 def retired_navigation_link(parts):
