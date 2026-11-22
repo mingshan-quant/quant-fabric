@@ -24,11 +24,16 @@ class Throughput(unittest.TestCase):
    previous = throughput.decide(x, previous, '满')
    self.assertTrue(previous['ok']);self.assertEqual(previous['effective_level'], level)
   self.assertEqual(throughput.decide(x,level='中')['reason'],'CPU_TARGET_BUSY')
-  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=None),\
+  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=Path(root)),\
        patch.object(throughput.os,'sched_getaffinity',return_value={0,1},create=True):
    throughput.S.atomic(Path(root)/'state/throughput_level.json',{'schema_version':1,'throughput_level':'满'})
    previous['cpu_capacity'] = 2
-   self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{'2'})
+   for quota, threads in ((50000,1),(150000,2),(200000,2)):
+    (Path(root)/'cpu.max').write_text(f'{quota} 100000')
+    with self.subTest(quota=quota):
+     self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{str(threads)})
+   with patch.object(throughput.os,'sched_getaffinity',return_value={0}):
+    self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{'1'})
  def test_pressure_and_hysteresis(self):
   x=self.sample();x["memory_available_fraction"]=.24
   previous=throughput.decide(x);self.assertFalse(previous["ok"])

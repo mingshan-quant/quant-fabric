@@ -184,7 +184,8 @@ def child_environment(root, cpu_count=None, *, admission=None):
         if type(capacity) not in (int, float) or not math.isfinite(capacity) or capacity <= 0:
             raise ValueError('resource_admission_cpu_unknown')
         cores = min(cores, capacity)
-    threads = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
+    target = cores*LEVELS[level]["cpu_target_pct"]/100
+    threads = max(1, math.ceil(target) if level == "满" else int(target))
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                     "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}
 
