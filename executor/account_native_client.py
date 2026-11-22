@@ -186,9 +186,14 @@ class WorkerPermit:
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None,entry_source=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
         body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,commission_quote=commission_quote);row=self.row(c,client_id)
+        if row is None and entry_source is not None:
+            need(self.environment=='TEST' and entry_source.get('writer_run_id')==self.binding['run_id']
+                 and utc(entry_source['selected_at'])<=utc(slot)<utc(entry_source['expires_at']),
+                 'account_entry_source_signal_window')
+            body['entry_source']=entry_source
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
             current, original = _without_signal_context(body), _without_signal_context(row['body'])

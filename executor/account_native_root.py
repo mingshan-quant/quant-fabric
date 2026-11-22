@@ -118,6 +118,72 @@ class NativeAccountRoot:
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
 
+    def select_equivalent_entry(self, prepared):
+        """Root-only, one prospective TEST entry source while this writer holds trades."""
+        writer = self.consumer._authoritative(self.record)
+        now = self.clock()
+        candidate = self.consumer.prepare(prepared['package_sha256'], now=now, execution_mode='DRYRUN')
+        source = self.consumer._authoritative(candidate)
+        need(source == self.consumer._authoritative(prepared) and writer['mode'] == 'DRYRUN'
+             and writer['run_id'] != source['run_id'] and self.incident is None
+             and writer.get('freqtrade_version_required') == '2026.10'
+             and writer.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+             and not writer.get('daily_execution_role') and writer.get('params_mode') == 'OFFICIAL_SIDECAR'
+             and not is_dynamic(self.cfg)
+             and now < min(utc(writer['expires_at']), utc(source['expires_at'])),
+             'held_TEST_entry_source_ineligible')
+
+        # Compare the entire verified prepared recipe. Only the receipt, lifetime
+        # and the two derived identifiers differ. Even a changed ROI is ineligible.
+        def recipe(r):
+            fields = dict(r)
+            for k in ('run_id', 'package_sha256', 'receipt_id', 'expires_at', 'account_gate_config_sha256'):
+                fields.pop(k)
+            fields['account_gate_scope'] = {k:v for k,v in r['account_gate_scope'].items()
+                                            if k not in ('run_id','package_sha256')}
+            artifacts = dict(r['native_prepared_files'])
+            need(artifacts.pop('account_gate_config.json')==r['account_gate_config_sha256']==digest(r['account_gate_scope']),
+                 'held_TEST_prepared_account_config_changed')
+            fields['native_prepared_files'] = artifacts
+            return fields
+        need(recipe(source) == recipe(writer), 'held_TEST_entry_recipe_changed')
+        # A rolling Root upgrade cannot make an older compiled worker publish B.
+        for name in ('account_native_ordinary.py','account_native_client.py'):
+            compiled = writer['native_prepared_files'].get('qf_daily_support/executor/'+name)
+            need(compiled == sha256(Path(__file__).with_name(name).read_bytes()), 'held_TEST_writer_support_changed')
+        with self.gate.tx() as c:
+            ordinary_slot(self.consumer, writer, c)
+            for rec,status in ((writer,'RUNNING'),(source,'PREPARED')):
+                row = c.execute('SELECT status,record FROM runs WHERE run_id=? AND digest=?',
+                                (rec['run_id'],rec['package_sha256'])).fetchone()
+                need(row and row[0] == status and json.loads(row[1]) == rec, 'held_TEST_selection_changed')
+            account = self.gate._state(c)
+            now = self.clock()
+            need(now < min(utc(writer['expires_at']),utc(source['expires_at'])), 'held_TEST_entry_source_expired')
+            previous = account.get('entry_source')
+            if previous and previous['writer_run_id'] == writer['run_id']:
+                need(previous['package_sha256'] == source['package_sha256'] and previous['run_id'] == source['run_id']
+                     and previous['prepared_sha256'] == digest(source), 'held_TEST_source_already_selected')
+                return previous
+            observation = account.get('observation')
+            need(observation and observation['reconciled'] and observation['unknown_orders'] == 0
+                 and 0 <= (now-utc(observation['observed_at'])).total_seconds() <= 20
+                 and number(observation['position_margin']) > 0, 'held_TEST_current_observation_required')
+            pending = c.execute("SELECT 1 FROM account_gate_intents WHERE scope=? AND state IN "
+                                "('RESERVED','SUBMITTING','UNKNOWN') LIMIT 1",(self.gate.scope,)).fetchone()
+            with closing(connect_ro(self.base/'state/entry_attempts.sqlite3',self.uid)) as local:
+                unreturned = local.execute("SELECT 1 FROM account_native_requests WHERE phase IN "
+                                           "('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN') LIMIT 1").fetchone()
+            snapshot = collect_native(self.base/'state', writer)
+            need(not pending and not unreturned and not any(o['ft_is_open'] for o in snapshot['orders'])
+                 and any(t['is_open'] for t in snapshot['trades']), 'held_TEST_unresolved_or_flat')
+            choice = dict(writer_run_id=writer['run_id'],run_id=source['run_id'],
+                          package_sha256=source['package_sha256'],prepared_sha256=digest(source),
+                          selected_at=stamp(now),expires_at=source['expires_at'])
+            account['entry_source'] = choice
+            self.gate._save(c,account)
+            return choice
+
     def _commission_original(self):
         from executor.account_native_client import read_fixed_bytes
         return read_fixed_bytes(Path(self.consumer.directory)/'live_sources/COMMISSION_CURRENT.json',
@@ -502,6 +568,8 @@ class NativeAccountRoot:
             need(required<=set(account) and account['risk_kind']=='KEYLESS_TEST_SINGLE_INCIDENT_R3'
               and type(account['incident_new_entries_allowed']) is bool,'incident_complete_account_projection')
             state.update({k:account[k] for k in required})
+        choice=account.get('entry_source')
+        if choice and choice['writer_run_id']==self.record['run_id']:state['entry_source']=choice
         if not request_path.exists():return state
         req=read_fixed(request_path,self.uid);need(set(req)=={'schema_version','intent'} and type(req['schema_version']) is int and req['schema_version']==1,'account_request_schema')
         body=req['intent'];need(type(body) is dict and body.get('run_id')==self.record['run_id']
@@ -543,6 +611,9 @@ class NativeAccountRoot:
             # Never turn this into another authorization. The already-read grant
             # remains valid only for its original short validity and signal TTL.
             return state
+        if permit['state']=='AUTHORIZED' and 'entry_source' in body:
+            permit['valid_until']=stamp(min(utc(permit['valid_until']),utc(self.record['expires_at']),
+                                           utc(body['entry_source']['expires_at'])))
         if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
             from executor.current_commission import check_quote
             try:
