@@ -357,6 +357,34 @@ class HostContract(unittest.TestCase):
         result=rows['paired']['result']['result']['output']
         self.assertEqual(F.digest(Path(result['artifact']['path']).read_bytes()),result['artifact']['sha256'])
 
+    def test_paired_waits_without_exact_custody_then_accepts_original_single_slot(self):
+        from producer import paired_backtest
+        from tests.test_paired_backtest import register_document
+        self.stack.enter_context(patch.object(paired_backtest,'__file__',str(self.root/'producer/paired_backtest.py')))
+        self.register()
+        pointer=N.prepare(self.root,self.name,self.spec)
+        paired_input=self.root/'records/paired-input';paired_input.mkdir()
+        register_document(self.root,paired_input)
+        original=N._controls(self.root)
+        journal=self.root/'records/qfthin_research.jsonl'
+        before=journal.read_bytes()
+        for tag,key,value in [('absent',None,None),('other slot',N._slot_key(2),pointer),
+                ('other request',N.HOST_POINTER,dict(pointer,running_record_id='d'*64)),
+                ('other source',N.HOST_POINTER,dict(pointer,source_manifest_sha256='f'*64))]:
+            with self.subTest(tag=tag):
+                state=dict(original);state.pop(N.HOST_POINTER)
+                if key is not None:state[key]=value
+                self.write(self.root/'state/continuation.json',state)
+                self.assertEqual(N.paired_conflicts(self.root,'paired'),[self.name])
+                chosen=F.next_registered_evaluation(self.root)
+                self.assertTrue(chosen is None or chosen['experiment_id']!='paired')
+                result=F.run_registered_batch(self.root,['paired'])
+                self.assertEqual(result['experiments'][0]['state'],'WAIT_PRIOR_NATIVE_RUNNING')
+                self.assertEqual(journal.read_bytes(),before)
+        self.write(self.root/'state/continuation.json',original)
+        self.assertEqual(N.read_host_request(self.root,name=self.name),pointer)
+        self.assertEqual(F.run_registered_batch(self.root,['paired'])['experiments'][0]['state'],'DECIDED')
+
     def test_native_resource_wait_precedes_claim_and_same_registration_can_run(self):
         self.register(running=False);journal=self.root/'records/qfthin_research.jsonl'
         before=journal.read_bytes()

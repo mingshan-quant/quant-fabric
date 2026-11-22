@@ -288,6 +288,23 @@ class HostCustody(unittest.TestCase):
                 self.tick()
                 self.assertEqual(self.count('create'),0)
 
+    def test_duplicate_slot_budget_rejected_by_guest_and_host_before_creation(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
+        import throughput
+        for field in ('maximum','nano_cpus','memory_bytes'):
+            self.setup_monitor()
+            projection=H.slot_policy(self.engine.contract,3)
+            for first in (0,json.loads(projection)[field]):
+                with self.subTest(field=field,first=first):
+                    self.setup_monitor()
+                    raw='{"'+field+'":'+str(first)+','+projection[1:]
+                    with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':raw}):
+                        with self.assertRaisesRegex(ValueError,'duplicate'):throughput.history_policy()
+                    self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+raw)
+                    self.tick()
+                    self.assertEqual((self.count('create'),self.count('start')),(0,0))
+                    self.assertEqual(self.state['native_history']['reason'],'history_duplicate_slot_field')
+
     def test_observed_child_cost_must_equal_original_frozen_descriptor(self):
         self.setup_monitor()
         projection=H.slot_policy(self.engine.contract,3)

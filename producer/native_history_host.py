@@ -40,13 +40,14 @@ def need(value, reason):
         raise ValueError(reason)
 
 
-def environment(rows):
-    result = {}
-    for row in rows:
-        key, value = row.split('=', 1)
-        need(key not in result, 'history_duplicate_environment')
-        result[key] = value
+def unique_fields(rows, reason):
+    result = dict(rows)
+    need(len(result) == len(rows), reason)
     return result
+
+
+def environment(rows):
+    return unique_fields([row.split('=',1) for row in rows], 'history_duplicate_environment')
 
 
 def pointer(value, manifest):
@@ -349,7 +350,8 @@ class Monitor:
             need(int(frozen)>0 and str(int(frozen))==frozen,
                  'history_slot_resources_differ_from_descriptor')
         else:
-            policy=json.loads(frozen)
+            policy=json.loads(frozen,object_pairs_hook=lambda rows:
+                              unique_fields(rows,'history_duplicate_slot_field'))
             need(type(policy) is dict and all(type(v) is int for v in policy.values())
                  and policy==json.loads(slot_policy(self.contract,policy.get('maximum'))),
                  'history_slot_resources_differ_from_descriptor')

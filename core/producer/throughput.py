@@ -35,7 +35,8 @@ def history_policy():
         # Old/unbound options permit recovery. No peer can be admitted without
         # the frozen child budget, which can differ from the resident's budget.
         return int(raw), None
-    value=json.loads(raw)
+    from pack_new import _unique_pairs
+    value=json.loads(raw,object_pairs_hook=_unique_pairs)
     if (type(value) is not dict or set(value)!={'maximum','memory_bytes','nano_cpus'}
             or any(type(n) is not int or n<=0 for n in value.values())
             or not 6*1024**2<=value['memory_bytes']<2**63 or value['nano_cpus']>=2**63):

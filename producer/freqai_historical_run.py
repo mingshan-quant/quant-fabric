@@ -262,11 +262,21 @@ def other_running(root, experiment_id, *, backends=HISTORY_BACKENDS):
     return sorted(name for name,state in pending.items() if state == 'RUNNING' and name != experiment_id)
 
 
+def _has_host_request(root, name):
+    try:
+        state = _controls(root)
+        key = _slot(state,name=name)
+        if key is None or state[key].get('phase') != 'REQUESTED':return False
+        _request(root,state[key],expected_slot=key)
+        return True
+    except (OSError,ValueError,KeyError,TypeError,InspectRunning):
+        return False
+
+
 def paired_conflicts(root, name):
-    # PAIRED runs inside the locked resident on its own pinned document and
-    # stage. Only the Host isolates historical siblings from this parent budget.
-    backends = ('PAIRED_COST_BACKTEST',) if _host_mode() else HISTORY_BACKENDS
-    return other_running(root,name,backends=backends)
+    peers = other_running(root,name)
+    if not _host_mode():return peers
+    return [peer for peer in peers if not _has_host_request(root,peer)]
 
 
 def can_share(root, peers, admission):
@@ -275,12 +285,7 @@ def can_share(root, peers, admission):
     if (not _host_mode() or not admission or admission.get('ok') is not True
             or type(capacity) is not int or not 0 < len(peers) < capacity):
         return False
-    try:
-        for name in peers:
-            original = read_host_request(root,name=name)
-            if original is None or original['phase'] != 'REQUESTED':return False
-    except (OSError,ValueError,KeyError,TypeError,InspectRunning):return False
-    return True
+    return all(_has_host_request(root,name) for name in peers)
 
 
 def _freqai_deps_ready():
@@ -699,7 +704,7 @@ def _completion(pointer, value):
     return value
 
 
-def _request(root, pointer, *, historical=False):
+def _request(root, pointer, *, historical=False, expected_slot=None):
     S = F._core_supply(root); root = Path(root).resolve()
     fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
               'source_manifest_sha256','request','phase','host_exit'}
@@ -726,8 +731,13 @@ def _request(root, pointer, *, historical=False):
             or request['binding'].get('recipe_key') != pointer['recipe_key']
             or not historical and request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
         raise ValueError('historical_host_request_identity')
-    origin, _ = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
-                         terminal=pointer['phase']=='EXITED', historical=historical)
+    origin, running = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
+                               terminal=pointer['phase']=='EXITED', historical=historical)
+    if expected_slot is not None:
+        # Pre-slot journals used only the original pointer.
+        claim = running['result'].get('host_slot',{'key':HOST_POINTER})
+        if not isinstance(claim,dict) or claim.get('key') != expected_slot:
+            raise ValueError('historical_host_original_slot_required')
     plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
     if 'prediction_cache' in plan:
         expected_cache = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
