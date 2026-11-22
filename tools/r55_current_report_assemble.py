@@ -20,6 +20,7 @@ RETIREMENT_READER = ROOT / 'producer/macos_backup_v1.py'
 AUTOMATIC_CORRECTION = ROOT / 'tools/report_sources/r55_automatic_correction.Source.py'
 ACCOUNT_READOUT = ROOT / 'tools/report_sources/r55_account_readout.Source.py'
 ACCOUNT_SOURCE = ROOT / 'tools/account_report_source.py'
+CURRENT_SUMMARY = ROOT / 'tools/report_sources/r55_current_daily_summary.Source.py'
 
 
 def need(value, reason):
@@ -373,9 +374,22 @@ def compose_owner_scale(snapshot, addon):
     return result
 
 
+def compose_current_daily_summary(snapshot, source):
+    tree = ast.parse(snapshot)
+    functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+    need({'collect_research_operating_v1', 'project_research_operating_v1', '_current_capacity',
+          '_owner_scale_markdown', '_ri_count', '_ri_dump', '_ri_json', '_ri_time', '_ri_z', '_ri_readonly'} <= functions,
+         'CURRENT_SUMMARY_BASE_HELPERS_REQUIRED')
+    need(b'_summary_previous_collect' not in snapshot and b'_account_previous_render' in snapshot,
+         'CURRENT_SUMMARY_ACCOUNT_PREIMAGE')
+    result = snapshot + b'\n\n' + source
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
-          account_source=None):
+          account_source=None, current_summary=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
@@ -383,7 +397,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
-                    'owner_scale_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'owner_scale_v1', 'current_daily_summary_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -412,6 +426,11 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         if not replace_existing:
             operating = compose_account_revision(operating)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_ACCOUNT_REVISION_OUTPUT_PIN')
+    elif update == 'current_daily_summary_v1':
+        ref = manifest['git_inputs']['current_summary']
+        need(current_summary is not None and ref['path'] == CURRENT_SUMMARY.relative_to(ROOT).as_posix()
+             and pin(current_summary) == ref['pin'], 'CURRENT_SUMMARY_SOURCE_PIN')
+        snapshot = compose_current_daily_summary(captured['reporting_snapshot.py'], current_summary)
     elif update == 'owner_scale_v1':
         snapshot = compose_owner_scale(captured['reporting_snapshot.py'], addon)
     elif update == 'publication_retirement':
@@ -538,7 +557,9 @@ def main(argv=None):
                    automatic_correction=physical_read(AUTOMATIC_CORRECTION) if 'automatic_correction' in manifest['git_inputs'] else None,
                    sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None,
                    account_projection=physical_read(ACCOUNT_READOUT) if account else None,
-                   account_source=physical_read(ACCOUNT_SOURCE) if account else None)
+                   account_source=physical_read(ACCOUNT_SOURCE) if account else None,
+                   current_summary=physical_read(CURRENT_SUMMARY)
+                       if manifest.get('source_update') == 'current_daily_summary_v1' else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
