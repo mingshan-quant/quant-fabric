@@ -215,10 +215,6 @@ class WarmHealth(WarmFixture):
             with self.subTest(change=change),patch.object(I,'BASELINE_SHA',self.t.doc['baseline_sha256']),self.assertRaises((ContractError,TypeError)):
                 I.IncidentContract(self.t.raw,{**self.t.doc,**change},self.t.provider,clock=self.t.clock)
 
-# Suppress inherited StartingView tests explicitly without deleting their source.
-def load_tests(loader,tests,pattern):
-    names=[name for name in WarmHealth.__dict__ if name.startswith('test_')]
-    return unittest.TestSuite(WarmHealth(name)for name in sorted(names))
 
 class DualSourceBytes(unittest.TestCase):
     def setUp(self):
@@ -314,6 +310,7 @@ class ParentLiveResource(unittest.TestCase):
         self.row['MainPID']='123'
         with self.assertRaisesRegex(P.SourceError,'source_warm_original_parent'):self.p.warm_parent(self.supervisor)
 
+# Suppress inherited StartingView tests explicitly without deleting their source.
 def load_tests(loader,tests,pattern):
     warm=unittest.TestSuite(WarmHealth(name)for name in sorted(WarmHealth.__dict__)if name.startswith('test_'))
     warm.addTests(loader.loadTestsFromTestCase(DualSourceBytes));warm.addTests(loader.loadTestsFromTestCase(ParentLiveResource))
