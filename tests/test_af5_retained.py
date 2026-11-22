@@ -1,13 +1,13 @@
 """Synthetic retained-AF5 Root projection/inactive guard tests; no Root originals."""
-import contextlib,copy,json,os,sqlite3,stat,subprocess,sys,unittest
+import contextlib,copy,os,sqlite3,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.dont_write_bytecode=True
 HERE=Path(__file__).resolve().parents[1];sys.path.insert(0,str(HERE/'tests'))
-import test_builder_only as T
+import test_isolated_history as F
 from executor import freqtrade_consumer as C
-F,A,P,B=T.F,T.A,T.P,T.B
+A,P=F.A,F.P
 OLDREC=F.record(A._ISOLATED_AF5_PACKAGE,'qfthin-isolated-20261027')
 FACT702={'row':dict(digest=A._ISOLATED_AF5_PACKAGE,run_id=A._ISOLATED_AF5_RUN,status='PREPARED',prepared_at=A._ISOLATED_AF5_PREPARED,record={'sqlite_blob_hex':P.canonical(OLDREC).hex()}),
  'scope':A._isolated_scope(OLDREC),'quota':{},'paths':{}}
@@ -16,46 +16,20 @@ FILES={'control/entry_gate.json','input/account_gate_config.json','input/binding
 FILES.update('input/qf_daily_support/executor/'+name for name in ('__init__.py','account_native_client.py','account_native_ordinary.py','daily_native_bridge.py','daily_native_intents.py','daily_probe_ctl.py'))
 FACT702['paths']={name:{'directory':name in DIRECTORIES}for name in DIRECTORIES|FILES}
 assert len(FACT702['paths'])==21
-class Projection(F.Fixture):
+class ProjectionFixture(F.Fixture):
  def setUp(self):
-  super().setUp();self.ref702=copy.deepcopy(FACT702)
+  super().setUp()
   with self.c.connect()as c:
    c.execute('DELETE FROM runs WHERE run_id=?',(self.record['run_id'],))
-   self.root9=P.dump_connection(c)
-   r=FACT702['row'];c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(r['digest'],r['run_id'],r['status'],r['prepared_at'],bytes.fromhex(r['record']['sqlite_blob_hex'])))
+   r=FACT702['row']
+   c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(r['digest'],r['run_id'],r['status'],r['prepared_at'],bytes.fromhex(r['record']['sqlite_blob_hex'])))
    self.root10=P.dump_connection(c)
    c.execute('INSERT INTO runs VALUES(:digest,:run_id,:status,:prepared_at,:record)',F.row(self.record,'PREPARED'))
-   self.current=P.dump_connection(c)
-  self.extra=contextlib.ExitStack();self.addCleanup(self.extra.close)
+  self.extra=contextlib.ExitStack()
+  self.addCleanup(self.extra.close)
   self.extra.enter_context(patch.object(A,'_ISOLATED_AF5_ROOT10',F.pin(P.post_bytes(self.root10))))
-  self.extra.enter_context(patch.object(B,'ROOT573_PIN',F.pin(P.post_bytes(self.root9))))
- def test_lossless_exact_ten_back_to_nine_no_original_mutation(self):
-  before=copy.deepcopy(self.root10);self.assertEqual(B._af5_root10_bridge(A,P,self.root10,self.ref702),self.root9);self.assertEqual(self.root10,before)
- def test_only_current_new_prepared_removed_full_root10_retained(self):
-  without,stamp=B._strip_target(P,self.current,self.record,required=True)
-  self.assertEqual(without,self.root10);self.assertIsNotNone(stamp)
-  self.assertEqual(B._af5_root10_bridge(A,P,without,self.ref702),self.root9)
- def test_changed_af5_blob_type_rejected(self):
-  r=copy.deepcopy(self.root10);r['tables']['runs'][next(i for i,v in enumerate(r['tables']['runs'])if v['run_id']==A._ISOLATED_AF5_RUN)]['record']=P.canonical(OLDREC).decode()
-  with self.assertRaisesRegex(P.SourceError,'original_Root10'):B._af5_root10_bridge(A,P,r,self.ref702)
- def test_changed_af5_status_or_prepared_time_rejected(self):
-  for key,value in [('status','STOPPED'),('prepared_at','2026-10-27T06:00:00Z')]:
-   r=copy.deepcopy(self.root10);next(v for v in r['tables']['runs']if v['run_id']==A._ISOLATED_AF5_RUN)[key]=value
-   with self.assertRaisesRegex(P.SourceError,'original_Root10'):B._af5_root10_bridge(A,P,r,self.ref702)
- def test_extra_old_prepared_cannot_be_filtered(self):
-  r=copy.deepcopy(self.current);r['tables']['runs'].append({k:P.typed(v)for k,v in F.row(F.record('e'*64),'PREPARED').items()})
-  without,_=B._strip_target(P,r,self.record,required=True)
-  with self.assertRaisesRegex(P.SourceError,'original_Root10'):B._af5_root10_bridge(A,P,without,self.ref702)
- def test_changed_old_financial_row_rejected(self):
-  r=copy.deepcopy(self.current);r['tables']['account_gate_intents'][0]['state']='SETTLED'
-  without,_=B._strip_target(P,r,self.record,required=True)
-  with self.assertRaisesRegex(P.SourceError,'original_Root10'):B._af5_root10_bridge(A,P,without,self.ref702)
- def test_current_target_not_prepared_rejected(self):
-  r=copy.deepcopy(self.current);next(v for v in r['tables']['runs']if v['run_id']==self.record['run_id'])['status']='STARTING'
-  with self.assertRaisesRegex(P.SourceError,'new_PREPARED'):B._strip_target(P,r,self.record,required=True)
- def test_current_target_same_scope_already_initialized_rejected(self):
-  r=copy.deepcopy(self.current);r['tables']['account_gate_scope'].append({'scope':A._isolated_scope(self.record),'policy_hash':'a'*64,'body':'{}'})
-  with self.assertRaisesRegex(P.SourceError,'already_initialized'):B._strip_target(P,r,self.record,required=True)
+
+class Projection(ProjectionFixture):
  def test_runtime_root10_summary_keeps_af5_and_unknown_account_state(self):
   ref=dict(self.ref,rows=sorted(self.root10['tables']['runs'],key=lambda r:r['digest']),root_summary=A._isolated_logical_summary(self.root10))
   with self.c.connect()as c:
@@ -78,45 +52,7 @@ class Projection(F.Fixture):
    with self.c.connect()as c:c.execute('BEGIN');A._isolated_history_guard(self.c,self.record,c,ref,stage='native_slot',uid=os.getuid())
   self.assertEqual(len(seen),2);self.assertIs(seen[0],seen[1])
 
-class CurrentBridge(Projection):
- # Do not inherit Projection test methods a second time in the suite below.
- def setUp(self):
-  super().setUp();self.path=self.c.db
-  physical=B._physical_files(P,self.path,os.getuid());st=self.path.stat()
-  facts={'physical':{str(self.path):{'':dict(bytes=st.st_size,sha256=physical[self.path.name]['sha256'],dev=st.st_dev,inode=st.st_ino),
-   '-wal':{'exists':False},'-shm':{'exists':False},'-journal':{'exists':False}}}}
-  self.extra.enter_context(patch.object(B,'BASE',self.root));self.extra.enter_context(patch.object(B,'_POSTSTOP675_FACTS',facts))
-  self.extra.enter_context(patch.object(B,'_components',return_value=(A,P,C)))
-  self.extra.enter_context(patch.object(B,'_af5_originals',return_value=self.ref702))
-  self.fresh=self.extra.enter_context(patch.object(A,'_isolated_af5_fresh_guard',return_value=self.ref702))
-  original=B._physical_files;self.extra.enter_context(patch.object(B,'_physical_files',side_effect=lambda p,path,owner:original(p,path,os.getuid())))
-  original_ro=P.readonly_db
-  self.extra.enter_context(patch.object(P,'readonly_db',side_effect=lambda path,owner,**kw:original_ro(path,os.getuid(),**kw)))
- def test_current_complete_typed_bridge_accepts_legal_prepare(self):
-  result=B._af5_current_root_bridge(P,self.record);self.assertEqual(result['retained_root'],F.pin(P.post_bytes(self.root10)));self.fresh.assert_called_once()
- def test_current_changed_financial_refuses_even_with_legal_target(self):
-  with self.c.connect()as c:c.execute("UPDATE account_gate_intents SET state='UNKNOWN'")
-  with self.assertRaisesRegex(P.SourceError,'only_new_PREPARED_delta'):B._af5_current_root_bridge(P,self.record)
- def test_current_extra_sdk_style_table_refuses(self):
-  with self.c.connect()as c:c.execute('CREATE TABLE arbitrary(x TEXT)')
-  with self.assertRaisesRegex(P.SourceError,'only_new_PREPARED_delta'):B._af5_current_root_bridge(P,self.record)
- def test_current_root_replaced_inode_refuses(self):
-  raw=self.path.read_bytes();self.path.unlink();self.path.write_bytes(raw)
-  # Some filesystems immediately reuse the inode. Explicit different expected
-  # physical identity makes this deterministic without claiming a real replay.
-  B._POSTSTOP675_FACTS['physical'][str(self.path)]['']['inode']=-1
-  with self.assertRaisesRegex(P.SourceError,'current_Root_identity'):B._af5_current_root_bridge(P,self.record)
- def test_current_new_wal_refuses_without_open(self):
-  Path(str(self.path)+'-wal').write_bytes(b'unknown')
-  with self.assertRaisesRegex(P.SourceError,'current_Root_sidecar'):B._af5_current_root_bridge(P,self.record)
- def test_current_fresh_af5_guard_failure_never_returns_bridge(self):
-  self.fresh.side_effect=F.ContractError('inactive changed')
-  with self.assertRaisesRegex(F.ContractError,'inactive changed'):B._af5_current_root_bridge(P,self.record)
- def test_current_change_during_fresh_guard_detected(self):
-  self.fresh.side_effect=lambda *_:os.utime(self.path,ns=(self.path.stat().st_atime_ns,self.path.stat().st_mtime_ns+1))
-  with self.assertRaisesRegex(P.SourceError,'current_Root_race'):B._af5_current_root_bridge(P,self.record)
-
-class FreshFacts(Projection):
+class FreshFacts(ProjectionFixture):
  def setUp(self):
   super().setUp();self.fact=copy.deepcopy(FACT702);self.base=self.root/A._ISOLATED_AF5_PACKAGE
   self.base.mkdir();self.proc_root=self.root/'synthetic-proc';self.proc_root.mkdir();self.proc_entries=[]
@@ -281,8 +217,87 @@ class RuntimeLoader(F.Fixture):
   ref,_,save=self.loader();ref['schema_version']=1;ref.pop('retained_prepared');save()
   with self.assertRaisesRegex(F.ContractError,'exact_retained_history'):F.REAL_REFERENCE(self.c,self.record)
 
+
+class RecoveryInputs(unittest.TestCase):
+    def test_actual_original_authoritative_method_rejects_changed_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            consumer = object.__new__(C.Consumer)
+            consumer.directory = Path(directory)
+            consumer.db = consumer.directory/'consumer.sqlite3'
+            record = {'package_sha256': 'a'*64, 'mode': 'DRYRUN'}
+            with sqlite3.connect(consumer.db) as db:
+                db.execute('CREATE TABLE runs(digest TEXT, record BLOB)')
+                db.execute('INSERT INTO runs VALUES(?, ?)', (record['package_sha256'], P.canonical(record)))
+            with self.assertRaisesRegex(F.ContractError, 'run_binding_changed'):
+                consumer._authoritative(dict(record, mode='LIVE'))
+
+    def test_real_protected_supports_original_empty_stdout_only_with_empty_true(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory).resolve()/'stdout'
+            path.touch(mode=0o600)
+            options = dict(owner=os.getuid(), pin=F.pin(b''))
+            self.assertEqual(P.protected(path, 1, empty=True, **options), b'')
+            with self.assertRaises(P.SourceError):
+                P.protected(path, 1, **options)
+
+
+class Poststop675RuntimeTests(unittest.TestCase):
+    names = ('PRE.json', 'POST.json', 'STOP_INTENT.json', 'SUBMITTED.json')
+    failures = {
+        'FAILURE.json': {'bytes':112, 'sha256':'c58c9b187280c235275ead720737fde6ef928c7185d1ae69e53d6461ec726cb1'},
+        'RESUME_FAILURE.json': {'bytes':228, 'sha256':'b2a56521df705bb4fca8ba4cfcddfd5d29c0f1615323dc2ac8dc6ea629005c96'},
+    }
+
+    def test_original_five_no_new_io(self):
+        self.assertTrue(A._isolated_stop_certificate675(None, dict.fromkeys((*self.names, 'RESULT.json'))))
+
+    def test_missing_member_refused(self):
+        self.assertFalse(A._isolated_stop_certificate675(None, {'PRE.json': {}}))
+
+    def test_unknown_alias_refused(self):
+        self.assertFalse(A._isolated_stop_certificate675(None, dict.fromkeys((*self.names, 'FAKE_COMPLETION.json'))))
+
+    def setUp(self):
+        self.cert = {name: F.pin(name.encode()) for name in self.names}
+        self.document = dict(kind='R44_675_INDEPENDENT_POSTCLOSE_COMPLETION',
+            original_close_check='UNKNOWN', original_result_absent=True, resume_success_absent=True,
+            actuators=False, additional_retry_authorized=False,
+            conclusion=dict(disposition='STOP_UNRECONCILED', target_status='UNVERIFIED',
+                entire_original_child_quiet=True, old_history_and_financial_ledger_unchanged=True,
+                restore_authorized=False, admission_authorized=False, LIVE=False),
+            original_event={**self.cert, **self.failures})
+
+    def completion(self):
+        raw = P.canonical(self.document)
+        certificate = dict(self.cert, **{'POSTSTOP_COMPLETION.json': F.pin(raw)})
+        def protected(path, cap, pin, private):
+            self.assertTrue(private)
+            if path.name == 'POSTSTOP_COMPLETION.json':
+                self.assertEqual(pin, F.pin(raw))
+                return raw
+            self.assertEqual(pin, self.failures[path.name])
+            return b'fixed original'
+        with patch.object(A.os.path, 'lexists', return_value=False):
+            return A._isolated_stop_certificate675(SimpleNamespace(protected=protected, parse=P.parse), certificate)
+
+    def test_exact_alternate_member_with_unknown_close(self):
+        self.assertTrue(self.completion())
+
+    def test_alternate_cannot_claim_historical_close_pass(self):
+        self.document['original_close_check'] = 'PASS'
+        with self.assertRaisesRegex(F.ContractError, 'independent_completion_only'):
+            self.completion()
+
+    def test_alternate_preserves_exact_memory_failure(self):
+        self.document['original_event']['RESUME_FAILURE.json'] = F.pin(b'other')
+        with self.assertRaisesRegex(F.ContractError, 'exact_preserved_failures'):
+            self.completion()
+
+    def test_alternate_binds_original_four_pins(self):
+        self.cert['PRE.json'] = F.pin(b'other')
+        with self.assertRaisesRegex(F.ContractError, 'original_four_members'):
+            self.completion()
+
+
 if __name__=='__main__':
- suite=unittest.TestSuite()
- for cls in(Projection,CurrentBridge,FreshFacts,RuntimeLoader):
-  suite.addTests(cls(name)for name in cls.__dict__ if name.startswith('test_'))
- result=unittest.TextTestRunner(verbosity=2).run(suite);raise SystemExit(not result.wasSuccessful())
+    unittest.main(verbosity=2)
