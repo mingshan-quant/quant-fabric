@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 from contextlib import contextmanager, nullcontext
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from producer import freqai_research as F
 
@@ -188,6 +188,23 @@ def host_wait_reason(spec):
     return None
 
 
+def _prediction_files_sha256(modeldir, coin, timerange):
+    """Commit the exact 2025 per-market prediction files at parent RESULT collection."""
+    directory = modeldir/'backtesting_predictions'
+    paths = sorted(directory.glob('*.feather'))
+    start, end = (datetime.strptime(s, '%Y%m%d').replace(tzinfo=timezone.utc)
+                  for s in timerange.split('-'))
+    expected = {f'cb_{coin.lower()}_{int((start + timedelta(days=n)).timestamp())}_prediction.feather'
+                for n in range((end-start).days)}
+    if {path.name for path in paths} != expected:
+        return None
+    pins = {}
+    for path in paths:
+        raw = _regular(path, 64_000_000)
+        pins[path.name] = dict(bytes=len(raw), sha256=F.digest(raw))
+    return F.digest(pins)
+
+
 def _prediction_cache(root, plan):
     """Keep the original model/forecast identity, not the current renderer's ID."""
     identity, reuse = plan['recipe_identity'], plan['prediction_cache']
@@ -204,9 +221,29 @@ def _prediction_cache(root, plan):
     if ('verification' in plan
             and plan['verification']['parent_plan'] != parent['origin']['result']['spec']['inputs']['plan']):
         raise ValueError('historical_verification_parent_plan_changed')
+    coin = identity['pair'].split('/')[0]
     for key in ('model_recipe','data_sha256','pair','timeframe'):
         if identity[key] != prior['recipe_identity'][key]:
             raise ValueError('historical_cache_recipe_changed')
+    output = parent['result']['result']['output']
+    if coin != 'BTC':
+        # Previously unsupported per-market reuse starts with one frozen change.
+        baseline = prior['recipe_identity']
+        changed = {k for k in set(identity) | set(baseline)
+                   if k not in identity or k not in baseline or identity[k] != baseline[k]}
+        engineering_replay = 'verification' in plan
+        if (changed not in ({'threshold_multiple'}, {'holding_mode'})
+                and not (engineering_replay and changed <= {'mechanism_sha256'})):
+            raise ValueError('historical_cache_recipe_changed')
+        if any(plan[k] != prior[k] for k in ('base_config','data_files','backtest_valuation_grid',
+                                             'public_freeze_sha256','public_ledger_sha256')):
+            raise ValueError('historical_cache_inputs_changed')
+        prior_sources = prior['source_files']
+        cached_reader = 'producer/freqai/QFCachedPredictionReader.py'
+        if any(plan['source_files'].get(k) != v for k,v in prior_sources.items() if k != cached_reader):
+            raise ValueError('historical_cache_sources_changed')
+        if output.get('prediction_files_sha256') != F.digest(reuse['files']):
+            raise ValueError('historical_cache_parent_predictions')
     identifier = identity['model_recipe']['identifier']
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(identifier)):
         raise ValueError('historical_cache_identifier')
@@ -216,14 +253,14 @@ def _prediction_cache(root, plan):
     if names != sorted(reuse['files']) or len(names) != 365:
         raise ValueError('historical_cache_full_year_required')
     pins, metadata = [], {}
-    original = parent['result']['result']['output']['model_metadata']
+    original = output['model_metadata']
     by_path = {r['path']:r['sha256'] for r in original}
     if len(by_path) != len(original):raise ValueError('historical_cache_metadata_identity')
     for name in names:
-        match = re.fullmatch(r'cb_btc_([0-9]+)_prediction\.feather', name)
+        match = re.fullmatch(r'cb_' + re.escape(coin.lower()) + r'_([0-9]+)_prediction\.feather', name)
         if not match:raise ValueError('historical_prediction_cache_name')
         pins.append(dict(reuse['files'][name],path=str(directory/name)))
-        relative = 'sub-train-BTC_'+match[1]+'/cb_btc_'+match[1]+'_metadata.json'
+        relative = f'sub-train-{coin}_{match[1]}/cb_{coin.lower()}_{match[1]}_metadata.json'
         path = base/relative
         if str(path) not in by_path:raise ValueError('historical_cache_metadata_identity')
         raw = _regular(path,65_536)
@@ -282,7 +319,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
                 'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
             or identity['timerange'] != '20250101-20260101'
-            or not panel and identity['pair'] != 'BTC/USDT:USDT'
+            or (freqai and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
+            or (not freqai and not panel and identity['pair'] != 'BTC/USDT:USDT')
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
@@ -460,6 +498,11 @@ def _output(context, runner):
     verification = context['plan'].get('verification')
     purpose = (dict(verification=verification, counts_as_new_hypothesis=False)
                if verification is not None else {})
+    identity = context['plan']['recipe_identity']
+    if context['freqai'] and not context['cache_pins'] and identity['pair'] != 'BTC/USDT:USDT':
+        coin = identity['pair'].split('/')[0]
+        modeldir = userdir/'models'/identity['model_recipe']['identifier']
+        purpose['prediction_files_sha256'] = _prediction_files_sha256(modeldir, coin, identity['timerange'])
     return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if context['freqai'] else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
         engine=context['request']['engine'], runner=runner, metrics=metrics, evidence=evidence,
         fits=fit_lines, persisted_model_checkpoints=0 if context['cache_pins'] else len(models),
