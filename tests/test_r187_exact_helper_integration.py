@@ -229,7 +229,7 @@ class ExactHelperIntegration(unittest.TestCase):
             rejected = {}
             self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
                                           execution_mode='LIVE', previous_profile=approved, profile_sha256=pin))
-            self.assertEqual(rejected, {self.digest: 'native_profile_preparation_pin'})
+            self.assertEqual(rejected, {self.digest: 'ContractError:native_profile_preparation_pin'})
             self.assertFalse((self.consumer.directory / self.digest).exists())
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
