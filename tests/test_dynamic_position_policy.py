@@ -73,7 +73,7 @@ class AllocationContract(unittest.TestCase):
         ]
         bot.exchange.markets[PAIR]['info'] = {'filters': filters}
         stamp = int(time.time() * 1000)
-        quote = {'symbol': PAIR, 'markPrice': '80', 'info': {'time': stamp}}
+        quote = {'symbol': PAIR, 'markPrice': 80.0, 'info': {'time': stamp, 'markPrice': '80'}}
         bot.exchange.fetch_funding_rate = Mock(return_value=quote)
         order, position = plan(bot, binding, control)
         self.assertEqual(Decimal(order['amount']), Decimal('.07'))
@@ -92,6 +92,14 @@ class AllocationContract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'minimum_entry_mark_stale_or_unknown'):
             plan(bot, binding, control)
         bot.exchange.create_order.assert_not_called()
+
+    def test_full_forecast_budget_can_be_unfunded_while_a_smaller_probe_fits(self):
+        inputs = dict(notional_first=True, available='4', unreflected_reservations='0')
+        with self.assertRaisesRegex(ValueError, 'dynamic_target_exposure_not_funded'):
+            allocate(**inputs)
+        intended = allocate(**inputs, minimum_only=True)
+        self.assertGreater(Decimal(intended['target_notional']), Decimal('100'))
+        self.assertEqual(intended['available_before'], '4')
 
     def test_minimum_fails_when_venue_grids_do_not_fit_one_quantity(self):
         filters = [

@@ -182,9 +182,9 @@ def _minimum_price(exchange, pair, ordertype, price, ttl):
     if ordertype != 'market':
         return price
     raw = exchange.fetch_funding_rate(pair)
-    mark = decimal(raw['markPrice'])
     # USD-M evaluates minimum notional for MARKET using its current mark.
     received = raw['info']
+    mark = decimal(received['markPrice'])
     stamp = received['time']
     if (raw['symbol'] != pair or type(stamp) is not int or mark <= 0
             or not 0 <= time.time() - stamp / 1000 <= ttl):
