@@ -168,6 +168,16 @@ class WorkerPermit:
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
         now=utc(self.clock())
+        if self.environment=='TEST' and 'entry_source' not in body and self.binding.get('expires_at'):
+            need(now<utc(self.binding['expires_at']),'account_original_writer_expired')
+        if self.environment=='TEST' and 'entry_source' in body and now>=utc(self.binding['expires_at']):
+            control=read_fixed(self.guard.control,self.owner,50_000)
+            now=utc(self.clock())
+            check_entry_control(self.binding,control,now=now)
+            choice=body.get('entry_source')
+            need(choice and choice==control.get('entry_authority')==control.get('account_gate',{}).get('entry_source')
+                 and control.get('new_entries_allowed') is True and control.get('reconciliation')=='PASS'
+                 and now<utc(choice['expires_at']),'account_expired_writer_requires_bound_TEST_source')
         if self.binding.get('execution_commission_read') is not None or 'commission_quote' in body:
             from executor.current_commission import check_quote,base_quote
             # Final protected control read, then one final clock after all I/O.
@@ -186,9 +196,14 @@ class WorkerPermit:
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None,entry_source=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
         body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,commission_quote=commission_quote);row=self.row(c,client_id)
+        if row is None and entry_source is not None:
+            need(self.environment=='TEST' and entry_source.get('writer_run_id')==self.binding['run_id']
+                 and utc(entry_source['selected_at'])<=utc(slot)<utc(entry_source['expires_at']),
+                 'account_entry_source_signal_window')
+            body['entry_source']=entry_source
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
             current, original = _without_signal_context(body), _without_signal_context(row['body'])

@@ -11,6 +11,8 @@ from pathlib import Path
 import fcntl
 import base64
 import json
+import logging
+import sqlite3
 import os
 import re
 import stat
@@ -503,6 +505,54 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
     return following, nextcfg
 
 
+def _consider_held_test(supervisor, writer, observed, now):
+    """At the three-close checkpoint, keep the existing TEST unit and all orders on A."""
+    from executor import freqtrade_native_supervisor as N
+    from executor.account_native_root import NativeAccountRoot
+    snapshot, control = observed['native_snapshot'], observed['control']
+    if (writer.get('mode')!='DRYRUN' or writer.get('params_mode')!='OFFICIAL_SIDECAR'
+            or writer.get('daily_execution_role') or 'account_policy' in writer.get('account_gate_scope',{})
+            or (snapshot['completed_rounds']<3 and now<timestamp(writer['expires_at']))
+            or not any(t['is_open'] for t in snapshot['trades'])
+            or any(o['ft_is_open'] for o in snapshot['orders']) or control.get('capacity_blocker')
+            or control.get('account_gate',{}).get('entry_source')
+            or getattr(supervisor,'_held_incompatible_writer',None)==writer['run_id']
+            or now.timestamp()<getattr(supervisor,'_held_check_after',0)):
+        return
+    local=now.astimezone(timezone(timedelta(hours=9)))
+    if (6,30)<=(local.hour,local.minute)<(7,30):return
+    supervisor._held_check_after=now.timestamp()+5
+    if getattr(supervisor,'_held_writer',None)!=writer['run_id']:
+        supervisor._held_writer,supervisor._held_rejected=writer['run_id'],{}
+    try:
+        # Public market preflight and candidate preparation precede the existing
+        # account-slot lock. The authoritative selection is checked again below.
+        profile=Path(__file__).resolve().parents[1]/'ordinary-test-profile.json'
+        candidate=_candidate(supervisor.consumer,profile,now,supervisor._held_rejected)
+        if candidate is None:return
+        with open(supervisor.consumer.directory/'single_bot.lock','rb') as lock:
+            fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+            need(json.loads(N._read(N.CONFIG))['selected_package_sha256']==writer['package_sha256'],
+                 'selection_changed')
+            account=NativeAccountRoot(supervisor.consumer,writer,worker_uid=supervisor.limits.uid)
+            try:
+                account.select_equivalent_entry(candidate)
+            except ContractError as err:
+                if str(err)=='held_TEST_entry_recipe_changed':
+                    supervisor._held_rejected[candidate['package_sha256']]=str(err)
+                elif str(err)=='held_TEST_writer_support_changed':
+                    supervisor._held_incompatible_writer=writer['run_id']
+                    raise
+                else:
+                    raise
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as err:
+        # A selection failure leaves the one existing writer/exit observer intact.
+        reason=str(err) if isinstance(err,ContractError) else type(err).__name__
+        if reason!=getattr(supervisor,'_held_selection_error',None):
+            logging.getLogger(__name__).warning('Held TEST entry selection deferred: %s',reason)
+            supervisor._held_selection_error=reason
+
+
 def consider(supervisor, record, observed, *, now=None):
     """Return a selected successor, or keep the exact current run unchanged."""
     from executor import freqtrade_native_supervisor as N
@@ -527,6 +577,7 @@ def consider(supervisor, record, observed, *, now=None):
         and not any(t['is_open'] for t in snapshot['trades'])
         and not any(o['ft_is_open'] for o in snapshot['orders']))
     if reason is None and not first_multi:
+        _consider_held_test(supervisor, record, observed, now)
         return None
     if first_multi:
         reason = 'FIRST_MULTI_COIN_PACKAGE'

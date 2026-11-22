@@ -70,7 +70,7 @@ class OrdinaryAccount:
             return False,'ordinary_direction_not_authorized',None
         allowed,reason=self.guard.allow()
         if not allowed:return False,reason,None
-        try:self._incident_request_filter(pair,signal_at)
+        try:entry_source=self._incident_request_filter(pair,signal_at)
         except (Blocked,KeyError,TypeError,ValueError,AttributeError,OverflowError,InvalidOperation,OSError) as exc:return False,'ordinary_incident_request_rejected:'+str(exc),None
         key,client=self.entry_identity(pair,signal_at,direction)
         with self.tx() as c:
@@ -79,7 +79,7 @@ class OrdinaryAccount:
             if c.execute('SELECT 1 FROM signals WHERE key=?',(key,)).fetchone():
                 self.account.abort(c,client,'ORIGINAL_SIGNAL_ALREADY_ATTEMPTED');return False,'signal_already_attempted',client
             try:ready=self.account.predispatch(c,client_id=client,slot=signal_at,pair=pair,
-                notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,commission_quote=commission_quote)
+                notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan,commission_quote=commission_quote,entry_source=entry_source)
             except Blocked as exc:
                 self.account.abort(c,client,'PREDISPATCH_REJECTED:'+str(exc));return False,str(exc),client
             if not ready:return False,'WAIT_ROOT_ACCOUNT_PERMIT',client
@@ -99,7 +99,7 @@ class OrdinaryAccount:
             need(type(account) is dict and not
               {'risk_kind','incident_request_offer','incident_new_entries_allowed'}&set(account),
               'ordinary_incident_fixed_source_target_required')
-            return
+            return account.get('entry_source')
         need(type(account) is dict,'ordinary_incident_complete_account_projection')
         need(account.get('risk_kind')=='KEYLESS_TEST_SINGLE_INCIDENT_R3','ordinary_incident_projection_version')
         # G0 guard.allow() is not proof about this independently read G1.

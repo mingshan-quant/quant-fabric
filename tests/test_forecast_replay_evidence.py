@@ -169,6 +169,30 @@ class SnapshotEvidence(unittest.TestCase):
         with sqlite3.connect(self.fixture.guard.db) as c:
             c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (raw, client))
 
+    def test_same_class_successor_cannot_claim_old_writer_or_unknown_request(self):
+        record=self.fixture.record
+        old=self.snapshot()
+        self.assertEqual(old['entry_request_evidence_status'],'AVAILABLE')
+        other=dict(record,package_sha256='f'*64,run_id='dry-'+'f'*32)
+        with self.assertRaisesRegex(ValueError,'native_state_writer_binding'):
+            S.collect_native(self.fixture.state,other)
+        with sqlite3.connect(self.fixture.guard.db) as c:
+            client,body=c.execute('SELECT client_id,body FROM account_native_requests').fetchone()
+            c.execute("UPDATE account_native_requests SET phase='UNKNOWN' WHERE client_id=?",(client,))
+        pending=self.snapshot()
+        self.assertEqual(pending['entry_request_evidence_reason'],'entry_request_return_unconfirmed')
+        self.assertEqual(pending['entry_request_originals'],[])
+        self.assertEqual(pending['snapshot_sha256'],old['snapshot_sha256'])
+        with sqlite3.connect(self.fixture.guard.db) as c:
+            request=json.loads(body)
+            request['execution_version']='c'*40
+            c.execute("UPDATE account_native_requests SET phase='ORDER_RETURNED',body=? WHERE client_id=?",
+                      (json.dumps(request),client))
+        inconsistent=self.snapshot()
+        self.assertEqual(inconsistent['entry_request_evidence_reason'],'entry_request_original_binding')
+        self.assertEqual(inconsistent['entry_request_evidence_status'],'UNKNOWN')
+        self.assertEqual(inconsistent['events'],old['events'])
+
     def test_old_request_table_absence_is_unknown_without_blocking_original_reconciliation(self):
         with sqlite3.connect(self.fixture.db) as c:
             c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)', ('dry_run_missing',1,ordinary.PAIR,'buy','0','.01','canceled',0,self.fixture.now.isoformat()))

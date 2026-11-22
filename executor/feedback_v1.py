@@ -69,6 +69,7 @@ def retain_entry_request_originals(state, record, snapshot):
             path=Path(state)/'entry_attempts.sqlite3'
             need(path.is_file() and not path.is_symlink() and path.resolve()==path,'entry_request_physical_source')
             budget=max(0,MAX_SOURCE-len(native_bytes(snapshot)));used=2;found=set()
+            missing_reason='ENTRY_REQUEST_ORIGINAL_MISSING'
             with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.25)) as c:
                 c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
                 c.set_progress_handler(lambda:1,2_000_000);c.execute('BEGIN')
@@ -77,21 +78,33 @@ def retain_entry_request_originals(state, record, snapshot):
                                       (pair,oid)).fetchall()
                     need(len(binding)==1 and binding[0][1]=='ENTRY' and binding[0][0]==signal_at,
                          'entry_request_observed_binding_changed')
-                    rows=c.execute("SELECT client_id,body FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=? AND json_extract(body,'$.run_id')=? AND json_extract(body,'$.package_sha256')=? LIMIT 2",
-                                   (oid,pair,record['run_id'],record['package_sha256'])).fetchall()
-                    need(len(rows)<=1,'entry_request_ambiguous')
-                    for client,body in rows:
+                    # Venue order IDs are scoped to the market. Do not filter by the
+                    # requested writer: doing so hides contradictory original receipts.
+                    rows=c.execute("SELECT client_id,body,phase FROM account_native_requests "
+                                   "WHERE order_id=? AND json_extract(body,'$.pair')=? LIMIT 2",
+                                   (oid,pair)).fetchall()
+                    if len(rows)>1:
+                        missing_reason='entry_request_ambiguous'
+                        continue
+                    for client,body,phase in rows:
+                        if phase!='ORDER_RETURNED':
+                            missing_reason='entry_request_return_unconfirmed'
+                            continue
                         need(type(body)is str,'entry_request_original_text')
                         original=native_document(body.encode(),limit=MAX_SOURCE)
                         expected=dict(pair=pair,run_id=record['run_id'],package_sha256=record['package_sha256'],
                                       intent_id=client,client_order_id=client,strategy_id=record['strategy_class'])
-                        need(type(original)is dict and all(original.get(k)==v for k,v in expected.items())
-                             and utc(original['signal_at'])==utc(signal_at),'entry_request_original_binding')
+                        source=record.get('account_gate_scope',{}).get('source_commit')
+                        if source is not None:expected['execution_version']=source
+                        if not (type(original)is dict and all(original.get(k)==v for k,v in expected.items())
+                                and utc(original['signal_at'])==utc(signal_at)):
+                            missing_reason='entry_request_original_binding'
+                            continue
                         item=dict(pair=pair,order_id=oid,client_id=client,body=body,body_sha256=sha256(body.encode()))
                         used+=len(native_bytes(item))+1;need(used<=budget,'entry_request_source_budget')
                         evidence['entry_request_originals'].append(item);found.add((pair,oid))
             evidence.update(entry_request_evidence_status='AVAILABLE' if found==set(required) else 'PARTIAL' if found else 'UNKNOWN',
-                            entry_request_evidence_reason=None if found==set(required) else 'ENTRY_REQUEST_ORIGINAL_MISSING',
+                            entry_request_evidence_reason=None if found==set(required) else missing_reason,
                             entry_request_missing=[dict(pair=p,order_id=o) for p,o in sorted(set(required)-found)])
     except Exception as exc:
         evidence.update(entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
