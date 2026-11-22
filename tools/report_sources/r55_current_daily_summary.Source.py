@@ -107,54 +107,73 @@ _summary_previous_project = project_research_operating_v1
 _summary_previous_render = _owner_scale_markdown
 
 
-def _attach_current_signed_summary(view, item):
-    view["current_mini_hub_v1"]["signed_daily_summary"] = item
+def _attach_current_signed_summary(view, field, item):
+    view["current_mini_hub_v1"][field] = item
     view.pop("projection_sha256", None)
     if len(_ri_dump(view)) > 1_999_900:
         item.update(status="UNKNOWN", summary=None, summary_history=[], reason="CURRENT_SUMMARY_VIEW_BOUND")
         if len(_ri_dump(view)) > 1_999_900:
-            view["current_mini_hub_v1"].pop("signed_daily_summary")
+            view["current_mini_hub_v1"].pop(field)
     view["projection_sha256"] = hashlib.sha256(_ri_dump(view)).hexdigest()
 
 
 def collect_research_operating_v1(root, **kwargs):
+    from datetime import timedelta
     view = _summary_previous_collect(root, **kwargs)
+    if "current_mini_hub_v1" not in view:
+        return view
     root = Path(root).resolve()
-    if "current_mini_hub_v1" in view:
-        capacity, _ = _current_capacity(root)
-        window = view["window"]
-        item = _current_signed_summary(root / "14_ledgers/research_intake_v1/intake.sqlite3",
-            window_start=window["start"], window_end=window["end"], observed_at=view["observed_at"],
-            result_capacity=capacity)
-        _attach_current_signed_summary(view, item)
+    capacity, _ = _current_capacity(root)
+    intake = root / "14_ledgers/research_intake_v1/intake.sqlite3"
+    window = view["window"]
+    scope = {"observed_at": view["observed_at"], "result_capacity": capacity}
+    current = _current_signed_summary(intake, window_start=window["start"], window_end=window["end"], **scope)
+    _attach_current_signed_summary(view, "signed_daily_summary", current)
+
+    previous_end = _ri_time(window["start"])
+    previous = _current_signed_summary(intake, window_start=_ri_z(previous_end - timedelta(days=1)),
+                                       window_end=window["start"], **scope)
+    late = [row for row in previous["summary_history"] if _ri_time(row["received_at"]) > previous_end]
+    previous["summary_history"] = late
+    if previous["status"] == "READ":
+        previous.update(summary=late[-1] if late else None, status="READ" if late else "UNKNOWN",
+                        reason=None if late else "NO_PREVIOUS_SUMMARY_RECEIVED_AFTER_CUTOFF")
+    _attach_current_signed_summary(view, "late_previous_signed_daily_summary", previous)
     return view
 
 
 def project_research_operating_v1(view, *, as_of):
     result = _summary_previous_project(view, as_of=as_of)
-    current = result.get("current_mini_hub_v1", {}).get("signed_daily_summary")
-    if current is None:
-        return result
     known = _ri_time(as_of)
-    # A later bad revision cannot replace a verified prefix at an earlier seal.
-    failure = current.get("integrity_failed_at")
-    if current["status"] == "READ" or (failure and known < _ri_time(failure)):
-        eligible = [row for row in current["summary_history"] if _ri_time(row["available_at"]) <= known]
-        current.pop("integrity_failed_at", None)
-        current.pop("error_class", None)
-        current.update(summary_history=eligible, summary=eligible[-1] if eligible else None,
-                       status="READ" if eligible else "UNKNOWN",
-                       reason=None if eligible else "NO_CURRENT_SUMMARY_KNOWN_AT_CUTOFF")
-        _attach_current_signed_summary(result, current)
+    for field in ("signed_daily_summary", "late_previous_signed_daily_summary"):
+        item = result.get("current_mini_hub_v1", {}).get(field)
+        if item is None:
+            continue
+        # A later bad revision cannot replace a verified prefix at an earlier seal.
+        failure = item.get("integrity_failed_at")
+        if item["status"] == "READ" or (failure and known < _ri_time(failure)):
+            eligible = [row for row in item["summary_history"] if _ri_time(row["available_at"]) <= known]
+            item.pop("integrity_failed_at", None)
+            item.pop("error_class", None)
+            item.update(summary_history=eligible, summary=eligible[-1] if eligible else None,
+                        status="READ" if eligible else "UNKNOWN",
+                        reason=None if eligible else "NO_CURRENT_SUMMARY_KNOWN_AT_CUTOFF")
+            _attach_current_signed_summary(result, field, item)
     return result
 
 
 def _owner_scale_markdown(report, current, view, test_draft):
     rendered = _summary_previous_render(report, current, view, test_draft)
-    item = current.get("signed_daily_summary")
-    if not item or item["status"] != "READ":
-        return rendered
-    doc = item["summary"]
-    line = "Mini签收摘要｜research-01 自报研究 %s 项，修订 %s。\n" % (
-        doc["counts"]["research_count"], doc["revision"])
-    return rendered + line if len(rendered) + len(line) <= 4000 else rendered
+    for field in ("signed_daily_summary", "late_previous_signed_daily_summary"):
+        item = current.get(field)
+        if not item or item["status"] != "READ":
+            continue
+        doc = item["summary"]
+        label = "Mini签收摘要"
+        if field == "late_previous_signed_daily_summary":
+            label += "（前一账日 %s 晚到，不计入本期）" % item["business_date"]
+        line = "%s｜research-01 自报研究 %s 项，修订 %s。\n" % (
+            label, doc["counts"]["research_count"], doc["revision"])
+        if len(rendered) + len(line) <= 4000:
+            rendered += line
+    return rendered

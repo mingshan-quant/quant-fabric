@@ -244,7 +244,18 @@ def collect_research_operating_v1(root, **kwargs):
         self.assertEqual(current_part(initial)['summary']['receipt_id'], current['receipt_id'])
         self.assertEqual(len(current_part(initial)['summary_history']), 1)
         self.assertIsNone(current_part(collect_at(END))['summary'])
-        self.assertIsNone(current_part(collect_at('2026-10-23T22:05:00Z', END, '2026-10-23T22:00:00Z'))['summary'])
+        next_end = '2026-10-23T22:00:00Z'
+        next_day = collect_at('2026-10-23T22:05:00Z', END, next_end)
+        self.assertIsNone(current_part(next_day)['summary'])
+        projected = namespace['project_research_operating_v1'](next_day, as_of=next_end)
+        late = projected['current_mini_hub_v1']['late_previous_signed_daily_summary']
+        self.assertEqual(late['summary']['receipt_id'], revision['receipt_id'])
+        self.assertEqual(late['business_date'], '2026-10-23')
+        self.assertIsNone(current_part(projected)['summary'])
+        self.assertIsNone(projected['counts']['research_count'])
+        printed = namespace['_owner_scale_markdown']({}, projected['current_mini_hub_v1'], projected, False)
+        self.assertIn('前一账日 2026-10-23 晚到，不计入本期', printed)
+        self.assertEqual(printed.count('9 项'), 1)
         clock = later + timedelta(minutes=1)
         skewed = receive(actors[1], 10, revision=3, previous=revision["body_sha256"], when=clock,
                          ahead=timedelta(seconds=1))
