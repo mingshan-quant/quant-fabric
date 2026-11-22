@@ -92,7 +92,7 @@ class Delivery(unittest.TestCase):
 
     def test_installed_ledger_opens_while_another_writer_holds_the_intake_database(self):
         args = native_execution()
-        self.service.publish(*args)
+        published = self.service.publish(*args)
         first_page = self.service.page(NEW, 0, 64)
         ack = self.service.ack(self.ack(first_page))
 
@@ -101,8 +101,11 @@ class Delivery(unittest.TestCase):
             opened = Feedback(self.store, self.policy, clock=lambda: self.now)
             with self.assertRaisesRegex(ContractError, 'feedback_scope_change_requires_explicit_migration'):
                 Feedback(self.store, {NEW: [NEW], OTHER: [OTHER]})
+            self.assertEqual(opened.publish(*args), {
+                'persisted': 0, 'duplicates': 1, 'source_sha256': published['source_sha256'],
+            })
             with self.assertRaises(sqlite3.OperationalError) as busy:
-                opened.publish(*args)
+                opened.publish(*native_execution(rid='dry-' + '2' * 32))
             self.assertEqual(busy.exception.sqlite_errorcode, sqlite3.SQLITE_BUSY)
 
         self.assertEqual(opened.page(NEW, 0, 64)['events'], first_page['events'])
@@ -210,6 +213,11 @@ class Delivery(unittest.TestCase):
             original=c.execute('SELECT seq,payload FROM research_feedback_events_v1').fetchone()
             sources=list(c.execute('SELECT * FROM research_feedback_sources_v1'))
         upgraded=Feedback(self.store,self.policy,clock=lambda:self.now,execution_after_cursor=1)
+        with self.store.connect() as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            with self.assertRaises(sqlite3.OperationalError) as busy:
+                upgraded.publish(*args)
+            self.assertEqual(busy.exception.sqlite_errorcode, sqlite3.SQLITE_BUSY)
         self.assertEqual(upgraded.publish(*args)['persisted'],1)
         page=upgraded.page(NEW,1,1);row=page['events'][0];p=row['payload']
         self.assertEqual(row['sequence'],2);self.assertEqual(p['source'],'native_round_details_v1')
@@ -217,7 +225,10 @@ class Delivery(unittest.TestCase):
         self.assertEqual(p['round_execution']['net_profit'],'-0.23')
         self.assertEqual(upgraded.page(NEW,0,1)['events'],old['events'])
         self.assertEqual(upgraded.ack(ack_raw),ack)
-        self.assertEqual(upgraded.publish(*args)['persisted'],0)
+        with self.store.connect() as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            replay = upgraded.publish(*args)
+            self.assertEqual((replay['persisted'], replay['duplicates']), (0, 1))
         self.assertEqual(upgraded.page(NEW,1,1),page)
         with self.store.connect()as c:
             self.assertEqual(c.execute('SELECT seq,payload FROM research_feedback_events_v1 WHERE seq=1').fetchone(),original)
