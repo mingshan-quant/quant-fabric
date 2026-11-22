@@ -170,6 +170,38 @@ class HostContract(unittest.TestCase):
         self.assertFalse((self.root/'records'/self.name/'native_history').exists())
         self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
 
+    def test_2022_btc_trend_window_survives_prepare_and_child_request_rebuild(self):
+        self.plan['recipe_identity']['timerange'] = '20220101-20230101'
+        self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False,
+            backtest_valuation_grid=dict(start='2022-01-01T00:00:00+00:00',
+                                         end='2023-01-01T00:00:00Z', step_seconds=86400))
+        self.write(self.plan_path,self.plan)
+        self.spec['inputs']['plan'] = self.pin(self.plan_path)
+        self.register()
+        pointer = N.prepare(self.root,self.name,self.spec)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        self.assertEqual(request['argv'][request['argv'].index('--timerange')+1],'20220101-20230101')
+        self.assertEqual(request['binding']['backtest_valuation_grid'], self.plan['backtest_valuation_grid'])
+        self.assertEqual(self.child(pointer), 0)
+
+    def test_2022_exception_excludes_other_families_windows_and_unfrozen_valuations(self):
+        self.plan['recipe_identity']['timerange'] = '20220101-20230101'
+        grid = dict(start='2022-01-01T00:00:00Z', end='2023-01-01T00:00:00Z', step_seconds=86400)
+        self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False, backtest_valuation_grid=grid)
+        backend = self.spec['backend']
+        for section, overrides in (
+                ('recipe_identity', {'timeframe':'1d'}), ('recipe_identity', {'pair':'ETH/USDT:USDT'}),
+                ('recipe_identity', {'strategy':'QFHistoricalPanel'}), ('recipe_identity', {'timerange':'20220101-20240101'}),
+                ('recipe_identity', {'timerange':'20260101-20270101'}), ('backtest_valuation_grid', {'end':'2023-01-02T00:00:00Z'}),
+                ('backtest_valuation_grid', {'step_seconds':3600})):
+            plan = deepcopy(self.plan)
+            plan[section].update(overrides)
+            with self.subTest(section=section, overrides=overrides):
+                self.assertFalse(N._frozen_history_window(plan, backend))
+        self.assertFalse(N._frozen_history_window(self.plan, 'NATIVE_FREQAI_BACKTEST'))
+        self.assertFalse(N._frozen_history_window(dict(self.plan,warmup_bars=100), backend))
+        self.assertFalse(N._frozen_history_window(dict(self.plan,counts_as_new_hypothesis=True), backend))
+
     def test_prepare_and_reader_bind_real_origin_running_and_full_sources(self):
         running = self.register(); journal = (self.root/'records/qfthin_research.jsonl').read_bytes()
         pointer = N.prepare(self.root,self.name,self.spec)

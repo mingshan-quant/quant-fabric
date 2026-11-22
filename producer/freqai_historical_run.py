@@ -137,6 +137,21 @@ def recipe_key(spec):
         parent_result_record_id=v['parent_result_record_id'],execution=execution))
 
 
+def _frozen_history_window(plan, backend):
+    identity = plan['recipe_identity']
+    if identity['timerange'] == '20250101-20260101':
+        return True
+    grid = plan.get('backtest_valuation_grid')
+    return (identity['timerange'] == '20220101-20230101'
+            and backend == 'NATIVE_RULE_BACKTEST' and identity['strategy'] == 'QFHistoricalTrend'
+            and identity['pair'] == 'BTC/USDT:USDT' and identity['timeframe'] == '4h'
+            and plan.get('counts_as_new_hypothesis') is False and plan.get('warmup_bars') == 1500
+            and isinstance(grid, dict) and set(grid) == {'start', 'end', 'step_seconds'}
+            and grid['start'] in ('2022-01-01T00:00:00Z', '2022-01-01T00:00:00+00:00')
+            and grid['end'] in ('2023-01-01T00:00:00Z', '2023-01-01T00:00:00+00:00')
+            and grid['step_seconds'] == 86400)
+
+
 def _validate_fee(plan, *, backend):
     """Keep the original fee and permit a pinned 2x rule-only sensitivity."""
     identity = plan['recipe_identity']
@@ -326,7 +341,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raise ValueError('historical_panel_recipe')
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
                 'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
-            or identity['timerange'] != '20250101-20260101'
+            or not _frozen_history_window(plan, spec['backend'])
             or (freqai and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
             or (not freqai and not panel and identity['pair'] != 'BTC/USDT:USDT')
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
