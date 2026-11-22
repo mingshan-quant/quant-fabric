@@ -136,6 +136,27 @@ class HostCustody(unittest.TestCase):
     def count(self, operation):
         return sum(c[0] == operation for c in self.engine.calls)
 
+    def test_frozen_child_limits_reach_create_and_readback(self):
+        self.setup_monitor()
+        self.engine.contract['HostConfig'].update(Memory=6*1024**3, NanoCpus=3_250_000_001)
+        self.tick()
+        args, = [c for c in self.engine.calls if c[0] == 'create']
+        self.assertEqual(args[args.index('--memory')+1], str(6*1024**3))
+        self.assertEqual(args[args.index('--cpus')+1], '3.250000001')
+        self.assertEqual(self.count('start'), 1)
+        self.engine.created['HostConfig']['NanoCpus'] -= 1
+        self.tick()
+        self.assertEqual(self.state['native_history']['reason'], 'history_full_container_descriptor_changed')
+
+    def test_invalid_frozen_child_limits_do_not_create(self):
+        for key, value in (('Memory', 6*1024**2-1), ('NanoCpus', 0), ('NanoCpus', True)):
+            with self.subTest(key=key, value=value):
+                self.setup_monitor()
+                self.engine.contract['HostConfig'][key] = value
+                self.tick()
+                self.assertEqual(self.count('create'), 0)
+                self.assertEqual(self.state['native_history']['reason'], 'history_child_isolation_contract')
+
     def test_exact_one_child_and_exit_publish_are_idempotent(self):
         self.setup_monitor(); self.tick()
         self.assertEqual((self.count('create'),self.count('start')), (1,1))
