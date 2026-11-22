@@ -1642,6 +1642,10 @@ def _bar_replay_rule(root, package):
     return rule
 
 
+NR_CONDITIONAL = 'CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL'
+NR_TWO_PAIR = 'TWO_PAIR_FLAT_ENTRY_AND_CLOSED_TRADE_V1'
+
+
 def _nr_replay_source(root, rule):
     """Read the original signed numerical source; never execute strategy text."""
     import ast,json
@@ -1653,8 +1657,24 @@ def _nr_replay_source(root, rule):
             or rule.get('entry_bar_tolerance')!=1 or rule.get('minimum_replays_before_pause')!=3
             or rule.get('prediction_absolute_tolerance')!='0.000000000001'
             or rule.get('profit_stake_tolerance')!='0.005'
-            or rule.get('comparison_scope')!='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL'):
+            or rule.get('comparison_scope') not in (NR_CONDITIONAL, NR_TWO_PAIR)
+            or rule.get('comparison_scope') == NR_TWO_PAIR and len(rule['execution_pairs']) != 2):
         raise ValueError('feedback_nr_replay_rule')
+    if rule.get('comparison_scope') == NR_TWO_PAIR:
+        arm = rule.get('shadow_arm')
+        if (type(arm) is not dict or set(arm) - {'research_neighbors'} != {'run_id','public_config_sha256'}
+                or type(arm['run_id']) is not str or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,160}',arm['run_id'])
+                or type(arm['public_config_sha256']) is not str or not re.fullmatch('[a-f0-9]{64}',arm['public_config_sha256'])):
+            raise ValueError('feedback_nr_shadow_registration')
+        templates=arm.get('research_neighbors',{})
+        if type(templates) is not dict or not set(templates)<=set(rule['execution_pairs']):
+            raise ValueError('feedback_nr_neighbor_registration')
+        for pin in templates.values():
+            if (type(pin) is not dict or set(pin)!={'path','bytes','sha256'} or type(pin['path']) is not str
+                    or not pin['path'].startswith('records/') or '..' in Path(pin['path']).parts
+                    or type(pin['bytes']) is not int or not 0<pin['bytes']<=32000
+                    or type(pin['sha256']) is not str or not re.fullmatch('[a-f0-9]{64}',pin['sha256'])):
+                raise ValueError('feedback_nr_neighbor_registration')
     if rule.get('diagnostic_followup') not in (None,'NR_ROUND_COST_DIAGNOSTIC_V1'):
         raise ValueError('feedback_nr_diagnostic_protocol')
     directory=C._safe(root,rule['package_directory'])
@@ -1687,10 +1707,10 @@ def _nr_replay_source(root, rule):
     return source,constants
 
 
-def freeze_forward_package_replay(root, prepared, directory, manifest, package):
+def freeze_forward_package_replay(root, prepared, directory, manifest, package, *, shadow_arm=None):
     """Prospective NR registration inside the original pack/outbox transaction.
 
-    It grants no whole-round comparison or research/production qualification.
+    Registration freezes the comparison criteria; it grants no qualification.
     An old visible outbox must never acquire a new retrospective declaration.
     """
     from producer import freqai_frozen_strategy as G
@@ -1715,6 +1735,8 @@ def freeze_forward_package_replay(root, prepared, directory, manifest, package):
     if path.exists():
         prior=_bar_replay_rule(root,package)
         if any(prior.get(k)!=v for k,v in identity.items()):raise ValueError('feedback_nr_registration_changed')
+        if shadow_arm is not None and prior.get('shadow_arm') != shadow_arm:
+            raise ValueError('feedback_nr_shadow_registration_changed')
         S.sync_file(path)
         return dict(status='REGISTERED',rule_sha256=S.file_hash(path),reused=True)
     if (root/'outbox'/(kw['package_id']+'.queued')).exists():
@@ -1735,12 +1757,14 @@ def freeze_forward_package_replay(root, prepared, directory, manifest, package):
         registration_scope='NEW_PACKAGE_PRIOR_UPLOAD',pair=pairs[0],execution_pairs=pairs,
         direction='BOTH',timeframe='1m',timeframe_minutes=1,
         engine=S.load(directory/'evidence.json')['freqtrade_version'],
-        comparison_scope='CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL',entry_bar_tolerance=1,
+        comparison_scope=NR_CONDITIONAL,entry_bar_tolerance=1,
         prediction_absolute_tolerance='0.000000000001',profit_stake_tolerance='0.005',
         minimum_replays_before_pause=3,minimum_match_fraction='2/3',
         qualification='NOT_GRANTED',family_elimination=False,Hub_action=False,
         diagnostic_followup='NR_ROUND_COST_DIAGNOSTIC_V1',
         declared_at=S.now(),after_cursor=transport_cursor(root)['fetch_cursor'])
+    if shadow_arm is not None:
+        rule.update(comparison_scope=NR_TWO_PAIR,shadow_arm=shadow_arm)
     _nr_replay_source(root,rule)
     S.exclusive(path,S.canonical(rule)+b'\n')
     return dict(status='REGISTERED',rule_sha256=S.file_hash(path),reused=False)
@@ -1828,7 +1852,8 @@ def _bar_replay_disposition(root, payload, sequence):
                 datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))):
             return {'reason':'BEFORE_PROSPECTIVE_REPLAY_REGISTRATION','G2_improvement':False}
         return {'status':'REPLAY_PENDING','application':'REPLAY_BEFORE_FOLLOWUP',
-            'reason':'FROZEN_NR_CONDITIONAL_REPLAY_QUEUED','G2_improvement':False,
+            'reason':('FROZEN_NR_TWO_PAIR_REPLAY_QUEUED' if rule['comparison_scope'] == NR_TWO_PAIR
+                      else 'FROZEN_NR_CONDITIONAL_REPLAY_QUEUED'),'G2_improvement':False,
             'replay_rule_ref':{'package_sha256':row['package_sha256'],
                 'sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}}
     if rule.get('execution_pairs'):
@@ -1887,7 +1912,7 @@ def _nr_replay_commission(frozen, rule, body, context):
     return base
 
 
-def _perform_nr_signal_replay(root, payload, rule):
+def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
     """Recompute the original selected signal, not a fictitious portfolio PnL.
 
     Frozen NR callbacks depend on wall time and funding observations and only
@@ -1970,7 +1995,184 @@ def _perform_nr_signal_replay(root, payload, rule):
     except (KeyError,ValueError,TypeError,IndexError,AttributeError,OverflowError)as error:
         # Optional inputs never turn an unknown context into a model mismatch.
         result['input_gap']=str(error)if isinstance(error,ValueError)else type(error).__name__
+    if rule['comparison_scope'] == NR_TWO_PAIR and joint_reader is not None and result.get('signal_checks'):
+        try:
+            # The local adapter must authenticate the Hub originals and the independent
+            # frozen simulation before supplying these bytes. No transport field enables it.
+            originals = joint_reader(root, payload, rule)
+            if originals is not None:
+                result.update(_nr_two_pair_comparison(root, payload, rule, frozen, result, originals))
+        except (OSError, KeyError, ValueError, TypeError, IndexError, ArithmeticError) as error:
+            result['joint_input_gap'] = str(error)[:160]
     return result
+
+
+def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
+    """Compare independently recorded frozen arms at one flat-account opportunity.
+
+    Scope is one accepted entry and its exit, with a second pair inactive or
+    refused. Other positions, partial fills and unknown portfolio coverage do
+    not identify this comparison. No live cash field is used to value the replay.
+    """
+    from feedback_state import _json
+
+    def need(ok, reason):
+        if not ok:
+            raise ValueError('NR_JOINT_' + reason)
+
+    def number(value):
+        n = Decimal(str(value))
+        need(n.is_finite(), 'NONFINITE_VALUE')
+        return n
+
+    def time(value):
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        need(dt.tzinfo is not None, 'TIMESTAMP_ZONE')
+        return dt
+
+    def original(key):
+        raw = originals[key]
+        need(type(raw) is bytes and 0 < len(raw) <= MAX_SOURCE, 'ORIGINAL_BYTES')
+        return _json(raw)
+
+    need(set(originals) == {'observed_opportunity','shadow_opportunity','shadow_round','shadow_config'}, 'SOURCE_SET')
+    arm = rule['shadow_arm']
+    need(S.digest(originals['shadow_config']) == arm['public_config_sha256'], 'SHADOW_CONFIG_PIN')
+    config = original('shadow_config')
+    need(config['dry_run'] is True and config['pairs'] == rule['execution_pairs'] and config['engine'] == rule['engine'], 'SHADOW_CONFIG')
+    shadow = original('shadow_round')
+    event = payload['event']
+    other = shadow['event']
+    need(other['mode'] == 'DRYRUN' and other['run_id'] == arm['run_id'] and event['run_id'] != other['run_id']
+         and event['event_id'] != other['event_id']
+         and payload['source_ref']['sha256'] != shadow['source_ref']['sha256'], 'INDEPENDENT_SHADOW')
+    need(all(event[k] == other[k] for k in ('pair', 'package_sha256', 'strategy_class'))
+         and shadow['owner_producer_id'] == rule['producer_id'], 'SHADOW_PACKAGE')
+    shadow_checks = _perform_nr_signal_replay(root, shadow, rule)
+    sides = []
+    for packet, record, checked in ((payload, original('observed_opportunity'), selected),
+                                    (shadow, original('shadow_opportunity'), shadow_checks)):
+        e = packet['event']
+        pair = e['pair']
+        peer, = [p for p in rule['execution_pairs'] if p != pair]
+        ex = _round_execution(packet)
+        need(('signal_checks' in checked and len(checked['signal_checks']) == 1)
+             and record['feedback_sha256'] == S.digest(packet)
+             and ex['engine'] == rule['engine'] and ex['timeframe_minutes'] == rule['timeframe_minutes'],
+             'ROUND_OR_SIGNAL_ORIGINAL')
+        request, = _entry_request_evidence(packet)['requests']
+        body = _json(request['body'])
+        plan = body['position_plan']
+        account = record['account']
+        need(plan['policy']['algorithm'] == plan['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1'
+             and number(plan['policy']['horizon_minutes']) == 60
+             and S.digest(plan['policy']) == config['position_policy_sha256'], 'UNSUPPORTED_POSITION_POLICY')
+        need(account['source_sha256'] == plan['source_sha256'] and account['observed_at'] == plan['observed_at']
+             and account['reconciled'] is True
+             and time(account['observed_at']) <= time(body['signal_at'])
+             and account['open_positions'] == [] and account['open_orders'] == []
+             and number(account['unreflected_reservations']) == number(plan['unreflected_reservations']) == 0
+             and number(account['equity']) == number(plan['equity']) > 0
+             and number(account['available_balance']) == number(plan['available_before']) > 0,
+             'FLAT_ACCOUNT_ORIGINAL')
+
+        # Every observation for this exact opportunity is supplied by the trusted
+        # reader. A second distinct callback cannot be chosen by close time alone.
+        callbacks = record['peer_callbacks']
+        need(type(callbacks) is list and len(callbacks) == 1, 'PEER_AMBIGUOUS_OR_MISSING')
+        cb = callbacks[0]
+        need(cb['pair'] == peer and cb['account_source_sha256'] == plan['source_sha256'], 'PEER_CALLBACK_IDENTITY')
+        raw = cb['analysis_json']
+        ctx = _json(raw)
+        model = frozen['FROZEN_EXPORTS'][peer]
+        slot = time(body['signal_at'])
+        need(ctx['pair'] == peer and ctx['model_version'] == model['model_version']
+             and ctx['model_valid_until'] == frozen['MODEL_VALID_UNTIL'][peer]
+             and ctx['feature_columns'] == model['features'] and ctx['prediction_column'] == '&-return_60m'
+             and time(ctx['candle_closed_at']) == slot
+             and (slot-time(ctx['candle_open_at'])).total_seconds() == 60
+             and model['trained_timestamp'] <= slot.timestamp()
+             and slot <= time(ctx['decision_observed_at']) <= time(ex['opened_at'])
+             and time(ctx['decision_observed_at']) < time(ctx['model_valid_until'])
+             and type(ctx['do_predict']) is int and ctx['do_predict'] == 1
+             and not plan['excluded_signals'], 'PEER_INPUT_BINDING')
+        from producer import freqai_research as F
+        import numpy as np
+        features = ctx['feature_values']
+        need(type(features) is list and len(features) == len(model['features'])
+             and all(type(v) in (int,float) for v in features), 'PEER_FEATURES')
+        matrix = np.asarray([[float(number(v)) for v in features]], dtype='float64')
+        pred = F.affine_predict(model, matrix)[0, model['targets'].index('&-return_60m')]
+        costs = ctx['commission_funding_observation']
+        base = _nr_replay_commission(frozen, rule, cb.get('quote_body', {}), ctx)
+        for side in ('long', 'short'):
+            base[side]['funding_cost_rate'] = 0.0
+        extras = ('funding_observed_at','funding_timestamp','funding_source_ref')
+        need({k:v for k,v in costs.items() if k not in extras} == base
+             and time(costs['funding_observed_at']) == time(ctx['decision_observed_at'])
+             and costs['funding_source_ref'] == 'Freqtrade.DataProvider.funding_rate:'+peer+':fundingTimestamp'
+             and (time(costs['funding_timestamp'])-time(ctx['decision_observed_at'])).total_seconds() > 3600,
+             'PEER_COST_ORIGINAL')
+        signals = plan['signal_inputs']
+        direction = F.signal_direction(pred, ctx['do_predict'], costs, ctx['decision_observed_at'])
+        need(type(cb['flags']) is list and len(cb['flags']) == 2 and all(type(v) is int for v in cb['flags']), 'PEER_FLAGS')
+        if cb['refusal'] is None:
+            need(set(signals) == {pair} and ctx['entry_side'] is None and cb['flags'] == [0, 0],
+                 'PEER_NO_SIGNAL_ORIGINAL')
+            expected = 0
+        else:
+            reason = cb['refusal']
+            need(set(signals) == {pair, peer} and signals[peer]['signal_context_sha256'] == S.digest(raw.encode())
+                 and reason['account_source_sha256'] == plan['source_sha256']
+                 and reason['account_observed_at'] == plan['observed_at']
+                 and number(reason['entry_price']) > 0 and number(reason['amount']) > 0
+                 and number(reason['leverage']) == 1 and reason['liquidation_price'] is not None,
+                 'PEER_FINAL_REFUSAL_ORIGINAL')
+            positive = ctx['entry_side'] == 'long'
+            need((positive or ctx['entry_side'] == 'short') and cb['flags'] == ([1,0] if positive else [0,1])
+                 and (number(reason['liquidation_price']) >= number(reason['stop_price']) if positive else
+                      number(reason['liquidation_price']) <= number(reason['stop_price'])), 'PEER_REFUSAL_REASON')
+            expected = 1 if positive else -1
+        need(set(plan['weights']) == set(signals), 'PORTFOLIO_WEIGHTS')
+        fills = ex['fills']
+        expected_event = 'round-' + S.digest(dict(run_id=e['run_id'],event_type='ROUND_CLOSED',sequence=e['trade_id']))
+        need(e['event_id'] == expected_event and e['reconcile'] == 'PASS', 'EVENT_IDENTITY')
+        need([f['leg'] for f in fills] == ['ENTRY','EXIT']
+             and number(fills[0]['quantity']) == number(fills[1]['quantity']) > 0
+             and number(ex['stake_amount']) > 0 and number(plan['amount']) == number(fills[0]['quantity'])
+             and number(plan['amount']) == number(body['order_plan']['amount']) and number(plan['leverage']) >= 1
+             and record['round_order_ids'] == [f['order_id'] for f in fills]
+             and record['round_position_ids'] == [e['trade_id']]
+             and all(fee['currency'] == 'USDT' for fee in ex['fees'].values()), 'COMPLETE_ROUND_COST_ORIGINAL')
+        direction_sign = 1 if ex['direction'] == 'LONG' else -1
+        net = direction_sign * number(fills[0]['quantity']) * (number(fills[1]['price']) - number(fills[0]['price']))
+        net += number(ex['funding_fees']) - sum(number(fee['amount']) for fee in ex['fees'].values())
+        need(abs(net-number(ex['net_profit'])) <= Decimal('0.00000001'), 'NET_RECONCILIATION')
+        selected_ctx = _json(signals[pair]['signal_context_json'])
+        def input_identity(context):
+            costs = context['commission_funding_observation']
+            return S.digest([context['feature_columns'],context['feature_values'],context['do_predict'],
+                context['model_version'],costs['long'],costs['short'],time(costs['funding_timestamp']).isoformat()])
+        sides.append(dict(signal_ok=checked['signal_comparison'] == 'CONSISTENT' and direction == expected and
+                          abs(number(pred)-number(ctx['prediction'])) <= Decimal(rule['prediction_absolute_tolerance']),
+                          contract=(slot, S.digest(plan['policy']), number(plan['equity']), number(plan['available_before']),
+                                    input_identity(selected_ctx),input_identity(ctx)),
+                          allocation=(number(plan['amount']),number(plan['margin']),number(plan['leverage']),
+                                      {p:number(w) for p,w in plan['weights'].items()}),
+                          peer=expected, direction=ex['direction'], opened=time(ex['opened_at']), closed=time(ex['closed_at']),
+                          net_ratio=net/number(ex['stake_amount'])))
+    a, b = sides
+    need(a['contract'] == b['contract'], 'INCOMPARABLE_STARTING_CONDITIONS')
+    difference = abs(a['net_ratio'] - b['net_ratio'])
+    same = (a['signal_ok'] and b['signal_ok'] and a['peer'] == b['peer'] and a['direction'] == b['direction']
+            and a['allocation'] == b['allocation']
+            and abs((a['opened']-b['opened']).total_seconds()) <= 60*rule['entry_bar_tolerance']
+            and abs((a['closed']-b['closed']).total_seconds()) <= 60*rule['entry_bar_tolerance']
+            and difference <= Decimal(rule['profit_stake_tolerance']))
+    return dict(status='MATCH' if same else 'MISMATCH', reason='NR_FROZEN_TWO_PAIR_ROUND_COMPARED',
+                joint_state='COMPARED', comparison_scope=NR_TWO_PAIR, net_stake_difference=str(difference),
+                observed_net_stake=str(a['net_ratio']), replay_net_stake=str(b['net_ratio']),
+                shadow_run_id=other['run_id'], original_sha256={key:S.digest(raw) for key,raw in originals.items()})
 
 
 def _replay_key(payload):
@@ -2159,22 +2361,28 @@ def feedback_members(parent, members):
     return [m for _,_,m in sorted(out)]
 
 
-def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False):
+def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False, nr_neighbor=False):
     errors=[]if errors is None else errors
     requests=[]
     for p in _replay_directories(root):
         try:
             decision_path,d=_replay_decision(p)
-            if nr_diagnostic:
-                if (d.get('status')!='INCOMPLETE' or d.get('signal_comparison')not in('CONSISTENT','INCONSISTENT')
+            diagnostic = nr_diagnostic and d.get('status') == 'INCOMPLETE'
+            neighbor = nr_neighbor and d.get('status') == 'MATCH'
+            if nr_neighbor or nr_diagnostic:
+                if not diagnostic and not neighbor:continue
+                if diagnostic and (d.get('signal_comparison') not in ('CONSISTENT','INCONSISTENT')
                         or d.get('reason')!='NR_JOINT_EXECUTION_STATE_UNKNOWN'):continue
-            elif d.get('status')!='MATCH':continue
+            elif d.get('status') != 'MATCH':continue
             rule=_bar_replay_rule(root,d['package_sha256'])
             if rule is None or S.file_hash(_bar_rule_path(root,d['package_sha256']))!=d['replay_rule_sha256']:
                 raise ValueError('replay_original_rule_changed')
-            if nr_diagnostic and (rule.get('rule')!='FROZEN_NR_SIGNAL_REPLAY_V1'
+            if diagnostic and (rule.get('rule')!='FROZEN_NR_SIGNAL_REPLAY_V1'
                     or rule.get('diagnostic_followup')!='NR_ROUND_COST_DIAGNOSTIC_V1'):continue
-            if nr_diagnostic:
+            if neighbor and (rule.get('comparison_scope') != NR_TWO_PAIR
+                    or d.get('comparison_scope') != NR_TWO_PAIR or d.get('joint_state') != 'COMPARED'
+                    or not rule['shadow_arm'].get('research_neighbors')):continue
+            if diagnostic or neighbor:
                 _nr_diagnostic_ack(root,d['nr_diagnostic_ack'],d['transport_sequence'])
             saved=FeedbackStore(root).record(d['feedback_key'])
             reception=saved.get('receptions')if isinstance(saved,dict)else None
@@ -2192,11 +2400,19 @@ def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False):
                 'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(decision_path),
                 'pair':reception['payload']['event']['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
                 'package_sha256':d['package_sha256'],'replay_decision_ref':str(decision_path.relative_to(root))}
-            if nr_diagnostic:
+            if diagnostic:
                 parent.update(kind='NR_CONDITIONAL_DIAGNOSTIC_V1',round_identity=p.name,
                     replay_rule_sha256=d['replay_rule_sha256'],parent_source_ref=reception['source_ref'],
                     payload_sha256=reception['payload_sha256'],signal_comparison=d['signal_comparison'],
                     acknowledgement=d['nr_diagnostic_ack'])
+            elif neighbor:
+                template=rule['shadow_arm']['research_neighbors'].get(parent['pair'])
+                if template is None:continue
+                parent.update(kind='NR_MATCH_RESEARCH_NEIGHBOR_V1',round_identity=p.name,
+                    replay_rule_sha256=d['replay_rule_sha256'],template=template)
+            elif rule['rule'] == 'FROZEN_NR_SIGNAL_REPLAY_V1':
+                if rule.get('shadow_arm',{}).get('research_neighbors',{}).get(parent['pair']):continue
+                raise ValueError('nr_match_requires_frozen_research_baseline')
             else:parent.update(family=rule['family'],pair=rule['pair'],base_row=rule['base_row'])
             requests.append(parent)
         except (ValueError,OSError,KeyError,TypeError,AttributeError)as exc:
@@ -2314,10 +2530,10 @@ def _replay_data_coverage(data, rule, start, end):
     return None
 
 
-def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None):
+def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None, nr_joint_reader=None):
     """Use the original Core invocation journal and public download command."""
     if rule['rule']=='FROZEN_NR_SIGNAL_REPLAY_V1':
-        return _perform_nr_signal_replay(root,reception['payload'],rule)
+        return _perform_nr_signal_replay(root,reception['payload'],rule,joint_reader=nr_joint_reader)
     if rule.get('execution_pairs'):
         return {'status':'INCOMPLETE','reason':'JOINT_PORTFOLIO_STATE_UNKNOWN',
             'execution_pairs':rule['execution_pairs'],'execution_config_sha256':rule['execution_config_sha256']}
@@ -2426,7 +2642,7 @@ def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=No
 
 
 
-def advance_bar_replay(root, *, python, run=None, clock=None):
+def advance_bar_replay(root, *, python, run=None, clock=None, nr_joint_reader=None):
     """The existing single loop's child slot, after reception/ACK durability."""
     state=S.load(Path(root)/'state/feedback_consumed.json',{})
     for key,reception in state.get('receptions',{}).items():
@@ -2481,7 +2697,8 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
                     S.exclusive(attempt/'intent.json',S.canonical(plan['intent'])+b'\n')
                 try:
                     result=(run(root,reception,rule,attempt,python)if run is not None else
-                        _perform_bar_replay(root,reception,rule,attempt,python,recovery_from=recovery_from))
+                        _perform_bar_replay(root,reception,rule,attempt,python,recovery_from=recovery_from,
+                            nr_joint_reader=nr_joint_reader))
                 except BlockingIOError:raise
                 except (ValueError,OSError,KeyError)as exc:
                     result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}

@@ -1140,13 +1140,90 @@ def _nr_recheck_parent(root, parent):
     return None
 
 
+def _nr_match_template(root,parent):
+    import continuing_plan as paths
+    from producer import freqai_historical_run as history
+    pin=parent['template']
+    path=history.pinned(dict(pin,path=str(paths._safe(root,pin['path']))),limit=32000)
+    return json.loads(path.read_bytes())
+
+
+def _nr_match_claim_gap(root,name,spec):
+    import consume_feedback as feedback
+    parent=spec['parent_feedback']
+    try:
+        if (name=='nr_match_'+digest(parent['round_identity'])
+                and parent in feedback._replay_followup_requests(root,nr_neighbor=True)
+                and {k:v for k,v in spec.items() if k!='parent_feedback'}==_nr_match_template(root,parent)
+                and not feedback.replay_sample_counts(root,parent['package_sha256'])['paused']):
+            return None
+        return 'nr_match_parent_no_longer_eligible'
+    except (ValueError,OSError,KeyError,TypeError) as error:
+        return str(error)[:256]
+
+
+def _register_nr_match(root,parent):
+    """The caller owns the original research lock for the one predeclared variation."""
+    import consume_feedback as feedback
+    from producer import freqai_historical_run as history
+    core=_core_supply(root)
+    name='nr_match_'+digest(parent['round_identity'])
+    journal=root/'records/qfthin_research.jsonl'
+    if journal.is_file() and any(r.get('experiment_id')==name for r in core.journal_rows(journal)):
+        return None
+    if feedback.replay_sample_counts(root,parent['package_sha256'])['paused']:
+        return None
+    spec=_nr_match_template(root,parent)
+    if ('parent_feedback' in spec or spec.get('backend')!='NATIVE_FREQAI_BACKTEST'
+            or spec.get('source_sha256')!=digest(Path(__file__).read_bytes())):
+        raise ValueError('nr_match_frozen_spec')
+    spec['parent_feedback']=parent
+    key=history.recipe_key(spec)
+    plan=json.loads(history.pinned(spec['inputs']['plan'],limit=500000).read_bytes())
+    identity=plan['recipe_identity']
+    if (identity['pair']!=parent['pair'] or identity['strategy']!='QFMinuteHistorical'
+            or identity['timeframe']!='1m' or identity['timerange']!='20250101-20260101'
+            or 'verification' in plan):
+        raise ValueError('nr_match_single_market_plan')
+    duplicate=False
+    for row in core.journal_rows(journal) if journal.is_file() else ():
+        outcome=row.get('result',{})
+        if (row.get('classification')!='FREQAI_EXPERIMENT' or outcome.get('kind')!=OFFLINE_BATCH_KIND
+                or outcome.get('state')!='READY'):continue
+        try:existing=_offline_spec_key(outcome['spec'])
+        except (ValueError,KeyError,OSError,TypeError):continue
+        if existing==key:duplicate=True;break
+    if duplicate:return None
+    prior,_=_offline_records(root,[plan['prediction_cache']['experiment_id']])
+    previous=next(iter(prior.values()))
+    plan_pin=previous['origin']['result']['spec']['inputs']['plan']
+    baseline=json.loads(history.pinned(plan_pin,limit=500000).read_bytes())['recipe_identity']
+    changed={field for field in set(baseline)|set(identity) if baseline.get(field)!=identity.get(field)}
+    if changed not in ({'threshold_multiple'},{'holding_mode'}):
+        raise ValueError('nr_match_requires_one_historical_change')
+    # Same parent RESULT, data, source, cache bytes, costs and holding
+    # are checked by the existing per-market backend. This is a separate
+    # seen-history question, never a replacement model for the live round.
+    history._prediction_cache(root,plan,match_neighbor=True)
+    history._validate_fee(plan,backend=spec['backend'])
+    return append_trial(root,name,dict(kind=OFFLINE_BATCH_KIND,state='READY',spec=spec))
+
+
 def register_nr_feedback_diagnostic(root, *, observations=None):
     """A cost attribution and, on proven signal disagreement, one bound recheck."""
     import consume_feedback as feedback
     core=_core_supply(root);root=Path(root)
     try:
         with core.lock(root/'state/.core-research.lock',wait=False):
-            for parent in feedback._replay_followup_requests(root,nr_diagnostic=True):
+            for parent in feedback._replay_followup_requests(root,nr_diagnostic=True,nr_neighbor=True):
+                if parent['kind']=='NR_MATCH_RESEARCH_NEIGHBOR_V1':
+                    try:
+                        row=_register_nr_match(root,parent)
+                        if row is not None:return row
+                    except (ValueError,OSError,KeyError,TypeError,AttributeError) as error:
+                        if observations is not None and len(observations)<3:
+                            observations.append(dict(state='INSPECT_NR_PARENT',event_id=parent['event_id'],reason=str(error)[:256]))
+                    continue
                 name='nr_feedback_'+digest([NR_ROUND_DIAGNOSTIC,parent['round_identity']])
                 journal=root/'records/qfthin_research.jsonl'
                 predecessor = None
@@ -1307,6 +1384,9 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                         try:feedback.nr_diagnostic_context(root,spec['parent_feedback'])
                         except (ValueError,OSError,KeyError,TypeError)as error:
                             note(dict(experiment_id=name,state='INSPECT_PARENT',reason=str(error)[:256]));continue
+                    if spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and 'parent_feedback' in spec:
+                        if (gap:=_nr_match_claim_gap(root,name,spec)) is not None:
+                            note(dict(experiment_id=name,state='INSPECT_NR_PARENT',reason=gap));continue
                     candidate=dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
                     if 'recheck_of' in spec:
                         candidate['parent_decision_record_id'] = spec['recheck_of']
@@ -1381,7 +1461,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
         current = records[name]; origin = current["origin"]; latest = current["latest"]
         spec = origin["result"]["spec"]; state = latest["result"]["state"]
         binding = dict(kind=OFFLINE_BATCH_KIND, registration_record_id=origin["record_id"], recipe_key=_offline_spec_key(spec))
-        if spec.get('backend')==NR_ROUND_DIAGNOSTIC:binding['parent_feedback']=spec['parent_feedback']
+        if 'parent_feedback' in spec:binding['parent_feedback']=spec['parent_feedback']
         if state == "READY":
             if datetime.now(timezone.utc) < datetime.fromisoformat(spec["ready_at"].replace("Z", "+00:00")):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
@@ -1390,6 +1470,9 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
                 import consume_feedback as feedback
                 feedback.nr_diagnostic_context(root,spec['parent_feedback'])
+            if spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and 'parent_feedback' in spec:
+                if (gap:=_nr_match_claim_gap(root,name,spec)) is not None:
+                    outcomes.append(dict(experiment_id=name,state='INSPECT_NR_PARENT',reason=gap));continue
             host_wait = _native_history_host_wait(spec)
             if host_wait is not None:
                 outcomes.append(dict(experiment_id=name,state=host_wait));continue

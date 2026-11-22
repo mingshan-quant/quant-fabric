@@ -74,6 +74,14 @@ def pinned_sources(source, pins):
 
 def recipe_key(spec):
     fields = {'backend', 'hypothesis', 'data_use', 'source_sha256', 'as_of', 'ready_at', 'inputs'}
+    if 'parent_feedback' in spec:
+        parent = spec['parent_feedback']
+        if (spec.get('backend') != 'NATIVE_FREQAI_BACKTEST' or type(parent) is not dict
+                or parent.get('kind') != 'NR_MATCH_RESEARCH_NEIGHBOR_V1'
+                or not re.fullmatch(r'round-[0-9a-f]{64}',str(parent.get('event_id')))
+                or not re.fullmatch(r'[0-9a-f]{64}',str(parent.get('decision_sha256')))):
+            raise ValueError('historical_nr_match_parent')
+        fields.add('parent_feedback')  # Transport identity never creates a new scientific recipe.
     if (set(spec) != fields or spec['backend'] not in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST')
             or spec['data_use'] != 'SEEN_DEVELOPMENT'
             or type(spec['hypothesis']) is not str or not 0 < len(spec['hypothesis']) <= 4096
@@ -205,7 +213,7 @@ def _prediction_files_sha256(modeldir, coin, timerange):
     return F.digest(pins)
 
 
-def _prediction_cache(root, plan):
+def _prediction_cache(root, plan, *, match_neighbor=False):
     """Keep the original model/forecast identity, not the current renderer's ID."""
     identity, reuse = plan['recipe_identity'], plan['prediction_cache']
     if type(reuse) is not dict or set(reuse) != {'experiment_id','result_record_id','files'}:
@@ -226,7 +234,7 @@ def _prediction_cache(root, plan):
         if identity[key] != prior['recipe_identity'][key]:
             raise ValueError('historical_cache_recipe_changed')
     output = parent['result']['result']['output']
-    if coin != 'BTC':
+    if coin != 'BTC' or match_neighbor:
         # Previously unsupported per-market reuse starts with one frozen change.
         baseline = prior['recipe_identity']
         changed = {k for k in set(identity) | set(baseline)
@@ -369,7 +377,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if 'prediction_cache' in plan:
         if not freqai:raise ValueError('rule_prediction_cache_not_applicable')
         if not host:raise ValueError('historical_cache_requires_readonly_host')
-        cache_pins, cache_metadata = _prediction_cache(root,plan)
+        cache_pins, cache_metadata = _prediction_cache(root,plan,match_neighbor='parent_feedback' in spec)
     with S.snapshot_writes(root) if write else nullcontext():
         if write:(stage/'user_data/backtest_results').mkdir(parents=True, exist_ok=False)
         if cache_pins:
