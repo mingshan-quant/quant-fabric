@@ -1363,7 +1363,7 @@ def run_registered_batch(root, experiment_ids, *, parent_decision_record_id=None
         return _run_registered_batch(root,experiment_ids,parent_decision_record_id)
 
 
-def next_registered_evaluation(root, *, at=None, observations=None, skip=()):
+def next_registered_evaluation(root, *, at=None, observations=None, skip=(), skip_history_ready=False):
     """Read the same journal in pages of eight; no second task/state queue.
 
     Completed first pages cannot hide an older still-ready registration, and
@@ -1393,6 +1393,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=()):
             if state=='RESULT':
                 return dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
             if state=='READY':
+                if skip_history_ready and spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):continue
                 if spec['source_sha256']!=source:
                     note(dict(experiment_id=name,state='INSPECT_SOURCE_CHANGED',ready_at=spec['ready_at']))
                 elif now<datetime.fromisoformat(spec['ready_at'].replace('Z','+00:00')):
@@ -1402,7 +1403,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=()):
                 elif candidate is None:
                     if spec.get('backend')=='PAIRED_COST_BACKTEST':
                         from producer import freqai_historical_run as history
-                        if history.other_running(root,name):
+                        if history.paired_conflicts(root,name):
                             note(dict(experiment_id=name,state='WAIT_PRIOR_NATIVE_RUNNING'));continue
                     if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
                         import consume_feedback as feedback
@@ -1517,10 +1518,14 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 checked_admission=R.execution_guard(root)
                 if not checked_admission['ok']:
                     outcomes.append(dict(experiment_id=name,state='WAIT_RESOURCE'));continue
-                if spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):admission=checked_admission
+                if spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):
+                    if checked_admission.get('safe_concurrency',1) == 0:
+                        outcomes.append(dict(experiment_id=name,state='WAIT_HOST_CHILD_CAPACITY'));continue
+                    admission=checked_admission
             if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
                 from producer import freqai_historical_run as history
-                pending = history.other_running(root, name)
+                pending = (history.paired_conflicts(root,name) if spec['backend']=='PAIRED_COST_BACKTEST'
+                           else history.other_running(root,name))
                 if pending and not history.can_share(root, pending, admission):
                     outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
             try:

@@ -768,13 +768,13 @@ def _native_before_registered(root, python):
 
 
 def _native_registered_evaluation(root):
-    revisited=set()
+    revisited={}
     while True:
         result=_native_registered_once(root,revisited)
         if type(result) is not tuple:return result
-        name=result[0]
+        name,reason=result
         if name in revisited:return None
-        revisited.add(name)
+        revisited[name]=reason
 
 
 def _native_registered_once(root,revisited):
@@ -782,8 +782,10 @@ def _native_registered_once(root,revisited):
     # do not need Hub result capacity and never replace the transport SideWork.
     from producer import freqai_research as F
     try:
-        observations=[dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN') for name in sorted(revisited)[:3]]
-        registered=(F.next_registered_evaluation(root,observations=observations,skip=revisited)
+        observations=[dict(experiment_id=name,state=revisited[name]) for name in sorted(revisited)[:3]]
+        registered=(F.next_registered_evaluation(root,observations=observations,skip=revisited,
+                    skip_history_ready=any(reason in ('WAIT_HOST_CHILD_CAPACITY','WAIT_PRIOR_NATIVE_RUNNING')
+                                           for reason in revisited.values()))
             if revisited else F.next_registered_evaluation(root,observations=observations))
         if registered is None and not revisited and not S.control(root)['pause_new']:
             if F.register_nr_feedback_diagnostic(root, observations=observations) is not None:
@@ -798,7 +800,10 @@ def _native_registered_once(root,revisited):
                 states={r['state'] for r in evaluated['experiments']}
                 if states & {'DECIDED','FAILED','HOST_REQUESTED'}:return 'PROGRESS'
                 if registered['state']=='RUNNING' and 'INSPECT_RUNNING_UNKNOWN' in states:
-                    return (registered['experiment_id'],)
+                    return (registered['experiment_id'],'INSPECT_RUNNING_UNKNOWN')
+                if registered['state']=='READY':
+                    for wait in ('WAIT_HOST_CHILD_CAPACITY','WAIT_PRIOR_NATIVE_RUNNING'):
+                        if wait in states:return (registered['experiment_id'],wait)
             else:
                 with snapshot_writes(root):
                     S.observe_changed(root,nr_evaluation=dict(registered,state='WAIT_RESOURCE',

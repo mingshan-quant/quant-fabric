@@ -11,6 +11,7 @@ import fcntl
 import gzip
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -298,14 +299,70 @@ class HostContract(unittest.TestCase):
         with patch.object(loop.S,'control',return_value={'pause_new':False}):
             # REQUESTED or INSPECT without a held execution lock is no proof of computation.
             self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'PROGRESS')
-            with N._child_once(stage):
-                self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'WAIT_NATIVE_HISTORY_RUNNING')
+            child = ('import sys;from producer import freqai_historical_run as n\n'
+                     'with n._child_once(sys.argv[1]):print("ACTIVE",flush=True);input()')
+            def start():
+                return subprocess.Popen([sys.executable,'-B','-c',child,str(stage)],
+                    stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+            with start() as proc:
+                try:
+                    self.assertEqual(proc.stdout.readline().strip(),'ACTIVE')
+                    self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'WAIT_NATIVE_HISTORY_RUNNING')
+                finally:proc.communicate('\n',timeout=10)
+            observations=[]
+            def launch_during_probe():
+                with start() as proc:
+                    output,_=proc.communicate('\n',timeout=10)
+                    self.assertEqual((proc.returncode,output.strip()),(0,'ACTIVE'))
+                observations.append('child started')
+            lockf,flock=os.lockf,fcntl.flock
+            def probe(fd,op,length):
+                result=lockf(fd,op,length)
+                if op==os.F_TEST:launch_during_probe()
+                return result
+            def shared_probe(fd,op):
+                result=flock(fd,op)
+                if op & fcntl.LOCK_SH:launch_during_probe()
+                return result
+            with patch.object(os,'lockf',side_effect=probe),patch.object(fcntl,'flock',side_effect=shared_probe):
+                self.assertFalse(N.history_compute_active(self.root,N._controls(self.root)))
+            self.assertEqual(observations,['child started'])
             self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'PROGRESS')
         self.assertEqual(calls,[job,job])
+
+    def test_single_writer_consumes_paired_result_with_older_host_work_running_and_ready(self):
+        import loop
+        from producer import paired_backtest
+        from tests.test_paired_backtest import register_document
+        self.stack.enter_context(patch.object(paired_backtest,'__file__',str(self.root/'producer/paired_backtest.py')))
+        self.register()
+        pointer=N.prepare(self.root,self.name,self.spec)
+        other='TEST_ANOTHER_READY_HISTORY'
+        next_plan=deepcopy(self.plan);next_plan['recipe_identity'].update(fast=50,slow=200)
+        path=self.root/'records/input/another.json';self.write(path,next_plan)
+        F.append_trial(self.root,other,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',
+                       spec=dict(self.spec,inputs={'plan':self.pin(path)})))
+        paired_input=self.root/'records/paired-input';paired_input.mkdir()
+        register_document(self.root,paired_input)
+        with patch.dict(os.environ,{'QF_NATIVE_HISTORY_HOST':'0'}):
+            result=F.run_registered_batch(self.root,['paired'])
+            self.assertEqual(result['experiments'][0]['state'],'WAIT_PRIOR_NATIVE_RUNNING')
+        with patch.object(loop,'guardrails',return_value={'ok':True}),patch.object(
+                R,'execution_guard',return_value={'ok':True,'safe_concurrency':1}):
+            self.assertEqual(loop._native_registered_evaluation(self.root),'PROGRESS')
+        self.assertEqual(N.read_host_request(self.root,name=self.name),pointer)
+        rows,_=F._offline_records(self.root,[self.name,other,'paired'])
+        states=[rows[name]['latest']['result']['state'] for name in (self.name,other,'paired')]
+        self.assertEqual(states,['RUNNING','READY','DECIDED'],rows['paired']['latest']['result'])
+        result=rows['paired']['result']['result']['output']
+        self.assertEqual(F.digest(Path(result['artifact']['path']).read_bytes()),result['artifact']['sha256'])
 
     def test_native_resource_wait_precedes_claim_and_same_registration_can_run(self):
         self.register(running=False);journal=self.root/'records/qfthin_research.jsonl'
         before=journal.read_bytes()
+        with patch.object(R,'execution_guard',return_value={'ok':True,'safe_concurrency':0}):
+            self.assertEqual(F.run_registered_batch(self.root,[self.name])['experiments'][0]['state'],'WAIT_HOST_CHILD_CAPACITY')
+        self.assertEqual(journal.read_bytes(),before)
         with patch.object(R,'execution_guard',return_value={'ok':False}):
             waiting=F.run_registered_batch(self.root,[self.name])
         self.assertEqual(waiting['experiments'][0]['state'],'WAIT_RESOURCE')

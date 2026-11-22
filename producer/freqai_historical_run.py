@@ -241,7 +241,10 @@ def _validate_fee(plan, *, backend):
         raise ValueError('historical_commission_stress_sources')
 
 
-def other_running(root, experiment_id):
+HISTORY_BACKENDS = ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST')
+
+
+def other_running(root, experiment_id, *, backends=HISTORY_BACKENDS):
     S = F._core_supply(root)
     root = Path(root).resolve()
     # A child can outlive the parent that held flock. Consult this same journal
@@ -251,12 +254,19 @@ def other_running(root, experiment_id):
         body = row.get('result', {})
         if body.get('kind') != F.OFFLINE_BATCH_KIND:continue
         name = row.get('experiment_id')
-        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
+        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in backends:
             pending[name] = 'READY'
         elif name in pending:
             pending[name] = body.get('state')
             if pending[name] in ('FAILED', 'DECIDED'):del pending[name]
     return sorted(name for name,state in pending.items() if state == 'RUNNING' and name != experiment_id)
+
+
+def paired_conflicts(root, name):
+    # PAIRED runs inside the locked resident on its own pinned document and
+    # stage. Only the Host isolates historical siblings from this parent budget.
+    backends = ('PAIRED_COST_BACKTEST',) if _host_mode() else HISTORY_BACKENDS
+    return other_running(root,name,backends=backends)
 
 
 def can_share(root, peers, admission):
@@ -795,7 +805,7 @@ def read_host_request(root, *, name=None, sha=None, key=HOST_POINTER):
 
 def history_compute_active(root, state):
     """Only a bound no-key child's held execution lock evidences heavy compute."""
-    import fcntl
+    import errno
     import stat
     for key,value in state.items():
         if (key!=HOST_POINTER and not re.fullmatch(HOST_POINTER+r'_(?:[2-9]|[1-9][0-9]+)',key)
@@ -811,8 +821,9 @@ def history_compute_active(root, state):
                 st = os.fstat(fd)
                 if (not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_nlink!=1
                         or (st.st_dev,st.st_ino)!=(path.stat().st_dev,path.stat().st_ino)):continue
-                try:fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
-                except BlockingIOError:
+                try:os.lockf(fd,os.F_TEST,0)  # F_GETLK only; never acquire or contend with the starter.
+                except OSError as error:
+                    if error.errno not in (errno.EAGAIN,errno.EACCES):raise
                     # Read the original request/journal only for a busy inode.
                     original=read_host_request(root,key=key)
                     if original==value and Path(original['request']['path']).with_name(path.name)==path:return True
@@ -969,6 +980,10 @@ def _child_once(stage):
             raise InspectRunning('historical_host_child_lock_changed')
         try:fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:raise InspectRunning('historical_host_child_lock_busy') from error
+        if sys.platform.startswith('linux'):
+            # Linux separates flock and POSIX locks. Keep the original exclusive
+            # flock for launch/recovery and expose its lifetime to the F_TEST reader.
+            os.lockf(fd,os.F_TLOCK,0)
         if os.path.lexists(Path(stage)/'main.execution.json'):
             raise InspectRunning('historical_host_prior_child_requires_inspection')
         yield

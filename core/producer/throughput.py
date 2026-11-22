@@ -98,14 +98,22 @@ def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, chil
     vm_free = sources.get("system_memory_available_bytes")
     per_child = (child_resources or {}).get("memory_bytes")
     capacity = 1
-    if (max_history_children > 1 and effective != "低" and not pressure and cool
-            and vm_observed and vm_cpu < 50
-            and all(type(v) in (int,float) and math.isfinite(v) and v > 0
-                    for v in (cpus,quota,vm_free,per_child))):
-        # All newly claimed children may still be waiting for Docker creation.
-        # Do not count their uncharged quotas as free more than once.
-        capacity = max(1,min(max_history_children,math.floor(cpus/quota),
-                             math.floor(cpus*(1-vm_cpu/100)/quota),math.floor(vm_free/per_child)))
+    parent_cpu = sample.get("cpu_capacity")
+    parent_load = group.get("cpu_pct") if vm_observed else None
+    parent_ram = group.get("memory_headroom_bytes") if vm_observed else None
+    if child_resources:
+        # VM available already includes reclaimable cache. Reserve the parent's
+        # unused finite cgroup budget, measured on this sample, before siblings.
+        capacity = 0
+        if (vm_observed and type(parent_ram) is int and parent_ram >= 0
+                and type(parent_load) in (int,float) and 0 <= parent_load <= 100
+                and all(type(v) in (int,float) and math.isfinite(v) and v > 0
+                        for v in (cpus,parent_cpu,quota,vm_free,per_child))):
+            free_cores = cpus*(1-vm_cpu/100) - parent_cpu*(1-parent_load/100)
+            capacity = max(0, min(max_history_children, math.floor(free_cores/quota),
+                                  int((vm_free-parent_ram)//per_child)))
+            if effective == "低" or pressure or not cool or vm_cpu >= 50:
+                capacity = min(1,capacity)
     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
                   requested_level=level, effective_level=effective, safe_samples=min(safe,3),
                   cpu_target_pct=limits["cpu_target_pct"], batch_size=LEVELS[effective]["batch_size"],
