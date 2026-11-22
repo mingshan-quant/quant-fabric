@@ -41,7 +41,8 @@ class JointRound(unittest.TestCase):
         self.execution = self.payload['round_execution']
         self.after = self.f.after_close_clock()
         self.observed = datetime.fromisoformat(nr.stamp(14.01))
-        self.account_at = nr.stamp(14)
+        # The live account is sampled while the closed candle is being acted on.
+        self.account_at = nr.stamp(14.005)
         self.price = {self.pair: '100', self.peer: '70'}
         data = frozen.FrozenStrategy()
         data.setUp()
@@ -257,6 +258,21 @@ class JointRound(unittest.TestCase):
         self.assertGreater(Decimal(result['observed_net_stake']),0)
         self.assertEqual(F.replay_sample_counts(self.root,self.f.package),dict(completed=1,matched=0,paused=False))
         self.assertEqual(self.frozen_bytes,(self.rule_path.read_bytes(),self.consumed.read_bytes()))
+
+    def test_account_snapshot_after_fill_or_at_signal_expiry_cannot_describe_entry(self):
+        for account_minute, fill_minute in ((14.06, 14.05), (15, 15)):
+            with self.subTest(account_minute=account_minute, fill_minute=fill_minute):
+                self.account_at = nr.stamp(account_minute)
+                self.execution['opened_at'] = nr.stamp(fill_minute)
+                duration = datetime.fromisoformat(self.execution['closed_at']) - datetime.fromisoformat(self.execution['opened_at'])
+                self.execution['holding_seconds'] = str(duration.total_seconds())
+                self.order, self.plan, self.refusal = self.replay_opportunity()
+                self.attach_accepted(self.plan)
+                originals = self.shadow_originals()
+                result = F._perform_nr_signal_replay(self.root, self.payload, self.rule,
+                                                     joint_reader=lambda *_: originals)
+                self.assertEqual(result['status'], 'INCOMPLETE')
+                self.assertEqual(result['joint_input_gap'], 'NR_JOINT_FLAT_ACCOUNT_ORIGINAL')
 
     def native_tick(self):
         import loop

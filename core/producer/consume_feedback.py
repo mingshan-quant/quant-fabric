@@ -2068,12 +2068,16 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         body = _json(request['body'])
         plan = body['position_plan']
         account = record['account']
+        slot = time(body['signal_at'])
+        account_at = time(account['observed_at'])
         need(plan['policy']['algorithm'] == plan['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1'
              and number(plan['policy']['horizon_minutes']) == 60
              and S.digest(plan['policy']) == config['position_policy_sha256'], 'UNSUPPORTED_POSITION_POLICY')
         need(account['source_sha256'] == plan['source_sha256'] and account['observed_at'] == plan['observed_at']
              and account['reconciled'] is True
-             and time(account['observed_at']) <= time(body['signal_at'])
+             # The signed plan can acquire its account observation after candle close.
+             and account_at <= time(ex['opened_at'])
+             and (account_at - slot).total_seconds() < plan['policy']['signal_ttl_seconds']
              and account['open_positions'] == [] and account['open_orders'] == []
              and number(account['unreflected_reservations']) == number(plan['unreflected_reservations']) == 0
              and number(account['equity']) == number(plan['equity']) > 0
@@ -2089,7 +2093,6 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         raw = cb['analysis_json']
         ctx = _json(raw)
         model = frozen['FROZEN_EXPORTS'][peer]
-        slot = time(body['signal_at'])
         need(ctx['pair'] == peer and ctx['model_version'] == model['model_version']
              and ctx['model_valid_until'] == frozen['MODEL_VALID_UNTIL'][peer]
              and ctx['feature_columns'] == model['features'] and ctx['prediction_column'] == '&-return_60m'
