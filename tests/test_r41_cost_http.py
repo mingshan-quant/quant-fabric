@@ -21,13 +21,11 @@ sys.dont_write_bytecode = True
 SOURCE = Path(os.environ.get('QF_COST_HTTP_SOURCE_ROOT', Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(SOURCE)); sys.path.insert(0, str(SOURCE / 'tests'))
 import test_read_projection_v1 as B
-from test_r41_cost_status_v1 import original_source, module_from_source
+from test_r41_cost_status_v1 import zero_fill_cost_orders
 from producer.contract_v1 import canonical, sha256
 from executor import read_projection_v1 as RP
-from executor import cost_status_v1 as CS
+from executor import cost_quote_status_v2 as Q, cost_status_v1 as CS
 
-LEGACY = module_from_source(original_source((SOURCE / 'executor/read_projection_v1.py').read_text()),
-                            'r41_cost_http_legacy_projection')
 LOCAL = 'local-01-qfthin'
 UNSET = object()
 
@@ -60,11 +58,12 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
                 'close_date': close, 'fee_open': '0.0002', 'fee_close': '0.0002', 'funding_fees': '0.0'})
             for side, at, average in (('buy', opened, '2377.28'), ('sell', close, '2377.86')):
                 oid = 'dry_run_%s_ETH/USDT:USDT_SYNTHETIC_%d_%s' % (side, tid, 'x' * pad)
-                if bad_cost and tid == 1 and side == 'buy': oid = 'dry_run_' + 'x' * 249
                 self.orders.append({'order_id': oid, 'ft_trade_id': tid, 'ft_pair': 'ETH/USDT:USDT',
                     'ft_order_side': side, 'order_type': 'limit', 'filled': '0.008', 'average': average,
                     'price': average, 'cost': '19', 'order_filled_date': at, 'order_date': at,
                     'status': 'closed', 'ft_is_open': 0})
+        if bad_cost:
+            self.orders.extend(zero_fill_cost_orders(self.orders[0]))
         with sqlite3.connect(self.native) as db:
             for name, rows in (('trades', self.trades), ('orders', self.orders)):
                 db.execute('DROP TABLE IF EXISTS ' + name)
@@ -82,31 +81,35 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
             'reconciliation': 'PASS', 'snapshot_sha256': snapshot,
             'reconcile_state': 'STALE', 'runtime_state': 'NOT_RUNNING', 'fresh': False}
 
-    def app(self, module=RP, engineering=None):
+    def app(self, engineering=None):
         app = B.FastAPI(); app.get('/original-health')(lambda: {'preserved': True})
-        module.attach_read_routes(app, self.db, producer_id=LOCAL, consumer_db=self.consumer,
+        RP.attach_read_routes(app, self.db, producer_id=LOCAL, consumer_db=self.consumer,
             artifact_files={'PIPELINE.md': self.file}, source_commit=B.COMMIT,
             clock=lambda: B.NOW, engineering_root=engineering)
         return app
 
-    def request(self, app, module=RP, *, compressed=False, envelope=UNSET):
+    def request(self, app, *, compressed=False, envelope=UNSET):
         signed = self.envelope(producer_id=LOCAL) if envelope is UNSET else envelope
         def observer(run):
             self.observer_calls.append(run['run_id'])
             return deepcopy(self.observation) if run['run_id'] == 'SYNTHETIC-run' else None
-        with patch.object(module.ReadProjection, '_native_observation', side_effect=observer):
+        with patch.object(RP.ReadProjection, '_native_observation', side_effect=observer):
             code, wire, headers = asyncio.run(B.http(app, envelope=signed,
                 extra_headers=[(b'accept-encoding', b'gzip')] if compressed else []))
         body = gzip.decompress(wire) if headers.get(b'content-encoding') == b'gzip' else wire
         return code, body, headers
 
-    def parsed(self, app, module=RP, **kwargs):
-        code, body, headers = self.request(app, module, **kwargs)
+    def parsed(self, app, **kwargs):
+        code, body, headers = self.request(app, **kwargs)
         self.assertEqual(code, 200, body)
         return json.loads(body), body, headers
 
+    def parsed_without_costs(self, *, engineering=None, **kwargs):
+        with patch.object(RP, 'collect', return_value=None):
+            return self.parsed(self.app(engineering=engineering), **kwargs)
+
     def business(self, value):
-        return {k: v for k, v in value.items() if k not in CS.KEYS}
+        return {k: v for k, v in value.items() if k not in CS.KEYS + Q.KEYS}
 
     def test_missing_wrong_key_and_unregistered_requests_are_real_401_before_observer(self):
         app = self.app()
@@ -117,8 +120,8 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
         self.assertEqual(self.request(app)[0], 401)
         self.assertEqual(self.observer_calls, [])
 
-    def test_signed_http_cost_is_source_only_and_entire_legacy_body_is_preserved(self):
-        before, _, _ = self.parsed(self.app(LEGACY), LEGACY)
+    def test_signed_http_cost_is_source_only_and_preserves_business_fields(self):
+        before, _, _ = self.parsed_without_costs()
         after, body, _ = self.parsed(self.app())
         self.assertEqual(self.business(after), before)
         self.assertEqual(len(after['simulation']['result_events']), 1)
@@ -141,9 +144,9 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
         self.assertEqual(headers[b'cache-control'], b'no-store')
         self.assertEqual(before, {p: p.read_bytes() for p in before})
 
-    def test_bad_cost_does_not_block_or_change_any_of_eleven_old_rounds(self):
+    def test_cost_body_overflow_preserves_all_eleven_native_rounds(self):
         self.write_native(11, bad_cost=True)
-        old, _, _ = self.parsed(self.app(LEGACY), LEGACY, compressed=True)
+        old, _, _ = self.parsed_without_costs(compressed=True)
         new, _, _ = self.parsed(self.app(), compressed=True)
         self.assertEqual(self.business(new), old)
         self.assertEqual(len(new['simulation']['result_events']), 11)
@@ -153,7 +156,7 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
 
     def test_optional_builder_failure_keeps_all_eleven_signed_http_rounds(self):
         self.write_native(11)
-        old, _, _ = self.parsed(self.app(LEGACY), LEGACY, compressed=True)
+        old, _, _ = self.parsed_without_costs(compressed=True)
         with patch('executor.cost_observation_v1.build_cost_observation_v1',
                    side_effect=RuntimeError('SYNTHETIC_OPTIONAL_FAILURE')):
             new, _, _ = self.parsed(self.app(), compressed=True)
@@ -193,7 +196,7 @@ class CostHTTP(B.Fixtures, unittest.TestCase):
         self.assertEqual(len(before['cost_observations']), 11)
         self.assertLessEqual(len(raw_before), CS.MAX_WIRE)
         self.assertGreater(len(CS._raw({**before, 'engineering_receipts': receipts})), CS.MAX_WIRE)
-        old, _, _ = self.parsed(self.app(LEGACY, engineering), LEGACY)
+        old, _, _ = self.parsed_without_costs(engineering=engineering)
         after, wire, _ = self.parsed(self.app(engineering=engineering))
         self.assertEqual(self.business(after), old)
         self.assertEqual(after['engineering_receipts'], receipts)

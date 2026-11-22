@@ -309,7 +309,7 @@ class CostFeedback(unittest.TestCase):
         tables={'trades':[{**self.trade,'strategy':self.round['strategy_class']}],'orders':deepcopy(self.orders)}
         snapshot=sha256(json.dumps(tables,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode())
         event={**self.round,'snapshot_sha256':snapshot}
-        run={k:event[k] for k in ('run_id','package_sha256','strategy_class')}
+        run={k:event[k] for k in ('run_id','package_sha256','strategy_class','mode')}
         obs={'reconciliation':'PASS','source_at':event['observed_at'],'collected_at':'2026-10-25T08:01:00Z','snapshot_sha256':snapshot}
         base={'run_id':event['run_id'],'state':'OBSERVED','source_at':event['observed_at'],'events':[event]}
         return run,obs,tables,base
