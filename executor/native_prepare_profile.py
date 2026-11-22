@@ -55,6 +55,38 @@ def protected(path, *, owner, maximum):
 
 
 
+def rotation_worker_profile(configured, runtime_release, *, owner):
+    """Use a reviewed support artifact without changing the live account scope."""
+    runtime_release = Path(runtime_release)
+    manifest_path = runtime_release / 'SOURCE_MANIFEST.json'
+    if not manifest_path.exists():
+        return configured
+    manifest = strict_json(protected(manifest_path, owner=owner, maximum=50000))
+    if 'live_prepare_profile_sha256' not in manifest:
+        return configured
+    candidate = runtime_release / 'live-profile.json'
+    candidate_raw = protected(candidate, owner=owner, maximum=16384)
+    need(manifest['live_prepare_profile_sha256'] == sha256(candidate_raw),
+         'native_rotation_worker_profile_pin')
+    original = strict_json(protected(configured, owner=owner, maximum=16384))
+    alternate = strict_json(candidate_raw)
+    support_keys = {'support_directory', 'support_sha256'}
+    need({k: v for k, v in alternate.items() if k not in support_keys}
+         == {k: v for k, v in original.items() if k not in support_keys},
+         'native_rotation_worker_profile_account_scope')
+    need(alternate['support_directory'] == str(runtime_release / 'live-input-support'),
+         'native_rotation_worker_profile_support_path')
+    policy = 'executor/position_policy.py'
+    baseline = original['support_sha256']
+    updated = alternate['support_sha256']
+    need(updated.keys() == baseline.keys() and policy in baseline
+         and {k: v for k, v in updated.items() if k != policy}
+         == {k: v for k, v in baseline.items() if k != policy}
+         and updated[policy] == manifest.get('files', {}).get(policy),
+         'native_rotation_worker_profile_support_scope')
+    return candidate
+
+
 # No host path or image is supplied by the producer. Main freezes the exact
 # mount pairs in the protected profile after a real host preflight.
 def validate_execution_profile(profile):

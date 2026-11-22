@@ -181,6 +181,65 @@ class ExactHelperIntegration(unittest.TestCase):
             stack.enter_context(patch.dict(os.environ, QF_EXECUTION_ENVIRONMENT='LIVE'))
             yield
 
+    def reviewed_worker_profile(self, *, change_scope=None):
+        policy_file = 'executor/position_policy.py'
+        alternate = self.standby / 'live-profile.json'
+        doc = json.loads(alternate.read_bytes())
+        source = (self.standby / policy_file).read_bytes() + b'\n# candidate worker source\n'
+        for path in (self.standby / policy_file, self.standby / 'live-input-support' / policy_file):
+            path.chmod(0o644)
+            path.write_bytes(source)
+            path.chmod(0o444)
+        doc['support_sha256'][policy_file] = sha256(source)
+        if change_scope:
+            doc.update(change_scope)
+        raw = canonical(doc)
+        alternate.write_bytes(raw)
+        m = self.standby / 'SOURCE_MANIFEST.json'
+        manifest = json.loads(m.read_bytes())
+        manifest['files'][policy_file] = sha256(source)
+        manifest['live_prepare_profile_sha256'] = sha256(raw)
+        m.write_bytes(canonical(manifest))
+        return alternate, doc
+
+    def test_rotation_reuses_old_prepared_pin_and_only_uses_new_support_for_fresh_run(self):
+        approved = self.release / 'live-profile.json'
+        self.assertEqual(P.rotation_worker_profile(approved, self.standby, owner=os.getuid()), approved)
+        alternate, profile = self.reviewed_worker_profile()
+        with patch.object(live_ctl.Controller, 'deployment', return_value={'release_root': str(self.release)}):
+            self.assertEqual(T._live_profiles(self.home, self.standby), (alternate, approved))
+        before_configuration = self.cfgpath.read_bytes()
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (self.old,))
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.old]):
+            resumed = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
+                                   execution_mode='LIVE', previous_profile=approved)
+        self.assertTrue(resumed['resumed'])
+        self.assertEqual(resumed['native_profile_sha256'], self.oldrec['native_profile_sha256'])
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0], self.oldraw)
+        with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
+            prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
+                                    execution_mode='LIVE', previous_profile=approved)
+        self.assertEqual(prepared['native_profile_sha256'], sha256(alternate.read_bytes()))
+        self.assertEqual(prepared['daily_support_sha256'], profile['support_sha256'])
+        self.assertEqual(prepared['account_gate_scope'],
+                         dict(self.oldrec['account_gate_scope'], run_id=prepared['run_id'], package_sha256=self.digest))
+        self.assertEqual(self.cfgpath.read_bytes(), before_configuration)
+        self.consumer._authoritative(prepared)
+
+    def test_reviewed_worker_profile_cannot_change_account_or_escape_bound_release(self):
+        approved = self.release / 'live-profile.json'
+        alternate, _ = self.reviewed_worker_profile(change_scope={'account_id': 'OTHER_ACCOUNT'})
+        with self.assertRaisesRegex(ValueError, 'worker_profile_account_scope'):
+            P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+        alternate.write_bytes(alternate.read_bytes() + b' ')
+        with self.assertRaisesRegex(ValueError, 'worker_profile_pin'):
+            P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+        alternate, _ = self.reviewed_worker_profile(change_scope={'support_directory': str(self.release / 'live-input-support')})
+        with self.assertRaisesRegex(ValueError, 'worker_profile_support_path'):
+            P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+
     def test_actual_helper_inputs_bootstrap_and_operator_prepare_with_separate_receiver(self):
         target = dict(release=str(self.release), source=self.commit,
             manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()),
