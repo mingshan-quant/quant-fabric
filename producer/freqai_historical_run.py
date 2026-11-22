@@ -74,6 +74,14 @@ def pinned_sources(source, pins):
 
 def recipe_key(spec):
     fields = {'backend', 'hypothesis', 'data_use', 'source_sha256', 'as_of', 'ready_at', 'inputs'}
+    if 'parent_feedback' in spec:
+        parent = spec['parent_feedback']
+        if (spec.get('backend') != 'NATIVE_FREQAI_BACKTEST' or type(parent) is not dict
+                or parent.get('kind') != 'NR_MATCH_RESEARCH_NEIGHBOR_V1'
+                or not re.fullmatch(r'round-[0-9a-f]{64}',str(parent.get('event_id')))
+                or not re.fullmatch(r'[0-9a-f]{64}',str(parent.get('decision_sha256')))):
+            raise ValueError('historical_nr_match_parent')
+        fields.add('parent_feedback')  # Transport identity never creates a new scientific recipe.
     if (set(spec) != fields or spec['backend'] not in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST')
             or spec['data_use'] != 'SEEN_DEVELOPMENT'
             or type(spec['hypothesis']) is not str or not 0 < len(spec['hypothesis']) <= 4096
@@ -127,6 +135,72 @@ def recipe_key(spec):
     execution['base_config']=config
     return F.digest(dict(kind=v['kind'],scientific=scientific,
         parent_result_record_id=v['parent_result_record_id'],execution=execution))
+
+
+def _frozen_history_window(plan, backend):
+    identity = plan['recipe_identity']
+    if identity['timerange'] == '20250101-20260101':
+        return True  # Established baseline and its other registered families.
+    grid = plan.get('backtest_valuation_grid')
+    match = re.fullmatch(r'([0-9]{4})0101-([0-9]{4})0101', str(identity['timerange']))
+    if not match:
+        return False
+    # The existing 2025 development baseline bounds replications from above.
+    first, last = map(int, match.groups())
+    return (1 <= first < 2025 and last == first + 1
+            and backend == 'NATIVE_RULE_BACKTEST' and identity['strategy'] == 'QFHistoricalTrend'
+            and identity['pair'] == 'BTC/USDT:USDT' and identity['timeframe'] == '4h'
+            and plan.get('counts_as_new_hypothesis') is False and type(plan.get('warmup_bars')) is int
+            and plan['warmup_bars'] == 1500
+            and isinstance(grid, dict) and set(grid) == {'start', 'end', 'step_seconds'}
+            and grid['start'] in (f'{first:04d}-01-01T00:00:00Z', f'{first:04d}-01-01T00:00:00+00:00')
+            and grid['end'] in (f'{last:04d}-01-01T00:00:00Z', f'{last:04d}-01-01T00:00:00+00:00')
+            and type(grid['step_seconds']) is int and grid['step_seconds'] == 86400)
+
+
+def _trend_history_coverage(datadir, plan, as_of):
+    """Before SDK resampling, check the frozen UTC rows of this earlier BTC replication."""
+    import gzip
+    grid = plan['backtest_valuation_grid']
+    start, end = (datetime.fromisoformat(grid[k].replace('Z', '+00:00')) for k in ('start','end'))
+    if datetime.fromisoformat(as_of.replace('Z', '+00:00')) < end:
+        raise ValueError('historical_window_not_mature')
+    start_ms, end_ms = int(start.timestamp()) * 1000, int(end.timestamp()) * 1000
+    hour = 3_600_000
+
+    def series(suffix, max_rows):
+        # Bound decompression by the frozen row budget, including warm-up and cutoff.
+        budget = max_rows * 1024
+        with gzip.open(datadir/'futures'/('BTC_USDT_USDT-' + suffix + '.json.gz'), 'rb') as stream:
+            raw = stream.read(budget + 1)
+        if len(raw) > budget:
+            raise ValueError('historical_trend_series_bound')
+        return json.loads(raw)
+
+    for suffix, step, warmup in (('4h-futures', 4 * hour, plan['warmup_bars']), ('1h-mark', hour, 24)):
+        ticks = range(start_ms - warmup * step, end_ms + 1, step)
+        rows = series(suffix, len(ticks))
+        if (type(rows) is not list or len(rows) != len(ticks)
+                or any(type(row) is not list or len(row) != 6 or type(row[0]) is not int or row[0] != tick
+                       or any(type(v) not in (int,float) or not math.isfinite(v) for v in row[1:])
+                       or not (0 < row[3] <= min(row[1],row[4]) <= max(row[1],row[4]) <= row[2] and row[5] >= 0)
+                       for row, tick in zip(rows, ticks))):
+            raise ValueError('historical_trend_candle_coverage')
+        _, opened, high, low, close, volume = rows[-1]
+        if not (opened == high == low == close and volume == 0):
+            raise ValueError('historical_trend_cutoff_not_open_only')
+
+    # The input is an event stream. Source collection verifies completeness against
+    # the archived fundingRate events before the existing data pin is frozen.
+    earliest = start_ms - 24 * hour
+    rates = series('1h-funding_rate', (end_ms - earliest) // hour + 1)
+    if (type(rates) is not list or not rates
+            or any(type(r) is not list or len(r) != 2 or type(r[0]) is not int
+                   or not earliest <= r[0] <= end_ms or type(r[1]) not in (int,float)
+                   or not math.isfinite(r[1]) for r in rates)
+            or any(a[0] >= b[0] for a, b in zip(rates,rates[1:]))
+            or rates[0][0] >= start_ms or not any(start_ms <= t < end_ms for t,_ in rates)):
+        raise ValueError('historical_trend_funding_events')
 
 
 def _validate_fee(plan, *, backend):
@@ -205,7 +279,7 @@ def _prediction_files_sha256(modeldir, coin, timerange):
     return F.digest(pins)
 
 
-def _prediction_cache(root, plan):
+def _prediction_cache(root, plan, *, match_neighbor=False):
     """Keep the original model/forecast identity, not the current renderer's ID."""
     identity, reuse = plan['recipe_identity'], plan['prediction_cache']
     if type(reuse) is not dict or set(reuse) != {'experiment_id','result_record_id','files'}:
@@ -226,7 +300,7 @@ def _prediction_cache(root, plan):
         if identity[key] != prior['recipe_identity'][key]:
             raise ValueError('historical_cache_recipe_changed')
     output = parent['result']['result']['output']
-    if coin != 'BTC':
+    if coin != 'BTC' or match_neighbor:
         # Previously unsupported per-market reuse starts with one frozen change.
         baseline = prior['recipe_identity']
         changed = {k for k in set(identity) | set(baseline)
@@ -318,7 +392,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raise ValueError('historical_panel_recipe')
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
                 'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
-            or identity['timerange'] != '20250101-20260101'
+            or not _frozen_history_window(plan, spec['backend'])
             or (freqai and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
             or (not freqai and not panel and identity['pair'] != 'BTC/USDT:USDT')
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
@@ -341,6 +415,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         pinned(dict(pin, path=str(data/'futures'/name)), limit=2_000_000_000)
     if identity['data_sha256'] != {k:v['sha256'] for k,v in plan['data_files'].items()}:
         raise ValueError('historical_recipe_data')
+    if identity['timerange'] != '20250101-20260101':
+        _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
         declared, current = identity['model_recipe'], F.render()['freqai']
         if 'prediction_cache' in plan:
@@ -369,7 +445,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if 'prediction_cache' in plan:
         if not freqai:raise ValueError('rule_prediction_cache_not_applicable')
         if not host:raise ValueError('historical_cache_requires_readonly_host')
-        cache_pins, cache_metadata = _prediction_cache(root,plan)
+        cache_pins, cache_metadata = _prediction_cache(root,plan,match_neighbor='parent_feedback' in spec)
     with S.snapshot_writes(root) if write else nullcontext():
         if write:(stage/'user_data/backtest_results').mkdir(parents=True, exist_ok=False)
         if cache_pins:

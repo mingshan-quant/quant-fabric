@@ -6,6 +6,7 @@ into an integration PASS: their boundaries are explicit below.
 """
 from contextlib import ExitStack
 from copy import deepcopy
+from datetime import datetime, timezone
 import fcntl
 import gzip
 import json
@@ -169,6 +170,127 @@ class HostContract(unittest.TestCase):
             with self.assertRaises(ImportError):N.prepare(self.root,self.name,self.spec)
         self.assertFalse((self.root/'records'/self.name/'native_history').exists())
         self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
+
+    def trend_year(self, year, *, missing_preheat=False):
+        timerange = f'{year}0101-{year + 1}0101'
+        self.plan['recipe_identity']['timerange'] = timerange
+        grid = dict(start=f'{year}-01-01T00:00:00+00:00', end=f'{year + 1}-01-01T00:00:00Z', step_seconds=86400)
+        self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False, backtest_valuation_grid=grid)
+        start, end = (int(datetime(y,1,1,tzinfo=timezone.utc).timestamp()) * 1000 for y in (year, year+1))
+        hour = 3_600_000
+        for suffix, hours, warmup in (('4h-futures',4,1500),('1h-mark',1,24),('1h-funding_rate',8,3)):
+            step = hours * hour
+            times = range(start - warmup * step, end + 1, step)
+            rows = [[t,0.0001] for t in times] if suffix.endswith('funding_rate') else [[t,1,1,1,1,0] for t in times]
+            if missing_preheat and suffix == '4h-futures':
+                del rows[750]
+            name = f'BTC_USDT_USDT-{suffix}.json.gz'
+            path = self.data/'futures'/name
+            path.write_bytes(gzip.compress(json.dumps(rows).encode(), mtime=0))
+            pin = self.pin(path, path=False)
+            self.plan['data_files'][name] = pin
+            self.plan['recipe_identity']['data_sha256'][name] = pin['sha256']
+        self.write(self.plan_path,self.plan)
+        self.spec['inputs']['plan'] = self.pin(self.plan_path)
+        return timerange
+
+    def check_trend_year(self, year):
+        timerange = self.trend_year(year)
+        self.register()
+        pointer = N.prepare(self.root,self.name,self.spec)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        self.assertEqual(request['argv'][request['argv'].index('--timerange')+1],timerange)
+        self.assertEqual(request['binding']['backtest_valuation_grid'], self.plan['backtest_valuation_grid'])
+        self.assertEqual(self.child(pointer), 0)
+
+    def test_2022_btc_trend_window_survives_prepare_and_child_request_rebuild(self):
+        self.check_trend_year(2022)
+
+    def test_2023_btc_trend_window_survives_prepare_and_child_request_rebuild(self):
+        self.check_trend_year(2023)
+
+    def test_2024_leap_year_btc_trend_window_survives_prepare_and_child_request_rebuild(self):
+        self.check_trend_year(2024)
+
+    def test_2025_original_btc_trend_window_survives_prepare_and_child_request_rebuild(self):
+        self.check_trend_year(2025)
+
+    def test_declared_warmup_with_a_missing_frozen_bar_is_rejected(self):
+        self.trend_year(2023, missing_preheat=True)
+        self.register()
+        with self.assertRaisesRegex(ValueError, 'historical_trend_candle_coverage'):
+            N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+
+    def test_declared_end_after_as_of_is_rejected(self):
+        self.trend_year(2024)
+        self.spec['as_of'] = '2024-12-31T23:59:59Z'
+        self.register()
+        with self.assertRaisesRegex(ValueError, 'historical_window_not_mature'):
+            N.prepare(self.root,self.name,self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+
+    def test_prebaseline_window_has_no_2022_floor_but_requires_actual_warmup(self):
+        self.trend_year(2021, missing_preheat=True)
+        self.assertTrue(N._frozen_history_window(self.plan, self.spec['backend']))
+        with self.assertRaisesRegex(ValueError,'historical_trend_candle_coverage'):
+            N._trend_history_coverage(self.data, self.plan, self.spec['as_of'])
+
+    def test_mark_grid_and_funding_deadline_use_the_original_data(self):
+        self.trend_year(2024)
+        def path(suffix):
+            return self.data/'futures'/f'BTC_USDT_USDT-{suffix}.json.gz'
+        def write(suffix, rows):
+            path(suffix).write_bytes(gzip.compress(json.dumps(rows).encode(),mtime=0))
+        def check():
+            N._trend_history_coverage(self.data, self.plan, self.spec['as_of'])
+        fees = json.loads(gzip.decompress(path('1h-funding_rate').read_bytes()))
+        fees.pop()  # Some years have no actual settlement at exactly the cutoff.
+        fees[5][0] += 3_600_000  # Do not impose an invented fixed interval.
+        write('1h-funding_rate',fees); check()
+        write('1h-funding_rate',fees+[[fees[-1][0]+8*3_600_000+1000,0.001]])
+        with self.assertRaisesRegex(ValueError,'historical_trend_funding_events'):check()
+        write('1h-funding_rate',fees)
+        marks = json.loads(gzip.decompress(path('1h-mark').read_bytes()))
+        write('1h-mark',marks[:25]+marks[26:])
+        with self.assertRaisesRegex(ValueError,'historical_trend_candle_coverage'):check()
+        marks[23][1] = None
+        write('1h-mark',marks)
+        with self.assertRaisesRegex(ValueError,'historical_trend_candle_coverage'):check()
+        marks[23][1] = 1
+        marks[-1][2] = 2  # The cutoff exposes the real open only.
+        write('1h-mark',marks)
+        with self.assertRaisesRegex(ValueError,'historical_trend_cutoff_not_open_only'):check()
+
+    def test_2022_noninteger_valuation_step_is_rejected_before_stage(self):
+        self.plan['recipe_identity']['timerange'] = '20220101-20230101'
+        self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False,
+            backtest_valuation_grid=dict(start='2022-01-01T00:00:00Z',
+                                         end='2023-01-01T00:00:00Z', step_seconds=86400.0))
+        self.write(self.plan_path, self.plan)
+        self.spec['inputs']['plan'] = self.pin(self.plan_path)
+        self.register()
+        with self.assertRaisesRegex(ValueError, 'historical_frozen_recipe'):
+            N.prepare(self.root, self.name, self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+
+    def test_2022_exception_excludes_other_families_windows_and_unfrozen_valuations(self):
+        self.plan['recipe_identity']['timerange'] = '20220101-20230101'
+        grid = dict(start='2022-01-01T00:00:00Z', end='2023-01-01T00:00:00Z', step_seconds=86400)
+        self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False, backtest_valuation_grid=grid)
+        backend = self.spec['backend']
+        for section, overrides in (
+                ('recipe_identity', {'timeframe':'1d'}), ('recipe_identity', {'pair':'ETH/USDT:USDT'}),
+                ('recipe_identity', {'strategy':'QFHistoricalPanel'}), ('recipe_identity', {'timerange':'20220101-20240101'}),
+                ('recipe_identity', {'timerange':'20260101-20270101'}), ('backtest_valuation_grid', {'end':'2023-01-02T00:00:00Z'}),
+                ('backtest_valuation_grid', {'step_seconds':3600})):
+            plan = deepcopy(self.plan)
+            plan[section].update(overrides)
+            with self.subTest(section=section, overrides=overrides):
+                self.assertFalse(N._frozen_history_window(plan, backend))
+        self.assertFalse(N._frozen_history_window(self.plan, 'NATIVE_FREQAI_BACKTEST'))
+        self.assertFalse(N._frozen_history_window(dict(self.plan,warmup_bars=100), backend))
+        self.assertFalse(N._frozen_history_window(dict(self.plan,counts_as_new_hypothesis=True), backend))
 
     def test_prepare_and_reader_bind_real_origin_running_and_full_sources(self):
         running = self.register(); journal = (self.root/'records/qfthin_research.jsonl').read_bytes()
