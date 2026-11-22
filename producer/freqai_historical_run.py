@@ -149,7 +149,7 @@ def _frozen_history_window(plan, backend):
             and isinstance(grid, dict) and set(grid) == {'start', 'end', 'step_seconds'}
             and grid['start'] in ('2022-01-01T00:00:00Z', '2022-01-01T00:00:00+00:00')
             and grid['end'] in ('2023-01-01T00:00:00Z', '2023-01-01T00:00:00+00:00')
-            and grid['step_seconds'] == 86400)
+            and type(grid['step_seconds']) is int and grid['step_seconds'] == 86400)
 
 
 def _validate_fee(plan, *, backend):

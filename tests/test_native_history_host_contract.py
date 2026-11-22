@@ -184,6 +184,18 @@ class HostContract(unittest.TestCase):
         self.assertEqual(request['binding']['backtest_valuation_grid'], self.plan['backtest_valuation_grid'])
         self.assertEqual(self.child(pointer), 0)
 
+    def test_2022_noninteger_valuation_step_is_rejected_before_stage(self):
+        self.plan['recipe_identity']['timerange'] = '20220101-20230101'
+        self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False,
+            backtest_valuation_grid=dict(start='2022-01-01T00:00:00Z',
+                                         end='2023-01-01T00:00:00Z', step_seconds=86400.0))
+        self.write(self.plan_path, self.plan)
+        self.spec['inputs']['plan'] = self.pin(self.plan_path)
+        self.register()
+        with self.assertRaisesRegex(ValueError, 'historical_frozen_recipe'):
+            N.prepare(self.root, self.name, self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+
     def test_2022_exception_excludes_other_families_windows_and_unfrozen_valuations(self):
         self.plan['recipe_identity']['timerange'] = '20220101-20230101'
         grid = dict(start='2022-01-01T00:00:00Z', end='2023-01-01T00:00:00Z', step_seconds=86400)
