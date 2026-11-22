@@ -54,6 +54,56 @@ def protected(path, *, owner, maximum):
     finally: os.close(fd)
 
 
+# The telemetry-only change reviewed in PR580. Neither the release metadata
+# nor a strategy package can authorize different sizing code.
+REVIEWED_WORKER_POLICY_TRANSITION = (
+    '3ffeec0b2fdcd8bb41204c007959f109681447f5ec8adf27f496f41b87bd0ba0',
+    '95275c2dbd4020e60a36c9da455c078dbb4604449916521e543dbc97b7a2f7b1',
+)
+
+def rotation_worker_profile(configured, runtime_release, *, owner):
+    """Use a reviewed support artifact without changing the live account scope."""
+    configured = Path(configured)
+    runtime_release = Path(runtime_release)
+    manifest_path = runtime_release / 'SOURCE_MANIFEST.json'
+    if not manifest_path.exists():
+        return configured, None
+    manifest = strict_json(protected(manifest_path, owner=owner, maximum=50000))
+    need(type(manifest) is dict, 'native_rotation_worker_release_manifest')
+    if 'live_prepare_profile_sha256' not in manifest:
+        return configured, None
+    need(runtime_release.parent == configured.parent.parent,
+         'native_rotation_worker_release_scope')
+    candidate = runtime_release / 'live-profile.json'
+    candidate_raw = protected(candidate, owner=owner, maximum=16384)
+    pin = sha256(candidate_raw)
+    need(manifest['live_prepare_profile_sha256'] == pin,
+         'native_rotation_worker_profile_pin')
+    original = strict_json(protected(configured, owner=owner, maximum=16384))
+    alternate = strict_json(candidate_raw)
+    need(type(original) is type(alternate) is dict, 'native_rotation_worker_profile_shape')
+    support_keys = {'support_directory', 'support_sha256'}
+    need(canonical({k: v for k, v in alternate.items() if k not in support_keys})
+         == canonical({k: v for k, v in original.items() if k not in support_keys}),
+         'native_rotation_worker_profile_account_scope')
+    need(alternate['support_directory'] == str(runtime_release / 'live-input-support'),
+         'native_rotation_worker_profile_support_path')
+    policy = 'executor/position_policy.py'
+    baseline = original.get('support_sha256')
+    updated = alternate.get('support_sha256')
+    release_files = manifest.get('files')
+    need(type(release_files) is type(baseline) is type(updated) is dict
+         and updated.keys() == baseline.keys() and policy in baseline
+         and {k: v for k, v in updated.items() if k != policy}
+         == {k: v for k, v in baseline.items() if k != policy}
+         and updated[policy] == release_files.get(policy),
+         'native_rotation_worker_profile_support_scope')
+    need((baseline[policy], updated[policy]) == REVIEWED_WORKER_POLICY_TRANSITION,
+         'native_rotation_worker_unreviewed_policy')
+    parent_policy = protected(runtime_release / policy, owner=owner, maximum=100000)
+    need(sha256(parent_policy) == updated[policy], 'native_rotation_parent_worker_policy_mismatch')
+    return candidate, pin
+
 
 # No host path or image is supplied by the producer. Main freezes the exact
 # mount pairs in the protected profile after a real host preflight.
@@ -96,9 +146,11 @@ def check_execution_binding(record):
     return version
 
 
-def prepare_profile(path, *, owner, record, manifest, now):
+def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None):
     """No HTTP request or producer field supplies this protected local path."""
     raw=protected(path,owner=owner,maximum=16384)
+    pin=sha256(raw)
+    need(expected_sha256 is None or expected_sha256==pin, 'native_profile_preparation_pin')
     cfg=strict_json(raw)
     required={'schema_version','environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','daily_diagnostic','legacy_run_ids','support_directory','support_sha256'}
@@ -161,7 +213,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
     if engine is not None:
         scope.update(freqtrade_version_required=version,execution_profile_sha256=sha256(canonical(engine)))
     files['account_gate_config.json']=canonical(scope)
-    fields={'native_profile_sha256':sha256(raw),'account_gate_config_sha256':sha256(files['account_gate_config.json']),
+    fields={'native_profile_sha256':pin,'account_gate_config_sha256':sha256(files['account_gate_config.json']),
             'account_gate_scope':scope,'native_account_adapter_status':LIVE_ADAPTER if live else ADAPTER,
             'account_execution_role':'ORIGINAL_STRATEGY'}
     if engine is not None:
