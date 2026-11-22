@@ -184,7 +184,8 @@ class ExactHelperIntegration(unittest.TestCase):
     def reviewed_worker_profile(self, *, change_scope=None):
         policy_file = 'executor/position_policy.py'
         alternate = self.standby / 'live-profile.json'
-        doc = json.loads(alternate.read_bytes())
+        approved = self.release / 'live-profile.json'
+        doc = dict(json.loads(approved.read_bytes()), support_directory=str(self.standby / 'live-input-support'))
         source = (self.standby / policy_file).read_bytes() + b'\n# candidate worker source\n'
         for path in (self.standby / policy_file, self.standby / 'live-input-support' / policy_file):
             path.chmod(0o644)
