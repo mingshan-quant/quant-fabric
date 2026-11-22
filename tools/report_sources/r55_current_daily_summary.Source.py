@@ -133,11 +133,11 @@ def collect_research_operating_v1(root, **kwargs):
     previous_end = _ri_time(window["start"])
     previous = _current_signed_summary(intake, window_start=_ri_z(previous_end - timedelta(days=1)),
                                        window_end=window["start"], **scope)
-    late = [row for row in previous["summary_history"] if _ri_time(row["received_at"]) > previous_end]
+    late = [row for row in previous["summary_history"] if _ri_time(row["available_at"]) > previous_end]
     previous["summary_history"] = late
     if previous["status"] == "READ":
         previous.update(summary=late[-1] if late else None, status="READ" if late else "UNKNOWN",
-                        reason=None if late else "NO_PREVIOUS_SUMMARY_RECEIVED_AFTER_CUTOFF")
+                        reason=None if late else "NO_PREVIOUS_SUMMARY_AVAILABLE_AFTER_CUTOFF")
     _attach_current_signed_summary(view, "late_previous_signed_daily_summary", previous)
     return view
 
@@ -171,7 +171,7 @@ def _owner_scale_markdown(report, current, view, test_draft):
         doc = item["summary"]
         label = "Mini签收摘要"
         if field == "late_previous_signed_daily_summary":
-            label += "（前一账日 %s 晚到，不计入本期）" % item["business_date"]
+            label += "（前一账日 %s 封口后可验，不计入本期）" % item["business_date"]
         line = "%s｜research-01 自报研究 %s 项，修订 %s。\n" % (
             label, doc["counts"]["research_count"], doc["revision"])
         if len(rendered) + len(line) <= 4000:

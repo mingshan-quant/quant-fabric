@@ -142,7 +142,7 @@ class ReportingIntakeTests(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('cryptography'), 'requires Ed25519')
     def test_legacy_projection_keeps_its_own_signed_revision_with_current_actor_present(self):
-        from datetime import timedelta
+        from datetime import datetime, timedelta
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
         from executor.intake_v1 import Intake
@@ -169,8 +169,10 @@ class ReportingIntakeTests(unittest.TestCase):
             return receive_summary_v2(store.connect, signed, store.key(actor), now=when)
 
         historical = receive(actors[0], 3)
-        current = receive(actors[1], 7)
-        duplicate = receive(actors[1], 7)
+        near_cutoff = datetime.fromisoformat(END.replace('Z', '+00:00')) - timedelta(milliseconds=500)
+        skew = timedelta(seconds=1)
+        current = receive(actors[1], 7, when=near_cutoff, ahead=skew)
+        duplicate = receive(actors[1], 7, when=near_cutoff, ahead=skew)
         later = observed + timedelta(minutes=1)
         revision = receive(actors[1], 9, revision=2, previous=current['body_sha256'], when=later)
         self.assertTrue(duplicate['duplicate'])
@@ -251,10 +253,16 @@ def collect_research_operating_v1(root, **kwargs):
         late = projected['current_mini_hub_v1']['late_previous_signed_daily_summary']
         self.assertEqual(late['summary']['receipt_id'], revision['receipt_id'])
         self.assertEqual(late['business_date'], '2026-10-23')
+        first_known = namespace['project_research_operating_v1'](next_day, as_of=NOW)
+        first_late = first_known['current_mini_hub_v1']['late_previous_signed_daily_summary']['summary']
+        self.assertIsNotNone(first_late, 'verified receipt must not disappear between the two seals')
+        self.assertEqual(first_late['receipt_id'], current['receipt_id'])
+        self.assertEqual([row['receipt_id'] for row in late['summary_history']],
+                         [current['receipt_id'], revision['receipt_id']])
         self.assertIsNone(current_part(projected)['summary'])
         self.assertIsNone(projected['counts']['research_count'])
         printed = namespace['_owner_scale_markdown']({}, projected['current_mini_hub_v1'], projected, False)
-        self.assertIn('前一账日 2026-10-23 晚到，不计入本期', printed)
+        self.assertIn('前一账日 2026-10-23 封口后可验，不计入本期', printed)
         self.assertEqual(printed.count('9 项'), 1)
         clock = later + timedelta(minutes=1)
         skewed = receive(actors[1], 10, revision=3, previous=revision["body_sha256"], when=clock,
