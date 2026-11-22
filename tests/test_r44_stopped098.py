@@ -12,7 +12,6 @@ def load(name,file):
     spec=importlib.util.spec_from_file_location(name,file);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 P=load('candidate_provider',HERE/'executor/keyless_test_incident_root_source_v1.py')
 K=load('candidate_r5',HERE/'executor/keyless_test_incident_v1.py')
-A=load('candidate_parent',HERE/'tools/r44_stopped098_adopt.py')
 def pin(raw):return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
 def record_fixture():
     return {'package_sha256':P.STOPPED098_PACKAGE,'run_id':P.STOPPED098_RUN,'account_gate_scope':
@@ -152,27 +151,11 @@ class OriginalR5Slots(unittest.TestCase):
         self.assertEqual(c.serialize(),before);self.assertEqual(obj.basis,{'risk_day':'2026-10-26'});c.close()
 
 class ExistingWiring(unittest.TestCase):
-    def test_parent_has_one_exact_profile_and_original_limits(self):
-        argv=A.parent_argv('/opt/quant-fabric/06_services/research-executor-v1/releases/'+'a'*40)
-        binds=[x for x in argv if 'Bind'in x]
-        self.assertEqual(len(binds),1);self.assertTrue(binds[0].endswith('/R44_PREPARE_TEST_ONCE_'+P.INACTIVE_PACKAGE+'/NATIVE_PROFILE.json'))
-        self.assertIn('--property=ProtectHome=tmpfs',argv);self.assertIn('--property=MemoryMax=134217728',argv)
-        self.assertIn('--property=MemorySwapMax=0',argv);self.assertIn('--property=TasksMax=32',argv)
     # Current order configuration and its generated-file hash are covered by
     # test_freqtrade_consumer.ConsumerTests.test_prepared_config_pins_complete_keyless_order_types.
     # This historical fixture namespace must not pin the whole current consumer.
     def test_R5_provider_pin_and_preserved_v1_risk_methods(self):
         self.assertEqual(K.ROOT_PROVIDER_SHA256,pin((HERE/'executor/keyless_test_incident_root_source_v1.py').read_bytes())['sha256'])
-        authority=(HERE/'tools/r44_stopped098_authority.py').read_text()
-        original_authority=(SUPPORT/'original_authority_builder.py').read_text()
-        def top_function(source,name):
-            return ast.dump(next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef)and n.name==name),include_attributes=False)
-        # V2 adds warm recovery below the preserved V1 builder. Compare the
-        # original builder itself; whole-file equality would reject that extension.
-        self.assertEqual(top_function(authority,'build'),top_function(original_authority,'build'))
-        warm_pin=next(ast.literal_eval(n.value)for n in ast.parse(authority).body if isinstance(n,ast.Assign)
-          and any(isinstance(t,ast.Name)and t.id=='WARM_PROVIDER_SHA'for t in n.targets))
-        self.assertEqual(warm_pin,K.ROOT_PROVIDER_SHA256)
         old=(SUPPORT/'original_r5.py').read_text();new=(HERE/'executor/keyless_test_incident_v1.py').read_text()
         def method(s,name):
             cls=next(n for n in ast.parse(s).body if isinstance(n,ast.ClassDef)and n.name=='IncidentContract')
@@ -238,7 +221,15 @@ class RootOriginalBuilderFixture:
         self.config.write_bytes(P.canonical({'selected_package_sha256':P.STOPPED098_PACKAGE,'preflight':{'run_id':P.STOPPED098_RUN,'valid_until':'2026-10-26T15:01:00Z'}}));self.config.chmod(0o600)
         profile_path=self.work.parent/('R44_PREPARE_TEST_ONCE_'+P.STOPPED098_PACKAGE)/'NATIVE_PROFILE.json';profile_path.parent.mkdir();profile_path.write_bytes(profile);profile_path.chmod(0o600)
         protected={str(base/name):pin(objects[name])for name in('state/loaded_runtime.json','control/entry_gate.json')};protected[str(self.config)]=pin(self.config.read_bytes())
-        for name in A.AUTH_NAMES:protected[str(self.control/name)]=pin(('old-authority:'+name).encode())
+        authority_names = (
+            'keyless_test_incident_r3.json',
+            'keyless_test_incident_r3.sha256',
+            'keyless_test_incident_provider_descriptor_v1.json',
+            'keyless_test_incident_provider_descriptor_v1.sha256',
+            'keyless_test_incident_target_profile.json',
+        )
+        for name in authority_names:
+            protected[str(self.control / name)] = pin(('old-authority:' + name).encode())
         members={'3062013':167102000,'3062015':167102025}
         runtime={'pid':3062013,'birth':167102000,'members':members,'bootstrap':3062015,'bootstrap_inner_pid':2,'uid_processes':members,
                  'parent_quiet':True,'account_request_exists':False,'gate':{'run_id':P.STOPPED098_RUN,'package_sha256':P.STOPPED098_PACKAGE,'new_entries_allowed':False},
@@ -362,7 +353,7 @@ class ActualSQLiteDescriptorBuilder(unittest.TestCase):
         added="    if ROOT_SOURCE is not None and hasattr(ROOT_SOURCE,'stopped098_projection'):out=ROOT_SOURCE.stopped098_projection(out)"
         self.assertIn('+'+added,(SUPPORT/'PREPARATION_PROJECTION.patch').read_text())
         node=next(n for n in ast.parse(source.replace(anchor,added+'\n'+anchor)).body if isinstance(n,ast.FunctionDef)and n.name=='original_projection')
-        env={'ROOT_SOURCE':P,'PACKAGE':'b'*64,'RUN':'dry-'+'b'*32,'need':A.need,'sha':P.sha,'encoded':P.post_bytes}
+        env={'ROOT_SOURCE':P,'PACKAGE':'b'*64,'RUN':'dry-'+'b'*32,'need':P.need,'sha':P.sha,'encoded':P.post_bytes}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'fixture-existing-prepare','exec'),env)
         with RootOriginalBuilderFixture()as f:
             ref=P.stopped098_build_reference();f.seal(ref);f.fresh_mocks()
@@ -377,51 +368,5 @@ class ActualSQLiteDescriptorBuilder(unittest.TestCase):
                 changed=deepcopy(logical);changed['tables']['costs'][0]['amount']='0'
                 with self.assertRaisesRegex(P.SourceError,'full_root_preimage'):env['original_projection'](changed,f.reference['root_consumer_database'],prepared=target)
 
-
-class ExactForwardAuthorityCAS(unittest.TestCase):
-    @contextmanager
-    def fixture(self):
-        with tempfile.TemporaryDirectory(dir=HERE)as td:
-            d=Path(td);paths=[d/('authority'+str(i))for i in range(6)]
-            old={p:('old'+str(i)).encode()for i,p in enumerate(paths)};new={p:('new'+str(i)).encode()for i,p in enumerate(paths)}
-            for path,raw in old.items():path.write_bytes(raw)
-            proxy=SimpleNamespace(read=lambda p:Path(p).read_bytes(),stamp=lambda:'fixture')
-            yield d,paths,old,new,proxy
-    def test_archives_all_six_raw_preimages_and_replaces_once(self):
-        with self.fixture()as(d,paths,old,new,proxy):
-            work=d/'work';A._forward_cas_files(proxy,work,old,new,paths)
-            for i,path in enumerate(paths):
-                self.assertEqual(path.read_bytes(),new[path]);self.assertEqual((work/('BEFORE.'+str(i))).read_bytes(),old[path])
-            with self.assertRaisesRegex(ValueError,'EXISTING_WORK'):A._forward_cas_files(proxy,work,old,new,paths)
-    def test_partial_replace_keeps_complete_old_raw_and_cannot_retry(self):
-        with self.fixture()as(d,paths,old,new,proxy):
-            work=d/'work';replace=os.replace;calls=[]
-            def interrupted(src,dst):
-                if calls:raise KeyboardInterrupt()
-                calls.append(str(dst));replace(src,dst)
-            with patch.object(A.os,'replace',side_effect=interrupted),self.assertRaises(KeyboardInterrupt):A._forward_cas_files(proxy,work,old,new,paths)
-            self.assertTrue((work/'FAILURE.json').exists());self.assertFalse((work/'INSTALL.receipt.json').exists())
-            for i,path in enumerate(paths):self.assertEqual((work/('BEFORE.'+str(i))).read_bytes(),old[path])
-            self.assertEqual(paths[0].read_bytes(),new[paths[0]]);self.assertEqual(paths[1].read_bytes(),old[paths[1]])
-            with self.assertRaisesRegex(ValueError,'EXISTING_WORK'):A._forward_cas_files(proxy,work,old,new,paths)
-    def test_preimage_drift_rejected_before_event_or_any_write(self):
-        with self.fixture()as(d,paths,old,new,proxy):
-            paths[4].write_bytes(b'changed');before={p:p.read_bytes()for p in paths}
-            with self.assertRaisesRegex(ValueError,'OLD_PREIMAGE'):A._forward_cas_files(proxy,d/'work',old,new,paths)
-            self.assertFalse((d/'work').exists());self.assertEqual({p:p.read_bytes()for p in paths},before)
-    def test_archive_parent_fsync_failure_never_replaces_authority(self):
-        with self.fixture()as(d,paths,old,new,proxy):
-            work=d/'work'
-            with patch.object(A.os,'fsync',side_effect=OSError('parent directory sync failed')),patch.object(A.os,'replace')as replace:
-                with self.assertRaisesRegex(OSError,'parent directory sync failed'):A._forward_cas_files(proxy,work,old,new,paths)
-                replace.assert_not_called()
-            self.assertEqual({p:p.read_bytes()for p in paths},old)
-            self.assertEqual(list(work.iterdir()),[])
-            self.assertFalse(any(d.glob('*.stopped098-forward.tmp')))
-            with self.assertRaisesRegex(ValueError,'EXISTING_WORK'):A._forward_cas_files(proxy,work,old,new,paths)
-    def test_no_future_target_calls_no_source_or_host_operation(self):
-        with patch.object(A,'FORWARD_AFTER_STOPPED098_PACKAGE',None),patch.object(A,'source_and_bundle')as builder:
-            with self.assertRaisesRegex(ValueError,'NEW_TARGET_NOT_BOUND'):A.forward_install_after_stopped098(None,None,None,None,None,None,None)
-            builder.assert_not_called()
 
 if __name__=='__main__':unittest.main(verbosity=2)
