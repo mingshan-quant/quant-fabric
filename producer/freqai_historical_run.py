@@ -502,7 +502,14 @@ def _output(context, runner):
     if context['freqai'] and not context['cache_pins'] and identity['pair'] != 'BTC/USDT:USDT':
         coin = identity['pair'].split('/')[0]
         modeldir = userdir/'models'/identity['model_recipe']['identifier']
-        purpose['prediction_files_sha256'] = _prediction_files_sha256(modeldir, coin, identity['timerange'])
+        # The verified research result remains usable if its optional reuse cache is damaged.
+        try:
+            pin = _prediction_files_sha256(modeldir, coin, identity['timerange'])
+        except (ValueError, OSError) as error:
+            pin = None
+            reason = str(error) if isinstance(error, ValueError) else f'{type(error).__name__}:{error.errno}'
+            purpose['prediction_cache_unavailable'] = reason[:128]
+        purpose['prediction_files_sha256'] = pin
     return dict(scope='NATIVE_FREQAI_COST_SCENARIO' if context['freqai'] else 'NATIVE_RULE_COST_SCENARIO', recipe_key=recipe_key(spec),
         engine=context['request']['engine'], runner=runner, metrics=metrics, evidence=evidence,
         fits=fit_lines, persisted_model_checkpoints=0 if context['cache_pins'] else len(models),

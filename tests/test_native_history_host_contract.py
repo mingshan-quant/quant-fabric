@@ -514,7 +514,7 @@ class FreshFreqAIHost(unittest.TestCase):
         ready=patch.object(N,'_freqai_deps_ready',return_value=True)
         ready.start();self.addCleanup(ready.stop)
 
-    def cached_case(self, coin="BTC", cache_pin=None):
+    def cached_case(self, coin="BTC", cache_pin=None, linked_artifact=False):
         """Synthetic original journal/pins; no actual Feather decoding or fit."""
         c=self.case;c.name='TEST_CACHE_PARENT'
         if coin != 'BTC':
@@ -542,6 +542,11 @@ class FreshFreqAIHost(unittest.TestCase):
             p=predictions/(name+'_prediction.feather');p.write_bytes(b'TEST PIN ONLY '+stamp.encode())
             files[p.name]=c.pin(p,path=False)
             p=modeldir/('sub-train-'+coin+'_'+stamp)/(name+'_metadata.json');c.write(p,{'TEST':stamp})
+        if linked_artifact:
+            leaf = next(predictions.glob('*.feather'))
+            parked = leaf.with_suffix('.original')
+            leaf.rename(parked)
+            leaf.symlink_to(parked)
         stage = c.root/'records'/c.name/'native_history'
         stderr = stage/'test_child.stderr'
         stderr.write_text('')
@@ -611,6 +616,17 @@ class FreshFreqAIHost(unittest.TestCase):
         result = N.collect(c.root, pointer)
         self.assertEqual((result['fits'], result['reused_prediction_files']), (0, 365))
         self.assertEqual(F.run_registered_batch(c.root, [c.name])['experiments'][0]['state'], 'DECIDED')
+
+    def test_unusable_optional_cache_keeps_parent_decision_and_refuses_reuse(self):
+        c = self.case
+        self.cached_case('ETH', linked_artifact=True)
+        parent = F._offline_records(c.root, ['TEST_CACHE_PARENT'])[0]['TEST_CACHE_PARENT']
+        self.assertEqual(parent['latest']['result']['state'], 'DECIDED')
+        output = parent['result']['result']['output']
+        self.assertIsNone(output['prediction_files_sha256'])
+        self.assertEqual(output['prediction_cache_unavailable'], 'historical_host_regular_path')
+        with self.assertRaisesRegex(ValueError, 'historical_cache_parent_predictions'):
+            N._prediction_cache(c.root, c.plan)
 
     def test_eth_uses_eth_frozen_cache_and_parent_result(self):
         self.check_pair_cache('ETH')
