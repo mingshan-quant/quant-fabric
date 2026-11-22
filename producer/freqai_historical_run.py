@@ -174,26 +174,38 @@ def _frozen_history_window(plan, backend):
 
 
 def _trend_history_coverage(datadir, plan, as_of):
-    """Before SDK resampling, check the frozen UTC rows of this earlier BTC replication."""
+    """Check the selected market's frozen UTC rows before SDK resampling."""
     import gzip
-    grid = plan['backtest_valuation_grid']
-    start, end = (datetime.fromisoformat(grid[k].replace('Z', '+00:00')) for k in ('start','end'))
+    identity = plan['recipe_identity']
+    start, end = (datetime.strptime(value, '%Y%m%d').replace(tzinfo=timezone.utc)
+                  for value in identity['timerange'].split('-'))
+    grid = plan.get('backtest_valuation_grid')
+    warmup = plan.get('warmup_bars')
+    if (type(grid) is not dict or set(grid) != {'start', 'end', 'step_seconds'}
+            or type(grid['step_seconds']) is not int or grid['step_seconds'] != 86400
+            or grid['start'] not in (start.isoformat(), start.strftime('%Y-%m-%dT%H:%M:%SZ'))
+            or grid['end'] not in (end.isoformat(), end.strftime('%Y-%m-%dT%H:%M:%SZ'))
+            or type(warmup) is not int or warmup != 1500):
+        raise ValueError('historical_trend_window')
     if datetime.fromisoformat(as_of.replace('Z', '+00:00')) < end:
         raise ValueError('historical_window_not_mature')
     start_ms, end_ms = int(start.timestamp()) * 1000, int(end.timestamp()) * 1000
     hour = 3_600_000
+    pair = identity['pair'].replace('/', '_').replace(':', '_')
+    timeframe = identity['timeframe']
+    bar = {'4h': 4, '1d': 24}[timeframe] * hour
 
     def series(suffix, max_rows):
         # Bound decompression by the frozen row budget, including warm-up and cutoff.
         budget = max_rows * 1024
-        with gzip.open(datadir/'futures'/('BTC_USDT_USDT-' + suffix + '.json.gz'), 'rb') as stream:
+        with gzip.open(datadir/'futures'/f'{pair}-{suffix}.json.gz', 'rb') as stream:
             raw = stream.read(budget + 1)
         if len(raw) > budget:
             raise ValueError('historical_trend_series_bound')
         return json.loads(raw)
 
-    for suffix, step, warmup in (('4h-futures', 4 * hour, plan['warmup_bars']), ('1h-mark', hour, 24)):
-        ticks = range(start_ms - warmup * step, end_ms + 1, step)
+    for suffix, step, bars in ((f'{timeframe}-futures', bar, warmup), ('1h-mark', hour, 24)):
+        ticks = range(start_ms - bars * step, end_ms + 1, step)
         rows = series(suffix, len(ticks))
         if (type(rows) is not list or len(rows) != len(ticks)
                 or any(type(row) is not list or len(row) != 6 or type(row[0]) is not int or row[0] != tick
@@ -437,8 +449,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
                 'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
             or not _frozen_history_window(plan, spec['backend'])
-            or (freqai and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
-            or (not freqai and not panel and identity['pair'] != 'BTC/USDT:USDT')
+            or (not panel and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
@@ -459,7 +470,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         pinned(dict(pin, path=str(data/'futures'/name)), limit=2_000_000_000)
     if identity['data_sha256'] != {k:v['sha256'] for k,v in plan['data_files'].items()}:
         raise ValueError('historical_recipe_data')
-    if identity['timerange'] != '20250101-20260101':
+    if (identity['timerange'] != '20250101-20260101'
+            or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
         declared, current = identity['model_recipe'], F.render()['freqai']

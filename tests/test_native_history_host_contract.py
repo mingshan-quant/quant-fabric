@@ -437,20 +437,25 @@ class HostContract(unittest.TestCase):
         self.assertFalse((self.root/'records'/self.name/'native_history').exists())
         self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
 
-    def trend_year(self, year, *, missing_preheat=False):
+    def trend_year(self, year, *, asset='BTC', timeframe='4h', missing_preheat=False):
         timerange = f'{year}0101-{year + 1}0101'
-        self.plan['recipe_identity']['timerange'] = timerange
+        pair = f'{asset}/USDT:USDT'
+        self.plan['recipe_identity'].update(timerange=timerange, pair=pair, timeframe=timeframe, data_sha256={})
+        self.plan['base_config']['exchange']['pair_whitelist'] = [pair]
+        self.plan['base_config']['timeframe'] = timeframe
+        self.plan['data_files'].clear()
         grid = dict(start=f'{year}-01-01T00:00:00+00:00', end=f'{year + 1}-01-01T00:00:00Z', step_seconds=86400)
         self.plan.update(warmup_bars=1500, counts_as_new_hypothesis=False, backtest_valuation_grid=grid)
         start, end = (int(datetime(y,1,1,tzinfo=timezone.utc).timestamp()) * 1000 for y in (year, year+1))
         hour = 3_600_000
-        for suffix, hours, warmup in (('4h-futures',4,1500),('1h-mark',1,24),('1h-funding_rate',8,3)):
+        bar_hours = {'4h':4, '1d':24}[timeframe]
+        for suffix, hours, warmup in ((f'{timeframe}-futures',bar_hours,1500),('1h-mark',1,24),('1h-funding_rate',8,3)):
             step = hours * hour
             times = range(start - warmup * step, end + 1, step)
             rows = [[t,0.0001] for t in times] if suffix.endswith('funding_rate') else [[t,1,1,1,1,0] for t in times]
-            if missing_preheat and suffix == '4h-futures':
+            if missing_preheat and suffix == f'{timeframe}-futures':
                 del rows[750]
-            name = f'BTC_USDT_USDT-{suffix}.json.gz'
+            name = f'{asset}_USDT_USDT-{suffix}.json.gz'
             path = self.data/'futures'/name
             path.write_bytes(gzip.compress(json.dumps(rows).encode(), mtime=0))
             pin = self.pin(path, path=False)
@@ -460,8 +465,8 @@ class HostContract(unittest.TestCase):
         self.spec['inputs']['plan'] = self.pin(self.plan_path)
         return timerange
 
-    def check_trend_year(self, year):
-        timerange = self.trend_year(year)
+    def check_trend_year(self, year, **kwargs):
+        timerange = self.trend_year(year, **kwargs)
         self.register()
         pointer = N.prepare(self.root,self.name,self.spec)
         request = json.loads(Path(pointer['request']['path']).read_bytes())
@@ -480,6 +485,19 @@ class HostContract(unittest.TestCase):
 
     def test_2025_original_btc_trend_window_survives_prepare_and_child_request_rebuild(self):
         self.check_trend_year(2025)
+
+    def test_2025_eth_trend_reuses_native_request(self):
+        self.check_trend_year(2025, asset='ETH')
+
+    def test_2025_bnb_daily_trend_reuses_native_request(self):
+        self.check_trend_year(2025, asset='BNB', timeframe='1d')
+
+    def test_2025_non_btc_trend_rejects_missing_preheat(self):
+        self.trend_year(2025, asset='ETH', missing_preheat=True)
+        self.register()
+        with self.assertRaisesRegex(ValueError, 'historical_trend_candle_coverage'):
+            N.prepare(self.root, self.name, self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
 
     def test_declared_warmup_with_a_missing_frozen_bar_is_rejected(self):
         self.trend_year(2023, missing_preheat=True)
