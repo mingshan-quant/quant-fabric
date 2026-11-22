@@ -12,7 +12,7 @@ import supply_core as S
 
 LEVELS = {"低": {"cpu_target_pct": 40, "batch_size": 1},
           "中": {"cpu_target_pct": 70, "batch_size": 2},
-          "满": {"cpu_target_pct": 70, "batch_size": 3}}
+          "满": {"cpu_target_pct": 100, "batch_size": 3}}
 DEFAULT = "中"
 
 
@@ -47,14 +47,17 @@ def decide(sample, previous=None, level=DEFAULT):
     if type(paging) in (int, float) and math.isfinite(paging) and paging > 32*1024**2:
         pressure.append("PAGING_PRESSURE")
     current, maximum = sample.get("frequency_mhz"), sample.get("frequency_max_mhz")
+    frequency_load = min(limits["cpu_target_pct"], LEVELS["中"]["cpu_target_pct"])
     if (type(current) in (int, float) and type(maximum) in (int, float)
             and math.isfinite(current) and math.isfinite(maximum) and 0 < current < maximum*.70
-            and cpu >= limits["cpu_target_pct"]*.8):
+            and cpu >= frequency_load*.8):
         pressure.append("FREQUENCY_PROXY_REDUCED")
     # Pressure controls the next admission, never terminates an owned child.
-    if cpu >= limits["cpu_target_pct"]: pressure.append("CPU_TARGET_BUSY")
+    if level != "满" and cpu >= limits["cpu_target_pct"]:
+        pressure.append("CPU_TARGET_BUSY")
     recovering = previous.get("effective_level") == "低" and level != "低"
-    cool = memory >= .30 and free >= disk_floor*1.2 and cpu < limits["cpu_target_pct"]-10
+    cool = (memory >= .30 and free >= disk_floor*1.2
+            and (level == "满" or cpu < limits["cpu_target_pct"]-10))
     safe = int(previous.get("safe_samples", 0)) + 1 if not pressure and cool else 0
     effective = "低" if pressure or (recovering and safe < 3) else level
     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
@@ -181,7 +184,8 @@ def child_environment(root, cpu_count=None, *, admission=None):
         if type(capacity) not in (int, float) or not math.isfinite(capacity) or capacity <= 0:
             raise ValueError('resource_admission_cpu_unknown')
         cores = min(cores, capacity)
-    threads = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
+    target = cores*LEVELS[level]["cpu_target_pct"]/100
+    threads = max(1, math.ceil(target) if level == "满" else int(target))
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                     "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}
 

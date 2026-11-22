@@ -96,13 +96,12 @@ class SideWork:
             self.thread.join(timeout=45)
 
 
-def run_research(root, job, python=PY, control_poll=None):
+def run_research(root, job, python=PY, control_poll=None, *, admission=None):
     """Persist child identity and continue finite control polling during long jobs."""
     import psutil
     root = Path(root)
     key = job["candidate_hash"]
     local = bool(job.get("local_plan_id"))
-    admission = None
     from throughput import child_environment
     env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
     if local:
@@ -125,7 +124,7 @@ def run_research(root, job, python=PY, control_poll=None):
             job.update(status="STARTING",starting_at=S.now())
             S.save_state(root,state)
     else:
-        env.update(child_environment(root))
+        env.update(child_environment(root, admission=admission))
         S.update_job(root, key, status="STARTING", starting_at=S.now())
     if local:
         env.update(QF_LOCAL_RESEARCH_ONLY="1",QF_RESEARCH_CONCURRENCY="1",QF_JOB_ATTEMPT=job["attempt_id"])
@@ -256,7 +255,7 @@ def ready_job(root, pending):
         return candidate
 
 
-def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
+def iteration(root, *, run=None, guard=guardrails, package_fn=None):
     root = Path(root)
     if os.environ.get("QF_LOCAL_RESEARCH_ONLY")=="1"or S.load(root/"state/continuation.json",{}).get("local_development")is not None:
         raise ValueError("local_profile_requires_explicit_local_once")
@@ -372,7 +371,10 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         S.observe(root, action="WAIT_INPUT_RECOVERY", checked_at=S.now())
         return "WAIT_INPUT_RECOVERY"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
-    code = run(root, job)
+    if run is None or run is run_research:
+        code = run_research(root, job, admission=resources)
+    else:
+        code = run(root, job)
     if code != 0:
         S.observe(root, action="RESEARCH_FAILED", failed_item=job["item"], research_exit=code)
     return "PROGRESS"
