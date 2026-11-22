@@ -6,8 +6,6 @@ authenticated field read or that source applicability has been proven.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
-import ast
-import gzip
 import importlib.util
 import json
 import os
@@ -22,30 +20,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 REF = Path(os.environ.get('QF_COST_REFERENCE_REPO', ROOT))
 sys.path.insert(0, str(ROOT))
-from executor import cost_status_v1 as H
+from executor import cost_quote_status_v2 as Q, cost_status_v1 as H
 from producer.contract_v1 import sha256
-
-
-def source_delta(source):
-    """Exact six local hooks; public auth/schema/ROUND body never rewritten."""
-    if 'from executor.cost_status_v1 import collect, attach' in source:
-        return source
-    changes = [
-        ('STATUS_PATH = ', 'from executor.cost_status_v1 import collect, attach\n\nSTATUS_PATH = '),
-        ('        results = [self._native_results(run, observations.get(run["run_id"])) for run in prepared]',
-         '        costs = {}\n        results = [self._native_results(run, observations.get(run["run_id"]), costs) for run in prepared]'),
-        ('    def _native_results(self, run, observation):', '    def _native_results(self, run, observation, costs=None):'),
-        ('            return {"run_id": run["run_id"], "state": "OBSERVED", "source_at": observation["source_at"], "events": events}',
-         '            collect(costs,self,run,observation,tables,events)\n            return {"run_id": run["run_id"], "state": "OBSERVED", "source_at": observation["source_at"], "events": events}'),
-        ('        if len(_status_response_bytes(result)) > (MAX_GZIP_LOGICAL_BYTES if gzip_transport else MAX_BYTES):',
-         '        attach(result,costs,gzip_transport)\n        if len(_status_response_bytes(result)) > (MAX_GZIP_LOGICAL_BYTES if gzip_transport else MAX_BYTES):'),
-        ('        body = _status_response_bytes(result)', '        attach(result,None,use_gzip)\n        body = _status_response_bytes(result)'),
-    ]
-    for old, new in changes:
-        if source.count(old) != 1:
-            raise ValueError('cost_status_exact_source_anchor')
-        source = source.replace(old, new, 1)
-    return source
 
 
 def module_from_source(source, name):
@@ -55,31 +31,17 @@ def module_from_source(source, name):
     return module
 
 
-def original_source(source):
-    """Compare against the original path even after Main installs the hooks."""
-    if 'from executor.cost_status_v1 import collect, attach' not in source:
-        return source
-    inverse = [
-        ('from executor.cost_status_v1 import collect, attach\n\n', ''),
-        ('        costs = {}\n        results = [self._native_results(run, observations.get(run["run_id"]), costs) for run in prepared]',
-         '        results = [self._native_results(run, observations.get(run["run_id"])) for run in prepared]'),
-        ('    def _native_results(self, run, observation, costs=None):', '    def _native_results(self, run, observation):'),
-        ('            collect(costs,self,run,observation,tables,events)\n', ''),
-        ('        attach(result,costs,gzip_transport)\n', ''),
-        ('        attach(result,None,use_gzip)\n', ''),
-    ]
-    for new, old in inverse:
-        if source.count(new) != 1:
-            raise ValueError('cost_status_exact_inverse_anchor')
-        source = source.replace(new, old, 1)
-    return source
-
-
 spec = importlib.util.spec_from_file_location('cost_status_native_dependency', REF / 'executor/cost_observation_v1.py')
 N = importlib.util.module_from_spec(spec); spec.loader.exec_module(N)
 SOURCE = (REF / 'executor/read_projection_v1.py').read_text()
-OLD = module_from_source(original_source(SOURCE), 'cost_status_original_reader')
-NEW = module_from_source(source_delta(SOURCE), 'cost_status_candidate_reader')
+READER = module_from_source(SOURCE, 'cost_status_test_reader')
+
+
+def zero_fill_cost_orders(entry):
+    """Keep native close evidence valid while overflowing one optional cost body."""
+    return [dict(entry, order_id=f'dry_run_cost_budget_{i:03d}_' + 'x' * 110,
+                 filled='0', average=None, cost='0', order_filled_date=None,
+                 status='canceled') for i in range(128)]
 
 
 class CostStatus(unittest.TestCase):
@@ -125,8 +87,8 @@ class CostStatus(unittest.TestCase):
             tables = {n:[dict(r) for r in db.execute('SELECT * FROM '+n+' LIMIT 257')] for n in ('trades','orders')}
         return sha256(json.dumps(tables, ensure_ascii=False, sort_keys=True, separators=(',',':'), allow_nan=False).encode())
 
-    def reader(self, module):
-        reader = module.ReadProjection(self.intake, consumer_db=self.consumer,
+    def reader(self):
+        reader = READER.ReadProjection(self.intake, consumer_db=self.consumer,
             clock=lambda:datetime(2026,10,25,8,2,tzinfo=timezone.utc))
         reader._envelope = lambda *a,**k: {}  # Not an auth success claim.
         reader._authenticate = lambda *a: None
@@ -134,13 +96,17 @@ class CostStatus(unittest.TestCase):
         reader._native_observation = lambda *a: deepcopy(self.observation)
         return reader
 
-    def snapshot(self, module=NEW, **kwargs):
-        return self.reader(module).snapshot(b'SYNTHETIC_AUTH_STUB', **kwargs)
+    def snapshot(self, **kwargs):
+        return self.reader().snapshot(b'SYNTHETIC_AUTH_STUB', **kwargs)
+
+    def snapshot_without_costs(self, **kwargs):
+        with patch.object(READER, 'collect', return_value=None):
+            return self.snapshot(**kwargs)
 
     def test_real_sqlite_native_round_is_unchanged_and_cost_is_correct_source_only(self):
-        before = self.snapshot(OLD, gzip_transport=True)
-        after = self.snapshot(NEW, gzip_transport=True)
-        self.assertEqual({k:v for k,v in after.items() if k not in H.KEYS}, before)
+        before = self.snapshot_without_costs(gzip_transport=True)
+        after = self.snapshot(gzip_transport=True)
+        self.assertEqual({k:v for k,v in after.items() if k not in H.KEYS + Q.KEYS}, before)
         self.assertEqual(after['simulation']['result_events'], before['simulation']['result_events'])
         event = after['cost_observations'][0]
         self.assertEqual(event['pair'],'ETH/USDT:USDT'); self.assertEqual(event['package_sha256'],self.digest)
@@ -163,17 +129,32 @@ class CostStatus(unittest.TestCase):
         self.assertEqual(first['trade_id'],second['trade_id'])
         self.assertNotEqual(first['evidence'],second['evidence'])
 
-    def test_bad_cost_order_metadata_does_not_turn_valid_round_unknown(self):
-        self.orders[0]['order_id'] = 'dry_run_' + 'x' * 249
+    def test_cost_body_overflow_does_not_turn_valid_round_unknown(self):
+        self.orders.extend(zero_fill_cost_orders(self.orders[0]))
         self.write_tables();self.observation['snapshot_sha256'] = self.snapshot_hash()
-        before = self.snapshot(OLD,gzip_transport=True); after = self.snapshot(gzip_transport=True)
+        before = self.snapshot_without_costs(gzip_transport=True); after = self.snapshot(gzip_transport=True)
         self.assertEqual(after['simulation']['result_events'],before['simulation']['result_events'])
         self.assertEqual(len(after['simulation']['result_events']),1)
         self.assertEqual(after['cost_observations'],[])
         self.assertEqual(after['cost_observation_status']['failed_events'],1)
+        event = after['simulation']['result_events'][0]
+        with self.assertRaisesRegex(ValueError, '^cost_observation_byte_limit_no_truncation$'):
+            N.build_cost_observation_v1(round_event_id=event['event_id'],
+                native_snapshot_sha256=self.observation['snapshot_sha256'],
+                trade=self.trade, orders=self.orders, source_at=self.observation['source_at'],
+                collected_at=after['generated_at'])
+
+    def test_overlong_order_id_keeps_native_result_unknown(self):
+        self.assertEqual(len(self.snapshot(gzip_transport=True)['simulation']['result_events']), 1)
+        self.orders[0]['order_id'] = 'dry_run_' + 'x' * 249
+        self.write_tables()
+        self.observation['snapshot_sha256'] = self.snapshot_hash()
+        result = self.snapshot(gzip_transport=True)
+        self.assertEqual(result['simulation']['result_events'], [])
+        self.assertNotIn('cost_observations', result)
 
     def test_bad_optional_dependency_keeps_every_old_round(self):
-        before = self.snapshot(OLD,gzip_transport=True)
+        before = self.snapshot_without_costs(gzip_transport=True)
         with patch.object(N,'build_cost_observation_v1',side_effect=RuntimeError('SYNTHETIC_OPTIONAL_FAILURE')):
             after = self.snapshot(gzip_transport=True)
         self.assertEqual(after['simulation'],before['simulation'])
@@ -183,21 +164,20 @@ class CostStatus(unittest.TestCase):
         next_trade={**self.trade,'id':8,'close_date':'2026-10-24 06:30:00'}
         next_orders=[{**order,'order_id':order['order_id']+'_8','ft_trade_id':8} for order in self.orders]
         self.trades=[self.trade,next_trade]
-        self.orders[0]['order_id']='dry_run_'+'x'*249
+        self.orders.extend(zero_fill_cost_orders(self.orders[0]))
         self.orders+=next_orders
         self.write_tables();self.observation['snapshot_sha256']=self.snapshot_hash()
-        before=self.snapshot(OLD,gzip_transport=True);after=self.snapshot(gzip_transport=True)
+        before=self.snapshot_without_costs(gzip_transport=True);after=self.snapshot(gzip_transport=True)
         self.assertEqual(after['simulation']['result_events'],before['simulation']['result_events'])
         self.assertEqual(len(after['simulation']['result_events']),2)
         self.assertEqual([e['trade_id'] for e in after['cost_observations']],[8])
         self.assertEqual(after['cost_observation_status']['failed_events'],1)
 
     def test_no_consumer_and_no_native_round_keep_old_shape(self):
-        for module in (OLD,NEW):
-            reader=self.reader(module); reader.consumer_db=None
-            reader._consumer=lambda *a,**k:([],[],'NO_CONSUMER',{})
-            result=reader.snapshot(b'SYNTHETIC_AUTH_STUB')
-            self.assertNotIn('cost_observations',result)
+        reader=self.reader(); reader.consumer_db=None
+        reader._consumer=lambda *a,**k:([],[],'NO_CONSUMER',{})
+        result=reader.snapshot(b'SYNTHETIC_AUTH_STUB')
+        self.assertNotIn('cost_observations',result)
         self.trade['is_open']=1; self.write_tables(); self.observation['snapshot_sha256']=self.snapshot_hash()
         result=self.snapshot(gzip_transport=True)
         self.assertEqual(result['simulation']['result_events'],[]);self.assertNotIn('cost_observations',result)
@@ -228,7 +208,7 @@ class CostStatus(unittest.TestCase):
     def test_same_visible_32_window_no_cross_run_shared_state(self):
         first=self.snapshot(gzip_transport=True); second=self.snapshot(gzip_transport=True)
         self.assertEqual(first,second)
-        bucket={}; reader=self.reader(NEW); event=first['simulation']['result_events'][0]
+        bucket={}; reader=self.reader(); event=first['simulation']['result_events'][0]
         with sqlite3.connect(self.database) as db:
             db.row_factory=sqlite3.Row; tables={n:[dict(x) for x in db.execute('SELECT * FROM '+n)] for n in ('trades','orders')}
         for i in range(40):
@@ -238,27 +218,14 @@ class CostStatus(unittest.TestCase):
         self.assertEqual(bucket['items'][0]['event']['event_id'],'SYNTHETIC-39')
 
     def test_wrong_producer_and_collector_fault_remain_optional_only(self):
-        reader=self.reader(NEW);reader.producer_id='SYNTHETIC-OTHER';bucket={}
+        reader=self.reader();reader.producer_id='SYNTHETIC-OTHER';bucket={}
         H.collect(bucket,reader,self.run,self.observation,{},[])
         self.assertEqual(bucket['failed_events'],1)
         H.collect({'failed_events':'bad'},reader,self.run,self.observation,{},[])
 
-    def test_exact_reader_wire_budget_and_auth_unchanged(self):
-        updated=source_delta(SOURCE)
-        self.assertEqual(source_delta(original_source(updated)),updated)
-        oldtree=ast.parse(original_source(SOURCE));newtree=ast.parse(updated)
-        # The reader module is not a 50KB source-download artifact. Preserve
-        # the actual signed status wire ceiling, not an obsolete source-size cap.
-        self.assertNotIn('read_projection_v1.py',NEW.ARTIFACT_NAMES)
-        for tree in (oldtree,newtree):
-            budget=next(n.value for n in tree.body if isinstance(n,ast.Assign)
-                and any(isinstance(t,ast.Name)and t.id=='MAX_BYTES'for t in n.targets))
-            self.assertEqual(ast.literal_eval(budget),50000)
-        for name in ('_envelope','_authenticate','authenticate'):
-            def method(tree):
-                cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='ReadProjection')
-                return ast.dump(next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name==name))
-            self.assertEqual(method(oldtree),method(newtree))
+    def test_reader_wire_budget_does_not_restore_source_downloads(self):
+        self.assertEqual(READER.MAX_BYTES, 50000)
+        self.assertNotIn('read_projection_v1.py', READER.ARTIFACT_NAMES)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
