@@ -270,6 +270,13 @@ class HostCustody(unittest.TestCase):
             for _ in range(5):monitor.tick()
         self.assertEqual(pending,[1,2,3,4,1])
 
+    def test_equivalent_public_budget_json_does_not_strand_an_admitted_child(self):
+        self.setup_monitor()
+        projection=json.loads(H.slot_policy(self.engine.contract,3))
+        self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+json.dumps(projection,indent=2))
+        self.tick()
+        self.assertEqual((self.count('create'),self.count('start')),(1,1))
+
     def test_observed_child_cost_must_equal_original_frozen_descriptor(self):
         self.setup_monitor()
         projection=H.slot_policy(self.engine.contract,3)
