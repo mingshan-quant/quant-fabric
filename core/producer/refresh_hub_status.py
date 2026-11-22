@@ -727,6 +727,7 @@ def _native_ack_pending(root,signer,opener_factory):
 # Full TEST packages keep the existing signed archive and outbox. They are not
 # lightweight transports and their manifest is never renewed during recovery.
 _NATIVE_PACKAGE_FINAL={'RECEIVED','VERIFIED','DRYRUN','LIVE','REJECTED'}
+_NATIVE_PENDING_PACKAGE_LIMIT = 4096
 
 
 def _native_package_frozen_plan(root,row,result,param):
@@ -804,13 +805,23 @@ def _native_package_frozen_plan(root,row,result,param):
     return plan
 
 
+def _queued_package_paths(outbox):
+    try:
+        entries = os.scandir(outbox)
+    except (FileNotFoundError, NotADirectoryError):
+        return
+    with entries:
+        for entry in entries:
+            if entry.name.endswith('.queued'):
+                yield outbox / entry.name
+
+
 def _native_package_rows(root):
     import re,zipfile,json
     import pack_new as P
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    root=Path(root);paths=sorted((root/'outbox').glob('*.queued'))
-    if len(paths)>4096:raise ValueError('native_package_outbox_scan_bound')
-    rows=[]
+    root = Path(root)
+    rows = []
     def forward_row(path,row):
         # This is a frozen-file reader, not another paper qualification evaluator.
         from producer.node_runtime_v1 import LOCAL_ENGINE
@@ -986,13 +997,22 @@ def _native_package_rows(root):
         P._archive_identity(root,row)
         return path,row,archive,manifest
 
-    for path in paths:
-        row=S.load(path)
-        if row.get('kind')=='NATIVE_FORWARD_PAPER_TEST_PACKAGE':
-            if row.get('status')not in _NATIVE_PACKAGE_FINAL:rows.append(forward_row(path,row))
+    for path in _queued_package_paths(root / 'outbox'):
+        row = S.load(path)
+        kind = row.get('kind')
+        if kind not in ('NATIVE_FORWARD_PAPER_TEST_PACKAGE', 'NATIVE_H9_FULL_TEST_PACKAGE',
+                        'NATIVE_CONFIGURED_FULL_TEST_PACKAGE'):
             continue
-        if row.get('kind')not in('NATIVE_H9_FULL_TEST_PACKAGE','NATIVE_CONFIGURED_FULL_TEST_PACKAGE'):continue
-        configured=row['kind']=='NATIVE_CONFIGURED_FULL_TEST_PACKAGE'
+        final = row.get('status') in _NATIVE_PACKAGE_FINAL
+        # Final queue rows still prove that an original was already packaged.
+        # Keep them in place without charging them to the pending upload budget.
+        if not final and len(rows) >= _NATIVE_PENDING_PACKAGE_LIMIT:
+            raise ValueError('native_package_pending_bound')
+        if kind == 'NATIVE_FORWARD_PAPER_TEST_PACKAGE':
+            if not final:
+                rows.append(forward_row(path, row))
+            continue
+        configured = kind == 'NATIVE_CONFIGURED_FULL_TEST_PACKAGE'
         package=row.get('package_id','');match=re.fullmatch(
             r'research-01-item([1-9][0-9]{0,11})-(NR[0-9a-f]{16})-r55cfgv1'if configured else
             r'research-01-item([1-9][0-9]{0,11})-(P1|BO1|MR1)-r55h9v1',package)
@@ -1003,7 +1023,8 @@ def _native_package_rows(root):
                        for k in ((digest_field,'attempt_id','manifest_sha256','archive_sha256')if configured else
                            ('native_h9_version',digest_field,'attempt_id','manifest_sha256','archive_sha256')))):
             raise ValueError('native_h9_package_outbox_identity')
-        if row.get('status')in _NATIVE_PACKAGE_FINAL:continue
+        if final:
+            continue
         original=root/'items'/match[1]/'result.json'
         if original.is_symlink()or not original.is_file()or not 0<original.stat().st_size<=S.MAX_STATE:
             raise ValueError('native_h9_package_original_bound')
@@ -1047,7 +1068,7 @@ def _native_package_rows(root):
                     or not configured and evidence.get('native_h9_version')!=row['native_h9_version']):
                 raise ValueError('native_h9_package_evidence_changed')
         rows.append((path,row,archive,manifest))
-    return rows
+    return sorted(rows, key=lambda entry: entry[0])
 
 
 def _native_package_receipt(root,path,row,raw,*,method):
