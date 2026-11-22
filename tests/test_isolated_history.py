@@ -266,7 +266,7 @@ class ScopeTests(Fixture):
 class NativeTests(Fixture):
     def supervisor(self):
         n=N.NativeSupervisor.__new__(N.NativeSupervisor);n.consumer=self.c
-        n.limits=SimpleNamespace(uid=os.getuid(),memory_bytes=256*1024**2,state_bytes=32*1024**2,
+        n.limits=SimpleNamespace(uid=os.getuid(),memory_bytes=256*1024**2,state_bytes=32*1024**2,release_root=str(WORKTREE),
           collector_source_sha256=sha(b'bootstrap'))
         self.started=[];self.active=False
         n.plan=lambda _:dict(unit='qf-native-'+self.record['run_id']+'.service',argv=['SYNTHETIC_START'],plan_sha256='a'*64)
@@ -524,7 +524,10 @@ class AccountStateTests(Fixture):
         x.gate.begin_submit('new');x.gate.unknown('new')
         body.update(intent_id='next',client_order_id='qf-next',signal_id='sig-next')
         result=x.gate.reserve_intent(body)
-        self.assertEqual(result['state'],'REJECTED');self.assertEqual(result['reason'],'EXECUTION_SLOT_FULL')
+        self.assertEqual(result['state'],'WAIT');self.assertEqual(result['reason'],'EXECUTION_SLOT_FULL')
+        with self.c.connect() as c:
+            self.assertEqual(c.execute("SELECT state FROM account_gate_intents WHERE intent_id='new'").fetchone()[0],'UNKNOWN')
+            self.assertIsNone(c.execute("SELECT state FROM account_gate_intents WHERE intent_id='next'").fetchone())
         self.assertEqual(self.old_dump(),self.ref['root_summary'])
 
 

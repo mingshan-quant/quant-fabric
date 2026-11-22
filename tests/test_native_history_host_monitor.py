@@ -277,6 +277,17 @@ class HostCustody(unittest.TestCase):
         self.tick()
         self.assertEqual((self.count('create'),self.count('start')),(1,1))
 
+    def test_host_and_guest_reject_same_invalid_slot_environment_before_create(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
+        import throughput
+        for raw in ('0','02','２','false','{"maximum":true}'):
+            with self.subTest(raw=raw),patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':raw}):
+                with self.assertRaises(ValueError):throughput.history_policy()
+                self.setup_monitor()
+                self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+raw)
+                self.tick()
+                self.assertEqual(self.count('create'),0)
+
     def test_observed_child_cost_must_equal_original_frozen_descriptor(self):
         self.setup_monitor()
         projection=H.slot_policy(self.engine.contract,3)

@@ -39,6 +39,17 @@ class HostDispatched(RuntimeError):
 class KnownExitedFailure(ValueError):
     """The same Host-confirmed child has a durable failed runner original."""
 
+    def journal_evidence(self):
+        return {'host_execution': self.host_execution}
+
+
+class InterruptedExecution(KnownExitedFailure):
+    """The container exited; its signal does not establish recipe economics."""
+
+    def journal_evidence(self):
+        return dict(super().journal_evidence(), failure_scope='EXECUTION_INTERRUPTED',
+                    economic_outcome='NOT_OBSERVED')
+
 
 def pinned(pin, *, limit):
     if (type(pin) is not dict or set(pin) != {'path', 'bytes', 'sha256'}
@@ -249,7 +260,7 @@ def other_running(root, experiment_id):
 
 
 def can_share(root, peers, admission):
-    """An extra claim requires a fresh admission and a proved original Host peer."""
+    """Check the admission of this claim against its current original Host peers."""
     capacity = (admission or {}).get('safe_concurrency')
     if (not _host_mode() or not admission or admission.get('ok') is not True
             or type(capacity) is not int or not 0 < len(peers) < capacity):
@@ -542,7 +553,7 @@ def _run(context, *, readonly=False):
     S = F._core_supply(root)
     args, binding = (context['request'][k] for k in ('argv','binding'))
     prior = {k:(hasattr(Core,k),getattr(Core,k,None)) for k in ('ROOT','PY','INPUT_BINDING')}
-    threads = T.child_environment(root, admission=context['guard'])
+    threads = T.child_environment(root, admission=context['guard'], history_container=readonly)
     paths = [str(source),
         str(sources['core/producer/supply_core.py'].parent),
         str(sources['core/runner/research_item.py'].parent), str(source/'producer')]
@@ -780,6 +791,36 @@ def read_host_request(root, *, name=None, sha=None, key=HOST_POINTER):
         _request(root, pointer, historical=historical)
         if historical:return None  # Settled custody stays on disk; the new Host must not execute it.
     return pointer
+
+
+def history_compute_active(root, state):
+    """Only a bound no-key child's held execution lock evidences heavy compute."""
+    import fcntl
+    import stat
+    for key,value in state.items():
+        if (key!=HOST_POINTER and not re.fullmatch(HOST_POINTER+r'_(?:[2-9]|[1-9][0-9]+)',key)
+                or not isinstance(value,dict) or value.get('phase') != 'REQUESTED'):
+            continue
+        name=value.get('experiment_id')
+        if not isinstance(name,str) or not re.fullmatch('[A-Za-z0-9_-]{1,160}',name):continue
+        path=Path(root)/'records'/name/'native_history/.host-child.lock'
+        try:
+            if path.resolve()!=path:continue
+            fd = os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            try:
+                st = os.fstat(fd)
+                if (not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_nlink!=1
+                        or (st.st_dev,st.st_ino)!=(path.stat().st_dev,path.stat().st_ino)):continue
+                try:fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
+                except BlockingIOError:
+                    # Read the original request/journal only for a busy inode.
+                    original=read_host_request(root,key=key)
+                    if original==value and Path(original['request']['path']).with_name(path.name)==path:return True
+            finally:os.close(fd)
+        except (OSError,ValueError,KeyError,TypeError,InspectRunning):
+            # Its own claim remains under inspection, never reclaimed here.
+            continue
+    return False
 
 
 def host_read_view(root, index=None):
@@ -1029,7 +1070,7 @@ def collect(root, pointer):
         if current['host_exit']['exit_code'] in (137,143) and (receipt is None or
                 (receipt.get('status') in ('STARTING','RUNNING') and 'result' not in receipt
                  and receipt.get('invocation') == invocation and receipt.get('binding') == S.digest(invocation))):
-            error = KnownExitedFailure('historical_container_interrupted_without_result')
+            error = InterruptedExecution('historical_container_interrupted_without_result')
             error.host_execution = _host_evidence(current)
             raise error
         if receipt is None:raise ValueError('runner_not_confirmed')

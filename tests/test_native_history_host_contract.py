@@ -142,6 +142,7 @@ class HostContract(unittest.TestCase):
         (stage/'main.execution.json').touch()
         self.assertIsNone(F.next_registered_evaluation(self.root))
         self.assertIsNone(N.read_host_request(self.root))
+        self.assertFalse(N.history_compute_active(self.root,N._controls(self.root)))
         (stage/'main.execution.json').unlink()
         self.assertEqual(F.next_registered_evaluation(self.root)['state'],'RUNNING')
         with patch.object(N,'execute',side_effect=AssertionError('never claim again')):
@@ -283,7 +284,24 @@ class HostContract(unittest.TestCase):
             terminal=own[2]['result']
             host=(terminal.get('output') or terminal)['host_execution']
             self.assertEqual((host['experiment_id'],host['running_record_id']),(name,own[1]['record_id']))
-        self.assertIn('interrupted_without_result',next(r['result']['error'] for r in rows if r['result']['state']=='FAILED'))
+        failed=next(r['result'] for r in rows if r['result']['state']=='FAILED')
+        self.assertIn('interrupted_without_result',failed['error'])
+        self.assertEqual((failed['failure_scope'],failed['economic_outcome']),('EXECUTION_INTERRUPTED','NOT_OBSERVED'))
+
+    def test_catalogue_only_waits_for_held_lock_of_original_computing_child(self):
+        import loop
+        self.register();pointer=N.prepare(self.root,self.name,self.spec)
+        stage=Path(pointer['request']['path']).parent
+        job={'status':'RESERVED'}
+        calls=[]
+        run=lambda root,j,py:calls.append(j)
+        with patch.object(loop.S,'control',return_value={'pause_new':False}):
+            # REQUESTED or INSPECT without a held execution lock is no proof of computation.
+            self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'PROGRESS')
+            with N._child_once(stage):
+                self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'WAIT_NATIVE_HISTORY_RUNNING')
+            self.assertEqual(loop._run_catalogue_job(self.root,job,sys.executable,run),'PROGRESS')
+        self.assertEqual(calls,[job,job])
 
     def test_native_resource_wait_precedes_claim_and_same_registration_can_run(self):
         self.register(running=False);journal=self.root/'records/qfthin_research.jsonl'

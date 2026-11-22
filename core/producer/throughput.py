@@ -13,7 +13,7 @@ import supply_core as S
 
 LEVELS = {"低": {"cpu_target_pct": 40, "batch_size": 1},
           "中": {"cpu_target_pct": 70, "batch_size": 2},
-          "满": {"cpu_target_pct": 70, "batch_size": 3}}
+          "满": {"cpu_target_pct": 100, "batch_size": 3}}
 DEFAULT = "中"
 
 
@@ -61,6 +61,15 @@ def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, chil
                     effective_level="低", safe_concurrency=1, batch_size=1, safe_samples=0)
     if not (0 <= cpu <= 100 and 0 <= memory <= 1 and 0 <= free <= total and total > 0):
         raise ValueError("throughput_sample_invalid")
+    sources = sample.get("resource_sources", {})
+    group = sources.get("container", {})
+    vm_cpu = sources.get("system_cpu_pct")
+    vm_observed = (type(vm_cpu) in (int, float) and math.isfinite(vm_cpu)
+                   and 0 <= vm_cpu <= 100 and isinstance(group,dict)
+                   and group.get("state") == "OBSERVED")
+    # The historical children are siblings of the resident. A busy coordinator
+    # cgroup alone does not consume this percentage of the whole VM.
+    admission_cpu = vm_cpu if max_history_children > 1 and child_resources and vm_observed else cpu
     disk_floor = max(5*1024**3, total*.05)
     pressure = []
     if memory < .25: pressure.append("RAM_HEADROOM_BELOW_25PCT")
@@ -69,38 +78,41 @@ def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, chil
     if type(paging) in (int, float) and math.isfinite(paging) and paging > 32*1024**2:
         pressure.append("PAGING_PRESSURE")
     current, maximum = sample.get("frequency_mhz"), sample.get("frequency_max_mhz")
+    frequency_load = min(limits["cpu_target_pct"], LEVELS["中"]["cpu_target_pct"])
     if (type(current) in (int, float) and type(maximum) in (int, float)
             and math.isfinite(current) and math.isfinite(maximum) and 0 < current < maximum*.70
-            and cpu >= limits["cpu_target_pct"]*.8):
+            and cpu >= frequency_load*.8):
         pressure.append("FREQUENCY_PROXY_REDUCED")
     # Pressure controls the next admission, never terminates an owned child.
-    if cpu >= limits["cpu_target_pct"]: pressure.append("CPU_TARGET_BUSY")
+    if level != "满" and admission_cpu >= limits["cpu_target_pct"]:
+        pressure.append("CPU_TARGET_BUSY")
     recovering = previous.get("effective_level") == "低" and level != "低"
-    cool = memory >= .30 and free >= disk_floor*1.2 and cpu < limits["cpu_target_pct"]-10
+    cool = (memory >= .30 and free >= disk_floor*1.2
+            and (level == "满" or admission_cpu < limits["cpu_target_pct"]-10))
     safe = int(previous.get("safe_samples", 0)) + 1 if not pressure and cool else 0
     effective = "低" if pressure or (recovering and safe < 3) else level
     # The parent and finite children have separate cgroups in one Colima VM.
     # Admit a peer only when its full frozen limit fits the observed VM headroom.
-    sources = sample.get("resource_sources", {})
-    group = sources.get("container", {})
     cpus = sources.get("cpu", {}).get("visible_cores")
     quota = (child_resources or {}).get("nano_cpus",0)/1_000_000_000
     vm_free = sources.get("system_memory_available_bytes")
     per_child = (child_resources or {}).get("memory_bytes")
     capacity = 1
     if (max_history_children > 1 and effective != "低" and not pressure and cool
-            and group.get("state")=="OBSERVED" and cpu < 50
+            and vm_observed and vm_cpu < 50
             and all(type(v) in (int,float) and math.isfinite(v) and v > 0
                     for v in (cpus,quota,vm_free,per_child))):
         # All newly claimed children may still be waiting for Docker creation.
         # Do not count their uncharged quotas as free more than once.
         capacity = max(1,min(max_history_children,math.floor(cpus/quota),
-                             math.floor(cpus*(1-cpu/100)/quota),math.floor(vm_free/per_child)))
+                             math.floor(cpus*(1-vm_cpu/100)/quota),math.floor(vm_free/per_child)))
     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
                   requested_level=level, effective_level=effective, safe_samples=min(safe,3),
                   cpu_target_pct=limits["cpu_target_pct"], batch_size=LEVELS[effective]["batch_size"],
                   safe_concurrency=capacity, configured_history_children=max_history_children,
                   temperature="UNKNOWN", checked_at=S.now())
+    if child_resources:
+        result["history_child_nano_cpus"] = child_resources["nano_cpus"]
     return result
 
 
@@ -206,7 +218,7 @@ def guard(root):
                 "source_error": str(exc)[:160]}
 
 
-def child_environment(root, cpu_count=None, *, admission=None):
+def child_environment(root, cpu_count=None, *, admission=None, history_container=False):
     """Use this launch's decision, never a persisted/stale low-tier projection."""
     level = requested(root)
     cores, _ = _cpu_budget(cpu_count, cgroup=_cgroup())
@@ -218,10 +230,18 @@ def child_environment(root, cpu_count=None, *, admission=None):
             raise ValueError('resource_admission_level_changed')
         level = admission['effective_level']
         capacity = admission.get('cpu_capacity')
+        if history_container:
+            # _cpu_budget above observes this child. Old admissions did not
+            # freeze its limit; use its actual cgroup, never the parent quota.
+            frozen = admission.get('history_child_nano_cpus')
+            if frozen is not None and (type(frozen) is not int or not 0 < frozen < 2**63):
+                raise ValueError('resource_admission_child_cpu_unknown')
+            capacity = cores if frozen is None else frozen / 1_000_000_000
         if type(capacity) not in (int, float) or not math.isfinite(capacity) or capacity <= 0:
             raise ValueError('resource_admission_cpu_unknown')
         cores = min(cores, capacity)
-    threads = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
+    target = cores*LEVELS[level]["cpu_target_pct"]/100
+    threads = max(1, math.ceil(target) if level == "满" else int(target))
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                     "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}
 

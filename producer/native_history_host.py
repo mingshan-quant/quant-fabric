@@ -345,7 +345,10 @@ class Monitor:
 
     def _create(self, request, cache=None):
         frozen = environment(self.parent['Config']['Env']).get('QF_RESEARCH_HISTORY_SLOTS','1')
-        if not frozen.isdecimal():
+        if frozen.isascii() and frozen.isdecimal():
+            need(int(frozen)>0 and str(int(frozen))==frozen,
+                 'history_slot_resources_differ_from_descriptor')
+        else:
             policy=json.loads(frozen)
             need(type(policy) is dict and all(type(v) is int for v in policy.values())
                  and policy==json.loads(slot_policy(self.contract,policy.get('maximum'))),
