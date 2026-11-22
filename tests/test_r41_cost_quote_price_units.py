@@ -1,19 +1,24 @@
 """Synthetic unit-provenance integration, never real Root/Windows/HTTP."""
 from pathlib import Path
 from datetime import timedelta
-import copy, importlib, importlib.util, json, os, sys, types, unittest
+import copy, hashlib, importlib, importlib.util, json, os, sys, types, unittest
 from contextlib import ExitStack
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import test_r41_cost_quote_wiring_v2 as T
-from test_r41_cost_quote_delivery import installed_fixture
 U=importlib.import_module('producer.cost_quote_units_v2')
 
 class PriceUnits(unittest.TestCase):
     def setUp(self):
         self.f=T.Wiring('test_01_default_absent_no_store_or_file');self.f.setUp()
         self.stack=ExitStack()
-        self.install,_,_,_,_,_=installed_fixture(self.f.base/'clean-install')
+        self.install=self.f.base/'clean-install'/'D'
+        units=self.install/'producer/cost_quote_units_v2.py';units.parent.mkdir(parents=True)
+        raw=(T.C/'producer/cost_quote_units_v2.py').read_bytes()
+        # Same bytes as the retired fixture's fixed 9d8ed168 runtime.
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         '0e0f10f9627cd8961fe0e0dbca36bbba2db55040735155dad85a5536fe4567c8')
+        units.write_bytes(raw)
         self.stack.enter_context(patch.object(sys,'path',[str(self.install/'producer'),*sys.path]))
         self.stack.enter_context(patch.dict(sys.modules))
         sys.modules.pop('cost_quote_units_v2',None)
