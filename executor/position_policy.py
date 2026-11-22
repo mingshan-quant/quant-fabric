@@ -93,7 +93,7 @@ class LiquidationStopRefusal(ValueError):
 
 def allocation(*, equity, available, unreflected_reservations, weights, pair,
                volatility, stop_distance, exchange_max_leverage, fee_rate,
-               notional_first=False):
+               notional_first=False, minimum_only=False):
     """Baseline, not an optimum: cash has unit weight; signals compete with it.
 
     More/stronger signals increase the allocated fraction without a fixed stake
@@ -117,7 +117,7 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
     target = equity * weight / (1 + sum(weights.values())) / (1 + fee) if notional_first else None
     leverage = min(maximum, max(Decimal(1), (1 + weight).to_integral_value(rounding=ROUND_FLOOR)))
     margin = target / leverage if notional_first else cash * weight / (1 + sum(weights.values())) / (1 + leverage * fee)
-    if notional_first and margin + target * fee > cash:
+    if notional_first and not minimum_only and margin + target * fee > cash:
         raise ValueError('dynamic_target_exposure_not_funded')
     result = {'margin': str(margin), 'leverage': str(leverage),
         'available_before': str(available), 'equity': str(equity),
@@ -314,7 +314,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     plan = allocation(equity=account['equity'], available=available,
         unreflected_reservations=account['unreflected_reservations'], weights=weights,
         pair=pair, volatility=selected_vol, stop_distance=stop,
-        exchange_max_leverage=maximum, fee_rate=fee, notional_first=horizon is not None)
+        exchange_max_leverage=maximum, fee_rate=fee, notional_first=horizon is not None,
+        minimum_only=minimum_only)
     if horizon is not None:
         plan.update(algorithm=policy['algorithm'], signal_inputs=signal_inputs, excluded_signals=excluded_signals,
                     allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
@@ -328,7 +329,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             if horizon is not None:
                 target = decimal(plan['target_notional'])
                 margin = target / leverage
-                if (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
+                if not minimum_only and (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
                         or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):
                     raise ValueError('dynamic_native_target_exceeds_tier')
             else:
@@ -348,6 +349,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                 raise ValueError('minimum_entry_engine_precision_changed')
             notional = amount * rate
             margin = notional / leverage
+            if minimum_only and (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
+                    or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):
+                raise ValueError('dynamic_native_target_exceeds_tier')
             attempt.update(margin=str(margin),notional=str(notional),amount=str(amount))
             if (amount <= 0 or minimum is None or margin < decimal(minimum)
                     or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
