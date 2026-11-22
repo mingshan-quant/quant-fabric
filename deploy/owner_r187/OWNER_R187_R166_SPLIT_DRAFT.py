@@ -300,13 +300,15 @@ def known_order_intents(p,snap,journal):
     return len(rows)
 
 
-def old_financial_source_matches(scope,deployment,switch,manifest,profile=None):
+def old_financial_source_matches(scope,deployment,switch,manifest,profile=None,prepared_profile_sha256=None):
     if scope!=deployment or scope!=switch:return False
     if scope==manifest['source_commit']:return True
     if manifest.get('runtime_financial_profile_separate') is not True:return False
     if manifest.get('scope')=='INACTIVE_PARENT_ONLY':return True
     return (manifest.get('scope')=='INACTIVE_PARENT_AND_FUTURE_WORKER_ONLY'
-            and type(profile) is dict and profile.get('source_commit')==scope)
+            and type(profile) is dict and profile.get('source_commit')==scope
+            and type(prepared_profile_sha256) is str
+            and prepared_profile_sha256==manifest.get('live_prepare_profile_sha256'))
 
 
 def local_exposure(snap):
@@ -461,7 +463,8 @@ def prepare_before_post(*,allow_exposure=False):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(old_financial_source_matches(oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest,old_profile),
+    need(old_financial_source_matches(oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest,old_profile,
+                                      oldrec.get('native_profile_sha256')),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']))
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))

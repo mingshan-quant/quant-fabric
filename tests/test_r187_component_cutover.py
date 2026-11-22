@@ -91,10 +91,12 @@ class FrozenSourceBoundary(unittest.TestCase):
    with patch.object(o,'read',owned_read):
     actual,verified=o.verify_release(release,pin)
     self.assertEqual(verified,profile)
-    self.assertTrue(o.old_financial_source_matches('financial','financial','financial',actual,verified))
+    prepared=manifest['live_prepare_profile_sha256']
+    self.assertTrue(o.old_financial_source_matches('financial','financial','financial',actual,verified,prepared))
     self.assertFalse(o.old_financial_source_matches('financial','financial','financial',actual))
-    self.assertFalse(o.old_financial_source_matches('financial','financial','financial',actual,dict(verified,source_commit='other')))
-    self.assertFalse(o.old_financial_source_matches('financial','changed','financial',actual,verified))
+    self.assertFalse(o.old_financial_source_matches('financial','financial','financial',actual,verified,'a'*64))
+    self.assertFalse(o.old_financial_source_matches('financial','financial','financial',actual,dict(verified,source_commit='other'),prepared))
+    self.assertFalse(o.old_financial_source_matches('financial','changed','financial',actual,verified,prepared))
     worker.write_bytes(b'worker = 2\n')
     with self.assertRaisesRegex(RuntimeError,'SUPPORT_MEMBER_CHANGED'):
      o.verify_release(release,pin)

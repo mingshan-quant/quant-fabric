@@ -133,6 +133,31 @@ class PartialHeldResume(unittest.TestCase):
         self.assertNotIn('trades',p['flat']);self.assertNotEqual(p['previous'][self.o.DROP],self.o.DROP.read_bytes())
         self.assertEqual(self.snapshot(),before);self.g['event'].assert_not_called()
 
+    def test_future_worker_predecessor_recovery_uses_prepared_profile_pin(self):
+        old_verify=self.g['verify_release']
+        expected='9'*64
+        manifest=dict(source_commit='p'*40,scope='INACTIVE_PARENT_AND_FUTURE_WORKER_ONLY',
+                      runtime_financial_profile_separate=True,live_prepare_profile_sha256=expected)
+        self.g['verify_release']=lambda path,*args: ((manifest,{'source_commit':'b'*40})
+            if path==self.m['old_release'] else old_verify(path,*args))
+        binding=self.o.ROOT/('a'*64)/'input/binding.json'
+        row=json.loads(binding.read_bytes())
+        for prior in (expected,'8'*64):
+            row['native_profile_sha256']=prior
+            raw=json.dumps(row).encode()
+            binding.write_bytes(raw)
+            self.db.execute('UPDATE runs SET record=?',(raw,))
+            self.m['old_record_sha256']=self.o.sha(raw)
+            self.m['preimages'][str(binding)]=self.o.sha(raw)
+            before=self.snapshot()
+            if prior==expected:
+                self.assertEqual(self.recover()['oldrec']['native_profile_sha256'],expected)
+            else:
+                with self.assertRaisesRegex(RuntimeError,'OLD_RELEASE_SOURCE_CHANGED'):
+                    self.recover()
+            self.assertEqual(self.snapshot(),before)
+        self.g['event'].assert_not_called()
+
     def test_unknown_later_stages_cannot_reuse_held_prefix(self):
         for name in ('R187_EXACT_PUBLICATION_RECEIVED.json','SQL_COMMITTED.json','APPLIED.json',
                      'R187_HELD_RESUME_INTENT.json','R187_HELD_RESUME_FAILED_INSPECT_ONLY.json'):

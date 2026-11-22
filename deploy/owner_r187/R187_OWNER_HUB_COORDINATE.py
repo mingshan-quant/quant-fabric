@@ -222,7 +222,8 @@ def recover_held(g):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest,old_profile),
+    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],
+                                         old_manifest,old_profile,oldrec.get('native_profile_sha256')),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
@@ -304,7 +305,8 @@ def recover_failed_selected_hold(g):
     oldrec=consumer._authoritative(oldrec);scope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([scope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(g['old_financial_source_matches'](scope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest,old_profile),
+    need(g['old_financial_source_matches'](scope['source_commit'],deployment['source_commit'],switch['source_commit'],
+                                         old_manifest,old_profile,oldrec.get('native_profile_sha256')),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,
