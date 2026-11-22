@@ -12,28 +12,9 @@ class Throughput(unittest.TestCase):
   return dict(cpu_pct=20,memory_available_fraction=.6,disk_free_bytes=50*1024**3,disk_total_bytes=100*1024**3,**kw)
  def test_presets_single_instance_and_default(self):
   self.assertEqual(throughput.DEFAULT,"中")
-  for level in throughput.LEVELS:
+  for level in ('低', '中'):
    x=throughput.decide(self.sample(),level=level)
-   self.assertEqual(x["safe_concurrency"],1)
- def test_full_uses_quota_and_recovers_at_sustained_cpu_load(self):
-  x = self.sample()
-  x['cpu_pct'] = 100
-  previous = throughput.decide(dict(x, memory_available_fraction=.20), level='满')
-  self.assertFalse(previous['ok'])
-  for level in ('低','低','满'):
-   previous = throughput.decide(x, previous, '满')
-   self.assertTrue(previous['ok']);self.assertEqual(previous['effective_level'], level)
-  self.assertEqual(throughput.decide(x,level='中')['reason'],'CPU_TARGET_BUSY')
-  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=Path(root)),\
-       patch.object(throughput.os,'sched_getaffinity',return_value={0,1},create=True):
-   throughput.S.atomic(Path(root)/'state/throughput_level.json',{'schema_version':1,'throughput_level':'满'})
-   previous['cpu_capacity'] = 2
-   for quota, threads in ((50000,1),(150000,2),(200000,2)):
-    (Path(root)/'cpu.max').write_text(f'{quota} 100000')
-    with self.subTest(quota=quota):
-     self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{str(threads)})
-   with patch.object(throughput.os,'sched_getaffinity',return_value={0}):
-    self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{'1'})
+   self.assertEqual(x["safe_concurrency"],1);self.assertLessEqual(x["cpu_target_pct"],70)
  def test_pressure_and_hysteresis(self):
   x=self.sample();x["memory_available_fraction"]=.24
   previous=throughput.decide(x);self.assertFalse(previous["ok"])
@@ -127,5 +108,41 @@ class Throughput(unittest.TestCase):
    decision=throughput.guard(root)
    self.assertFalse(decision['ok']);self.assertEqual(decision['reason'],'RESOURCE_SOURCE_UNKNOWN')
    self.assertEqual(decision['error'],'FileNotFoundError')
+ def test_full_uses_quota_and_recovers_at_sustained_cpu_load(self):
+  x = self.sample()
+  x['cpu_pct'] = 100
+  previous = throughput.decide(dict(x, memory_available_fraction=.20), level='满')
+  self.assertFalse(previous['ok'])
+  for level in ('低','低','满'):
+   previous = throughput.decide(x, previous, '满')
+   self.assertTrue(previous['ok']);self.assertEqual(previous['effective_level'], level)
+  self.assertEqual(previous['safe_concurrency'],1)
+  self.assertEqual(throughput.decide(x,level='中')['reason'],'CPU_TARGET_BUSY')
+  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=Path(root)),\
+       patch.object(throughput.os,'sched_getaffinity',return_value={0,1},create=True):
+   throughput.S.atomic(Path(root)/'state/throughput_level.json',{'schema_version':1,'throughput_level':'满'})
+   previous['cpu_capacity'] = 2
+   for quota, threads in ((50000,1),(150000,2),(200000,2)):
+    (Path(root)/'cpu.max').write_text(f'{quota} 100000')
+    with self.subTest(quota=quota):
+     self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{str(threads)})
+   with patch.object(throughput.os,'sched_getaffinity',return_value={0}):
+    self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{'1'})
+ def test_ordinary_launch_uses_current_recovery_frame(self):
+  import loop
+  job = dict(candidate_hash='test',item='1',param_id='P1',stage='IS',timerange='test',status='RESERVED')
+  sample = dict(self.sample(),cpu_pct=100,cpu_capacity=2)
+  pressure = throughput.decide(dict(sample,memory_available_fraction=.20),level='满')
+  recovery = throughput.decide(sample,pressure,'满')
+  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=None),\
+       patch.object(throughput.os,'sched_getaffinity',return_value={0,1},create=True),\
+       patch.object(loop,'cost_source_present',return_value=False),patch.object(loop.S,'jobs',return_value=[job]),\
+       patch.object(loop.S,'observe'),patch.object(loop.S,'update_job'),\
+       patch.object(loop.subprocess,'Popen',side_effect=InterruptedError) as launch:
+   throughput.S.atomic(Path(root)/'state/throughput_level.json',{'schema_version':1,'throughput_level':'满'})
+   with self.assertRaises(InterruptedError):
+    loop.iteration(root,guard=lambda _:recovery,package_fn=lambda *_:None)
+   env = launch.call_args.kwargs['env']
+   self.assertEqual({env[k] for k in throughput.child_environment(root)}, {'1'})
 if __name__=="__main__":unittest.main()
 
