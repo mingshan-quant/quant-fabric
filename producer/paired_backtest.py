@@ -8,6 +8,8 @@ Funding uses supplied raw settlement timestamps, rate and mark, without an
 hourly join. Same-time eligibility is a stated scenario convention, not proof
 of the venue's settlement ordering. Fees/slippage/fill fractions are supplied
 assumptions; source references do not turn them into historical paid costs.
+After an unknown fill or disposition, fee, funding and turnover fields cover
+only the simulated flows still known; cash_flow_scope identifies that case.
 """
 from decimal import Decimal, localcontext
 import json
@@ -25,12 +27,6 @@ def _canonical(value):
 
 def _number(value):
     return format(value, 'f')
-
-
-def _leg_value(leg, price):
-    if leg['key'][0] == 'SPOT':
-        return leg['q']*price
-    return leg['collateral']+leg['side']*leg['q']*(price-leg['entry'])
 
 
 def _opening_restrictions(document):
@@ -174,23 +170,35 @@ def _evaluate(d):
     uncertain = False
     gaps = set()
 
+    def known_value(name, position, price):
+        nonlocal uncertain
+        if position['key'][0] == 'SPOT':
+            return position['q']*price
+        value = position['collateral']+position['side']*position['q']*(price-position['entry'])
+        if value <= 0:
+            # Future marks and exits cannot settle a leg whose disposition is unknown.
+            uncertain = True
+            gaps.add('ISOLATED_POSITION_INSOLVENT')
+            del active[name]
+            return None
+        return value
+
     def sample(at, basis):
-        equity, missing = cash, set(gaps)
-        for p in active.values():
+        equity = cash
+        for name,p in tuple(active.items()):
             price = marks.get((at, *p['key']))
             if price is None:
-                missing.add('COMMON_TIME_MARK_MISSING:'+':'.join(p['key']))
+                gaps.add('COMMON_TIME_MARK_MISSING:'+':'.join(p['key']))
                 continue
-            value = _leg_value(p, price)
-            if p['key'][0] == 'PERP' and value <= 0:
-                missing.add('ISOLATED_POSITION_INSOLVENT')
-            equity += value
-        if equity <= 0:missing.add('INSOLVENCY_OR_LIQUIDATION_NOT_MODELLED')
-        if cash < 0:missing.add('ISOLATED_COLLATERAL_OR_CASH_DEFICIT')
-        gaps.update(missing)
+            value = known_value(name, p, price)
+            if value is not None:
+                equity += value
+        if equity <= 0:gaps.add('INSOLVENCY_OR_LIQUIDATION_NOT_MODELLED')
+        if cash < 0:gaps.add('ISOLATED_COLLATERAL_OR_CASH_DEFICIT')
         path.append(dict(at=at.isoformat().replace('+00:00','Z'), basis=basis,
-            equity_usdt=UNKNOWN if missing else _number(equity), gaps=sorted(missing),
-            missing=sorted(missing), free_cash_usdt=_number(cash), open_legs=len(active)))
+            equity_usdt=UNKNOWN if gaps else _number(equity), gaps=sorted(gaps),
+            missing=sorted(gaps), free_cash_usdt=UNKNOWN if uncertain else _number(cash),
+            open_legs=UNKNOWN if uncertain else len(active)))
 
     def apply(event):
         nonlocal cash, fees_total, funding_total, turnover, uncertain
@@ -225,24 +233,25 @@ def _evaluate(d):
             outcomes.append(dict(opportunity_id=name, status=status,
                 requested_reservation_usdt=_number(requested), cash_after_entry_usdt=_number(cash)))
         elif kind in ('EXIT','SETTLEMENT_UNKNOWN'):
-            p = active.pop(name, None)
+            p = active.get(name)
             if p is None:return
             if kind == 'SETTLEMENT_UNKNOWN':
+                del active[name]
                 uncertain = True
                 gaps.add('VENUE_SETTLEMENT_OUTCOME_UNKNOWN:'+':'.join(p['key']))
                 return
             notional = p['q']*p['exit'];fee = notional*fees[p['key'][0]]
-            proceeds = _leg_value(p, p['exit'])
-            if p['key'][0] == 'PERP' and proceeds <= 0:
-                uncertain = True
-                gaps.add('ISOLATED_POSITION_INSOLVENT')
-                return
+            proceeds = known_value(name, p, p['exit'])
+            if proceeds is None:return
+            del active[name]
             cash += proceeds-fee
             fees_total += fee;turnover += notional
         else:
             symbol, rate, mark = body
-            quantity = sum((p['side']*p['q'] for p in active.values()
-                if p['key'] == ('PERP',symbol)), Decimal(0))
+            quantity = Decimal(0)
+            for leg_id,p in tuple(active.items()):
+                if p['key'] == ('PERP',symbol) and known_value(leg_id,p,mark) is not None:
+                    quantity += p['side']*p['q']
             funding = -quantity*mark*rate
             cash += funding;funding_total += funding
             if quantity:changes.append(dict(at=at.isoformat(), symbol=symbol,
@@ -263,6 +272,7 @@ def _evaluate(d):
         equity_usdt=path[-1]['equity_usdt'], net_pnl_usdt=(UNKNOWN if gaps else _number(cash-capital)),
         fees_usdt=_number(fees_total), funding_cash_usdt=_number(funding_total),
         executed_notional_usdt=_number(turnover), turnover_on_initial_capital=_number(turnover/capital),
+        cash_flow_scope=('KNOWN_SIMULATED_SUBTOTALS_ONLY' if uncertain else 'ALL_SUPPLIED_SIMULATED_FLOWS'),
         duplicate_records=duplicates, outcomes=outcomes, funding_changes=changes, equity_path=path,
         missing=sorted(gaps), actual_costs='UNKNOWN_SUPPLIED_FEE_SLIPPAGE_AND_FILL_SCENARIO_ONLY',
         funding_eligibility='MODEL_OPEN_STRICT_BEFORE_SETTLEMENT_EXIT_AT_OR_AFTER_NOT_VENUE_ORDERING_PROOF',
