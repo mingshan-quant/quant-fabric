@@ -137,6 +137,21 @@ class CostStatus(unittest.TestCase):
         self.assertEqual(len(after['simulation']['result_events']),1)
         self.assertEqual(after['cost_observations'],[])
         self.assertEqual(after['cost_observation_status']['failed_events'],1)
+        event = after['simulation']['result_events'][0]
+        with self.assertRaisesRegex(ValueError, '^cost_observation_byte_limit_no_truncation$'):
+            N.build_cost_observation_v1(round_event_id=event['event_id'],
+                native_snapshot_sha256=self.observation['snapshot_sha256'],
+                trade=self.trade, orders=self.orders, source_at=self.observation['source_at'],
+                collected_at=after['generated_at'])
+
+    def test_overlong_order_id_keeps_native_result_unknown(self):
+        self.assertEqual(len(self.snapshot(gzip_transport=True)['simulation']['result_events']), 1)
+        self.orders[0]['order_id'] = 'dry_run_' + 'x' * 249
+        self.write_tables()
+        self.observation['snapshot_sha256'] = self.snapshot_hash()
+        result = self.snapshot(gzip_transport=True)
+        self.assertEqual(result['simulation']['result_events'], [])
+        self.assertNotIn('cost_observations', result)
 
     def test_bad_optional_dependency_keeps_every_old_round(self):
         before = self.snapshot_without_costs(gzip_transport=True)
