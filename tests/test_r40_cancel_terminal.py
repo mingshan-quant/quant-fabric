@@ -109,7 +109,7 @@ class ExactHook(unittest.TestCase):
             def is_cancel_order_result_suitable(self,result):return bool(result)
         Exchange.cancel_order=method('cancel_order',{})
         Exchange.cancel_order_with_result=method('cancel_order_with_result',{'logger':types.SimpleNamespace(warning=lambda *a:None)})
-        account=types.SimpleNamespace(cancel_return=lambda *args:receipts.append(args))
+        account=types.SimpleNamespace(binding={'mode':'DRYRUN'},cancel_return=lambda *args:receipts.append(args))
         install_cancel_terminal_hooks(Exchange,account)
         return Exchange(),receipts
     def test_real_original_cancel_same_fetch_captured_before_mutation(self):
