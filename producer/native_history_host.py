@@ -137,13 +137,19 @@ def child_labels(request):
         'com.quant-fabric.native-history.source': request['source_manifest_sha256']}
 
 
-def create_arguments(parent, request, image, cache=None):
+def create_arguments(parent, request, image, cache=None, *, host_limits=None):
     """No request-supplied command, mount, environment or resource parameter."""
+    # Standalone descriptor bootstrap retains its original CLI arguments.
+    memory, cpus = '4g', '2'
+    if host_limits is not None:
+        memory = str(host_limits['Memory'])
+        cores, fraction = divmod(host_limits['NanoCpus'], 1_000_000_000)
+        cpus = f'{cores}.{fraction:09d}'.rstrip('0').rstrip('.')
     args = ['create', '--pull', 'never', '--platform', 'linux/arm64',
         '--name', child_name(request), '--hostname', 'qf-native-history',
         '--network', 'none', '--add-host', 'qf-public-egress:127.0.0.1',
         '--read-only', '--user', '1000:1000', '--cap-drop', 'ALL',
-        '--security-opt', 'no-new-privileges', '--memory', '4g', '--cpus', '2',
+        '--security-opt', 'no-new-privileges', '--memory', memory, '--cpus', cpus,
         '--pids-limit', '128', '--restart', 'no', '--workdir', ROOT,
         '--tmpfs', '/tmp:rw,nosuid,nodev,size=268435456',
         '--entrypoint', '/usr/local/bin/python3.14']
@@ -190,8 +196,9 @@ def expected_descriptor(contract, parent, request, image, cache=None):
     need(host['NetworkMode'] == 'none' and host['ReadonlyRootfs'] is True
          and host['Privileged'] is False and host['CapDrop'] == ['ALL']
          and not host['CapAdd'] and host['RestartPolicy'] == {'Name': 'no', 'MaximumRetryCount': 0}
-         and host['AutoRemove'] is False and host['Memory'] == 4*1024**3
-         and host['NanoCpus'] == 2_000_000_000 and host['PidsLimit'] == 128
+         and host['AutoRemove'] is False and host['PidsLimit'] == 128
+         and type(host['Memory']) is int and 6*1024**2 <= host['Memory'] < 2**63
+         and type(host['NanoCpus']) is int and 0 < host['NanoCpus'] < 2**63
          and (host.get('OomKillDisable') is None or host.get('OomKillDisable') is False)
          and host['ExtraHosts'] == ['qf-public-egress:127.0.0.1']
          and host['SecurityOpt'] == ['no-new-privileges']
@@ -301,7 +308,9 @@ class Monitor:
         custody = self._save(request_sha256=identity,
             running_record_id=request['running_record_id'], name=child_name(request),
             container_id=None, phase='CREATE_INTENT', reason=None)
-        result = self.call(create_arguments(self.parent, request, self.image, cache), timeout=30)
+        args = create_arguments(self.parent, request, self.image, cache,
+                                host_limits=self.contract['HostConfig'])
+        result = self.call(args, timeout=30)
         need(result.returncode == 0, 'history_create_outcome_requires_inspection')
         cid = result.stdout.decode().strip()
         need(re.fullmatch('[a-f0-9]{64}', cid), 'history_created_identity_unknown')
