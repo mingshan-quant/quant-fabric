@@ -2006,7 +2006,7 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
             # A busy writer prevented inspection. Retry on a later normal tick
             # before persisting a verdict about the independently captured data.
             result['status'] = 'WAIT_NR_JOINT_SOURCE'
-        except (OSError, KeyError, ValueError, TypeError, IndexError, ArithmeticError) as error:
+        except (OSError, KeyError, ValueError, TypeError, IndexError, ArithmeticError, AttributeError, RecursionError) as error:
             result['joint_input_gap'] = str(error)[:160]
     return result
 
@@ -2030,6 +2030,7 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         return n
 
     def time(value):
+        need(type(value) is str, 'TIMESTAMP')
         dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
         need(dt.tzinfo is not None, 'TIMESTAMP_ZONE')
         return dt
@@ -2039,7 +2040,8 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         need(type(raw) is bytes and 0 < len(raw) <= MAX_SOURCE, 'ORIGINAL_BYTES')
         return _json(raw)
 
-    need(set(originals) == {'observed_opportunity','shadow_opportunity','shadow_round','shadow_config'}, 'SOURCE_SET')
+    need(set(originals) == {'observed_opportunity','observed_account','shadow_opportunity','shadow_account',
+                            'shadow_round','shadow_config'}, 'SOURCE_SET')
     arm = rule['shadow_arm']
     need(S.digest(originals['shadow_config']) == arm['public_config_sha256'], 'SHADOW_CONFIG_PIN')
     config = original('shadow_config')
@@ -2068,6 +2070,37 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         body = _json(request['body'])
         plan = body['position_plan']
         account = record['account']
+        # Local trusted-reader originals only. They never enter the feedback payload.
+        raw = originals['observed_account' if packet is payload else 'shadow_account']
+        need(type(raw) is bytes and 0 < len(raw) <= (4_000_000 if e['mode'] == 'LIVE' else MAX_SOURCE),
+             'ACCOUNT_ORIGINAL_BYTES')
+        source = _json(raw)
+        need(type(source) is dict, 'ACCOUNT_ORIGINAL_SCHEMA')
+        if e['mode'] == 'LIVE':
+            # live_account_v1.full_scope hashes the entire saved envelope, not a projection.
+            need(S.digest(raw) == plan['source_sha256'] and set(source) == {
+                'venue','permissions','permission_sources','reconciliation','no_order_queries','no_order_proofs'},
+                'LIVE_ACCOUNT_PIN')
+            venue = source['venue']
+            need(source['reconciliation']['reconciled'] is True and venue['positions'] == []
+                 and venue['open_orders'] == []
+                 and number(venue['equity']) == number(venue['account']['totalMarginBalance'])
+                 and number(venue['available_balance']) == number(venue['account']['availableBalance']),
+                 'LIVE_ACCOUNT_ORIGINAL')
+        else:
+            # A frozen paper wallet records the open native SQLite trade and order IDs
+            # before this particular plan. Its planner pins the fields prior to adding the pin.
+            pin = source.pop('source_sha256')
+            need(e['mode'] == 'DRYRUN' and source['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
+                 and S.digest(source) == pin == plan['source_sha256'], 'PAPER_ACCOUNT_PIN')
+            need(source['open_trade_ids'] == [] and source['open_order_ids'] == []
+                 and number(source['raw_paper_wallet_used']) == number(source['filled_entry_fees_not_yet_debited']) == 0
+                 and number(source['raw_paper_wallet_free']) == number(source['equity']) == number(source['available_balance'])
+                 and number(source['unreflected_reservations']) == 0, 'PAPER_ACCOUNT_ORIGINAL')
+            venue = source
+        need(venue['observed_at'] == plan['observed_at']
+             and number(venue['equity']) == number(plan['equity'])
+             and number(venue['available_balance']) == number(plan['available_before']), 'ACCOUNT_PLAN_BINDING')
         slot = time(body['signal_at'])
         account_at = time(account['observed_at'])
         need(plan['policy']['algorithm'] == plan['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1'
@@ -2077,7 +2110,8 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
              and account['reconciled'] is True
              # The signed plan can acquire its account observation after candle close.
              and account_at <= time(ex['opened_at'])
-             and (account_at - slot).total_seconds() < plan['policy']['signal_ttl_seconds']
+             # The account gate permits at most 20s of observation age and no future signal.
+             and -20 <= (account_at - slot).total_seconds() < plan['policy']['signal_ttl_seconds']
              and account['open_positions'] == [] and account['open_orders'] == []
              and number(account['unreflected_reservations']) == number(plan['unreflected_reservations']) == 0
              and number(account['equity']) == number(plan['equity']) > 0

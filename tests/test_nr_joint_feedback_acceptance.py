@@ -39,6 +39,14 @@ class JointRound(unittest.TestCase):
         self.payload, _ = self.f.event()
         self.event = self.payload['event']
         self.execution = self.payload['round_execution']
+        # Inert LIVE-shaped observed round; the other arm keeps dry-run order identities.
+        self.event.update(mode='LIVE', entry_order_ids=['101'], exit_order_ids=['102'],
+                          entry_order_id='101', exit_order_id='102')
+        self.execution.update(kind='NATIVE_LIVE_ROUND_EXECUTION_V1',
+                              net_profit_basis='EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING',
+                              fee_basis='EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS')
+        for fill, oid in zip(self.execution['fills'], ['101', '102']):
+            fill['order_id'] = oid
         self.after = self.f.after_close_clock()
         self.observed = datetime.fromisoformat(nr.stamp(14.01))
         # The live account is sampled while the closed candle is being acted on.
@@ -84,13 +92,26 @@ class JointRound(unittest.TestCase):
             fill.update(price='100' if fill['leg']=='ENTRY' else '101', quantity=str(quantity))
         self.exit_rule()
 
-    def replay_opportunity(self, *, peer_signal=True):
+    def replay_opportunity(self, *, peer_signal=True, paper=False, live_positions=()):
         bot, binding, control, _ = policy.ForecastPlanContract().fixture()
         binding['pairs'] = list(self.rule['execution_pairs'])
         control['account_gate'].update(observed_at=self.account_at, unreflected_reservations='0', open_positions=[], open_orders=[])
-        venue_fact = {k:v for k,v in control['account_gate'].items() if k != 'source_sha256'}
-        control['account_gate']['source_sha256'] = control['live_venue']['source_sha256'] = S.digest(venue_fact)
-        self.account_original = dict(venue_fact,source_sha256=S.digest(venue_fact),reconciled=True)
+        wallet = control['account_gate']
+        if paper:
+            account = dict(observed_at=self.account_at, raw_paper_wallet_free=float(wallet['available_balance']),
+                           raw_paper_wallet_used=0, filled_entry_fees_not_yet_debited=0, equity=wallet['equity'],
+                           available_balance=wallet['available_balance'], unreflected_reservations='0', open_order_ids=[],
+                           open_trade_ids=[], source='NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS')
+            pin = S.digest(account)
+            self.paper_account_raw = S.canonical(dict(account, source_sha256=pin))
+        else:
+            venue = dict(observed_at=self.account_at, positions=list(live_positions), open_orders=[], equity=wallet['equity'],
+                         available_balance=wallet['available_balance'],
+                         account=dict(totalMarginBalance=wallet['equity'],availableBalance=wallet['available_balance']))
+            self.live_account_raw = S.canonical(dict(venue=venue, permissions={}, permission_sources=[],
+                reconciliation={'reconciled':True}, no_order_queries=[], no_order_proofs=[]))
+            pin = S.digest(self.live_account_raw)
+        wallet['source_sha256'] = control['live_venue']['source_sha256'] = pin
         prototype = next(iter(bot.exchange.markets.values()))
         bot.exchange.markets = {p: copy.deepcopy(prototype) for p in binding['pairs']}
         bot.dataprovider.get_analyzed_dataframe.side_effect = lambda p,t: (self.frames[p], None)
@@ -178,7 +199,7 @@ class JointRound(unittest.TestCase):
     def shadow_originals(self, exit_quote='101', no_signal=False):
         # A separate call to the frozen planner and a hypothetical dry-run fill model.
         # No execution value, fee or PnL is read from the observed round to price this arm.
-        order,plan,refused=self.replay_opportunity(peer_signal=not no_signal)
+        order,plan,refused=self.replay_opportunity(peer_signal=not no_signal,paper=True)
         packet,_=self.f.event()
         observed=self.payload
         event=packet['event']
@@ -198,7 +219,7 @@ class JointRound(unittest.TestCase):
         nr.attach(packet,[nr.original(packet, position_plan=plan, order_plan=order,
                   signal_at=nr.stamp(14),fee_rate=order['fee_rate'])])
         self.exit_rule()
-        def coverage(payload,refusal):
+        def coverage(payload,refusal,accepted_plan):
             row=self.frames[self.peer].iloc[-1]
             analysis=row['qf_frozen_signal_context']
             if no_signal:
@@ -213,13 +234,39 @@ class JointRound(unittest.TestCase):
                     decision_observed_at=costs['funding_observed_at'],commission_funding_observation=costs)
                 analysis=json.dumps(ctx)
             ex=payload['round_execution']
-            return S.canonical(dict(feedback_sha256=S.digest(payload),account=self.account_original,
-                 peer_callbacks=[dict(pair=self.peer,account_source_sha256=self.account_original['source_sha256'],
+            account = dict(source_sha256=accepted_plan['source_sha256'], observed_at=accepted_plan['observed_at'],
+                           reconciled=True, open_positions=[], open_orders=[], equity=accepted_plan['equity'],
+                           available_balance=accepted_plan['available_before'],
+                           unreflected_reservations=accepted_plan['unreflected_reservations'])
+            return S.canonical(dict(feedback_sha256=S.digest(payload),account=account,
+                 peer_callbacks=[dict(pair=self.peer,account_source_sha256=accepted_plan['source_sha256'],
                                       analysis_json=analysis,flags=[int(row['enter_long']),int(row['enter_short'])],
                                       refusal=refusal)], round_order_ids=[f['order_id'] for f in ex['fills']],
                  round_position_ids=[ex['trade_id']]))
-        return dict(observed_opportunity=coverage(observed,None if no_signal else self.refusal),
-                    shadow_opportunity=coverage(packet,refused),shadow_round=S.canonical(packet),shadow_config=self.public_config)
+        return dict(observed_opportunity=coverage(observed,None if no_signal else self.refusal,self.plan),
+                    observed_account=self.live_account_raw, shadow_account=self.paper_account_raw,
+                    shadow_opportunity=coverage(packet,refused,plan),shadow_round=S.canonical(packet),shadow_config=self.public_config)
+
+    def test_empty_projection_cannot_replace_bound_position_or_order_originals(self):
+        originals = self.shadow_originals()
+        for name, field in [('observed_account','positions'), ('observed_account','open_orders'),
+                            ('shadow_account','open_trade_ids'), ('shadow_account','open_order_ids')]:
+            with self.subTest(name=name, field=field):
+                fact = json.loads(originals[name])
+                (fact['venue'] if name == 'observed_account' else fact)[field] = [1]
+                changed = dict(originals, **{name:S.canonical(fact)})
+                out = F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:changed)
+                self.assertEqual(out['status'],'INCOMPLETE',out)
+                self.assertIn('ACCOUNT_PIN',out['joint_input_gap'])
+        # Even a valid pin proves the opposite when the account original actually contains a position.
+        self.order,self.plan,self.refusal = self.replay_opportunity(live_positions=[{'symbol':'SOLUSDT','positionAmt':'1'}])
+        self.attach_accepted(self.plan)
+        nonflat = self.shadow_originals()
+        self.assertEqual(S.digest(nonflat['observed_account']), self.plan['source_sha256'])
+        self.assertEqual(json.loads(nonflat['observed_opportunity'])['account']['open_positions'], [])
+        out = F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:nonflat)
+        self.assertEqual((out['status'],out['joint_input_gap']), ('INCOMPLETE','NR_JOINT_LIVE_ACCOUNT_ORIGINAL'))
+
 
     def test_complete_refusal_and_independent_shadow_fills(self):
         self.assertEqual(self.rule['comparison_scope'],F.NR_TWO_PAIR)
@@ -260,7 +307,7 @@ class JointRound(unittest.TestCase):
         self.assertEqual(self.frozen_bytes,(self.rule_path.read_bytes(),self.consumed.read_bytes()))
 
     def test_account_snapshot_after_fill_or_at_signal_expiry_cannot_describe_entry(self):
-        for account_minute, fill_minute in ((14.06, 14.05), (15, 15)):
+        for account_minute, fill_minute in ((4, 14.05), (14.06, 14.05), (15, 15)):
             with self.subTest(account_minute=account_minute, fill_minute=fill_minute):
                 self.account_at = nr.stamp(account_minute)
                 self.execution['opened_at'] = nr.stamp(fill_minute)
@@ -273,6 +320,37 @@ class JointRound(unittest.TestCase):
                                                      joint_reader=lambda *_: originals)
                 self.assertEqual(result['status'], 'INCOMPLETE')
                 self.assertEqual(result['joint_input_gap'], 'NR_JOINT_FLAT_ACCOUNT_ORIGINAL')
+
+    def test_malformed_optional_shadow_timestamp_does_not_starve_the_next_round(self):
+        self.close_and_receive()
+        originals = self.shadow_originals()
+        shadow = json.loads(originals['shadow_round'])
+        shadow['round_execution']['opened_at'] = None
+        originals['shadow_round'] = S.canonical(shadow)
+        F.advance_bar_replay(self.root, python='unused', clock=self.after,
+                             nr_joint_reader=lambda *_: originals)
+        first = S.load(self.work / 'decision.json')
+        self.assertEqual(first['status'], 'INCOMPLETE')
+        self.assertIn('joint_input_gap', first)
+
+        second = copy.deepcopy(self.payload)
+        event = second['event']
+        event['sequence'] = event['trade_id'] = 2
+        event['event_id'] = 'round-' + S.digest(dict(run_id=event['run_id'], event_type='ROUND_CLOSED', sequence=2))
+        second['round_execution'].update(trade_id=2, event_id=event['event_id'])
+        for leg, fill in zip(('entry','exit'), second['round_execution']['fills']):
+            oid = str(int(fill['order_id']) + 100)
+            event[leg+'_order_ids'] = [oid]
+            event[leg+'_order_id'] = fill['order_id'] = oid
+        nr.attach(second, [nr.original(second, position_plan=self.plan, order_plan=self.order,
+                                       signal_at=nr.stamp(14), fee_rate=self.order['fee_rate'])])
+        self.hub.events.append(dict(sequence=2, payload=second))
+        nr.cycle(self.root, self.f.key, self.hub)
+        self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'], 2)
+        self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after + 120), 'PROGRESS')
+        path = self.root / 'state/feedback_replays' / F._replay_key(second) / 'decision.json'
+        self.assertEqual(S.load(path)['transport_sequence'], 2)
+        self.assertEqual(S.load(self.work / 'decision.json'), first)
 
     def native_tick(self):
         import loop
