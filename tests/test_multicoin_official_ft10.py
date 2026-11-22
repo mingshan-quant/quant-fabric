@@ -404,6 +404,43 @@ class OfficialMultiCoin(unittest.TestCase):
             official_minimum=str(minimum),low_price=str(low),low_minimum=str(low_min),low_notional=str(current),
             frozen_plan=plan,order=order,min_stake_method='REAL_OFFICIAL_NOT_STUBBED'))
 
+    def test_partial_native_order_keeps_original_writer_after_reopen(self):
+        from executor.feedback_v1 import retain_entry_request_originals
+        self.bot.strategy.order_types = {**self.bot.strategy.order_types, 'entry': 'limit'}
+        self.exchange.fetch_l2_order_book = lambda pair, limit: {
+            'bids': [[self.rates[pair]*.99, 1000.]], 'asks': [[self.rates[pair]*1.05, 1000.]]}
+        self.assertFalse(self.enter(ETH))
+        self.poll()
+        self.assertTrue(self.enter(ETH))
+        trade, = Trade.get_open_trades()
+        order_id = trade.orders[0].order_id
+        order = self.exchange.fetch_dry_run_order(order_id)
+        self.assertEqual(order['status'], 'open')
+        # Official dry-run fills limit orders all at once. Supply the partial
+        # exchange event; let the SDK book it and reopen the real SQLite DB.
+        fill = .004
+        order.update(filled=fill, remaining=order['amount']-fill, cost=fill*order['price'])
+        self.exchange.add_dry_order_fee(ETH, order, 'maker')
+        self.bot.update_trade_state(trade, order_id, action_order=dict(order), send_msg=False)
+        trade_id = trade.id
+
+        def retained():
+            snapshot = collect_native(self.state, self.record)
+            evidence = retain_entry_request_originals(self.state, self.record, snapshot)
+            self.assertEqual(evidence['entry_request_evidence_status'], 'AVAILABLE')
+            self.assertEqual([(r['pair'],r['order_id']) for r in evidence['entry_request_originals']],
+                             [(ETH, order_id)])
+            self.assertEqual(snapshot['filled_positions'][str(trade_id)]['amount'], '0.004')
+            return snapshot['snapshot_sha256'], evidence['entry_request_originals'][0]['body_sha256']
+        original = retained()
+        with self.assertRaisesRegex(ValueError, 'native_state_writer_binding'):
+            collect_native(self.state, dict(self.record, package_sha256='f'*64))
+        Trade.session.remove()
+        init_db('sqlite:///'+str(self.state/'trades.dryrun.sqlite'))
+        self.exchange._dry_run_open_orders.clear()
+        self.assertEqual(self.exchange.fetch_dry_run_order(order_id)['filled'], fill)
+        self.assertEqual(retained(), original)
+
     @unittest.skipUnless(platform.machine() in ('x86_64', 'amd64'), 'Requires verified native hooks.')
     def test_partial_cancel_recovers_original_id_without_zero_fill_release(self):
         self.bot.strategy.order_types = {**self.bot.strategy.order_types, 'entry': 'limit'}

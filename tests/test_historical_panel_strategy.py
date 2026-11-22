@@ -58,6 +58,23 @@ class Panel(unittest.TestCase):
         for p in PAIRS:
             pd.testing.assert_frame_equal(before[p],self.signals(s,p).iloc[:900])
 
+    def test_thirteen_peers_are_consumed_by_actual_sdk_strategy_without_eight_coin_cap(self):
+        pairs = [f'P{i:02d}/USDT:USDT' for i in range(13)]
+        self.frames = {p:pd.DataFrame(dict(date=self.dates,
+            close=100*np.exp((i-6)*.0001*np.arange(len(self.dates))),volume=1.))
+            for i,p in enumerate(pairs)}
+        c=config();c['exchange']['pair_whitelist']=pairs;c['qf_panel_history']['pairs']=pairs
+        s=self.strategy(c);calls=[]
+        def read(pair,timeframe):
+            calls.append((pair,timeframe));return self.frames[pair].copy()
+        s.dp=SimpleNamespace(get_pair_dataframe=read)
+        outputs={p:self.signals(s,p) for p in pairs}
+        self.assertEqual(len(calls),13*13)
+        self.assertEqual({p for p,_ in calls},set(pairs))
+        self.assertGreater(outputs[pairs[-1]].enter_long.sum(),0)
+        self.assertGreater(outputs[pairs[0]].enter_short.sum(),0)
+        self.assertEqual(sum(outputs[p].enter_long.sum()+outputs[p].enter_short.sum() for p in pairs[1:-1]),0)
+
     def test_missing_peer_and_nonpositive_or_unknown_current_bar_never_become_zero_score(self):
         for bad in ('missing',0,np.nan,np.inf):
             with self.subTest(bad=bad):

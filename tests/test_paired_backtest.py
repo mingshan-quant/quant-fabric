@@ -32,6 +32,19 @@ def document():
             price='100',source_ref='synthetic/mark') for market in ('SPOT','PERP')])
 
 
+def register_document(root,base):
+    def pin(path):return dict(path=str(path),bytes=path.stat().st_size,sha256=F.digest(path.read_bytes()))
+    data=base/'document.json';data.write_text(json.dumps(document()))
+    plan=base/'plan.json';plan.write_text(json.dumps(dict(schema='QF_PAIRED_COST_PLAN_V1',
+        recipe_identity=dict(document_sha256=pin(data)['sha256']),document=pin(data),
+        sources={n:{k:v for k,v in pin(ROOT/n).items() if k!='path'} for n in
+            ('producer/paired_backtest.py','producer/research_evaluation.py','producer/freqai_research.py')})))
+    spec=dict(backend='PAIRED_COST_BACKTEST',hypothesis='known paired accounting',data_use='SEEN_DEVELOPMENT',
+        source_sha256=F.digest(Path(F.__file__).read_bytes()),as_of='2025-01-02T00:00:00Z',
+        ready_at='2025-01-02T00:00:00Z',inputs=dict(plan=pin(plan)))
+    F.append_trial(root,'paired',dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+
+
 class Paired(unittest.TestCase):
     def test_flat_pair_loses_four_fees_on_one_account_not_two_profits(self):
         d=document();original=deepcopy(d);r=P.evaluate_pairs(d)
@@ -190,16 +203,7 @@ class Paired(unittest.TestCase):
     def test_existing_journal_actually_executes_then_decides_and_does_not_repeat(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve();root=base/'runtime';(root/'state').mkdir(parents=True)
-            def pin(path):return dict(path=str(path),bytes=path.stat().st_size,sha256=F.digest(path.read_bytes()))
-            data=base/'document.json';data.write_text(json.dumps(document()))
-            plan=base/'plan.json';plan.write_text(json.dumps(dict(schema='QF_PAIRED_COST_PLAN_V1',
-                recipe_identity=dict(document_sha256=pin(data)['sha256']),document=pin(data),
-                sources={n:{k:v for k,v in pin(ROOT/n).items() if k!='path'} for n in
-                    ('producer/paired_backtest.py','producer/research_evaluation.py','producer/freqai_research.py')})))
-            spec=dict(backend='PAIRED_COST_BACKTEST',hypothesis='known paired accounting',data_use='SEEN_DEVELOPMENT',
-                source_sha256=F.digest(Path(F.__file__).read_bytes()),as_of='2025-01-02T00:00:00Z',
-                ready_at='2025-01-02T00:00:00Z',inputs=dict(plan=pin(plan)))
-            F.append_trial(root,'paired',dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+            register_document(root,base)
             with patch('producer.runtime_context_v1.execution_guard',return_value=dict(ok=False)):
                 self.assertEqual(F.run_registered_batch(root,['paired'])['experiments'][0]['state'],'WAIT_RESOURCE')
                 self.assertEqual(len((root/'records/qfthin_research.jsonl').read_text().splitlines()),1)

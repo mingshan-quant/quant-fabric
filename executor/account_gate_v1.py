@@ -191,7 +191,8 @@ class AccountGate:
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote','entry_source'},'complete_intent_required')
+        if 'entry_source' in intent:need(self.mode=='TEST' and self.incident is None,'TEST_entry_source_only')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -213,7 +214,8 @@ class AccountGate:
 
     def _reserve_intent_in(self,c,intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan','commission_quote','entry_source'},'complete_intent_required')
+        if 'entry_source' in intent:need(self.mode=='TEST' and self.incident is None,'TEST_entry_source_only')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -245,6 +247,21 @@ class AccountGate:
                   (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
         return self._row(c,intent['intent_id'])
 
+    def selected_test_entry_record(self,c,choice,now):
+        if self.mode!='TEST' or self.incident is not None or not isinstance(choice,dict):return None
+        try:
+            row=c.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(choice['package_sha256'],)).fetchone()
+            if not row or row[:2]!=(choice['run_id'],'PREPARED'):return None
+            record=json.loads(row[2])
+            if (record['mode']=='DRYRUN' and record['run_id']==choice['run_id']
+                    and record['package_sha256']==choice['package_sha256']
+                    and digest(record)==choice['prepared_sha256'] and record['expires_at']==choice['expires_at']
+                    and now<utc(record['expires_at'])):
+                return record
+        except (ValueError, KeyError, TypeError):
+            pass
+        return None
+
     def _entry_reason(self,c,body,notional,leverage,*,executing=False,checkpoint=None):
         now=self.clock();state=self._state(c);obs=state['observation']
         if self.mode=='LIVE' and state.get('live_enabled')is not True:return 'LIVE_DISABLED'
@@ -255,7 +272,19 @@ class AccountGate:
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
                 or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
                 or body['pair'] not in r.get('pairs',[])):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
-        if utc(r['expires_at'])<=now:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        choice=state.get('entry_source')
+        use_choice=choice and choice['writer_run_id']==body['run_id']
+        if 'entry_source' in body or use_choice:
+            if (self.mode!='TEST' or not use_choice or body.get('entry_source')!=choice
+                    or utc(body['signal_at'])<utc(choice['selected_at'])):
+                return 'ENTRY_SOURCE_NOT_SELECTED'
+            if self.selected_test_entry_record(c,choice,now) is None:
+                return 'ENTRY_SOURCE_CHANGED_OR_EXPIRED'
+            if utc(r['expires_at'])<=now:
+                if choice.get('entry_authority_version')!=1:return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+                if not obs or number(obs['position_margin'])<=0:return 'HELD_TEST_POSITION_NOT_OBSERVED'
+        elif utc(r['expires_at'])<=now:
+            return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if r.get('execution_commission_read') is not None or 'commission_quote' in body:
             if self.commission_quote_check is None:return 'COMMISSION_QUOTE_READER_NOT_INSTALLED'
             try:

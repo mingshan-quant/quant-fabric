@@ -32,7 +32,7 @@ flowchart LR
 | `deploy` | 依赖来源、systemd入口与部署恢复定义 | 安装、服务启动与恢复工具 |
 | `docs` | 工程、历史与重建导航 | 工程入口、维护与审查人员 |
 | `executor` | Hub策略执行、风控、对账与恢复 | Hub执行、API与反馈程序 |
-| `governance` | 仓库预算、发布约束与历史基线 | 维护人员、仓库检查与发布工具 |
+| `governance` | 仓库文件预算策略 | 维护人员与仓库检查工具 |
 | `producer` | Mini节点入口、研究配置与反馈传输 | Mini研究、模拟交易与备份程序 |
 | `runtime` | Hub API、报告及工程运行源 | Hub API、日报与巡查程序 |
 | `schemas` | Hub任务、交付与研究身份数据合同 | 配置、协议检查程序与测试 |
