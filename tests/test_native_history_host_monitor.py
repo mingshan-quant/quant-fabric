@@ -254,6 +254,98 @@ class HostCustody(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'history_full_container_descriptor_changed'):
             H.verify_container(original,expected,H.child_name(self.engine.request),IMAGE)
 
+    def test_large_slot_directory_read_is_by_original_index_and_slow_slots_rotate(self):
+        request,parent,contract=fixture()
+        pending=[]
+        clock=[0.]
+        def call(args,*,timeout):
+            if args[6]==H.READ_CODE:value={'history_slots':[1,2,3,4]}
+            elif args[6]==H.READ_SLOT_CODE:
+                pending.append(int(args[7]));clock[0]+=11;value=None
+            else:self.fail('only read-only observations expected')
+            return subprocess.CompletedProcess(args,0,json.dumps(value).encode(),b'')
+        monitor=H.Monitor(parent=parent,contract=contract,image=IMAGE,call=call,
+                          inspect=None,state={},persist=lambda value:None)
+        with patch.object(H.time,'monotonic',side_effect=lambda:clock[0]):
+            for _ in range(5):monitor.tick()
+        self.assertEqual(pending,[1,2,3,4,1])
+
+    def test_equivalent_public_budget_json_does_not_strand_an_admitted_child(self):
+        self.setup_monitor()
+        projection=json.loads(H.slot_policy(self.engine.contract,3))
+        self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+json.dumps(projection,indent=2))
+        self.tick()
+        self.assertEqual((self.count('create'),self.count('start')),(1,1))
+
+    def test_host_and_guest_reject_same_invalid_slot_environment_before_create(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
+        import throughput
+        for raw in ('0','02','２','false','{"maximum":true}'):
+            with self.subTest(raw=raw),patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':raw}):
+                with self.assertRaises(ValueError):throughput.history_policy()
+                self.setup_monitor()
+                self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+raw)
+                self.tick()
+                self.assertEqual(self.count('create'),0)
+
+    def test_duplicate_slot_budget_rejected_by_guest_and_host_before_creation(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
+        import throughput
+        for field in ('maximum','nano_cpus','memory_bytes'):
+            self.setup_monitor()
+            projection=H.slot_policy(self.engine.contract,3)
+            for first in (0,json.loads(projection)[field]):
+                with self.subTest(field=field,first=first):
+                    self.setup_monitor()
+                    raw='{"'+field+'":'+str(first)+','+projection[1:]
+                    with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':raw}):
+                        with self.assertRaisesRegex(ValueError,'duplicate'):throughput.history_policy()
+                    self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+raw)
+                    self.tick()
+                    self.assertEqual((self.count('create'),self.count('start')),(0,0))
+                    self.assertEqual(self.state['native_history']['reason'],'history_duplicate_slot_field')
+
+    def test_observed_child_cost_must_equal_original_frozen_descriptor(self):
+        self.setup_monitor()
+        projection=H.slot_policy(self.engine.contract,3)
+        self.monitor.parent['Config']['Env'].append('QF_RESEARCH_HISTORY_SLOTS='+projection)
+        self.engine.contract['HostConfig']['Memory']+=1024**2
+        self.tick()
+        self.assertEqual(self.count('create'),0)
+        self.assertEqual(self.state['native_history']['reason'],'history_slot_resources_differ_from_descriptor')
+
+    def test_two_original_custodies_recover_after_interrupted_first_create(self):
+        first,parent,contract=fixture()
+        second=dict(first,experiment_id='second',running_record_id='2'*64,
+                    registration_record_id='3'*64,recipe_key='4'*64,
+                    request=dict(path=H.ROOT+'/records/second/native_history/REQUEST.json',bytes=1024,sha256='5'*64))
+        engines=[Engine(first,parent,contract),Engine(second,parent,contract)]
+        ids=['a'*64,'b'*64];engines[0].create_timeout=True
+        names=[H.child_name(engine.request) for engine in engines]
+        def call(args,*,timeout):
+            if args[0]=='exec' and args[6]==H.READ_CODE:
+                return subprocess.CompletedProcess(args,0,json.dumps([e.request for e in engines]).encode(),b'')
+            if args[0]=='exec':i=[e.request['request']['sha256'] for e in engines].index(args[7])
+            elif args[0]=='create':i=names.index(args[args.index('--name')+1])
+            else:i=ids.index(args[1])
+            with patch(__name__+'.CID',ids[i]):return engines[i].call(args,timeout=timeout)
+        def inspect(identity):
+            i=ids.index(identity) if identity in ids else names.index(identity)
+            with patch(__name__+'.CID',ids[i]):return engines[i].inspect(identity)
+        state={}
+        def restart():return H.Monitor(parent=parent,contract=contract,image=IMAGE,call=call,
+            inspect=inspect,state=state,persist=lambda current:None)
+        restart().tick()
+        self.assertEqual([state[k]['phase'] for k in ('native_history','native_history_2')],['CREATE_INTENT','START_REQUESTED'])
+        restart().tick()
+        for e in engines:e.created['State'].update(Status='exited',Running=False,ExitCode=0)
+        restart().tick()
+        for i,key in enumerate(('native_history','native_history_2')):
+            self.assertEqual((state[key]['container_id'],state[key]['phase']),(ids[i],'EXITED_PUBLISHED'))
+            self.assertEqual([c[0] for c in engines[i].calls].count('create'),1)
+            self.assertEqual([c[0] for c in engines[i].calls].count('start'),1)
+            self.assertEqual(engines[i].request['host_exit']['request_sha256'],engines[i].request['request']['sha256'])
+
     def test_fixed_arguments_exclude_signer_and_keep_original_lock_mount(self):
         request, parent, contract = fixture()
         args = H.create_arguments(parent, request, IMAGE)

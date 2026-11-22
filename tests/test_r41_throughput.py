@@ -15,6 +15,70 @@ class Throughput(unittest.TestCase):
   for level in ('低', '中'):
    x=throughput.decide(self.sample(),level=level)
    self.assertEqual(x["safe_concurrency"],1);self.assertLessEqual(x["cpu_target_pct"],70)
+ def test_caps_follow_frozen_child_cost_and_current_vm_capacity(self):
+  import json
+  resources=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)
+  fixed=json.dumps(dict(maximum=5,**resources),sort_keys=True,separators=(',',':'))
+  with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':fixed}):
+   maximum,unit=throughput.history_policy()
+  self.assertEqual((maximum,unit['memory_bytes']),(5,resources['memory_bytes']))
+  sample=self.sample(cpu_capacity=.5,resource_sources=dict(cpu=dict(visible_cores=8),system_cpu_pct=20,
+      system_memory_available_bytes=9*1024**3,container=dict(state='OBSERVED',cpu_pct=20,memory_headroom_bytes=1024**3)))
+  def admitted(data):return throughput.decide(data,max_history_children=maximum,child_resources=unit)['safe_concurrency']
+  self.assertEqual(admitted(sample),2)
+  sample['resource_sources']['system_memory_available_bytes']=24*1024**3
+  self.assertEqual(admitted(sample),3)
+  self.assertEqual(admitted(dict(sample,resource_sources={})),0)
+  for changes in (dict(resource_sources=dict(sample['resource_sources'],system_cpu_pct=50)),dict(memory_available_fraction=.2)):
+   self.assertEqual(admitted(dict(sample,**changes)),1)
+  sample['resource_sources']['cpu']['visible_cores']=16
+  self.assertEqual(admitted(sample),5)
+  with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'2'}):
+   self.assertEqual(throughput.history_policy(),(2,None))
+   self.assertEqual(throughput.decide(sample,max_history_children=2)['safe_concurrency'],1)
+  with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'0'}):
+   with self.assertRaisesRegex(ValueError,'throughput_child_limit_invalid'):throughput.history_limit()
+ def test_busy_parent_and_idle_vm_admit_separate_children_at_their_frozen_cost(self):
+  unit=dict(maximum=3,memory_bytes=4*1024**3,nano_cpus=2_000_000_000)
+  sources=dict(cpu=dict(visible_cores=8),system_cpu_pct=22,system_memory_available_bytes=32*1024**3,
+               container=dict(state='OBSERVED',cpu_pct=70,memory_headroom_bytes=3*1024**3))
+  frame=self.sample(resource_sources=sources)
+  frame.update(cpu_pct=70,cpu_capacity=.5)
+  decision=throughput.decide(frame,level='中',max_history_children=3,child_resources=unit)
+  self.assertTrue(decision['ok']);self.assertEqual(decision['safe_concurrency'],3)
+  self.assertEqual(decision['history_child_nano_cpus'],unit['nano_cpus'])
+  sources['system_cpu_pct']=70
+  self.assertEqual(throughput.decide(frame,max_history_children=3,child_resources=unit)['reason'],'CPU_TARGET_BUSY')
+  del sources['system_cpu_pct']
+  self.assertEqual(throughput.decide(frame,max_history_children=3,child_resources=unit)['safe_concurrency'],0)
+ def test_parent_can_still_reach_its_own_frozen_cpu_and_memory_limits(self):
+  gib=1024**3
+  unit=dict(maximum=3,memory_bytes=4*gib,nano_cpus=2_000_000_000)
+  group=dict(state='OBSERVED',cpu_pct=20,memory_headroom_bytes=3*gib)
+  sources=dict(container=group,cpu=dict(visible_cores=12),system_cpu_pct=20,
+               system_memory_available_bytes=14*gib)
+  sample=self.sample(cpu_capacity=2,resource_sources=sources)
+  def capacity():return throughput.decide(sample,level='满',max_history_children=3,child_resources=unit)['safe_concurrency']
+  self.assertEqual(capacity(),2)
+  sources['system_memory_available_bytes']=15*gib
+  self.assertEqual(capacity(),3)
+  sources['cpu']['visible_cores']=8
+  self.assertEqual(capacity(),2)
+  sources['system_memory_available_bytes']=6*gib
+  self.assertEqual(capacity(),0)
+ def test_child_threads_use_its_cgroup_and_bound_descriptor_instead_of_parent(self):
+  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=Path(root)),\
+       patch.object(throughput.os,'sched_getaffinity',return_value=set(range(8)),create=True):
+   throughput.S.atomic(Path(root)/'state/throughput_level.json',{'schema_version':1,'throughput_level':'满'})
+   (Path(root)/'cpu.max').write_text('400000 100000')
+   admission=dict(ok=True,requested_level='满',effective_level='满',cpu_capacity=.5,history_child_nano_cpus=3_000_000_000)
+   def threads(child):
+    return set(throughput.child_environment(root,8,admission=admission,history_container=child).values())
+   self.assertEqual(threads(True),{'3'});self.assertEqual(threads(False),{'1'})
+   (Path(root)/'cpu.max').write_text('150000 100000')
+   self.assertEqual(threads(True),{'2'})
+   del admission['history_child_nano_cpus']
+   self.assertEqual(threads(True),{'2'})
  def test_pressure_and_hysteresis(self):
   x=self.sample();x["memory_available_fraction"]=.24
   previous=throughput.decide(x);self.assertFalse(previous["ok"])

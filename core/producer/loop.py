@@ -768,12 +768,26 @@ def _native_before_registered(root, python):
 
 
 def _native_registered_evaluation(root):
+    revisited={}
+    while True:
+        result=_native_registered_once(root,revisited)
+        if type(result) is not tuple:return result
+        name,reason=result
+        if name in revisited:return None
+        revisited[name]=reason
+
+
+def _native_registered_once(root,revisited):
     # Cached NR evaluations use the SAME trial journal and research slot. They
     # do not need Hub result capacity and never replace the transport SideWork.
     from producer import freqai_research as F
     try:
-        observations=[];registered=F.next_registered_evaluation(root,observations=observations)
-        if registered is None and not S.control(root)['pause_new']:
+        observations=[dict(experiment_id=name,state=revisited[name]) for name in sorted(revisited)[:3]]
+        registered=(F.next_registered_evaluation(root,observations=observations,skip=revisited,
+                    skip_history_ready=any(reason in ('WAIT_HOST_CHILD_CAPACITY','WAIT_PRIOR_NATIVE_RUNNING')
+                                           for reason in revisited.values()))
+            if revisited else F.next_registered_evaluation(root,observations=observations))
+        if registered is None and not revisited and not S.control(root)['pause_new']:
             if F.register_nr_feedback_diagnostic(root, observations=observations) is not None:
                 registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):
@@ -783,7 +797,13 @@ def _native_registered_evaluation(root):
                     parent_decision_record_id=registered.get('parent_decision_record_id'))
                 if observations:evaluated['bounded_observations']=observations
                 with snapshot_writes(root):S.observe(root,nr_evaluation=evaluated)
-                if any(r['state']in('DECIDED','FAILED')for r in evaluated['experiments']):return 'PROGRESS'
+                states={r['state'] for r in evaluated['experiments']}
+                if states & {'DECIDED','FAILED','HOST_REQUESTED'}:return 'PROGRESS'
+                if registered['state']=='RUNNING' and 'INSPECT_RUNNING_UNKNOWN' in states:
+                    return (registered['experiment_id'],'INSPECT_RUNNING_UNKNOWN')
+                if registered['state']=='READY':
+                    for wait in ('WAIT_HOST_CHILD_CAPACITY','WAIT_PRIOR_NATIVE_RUNNING'):
+                        if wait in states:return (registered['experiment_id'],wait)
             else:
                 with snapshot_writes(root):
                     S.observe_changed(root,nr_evaluation=dict(registered,state='WAIT_RESOURCE',
@@ -797,6 +817,16 @@ def _native_registered_evaluation(root):
         with snapshot_writes(root):
             S.observe(root,nr_evaluation={'state':'INCOMPLETE','error_type':type(error).__name__,
                 'independent_supply_continues':True})
+
+
+def _run_catalogue_job(root,job,python,run):
+    if job['status']!='RESERVED':return 'WAIT_NATIVE_NEW_FROZEN_INPUT'
+    if S.control(root)['pause_new']:return 'WAIT_PAUSE'
+    from producer import freqai_historical_run as history
+    if history.history_compute_active(root,S.state_locked(root)):
+        return 'WAIT_NATIVE_HISTORY_RUNNING'
+    run(root,job,python)
+    return 'PROGRESS'
 
 
 def _native_after_registered(root, delivery_wait, python, run):
@@ -835,10 +865,7 @@ def _native_after_registered(root, delivery_wait, python, run):
                 if registered['state'].startswith('WAIT_'):return registered['state']
                 _local_runtime(root)
                 job=_local_reserve(root,R)
-                if job['status']!='RESERVED':return 'WAIT_NATIVE_NEW_FROZEN_INPUT'
-                if S.control(root)['pause_new']:return 'WAIT_PAUSE'
-                run(root,job,python)
-                return 'PROGRESS'
+                return _run_catalogue_job(root,job,python,run)
             # A blocked catalogue member is not factory exhaustion. Preserve its
             # WAIT and check the already authorized independent calendar arm.
             preheat=_native_bo2_preheat(root,version,python)
@@ -858,11 +885,7 @@ def _native_after_registered(root, delivery_wait, python, run):
                     return "WAIT_NATIVE_NEW_FROZEN_INPUT"
     _local_runtime(root)
     job=_local_reserve(root,R)
-    if job["status"]!="RESERVED":
-        return "WAIT_NATIVE_NEW_FROZEN_INPUT"
-    if S.control(root)['pause_new']:return 'WAIT_PAUSE'
-    run(root,job,python)
-    return "PROGRESS"
+    return _run_catalogue_job(root,job,python,run)
 
 
 def native_iteration(root, *, python=PY, run=run_research):

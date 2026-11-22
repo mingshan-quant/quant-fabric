@@ -296,10 +296,10 @@ def recipe_key(spec):
 
 def execute(root, experiment_id, spec):
     """Existing research slot/journal owns reservation, RESULT, and DECIDED."""
-    from producer.freqai_historical_run import pinned, pinned_sources, other_running, InspectRunning
+    from producer.freqai_historical_run import pinned, pinned_sources, paired_conflicts, InspectRunning
     from producer import freqai_research as F, runtime_context_v1 as R
     recipe_key(spec)
-    if other_running(root, experiment_id):raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
+    if paired_conflicts(root, experiment_id):raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     _need(R.execution_guard(root)['ok'], 'paired_resource_wait')
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500000).read_bytes())
     source = Path(__file__).resolve().parents[1]

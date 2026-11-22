@@ -1,8 +1,9 @@
 """Three bounded throughput presets inside the existing single loop.
 
-No worker, scheduler, authority or parallel execution is created. Unknown
-telemetry stays unknown. Higher concurrency requires separate recovery proof.
+An original journal writer admits independent historical children. Unknown
+telemetry never admits a peer. Each child retains its own output and identity.
 """
+import json
 import math
 import os
 from pathlib import Path
@@ -27,7 +28,29 @@ def requested(root):
     return value["throughput_level"]
 
 
-def decide(sample, previous=None, level=DEFAULT):
+def history_policy():
+    """Read the cold Host's public projection of the actual finite child limits."""
+    raw=os.environ.get('QF_RESEARCH_HISTORY_SLOTS','1')
+    if raw.isascii() and raw.isdecimal() and str(int(raw))==raw and int(raw)>0:
+        # Old/unbound options permit recovery. No peer can be admitted without
+        # the frozen child budget, which can differ from the resident's budget.
+        return int(raw), None
+    from pack_new import _unique_pairs
+    value=json.loads(raw,object_pairs_hook=_unique_pairs)
+    if (type(value) is not dict or set(value)!={'maximum','memory_bytes','nano_cpus'}
+            or any(type(n) is not int or n<=0 for n in value.values())
+            or not 6*1024**2<=value['memory_bytes']<2**63 or value['nano_cpus']>=2**63):
+        raise ValueError('throughput_child_limit_invalid')
+    return value['maximum'],value
+
+
+def history_limit():
+    return history_policy()[0]
+
+
+def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, child_resources=None):
+    if type(max_history_children) is not int or max_history_children < 1:
+        raise ValueError("throughput_child_limit_invalid")
     if level not in LEVELS:
         raise ValueError("throughput_level_invalid")
     previous = previous or {}
@@ -39,6 +62,15 @@ def decide(sample, previous=None, level=DEFAULT):
                     effective_level="低", safe_concurrency=1, batch_size=1, safe_samples=0)
     if not (0 <= cpu <= 100 and 0 <= memory <= 1 and 0 <= free <= total and total > 0):
         raise ValueError("throughput_sample_invalid")
+    sources = sample.get("resource_sources", {})
+    group = sources.get("container", {})
+    vm_cpu = sources.get("system_cpu_pct")
+    vm_observed = (type(vm_cpu) in (int, float) and math.isfinite(vm_cpu)
+                   and 0 <= vm_cpu <= 100 and isinstance(group,dict)
+                   and group.get("state") == "OBSERVED")
+    # The historical children are siblings of the resident. A busy coordinator
+    # cgroup alone does not consume this percentage of the whole VM.
+    admission_cpu = vm_cpu if max_history_children > 1 and child_resources and vm_observed else cpu
     disk_floor = max(5*1024**3, total*.05)
     pressure = []
     if memory < .25: pressure.append("RAM_HEADROOM_BELOW_25PCT")
@@ -53,18 +85,43 @@ def decide(sample, previous=None, level=DEFAULT):
             and cpu >= frequency_load*.8):
         pressure.append("FREQUENCY_PROXY_REDUCED")
     # Pressure controls the next admission, never terminates an owned child.
-    if level != "满" and cpu >= limits["cpu_target_pct"]:
+    if level != "满" and admission_cpu >= limits["cpu_target_pct"]:
         pressure.append("CPU_TARGET_BUSY")
     recovering = previous.get("effective_level") == "低" and level != "低"
     cool = (memory >= .30 and free >= disk_floor*1.2
-            and (level == "满" or cpu < limits["cpu_target_pct"]-10))
+            and (level == "满" or admission_cpu < limits["cpu_target_pct"]-10))
     safe = int(previous.get("safe_samples", 0)) + 1 if not pressure and cool else 0
     effective = "低" if pressure or (recovering and safe < 3) else level
+    # The parent and finite children have separate cgroups in one Colima VM.
+    # Admit a peer only when its full frozen limit fits the observed VM headroom.
+    cpus = sources.get("cpu", {}).get("visible_cores")
+    quota = (child_resources or {}).get("nano_cpus",0)/1_000_000_000
+    vm_free = sources.get("system_memory_available_bytes")
+    per_child = (child_resources or {}).get("memory_bytes")
+    capacity = 1
+    parent_cpu = sample.get("cpu_capacity")
+    parent_load = group.get("cpu_pct") if vm_observed else None
+    parent_ram = group.get("memory_headroom_bytes") if vm_observed else None
+    if child_resources:
+        # VM available already includes reclaimable cache. Reserve the parent's
+        # unused finite cgroup budget, measured on this sample, before siblings.
+        capacity = 0
+        if (vm_observed and type(parent_ram) is int and parent_ram >= 0
+                and type(parent_load) in (int,float) and 0 <= parent_load <= 100
+                and all(type(v) in (int,float) and math.isfinite(v) and v > 0
+                        for v in (cpus,parent_cpu,quota,vm_free,per_child))):
+            free_cores = cpus*(1-vm_cpu/100) - parent_cpu*(1-parent_load/100)
+            capacity = max(0, min(max_history_children, math.floor(free_cores/quota),
+                                  int((vm_free-parent_ram)//per_child)))
+            if effective == "低" or pressure or not cool or vm_cpu >= 50:
+                capacity = min(1,capacity)
     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
                   requested_level=level, effective_level=effective, safe_samples=min(safe,3),
                   cpu_target_pct=limits["cpu_target_pct"], batch_size=LEVELS[effective]["batch_size"],
-                  safe_concurrency=1, concurrency_note="Single original lock; parallel claim/recovery NOT_ACCEPTED",
+                  safe_concurrency=capacity, configured_history_children=max_history_children,
                   temperature="UNKNOWN", checked_at=S.now())
+    if child_resources:
+        result["history_child_nano_cpus"] = child_resources["nano_cpus"]
     return result
 
 
@@ -159,7 +216,8 @@ def sample(root):
 def guard(root):
     try:
         prior = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
-        return decide(sample(root), prior, requested(root))
+        maximum, child = history_policy()
+        return decide(sample(root), prior, requested(root), max_history_children=maximum, child_resources=child)
     except (OSError, ValueError, ImportError, AttributeError, KeyError) as exc:
         return {"ok": False, "reason": "RESOURCE_SOURCE_UNKNOWN", "error": type(exc).__name__,
                 "requested_level": "UNKNOWN", "effective_level": "低", "batch_size": 1,
@@ -169,7 +227,7 @@ def guard(root):
                 "source_error": str(exc)[:160]}
 
 
-def child_environment(root, cpu_count=None, *, admission=None):
+def child_environment(root, cpu_count=None, *, admission=None, history_container=False):
     """Use this launch's decision, never a persisted/stale low-tier projection."""
     level = requested(root)
     cores, _ = _cpu_budget(cpu_count, cgroup=_cgroup())
@@ -181,6 +239,13 @@ def child_environment(root, cpu_count=None, *, admission=None):
             raise ValueError('resource_admission_level_changed')
         level = admission['effective_level']
         capacity = admission.get('cpu_capacity')
+        if history_container:
+            # _cpu_budget above observes this child. Old admissions did not
+            # freeze its limit; use its actual cgroup, never the parent quota.
+            frozen = admission.get('history_child_nano_cpus')
+            if frozen is not None and (type(frozen) is not int or not 0 < frozen < 2**63):
+                raise ValueError('resource_admission_child_cpu_unknown')
+            capacity = cores if frozen is None else frozen / 1_000_000_000
         if type(capacity) not in (int, float) or not math.isfinite(capacity) or capacity <= 0:
             raise ValueError('resource_admission_cpu_unknown')
         cores = min(cores, capacity)
