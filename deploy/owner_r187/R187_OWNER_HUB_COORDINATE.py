@@ -195,7 +195,7 @@ def recover_held(g):
                  and current.get('api_repeated')is False and current.get('parent_or_child_restarted')is False
                  and failure.get('old_parent_auto_restart')is False,'R254_RESUME_FAILURE_CHANGED')
     manifest,profile=g['verify_release'](m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
-    old_manifest,_=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
+    old_manifest,old_profile=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
     D=g['modules'](m);consumer=D['ReadOnlyConsumer']();oldbase=g['ROOT']/m['old_package_sha256']
     # Recover the exact old bytes from the observed fenced file, then prove the
     # original pre-hold hash. No reconstruction is written to the running node.
@@ -222,7 +222,8 @@ def recover_held(g):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
+    need(g['old_financial_source_matches'](oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],
+                                         old_manifest,old_profile,oldrec.get('native_profile_sha256')),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     hold=json.loads(originals['BEFORE_POST_PARENT_HELD.json'])
@@ -280,7 +281,7 @@ def recover_failed_selected_hold(g):
     need(all(t.tzinfo is not None for t in times)and times==sorted(times),'FAILED_HELD_TIME_ORDER')
     helper_source(g,'R187_PREPARE_EXACT_CANDIDATE.py')
     manifest,profile=g['verify_release'](m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
-    old_manifest,_=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
+    old_manifest,old_profile=g['verify_release'](m['old_release'],m['old_manifest_sha256'])
     D=g['modules'](m);consumer=D['ReadOnlyConsumer']();oldbase=g['ROOT']/m['old_package_sha256']
     drop=g['read'](g['DROP']);suffix=b'\n\n[Unit]\nConditionPathExists=!'+str(work/'CUTOVER_IN_PROGRESS').encode()+b'\n'
     need(drop.endswith(suffix),'FAILED_HELD_FENCE_CHANGED');logical=drop[:-len(suffix)]+b'\n'
@@ -304,7 +305,8 @@ def recover_failed_selected_hold(g):
     oldrec=consumer._authoritative(oldrec);scope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([scope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(g['old_financial_source_matches'](scope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
+    need(g['old_financial_source_matches'](scope['source_commit'],deployment['source_commit'],switch['source_commit'],
+                                         old_manifest,old_profile,oldrec.get('native_profile_sha256')),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=D['N'].NativeSupervisor(consumer,D['N'].NativeLimits(**cfg['limits']))
     p0=dict(m=m,work=work,manifest=manifest,profile=profile,D=D,R=D['R'],consumer=consumer,

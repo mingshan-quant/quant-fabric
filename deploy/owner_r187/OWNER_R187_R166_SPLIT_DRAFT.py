@@ -125,6 +125,11 @@ def verify_release(path, expected, source=None, profile_pin=None):
     for name,pin in files.items():
         need(type(name)is str and not Path(name).is_absolute() and '..'not in Path(name).parts,'SOURCE_MEMBER_PATH')
         need(sha(read(path/name))==pin,'SOURCE_MEMBER_CHANGED')
+    if profile_pin is None and manifest.get('scope')=='INACTIVE_PARENT_AND_FUTURE_WORKER_ONLY':
+        profile_pin=manifest.get('live_prepare_profile_sha256')
+        need(manifest.get('runtime_financial_profile_separate') is True
+             and type(profile_pin) is str and re.fullmatch('[0-9a-f]{64}',profile_pin),
+             'PREDECESSOR_WORKER_PROFILE_PIN_REQUIRED')
     if profile_pin:
         raw=read(path/'live-profile.json',maximum=16_384);need(sha(raw)==profile_pin,'PROFILE_CHANGED');profile=json.loads(raw)
         hashes=profile['support_sha256'];support=path/'live-input-support'
@@ -295,10 +300,15 @@ def known_order_intents(p,snap,journal):
     return len(rows)
 
 
-def old_financial_source_matches(scope,deployment,switch,manifest):
-    return scope==deployment==switch and (scope==manifest['source_commit']or
-        manifest.get('runtime_financial_profile_separate')is True
-        and manifest.get('scope')=='INACTIVE_PARENT_ONLY')
+def old_financial_source_matches(scope,deployment,switch,manifest,profile=None,prepared_profile_sha256=None):
+    if scope!=deployment or scope!=switch:return False
+    if scope==manifest['source_commit']:return True
+    if manifest.get('runtime_financial_profile_separate') is not True:return False
+    if manifest.get('scope')=='INACTIVE_PARENT_ONLY':return True
+    return (manifest.get('scope')=='INACTIVE_PARENT_AND_FUTURE_WORKER_ONLY'
+            and type(profile) is dict and profile.get('source_commit')==scope
+            and type(prepared_profile_sha256) is str
+            and prepared_profile_sha256==manifest.get('live_prepare_profile_sha256'))
 
 
 def local_exposure(snap):
@@ -428,7 +438,7 @@ def prepare_before_post(*,allow_exposure=False):
         need(standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
         need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
              {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
-    old_manifest,_=verify_release(m['old_release'],m['old_manifest_sha256'])
+    old_manifest,old_profile=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     if m['source_commit']!=SOURCE_BASE:
         D['Controller'](root=HOME).intake_ready(receiver_source_commit(m))
@@ -453,7 +463,8 @@ def prepare_before_post(*,allow_exposure=False):
     oldrec=consumer._authoritative(oldrec);oldscope=oldrec['account_gate_scope']
     need(oldrec['mode']=='LIVE'and D['encoded']([oldscope[k]for k in('environment','exchange','account_id')])==m['account_scope'],
          'OLD_ACCOUNT_SCOPE_CHANGED')
-    need(old_financial_source_matches(oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest),
+    need(old_financial_source_matches(oldscope['source_commit'],deployment['source_commit'],switch['source_commit'],old_manifest,old_profile,
+                                      oldrec.get('native_profile_sha256')),
          'OLD_RELEASE_SOURCE_CHANGED')
     old=N.NativeSupervisor(consumer,N.NativeLimits(**cfg['limits']))
     status=json.loads(command(['/usr/local/sbin/qf-live','status']))
