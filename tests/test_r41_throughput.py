@@ -14,7 +14,21 @@ class Throughput(unittest.TestCase):
   self.assertEqual(throughput.DEFAULT,"中")
   for level in throughput.LEVELS:
    x=throughput.decide(self.sample(),level=level)
-   self.assertEqual(x["safe_concurrency"],1);self.assertLessEqual(x["cpu_target_pct"],70)
+   self.assertEqual(x["safe_concurrency"],1)
+ def test_full_uses_quota_and_recovers_at_sustained_cpu_load(self):
+  x = self.sample()
+  x['cpu_pct'] = 100
+  previous = throughput.decide(dict(x, memory_available_fraction=.20), level='满')
+  self.assertFalse(previous['ok'])
+  for level in ('低','低','满'):
+   previous = throughput.decide(x, previous, '满')
+   self.assertTrue(previous['ok']);self.assertEqual(previous['effective_level'], level)
+  self.assertEqual(throughput.decide(x,level='中')['reason'],'CPU_TARGET_BUSY')
+  with TemporaryDirectory() as root, patch.object(throughput,'_cgroup',return_value=None),\
+       patch.object(throughput.os,'sched_getaffinity',return_value={0,1},create=True):
+   throughput.S.atomic(Path(root)/'state/throughput_level.json',{'schema_version':1,'throughput_level':'满'})
+   previous['cpu_capacity'] = 2
+   self.assertEqual(set(throughput.child_environment(root,2,admission=previous).values()),{'2'})
  def test_pressure_and_hysteresis(self):
   x=self.sample();x["memory_available_fraction"]=.24
   previous=throughput.decide(x);self.assertFalse(previous["ok"])
@@ -28,6 +42,7 @@ class Throughput(unittest.TestCase):
  def test_frequency_is_proxy_and_paging_reduces(self):
   x=self.sample(frequency_mhz=1000,frequency_max_mhz=3000);x["cpu_pct"]=60
   self.assertIn("FREQUENCY_PROXY",throughput.decide(x)["reason"])
+  self.assertIn("FREQUENCY_PROXY",throughput.decide(x,level='满')["reason"])
   x=self.sample(paging_bytes_per_second=40*1024**2)
   self.assertIn("PAGING_PRESSURE",throughput.decide(x)["reason"])
  def test_child_budget_respects_container_quota_without_changing_concurrency(self):
