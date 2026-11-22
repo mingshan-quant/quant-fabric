@@ -156,6 +156,37 @@ class Paired(unittest.TestCase):
         self.assertEqual(len(r['funding_changes']),1)
         self.assertIn('NOT_VENUE_ORDERING_PROOF',r['funding_eligibility'])
 
+    def test_exit_price_crossing_isolated_zero_between_marks_has_no_known_net(self):
+        for price in ('199','200','310'):
+            with self.subTest(price=price):
+                d=document();d['opportunities'][0]['legs'][1]['exit_open']=price
+                result=P.evaluate_pairs(d)
+                if price == '199':
+                    self.assertEqual(Decimal(result['net_pnl_usdt']),Decimal('-99.499'))
+                    self.assertEqual(result['cash_flow_scope'],'ALL_SUPPLIED_SIMULATED_FLOWS')
+                else:
+                    self.assertEqual((result['net_pnl_usdt'],result['equity_usdt']),('UNKNOWN','UNKNOWN'))
+                    self.assertIn('ISOLATED_POSITION_INSOLVENT',result['missing'])
+
+    def test_insolvency_at_grid_or_funding_mark_stays_unknown_after_price_recovers(self):
+        for observation in ('grid','funding'):
+            with self.subTest(observation=observation):
+                d=document();first=d['opportunities'][0]
+                for leg in first['legs']:leg['exit_at']='2025-01-01T00:40:00Z'
+                if observation == 'grid':d['marks'][1]['price']='200'
+                d['funding']=[dict(symbol='BTCUSDT',at='2025-01-01T00:35:00Z',rate='.01',
+                    mark_price='200' if observation=='funding' else '100',source_ref='test/mark')]
+                second=deepcopy(first);second.update(opportunity_id='b',entry_at='2025-01-01T00:45:00Z')
+                for leg in second['legs']:leg['exit_at']='2025-01-01T00:55:00Z'
+                d['opportunities'].append(second)
+                r=P.evaluate_pairs(d)
+                self.assertEqual(r['outcomes'][1]['status'],'UNKNOWN_NO_NEW_SIMULATED_FILL')
+                self.assertEqual(r['cash_flow_scope'],'KNOWN_SIMULATED_SUBTOTALS_ONLY')
+                self.assertEqual(tuple(Decimal(r[k]) for k in ('fees_usdt','funding_cash_usdt','executed_notional_usdt')),
+                                 (Decimal('.300'),0,300))
+                self.assertEqual((r['net_pnl_usdt'],r['equity_path'][-1]['free_cash_usdt'],
+                                  r['equity_path'][-1]['open_legs']),('UNKNOWN',)*3)
+
     def test_existing_journal_actually_executes_then_decides_and_does_not_repeat(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve();root=base/'runtime';(root/'state').mkdir(parents=True)
