@@ -5,9 +5,13 @@ import json
 import os
 import unittest
 from datetime import timedelta
+from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from executor import account_native_ordinary as ordinary
+from executor import keyless_test_incident_v1 as incident
+from executor.keyless_test_incident_root_source_v1 import EXECUTION_SOURCE
 from executor.account_native_client import atomic, h
 from executor.daily_probe_ctl import Blocked, stamp
 from executor.freqtrade_bootstrap import EntryGuard
@@ -138,6 +142,38 @@ class FixedRequestGate(unittest.TestCase):
         self.assertTrue(self.t.enter())
         self.assertFalse(self.t.enter())
         self.assertEqual(len(self.t.exchange.calls), 1)
+
+
+class ExpiredIncidentHealth(unittest.TestCase):
+    def test_healthy_expired_intent_never_offers_entry(self):
+        contract = object.__new__(incident.IncidentContract)
+        contract.record = {
+            'run_id': PUBLIC_RUN, 'package_sha256': PUBLIC_PACKAGE,
+            'pairs': ['ETH/USDT:USDT'], 'strategy_class': 'SyntheticWarmBuilder',
+            'expires_at': '2026-11-03T18:36:02Z',
+            'account_gate_scope': {'source_commit': EXECUTION_SOURCE, 'signal_ttl_seconds': 60},
+        }
+        contract.target = incident.expected_intent(contract.record, '2026-10-26T20:06:00Z')
+        contract.historical_pnl = Decimal('-.89406564')
+        contract.basis = {'peak_equity': '500', 'day_start_equity': '500', 'risk_day': '2026-10-26',
+                          'day_halt': False, 'drawdown_halt': False}
+        contract.target_root_state = None
+        contract.execution_source = EXECUTION_SOURCE
+        contract.doc = {'effective_source_commit': 'e' * 40}
+        contract.recovering = False
+        adapter = SimpleNamespace(incident=contract)
+        facts = {'local_phase': None, 'local_request_body': None, 'local_order_id': None,
+                 'signal_consumed': False, 'native_dispatches': []}
+        for at in ('2026-10-26T20:07:00Z', '2026-10-26T21:57:00Z',
+                   '2026-10-26T22:15:16Z', '2026-10-26T23:59:59Z'):
+            with self.subTest(at=at):
+                contract.clock = lambda: incident.utc(at)
+                contract.frame = {'at': at, 'target_view': {'equity': '500', 'peak_equity': '500'},
+                                  'position_margin': '0', 'pair_notionals': {}}
+                view = contract.risk_view(facts)
+                self.assertFalse(view['incident_new_entries_allowed'])
+                self.assertIsNone(view['incident_request_offer'])
+                self.assertFalse(incident.native_incident_entry_allowed(adapter, view))
 
 
 if __name__ == '__main__':
