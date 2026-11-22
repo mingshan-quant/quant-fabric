@@ -17,6 +17,7 @@
 | R55 前旧权威切换说明 | `cb261e7c55000c2e9958168c53d0c5a7f32c0577` | `docs/VERSION_RELATIONSHIP.md` |
 | 已退役的入口、权威校验及其专测 | `5b07bf6d618958ff76143b4b004e5a6ee745ec8c` | `tests/` 及同版工具；不作为现役验收 |
 | 本次退出当前树的四份历史说明 | `93bd1dfdcb2d9de495c4e48e33d922e53aa83192` | `docs/EXTERNAL_STORAGE.md`、`docs/ops/mini-local-n1.md`、`docs/ops/r51-access-install.md`、`governance/branch-retirement-plan.md` |
+| 已退出当前树的入仓与 TEST 原令、旧检查和配置材料 | `0e4e9a6cd412542a10a84c014899349515bbe6ad` | `docs/MISSION_SOURCE.md`、`docs/ops/r55-owner-test-adoption-owner.md`、`docs/ops/r55-owner-test-adoption.json`、`docs/reviews/current-live-review.json`、`schemas/config/research_mechanism_registry_v1.json`、`executor/continuous.template.json`、`tests/requirements-mini-readiness-ci.txt` |
 
 原三树的 R44 记录核过 5,077 路径、155,865,829 逻辑字节；这是当时保全范围，不等于本次重核、物理回收或当前采用。旧 Worker/Root RUN/Native12、旧2.20候选及旧权威切换材料都不因可恢复而重新生效。
 
