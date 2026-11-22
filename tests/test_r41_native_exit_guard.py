@@ -9,6 +9,7 @@ separate evidence; no SDK source/log bundle belongs in this repository test.
 """
 from contextlib import closing
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 import hashlib
 import io
 import json
@@ -62,6 +63,12 @@ class NativeExitGuardTests(unittest.TestCase):
                 self._config = {"dry_run": True}
                 self.calls = []
                 self.unknown = False
+
+            def amount_to_precision(self, pair, amount):
+                quantity = Decimal(str(amount))
+                if not quantity.is_finite():
+                    raise InvalidOperation
+                return float(quantity.quantize(Decimal("0.001"), rounding=ROUND_DOWN))
 
             def create_order(self, *, pair, ordertype, side, amount, rate, leverage,
                              time_in_force="GTC", reduceOnly=False, initial_order=True):
@@ -191,7 +198,7 @@ class NativeExitGuardTests(unittest.TestCase):
 
     def context(self, trade=None, **changes):
         trade = trade or self.trade
-        value = dict(kind="EXIT", trade=trade, trade_id=trade.id,
+        value = dict(kind="EXIT", signal_at="UNKNOWN", trade=trade, trade_id=trade.id,
                      pair=trade.pair, exchange=self.exchange)
         value.update(changes)
         return value
@@ -220,7 +227,7 @@ class NativeExitGuardTests(unittest.TestCase):
         self.assertEqual(self.exchange.calls, [])
         self.assertIsNone(self.guard.context.get())
         self.bot.execute_trade_exit(self.trade, 2400, None)
-        self.assertEqual([x["amount"] for x in self.exchange.calls], ["0.006"])
+        self.assertEqual([x["amount"] for x in self.exchange.calls], [0.006])
         self.assertEqual(self.callback_calls, 2)  # A later native callback, no guard retry/clipping.
 
     def test_zero_fill_terminal_cancel_keeps_reduction_available_under_entry_fault(self):
@@ -228,7 +235,7 @@ class NativeExitGuardTests(unittest.TestCase):
         self.assertFalse(self.guard.allow()[0])
         self.bot.execute_trade_exit(self.trade, 2400, None)
         self.assertEqual(len(self.exchange.calls), 1)
-        self.assertEqual(self.exchange.calls[0]["amount"], "0.009")
+        self.assertEqual(self.exchange.calls[0]["amount"], 0.009)
         with closing(sqlite3.connect(self.guard.db)) as db:
             self.assertEqual(db.execute("SELECT kind FROM order_bindings").fetchall(), [("EXIT",)])
         self.assertIsNone(self.guard.context.get())
@@ -256,24 +263,29 @@ class NativeExitGuardTests(unittest.TestCase):
         for target, name, value in cases:
             with self.subTest(target=target, field=name, value=value):
                 trade = self.fresh_trade()
-                setattr(trade.orders[-1] if target == "order" else trade, name, value)
+                native = trade.orders[-1] if target == "order" else trade
+                self.after_cancel = lambda _: setattr(native, name, value)
                 with self.assertRaises(self.DependencyException):
                     self.bot.execute_trade_exit(trade, 2400, None)
                 self.assertIsNone(self.guard.context.get())
         self.assertEqual(self.exchange.calls, [])
 
     def test_wrong_exit_args_and_tolerance_cannot_expand_order_quantity(self):
-        changes = ({"amount": "0.009000001"}, {"amount": "NaN"}, {"rate": "NaN"},
-                   {"rate": "Infinity"}, {"amount": "0"}, {"leverage": 2},
+        changes = ({"amount": "0.010001"}, {"rate": "NaN"},
+                   {"rate": "Infinity"}, {"amount": "0.0009"}, {"leverage": 2},
                    {"initial_order": True}, {"side": "buy"}, {"pair": "BNB/USDT:USDT"})
         token = self.guard.context.set(self.context())
         try:
             for change in changes:
                 with self.subTest(change=change), self.assertRaises(self.DependencyException):
                     self.exchange.create_order(**{**self.exit_order(), **change})
+            with self.assertRaises(InvalidOperation):
+                self.exchange.create_order(**{**self.exit_order(), "amount": "NaN"})
+            self.assertEqual(self.exchange.calls, [])
+            self.exchange.create_order(**{**self.exit_order(), "amount": "0.009000001"})
         finally:
             self.guard.context.reset(token)
-        self.assertEqual(self.exchange.calls, [])
+        self.assertEqual([x["amount"] for x in self.exchange.calls], [0.009])
 
     def test_unknown_original_create_is_single_call_and_clears_context(self):
         self.exchange.unknown = True
