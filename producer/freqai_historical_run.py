@@ -382,7 +382,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raise ValueError('historical_sources')
     sources = pinned_sources(source, plan['source_files'])
     pairs = identity.get('pairs') if panel else [identity['pair']]
-    if (panel and (type(pairs) is not list or not 2 <= len(pairs) <= 8
+    if (panel and (type(pairs) is not list or len(pairs) < 2
             or pairs != sorted(set(pairs))
             or any(not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(p)) for p in pairs)
             or type(identity.get('lookback_hours')) is not int

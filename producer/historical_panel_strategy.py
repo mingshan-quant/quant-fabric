@@ -30,7 +30,7 @@ class QFHistoricalPanel(IStrategy):
         s = self.config.get("qf_panel_history")
         if (self.config.get("timeframe") != "1h" or type(s) is not dict
                 or set(s) != {"pairs", "lookback_hours", "rebalance_hours"}
-                or type(s["pairs"]) is not list or not 2 <= len(s["pairs"]) <= 8
+                or type(s["pairs"]) is not list or len(s["pairs"]) < 2
                 or s["pairs"] != sorted(set(s["pairs"]))
                 or self.config.get("exchange", {}).get("pair_whitelist") != s["pairs"]
                 or type(s["lookback_hours"]) is not int or s["lookback_hours"] not in (168, 720)
