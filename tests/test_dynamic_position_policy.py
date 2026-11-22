@@ -442,13 +442,22 @@ class ForecastPlanContract(unittest.TestCase):
             get_maintenance_ratio_and_amt=lambda pair, stake: (.005, 0))
         bot.exchange.dry_run_liquidation_price.side_effect = lambda **kw: Binance.dry_run_liquidation_price(native, **kw)
         # Frozen 8b2e request: 73.83 x .49, capital stop -.99, 1x, fee .0005.
-        with self.assertRaisesRegex(ValueError, 'dynamic_liquidation_not_outside_stop'):
+        with self.assertRaisesRegex(P.LiquidationStopRefusal, 'dynamic_liquidation_not_outside_stop') as rejected:
             P.native_plan(bot, binding, control, PAIR, '73.83', 'short', 'limit')
         request = bot.exchange.dry_run_liquidation_price.call_args.kwargs
         self.assertEqual(Decimal(str(request['wallet_balance'])), Decimal('36.15861165'))
         gross = dict(request, wallet_balance=request['stake_amount'])
         self.assertGreater(Binance.dry_run_liquidation_price(native, **gross), 146.92)
-        self.assertLess(Binance.dry_run_liquidation_price(native, **request), 146.92)
+        liquidation = Binance.dry_run_liquidation_price(native, **request)
+        self.assertLess(liquidation, 146.92)
+        evidence = rejected.exception.observation
+        self.assertEqual(evidence['liquidation_price'], str(liquidation))
+        self.assertEqual(evidence['entry_price'], '73.83')
+        self.assertEqual(evidence['amount'], '0.49')
+        self.assertEqual(evidence['leverage'], '1')
+        self.assertEqual(evidence['fee_rate'], '0.0005')
+        self.assertEqual(evidence['account_source_sha256'], control['account_gate']['source_sha256'])
+        self.assertLessEqual(Decimal(evidence['liquidation_price']), Decimal(evidence['stop_price']))
         bot.exchange.create_order.assert_not_called()
 
     def test_official_one_x_long_float_cancellation_keeps_exact_zero_and_strict_gate(self):

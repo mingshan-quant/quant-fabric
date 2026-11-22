@@ -37,7 +37,7 @@ class Requested(unittest.TestCase):
             adapter_status='TEST_NATIVE_SHARED_BRIDGE_V2',entry_mode='STRATEGY',live_enabled=False,account_policy=P.dynamic_policy())
         self.binding=dict(mode='DRYRUN',run_id=scope['run_id'],package_sha256='a'*64,strategy_class='Synthetic',pairs=[PAIR],account_gate_scope=scope)
         self.guard=NS(db=self.db,state=self.state,control=self.control/'entry_gate.json',context=ContextVar('entry',default=None),
-            validate_order=lambda *a,**k:(True,'PASS'),note_order=lambda *a:None)
+            validate_order=lambda *a,**k:(True,'PASS'),note_order=lambda *a:None,commission_quote_for=lambda *a:None)
         self.account=WorkerPermit(self.binding,self.guard,control_owner=os.getuid(),clock=lambda:NOW)
         self.plan=dict(amount='.714',price='2400',notional='1713.600',fee_rate='.0005',ordertype='market')
         self.position=dict(amount='.714',price='2400',notional='1713.600',margin='214.200',leverage='8',policy=P.dynamic_policy())
@@ -76,7 +76,8 @@ class Requested(unittest.TestCase):
                 rate=price,leverage=kw['leverage_'],reduceOnly=False,initial_order=True)
         scope.update(original_entry=original_entry,native_plan=Mock(side_effect=AssertionError('no replan')),
             read_json=Mock(side_effect=AssertionError('no replan')),stamp=lambda:stamp(NOW),
-            atomic=lambda path,value:logs.append(value),timeframe_to_seconds=lambda _:60,timedelta=timedelta)
+            atomic=lambda path,value:logs.append(value),timeframe_to_seconds=lambda _:60,timedelta=timedelta,
+            pending_observations=ContextVar('attempts',default=None))
         enter=nested('enter',scope)
         frame=NS(empty=False,iloc=[{'date':NS(to_pydatetime=lambda:NOW-timedelta(minutes=1))}])
         bot=NS(exchange=exchange,strategy=NS(timeframe='1m',order_types={'entry':'market'}),
@@ -103,24 +104,34 @@ class Requested(unittest.TestCase):
             self.assertEqual(self.row(client),(raw,'ARMED',None))
             with sqlite3.connect(self.db)as c:self.account.abort(c,client,'test terminal cleanup')
     def test_planning_refusal_keeps_its_code_without_entering_or_logging_arbitrary_details(self):
-        logs=[]
+        logs=[]; observations=[]
         ordinary=NS(frozen_request=lambda *a:None,begin_entry=Mock())
         original=Mock()
         scope=dict(binding=self.binding,daily=None,ordinary=ordinary,guard=self.guard,
             Decimal=Decimal,is_dynamic=P.is_dynamic,read_json=lambda _: {},re=B.re,
             original_entry=original,stamp=lambda:stamp(NOW),atomic=lambda path,value:logs.append(value),
-            timeframe_to_seconds=lambda _:60,timedelta=timedelta)
+            timeframe_to_seconds=lambda _:60,timedelta=timedelta,
+            pending_observations=ContextVar('attempts',default=observations),
+            entry_observation_reason=B.entry_observation_reason,LiquidationStopRefusal=P.LiquidationStopRefusal)
         frame=NS(empty=False,iloc=[{'date':NS(to_pydatetime=lambda:NOW-timedelta(minutes=1))}])
         bot=NS(strategy=NS(timeframe='1m',order_types={'entry':'market'}),
             dataprovider=NS(get_analyzed_dataframe=lambda *a:(frame,None)))
+        account={'source_sha256':'a'*64,'observed_at':stamp(NOW)}
+        exact=P.LiquidationStopRefusal('73.83','0.49','1','146.92','146.88','0.0005',account)
+        oversized=P.LiquidationStopRefusal('x'*65,'0.49','1','146.92',None,'0.0005',account)
         for failure,reason in [(ValueError('dynamic_no_available_balance'),'dynamic_no_available_balance'),
                 (ValueError('dynamic_liquidation_not_outside_stop'),'dynamic_liquidation_not_outside_stop'),
+                (exact,str(exact)),(oversized,str(oversized)),
                 (ValueError('dynamic_private detail=secret'),'ValueError'),(RuntimeError('private detail'),'RuntimeError')]:
             with self.subTest(reason=reason):
                 scope['native_plan']=Mock(side_effect=failure)
                 self.assertFalse(nested('enter',scope)(bot,PAIR,0.0001,2400,ordertype='market'))
                 self.assertEqual(logs[-1]['state'],'SKIPPED');self.assertEqual(logs[-1]['reason'],reason)
                 self.assertEqual(logs[-1]['pair'],PAIR)
+                self.assertEqual(observations[-1]['outcome'],'SKIPPED')
+                self.assertEqual(observations[-1].get('liquidation_refusal'),exact.observation if failure is exact else None)
+                self.assertNotIn('private detail',json.dumps(observations[-1]))
+        self.assertTrue(all(row['error_kind']=='ValueError' for row in observations[:-1]))
         ordinary.begin_entry.assert_not_called();original.assert_not_called()
     def test_diagnostic_up_quote_waits_then_down_quote_keeps_original_body(self):
         config=json.loads((ROOT/'tests/fixtures/r40_native_daily.TEST.json').read_bytes())
