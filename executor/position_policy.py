@@ -4,9 +4,13 @@ No order client or scheduler. The protected prepare profile selects this policy;
 signed strategy bytes select signals, parameters and pairs. Old run facts keep
 their original policy. A new policy requires the existing explicit migration.
 """
-from decimal import Decimal, ROUND_FLOOR
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 import hashlib
 import math
+import time
+
+
+MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
 
 
 LEGACY_POLICY = {'schema_version': 1, 'capital_usdt': '500', 'max_total_margin': '500',
@@ -126,13 +130,77 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
     return result
 
 
+def minimum_entry_quantity(filters, ordertype, price, engine_floor):
+    """Use both Binance lot grids for market entries and the engine's own floor."""
+    if ordertype not in ('market', 'limit') or type(filters) is not list:
+        raise ValueError('minimum_entry_filters')
+    lots = {'LOT_SIZE', 'MARKET_LOT_SIZE'} if ordertype == 'market' else {'LOT_SIZE'}
+    relevant = lots | {'MIN_NOTIONAL', 'NOTIONAL'}
+    rows = {}
+    for row in filters:
+        kind = row.get('filterType')
+        if kind in relevant:
+            if kind in rows:
+                raise ValueError('minimum_entry_filter_duplicate')
+            rows[kind] = row
+    if not lots <= rows.keys() or not {'MIN_NOTIONAL', 'NOTIONAL'} & rows.keys():
+        raise ValueError('minimum_entry_filters')
+    price, floor = decimal(price), decimal(engine_floor)
+    if price <= 0 or floor <= 0:
+        raise ValueError('minimum_entry_reference')
+    steps, ceilings = [], []
+    for kind in lots:
+        row = rows[kind]
+        low, high, step = map(decimal, (row['minQty'], row['maxQty'], row['stepSize']))
+        if not 0 <= low <= high or step < 0 or (step and low % step):
+            raise ValueError('minimum_entry_lot_grid')
+        floor = max(floor, low)
+        ceilings.append(high)
+        if step:
+            steps.append(step.normalize())
+    if not steps:
+        raise ValueError('minimum_entry_lot_grid')
+    scale = 10 ** max(0, *(int(-step.as_tuple().exponent) for step in steps))
+    tick = Decimal(math.lcm(*(int(step * scale) for step in steps))) / scale
+    for kind in ('MIN_NOTIONAL', 'NOTIONAL'):
+        if kind not in rows:
+            continue
+        row = rows[kind]
+        minimum = decimal(row.get('notional', row.get('minNotional')))
+        if minimum < 0:
+            raise ValueError('minimum_entry_notional_filter')
+        floor = max(floor, minimum / price)
+        if 'maxNotional' in row:
+            ceilings.append(decimal(row['maxNotional']) / price)
+    amount = (floor / tick).to_integral_value(rounding=ROUND_CEILING) * tick
+    if amount > min(ceilings):
+        raise ValueError('minimum_entry_filter_ceiling')
+    return amount
+
+
+def _minimum_price(exchange, pair, ordertype, price, ttl):
+    if ordertype != 'market':
+        return price
+    raw = exchange.fetch_funding_rate(pair)
+    mark = decimal(raw['markPrice'])
+    # USD-M evaluates minimum notional for MARKET using its current mark.
+    received = raw['info']
+    stamp = received['time']
+    if (raw['symbol'] != pair or type(stamp) is not int or mark <= 0
+            or not 0 <= time.time() - stamp / 1000 <= ttl):
+        raise ValueError('minimum_entry_mark_stale_or_unknown')
+    return mark
+
+
 def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=None):
     """Read-only planning against the same native wallet, markets and strategy.
 
     The native Binance liquidation estimator uses cached leverage tiers. Re-evaluate
     the tier after quantity precision. Nothing here submits or alters an order.
     """
-    policy = validate_policy(binding['account_gate_scope']['account_policy'])
+    scope = binding['account_gate_scope']
+    policy = validate_policy(scope['account_policy'])
+    minimum_only = scope.get('entry_sizing') == MINIMUM_ENTRY_SIZING
     account = control['account_gate']
     if account['source_sha256'] != control.get('live_venue', {}).get('source_sha256',
             account['source_sha256']):
@@ -240,6 +308,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
            max(decimal(bot.exchange.get_fee(symbol=pair, taker_or_maker=kind))for kind in ('maker','taker')))
     available = min(decimal(account['available_balance']),
                     decimal(bot.wallets.get_available_stake_amount()))
+    minimum_price = (_minimum_price(bot.exchange, pair, ordertype, rate, policy['signal_ttl_seconds'])
+                     if minimum_only else None)
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(available)))
     plan = allocation(equity=account['equity'], available=available,
         unreflected_reservations=account['unreflected_reservations'], weights=weights,
@@ -261,14 +331,24 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                 if (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
                         or margin > decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage)))):
                     raise ValueError('dynamic_native_target_exceeds_tier')
-                amount = decimal(bot.exchange.amount_to_precision(pair, float(target / rate)))
             else:
                 margin = min(margin, decimal(bot.exchange.get_max_pair_stake_amount(pair, float(rate), float(leverage))))
-                amount = decimal(bot.exchange.amount_to_precision(pair, float(margin * leverage / rate)))
+                target = margin * leverage
+            minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
+            quantity = target / rate
+            if minimum_only:
+                if minimum is None:
+                    raise ValueError('minimum_entry_engine_floor_missing')
+                quantity = minimum_entry_quantity(market['info']['filters'], ordertype, minimum_price,
+                                                  decimal(minimum) * leverage / rate)
+                if quantity * rate > target:
+                    raise ValueError('minimum_entry_exceeds_original_allocation')
+            amount = decimal(bot.exchange.amount_to_precision(pair, float(quantity)))
+            if minimum_only and quantity != amount:
+                raise ValueError('minimum_entry_engine_precision_changed')
             notional = amount * rate
             margin = notional / leverage
             attempt.update(margin=str(margin),notional=str(notional),amount=str(amount))
-            minimum = bot.exchange.get_min_pair_stake_amount(pair, float(rate), float(bot.strategy.stoploss), float(leverage))
             if (amount <= 0 or minimum is None or margin < decimal(minimum)
                     or margin + notional * fee > available - decimal(account['unreflected_reservations'])):
                 raise ValueError('dynamic_native_minimum_or_available_balance')
@@ -325,6 +405,9 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             # Same fixed target/quantity; cheaper financing never creates exposure.
             leverage=max(Decimal(1),leverage.to_integral_value(rounding=ROUND_FLOOR)-1)
     if horizon is not None:plan['leverage_attempts']=attempts
+    if minimum_only:
+        plan.update(entry_sizing=MINIMUM_ENTRY_SIZING, minimum_filter_price=str(minimum_price),
+                    original_allocation_notional=str(target))
     plan.update(margin=str(margin), leverage=str(leverage), notional=str(notional),
         amount=str(amount), price=str(rate), side=side, stop_price=str(stop_price),
         raw_stop_price=str(raw_stop_price), stop_price_tick=str(stop_tick), capital_stop_ratio=str(stop),

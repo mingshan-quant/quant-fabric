@@ -3,6 +3,7 @@ from copy import deepcopy
 from decimal import Decimal, ROUND_FLOOR
 import importlib.util
 import math
+import time
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -61,6 +62,48 @@ def plan(bot, binding, control, side="long"):
 
 
 class AllocationContract(unittest.TestCase):
+    def test_protected_minimum_respects_market_mark_grid_and_original_budget(self):
+        bot, binding, control = native_fixture()
+        scope = binding['account_gate_scope']
+        scope['entry_sizing'] = P.MINIMUM_ENTRY_SIZING
+        filters = [
+            {'filterType': 'LOT_SIZE', 'minQty': '0.002', 'maxQty': '10', 'stepSize': '0.002'},
+            {'filterType': 'MARKET_LOT_SIZE', 'minQty': '0.005', 'maxQty': '10', 'stepSize': '0.005'},
+            {'filterType': 'MIN_NOTIONAL', 'notional': '5'},
+        ]
+        bot.exchange.markets[PAIR]['info'] = {'filters': filters}
+        stamp = int(time.time() * 1000)
+        quote = {'symbol': PAIR, 'markPrice': '80', 'info': {'time': stamp}}
+        bot.exchange.fetch_funding_rate = Mock(return_value=quote)
+        order, position = plan(bot, binding, control)
+        self.assertEqual(Decimal(order['amount']), Decimal('.07'))
+        self.assertEqual(Decimal(order['notional']), Decimal('7'))
+        self.assertEqual(position['entry_sizing'], P.MINIMUM_ENTRY_SIZING)
+        self.assertEqual(position['minimum_filter_price'], '80')
+        self.assertGreater(Decimal(position['original_allocation_notional']), Decimal('7'))
+        bot.exchange.fetch_funding_rate.assert_called_once_with(PAIR)
+        limit, _ = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'limit')
+        self.assertEqual(Decimal(limit['amount']), Decimal('.06'))
+        bot.exchange.fetch_funding_rate.assert_called_once_with(PAIR)
+        control['account_gate'].update(equity='1', available_balance='1', unreflected_reservations='0')
+        with self.assertRaisesRegex(ValueError, 'minimum_entry_exceeds_original_allocation'):
+            plan(bot, binding, control)
+        quote['info']['time'] -= 120000
+        with self.assertRaisesRegex(ValueError, 'minimum_entry_mark_stale_or_unknown'):
+            plan(bot, binding, control)
+        bot.exchange.create_order.assert_not_called()
+
+    def test_minimum_fails_when_venue_grids_do_not_fit_one_quantity(self):
+        filters = [
+            {'filterType': 'LOT_SIZE', 'minQty': '0.002', 'maxQty': '1', 'stepSize': '0.002'},
+            {'filterType': 'MARKET_LOT_SIZE', 'minQty': '0.005', 'maxQty': '0.065', 'stepSize': '0.005'},
+            {'filterType': 'MIN_NOTIONAL', 'notional': '5.3'},
+        ]
+        with self.assertRaisesRegex(ValueError, 'minimum_entry_filter_ceiling'):
+            P.minimum_entry_quantity(filters, 'market', '80', '.06')
+        with self.assertRaisesRegex(ValueError, 'minimum_entry_filter_duplicate'):
+            P.minimum_entry_quantity(filters + [filters[-1]], 'market', '80', '.06')
+
     def test_late_original_order_requires_balance_after_its_lookup(self):
         from executor.live_venue_v1 import BinanceReads
         class Reads(BinanceReads):

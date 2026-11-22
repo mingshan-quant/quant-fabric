@@ -267,8 +267,11 @@ class AccountGate:
             except (OSError,ValueError,KeyError,TypeError,ArithmeticError,sqlite3.Error):return 'COMMISSION_QUOTE_INVALID'
         if self.dynamic:
             plan=body.get('position_plan',{})
+            sizing=r.get('account_gate_scope',{}).get('entry_sizing')
             try:
-                if (notional<=0 or leverage<1 or number(plan['leverage'])!=leverage
+                if (plan.get('entry_sizing')!=sizing
+                        or (sizing is not None and notional>number(plan['original_allocation_notional']))
+                        or notional<=0 or leverage<1 or number(plan['leverage'])!=leverage
                         or number(plan['notional'])!=notional or plan['policy']!=self.policy
                         or number(plan['margin'])!=notional/leverage
                         or not liquidation_outside_stop(price=plan['price'],stop=plan['stop_price'],
