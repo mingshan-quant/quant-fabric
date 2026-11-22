@@ -8,6 +8,13 @@ MANIFEST='acdd684a8fbdbe4691e5b5f6f95aa6224573b3f75433e14bf0e7c78d130cc0c0'
 NODE_ARGV=['-I','-B','-X','pycache_prefix=/qf/runtime/tmp/fresh-pycache','/qf/runtime/producer/node_runtime_v1.py','--inside-native-resident','--root','/qf/runtime','--ca-file','/qf/engineering/public/worker-ca.pem']
 def need(ok,msg):
  if not ok:raise ValueError(msg)
+def strict_json(raw):
+ """Pinned JSON is refused when a key repeats; plain loads keeps the last value silently."""
+ def pairs(rows):
+  value={}
+  for k,v in rows:need(k not in value,'fixed_json_duplicate_key');value[k]=v
+  return value
+ return json.loads(raw,object_pairs_hook=pairs)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def wire(x):return(json.dumps(x,sort_keys=True,separators=(',',':'))+'\n').encode()
 def sync_directory(p):
@@ -41,7 +48,7 @@ def vm_is_known_stopped(c):
  except (OSError,subprocess.TimeoutExpired):return False
  return status.returncode!=0 and b'colima [profile=quant-fabric] is not running'in status.stderr
 def cfg(pin):
- raw=CONFIG.read_bytes();need(sha(raw)==pin,'fixed_config_changed');c=json.loads(raw)
+ raw=CONFIG.read_bytes();need(sha(raw)==pin,'fixed_config_changed');c=strict_json(raw)
  need(c['mode']=='TEST'and c['live']is False and c['source_commit']=='088c3fbae6d3d76c9fdcec5fde1c5a77cbdaffd8'and c['source_manifest_sha256']==MANIFEST,'fixed_TEST_source')
  need(c['container_name']=='qf-r55-native-mr1-088c3fba-r1'and c['label']=='com.quant-fabric.research01','single_original_label')
  need(sha(Path(__file__).read_bytes())==c['host_tool_sha256'],'fixed_Host_tool')
@@ -79,7 +86,7 @@ def history_monitor(c,parent,call,inspect,state,persist):
  import types
  module=types.ModuleType('_qf_fixed_native_history_host');module.__file__=str(HERE/'native_history_host.py')
  exec(compile(values['module'],module.__file__,'exec'),module.__dict__)
- return module.Monitor(parent=parent,contract=json.loads(values['descriptor']),image=IMAGE,
+ return module.Monitor(parent=parent,contract=strict_json(values['descriptor']),image=IMAGE,
   call=call,inspect=inspect,state=state,persist=persist)
 
 def run(pin):

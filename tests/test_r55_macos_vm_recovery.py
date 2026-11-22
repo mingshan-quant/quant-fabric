@@ -16,6 +16,25 @@ spec=importlib.util.spec_from_file_location('fixed_macos_host',SOURCE)
 H=importlib.util.module_from_spec(spec);spec.loader.exec_module(H)
 
 
+class RepeatedKeys(unittest.TestCase):
+ def test_pinned_config_with_repeated_key_is_refused(self):
+  with tempfile.TemporaryDirectory()as d:
+   raw=b'{"mode":"TEST","mode":"LIVE"}';path=Path(d)/'RESIDENT_FIXED.json';path.write_bytes(raw)
+   with patch.object(H,'CONFIG',path),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
+    H.cfg(hashlib.sha256(raw).hexdigest())
+ def test_pinned_history_descriptor_with_repeated_quota_is_refused(self):
+  module=(SOURCE.parent/'native_history_host.py').read_bytes()
+  descriptor=b'{"HostConfig":{"Memory":4294967296,"Memory":68719476736}}'
+  pin=lambda name,raw:dict(filename=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+  with tempfile.TemporaryDirectory()as d:
+   root=Path(d);(root/'native_history_host.py').write_bytes(module)
+   (root/'NATIVE_HISTORY_CHILD_DESCRIPTOR.json').write_bytes(descriptor)
+   c=dict(guest_env={'QF_NATIVE_HISTORY_HOST':'1'},native_history=dict(
+    module=pin('native_history_host.py',module),descriptor=pin('NATIVE_HISTORY_CHILD_DESCRIPTOR.json',descriptor)))
+   with patch.object(H,'HERE',root),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
+    H.history_monitor(c,None,None,None,{},lambda state:None)
+
+
 class Recovery(unittest.TestCase):
  def test_research_only_host_never_opens_or_feeds_a_key(self):
   root,c,v=self.fixture();c['research_only']=True
