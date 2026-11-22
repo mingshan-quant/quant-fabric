@@ -2164,12 +2164,17 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
     a, b = sides
     need(a['contract'] == b['contract'], 'INCOMPARABLE_STARTING_CONDITIONS')
     difference = abs(a['net_ratio'] - b['net_ratio'])
-    same = (a['signal_ok'] and b['signal_ok'] and a['peer'] == b['peer'] and a['direction'] == b['direction']
-            and a['allocation'] == b['allocation']
-            and abs((a['opened']-b['opened']).total_seconds()) <= 60*rule['entry_bar_tolerance']
-            and abs((a['closed']-b['closed']).total_seconds()) <= 60*rule['entry_bar_tolerance']
-            and difference <= Decimal(rule['profit_stake_tolerance']))
-    return dict(status='MATCH' if same else 'MISMATCH', reason='NR_FROZEN_TWO_PAIR_ROUND_COMPARED',
+    checks = {
+        'SIGNAL': a['signal_ok'] and b['signal_ok'],
+        'PEER': a['peer'] == b['peer'], 'DIRECTION': a['direction'] == b['direction'],
+        'ALLOCATION': a['allocation'] == b['allocation'],
+        'ENTRY_TIME': abs((a['opened']-b['opened']).total_seconds()) <= 60*rule['entry_bar_tolerance'],
+        'EXIT_TIME': abs((a['closed']-b['closed']).total_seconds()) <= 60*rule['entry_bar_tolerance'],
+        'NET_STAKE': difference <= Decimal(rule['profit_stake_tolerance']),
+    }
+    differences = [name for name, agrees in checks.items() if not agrees]
+    return dict(status='MISMATCH' if differences else 'MATCH', reason='NR_FROZEN_TWO_PAIR_ROUND_COMPARED',
+                comparison_differences=differences,
                 joint_state='COMPARED', comparison_scope=NR_TWO_PAIR, net_stake_difference=str(difference),
                 observed_net_stake=str(a['net_ratio']), replay_net_stake=str(b['net_ratio']),
                 shadow_run_id=other['run_id'], original_sha256={key:S.digest(raw) for key,raw in originals.items()})
@@ -2361,17 +2366,22 @@ def feedback_members(parent, members):
     return [m for _,_,m in sorted(out)]
 
 
+NR_JOINT_DIAGNOSTIC = 'NR_JOINT_MISMATCH_DIAGNOSTIC_V1'
+
+
 def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False, nr_neighbor=False):
     errors=[]if errors is None else errors
     requests=[]
     for p in _replay_directories(root):
         try:
             decision_path,d=_replay_decision(p)
-            diagnostic = nr_diagnostic and d.get('status') == 'INCOMPLETE'
+            partial = nr_diagnostic and d.get('status') == 'INCOMPLETE'
+            mismatch = nr_diagnostic and d.get('status') == 'MISMATCH'
+            diagnostic = partial or mismatch
             neighbor = nr_neighbor and d.get('status') == 'MATCH'
             if nr_neighbor or nr_diagnostic:
                 if not diagnostic and not neighbor:continue
-                if diagnostic and (d.get('signal_comparison') not in ('CONSISTENT','INCONSISTENT')
+                if partial and (d.get('signal_comparison') not in ('CONSISTENT','INCONSISTENT')
                         or d.get('reason')!='NR_JOINT_EXECUTION_STATE_UNKNOWN'):continue
             elif d.get('status') != 'MATCH':continue
             rule=_bar_replay_rule(root,d['package_sha256'])
@@ -2379,9 +2389,10 @@ def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False, nr_neig
                 raise ValueError('replay_original_rule_changed')
             if diagnostic and (rule.get('rule')!='FROZEN_NR_SIGNAL_REPLAY_V1'
                     or rule.get('diagnostic_followup')!='NR_ROUND_COST_DIAGNOSTIC_V1'):continue
-            if neighbor and (rule.get('comparison_scope') != NR_TWO_PAIR
+            if (neighbor or mismatch) and (rule.get('comparison_scope') != NR_TWO_PAIR
                     or d.get('comparison_scope') != NR_TWO_PAIR or d.get('joint_state') != 'COMPARED'
-                    or not rule['shadow_arm'].get('research_neighbors')):continue
+                    or d.get('reason') != 'NR_FROZEN_TWO_PAIR_ROUND_COMPARED'):continue
+            if neighbor and not rule['shadow_arm'].get('research_neighbors'):continue
             if diagnostic or neighbor:
                 _nr_diagnostic_ack(root,d['nr_diagnostic_ack'],d['transport_sequence'])
             saved=FeedbackStore(root).record(d['feedback_key'])
@@ -2401,7 +2412,7 @@ def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False, nr_neig
                 'pair':reception['payload']['event']['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
                 'package_sha256':d['package_sha256'],'replay_decision_ref':str(decision_path.relative_to(root))}
             if diagnostic:
-                parent.update(kind='NR_CONDITIONAL_DIAGNOSTIC_V1',round_identity=p.name,
+                parent.update(kind=NR_JOINT_DIAGNOSTIC if mismatch else 'NR_CONDITIONAL_DIAGNOSTIC_V1',round_identity=p.name,
                     replay_rule_sha256=d['replay_rule_sha256'],parent_source_ref=reception['source_ref'],
                     payload_sha256=reception['payload_sha256'],signal_comparison=d['signal_comparison'],
                     acknowledgement=d['nr_diagnostic_ack'])
@@ -2422,7 +2433,7 @@ def _replay_followup_requests(root, *, errors=None, nr_diagnostic=False, nr_neig
 
 
 def nr_diagnostic_context(root, parent):
-    """A separate conditional parent, never a BAR/whole-round economic MATCH."""
+    """Recover the committed NR diagnostic parent from the original ACK and replay."""
     if parent not in _replay_followup_requests(root,nr_diagnostic=True):
         raise ValueError('nr_diagnostic_parent_changed')
     saved=FeedbackStore(root).record(parent['feedback_key'])

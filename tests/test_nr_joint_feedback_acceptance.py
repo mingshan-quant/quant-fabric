@@ -252,6 +252,78 @@ class JointRound(unittest.TestCase):
         self.assertEqual(F.replay_sample_counts(self.root,self.f.package),dict(completed=1,matched=0,paused=False))
         self.assertEqual(self.frozen_bytes,(self.rule_path.read_bytes(),self.consumed.read_bytes()))
 
+    def native_tick(self):
+        import loop
+        with patch.object(S,'control',return_value=dict(pause_new=False)), patch.object(loop,'guardrails',return_value=dict(ok=True)):
+            return loop._native_registered_evaluation(self.root)
+
+    def test_complete_mismatch_runs_one_diagnostic_and_recovers_without_replaying(self):
+        from producer import freqai_research as research
+        self.close_and_receive()
+        originals=self.shadow_originals(exit_quote='99')
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after,
+            nr_joint_reader=lambda *_:originals),'PROGRESS')
+        expected={'completed':1,'matched':0,'paused':False}
+        self.assertEqual(F.replay_sample_counts(self.root,self.f.package),expected)
+        path=self.work/'decision.json'
+        decision=S.load(path)
+        self.assertEqual(decision['status'],'MISMATCH')
+        self.assertEqual(F.native_followup_requests(self.root),[])
+        parents=F._replay_followup_requests(self.root,nr_diagnostic=True)
+        self.assertEqual(len(parents),1,'completed joint MISMATCH requires one native diagnostic parent')
+        parent=parents[0]
+        self.assertEqual(decision['comparison_differences'],['NET_STAKE'])
+        self.assertEqual((parent['kind'],parent['event_id']),(F.NR_JOINT_DIAGNOSTIC,self.event['event_id']))
+        ack=lambda:{k:F._transport_read(self.root,r) for k,r in parent['acknowledgement'].items()}
+        before=(path.read_bytes(),self.rule_path.read_bytes(),ack(),F.FeedbackStore(self.root).record(parent['feedback_key']))
+        append=research.append_trial
+        def stop_at_decision(root,name,value,**kw):
+            if value['state']=='DECIDED':raise OSError('synthetic crash after durable diagnostic RESULT')
+            return append(root,name,value,**kw)
+        with patch.object(research,'append_trial',side_effect=stop_at_decision):self.native_tick()
+        journal=self.root/'records/qfthin_research.jsonl'
+        entries=lambda:list(S.journal_rows(journal))
+        self.assertEqual([r['result']['state'] for r in entries()],['READY','RUNNING','RESULT'])
+        self.assertEqual(len({r['experiment_id'] for r in entries()}),1)
+        self.assertTrue(entries()[0]['experiment_id'].startswith('nr_feedback_'))
+        output=entries()[-1]['result']['output']
+        comparison=output['joint_comparison']
+        self.assertEqual((comparison['differences'],comparison['originals']),(['NET_STAKE'],decision['original_sha256']))
+        self.assertLess(Decimal(comparison['shadow_net_stake']),0)
+        self.assertGreater(Decimal(comparison['observed_net_stake']),0)
+        self.assertEqual(Decimal(output['derived_net']),Decimal(self.execution['net_profit']))
+        with patch.object(research,'_nr_round_diagnostic',side_effect=AssertionError('reexecuted durable diagnostic')):
+            self.assertEqual(self.native_tick(),'PROGRESS')
+            self.hub.ack=0;self.hub.cache.clear()
+            nr.cycle(self.root,self.f.key,self.hub)
+            stable=journal.read_bytes()
+            self.native_tick()
+            self.assertEqual(journal.read_bytes(),stable)
+        final=entries()[-1]['result']
+        self.assertEqual([r['result']['state'] for r in entries()],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertEqual((final['decision']['action'],final['decision']['economic_qualification'],
+                          final['decision']['new_alpha']),('NO_CHANGE','NOT_GRANTED',0))
+        self.assertEqual(F.replay_sample_counts(self.root,self.f.package),expected)
+        self.assertEqual(before,(path.read_bytes(),self.rule_path.read_bytes(),ack(),
+                                 F.FeedbackStore(self.root).record(parent['feedback_key'])))
+
+    def test_incomplete_joint_sources_use_old_conditional_parent_and_stay_out_of_denominator(self):
+        from producer import freqai_research as research
+        self.close_and_receive()
+        originals=self.shadow_originals(exit_quote='99')
+        del originals['shadow_round']
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after,
+            nr_joint_reader=lambda *_:originals),'PROGRESS')
+        self.assertEqual(S.load(self.work/'decision.json')['status'],'INCOMPLETE')
+        self.assertEqual(F.replay_sample_counts(self.root,self.f.package),dict(completed=0,matched=0,paused=False))
+        parent,=F._replay_followup_requests(self.root,nr_diagnostic=True)
+        self.assertEqual(parent['kind'],'NR_CONDITIONAL_DIAGNOSTIC_V1')
+        self.assertEqual(self.native_tick(),'PROGRESS')
+        rows=list(S.journal_rows(self.root/'records/qfthin_research.jsonl'))
+        self.assertEqual(rows[-2]['result']['output']['joint_state'],'UNKNOWN')
+        self.assertNotIn('joint_comparison',rows[-2]['result']['output'])
+        self.assertIsNone(research.register_nr_feedback_diagnostic(self.root))
+
     def test_partial_or_unbound_sources_stay_incomplete(self):
         originals=self.shadow_originals()
         observed=json.loads(originals['observed_opportunity'])
