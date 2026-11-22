@@ -136,6 +136,33 @@ class Requested(unittest.TestCase):
                 self.assertNotIn('private detail',json.dumps(observations[-1]))
         self.assertTrue(all(row['error_kind']=='ValueError' for row in observations[:-1]))
         ordinary.begin_entry.assert_not_called();original.assert_not_called()
+    def test_daily_liquidation_refusal_keeps_prior_fault_and_original_processing(self):
+        account = {'source_sha256': 'a'*64, 'observed_at': stamp(NOW)}
+        refusal = P.LiquidationStopRefusal('73.83', '0.49', '1', '146.92', '146.88', '0.0005', account)
+        for failure, reason in [(ValueError(str(refusal)), 'ValueError'), (refusal, 'ValueError'),
+                                (RuntimeError('unrelated'), 'RuntimeError')]:
+            with self.subTest(failure=type(failure).__name__):
+                daily = NS(step=Mock(side_effect=failure), controller=NS(disable=Mock()))
+                bot = NS()
+                processed = object()
+                original = Mock(return_value=processed)
+                writes = {}
+                process = nested('process', dict(
+                    guard=NS(allow=lambda: (True, 'PASS')), binding=self.binding, daily=daily, ordinary=None,
+                    State=NS(RUNNING='RUNNING', PAUSED='PAUSED'), observe_entries=False,
+                    pending_observations=ContextVar('observations', default=None), forecast_column=None,
+                    original_process=original, analysis_cursor=lambda *a, **k: {'state': 'CACHED_AFTER_PROCESS'},
+                    atomic=writes.__setitem__, stamp=lambda: stamp(NOW), process_start_ticks=lambda: '1', os=os,
+                    liquidation_refusal_type=P.LiquidationStopRefusal,
+                ))
+                self.assertIs(process(bot), processed)
+                original.assert_called_once_with(bot)
+                daily.controller.disable.assert_called_once_with()
+                self.assertEqual(writes['/state/daily_runtime.json'], dict(
+                    at=stamp(NOW), run_id=self.binding['run_id'], status='UNKNOWN_NO_RESUBMIT',
+                    reason=reason, live=False))
+                self.assertIn('/state/guardian_heartbeat.json', writes)
+
     def test_diagnostic_up_quote_waits_then_down_quote_keeps_original_body(self):
         config=json.loads((ROOT/'tests/fixtures/r40_native_daily.TEST.json').read_bytes())
         config.update(account_id='DYNAMIC_REQUESTED',native_run_id=self.binding['run_id'],capital_usdt='ACCOUNT',leverage='DYNAMIC',account_policy=P.dynamic_policy())

@@ -746,8 +746,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     # Existing native management already ran. A daily fault is
                     # a closed entry path, never permission to replay an intent.
                     daily.controller.disable()
+                    reason_code = 'ValueError' if isinstance(e, liquidation_refusal_type) else type(e).__name__
                     atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
-                           'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':binding['mode']=='LIVE'})
+                           'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
             return result
         finally:
             pending_observations.reset(observation_token)
