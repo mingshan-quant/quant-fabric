@@ -131,6 +131,25 @@ class Recovery(unittest.TestCase):
   self.assertFalse(any(a[0]=='/inert/colima' and a[1]=='start' for a in calls))
   return result,json.loads((root/'runtime-state/HOST_STATE.json').read_bytes())
 
+ def test_configured_budget_passes_real_host_adoption_and_mismatch_stops(self):
+  for mismatch in (None,'quota','duplicate','type'):
+   root,c,v=self.fixture();budget=dict(memory_bytes=8*1024**3,nano_cpus=4_500_000_000)
+   c['guest_env']['QF_RESEARCH_RESOURCES']=json.dumps(budget)
+   if mismatch=='duplicate':c['guest_env']['QF_RESEARCH_RESOURCES']='{"memory_bytes":4294967296,"memory_bytes":8589934592,"nano_cpus":4500000000}'
+   if mismatch=='type':c['guest_env']['QF_RESEARCH_RESOURCES']=budget
+   v['Config']['Env'].append('QF_RESEARCH_RESOURCES='+str(c['guest_env']['QF_RESEARCH_RESOURCES']))
+   v['HostConfig'].update(Memory=budget['memory_bytes'],NanoCpus=budget['nano_cpus']-int(mismatch=='quota'))
+   def call(argv,**kwargs):
+    if argv[3]=='info':return subprocess.CompletedProcess(argv,0,b'29.0\n',b'')
+    if argv[3]=='run':return subprocess.CompletedProcess(argv,0,b'FIXED_PUBLIC_CONFIG_VERIFIED\n',b'')
+    if argv[3]=='inspect':return subprocess.CompletedProcess(argv,0,json.dumps([v]).encode(),b'')
+    self.fail('unexpected operation: '+repr(argv))
+   with patch.object(H,'HERE',root),patch.object(H,'cfg',return_value=c),patch.object(H.subprocess,'run',side_effect=call),patch.object(H.subprocess,'Popen',return_value=SimpleNamespace(poll=lambda:0))as popen:
+    H.run('inert-config-pin')
+   self.assertEqual(popen.call_count,0 if mismatch else 1)
+   state=json.loads((root/'runtime-state/HOST_STATE.json').read_bytes())
+   self.assertEqual(state['state'],'HOLD_INSPECT_NO_RESTART'if mismatch else'BOUNDED_RESTART_PENDING')
+
  def test_known_stopped_vm_leaves_one_finite_launchd_retry_without_second_child(self):
   result,state=self.transition(subprocess.CompletedProcess([],1,b'',b'colima [profile=quant-fabric] is not running'))
   self.assertEqual(result,1);self.assertEqual(state['failures'],1)

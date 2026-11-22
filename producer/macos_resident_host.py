@@ -23,6 +23,19 @@ def atomic(p,x):
   os.replace(t,p);sync_directory(p.parent)
  finally:
   if created and t.exists():t.unlink()
+def container_resources(c):
+ raw=c.get('guest_env',{}).get('QF_RESEARCH_RESOURCES')
+ need(raw is None or type(raw)is str,'fixed_container_resources')
+ def pairs(rows):
+  value={}
+  for k,v in rows:need(k not in value,'fixed_container_resources_duplicate');value[k]=v
+  return value
+ value=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)if raw is None else json.loads(raw,object_pairs_hook=pairs)
+ need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
+  and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
+  and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'fixed_container_resources')
+ return value
+
 def vm_is_known_stopped(c):
  try:status=subprocess.run([c['colima'],'status','--profile','quant-fabric'],capture_output=True,timeout=20)
  except (OSError,subprocess.TimeoutExpired):return False
@@ -110,8 +123,9 @@ def run(pin):
    expected_argv=list(NODE_ARGV)
    if c.get('research_only')is True:
     expected_argv[expected_argv.index('--inside-native-resident')]='--inside-native-research'
+   resources=container_resources(c)
    h=value['HostConfig'];need(value['Config']['User']=='1000:1000'and value['Config']['Entrypoint']==['/usr/local/bin/python3.14']and value['Config']['Cmd']==expected_argv,'fixed_container_command')
-   need(h['NetworkMode']=='bridge'and h['ReadonlyRootfs']is True and h['Privileged']is False and h['CapDrop']==['ALL']and not h['CapAdd']and h['RestartPolicy']=={'Name':'no','MaximumRetryCount':0}and h['Memory']==4*1024**3 and h['NanoCpus']==2_000_000_000 and h['PidsLimit']==128,'fixed_container_limits')
+   need(h['NetworkMode']=='bridge'and h['ReadonlyRootfs']is True and h['Privileged']is False and h['CapDrop']==['ALL']and not h['CapAdd']and h['RestartPolicy']=={'Name':'no','MaximumRetryCount':0}and h['Memory']==resources['memory_bytes'] and h['NanoCpus']==resources['nano_cpus'] and h['PidsLimit']==128,'fixed_container_limits')
    actual={x['Destination']:(x.get('Name'),x['RW'])for x in value['Mounts']};need(actual=={k:tuple(v)for k,v in c['mount_contract'].items()},'fixed_named_mounts')
    expected_sub=c['mount_subpaths'];actual_sub={x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in h['Mounts']};need(actual_sub==expected_sub,'fixed_volume_subpaths')
    env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')
