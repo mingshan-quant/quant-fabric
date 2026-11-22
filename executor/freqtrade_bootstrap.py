@@ -548,7 +548,9 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
 
 def install_hooks(binding, guard, daily=None, ordinary=None):
     """Fixed official engine hooks, not strategy self-attestation."""
-    from executor.position_policy import LiquidationStopRefusal, is_dynamic, frozen_stake, native_plan
+    from executor import position_policy
+    from executor.position_policy import is_dynamic, frozen_stake, native_plan
+    liquidation_refusal_type = getattr(position_policy, 'LiquidationStopRefusal', ())
     botref=[None]
     import freqtrade
     runtime_identity=verify_engine_runtime(binding)
@@ -877,7 +879,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     if isinstance(exc, Blocked) or (isinstance(exc, ValueError)
                             and re.fullmatch(r"(?:dynamic|commission)_[a-z0-9_]{1,100}", str(exc))):
                         code = entry_observation_reason(str(exc))
-                    liquidation_refusal = isinstance(exc, LiquidationStopRefusal)
+                    liquidation_refusal = isinstance(exc, liquidation_refusal_type)
                     observed.update(outcome="SKIPPED", reason=code,
                         error_kind="ValueError" if liquidation_refusal else type(exc).__name__, outcome_at=stamp())
                     if liquidation_refusal and all(value is None or (type(value) is str and len(value) <= 64)

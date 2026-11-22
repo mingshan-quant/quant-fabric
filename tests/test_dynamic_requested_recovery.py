@@ -112,7 +112,7 @@ class Requested(unittest.TestCase):
             original_entry=original,stamp=lambda:stamp(NOW),atomic=lambda path,value:logs.append(value),
             timeframe_to_seconds=lambda _:60,timedelta=timedelta,
             pending_observations=ContextVar('attempts',default=observations),
-            entry_observation_reason=B.entry_observation_reason,LiquidationStopRefusal=P.LiquidationStopRefusal)
+            entry_observation_reason=B.entry_observation_reason,liquidation_refusal_type=P.LiquidationStopRefusal)
         frame=NS(empty=False,iloc=[{'date':NS(to_pydatetime=lambda:NOW-timedelta(minutes=1))}])
         bot=NS(strategy=NS(timeframe='1m',order_types={'entry':'market'}),
             dataprovider=NS(get_analyzed_dataframe=lambda *a:(frame,None)))
@@ -128,8 +128,11 @@ class Requested(unittest.TestCase):
                 self.assertFalse(nested('enter',scope)(bot,PAIR,0.0001,2400,ordertype='market'))
                 self.assertEqual(logs[-1]['state'],'SKIPPED');self.assertEqual(logs[-1]['reason'],reason)
                 self.assertEqual(logs[-1]['pair'],PAIR)
+                self.assertEqual(set(logs[-1]),{'run_id','pair','signal_at','at','state','reason'})
                 self.assertEqual(observations[-1]['outcome'],'SKIPPED')
                 self.assertEqual(observations[-1].get('liquidation_refusal'),exact.observation if failure is exact else None)
+                if failure is exact:
+                    self.assertEqual(observations[-1]['reason'],reason)
                 self.assertNotIn('private detail',json.dumps(observations[-1]))
         self.assertTrue(all(row['error_kind']=='ValueError' for row in observations[:-1]))
         ordinary.begin_entry.assert_not_called();original.assert_not_called()

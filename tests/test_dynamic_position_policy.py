@@ -455,8 +455,10 @@ class ForecastPlanContract(unittest.TestCase):
         self.assertEqual(evidence['entry_price'], '73.83')
         self.assertEqual(evidence['amount'], '0.49')
         self.assertEqual(evidence['leverage'], '1')
+        self.assertEqual(evidence['stop_price'], '146.92')
         self.assertEqual(evidence['fee_rate'], '0.0005')
         self.assertEqual(evidence['account_source_sha256'], control['account_gate']['source_sha256'])
+        self.assertEqual(evidence['account_observed_at'], control['account_gate']['observed_at'])
         self.assertLessEqual(Decimal(evidence['liquidation_price']), Decimal(evidence['stop_price']))
         bot.exchange.create_order.assert_not_called()
 
