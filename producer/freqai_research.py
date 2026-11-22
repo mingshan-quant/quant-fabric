@@ -1309,6 +1309,10 @@ def _nr_round_diagnostic(root,spec):
         else:gaps.append('FILL_QUANTITY_UNBALANCED')
     fees=[number(f['amount'],'PAID_FEE')if f['currency']=='USDT'else None for f in execution['fees'].values()]
     paid=sum(fees)if all(f is not None for f in fees)else None
+    # Native paper fee_cost is recorded once per side, even after another order fills.
+    if payload['event']['mode']=='DRYRUN' and any(len(leg)>1 for leg in amounts.values()):
+        paid=None
+        gaps.append('NATIVE_MULTI_ORDER_FEE_TOTAL_UNVERIFIED')
     if paid is None:gaps.append('USDT_PAID_FEES')
     funding=number(execution['funding_fees'],'FUNDING');net=number(execution['net_profit'],'NET_PROFIT')
     derived=None if gross is None or paid is None or funding is None else gross-paid+funding
@@ -1321,7 +1325,7 @@ def _nr_round_diagnostic(root,spec):
             originals=decision['original_sha256'])
     return dict(scope=NR_ROUND_DIAGNOSTIC,parent_feedback=spec['parent_feedback'],**compared,
         signal_comparison=decision['signal_comparison'],joint_state='COMPARED' if compared else 'UNKNOWN',
-        gross_fill_pnl=wire(gross),paid_fees=wire(paid),funding=wire(funding),
+        gross_fill_pnl=wire(gross),paid_fees=wire(paid),fee_basis=execution['fee_basis'],funding=wire(funding),
         derived_net=wire(derived),reported_net=wire(net),
         net_arithmetic_residual=wire(None if derived is None or net is None else derived-net),
         holding_seconds=execution['holding_seconds'],gaps=sorted(set(gaps)),
