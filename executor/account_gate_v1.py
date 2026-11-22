@@ -268,7 +268,7 @@ class AccountGate:
         if self.dynamic:
             plan=body.get('position_plan',{})
             scope=r.get('account_gate_scope',{})
-            if not isinstance(scope,dict):return 'POSITION_PLAN_INVALID'
+            if not isinstance(plan,dict) or not isinstance(scope,dict):return 'POSITION_PLAN_INVALID'
             try:
                 sizing=scope.get('entry_sizing')
                 if (plan.get('entry_sizing')!=sizing

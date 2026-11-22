@@ -196,6 +196,10 @@ class Preparation(unittest.TestCase):
        run_id=record['run_id'],package_sha256=digest,execution_version=cfg['source_commit'],
        strategy_id=record['strategy_class'],pair=record['pairs'][0],notional='7',leverage='2',position_plan=position)
 
+  for name,bad in (('bad-list',[]),('bad-null',None),('bad-string','invalid')):
+   refusal=gate.reserve_intent(intent(name,bad))
+   self.assertEqual((refusal['state'],refusal['reason']),('REJECTED','POSITION_PLAN_INVALID'))
+   self.assertEqual(gate.reserve_intent(intent(name,bad)),refusal)
   bare={key:value for key,value in plan.items() if key!='entry_sizing'}
   self.assertEqual(gate.reserve_intent(intent('missing',bare))['reason'],'POSITION_PLAN_INVALID')
   self.assertEqual(gate.reserve_intent(intent('exceeds',dict(plan,original_allocation_notional='6')))['reason'],
