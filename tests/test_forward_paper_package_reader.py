@@ -111,6 +111,30 @@ class ForwardReader(unittest.TestCase):
         self.assertEqual(archive.read_bytes(),original);self.assertNotIn('item',row);self.assertNotIn('param_id',row)
         self.assertEqual(S.digest({k:v for k,v in ORIGINAL_RECORD.items()if k!='record_id'}),ORIGIN)
 
+    def test_confirmed_history_does_not_block_original_pending_archive(self):
+        outbox = self.out.parent
+        confirmed = self.encoded(dict(kind=self.row['kind'], status='VERIFIED',
+                                      native_package_state='CONFIRMED'))
+        for index in range(4096):
+            (outbox / f'confirmed-{index:04d}.queued').write_bytes(confirmed)
+
+        rows = H._native_package_rows(self.root)
+
+        self.assertEqual([(path, row) for path, row, _, _ in rows], [(self.out, self.row)])
+        self.assertEqual(len(list(outbox.glob('*.queued'))), 4097)
+        self.assertEqual((outbox / 'confirmed-4095.queued').read_bytes(), confirmed)
+
+    def test_pending_packages_keep_lexical_priority_and_resource_bound(self):
+        first = self.out
+        self.prepare(root=self.root, key=self.key, experiment='SYNTHETIC_FORWARD_B')
+        self.assertNotEqual(first, self.out)
+        self.assertEqual([path for path, _, _, _ in H._native_package_rows(self.root)],
+                         sorted((first, self.out)))
+
+        with patch.object(H, '_NATIVE_PENDING_PACKAGE_LIMIT', 1):
+            with self.assertRaisesRegex(ValueError, 'native_package_pending_bound'):
+                H._native_package_rows(self.root)
+
     def test_original_digest_algorithm_is_explicit_not_dual_hash_fallback(self):
         for algorithm in (None,'FREQAI_DEFAULT_JSON_V1','UNKNOWN_ALGORITHM'):
             with self.subTest(algorithm=algorithm):
