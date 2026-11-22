@@ -954,6 +954,7 @@ def _offline_spec_key(spec):
     """One cached evaluation identity, independent of its name or file location."""
     if type(spec)is dict and spec.get('backend')==NR_ROUND_DIAGNOSTIC:
         import re
+        import consume_feedback as feedback
         required={'backend','hypothesis','data_use','source_sha256','as_of','ready_at','parent_feedback'}
         recheck = {}
         if 'recheck_of' in spec:
@@ -965,7 +966,8 @@ def _offline_spec_key(spec):
         if (set(spec)!=required or spec['data_use']!='OBSERVED_EXECUTION_DIAGNOSTIC'
                 or type(spec['hypothesis'])is not str or not 0<len(spec['hypothesis'])<=4096
                 or not re.fullmatch('[0-9a-f]{64}',str(spec['source_sha256']))
-                or type(parent)is not dict or parent.get('kind')!='NR_CONDITIONAL_DIAGNOSTIC_V1'
+                or type(parent)is not dict or parent.get('kind') not in ('NR_CONDITIONAL_DIAGNOSTIC_V1',feedback.NR_JOINT_DIAGNOSTIC)
+                or (recheck and parent['kind']==feedback.NR_JOINT_DIAGNOSTIC)
                 or any(not re.fullmatch('[0-9a-f]{64}',str(parent.get(k)))
                     for k in ('round_identity','decision_sha256','payload_sha256','replay_rule_sha256'))):
             raise ValueError('nr_diagnostic_spec')
@@ -1105,6 +1107,10 @@ def _offline_evaluate(spec, *, root=None, experiment_id=None):
 
 def _offline_decision(output):
     if output.get('scope')==NR_ROUND_DIAGNOSTIC:
+        if output.get('joint_state')=='COMPARED':
+            return dict(observation='JOINT_MISMATCH_COST_ATTRIBUTION',action='NO_CHANGE',joint_state='COMPARED',
+                differences=output['joint_comparison']['differences'],economic_qualification='NOT_GRANTED',
+                independent_successes=0,new_alpha=0,actual_costs='ORIGINAL_ROUND_ONLY',gaps=output['gaps'])
         action = NR_RECHECK_ACTION if output.get('signal_comparison') == 'INCONSISTENT' else 'NO_CHANGE'
         return dict(observation='OBSERVED_ROUND_COST_ATTRIBUTION',action=action,
             economic_qualification='NOT_GRANTED',independent_successes=0,new_alpha=0,
@@ -1140,18 +1146,99 @@ def _nr_recheck_parent(root, parent):
     return None
 
 
+def _nr_match_template(root,parent):
+    import continuing_plan as paths
+    from producer import freqai_historical_run as history
+    pin=parent['template']
+    path=history.pinned(dict(pin,path=str(paths._safe(root,pin['path']))),limit=32000)
+    return json.loads(path.read_bytes())
+
+
+def _nr_match_claim_gap(root,name,spec):
+    import consume_feedback as feedback
+    parent=spec['parent_feedback']
+    try:
+        if (name=='nr_match_'+digest(parent['round_identity'])
+                and parent in feedback._replay_followup_requests(root,nr_neighbor=True)
+                and {k:v for k,v in spec.items() if k!='parent_feedback'}==_nr_match_template(root,parent)
+                and not feedback.replay_sample_counts(root,parent['package_sha256'])['paused']):
+            return None
+        return 'nr_match_parent_no_longer_eligible'
+    except (ValueError,OSError,KeyError,TypeError) as error:
+        return str(error)[:256]
+
+
+def _register_nr_match(root,parent):
+    """The caller owns the original research lock for the one predeclared variation."""
+    import consume_feedback as feedback
+    from producer import freqai_historical_run as history
+    core=_core_supply(root)
+    name='nr_match_'+digest(parent['round_identity'])
+    journal=root/'records/qfthin_research.jsonl'
+    if journal.is_file() and any(r.get('experiment_id')==name for r in core.journal_rows(journal)):
+        return None
+    if feedback.replay_sample_counts(root,parent['package_sha256'])['paused']:
+        return None
+    spec=_nr_match_template(root,parent)
+    if ('parent_feedback' in spec or spec.get('backend')!='NATIVE_FREQAI_BACKTEST'
+            or spec.get('source_sha256')!=digest(Path(__file__).read_bytes())):
+        raise ValueError('nr_match_frozen_spec')
+    spec['parent_feedback']=parent
+    key=history.recipe_key(spec)
+    plan=json.loads(history.pinned(spec['inputs']['plan'],limit=500000).read_bytes())
+    identity=plan['recipe_identity']
+    if (identity['pair']!=parent['pair'] or identity['strategy']!='QFMinuteHistorical'
+            or identity['timeframe']!='1m' or identity['timerange']!='20250101-20260101'
+            or 'verification' in plan):
+        raise ValueError('nr_match_single_market_plan')
+    duplicate=False
+    for row in core.journal_rows(journal) if journal.is_file() else ():
+        outcome=row.get('result',{})
+        if (row.get('classification')!='FREQAI_EXPERIMENT' or outcome.get('kind')!=OFFLINE_BATCH_KIND
+                or outcome.get('state')!='READY'):continue
+        try:existing=_offline_spec_key(outcome['spec'])
+        except (ValueError,KeyError,OSError,TypeError):continue
+        if existing==key:duplicate=True;break
+    if duplicate:return None
+    prior,_=_offline_records(root,[plan['prediction_cache']['experiment_id']])
+    previous=next(iter(prior.values()))
+    plan_pin=previous['origin']['result']['spec']['inputs']['plan']
+    baseline=json.loads(history.pinned(plan_pin,limit=500000).read_bytes())['recipe_identity']
+    changed={field for field in set(baseline)|set(identity) if baseline.get(field)!=identity.get(field)}
+    if changed not in ({'threshold_multiple'},{'holding_mode'}):
+        raise ValueError('nr_match_requires_one_historical_change')
+    # Same parent RESULT, data, source, cache bytes, costs and holding
+    # are checked by the existing per-market backend. This is a separate
+    # seen-history question, never a replacement model for the live round.
+    history._prediction_cache(root,plan,match_neighbor=True)
+    history._validate_fee(plan,backend=spec['backend'])
+    return append_trial(root,name,dict(kind=OFFLINE_BATCH_KIND,state='READY',spec=spec))
+
+
 def register_nr_feedback_diagnostic(root, *, observations=None):
     """A cost attribution and, on proven signal disagreement, one bound recheck."""
     import consume_feedback as feedback
     core=_core_supply(root);root=Path(root)
     try:
         with core.lock(root/'state/.core-research.lock',wait=False):
-            for parent in feedback._replay_followup_requests(root,nr_diagnostic=True):
-                name='nr_feedback_'+digest([NR_ROUND_DIAGNOSTIC,parent['round_identity']])
+            for parent in feedback._replay_followup_requests(root,nr_diagnostic=True,nr_neighbor=True):
+                if parent['kind']=='NR_MATCH_RESEARCH_NEIGHBOR_V1':
+                    try:
+                        row=_register_nr_match(root,parent)
+                        if row is not None:return row
+                    except (ValueError,OSError,KeyError,TypeError,AttributeError) as error:
+                        if observations is not None and len(observations)<3:
+                            observations.append(dict(state='INSPECT_NR_PARENT',event_id=parent['event_id'],reason=str(error)[:256]))
+                    continue
+                mismatch=parent['kind']==feedback.NR_JOINT_DIAGNOSTIC
+                if mismatch and feedback.replay_sample_counts(root,parent['package_sha256'])['paused']:
+                    continue
+                name='nr_feedback_'+digest([feedback.NR_JOINT_DIAGNOSTIC if mismatch else NR_ROUND_DIAGNOSTIC,
+                                            parent['round_identity']])
                 journal=root/'records/qfthin_research.jsonl'
                 predecessor = None
                 if journal.exists() and any(r.get('experiment_id')==name for r in core.journal_rows(journal)):
-                    if parent['signal_comparison'] != 'INCONSISTENT':
+                    if mismatch or parent['signal_comparison'] != 'INCONSISTENT':
                         continue
                     name = 'nr_feedback_' + digest([NR_SIGNAL_RECHECK, parent['round_identity']])
                     if any(r.get('experiment_id') == name for r in core.journal_rows(journal)):
@@ -1226,8 +1313,14 @@ def _nr_round_diagnostic(root,spec):
     funding=number(execution['funding_fees'],'FUNDING');net=number(execution['net_profit'],'NET_PROFIT')
     derived=None if gross is None or paid is None or funding is None else gross-paid+funding
     wire=lambda value:'UNKNOWN'if value is None else str(value)
-    return dict(scope=NR_ROUND_DIAGNOSTIC,parent_feedback=spec['parent_feedback'],
-        signal_comparison=decision['signal_comparison'],joint_state='UNKNOWN',
+    compared={}
+    if spec['parent_feedback']['kind']==feedback.NR_JOINT_DIAGNOSTIC:
+        compared['joint_comparison']=dict(differences=decision.get('comparison_differences','UNKNOWN'),
+            observed_net_stake=decision['observed_net_stake'],shadow_net_stake=decision['replay_net_stake'],
+            net_stake_difference=decision['net_stake_difference'],shadow_run_id=decision['shadow_run_id'],
+            originals=decision['original_sha256'])
+    return dict(scope=NR_ROUND_DIAGNOSTIC,parent_feedback=spec['parent_feedback'],**compared,
+        signal_comparison=decision['signal_comparison'],joint_state='COMPARED' if compared else 'UNKNOWN',
         gross_fill_pnl=wire(gross),paid_fees=wire(paid),funding=wire(funding),
         derived_net=wire(derived),reported_net=wire(net),
         net_arithmetic_residual=wire(None if derived is None or net is None else derived-net),
@@ -1304,9 +1397,16 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                 elif candidate is None:
                     if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
                         import consume_feedback as feedback
-                        try:feedback.nr_diagnostic_context(root,spec['parent_feedback'])
+                        try:
+                            parent=spec['parent_feedback']
+                            feedback.nr_diagnostic_context(root,parent)
+                            if parent['kind']==feedback.NR_JOINT_DIAGNOSTIC and feedback.replay_sample_counts(root,parent['package_sha256'])['paused']:
+                                note(dict(experiment_id=name,state='PAUSE_NR_CANDIDATE'));continue
                         except (ValueError,OSError,KeyError,TypeError)as error:
                             note(dict(experiment_id=name,state='INSPECT_PARENT',reason=str(error)[:256]));continue
+                    if spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and 'parent_feedback' in spec:
+                        if (gap:=_nr_match_claim_gap(root,name,spec)) is not None:
+                            note(dict(experiment_id=name,state='INSPECT_NR_PARENT',reason=gap));continue
                     candidate=dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
                     if 'recheck_of' in spec:
                         candidate['parent_decision_record_id'] = spec['recheck_of']
@@ -1381,7 +1481,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
         current = records[name]; origin = current["origin"]; latest = current["latest"]
         spec = origin["result"]["spec"]; state = latest["result"]["state"]
         binding = dict(kind=OFFLINE_BATCH_KIND, registration_record_id=origin["record_id"], recipe_key=_offline_spec_key(spec))
-        if spec.get('backend')==NR_ROUND_DIAGNOSTIC:binding['parent_feedback']=spec['parent_feedback']
+        if 'parent_feedback' in spec:binding['parent_feedback']=spec['parent_feedback']
         if state == "READY":
             if datetime.now(timezone.utc) < datetime.fromisoformat(spec["ready_at"].replace("Z", "+00:00")):
                 outcomes.append(dict(experiment_id=name, state="WAIT_MATURITY")); continue
@@ -1389,7 +1489,13 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 outcomes.append(dict(experiment_id=name, state="INSPECT_SOURCE_CHANGED")); continue
             if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
                 import consume_feedback as feedback
-                feedback.nr_diagnostic_context(root,spec['parent_feedback'])
+                parent=spec['parent_feedback']
+                feedback.nr_diagnostic_context(root,parent)
+                if parent['kind']==feedback.NR_JOINT_DIAGNOSTIC and feedback.replay_sample_counts(root,parent['package_sha256'])['paused']:
+                    outcomes.append(dict(experiment_id=name,state='PAUSE_NR_CANDIDATE'));continue
+            if spec.get('backend')=='NATIVE_FREQAI_BACKTEST' and 'parent_feedback' in spec:
+                if (gap:=_nr_match_claim_gap(root,name,spec)) is not None:
+                    outcomes.append(dict(experiment_id=name,state='INSPECT_NR_PARENT',reason=gap));continue
             host_wait = _native_history_host_wait(spec)
             if host_wait is not None:
                 outcomes.append(dict(experiment_id=name,state=host_wait));continue
