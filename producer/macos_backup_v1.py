@@ -147,6 +147,15 @@ def private_dir(p):
  physical(p);s=p.stat();need(stat.S_ISDIR(s.st_mode)and s.st_uid==os.getuid()
   and stat.S_IMODE(s.st_mode)==0o700,"PRIVATE_BACKUP_DIRECTORY");return p
 
+def container_resources(c):
+ raw=c.get('guest_env',{}).get('QF_RESEARCH_RESOURCES')
+ need(raw is None or type(raw)is str,'NODE_RESOURCE_CONFIG')
+ value=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)if raw is None else decode(raw)
+ need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
+  and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
+  and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'NODE_RESOURCE_CONFIG')
+ return value
+
 def selector(plist,allow_stopped=False):
  raw=read_file(plist,65536);v=plistlib.loads(raw);a=v.get("ProgramArguments",[])
  need(v.get("Label")=="com.quant-fabric.research01"and len(a)==7 and all(type(x)is str for x in a)
@@ -176,7 +185,8 @@ def selector(plist,allow_stopped=False):
  result=dict(cid=adopted["container_id"],docker=c["docker"],name=c["container_name"],
   source=c["source_commit"],manifest=c["source_manifest_sha256"],selector_pin=sha(raw),
   config_pin=sha(c_raw),host_pin=c["host_tool_sha256"],mounts=c["mount_contract"],subpaths=c["mount_subpaths"],
-  source_env={k:c["guest_env"].get(k)for k in("QF_NATIVE_SOURCE_COMMIT","QF_NODE_SOURCE_MANIFEST_SHA256")})
+  resources=container_resources(c),
+  source_env={k:c["guest_env"].get(k)for k in("QF_NATIVE_SOURCE_COMMIT","QF_NODE_SOURCE_MANIFEST_SHA256","QF_RESEARCH_RESOURCES")})
  if stopped:result.update(capture_mode="OFFLINE_NO_WRITERS",adopted_pin=sha(adopted_raw),
   host_state_pin=sha(state_raw),exit_code=int(stopped.group(1)))
  return result
@@ -200,7 +210,7 @@ def container_contract(s,v):
   and h.get("CapDrop")==["ALL"]and not h.get("CapAdd")
   and h.get("RestartPolicy")=={"Name":"no","MaximumRetryCount":0}
   and "no-new-privileges"in h.get("SecurityOpt",[])
-  and h.get("Memory")==4*1024**3 and h.get("NanoCpus")==2000000000 and h.get("PidsLimit")==128,"NODE_ISOLATION")
+  and h.get("Memory")==s["resources"]["memory_bytes"] and h.get("NanoCpus")==s["resources"]["nano_cpus"] and h.get("PidsLimit")==128,"NODE_ISOLATION")
  rows=v["Mounts"];mounts={m["Destination"]:[m.get("Name"),m["RW"]]for m in rows}
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
  extra=set(s["mounts"])-rw-ro

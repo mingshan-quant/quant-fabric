@@ -19,6 +19,14 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
+def container_resources(node):
+ # Serialized into the existing frozen guest_env; old installations keep their budget.
+ value=node.get('container_resources',{'memory_bytes':4*1024**3,'nano_cpus':2_000_000_000})
+ _need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
+  and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
+  and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'container_resources')
+ return value
+
 def load_node(path,*,require_paths=False):
  path=Path(path);_need(not path.is_symlink()and path.is_file()and path.stat().st_size<=8192,'node_config_regular_bound')
  def pairs(rows):
@@ -27,8 +35,9 @@ def load_node(path,*,require_paths=False):
   return v
  value=json.loads(path.read_bytes(),object_pairs_hook=pairs)
  _need(type(value)is dict and type(value.get('schema_version'))is int and value['schema_version']in(1,2)
-  and set(value)==(FIELDS if value['schema_version']==1 else LOCAL_FIELDS),'node_schema')
+  and (set(value)==FIELDS if value['schema_version']==1 else set(value)in(LOCAL_FIELDS,LOCAL_FIELDS|{'container_resources'})),'node_schema')
  local=value['schema_version']==2
+ if local:container_resources(value)
  if local:_need(value['platform']=='darwin'and type(value['input_version'])is str and re.fullmatch('[0-9a-f]{64}',value['input_version']),'local_node_frozen_input')
  _need(type(value['node_id'])is str and re.fullmatch('[a-z0-9][a-z0-9-]{1,63}',value['node_id'])and value['platform']in('linux','darwin'),'node_identity_shape')
  for k in ('root','python','data_dir')+ (('runtime_root',)if local else()):
@@ -1320,12 +1329,14 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
  _need(preregister or state.get('local_development')is not None,'local_predeclared_input_required')
  configs=[n for n in inventory if re.fullmatch(r'data/input_versions/[0-9a-f]{64}/config.json',n)]
  _need(len(configs)==1 and node.get('data_dir')==str((runtime/configs[0]).parent),'local_node_selected_frozen_input')
+ resources=container_resources(node)
  env={'QF_LOCAL_RESEARCH_ONLY':'1','QF_RESEARCH_CONCURRENCY':'1','QF_THIN_ROOT':str(runtime),'QF_THIN_PYTHON':LOCAL_ENGINE['executable'],
   'QF_NATIVE_SOURCE_COMMIT':value['source_commit'],'QF_NATIVE_SOURCE_TAG':value['source_tag'],'QF_NODE_SOURCE_MANIFEST_SHA256':os.environ['QF_NODE_SOURCE_MANIFEST_SHA256'],
   'QF_NATIVE_ENGINE_IMAGE':LOCAL_IMAGE,'QF_PUBLIC_CACHE_DIR':str(runtime/'public-cache'),'QF_THIN_DATA_DIR':str(runtime/'public-data'),
   'QF_CACHE_ONLY_INTERNAL_NETWORK':'1','QF_LOCAL_RUN_RECORD':str(runtime/evidence.relative_to(root)),'HOME':LOCAL_ENGINE['home'],'TMPDIR':str(runtime/'tmp'),
   'QF_LOCAL_INPUT_VERSION':node['input_version'],'QF_PREREGISTER_LOCAL':'1'if preregister else'0',
   'PYTHONDONTWRITEBYTECODE':'1','PYTHONPYCACHEPREFIX':str(runtime/'tmp/fresh-pycache'),'MPLCONFIGDIR':str(runtime/'tmp/mpl')}
+ if 'container_resources'in node:env['QF_RESEARCH_RESOURCES']=json.dumps(resources,sort_keys=True,separators=(',',':'))
  for key in('QF_PUBLIC_METADATA_SHA256','QF_PUBLIC_CACHE_LEDGER_SHA256','QF_PUBLIC_FREEZE_SHA256'):
   _need(re.fullmatch(r'[0-9a-f]{64}',os.environ.get(key,''))is not None,'local_public_input_pins');env[key]=os.environ[key]
  # Known preflight errors above do not occupy this namespace. From the first
@@ -1339,7 +1350,7 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
    _need(_host_command(evidence,'seed-'+kind,['cp','-a','-',cid+':/init'],stdin=raw,timeout=120)==0,'local_seed_unknown_no_retry')
   _need(_host_command(evidence,'remove-initializer-'+kind,['rm',cid])==0,'local_initializer_cleanup_unknown')
  args=['create','--pull=never','--network','none','--add-host','qf-public-egress:127.0.0.1','--read-only','--cap-drop','ALL',
-  '--security-opt','no-new-privileges','--pids-limit','128','--memory','4g','--cpus','2','--user','1000:1000','--workdir',str(runtime),
+  '--security-opt','no-new-privileges','--pids-limit','128','--memory',str(resources['memory_bytes']),'--cpus',str(resources['nano_cpus']//1_000_000_000)+'.'+str(resources['nano_cpus']%1_000_000_000).zfill(9),'--user','1000:1000','--workdir',str(runtime),
   '--mount','type=volume,src='+names['source']+',dst='+str(runtime)+',volume-subpath=runtime,readonly']
  for folder in('state','records','items','strategies','freeze'):
   args+=['--mount','type=volume,src='+names['data']+',dst='+str(runtime/folder)+',volume-subpath=runtime/'+folder]
@@ -1364,6 +1375,7 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
  expected_env=dict(v.split('=',1)for v in info['Config'].get('Env',[]));expected_env.update(env)
  _need(declared==expected_subpaths and len(config['Mounts'])==6
   and config['SecurityOpt']==['no-new-privileges']and config['PidsLimit']==128
+  and config['Memory']==resources['memory_bytes']and config['NanoCpus']==resources['nano_cpus']
   and set(config['Tmpfs'])=={str(runtime/'tmp')}
   and set(config['Tmpfs'][str(runtime/'tmp')].split(','))=={'rw','nosuid','nodev','noexec','size=64m','mode=0700','uid=1000','gid=1000'}
   and observed['Config']['Entrypoint']==[LOCAL_ENGINE['executable']]
