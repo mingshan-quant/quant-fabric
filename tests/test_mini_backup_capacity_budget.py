@@ -19,20 +19,20 @@ class CapacityBudget(unittest.TestCase):
   self.root = Path(temporary.name).resolve()
 
  def test_local_capacity_changes_without_widening_remote_hub_budget(self):
-  self.assertEqual((B.LIMITS['data'], B.LIMITS['gzip'], B.LIMITS['archive']),
-                   (18000000000, 20000000000, 18000000000))
-  self.assertEqual(getattr(B, 'HUB_LIMITS', {}), dict(file=16000000,
-   manifest=128000000, data=8000000000, files=500000, gzip=10000000000,
-   archive=7000000000))
-  self.assertEqual((B.LIMITS['file'], B.LIMITS['files']), (16000000, 500000))
+  self.assertEqual(B.MINI_LIMITS, dict(file=16_000_000, manifest=224_000_000,
+   data=32_000_000_000, files=680_000, gzip=35_000_000_000, archive=18_000_000_000))
+  self.assertEqual(B.HUB_LIMITS, dict(file=16_000_000, manifest=128_000_000,
+   data=8_000_000_000, files=500_000, gzip=10_000_000_000, archive=7_000_000_000))
+  self.assertEqual(B.LIMITS, dict(B.HUB_LIMITS, data=18_000_000_000,
+   gzip=20_000_000_000, archive=18_000_000_000))
 
  def test_generated_capture_and_restore_cross_scaled_old_data_bound(self):
   source=self.root/'source';source.mkdir();runtime,_,cursor=data_fixture(source)
   (runtime/'freeze/payload.json').write_bytes(b'x'*8192)
   total=sum(p.stat().st_size for p in source.rglob('*')if p.is_file())
-  old=total-1;limits=dict(B.LIMITS, data=old, archive=1048576, gzip=2097152,
+  old=total-1;limits=dict(B.MINI_LIMITS, data=old, archive=1048576, gzip=2097152,
                         manifest=131072)
-  with patch.object(B,'LIMITS',limits):
+  with patch.object(B,'MINI_LIMITS',limits):
    namespace={};definition,body=B.helper_source('capture').rsplit('\ntry:\n',1)
    exec(compile(definition,'capacity-refusal-definitions','exec'),namespace)
    namespace['Path']=lambda value:source if str(value)=='/backup'else Path(value)
@@ -47,7 +47,7 @@ class CapacityBudget(unittest.TestCase):
    self.assertGreater(diagnostic['trigger_total'],old)
   limits['data']=old*12//8
   dest=self.root/'restored';dest.mkdir();raw=b''
-  with patch.object(B,'LIMITS',limits):
+  with patch.object(B,'MINI_LIMITS',limits):
    for action in ('capture','restore'):
     namespace={};definition,body=B.helper_source(action).rsplit('\ntry:\n',1)
     exec(compile(definition,'capacity-helper-definitions','exec'),namespace)
@@ -65,17 +65,35 @@ class CapacityBudget(unittest.TestCase):
                    ('RESTORE_VERIFIED',meta['logical_bytes'],cursor))
   self.assertEqual((dest/'runtime/freeze/payload.json').read_bytes(),b'x'*8192)
 
+ def test_restore_logical_and_file_limits_refuse_before_extracting(self):
+  source=self.root/'source';source.mkdir();data_fixture(source)
+  archive=io.BytesIO();meta=B.capture_tree(source,archive)
+  dest=self.root/'restore';dest.mkdir()
+  for field,maximum,code in [('data',meta['logical_bytes']-1,'ARCHIVE_LOGICAL_BOUND'),
+                             ('files',len(meta['files'])-1,'ARCHIVE_EXACT_SET')]:
+   with self.subTest(field=field),self.assertRaisesRegex(B.Refusal,code):
+    B.restore_tree(archive.getvalue(),dest,dict(B.MINI_LIMITS,**{field:maximum}),(S,F))
+   self.assertEqual(list(dest.iterdir()),[])
+  with tempfile.TemporaryFile(dir=self.root)as oversized:
+   oversized.truncate(B.MINI_LIMITS['archive']+1)
+   with self.assertRaisesRegex(B.Refusal,'COMPRESSED_BOUND'):
+    B.restore_tree(oversized,dest,modules=(S,F))
+   self.assertEqual(list(dest.iterdir()),[])
+  proof=B.restore_tree(archive.getvalue(),dest,dict(B.MINI_LIMITS,
+   data=meta['logical_bytes'],files=len(meta['files'])),(S,F))
+  self.assertEqual(proof['state'],'RESTORE_VERIFIED')
+
  def test_original_file_gzip_archive_and_file_count_limits_still_refuse(self):
   source=self.root/'source';source.mkdir();data_fixture(source)
   target=source/'runtime/freeze/ordinary.json';target.write_bytes(b'x'*4097)
   with self.assertRaisesRegex(B.Refusal,'REGULAR_BOUND'):
-   B.capture_tree(source,io.BytesIO(),dict(B.LIMITS,file=4096))
+   B.capture_tree(source,io.BytesIO(),dict(B.MINI_LIMITS,file=4096))
   out=io.BytesIO();B.capture_tree(source,out)
   for changes,code in (({'gzip':1},'GZIP_BOUND'),({'archive':1},'COMPRESSED_BOUND')):
    with self.subTest(changes=changes),self.assertRaisesRegex(B.Refusal,code):
-    B.validate_archive(out.getvalue(),dict(B.LIMITS,**changes))
+    B.validate_archive(out.getvalue(),dict(B.MINI_LIMITS,**changes))
   with self.assertRaisesRegex(B.Refusal,'DATA_BOUND'):
-   B.capture_tree(source,io.BytesIO(),dict(B.LIMITS,files=1))
+   B.capture_tree(source,io.BytesIO(),dict(B.MINI_LIMITS,files=1))
 
  def diagnostic(self,call,total,count,namespace,limits):
   with self.assertRaisesRegex(B.Refusal,'DATA_BOUND')as error:call()
@@ -85,7 +103,7 @@ class CapacityBudget(unittest.TestCase):
  def test_runtime_and_paper_diagnostics_are_bounded_metadata(self):
   source=self.root/'source';(source/'runtime/freeze').mkdir(parents=True)
   (source/'runtime/freeze/private-name.json').write_bytes(b'not-returned')
-  limits=dict(B.LIMITS,data=1)
+  limits=dict(B.MINI_LIMITS,data=1)
   self.diagnostic(lambda:B.file_snapshot(source,limits),12,1,'runtime/freeze',limits)
   papers=self.root/'papers';papers.mkdir();model=papers/'model';model.write_bytes(b'not-returned')
   name='papers/freqai/user_data/models/model';inventory=({name:model},{},{name:B.ident(model.lstat())},set())
@@ -93,7 +111,7 @@ class CapacityBudget(unittest.TestCase):
   with patch.object(B,'paper_inventory',return_value=inventory),tarfile.open(fileobj=io.BytesIO(),mode='w')as archive:
    self.diagnostic(lambda:B.capture_papers(archive,papers,'fixture',meta,limits),
                    12,1,'papers/freqai',limits)
-  limits=dict(B.LIMITS,data=20)
+  limits=dict(B.MINI_LIMITS,data=20)
   def paper(*args):args[3]['logical_bytes']=12
   with patch.object(B,'capture_papers',side_effect=paper):
    self.diagnostic(lambda:B.capture_tree(source,io.BytesIO(),limits,paper_root=papers,paper_volume='fixture'),
@@ -108,7 +126,7 @@ class CapacityBudget(unittest.TestCase):
    with self.subTest(action=request['action']):
     text=B.hub_helper_source(request)
     old=dict(B.HUB_LIMITS,data=12000000000,gzip=16000000000,archive=10000000000)
-    with patch.object(B,'LIMITS',old):self.assertEqual(B.hub_helper_source(request),text)
+    with patch.object(B,'MINI_LIMITS',old):self.assertEqual(B.hub_helper_source(request),text)
     definitions=text.split('\nREQUEST=',1)[0];namespace={}
     exec(compile(definitions,'readonly-helper-definitions','exec'),namespace)
     self.assertEqual(namespace['LIMITS'],B.HUB_LIMITS)

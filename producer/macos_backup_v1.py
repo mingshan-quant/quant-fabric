@@ -6,8 +6,11 @@ import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uu
 # Keep the deployed Hub helper and live-writer reserve byte-identical.
 HUB_LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
  files=500000, gzip=10000000000, archive=7000000000)
-# Mini/local capture and restore remain bounded while retaining trial data.
+# Existing local bounds also govern the cold readback of Hub archives.
 LIMITS = dict(HUB_LIMITS, data=18000000000, gzip=20000000000, archive=18000000000)
+# Mini's research and paper data share one capture/restore envelope.
+MINI_LIMITS = dict(LIMITS, data=32_000_000_000, files=680_000, manifest=224_000_000, gzip=35_000_000_000)
+MINI_PHASE_TIMEOUT = {"capture":840, "restore":1200}
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
@@ -377,7 +380,7 @@ class BoundedWriter:
  def flush(self):return self.out.flush()
 
 def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,fenced=False):
- root=Path(root);limits=LIMITS if limits is None else limits
+ root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
  with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
   if paper_root is not None:capture_papers(tf,Path(paper_root),paper_volume,meta,limits)
@@ -414,7 +417,7 @@ def pax_path_matches(member):
  return path==member.name or member.isdir()and path==member.name+"/"
 
 def validate_archive(data,limits=None):
- limits=LIMITS if limits is None else limits;data=io.BytesIO(data)if isinstance(data,bytes)else data
+ limits=MINI_LIMITS if limits is None else limits;data=io.BytesIO(data)if isinstance(data,bytes)else data
  data.seek(0,os.SEEK_END);need(0<data.tell()<=limits["archive"],"COMPRESSED_BOUND");data.seek(0);size=0
  stream=zlib.decompressobj(16+zlib.MAX_WBITS)
  for chunk in iter(lambda:data.read(65536),b''):
@@ -532,7 +535,7 @@ def logical_summary(root,meta,modules=None):
   results=len(rows),results_sha256=sha(wire(rows)),cursor=c)
 
 def restore_tree(data,dest,limits=None,modules=None):
- limits=LIMITS if limits is None else limits;meta=validate_archive(data,limits);dest=Path(dest)
+ limits=MINI_LIMITS if limits is None else limits;meta=validate_archive(data,limits);dest=Path(dest)
  need(dest.is_dir()and not list(dest.iterdir()),"EMPTY_ISOLATED_RESTORE")
  data=io.BytesIO(data)if isinstance(data,bytes)else data;data.seek(0)
  with tarfile.open(fileobj=data,mode="r:gz")as tf:
@@ -568,7 +571,7 @@ def restore_tree(data,dest,limits=None,modules=None):
 
 def restore_stream(source,dest,limits=None,modules=None):
  """Spool only in the existing isolated volume; never retain a second archive."""
- limits=LIMITS if limits is None else limits;block=source.read(1048576)
+ limits=MINI_LIMITS if limits is None else limits;block=source.read(1048576)
  need(bool(block),'COMPRESSED_BOUND');dest=Path(dest)
  need(dest.is_dir()and not list(dest.iterdir()),'EMPTY_ISOLATED_RESTORE')
  space=os.statvfs(dest)
@@ -587,7 +590,7 @@ HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,J
 
 def helper_source(action,expected=None,paper_volume=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
-  +"LIMITS="+repr(LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
+  +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
@@ -707,7 +710,7 @@ class Docker:
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
    # Restore includes a durable flush of every file and the normal Core reader.
-   result=self.call(a,timeout=900 if purpose=="restore"else 480 if purpose=="capture"else 35,input=input,stdout=stdout)
+   result=self.call(a,timeout=MINI_PHASE_TIMEOUT.get(purpose,35),input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
@@ -783,7 +786,7 @@ def backup_lock(directory,name="backup.lock"):
 
 def inspect_backup(plist,directory,runner=None,paper_volume=None):
  s=selector(plist,allow_stopped=True);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
-  alarm_delivery="NOT_CONFIGURED",limits=LIMITS);directory=Path(directory)
+  alarm_delivery="NOT_CONFIGURED",limits=MINI_LIMITS);directory=Path(directory)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
  if directory.exists():
   physical(directory);_,result["verified"]=read_index(directory);p=directory/"RUN_STATE.json"
@@ -892,7 +895,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    # Explicit guards, including under -O; only this newly created, labeled empty volume is mounted.
    init=("from pathlib import Path;import os\np=Path('/restore')\n"
     "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
-    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(LIMITS["archive"]+LIMITS["data"]+LIMITS["manifest"]))
+    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(MINI_LIMITS["archive"]+MINI_LIMITS["data"]+MINI_LIMITS["manifest"]))
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
    with archive_reader(captured)as source:

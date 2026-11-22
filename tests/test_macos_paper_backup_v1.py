@@ -120,7 +120,7 @@ class Papers(unittest.TestCase):
         with self.assertRaisesRegex(B.Refusal, "PAPER_NATIVE_MODELS_REQUIRED"):
             self.capture()
         self.model.write_bytes(saved)
-        with patch.dict(B.LIMITS, file=8), self.assertRaises(B.Refusal):
+        with patch.dict(B.MINI_LIMITS, file=8), self.assertRaises(B.Refusal):
             self.capture()
 
     def test_nested_rule_arms_and_top_minute_wal_restore_with_all_parents(self):
