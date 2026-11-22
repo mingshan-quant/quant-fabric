@@ -93,7 +93,10 @@ class NativeDiagnostic(unittest.TestCase):
         self.assertEqual(result['signal_comparison'],'INCONSISTENT')
         self.assertEqual((result['funding'],result['derived_net'],result['reported_net']),('UNKNOWN',)*3)
         self.assertEqual(result['gaps'],['FUNDING','NET_PROFIT'])
-        self.assertEqual(self.rows()[-1]['result']['decision']['action'],'NO_CHANGE')
+        decision = self.rows()[-1]['result']['decision']
+        self.assertEqual(decision['action'], F.NR_RECHECK_ACTION)
+        self.assertEqual(decision['joint_state'], 'UNKNOWN')
+        self.assertEqual(decision['economic_qualification'], 'NOT_GRANTED')
 
     def test_pause_shared_slot_and_unknown_running_do_not_reclaim_or_duplicate(self):
         self.receive()

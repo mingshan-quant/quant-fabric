@@ -243,7 +243,7 @@ class ReceptionTests(unittest.TestCase):
         self.assertNotIn('first_full_get',self.state())
 
     def test_current_get_rejects_forged_contract_fields_without_starvation(self):
-        changes = [dict(mode='LIVE'), dict(event_type='WRONG'), dict(pair='DOGE/USDT:USDT'),
+        changes = [dict(mode='LIVE'), dict(event_type='WRONG'), dict(pair='DOGE/USDT'),
                    dict(entry_order_ids='WRONG'), dict(exit_order_ids=[]),
                    dict(entry_order_ids=['dry_run_OTHER']), dict(event_id='arbitrary-not-canonical'),
                    dict(snapshot_sha256='WRONG'), dict(observed_at='not-a-time'), dict(qualification='QUALIFIED')]
