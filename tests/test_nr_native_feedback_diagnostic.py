@@ -23,7 +23,7 @@ class NativeDiagnostic(unittest.TestCase):
         f=replay.NRReplay();f.setUp();self.addCleanup(f.doCleanups)
         self.f=f;self.root=f.root
 
-    def receive(self,*,legacy=False,unknown_cost=False,inconsistent=False):
+    def receive(self,*,legacy=False,unknown_cost=False,inconsistent=False,partial_exit=False):
         self.f.publish()
         path=Feedback._bar_rule_path(self.root,self.f.package)
         if legacy:
@@ -37,6 +37,17 @@ class NativeDiagnostic(unittest.TestCase):
             fill.update(price='100'if fill['leg']=='ENTRY'else'101',quantity='1')
         execution['fees']={leg:dict(amount='.1',currency='USDT')for leg in ('open','close')}
         execution.update(funding_fees='UNKNOWN'if unknown_cost else'-.05',net_profit='UNKNOWN'if unknown_cost else'.75')
+        if partial_exit:
+            event=payload['event']
+            first_exit,=event['exit_order_ids']
+            last_exit='dry_run_partial_remainder'
+            event['exit_order_ids']=[first_exit,last_exit]
+            event['exit_order_id']=last_exit
+            execution['fills'][1].update(quantity='.4')
+            execution['fills'].append(dict(leg='EXIT',order_id=last_exit,price='101',quantity='.6'))
+            execution['fees']['open']['amount']='.08'
+            execution['fees']['close']['amount']='.03232'
+            execution['net_profit']='.7892'
         replay.cycle(self.root,self.f.key,replay.Hub(self.f.key,[dict(sequence=1,payload=payload)]))
         # The shared prepare fixture freezes its registration clock at minute12;
         # this completed round closes at74.05, so replay occurs strictly after it.
@@ -78,6 +89,17 @@ class NativeDiagnostic(unittest.TestCase):
         self.assertEqual(Feedback.transport_cursor(self.root),self.cursor_before)
         self.assertEqual({p:p.read_bytes()for p in self.originals},self.originals)
         self.assertEqual(Feedback.replay_sample_counts(self.root,self.f.package)['completed'],0)
+
+    def test_partial_paper_exit_does_not_count_first_order_fee_as_the_total(self):
+        self.receive(partial_exit=True)
+        self.assertEqual(self.native(),'PROGRESS')
+        output=self.rows()[2]['result']['output']
+        self.assertEqual((output['paid_fees'],output['derived_net'],output['net_arithmetic_residual']),
+                         ('UNKNOWN','UNKNOWN','UNKNOWN'))
+        self.assertEqual((output['gross_fill_pnl'],output['reported_net']),('1.0','0.7892'))
+        self.assertEqual(output['fee_basis'],'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE')
+        self.assertIn('NATIVE_MULTI_ORDER_FEE_TOTAL_UNVERIFIED',output['gaps'])
+        self.assertEqual(Feedback.transport_cursor(self.root),self.cursor_before)
 
     def test_legacy_rule_and_already_visible_outbox_are_not_redeclared(self):
         self.receive(legacy=True)
