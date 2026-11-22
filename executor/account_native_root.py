@@ -130,7 +130,7 @@ class NativeAccountRoot:
              and writer.get('account_execution_role') == 'ORIGINAL_STRATEGY'
              and not writer.get('daily_execution_role') and writer.get('params_mode') == 'OFFICIAL_SIDECAR'
              and not is_dynamic(self.cfg)
-             and now < min(utc(writer['expires_at']), utc(source['expires_at'])),
+             and now < utc(source['expires_at']),
              'held_TEST_entry_source_ineligible')
 
         # Compare the entire verified prepared recipe. Only the receipt, lifetime
@@ -151,6 +151,10 @@ class NativeAccountRoot:
         for name in ('account_native_ordinary.py','account_native_client.py'):
             compiled = writer['native_prepared_files'].get('qf_daily_support/executor/'+name)
             need(compiled == sha256(Path(__file__).with_name(name).read_bytes()), 'held_TEST_writer_support_changed')
+        from executor.account_native_client import read_fixed_bytes
+        bootstrap=read_fixed_bytes(self.base/'input/qf_runtime_bootstrap.py',self.owner,100_000)
+        need(bootstrap==Path(__file__).with_name('freqtrade_bootstrap.py').read_bytes(),
+             'held_TEST_writer_support_changed')
         with self.gate.tx() as c:
             ordinary_slot(self.consumer, writer, c)
             for rec,status in ((writer,'RUNNING'),(source,'PREPARED')):
@@ -159,7 +163,7 @@ class NativeAccountRoot:
                 need(row and row[0] == status and json.loads(row[1]) == rec, 'held_TEST_selection_changed')
             account = self.gate._state(c)
             now = self.clock()
-            need(now < min(utc(writer['expires_at']),utc(source['expires_at'])), 'held_TEST_entry_source_expired')
+            need(now < utc(source['expires_at']), 'held_TEST_entry_source_expired')
             previous = account.get('entry_source')
             if previous and previous['writer_run_id'] == writer['run_id']:
                 need(previous['package_sha256'] == source['package_sha256'] and previous['run_id'] == source['run_id']
@@ -177,12 +181,32 @@ class NativeAccountRoot:
             snapshot = collect_native(self.base/'state', writer)
             need(not pending and not unreturned and not any(o['ft_is_open'] for o in snapshot['orders'])
                  and any(t['is_open'] for t in snapshot['trades']), 'held_TEST_unresolved_or_flat')
-            choice = dict(writer_run_id=writer['run_id'],run_id=source['run_id'],
+            choice = dict(entry_authority_version=1,writer_run_id=writer['run_id'],run_id=source['run_id'],
                           package_sha256=source['package_sha256'],prepared_sha256=digest(source),
                           selected_at=stamp(now),expires_at=source['expires_at'])
             account['entry_source'] = choice
             self.gate._save(c,account)
             return choice
+
+    def expired_writer_control(self,controller,snapshot,quotes,prior):
+        """Compute the original risk gate for selected B, retaining A as account writer.
+
+        Called before capacity, reconciliation and administrative closes are applied.
+        An unresolved source leaves expired A closed and still managing its trades.
+        """
+        now=self.clock()
+        with closing(connect_ro(self.consumer.db,self.owner)) as c:
+            c.execute('BEGIN')
+            choice=self.gate._state(c).get('entry_source')
+            source=(self.gate.selected_test_entry_record(c,choice,now) if choice
+                    and choice.get('entry_authority_version')==1 and choice['writer_run_id']==self.record['run_id'] else None)
+        if source is None or not any(t['is_open'] for t in snapshot['trades']):
+            return controller(snapshot,quotes,self.record,prior)
+        result=controller(snapshot,quotes,source,prior)
+        need((result['run_id'],result['package_sha256'])==(source['run_id'],source['package_sha256']),
+             'held_TEST_risk_source_changed')
+        return dict(result,run_id=self.record['run_id'],package_sha256=self.record['package_sha256'],
+                    entry_authority=choice)
 
     def _commission_original(self):
         from executor.account_native_client import read_fixed_bytes
@@ -595,7 +619,10 @@ class NativeAccountRoot:
         if 'commission_quote' in body:
             permit['commission_quote']=body['commission_quote']
         if local['phase']=='REQUESTED' and native is None:
-            if current_control['new_entries_allowed']:
+            if (current_control['new_entries_allowed'] and
+                    (self.record['mode']!='DRYRUN' or self.clock()<utc(self.record['expires_at'])
+                     or (body.get('entry_source') is not None and
+                         body['entry_source']==current_control.get('entry_authority')==state.get('entry_source')))):
                 row=self.gate.reserve_intent(body)
                 if row['state']=='RESERVED':row=self.gate.begin_submit(body['intent_id'])
                 if row['state']=='SUBMITTING':
@@ -611,9 +638,11 @@ class NativeAccountRoot:
             # Never turn this into another authorization. The already-read grant
             # remains valid only for its original short validity and signal TTL.
             return state
-        if permit['state']=='AUTHORIZED' and 'entry_source' in body:
-            permit['valid_until']=stamp(min(utc(permit['valid_until']),utc(self.record['expires_at']),
-                                           utc(body['entry_source']['expires_at'])))
+        if permit['state']=='AUTHORIZED' and self.record['mode']=='DRYRUN':
+            source=body.get('entry_source',{})
+            effective_expiry=(utc(source['expires_at']) if source.get('entry_authority_version')==1
+                              else min(utc(self.record['expires_at']),utc(source.get('expires_at',self.record['expires_at']))))
+            permit['valid_until']=stamp(min(utc(permit['valid_until']),effective_expiry))
         if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
             from executor.current_commission import check_quote
             try:

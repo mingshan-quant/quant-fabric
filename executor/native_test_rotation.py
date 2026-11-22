@@ -512,9 +512,10 @@ def _consider_held_test(supervisor, writer, observed, now):
     snapshot, control = observed['native_snapshot'], observed['control']
     if (writer.get('mode')!='DRYRUN' or writer.get('params_mode')!='OFFICIAL_SIDECAR'
             or writer.get('daily_execution_role') or 'account_policy' in writer.get('account_gate_scope',{})
-            or snapshot['completed_rounds']<3 or not any(t['is_open'] for t in snapshot['trades'])
+            or (snapshot['completed_rounds']<3 and now<timestamp(writer['expires_at']))
+            or not any(t['is_open'] for t in snapshot['trades'])
             or any(o['ft_is_open'] for o in snapshot['orders']) or control.get('capacity_blocker')
-            or control.get('account_gate',{}).get('entry_source') or now>=timestamp(writer['expires_at'])
+            or control.get('account_gate',{}).get('entry_source')
             or getattr(supervisor,'_held_incompatible_writer',None)==writer['run_id']
             or now.timestamp()<getattr(supervisor,'_held_check_after',0)):
         return

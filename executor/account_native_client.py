@@ -168,6 +168,16 @@ class WorkerPermit:
         if value.get('state')=='REJECTED':raise Blocked('account_rejected:'+str(value.get('reason','UNKNOWN')))
         need(value.get('state')=='AUTHORIZED','account_wait_authorization')
         now=utc(self.clock())
+        if self.environment=='TEST' and 'entry_source' not in body and self.binding.get('expires_at'):
+            need(now<utc(self.binding['expires_at']),'account_original_writer_expired')
+        if self.environment=='TEST' and 'entry_source' in body and now>=utc(self.binding['expires_at']):
+            control=read_fixed(self.guard.control,self.owner,50_000)
+            now=utc(self.clock())
+            check_entry_control(self.binding,control,now=now)
+            choice=body.get('entry_source')
+            need(choice and choice==control.get('entry_authority')==control.get('account_gate',{}).get('entry_source')
+                 and control.get('new_entries_allowed') is True and control.get('reconciliation')=='PASS'
+                 and now<utc(choice['expires_at']),'account_expired_writer_requires_bound_TEST_source')
         if self.binding.get('execution_commission_read') is not None or 'commission_quote' in body:
             from executor.current_commission import check_quote,base_quote
             # Final protected control read, then one final clock after all I/O.

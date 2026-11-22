@@ -885,7 +885,16 @@ class NativeSupervisor:
             quotes = (public_quotes(record["pairs"], observation_sink=remember_cost_response)
                       if quote_source is public_quotes
                       else quote_source(record["pairs"]))
-            value = controller(snapshot, quotes, record, prior)
+            account_adapter=None
+            if (record.get('mode')=='DRYRUN' and record.get('params_mode')=='OFFICIAL_SIDECAR'
+                    and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
+                    and not record.get('daily_execution_role') and 'account_gate_scope' in record
+                    and utc(record['expires_at'])<=datetime.now(timezone.utc)):
+                from executor.account_native_root import NativeAccountRoot
+                account_adapter=NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
+                value=account_adapter.expired_writer_control(controller,snapshot,quotes,prior)
+            else:
+                value=controller(snapshot,quotes,record,prior)
             for event in snapshot["events"]:
                 at = datetime.fromisoformat(event["order_at"])
                 at = at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
@@ -903,7 +912,7 @@ class NativeSupervisor:
                 if record['mode']=='LIVE':
                     from executor.live_account_v1 import LiveAccountRoot
                     account_adapter=LiveAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
-                else:account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
+                elif account_adapter is None:account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
                 account = account_adapter.update(
                     snapshot,value,quote_source,collector=collector,quotes=quotes)
                 if account_adapter.incident is not None:

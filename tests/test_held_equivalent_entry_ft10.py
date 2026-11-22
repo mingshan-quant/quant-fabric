@@ -59,20 +59,20 @@ class HeldEntry(unittest.TestCase):
         f.bot.strategy.dp=f.bot.dataprovider
         self.assertEqual(f.bot.strategy.minimal_roi,{0:.1})
         self.assertEqual(f.bot.strategy.stoploss,-.035)
-        def signed(version, changed=False):
+        def signed(version, changed=False, minutes=35):
             src=f.root/'signed-source'
             if changed:
                 sidecar['params']['stoploss']['stoploss']=-.07
                 (src/'params.json').write_text(json.dumps(sidecar,sort_keys=True))
             archive=build(src,dict(schema_version=1,producer_id=a['producer_id'],package_version=version,
                     test=True,strategy_class=a['strategy_class'],generated_at=sdk.stamp(f.now),
-                    expires_at=sdk.stamp(f.now+timedelta(minutes=35))),key)
+                    expires_at=sdk.stamp(f.now+timedelta(minutes=minutes))),key)
             receipt=consumer.intake.package(archive)
             self.assertEqual(receipt['status'],'VERIFIED')
             return consumer.prepare(receipt['manifest_sha256'],now=f.now,
                                     native_profile=f.root/'signed-native-profile.json')
-        self.b=signed('renewal-identical')
-        self.changed=signed('changed-stop',True)
+        self.b=signed('renewal-identical',minutes=self.renewal_minutes())
+        self.changed=signed('changed-stop',True,minutes=self.renewal_minutes())
         f.consumer,f.record,f.state=consumer,a,state
         f.control=state.parent/'control'
         f.control.mkdir()
@@ -87,6 +87,11 @@ class HeldEntry(unittest.TestCase):
         self.assertFalse(f.enter(sdk.ETH));f.poll()
         self.assertTrue(f.enter(sdk.ETH));f.poll()
         self.original=self.journal(sdk.ETH)
+        (prepared_input/'qf_runtime_bootstrap.py').write_bytes(Path(sdk.boot.__file__).read_bytes())
+        (prepared_input/'qf_runtime_bootstrap.py').chmod(0o444)
+
+    def renewal_minutes(self):
+        return 120 if 'expired_writer' in self._testMethodName else 35
 
     def reopen(self):
         f=self.f
@@ -136,6 +141,90 @@ os._exit(47)
         f.poll();f.signal_at=f.now
         self.assertEqual(f.peer.gate.snapshot()['account']['entry_source'],choice)
         return choice
+
+    def advance_writer_past_expiry(self,*,legacy=False):
+        f=self.f
+        def poll_after_expiry():
+            f.now+=timedelta(seconds=1)
+            snap=sdk.collect_native(f.state,f.record)
+            def controller(s,q,r,p):return sdk.risk_control(s,q,r,p,now=f.now)
+            view=f.peer.expired_writer_control(controller,snap,f.quotes(f.record['pairs']),f.last)
+            f.last=view
+            account=f.peer.update(snap,view,f.quotes)
+            sdk.atomic(f.control/'entry_gate.json',dict(view,account_gate=account),mode=0o444)
+        f.poll=poll_after_expiry
+        f.now+=timedelta(minutes=61);f.signal_at=f.now;f.poll()
+        self.assertFalse(f.guard.allow(now=f.now)[0])
+        self.assertIsNone(self.journal(sdk.ETH)[1]['body'].get('entry_source'))
+        bare=f.ordinary.account.expected('qf-old-expired',sdk.stamp(f.now),sdk.SOL)
+        refusal=f.peer.gate.reserve_intent(bare)
+        self.assertEqual((refusal['state'],refusal['reason']),
+                         ('REJECTED','ENTRY_SOURCE_NOT_SELECTED' if legacy else 'RUN_BINDING_OR_EXPIRY_CHANGED'))
+
+    def test_expired_writer_uses_only_B_for_new_SOL_and_A_for_old_ETH_exit(self):
+        self.advance_writer_past_expiry()
+        f=self.f
+        choice=self.select()
+        self.assertGreater(datetime.fromisoformat(choice['expires_at'].replace('Z','+00:00')),f.now)
+        self.assertFalse(f.enter(sdk.SOL));f.poll();self.assertTrue(f.enter(sdk.SOL));f.poll()
+        local, authorization=self.journal(sdk.SOL)
+        self.assertEqual(authorization['body']['entry_source'],choice)
+        self.assertEqual(authorization['order_id'],local[2])
+        self.assertEqual(f.last['entry_authority'],choice)
+        # A naked request by A is still refused after B is authorized.
+        bare=f.ordinary.account.expected('qf-expired-with-B',sdk.stamp(f.now),sdk.SOL)
+        self.assertEqual(f.peer.gate.reserve_intent(bare)['reason'],'ENTRY_SOURCE_NOT_SELECTED')
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+        old=next(t for t in Trade.get_open_trades() if t.pair==sdk.ETH)
+        rate=float(old.open_rate)*1.15
+        roi=next(reason for reason in f.bot.strategy.should_exit(old,rate,f.now,enter=False,exit_=False)
+                 if reason.exit_type==ExitType.ROI)
+        self.assertTrue(f.bot.execute_trade_exit(old,rate,roi))
+        self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.SOL])
+        print(json.dumps(dict(expiry_handoff='B_source_A_manages',writer=f.record['run_id'],
+            writer_expires=f.record['expires_at'], authority=choice,
+            observed=f.last['observed_at'], source_on_control=f.last['entry_authority'],
+            unscoped_entry_reason=f.peer.gate.reserve_intent(bare)['reason'],
+            entry_order_known=bool(local[2]),logical_source_in_journal=authorization['body']['entry_source'],
+            original_exit=old.exit_reason, original_eth_closed=not old.is_open,
+            remaining=[t.pair for t in Trade.get_open_trades()]),sort_keys=True),flush=True)
+
+    def test_expired_writer_pre_upgrade_selection_never_acquires_new_authority(self):
+        f=self.f; choice=self.select()
+        legacy={k:v for k,v in choice.items() if k!='entry_authority_version'}
+        with f.peer.gate.tx() as c:
+            state=f.peer.gate._state(c);state['entry_source']=legacy;f.peer.gate._save(c,state)
+        self.advance_writer_past_expiry(legacy=True)
+        self.assertFalse(f.enter(sdk.SOL))
+        self.assertNotIn('entry_authority',f.last)
+        body=f.ordinary.account.expected('qf-original-binding',sdk.stamp(f.now),sdk.SOL)
+        self.assertEqual(f.peer.gate.reserve_intent(dict(body,entry_source=legacy))['reason'],'RUN_BINDING_OR_EXPIRY_CHANGED')
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
+
+    def test_expired_writer_reconciles_B_partial_and_reduces_original_ETH(self):
+        self.advance_writer_past_expiry()
+        self.test_partial_B_order_is_bound_before_return_and_A_keeps_its_exit()
+
+    def test_expired_writer_unknown_B_does_not_resubmit(self):
+        self.advance_writer_past_expiry()
+        self.test_unknown_return_after_B_selection_never_reissues()
+
+    def test_expired_writer_cannot_use_B_after_effective_risk_close_or_B_expiry(self):
+        f=self.f; self.advance_writer_past_expiry(); choice=self.select()
+        self.assertEqual(f.last['entry_authority'],choice)
+        self.assertTrue(f.guard.allow(now=f.now)[0])
+        gate=f.control/'entry_gate.json'
+        closed=dict(json.loads(gate.read_bytes()),new_entries_allowed=False,capacity_blocker='TEST_capacity')
+        sdk.atomic(gate,closed,mode=0o444)
+        self.assertFalse(f.enter(sdk.SOL))
+        f.poll()
+        f.now=datetime.fromisoformat(choice['expires_at'].replace('Z','+00:00'))
+        f.signal_at=f.now;f.poll()
+        self.assertNotIn('entry_authority',f.last)
+        self.assertFalse(f.enter(sdk.SOL))
+        body=f.ordinary.account.expected('qf-expired-both',sdk.stamp(f.now),sdk.SOL)
+        self.assertEqual(f.peer.gate.reserve_intent(dict(body,entry_source=choice))['reason'],'ENTRY_SOURCE_CHANGED_OR_EXPIRED')
+        self.assertEqual(self.journal(sdk.ETH)[0],self.original[0])
 
     def test_partial_B_order_is_bound_before_return_and_A_keeps_its_exit(self):
         f=self.f;choice=self.select()
@@ -187,6 +276,7 @@ os._exit(47)
         self.assertEqual([t.pair for t in Trade.get_open_trades()],[sdk.SOL])
         self.assertFalse(f.enter(sdk.SOL))
         print(json.dumps(dict(TEST_entry_handoff='partial_then_old_exit', writer_A=f.record['run_id'],
+            writer_expires=f.record['expires_at'],observed=f.last['observed_at'],
             entry_B=choice['run_id'], package_B=choice['package_sha256'], root_body=root['body']['entry_source'],
             root_state=root['state'], old_exit=Trade.session.get(Trade,old_id).exit_reason,
             new_fill_recovered=f.exchange.fetch_dry_run_order(order_id)['filled'],
@@ -205,6 +295,17 @@ os._exit(47)
         snap=sdk.collect_native(f.state,f.record)
         self.assertEqual(snap['completed_rounds'],3)
         self.assertEqual([t['pair'] for t in snap['trades'] if t['is_open']],[sdk.ETH])
+        self.assert_normal_rotation(snap)
+
+    def test_expired_writer_is_selected_by_existing_rotation_with_no_prior_close(self):
+        f=self.f; self.advance_writer_past_expiry()
+        snap=sdk.collect_native(f.state,f.record)
+        self.assertEqual(snap['completed_rounds'],0)
+        self.assert_normal_rotation(snap)
+        self.assertTrue(f.guard.allow(now=f.now)[0])
+
+    def assert_normal_rotation(self,snap):
+        f=self.f
         config=f.root/'selected.json';config.write_text(json.dumps({'selected_package_sha256':f.record['package_sha256']}))
         (f.consumer.directory/'single_bot.lock').touch()
         rotation.save(f.control/'native_rotation_clock.json',dict(run_id=f.record['run_id'],started_at=sdk.stamp(f.now)))
@@ -299,6 +400,7 @@ os._exit(47)
         self.assertEqual(self.journal(sdk.SOL)[0],local)
         self.assertEqual(Trade.get_open_trades()[0].orders[0].order_id,fees_before)
         print(json.dumps(dict(TEST_entry_handoff='unknown',logical_entry=root['body']['entry_source']['run_id'],
+            writer_expires=f.record['expires_at'],observed=f.last['observed_at'],
             writer=f.record['run_id'], local_phase=local[1],root_state=root['state'],
             returned_order=local[2],native_open_pairs=[t.pair for t in Trade.get_open_trades()],
             original_key_reused=self.journal(sdk.SOL)[0][0]==local[0]),sort_keys=True),flush=True)
