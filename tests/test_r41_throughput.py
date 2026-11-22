@@ -15,6 +15,28 @@ class Throughput(unittest.TestCase):
   for level in throughput.LEVELS:
    x=throughput.decide(self.sample(),level=level)
    self.assertEqual(x["safe_concurrency"],1);self.assertLessEqual(x["cpu_target_pct"],70)
+ def test_caps_follow_frozen_child_cost_and_current_vm_capacity(self):
+  import json
+  resources=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)
+  fixed=json.dumps(dict(maximum=5,**resources),sort_keys=True,separators=(',',':'))
+  with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':fixed}):
+   maximum,unit=throughput.history_policy()
+  self.assertEqual((maximum,unit['memory_bytes']),(5,resources['memory_bytes']))
+  sample=self.sample(cpu_capacity=.5,resource_sources=dict(cpu=dict(visible_cores=8),
+      system_memory_available_bytes=8*1024**3,container=dict(state='OBSERVED',memory_max_bytes=1024**3)))
+  def admitted(data):return throughput.decide(data,max_history_children=maximum,child_resources=unit)['safe_concurrency']
+  self.assertEqual(admitted(sample),2)
+  sample['resource_sources']['system_memory_available_bytes']=24*1024**3
+  self.assertEqual(admitted(sample),3)
+  for changes in (dict(cpu_pct=50),dict(resource_sources={}),dict(memory_available_fraction=.2)):
+   self.assertEqual(admitted(dict(sample,**changes)),1)
+  sample['resource_sources']['cpu']['visible_cores']=16
+  self.assertEqual(admitted(sample),5)
+  with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'2'}):
+   self.assertEqual(throughput.history_policy(),(2,None))
+   self.assertEqual(throughput.decide(sample,max_history_children=2)['safe_concurrency'],1)
+  with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'0'}):
+   with self.assertRaisesRegex(ValueError,'throughput_child_limit_invalid'):throughput.history_limit()
  def test_pressure_and_hysteresis(self):
   x=self.sample();x["memory_available_fraction"]=.24
   previous=throughput.decide(x);self.assertFalse(previous["ok"])

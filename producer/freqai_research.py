@@ -1363,7 +1363,7 @@ def run_registered_batch(root, experiment_ids, *, parent_decision_record_id=None
         return _run_registered_batch(root,experiment_ids,parent_decision_record_id)
 
 
-def next_registered_evaluation(root, *, at=None, observations=None):
+def next_registered_evaluation(root, *, at=None, observations=None, skip=()):
     """Read the same journal in pages of eight; no second task/state queue.
 
     Completed first pages cannot hide an older still-ready registration, and
@@ -1388,6 +1388,7 @@ def next_registered_evaluation(root, *, at=None, observations=None):
             return None
         candidate=None
         for name,row in records.items():
+            if name in skip:continue
             state=row['latest']['result']['state'];spec=row['origin']['result']['spec']
             if state=='RESULT':
                 return dict(experiment_id=name,state=state,registration_record_id=row['origin']['record_id'])
@@ -1399,6 +1400,10 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                 elif (host_wait := _native_history_host_wait(spec)) is not None:
                     note(dict(experiment_id=name,state=host_wait))
                 elif candidate is None:
+                    if spec.get('backend')=='PAIRED_COST_BACKTEST':
+                        from producer import freqai_historical_run as history
+                        if history.other_running(root,name):
+                            note(dict(experiment_id=name,state='WAIT_PRIOR_NATIVE_RUNNING'));continue
                     if spec.get('backend')==NR_ROUND_DIAGNOSTIC:
                         import consume_feedback as feedback
                         try:
@@ -1420,7 +1425,9 @@ def next_registered_evaluation(root, *, at=None, observations=None):
                 if spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):
                     from producer import freqai_historical_run as history
                     try:
-                        request=history.read_host_request(root)
+                        request=history.read_host_request(root,name=name)
+                        if request is None and history.unpublished_slot(root,row['latest']):
+                            return dict(experiment_id=name,state='RUNNING',registration_record_id=row['origin']['record_id'])
                         if (request is not None and request['phase']=='EXITED'
                                 and request['experiment_id']==name
                                 and request['registration_record_id']==row['origin']['record_id']
@@ -1503,11 +1510,6 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             host_wait = _native_history_host_wait(spec)
             if host_wait is not None:
                 outcomes.append(dict(experiment_id=name,state=host_wait));continue
-            if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
-                from producer.freqai_historical_run import other_running
-                pending = other_running(root, name)
-                if pending:
-                    outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
             admission=None
             if (spec.get('backend') == 'PAIRED_COST_BACKTEST'
                     or spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST') and _native_history_host_mode()):
@@ -1516,10 +1518,22 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 if not checked_admission['ok']:
                     outcomes.append(dict(experiment_id=name,state='WAIT_RESOURCE'));continue
                 if spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):admission=checked_admission
+            if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
+                from producer import freqai_historical_run as history
+                pending = history.other_running(root, name)
+                if pending and not history.can_share(root, pending, admission):
+                    outcomes.append(dict(experiment_id=name, state='WAIT_PRIOR_NATIVE_RUNNING', prior=pending)); continue
             try:
                 running=dict(binding,state="RUNNING",parent_decision_record_id=spec.get('recheck_of', parent_decision),
                     executor_pid=os.getpid(),started_at=core.now())
-                if admission is not None:running['resource_admission']=admission
+                if admission is not None:
+                    running['resource_admission']=admission
+                    import throughput
+                    if throughput.history_limit()>1:
+                        try:running['host_slot']=history.claim_slot(root, admission.get('safe_concurrency',1))
+                        except history.InspectRunning as error:
+                            outcomes.append(dict(experiment_id=name,state='WAIT_PRIOR_NATIVE_RUNNING',reason=str(error)))
+                            continue
                 latest = append_trial(root, name, running,
                     correction_of=latest["record_id"])
             except ValueError as error:
@@ -1532,6 +1546,9 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             except Exception as error:
                 if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
                     from producer import freqai_historical_run as history
+                    if isinstance(error, history.HostDispatched):
+                        outcomes.append(dict(experiment_id=name,state='HOST_REQUESTED',record_id=latest['record_id']))
+                        continue
                     if isinstance(error, history.InspectRunning):
                         outcomes.append(dict(experiment_id=name, state='INSPECT_RUNNING_UNKNOWN',
                             record_id=latest['record_id'], error=str(error)[:512]))
@@ -1550,7 +1567,11 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
         elif state == 'RUNNING' and spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):
             from producer import freqai_historical_run as history
             try:
-                request=history.read_host_request(root)
+                request=history.read_host_request(root,name=name)
+                if request is None and history.unpublished_slot(root,latest):
+                    history.prepare(root,name,spec)
+                    outcomes.append(dict(experiment_id=name,state='HOST_REQUESTED',record_id=latest['record_id']))
+                    continue
                 if (request is None or request['phase']!='EXITED'
                         or request['experiment_id']!=name
                         or request['registration_record_id']!=origin['record_id']

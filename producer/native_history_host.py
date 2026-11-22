@@ -26,6 +26,9 @@ CHILD_CODE = (PYTHON_BOOTSTRAP+
 READ_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_read_view(Path('/qf/runtime')),sort_keys=True))")
+READ_SLOT_CODE = (PYTHON_BOOTSTRAP+
+    "from producer import freqai_historical_run as N;"
+    "print(json.dumps(N.host_read_view(Path('/qf/runtime'),int(sys.argv[1])),sort_keys=True))")
 COMPLETE_CODE = (PYTHON_BOOTSTRAP+
     "from producer import freqai_historical_run as N;"
     "print(json.dumps(N.host_complete(Path('/qf/runtime'),sys.argv[1],"
@@ -241,19 +244,30 @@ def verify_container(value, expected, name, image):
     return transitions
 
 
+def slot_policy(contract, maximum):
+    """Cold builder: derive the child cost from the same #599 descriptor used for create."""
+    host=contract['HostConfig']
+    memory,cpu=host['Memory'],host['NanoCpus']
+    need(type(maximum) is int and maximum>0 and type(memory) is int and 6*1024**2<=memory<2**63
+         and type(cpu) is int and 0<cpu<2**63,'history_slot_resources')
+    return json.dumps(dict(maximum=maximum,memory_bytes=memory,nano_cpus=cpu),sort_keys=True,separators=(',',':'))
+
+
 class Monitor:
     """One original Host's custody; original Loop/journal still own all claims."""
     def __init__(self, *, parent, contract, image, call, inspect, state, persist):
         self.parent, self.contract, self.image = parent, contract, image
         self.call, self.inspect, self.state, self.persist = call, inspect, state, persist
         self.next_read = 0
+        self.slot = 'native_history'
+        self.slot_cursor = 0
 
     def _save(self, **changes):
-        value = dict(self.state.get('native_history', {}), **changes)
-        if value != self.state.get('native_history'):
-            self.state['native_history'] = value
+        value = dict(self.state.get(self.slot, {}), **changes)
+        if value != self.state.get(self.slot):
+            self.state[self.slot] = value
             self.persist(self.state)
-        return self.state['native_history']
+        return self.state[self.slot]
 
     def _reader(self, code, *args):
         result = self.call(['exec', self.parent['Id'], '/usr/local/bin/python3.14',
@@ -275,20 +289,46 @@ class Monitor:
                 reason=str(error)[:160] if isinstance(error, ValueError) else type(error).__name__)
 
     def _tick(self):
-        request = self._reader(READ_CODE)
+        self.slot = 'native_history'
+        view = self._reader(READ_CODE)
+        if type(view) is dict and 'history_slots' in view:
+            indices=view['history_slots']
+            need(type(indices) is list and indices and all(type(n) is int and n > 0 for n in indices)
+                 and indices==sorted(set(indices)),'history_slot_directory')
+        elif isinstance(view,list):
+            # Prior two-slot local readback; retain its original order and custody.
+            indices=list(range(1,len(view)+1))
+        else:
+            self._observe_request(view)
+            return
+        # Keep a slow reader from holding the parent for a timeout per configured child.
+        start=self.slot_cursor % len(indices)
+        for offset in range(len(indices)):
+            pos=(start+offset)%len(indices)
+            index=indices[pos]
+            self.slot='native_history' if index==1 else 'native_history_'+str(index)
+            self.slot_cursor=(pos+1)%len(indices)
+            try:
+                request=view[pos] if isinstance(view,list) else self._reader(READ_SLOT_CODE,str(index))
+                self._observe_request(request)
+            except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+                self._save(observation='INSPECT_ORIGINAL_NO_RESTART',reason=str(error)[:160])
+            if time.monotonic()>=self.next_read:break
+
+    def _observe_request(self,request):
         if request is None:
             return
         cache = request.pop('_prediction_cache_mount',None)
         pointer(request, environment(self.parent['Config']['Env'])['QF_NODE_SOURCE_MANIFEST_SHA256'])
         identity = request['request']['sha256']
-        custody = self.state.get('native_history', {})
+        custody = self.state.get(self.slot, {})
         expected = expected_descriptor(self.contract, self.parent, request, self.image, cache)
         if custody.get('request_sha256') != identity:
             # The original consumer can settle the committed completion and
             # publish its next request before our exec client gets a reply.
             need(not custody.get('request_sha256') or custody.get('phase') in ('EXITED_PUBLISHED','EXIT_PUBLISH_INTENT'),
                  'history_previous_custody_unresolved')
-            self.state['native_history'] = {}
+            self.state[self.slot] = {}
             if request['phase'] == 'EXITED':
                 completed = request['host_exit']
                 need(type(completed) is dict and completed.get('request_sha256') == identity,
@@ -304,6 +344,11 @@ class Monitor:
         self._observe_child(request, custody, expected)
 
     def _create(self, request, cache=None):
+        frozen = environment(self.parent['Config']['Env']).get('QF_RESEARCH_HISTORY_SLOTS','1')
+        if not frozen.isdecimal():
+            policy=json.loads(frozen)
+            need(type(policy) is dict and frozen==slot_policy(self.contract,policy.get('maximum')),
+                 'history_slot_resources_differ_from_descriptor')
         identity = request['request']['sha256']
         custody = self._save(request_sha256=identity,
             running_record_id=request['running_record_id'], name=child_name(request),

@@ -1,8 +1,9 @@
 """Three bounded throughput presets inside the existing single loop.
 
-No worker, scheduler, authority or parallel execution is created. Unknown
-telemetry stays unknown. Higher concurrency requires separate recovery proof.
+An original journal writer admits independent historical children. Unknown
+telemetry never admits a peer. Each child retains its own output and identity.
 """
+import json
 import math
 import os
 from pathlib import Path
@@ -27,7 +28,28 @@ def requested(root):
     return value["throughput_level"]
 
 
-def decide(sample, previous=None, level=DEFAULT):
+def history_policy():
+    """Read the cold Host's public projection of the actual finite child limits."""
+    raw=os.environ.get('QF_RESEARCH_HISTORY_SLOTS','1')
+    if raw.isascii() and raw.isdecimal() and str(int(raw))==raw and int(raw)>0:
+        # Old/unbound options permit recovery. No peer can be admitted without
+        # the frozen child budget, which can differ from the resident's budget.
+        return int(raw), None
+    value=json.loads(raw)
+    if (type(value) is not dict or set(value)!={'maximum','memory_bytes','nano_cpus'}
+            or any(type(n) is not int or n<=0 for n in value.values())
+            or not 6*1024**2<=value['memory_bytes']<2**63 or value['nano_cpus']>=2**63):
+        raise ValueError('throughput_child_limit_invalid')
+    return value['maximum'],value
+
+
+def history_limit():
+    return history_policy()[0]
+
+
+def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, child_resources=None):
+    if type(max_history_children) is not int or max_history_children < 1:
+        raise ValueError("throughput_child_limit_invalid")
     if level not in LEVELS:
         raise ValueError("throughput_level_invalid")
     previous = previous or {}
@@ -57,10 +79,27 @@ def decide(sample, previous=None, level=DEFAULT):
     cool = memory >= .30 and free >= disk_floor*1.2 and cpu < limits["cpu_target_pct"]-10
     safe = int(previous.get("safe_samples", 0)) + 1 if not pressure and cool else 0
     effective = "低" if pressure or (recovering and safe < 3) else level
+    # The parent and finite children have separate cgroups in one Colima VM.
+    # Admit a peer only when its full frozen limit fits the observed VM headroom.
+    sources = sample.get("resource_sources", {})
+    group = sources.get("container", {})
+    cpus = sources.get("cpu", {}).get("visible_cores")
+    quota = (child_resources or {}).get("nano_cpus",0)/1_000_000_000
+    vm_free = sources.get("system_memory_available_bytes")
+    per_child = (child_resources or {}).get("memory_bytes")
+    capacity = 1
+    if (max_history_children > 1 and effective != "低" and not pressure and cool
+            and group.get("state")=="OBSERVED" and cpu < 50
+            and all(type(v) in (int,float) and math.isfinite(v) and v > 0
+                    for v in (cpus,quota,vm_free,per_child))):
+        # All newly claimed children may still be waiting for Docker creation.
+        # Do not count their uncharged quotas as free more than once.
+        capacity = max(1,min(max_history_children,math.floor(cpus/quota),
+                             math.floor(cpus*(1-cpu/100)/quota),math.floor(vm_free/per_child)))
     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
                   requested_level=level, effective_level=effective, safe_samples=min(safe,3),
                   cpu_target_pct=limits["cpu_target_pct"], batch_size=LEVELS[effective]["batch_size"],
-                  safe_concurrency=1, concurrency_note="Single original lock; parallel claim/recovery NOT_ACCEPTED",
+                  safe_concurrency=capacity, configured_history_children=max_history_children,
                   temperature="UNKNOWN", checked_at=S.now())
     return result
 
@@ -156,7 +195,8 @@ def sample(root):
 def guard(root):
     try:
         prior = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
-        return decide(sample(root), prior, requested(root))
+        maximum, child = history_policy()
+        return decide(sample(root), prior, requested(root), max_history_children=maximum, child_resources=child)
     except (OSError, ValueError, ImportError, AttributeError, KeyError) as exc:
         return {"ok": False, "reason": "RESOURCE_SOURCE_UNKNOWN", "error": type(exc).__name__,
                 "requested_level": "UNKNOWN", "effective_level": "低", "batch_size": 1,

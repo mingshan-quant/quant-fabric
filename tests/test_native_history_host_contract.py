@@ -122,6 +122,169 @@ class HostContract(unittest.TestCase):
         with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}), patch.object(Core,'observation_command',side_effect=command):
             return N.run_request(self.root,pointer['request']['path'],pointer['request']['sha256'])
 
+    def test_interrupted_single_writer_republishes_only_same_finished_preparation(self):
+        self.stack.enter_context(patch.dict(os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'2'}))
+        self.register(running=False)
+        core=F._core_supply(self.root)
+        with core.lock(self.root/'state/.core-write.lock'):
+            core.save_state(self.root,core.state_locked(self.root))
+        real=core.save_state
+        def fail_before_replace(root,state):
+            if state.get(N.HOST_POINTER):raise OSError('isolated simulated pre-publication power loss')
+            return real(root,state)
+        with patch.object(core,'save_state',side_effect=fail_before_replace):
+            out=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(out['experiments'][0]['state'],'INSPECT_RUNNING_UNKNOWN')
+        origin_id=out['experiments'][0]['record_id']
+        stage=self.root/'records'/self.name/'native_history'
+        pin=self.pin(stage/'REQUEST.json')
+        journal=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        (stage/'main.execution.json').touch()
+        self.assertIsNone(F.next_registered_evaluation(self.root))
+        self.assertIsNone(N.read_host_request(self.root))
+        (stage/'main.execution.json').unlink()
+        self.assertEqual(F.next_registered_evaluation(self.root)['state'],'RUNNING')
+        with patch.object(N,'execute',side_effect=AssertionError('never claim again')):
+            restarted=F.run_registered_batch(self.root,[self.name])
+        self.assertEqual(restarted['experiments'][0],dict(experiment_id=self.name,state='HOST_REQUESTED',record_id=origin_id))
+        self.assertEqual(N.read_host_request(self.root)['request'],pin)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),journal)
+
+    def overlap_children(self,pointers,*,interrupt=None):
+        import signal
+        import warnings
+        paths=[Path(ptr['request']['path']).parent for ptr in pointers]
+        children={}
+        try:
+            for ptr, stage in zip(pointers,paths):
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore',DeprecationWarning)
+                    pid=os.fork()
+                if pid == 0:
+                    try:
+                        os.setsid()
+                        script=("from pathlib import Path;import time;root=Path.cwd();"
+                            "(root/'entered').touch();"
+                            "exec(\"for i in range(200):\\n if (root/'release').exists():break\\n time.sleep(.05)\");"
+                            "(root/'user_data/backtest_results/TEST.bin').write_bytes(b'TEST')")
+                        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}),patch.object(
+                                Core,'observation_command',return_value=['-B','-c',script]):
+                            code=N.run_request(self.root,ptr['request']['path'],ptr['request']['sha256'])
+                    except BaseException:
+                        import traceback
+                        traceback.print_exc();os._exit(97)
+                    os._exit(code)
+                children[pid]=ptr
+            end=time.monotonic()+8
+            while not all((p/'entered').exists() for p in paths) and time.monotonic()<end:time.sleep(.025)
+            self.assertTrue(all((p/'entered').exists() for p in paths),'all finite jobs must overlap')
+            for stage in paths:self.assertEqual(json.loads((stage/'main.execution.json').read_bytes())['status'],'RUNNING')
+            observed_at=time.time()
+            receipts=[json.loads((path/'main.execution.json').read_bytes()) for path in paths]
+            overlap=[dict(experiment_id=ptr['experiment_id'],running_record_id=ptr['running_record_id'],
+                          request_sha256=ptr['request']['sha256'],stage=str(path),phase=r['status'],
+                          runner_pid=pid,engine_pid=r['pid'],observed_epoch=observed_at)
+                     for ptr,path,r,pid in zip(pointers,paths,receipts,children)]
+            for i,pid in enumerate(list(children)):
+                if i==interrupt:
+                    os.killpg(pid,signal.SIGKILL)
+                    self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]),-signal.SIGKILL)
+                else:
+                    (paths[i]/'release').touch()
+                    self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(pid,0)[1]),0)
+                del children[pid]
+            return overlap
+        finally:
+            for pid in children:
+                try:os.killpg(pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                os.waitpid(pid,0)
+
+    def test_three_independent_claims_collect_all_after_capacity_shrinks(self):
+        from producer import native_history_host as H
+        self.register(running=False)
+        names=[self.name]
+        for i,(fast,slow) in enumerate(((50,200),(20,80)),start=2):
+            name='TEST_HISTORY_'+str(i);plan=deepcopy(self.plan)
+            plan['recipe_identity'].update(fast=fast,slow=slow)
+            if i==3:
+                # Separate input identity at the same cost, not a renamed recipe.
+                path=self.data/'futures/BTC_USDT_USDT-4h-futures.json.gz'
+                d=self.root/'third-data';(d/'futures').mkdir(parents=True)
+                for source in path.parent.iterdir():(d/'futures'/source.name).write_bytes(source.read_bytes())
+                third=d/'futures'/path.name;third.write_bytes(gzip.compress(b'[ ]',mtime=0))
+                plan.update(datadir=str(d));plan['base_config']['datadir']=str(d)
+                plan['data_files'][path.name]=self.pin(third,path=False)
+                plan['recipe_identity']['data_sha256'][path.name]=F.digest(third.read_bytes())
+            pin=self.root/'records/input'/(name+'.json');self.write(pin,plan)
+            F.append_trial(self.root,name,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',
+                           spec=dict(self.spec,inputs={'plan':self.pin(pin)})))
+            names.append(name)
+        fixture=H.slot_policy({'HostConfig':{'Memory':768*1024**2,'NanoCpus':500_000_000}},3)
+        with patch.dict(os.environ,{'QF_RESEARCH_HISTORY_SLOTS':fixture}):
+            with patch.object(R,'execution_guard',return_value=dict(ok=True,safe_concurrency=2)):
+                initial=F.run_registered_batch(self.root,names)
+            self.assertEqual([r['state'] for r in initial['experiments']],
+                             ['HOST_REQUESTED','HOST_REQUESTED','WAIT_PRIOR_NATIVE_RUNNING'])
+            with patch.object(R,'execution_guard',return_value=dict(ok=True,safe_concurrency=3)):
+                admitted=F.run_registered_batch(self.root,[names[-1]])
+            self.assertEqual(admitted['experiments'][0]['state'],'HOST_REQUESTED')
+        # Return to a v1 setting. The earlier third child keeps its original identity.
+        self.assertEqual(N.host_read_view(self.root),{'history_slots':[1,2,3]})
+        pointers=[N.host_read_view(self.root,i) for i in (1,2,3)]
+        self.assertEqual([p['experiment_id'] for p in pointers],names)
+        self.assertEqual(len({p['running_record_id'] for p in pointers}),3)
+        self.overlap_children(pointers)
+        for i,ptr in reversed(list(enumerate(pointers,start=1))):
+            receipt=dict(self.host_exit(ptr),container_id=str(i)*64)
+            N.host_complete(self.root,ptr['request']['sha256'],receipt)
+        with patch.object(N,'execute',side_effect=AssertionError('must collect only')):
+            for name in reversed(names):
+                F.run_registered_batch(self.root,[name])
+        rows=list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))
+        for name in names:
+            own=[r for r in rows if r['experiment_id']==name]
+            self.assertEqual([r['result']['state'] for r in own],['READY','RUNNING','RESULT','DECIDED'])
+            self.assertEqual(own[2]['result']['output']['host_execution']['running_record_id'],own[1]['record_id'])
+
+    def test_two_original_claims_worker_interrupted_and_peer_completes_once(self):
+        if not Core.HAVE_PSUTIL:self.skipTest('original runner requires psutil')
+        first, second = self.name, 'TEST_INDEPENDENT_TREND'
+        self.stack.enter_context(patch.dict(os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'2'}))
+        self.register(running=False)
+        plan=deepcopy(self.plan);plan['recipe_identity'].update(fast=50,slow=200)
+        pin=self.root/'records/input/second.json';self.write(pin,plan)
+        F.append_trial(self.root,second,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',
+                       spec=dict(self.spec,inputs={'plan':self.pin(pin)})))
+        with patch.object(R,'execution_guard',return_value={'ok':True,'safe_concurrency':1}):
+            result=F.run_registered_batch(self.root,[first,second])
+        self.assertEqual([r['state'] for r in result['experiments']],['HOST_REQUESTED','WAIT_PRIOR_NATIVE_RUNNING'])
+        self.assertEqual(F._offline_records(self.root,[second])[0][second]['latest']['result']['state'],'READY')
+        with patch.object(R,'execution_guard',return_value={'ok':True,'safe_concurrency':2}):
+            result=F.run_registered_batch(self.root,[second])
+        self.assertEqual(result['experiments'][0]['state'],'HOST_REQUESTED')
+        pointers=[N.host_read_view(self.root,i) for i in N.host_read_view(self.root)['history_slots']]
+        self.assertEqual([p['experiment_id'] for p in pointers],[first,second])
+        paths=[Path(p['request']['path']).parent for p in pointers]
+        self.assertNotEqual(*paths)
+        self.assertNotEqual(*[p['running_record_id'] for p in pointers])
+        self.overlap_children(pointers,interrupt=0)
+        with self.assertRaises(ValueError):
+            N.host_complete(self.root,pointers[0]['request']['sha256'],self.host_exit(pointers[1]))
+        for i,ptr in enumerate(pointers):
+            completion=dict(self.host_exit(ptr,137 if i==0 else 0),container_id=str(i+1)*64)
+            for _ in range(2):N.host_complete(self.root,ptr['request']['sha256'],completion)
+        with patch.object(N,'execute',side_effect=AssertionError('an existing claim cannot restart')):
+            for _ in range(2):F.run_registered_batch(self.root,[second,first])
+        rows=list(F._core_supply(self.root).journal_rows(self.root/'records/qfthin_research.jsonl'))
+        for name,want in ((first,['READY','RUNNING','FAILED']),(second,['READY','RUNNING','RESULT','DECIDED'])):
+            own=[r for r in rows if r['experiment_id']==name]
+            self.assertEqual([r['result']['state'] for r in own],want)
+            terminal=own[2]['result']
+            host=(terminal.get('output') or terminal)['host_execution']
+            self.assertEqual((host['experiment_id'],host['running_record_id']),(name,own[1]['record_id']))
+        self.assertIn('interrupted_without_result',next(r['result']['error'] for r in rows if r['result']['state']=='FAILED'))
+
     def test_native_resource_wait_precedes_claim_and_same_registration_can_run(self):
         self.register(running=False);journal=self.root/'records/qfthin_research.jsonl'
         before=journal.read_bytes()

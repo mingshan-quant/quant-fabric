@@ -766,12 +766,24 @@ def _native_before_registered(root, python):
 
 
 def _native_registered_evaluation(root):
+    revisited=set()
+    while True:
+        result=_native_registered_once(root,revisited)
+        if type(result) is not tuple:return result
+        name=result[0]
+        if name in revisited:return None
+        revisited.add(name)
+
+
+def _native_registered_once(root,revisited):
     # Cached NR evaluations use the SAME trial journal and research slot. They
     # do not need Hub result capacity and never replace the transport SideWork.
     from producer import freqai_research as F
     try:
-        observations=[];registered=F.next_registered_evaluation(root,observations=observations)
-        if registered is None and not S.control(root)['pause_new']:
+        observations=[dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN') for name in sorted(revisited)[:3]]
+        registered=(F.next_registered_evaluation(root,observations=observations,skip=revisited)
+            if revisited else F.next_registered_evaluation(root,observations=observations))
+        if registered is None and not revisited and not S.control(root)['pause_new']:
             if F.register_nr_feedback_diagnostic(root, observations=observations) is not None:
                 registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):
@@ -781,7 +793,10 @@ def _native_registered_evaluation(root):
                     parent_decision_record_id=registered.get('parent_decision_record_id'))
                 if observations:evaluated['bounded_observations']=observations
                 with snapshot_writes(root):S.observe(root,nr_evaluation=evaluated)
-                if any(r['state']in('DECIDED','FAILED')for r in evaluated['experiments']):return 'PROGRESS'
+                states={r['state'] for r in evaluated['experiments']}
+                if states & {'DECIDED','FAILED','HOST_REQUESTED'}:return 'PROGRESS'
+                if registered['state']=='RUNNING' and 'INSPECT_RUNNING_UNKNOWN' in states:
+                    return (registered['experiment_id'],)
             else:
                 with snapshot_writes(root):
                     S.observe_changed(root,nr_evaluation=dict(registered,state='WAIT_RESOURCE',
@@ -874,6 +889,12 @@ def native_iteration(root, *, python=PY, run=run_research):
     # research slot across its execution/wait; fence observations separately.
     result=_native_registered_evaluation(root)
     if result is not None:return result
+    # SideWork and the recovery checks above retain their original ownership.
+    # Do not add another heavy catalogue job behind asynchronous historical jobs.
+    import throughput
+    from producer import freqai_historical_run as history
+    if throughput.history_limit()>1 or len(history._slot_numbers(S.state_locked(root)))>1:
+        if history.other_running(root,None):return 'WAIT_NATIVE_HISTORY_RUNNING'
     with snapshot_writes(root):
         return _native_after_registered(root,delivery_wait,python,run)
 
