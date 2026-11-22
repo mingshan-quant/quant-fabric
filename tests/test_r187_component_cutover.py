@@ -70,6 +70,39 @@ class FrozenSourceBoundary(unittest.TestCase):
                  {'runtime_financial_profile_separate':'true'}):
    self.assertFalse(o.old_financial_source_matches('financial','financial','financial',dict(manifest,**change)))
 
+ def test_future_worker_predecessor_requires_the_pinned_financial_profile(self):
+  o=operator()
+  with tempfile.TemporaryDirectory() as folder:
+   release=Path(folder).resolve()
+   support=release/'live-input-support';support.mkdir()
+   root_member=release/'parent.py';root_member.write_bytes(b'parent = 1\n')
+   worker=support/'worker.py';worker.write_bytes(b'worker = 1\n')
+   profile=dict(source_commit='financial',support_directory=str(support),
+                support_sha256={'worker.py':o.sha(worker.read_bytes())})
+   profile_path=release/'live-profile.json';profile_path.write_bytes(o.wire(profile))
+   manifest=dict(source_commit='parent',scope='INACTIVE_PARENT_AND_FUTURE_WORKER_ONLY',
+                 runtime_financial_profile_separate=True,files={'parent.py':o.sha(root_member.read_bytes())},
+                 live_prepare_profile_sha256=o.sha(profile_path.read_bytes()))
+   manifest_path=release/'SOURCE_MANIFEST.json';manifest_path.write_bytes(o.wire(manifest))
+   pin=o.sha(manifest_path.read_bytes())
+   protected_read=o.read
+   def owned_read(path,*,maximum=4_000_000):
+    return protected_read(path,maximum=maximum,owner=os.getuid())
+   with patch.object(o,'read',owned_read):
+    actual,verified=o.verify_release(release,pin)
+    self.assertEqual(verified,profile)
+    self.assertTrue(o.old_financial_source_matches('financial','financial','financial',actual,verified))
+    self.assertFalse(o.old_financial_source_matches('financial','financial','financial',actual))
+    self.assertFalse(o.old_financial_source_matches('financial','financial','financial',actual,dict(verified,source_commit='other')))
+    self.assertFalse(o.old_financial_source_matches('financial','changed','financial',actual,verified))
+    worker.write_bytes(b'worker = 2\n')
+    with self.assertRaisesRegex(RuntimeError,'SUPPORT_MEMBER_CHANGED'):
+     o.verify_release(release,pin)
+    worker.write_bytes(b'worker = 1\n')
+    profile_path.write_bytes(o.wire(dict(profile,source_commit='other')))
+    with self.assertRaisesRegex(RuntimeError,'PROFILE_CHANGED'):
+     o.verify_release(release,pin)
+
  def test_before_post_metadata_accepts_pinned_healthy_source_without_historical_r185_identity(self):
   with tempfile.TemporaryDirectory() as t:
    o=operator();o.CANDIDATES=Path(t).resolve();work=o.CANDIDATES/'fixed';work.mkdir()
