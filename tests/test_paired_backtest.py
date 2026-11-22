@@ -156,6 +156,17 @@ class Paired(unittest.TestCase):
         self.assertEqual(len(r['funding_changes']),1)
         self.assertIn('NOT_VENUE_ORDERING_PROOF',r['funding_eligibility'])
 
+    def test_exit_price_crossing_isolated_zero_between_marks_has_no_known_net(self):
+        for price in ('199','200','310'):
+            with self.subTest(price=price):
+                d=document();d['opportunities'][0]['legs'][1]['exit_open']=price
+                result=P.evaluate_pairs(d)
+                if price == '199':
+                    self.assertEqual(Decimal(result['net_pnl_usdt']),Decimal('-99.499'))
+                else:
+                    self.assertEqual((result['net_pnl_usdt'],result['equity_usdt']),('UNKNOWN','UNKNOWN'))
+                    self.assertIn('ISOLATED_POSITION_INSOLVENT',result['missing'])
+
     def test_existing_journal_actually_executes_then_decides_and_does_not_repeat(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve();root=base/'runtime';(root/'state').mkdir(parents=True)

@@ -27,6 +27,12 @@ def _number(value):
     return format(value, 'f')
 
 
+def _leg_value(leg, price):
+    if leg['key'][0] == 'SPOT':
+        return leg['q']*price
+    return leg['collateral']+leg['side']*leg['q']*(price-leg['entry'])
+
+
 def _opening_restrictions(document):
     rows = document.get('venue_opening_restrictions', [])
     _need(type(rows) is list and len(rows) <= 10000, 'paired_venue_rules_bound')
@@ -175,8 +181,7 @@ def _evaluate(d):
             if price is None:
                 missing.add('COMMON_TIME_MARK_MISSING:'+':'.join(p['key']))
                 continue
-            value = (p['q']*price if p['key'][0] == 'SPOT' else
-                     p['collateral']+p['side']*p['q']*(price-p['entry']))
+            value = _leg_value(p, price)
             if p['key'][0] == 'PERP' and value <= 0:
                 missing.add('ISOLATED_POSITION_INSOLVENT')
             equity += value
@@ -227,8 +232,12 @@ def _evaluate(d):
                 gaps.add('VENUE_SETTLEMENT_OUTCOME_UNKNOWN:'+':'.join(p['key']))
                 return
             notional = p['q']*p['exit'];fee = notional*fees[p['key'][0]]
-            cash += (notional if p['key'][0] == 'SPOT' else
-                     p['collateral']+p['side']*p['q']*(p['exit']-p['entry']))-fee
+            proceeds = _leg_value(p, p['exit'])
+            if p['key'][0] == 'PERP' and proceeds <= 0:
+                uncertain = True
+                gaps.add('ISOLATED_POSITION_INSOLVENT')
+                return
+            cash += proceeds-fee
             fees_total += fee;turnover += notional
         else:
             symbol, rate, mark = body
