@@ -431,32 +431,62 @@ class Feedback:
         need(len(raw)<=MAX_SOURCE_DOCUMENT,'feedback_source_document_bound')
         owner = record['producer_id']; self.key(owner)
         now = stamp(self.clock()); digest = sha256(raw); added = duplicates = 0
+
+        def existing_round(connection, event):
+            identity = (owner, record['run_id'], event['event_id'])
+            previous = connection.execute(
+                "SELECT seq,payload FROM research_feedback_events_v1 "
+                "WHERE owner=? AND source='native_round_v1' AND run_id=? AND event_id=?",
+                identity,
+            ).fetchone()
+            if previous is None:
+                return None, None, False
+            prior = json.loads(previous[1])
+            need(stable(prior['event']) == stable(event), 'feedback_event_identity_conflict')
+            missing_detail = (
+                owner == ACK_ACTOR and self.execution_after_cursor is not None
+                and previous[0] <= self.execution_after_cursor
+                and connection.execute(
+                    "SELECT 1 FROM research_feedback_events_v1 "
+                    "WHERE owner=? AND source='native_round_details_v1' AND run_id=? AND event_id=?",
+                    identity,
+                ).fetchone() is None
+            )
+            return previous, prior, missing_detail
+
+        # A fully stored replay leaves the intake writer available. If any row
+        # needs publication, recheck the entire batch under the original lock.
+        with self.connect() as c:
+            c.execute('BEGIN')
+            for event in events:
+                old, _, missing_detail = existing_round(c, event)
+                if old is None or missing_detail:
+                    break
+            else:
+                self._retention_warning(c)
+                return {'persisted': 0, 'duplicates': len(events), 'source_sha256': digest}
+
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             source_new = c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
             pending=[];new_native=False
             for event in events:
-                old=c.execute('SELECT seq,payload FROM research_feedback_events_v1 WHERE owner=? AND source=? AND run_id=? AND event_id=?',
-                    (owner,'native_round_v1',record['run_id'],event['event_id'])).fetchone()
-                if old:
-                    prior=json.loads(old[1])
-                    need(stable(prior['event']) == stable(event),'feedback_event_identity_conflict'); duplicates+=1
-                    # Only the original reconciled observer can append missing
-                    # detail for a pre-cutover event. Never rewrite its payload
-                    # or ACK, and never count this as another closed trade.
-                    if (owner==ACK_ACTOR and self.execution_after_cursor is not None
-                            and old[0]<=self.execution_after_cursor):
-                        source='native_round_details_v1'
-                        exists=c.execute('SELECT 1 FROM research_feedback_events_v1 WHERE owner=? AND source=? AND run_id=? AND event_id=?',
-                            (owner,source,record['run_id'],event['event_id'])).fetchone()
-                        if exists is None:
-                            original=c.execute('SELECT body FROM research_feedback_sources_v1 WHERE digest=?',
-                                (prior['source_ref']['sha256'],)).fetchone()
-                            need(original is not None,'feedback_execution_source_missing')
-                            detail=dict(prior,source=source,round_execution=round_execution(prior,original[0]),
-                                execution_details_of={'sequence':old[0],'payload_sha256':sha256(old[1])})
-                            body=canonical(detail);need(len(body)<=28000,'feedback_event_byte_limit')
-                            pending.append((source,event,body))
+                old, prior, missing_detail = existing_round(c, event)
+                if old is not None:
+                    duplicates += 1
+                    # Only append detail from the original pre-cutover source.
+                    if missing_detail:
+                        source = 'native_round_details_v1'
+                        original = c.execute(
+                            'SELECT body FROM research_feedback_sources_v1 WHERE digest=?',
+                            (prior['source_ref']['sha256'],),
+                        ).fetchone()
+                        need(original is not None, 'feedback_execution_source_missing')
+                        detail = dict(prior, source=source, round_execution=round_execution(prior, original[0]),
+                                      execution_details_of={'sequence': old[0], 'payload_sha256': sha256(old[1])})
+                        body = canonical(detail)
+                        need(len(body) <= 28000, 'feedback_event_byte_limit')
+                        pending.append((source, event, body))
                 else:
                     body=canonical({'owner_producer_id':owner,'source':'native_round_v1','event':event,
                         'source_ref':{'kind':'research_feedback_sources_v1','sha256':digest,'bytes':len(raw)},
