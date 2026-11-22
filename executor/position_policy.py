@@ -133,7 +133,7 @@ def allocation(*, equity, available, unreflected_reservations, weights, pair,
 def minimum_entry_quantity(filters, ordertype, price, engine_floor):
     """Use both Binance lot grids for market entries and the engine's own floor."""
     if ordertype not in ('market', 'limit') or type(filters) is not list:
-        raise ValueError('minimum_entry_filters')
+        raise ValueError('dynamic_minimum_entry_filters')
     lots = {'LOT_SIZE', 'MARKET_LOT_SIZE'} if ordertype == 'market' else {'LOT_SIZE'}
     relevant = lots | {'MIN_NOTIONAL', 'NOTIONAL'}
     rows = {}
@@ -141,25 +141,25 @@ def minimum_entry_quantity(filters, ordertype, price, engine_floor):
         kind = row.get('filterType')
         if kind in relevant:
             if kind in rows:
-                raise ValueError('minimum_entry_filter_duplicate')
+                raise ValueError('dynamic_minimum_entry_filter_duplicate')
             rows[kind] = row
     if not lots <= rows.keys() or not {'MIN_NOTIONAL', 'NOTIONAL'} & rows.keys():
-        raise ValueError('minimum_entry_filters')
+        raise ValueError('dynamic_minimum_entry_filters')
     price, floor = decimal(price), decimal(engine_floor)
     if price <= 0 or floor <= 0:
-        raise ValueError('minimum_entry_reference')
+        raise ValueError('dynamic_minimum_entry_reference')
     steps, ceilings = [], []
     for kind in lots:
         row = rows[kind]
         low, high, step = map(decimal, (row['minQty'], row['maxQty'], row['stepSize']))
         if not 0 <= low <= high or step < 0 or (step and low % step):
-            raise ValueError('minimum_entry_lot_grid')
+            raise ValueError('dynamic_minimum_entry_lot_grid')
         floor = max(floor, low)
         ceilings.append(high)
         if step:
             steps.append(step.normalize())
     if not steps:
-        raise ValueError('minimum_entry_lot_grid')
+        raise ValueError('dynamic_minimum_entry_lot_grid')
     scale = 10 ** max(0, *(int(-step.as_tuple().exponent) for step in steps))
     tick = Decimal(math.lcm(*(int(step * scale) for step in steps))) / scale
     for kind in ('MIN_NOTIONAL', 'NOTIONAL'):
@@ -168,13 +168,13 @@ def minimum_entry_quantity(filters, ordertype, price, engine_floor):
         row = rows[kind]
         minimum = decimal(row.get('notional', row.get('minNotional')))
         if minimum < 0:
-            raise ValueError('minimum_entry_notional_filter')
+            raise ValueError('dynamic_minimum_entry_notional_filter')
         floor = max(floor, minimum / price)
         if 'maxNotional' in row:
             ceilings.append(decimal(row['maxNotional']) / price)
     amount = (floor / tick).to_integral_value(rounding=ROUND_CEILING) * tick
     if amount > min(ceilings):
-        raise ValueError('minimum_entry_filter_ceiling')
+        raise ValueError('dynamic_minimum_entry_filter_ceiling')
     return amount
 
 
@@ -183,12 +183,15 @@ def _minimum_price(exchange, pair, ordertype, price, ttl):
         return price
     raw = exchange.fetch_funding_rate(pair)
     # USD-M evaluates minimum notional for MARKET using its current mark.
-    received = raw['info']
-    mark = decimal(received['markPrice'])
-    stamp = received['time']
-    if (raw['symbol'] != pair or type(stamp) is not int or mark <= 0
-            or not 0 <= time.time() - stamp / 1000 <= ttl):
-        raise ValueError('minimum_entry_mark_stale_or_unknown')
+    try:
+        mark = decimal(raw['info']['markPrice'])
+        stamp = raw['timestamp']
+        valid = (raw['symbol'] == pair and type(stamp) is int and mark > 0
+                 and 0 <= time.time() - stamp / 1000 <= ttl)
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        valid = False
+    if not valid:
+        raise ValueError('dynamic_minimum_entry_mark_stale_or_unknown')
     return mark
 
 
@@ -339,14 +342,14 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             quantity = target / rate
             if minimum_only:
                 if minimum is None:
-                    raise ValueError('minimum_entry_engine_floor_missing')
+                    raise ValueError('dynamic_minimum_entry_engine_floor_missing')
                 quantity = minimum_entry_quantity(market['info']['filters'], ordertype, minimum_price,
                                                   decimal(minimum) * leverage / rate)
                 if quantity * rate > target:
-                    raise ValueError('minimum_entry_exceeds_original_allocation')
+                    raise ValueError('dynamic_minimum_entry_exceeds_original_allocation')
             amount = decimal(bot.exchange.amount_to_precision(pair, float(quantity)))
             if minimum_only and quantity != amount:
-                raise ValueError('minimum_entry_engine_precision_changed')
+                raise ValueError('dynamic_minimum_entry_engine_precision_changed')
             notional = amount * rate
             margin = notional / leverage
             if minimum_only and (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))

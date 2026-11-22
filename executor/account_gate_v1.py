@@ -267,8 +267,10 @@ class AccountGate:
             except (OSError,ValueError,KeyError,TypeError,ArithmeticError,sqlite3.Error):return 'COMMISSION_QUOTE_INVALID'
         if self.dynamic:
             plan=body.get('position_plan',{})
-            sizing=r.get('account_gate_scope',{}).get('entry_sizing')
+            scope=r.get('account_gate_scope',{})
+            if not isinstance(scope,dict):return 'POSITION_PLAN_INVALID'
             try:
+                sizing=scope.get('entry_sizing')
                 if (plan.get('entry_sizing')!=sizing
                         or (sizing is not None and notional>number(plan['original_allocation_notional']))
                         or notional<=0 or leverage<1 or number(plan['leverage'])!=leverage

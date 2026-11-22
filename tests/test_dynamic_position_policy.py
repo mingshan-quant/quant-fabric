@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import Mock
 
 import pandas as pd
-from ccxt import TICK_SIZE
+from ccxt import TICK_SIZE, binance
+from freqtrade.exchange import Exchange
 from freqtrade.exchange.exchange_utils import price_to_precision
 from freqtrade.persistence import Trade
 
@@ -73,7 +74,7 @@ class AllocationContract(unittest.TestCase):
         ]
         bot.exchange.markets[PAIR]['info'] = {'filters': filters}
         stamp = int(time.time() * 1000)
-        quote = {'symbol': PAIR, 'markPrice': 80.0, 'info': {'time': stamp, 'markPrice': '80'}}
+        quote = {'symbol': PAIR, 'markPrice': 80.0, 'timestamp': stamp, 'info': {'time': stamp, 'markPrice': '80'}}
         bot.exchange.fetch_funding_rate = Mock(return_value=quote)
         order, position = plan(bot, binding, control)
         self.assertEqual(Decimal(order['amount']), Decimal('.07'))
@@ -86,12 +87,32 @@ class AllocationContract(unittest.TestCase):
         self.assertEqual(Decimal(limit['amount']), Decimal('.06'))
         bot.exchange.fetch_funding_rate.assert_called_once_with(PAIR)
         control['account_gate'].update(equity='1', available_balance='1', unreflected_reservations='0')
-        with self.assertRaisesRegex(ValueError, 'minimum_entry_exceeds_original_allocation'):
+        with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_exceeds_original_allocation'):
             plan(bot, binding, control)
-        quote['info']['time'] -= 120000
-        with self.assertRaisesRegex(ValueError, 'minimum_entry_mark_stale_or_unknown'):
+        quote['timestamp'] -= 120000
+        with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_mark_stale_or_unknown'):
             plan(bot, binding, control)
         bot.exchange.create_order.assert_not_called()
+
+    def test_minimum_mark_uses_official_wrapper_and_ccxt_public_response_parser(self):
+        client = binance({'options': {'defaultType': 'future'}})
+        client.set_markets([{
+            'id': 'AAAUSDT', 'symbol': PAIR, 'type': 'swap', 'base': 'AAA',
+            'quote': 'USDT', 'settle': 'USDT', 'spot': False, 'swap': True,
+            'linear': True, 'inverse': False, 'contract': True, 'active': True,
+        }])
+        public_reply = {'symbol': 'AAAUSDT', 'markPrice': '80.123456789',
+                        'time': str(int(time.time() * 1000))}
+        client.fapiPublicGetPremiumIndex = Mock(return_value=public_reply)
+        exchange = object.__new__(Exchange)
+        exchange._api = client
+        exchange._markets = client.markets
+        self.assertEqual(P._minimum_price(exchange, PAIR, 'market', Decimal('100'), 120),
+                         Decimal('80.123456789'))
+        client.fapiPublicGetPremiumIndex.assert_called_once_with({'symbol': 'AAAUSDT'})
+        with self.assertRaisesRegex(ValueError, '^dynamic_minimum_entry_mark_stale_or_unknown$'):
+            public_reply['time'] = '0'
+            P._minimum_price(exchange, PAIR, 'market', Decimal('100'), 120)
 
     def test_full_forecast_budget_can_be_unfunded_while_a_smaller_probe_fits(self):
         inputs = dict(notional_first=True, available='4', unreflected_reservations='0')
@@ -107,9 +128,9 @@ class AllocationContract(unittest.TestCase):
             {'filterType': 'MARKET_LOT_SIZE', 'minQty': '0.005', 'maxQty': '0.065', 'stepSize': '0.005'},
             {'filterType': 'MIN_NOTIONAL', 'notional': '5.3'},
         ]
-        with self.assertRaisesRegex(ValueError, 'minimum_entry_filter_ceiling'):
+        with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_filter_ceiling'):
             P.minimum_entry_quantity(filters, 'market', '80', '.06')
-        with self.assertRaisesRegex(ValueError, 'minimum_entry_filter_duplicate'):
+        with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_filter_duplicate'):
             P.minimum_entry_quantity(filters + [filters[-1]], 'market', '80', '.06')
 
     def test_late_original_order_requires_balance_after_its_lookup(self):
