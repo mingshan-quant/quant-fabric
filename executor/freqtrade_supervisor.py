@@ -25,7 +25,7 @@ from executor.freqtrade_consumer import Consumer, Limits, NETWORK, UID, _json, _
 
 PUBLIC_OBSERVATION_REASONS = {
     "loaded_runtime_not_fresh_or_bound", "native_dryrun_database_unavailable",
-    "native_trade_binding", "native_order_binding", "native_filled_position_mismatch",
+    "native_trade_binding", "native_state_writer_binding", "native_order_binding", "native_filled_position_mismatch",
     "native_collection_capacity_no_truncation", "signal_collection_capacity_no_truncation",
     "native_position_leverage", "independent_market_stale", "independent_market_unavailable",
     "native_order_status_unknown", "order_observation_capacity_no_truncation",
@@ -115,6 +115,23 @@ def collect_native(state, binding, *, limit=5000):
     """Consistent bounded SELECTs only. No ORM imports, no trading DB writes."""
     state = Path(state)
     from executor.execution_environment import database_name,order_id_valid
+    # A class and pair can be shared by two signed packages. Only the physical
+    # writer's run may label the orders in its SQLite database.
+    host_run = state.name == "state" and re.fullmatch(r"[0-9a-f]{64}", state.parent.name)
+    if host_run and (state.resolve() != state or state.parent.name != binding["package_sha256"]):
+        raise ContractError("native_state_writer_binding")
+    source = state.parent / "input/binding.json"
+    if state == Path("/state") or host_run and (source.is_file() or source.is_symlink()):
+        # The worker sees /state and a read-only /input, not the host directory
+        # name. Historic unmounted copies have only the physical digest above.
+        expected = _json({k: v for k, v in binding.items() if k not in ("resumed", "new_entries_allowed")})
+        metadata = source.lstat()
+        if (source.resolve() != source or not stat.S_ISREG(metadata.st_mode)
+                or metadata.st_nlink != 1 or metadata.st_size != len(expected)):
+            raise ContractError("native_state_writer_binding")
+        with source.open("rb") as stream:
+            if stream.read(len(expected) + 1) != expected:
+                raise ContractError("native_state_writer_binding")
     db = state / database_name(binding)
     if (db.is_symlink() or not db.is_file()
             or not stat.S_ISREG(db.lstat().st_mode) or db.stat().st_nlink != 1
