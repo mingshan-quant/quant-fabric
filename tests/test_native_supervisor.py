@@ -557,6 +557,42 @@ class Receipts(Fixture):
         self.assertEqual(n.UNBOUNDED_COLLECTOR_V2, "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3")
 
 
+class PreparedReadOnly(unittest.TestCase):
+    def test_prepared_input_changes_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            digest = "b" * 64
+            prepared = root / digest / "input"
+            (prepared / "strategies").mkdir(parents=True)
+            (root / "consumer.sqlite3").touch()
+            strategy = b"# synthetic strategy\n"
+            config = b"{}"
+            (prepared / "strategies/strategy.py").write_bytes(strategy)
+            (prepared / "config.json").write_bytes(config)
+            record = {
+                "package_sha256": digest,
+                "params_mode": "DEFAULTS",
+                "mode": "DRYRUN",
+                "freqtrade_version_required": "2026.9",
+                "strategy_sha256": hashlib.sha256(strategy).hexdigest(),
+                "config_sha256": hashlib.sha256(config).hexdigest(),
+            }
+            consumer = n._PreparedReadOnly()
+            consumer.directory = root
+            self.assertEqual(consumer.db, root / "consumer.sqlite3")
+            consumer._check_prepared(record)
+            (prepared / "config.json").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "prepared_input_changed"):
+                consumer._check_prepared(record)
+
+    def test_ledger_path_lookup_does_not_create_the_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            consumer = n._PreparedReadOnly()
+            consumer.directory = Path(directory) / "missing"
+            self.assertEqual(consumer.db, consumer.directory / "consumer.sqlite3")
+            self.assertFalse(consumer.db.exists())
+
+
 class ProcessBirth(unittest.TestCase):
     def host_stat(self, tick):
         return "7 (python) " + " ".join(["S"] + ["0"] * 18 + [str(tick)])
