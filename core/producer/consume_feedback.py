@@ -2002,6 +2002,10 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
             originals = joint_reader(root, payload, rule)
             if originals is not None:
                 result.update(_nr_two_pair_comparison(root, payload, rule, frozen, result, originals))
+        except S.LockBusy:
+            # A busy writer prevented inspection. Retry on a later normal tick
+            # before persisting a verdict about the independently captured data.
+            result['status'] = 'WAIT_NR_JOINT_SOURCE'
         except (OSError, KeyError, ValueError, TypeError, IndexError, ArithmeticError) as error:
             result['joint_input_gap'] = str(error)[:160]
     return result
@@ -2713,7 +2717,7 @@ def advance_bar_replay(root, *, python, run=None, clock=None, nr_joint_reader=No
                 except BlockingIOError:raise
                 except (ValueError,OSError,KeyError)as exc:
                     result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
-                if result.get('status')=='WAIT_CLOSED_CANDLE':continue
+                if result.get('status') in ('WAIT_CLOSED_CANDLE','WAIT_NR_JOINT_SOURCE'):continue
                 stamp=S.now()if clock is None else datetime.fromtimestamp(clock,timezone.utc).isoformat()
                 S.exclusive(attempt/'decision.json',S.canonical(dict(intent,**result,payload_sha256=S.digest(payload),completed_at=stamp))+b'\n')
         except BlockingIOError:return 'WAIT_FEEDBACK_REPLAY_CHILD'

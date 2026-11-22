@@ -18,6 +18,9 @@ F, S = nr.F, nr.S
 
 class JointRound(unittest.TestCase):
     def setUp(self):
+        self.build_scenario(register_test_arm=True)
+
+    def build_scenario(self, *, register_test_arm):
         self.f = nr.NRReplay()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
@@ -26,7 +29,10 @@ class JointRound(unittest.TestCase):
         arm=dict(run_id='isolated-shadow-run',public_config_sha256=S.digest(self.public_config))
         register=F.freeze_forward_package_replay
         # Only supply the predeclared arm at the real before-outbox registration seam.
-        with patch.object(F,'freeze_forward_package_replay',lambda *args:register(*args,shadow_arm=arm)):
+        if register_test_arm:
+            with patch.object(F,'freeze_forward_package_replay',lambda *args:register(*args,shadow_arm=arm)):
+                self.f.publish()
+        else:
             self.f.publish()
         self.root, self.rule = self.f.root, self.f.rule
         self.pair, self.peer = self.rule['execution_pairs']
