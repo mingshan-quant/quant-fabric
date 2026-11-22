@@ -128,8 +128,12 @@ class Preparation(unittest.TestCase):
   self.t=tempfile.TemporaryDirectory();self.root=Path(self.t.name).resolve();self.store=IntakeFixture(self.root/'intake.db');self.c=mod.Consumer(self.store,self.root/'consumer')
   self.v=patch.object(mod,'verify',return_value=None);self.v.start()
  def tearDown(self):self.v.stop();self.t.cleanup()
- def add(self,version):
+ def add(self,version,*,dynamic=False):
   d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
+  if dynamic:
+   fragment=json.loads(f['config_fragment.json']);fragment['leverage_max']='EXCHANGE'
+   f['config_fragment.json']=canonical(fragment)
+   m['files']['config_fragment.json']={'sha256':sha256(f['config_fragment.json']), 'bytes':len(f['config_fragment.json'])}
   m['files']['evidence.json']={'sha256':sha256(f['evidence.json']),'bytes':len(f['evidence.json'])};d2=identity_hash(m);out=io.BytesIO()
   with zipfile.ZipFile(out,'w') as z:
    for name,raw in f.items():z.writestr(name,raw)
@@ -154,6 +158,54 @@ class Preparation(unittest.TestCase):
    old=json.loads(c.execute('SELECT record FROM runs WHERE digest=?',(d,)).fetchone()[0]);old['freqtrade_version_required']='2026.9'
    c.execute('UPDATE runs SET record=? WHERE digest=?',(canonical(old),d))
   with self.assertRaisesRegex(ContractError,'existing_run_engine_immutable'):self.c.prepare(d,now=NOW)
+ def test_protected_minimum_is_part_of_prepared_account_scope_and_root_checks(self):
+  from executor.account_gate_v1 import AccountGate, stamp
+  from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
+
+  digest=self.add('2026.10',dynamic=True);path=self.make_profile();cfg=json.loads(path.read_bytes())
+  cfg['entry_sizing']=MINIMUM_ENTRY_SIZING
+  path.write_bytes(canonical(cfg))
+  with self.assertRaisesRegex(ContractError,'native_entry_sizing_profile'):
+   self.c.prepare(digest,now=NOW,native_profile=path)
+
+  policy=dynamic_policy()
+  cfg.update(account_policy=policy,simulation_wallet='500',entry_sizing=23)
+  path.write_bytes(canonical(cfg))
+  with self.assertRaisesRegex(ContractError,'native_entry_sizing_profile'):
+   self.c.prepare(digest,now=NOW,native_profile=path)
+  cfg['entry_sizing']=MINIMUM_ENTRY_SIZING;path.write_bytes(canonical(cfg))
+  record=self.c.prepare(digest,now=NOW,native_profile=path)
+  raw=(self.c.directory/digest/'input/account_gate_config.json').read_bytes()
+  self.assertEqual(json.loads(raw),record['account_gate_scope'])
+  self.assertEqual(record['account_gate_scope']['entry_sizing'],MINIMUM_ENTRY_SIZING)
+  self.assertEqual(record['account_gate_config_sha256'],sha256(raw))
+  with self.c.connect() as db:
+   db.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(digest,))
+
+  gate=AccountGate(self.c.db,environment='TEST',exchange='binance',account_id=cfg['account_id'],
+                   policy=policy,clock=lambda:NOW)
+  gate.observe_account(dict(environment='TEST',exchange='binance',account_id=cfg['account_id'],
+      source_kind='SIMULATOR_ALL_RUNS',source_sha256='b'*64,observed_at=stamp(NOW),
+      execution_version=cfg['source_commit'],equity='500',available_balance='100',
+      position_margin='0',pair_notionals={},unknown_orders=0,reconciled=True,reflected_client_order_ids=[]))
+  plan=dict(entry_sizing=MINIMUM_ENTRY_SIZING,original_allocation_notional='18',
+      notional='7',margin='3.5',leverage='2',price='100',stop_price='95',liquidation_price='50',
+      side='long',policy=policy)
+  def intent(name,position):
+   return dict(intent_id=name,client_order_id='qf-'+name,signal_id=name,signal_at=stamp(NOW),
+       run_id=record['run_id'],package_sha256=digest,execution_version=cfg['source_commit'],
+       strategy_id=record['strategy_class'],pair=record['pairs'][0],notional='7',leverage='2',position_plan=position)
+
+  for name,bad in (('bad-list',[]),('bad-null',None),('bad-string','invalid')):
+   refusal=gate.reserve_intent(intent(name,bad))
+   self.assertEqual((refusal['state'],refusal['reason']),('REJECTED','POSITION_PLAN_INVALID'))
+   self.assertEqual(gate.reserve_intent(intent(name,bad)),refusal)
+  bare={key:value for key,value in plan.items() if key!='entry_sizing'}
+  self.assertEqual(gate.reserve_intent(intent('missing',bare))['reason'],'POSITION_PLAN_INVALID')
+  self.assertEqual(gate.reserve_intent(intent('exceeds',dict(plan,original_allocation_notional='6')))['reason'],
+                   'POSITION_PLAN_INVALID')
+  self.assertEqual(gate.reserve_intent(intent('valid-minimum',plan))['state'],'RESERVED')
+
  def test_new10_requires_native_profile_and_unknown_version_denied(self):
   d=self.add('2026.10')
   with self.assertRaisesRegex(ContractError,'fixed_2026_10_profile'):self.c.prepare(d,now=NOW)

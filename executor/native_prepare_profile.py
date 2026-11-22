@@ -15,7 +15,7 @@ from datetime import timedelta, timezone
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 from executor.daily_probe_ctl import WINDOW, JST, next_slot, validate_config
-from executor.position_policy import is_dynamic,validate_policy,LEGACY_POLICY
+from executor.position_policy import is_dynamic,validate_policy,LEGACY_POLICY,MINIMUM_ENTRY_SIZING
 
 LEGACY_SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
     'executor/daily_native_intents.py', 'executor/daily_native_bridge.py',
@@ -159,7 +159,7 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
     live=record.get('mode')=='LIVE'
     if live:extra|={'credentials_file','credentials_identity','live_switch_file'}
     need(type(cfg) is dict and required|extra <= set(cfg)
-         and set(cfg) <= required|extra|{'terminal_model_delete_v2','daily_window','account_policy','simulation_wallet'},
+         and set(cfg) <= required|extra|{'terminal_model_delete_v2','daily_window','account_policy','simulation_wallet','entry_sizing'},
          'native_profile_exact_fields')
     need('daily_window' not in cfg or cfg.get('daily_diagnostic') is True,
          'daily_window_requires_diagnostic_profile')
@@ -188,6 +188,9 @@ def prepare_profile(path, *, owner, record, manifest, now, expected_sha256=None)
         'signal_ttl_seconds','legacy_run_ids')}
     if 'terminal_model_delete_v2' in cfg:
         scope['terminal_model_delete_v2']=cfg['terminal_model_delete_v2']
+    if 'entry_sizing' in cfg:
+        need(dynamic and cfg['entry_sizing']==MINIMUM_ENTRY_SIZING, 'native_entry_sizing_profile')
+        scope['entry_sizing']=cfg['entry_sizing']
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
         adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,entry_mode='STRATEGY')
     if dynamic:
