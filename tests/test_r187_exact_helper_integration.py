@@ -205,24 +205,38 @@ class ExactHelperIntegration(unittest.TestCase):
 
     def test_rotation_reuses_old_prepared_pin_and_only_uses_new_support_for_fresh_run(self):
         approved = self.release / 'live-profile.json'
-        self.assertEqual(P.rotation_worker_profile(approved, self.standby, owner=os.getuid()), approved)
+        self.assertEqual(P.rotation_worker_profile(approved, self.standby, owner=os.getuid()), (approved, None))
         alternate, profile = self.reviewed_worker_profile()
-        with patch.object(live_ctl.Controller, 'deployment', return_value={'release_root': str(self.release)}):
-            self.assertEqual(T._live_profiles(self.home, self.standby), (alternate, approved))
+        policy = 'executor/position_policy.py'
+        transition = self.profile['support_sha256'][policy], profile['support_sha256'][policy]
+        raw = alternate.read_bytes()
+        pin = sha256(raw)
+        with (patch.object(live_ctl.Controller, 'deployment', return_value={'release_root': str(self.release)}),
+              patch.object(P, 'REVIEWED_WORKER_POLICY_TRANSITION', transition)):
+            self.assertEqual(T._live_profiles(self.home, self.standby), (alternate, approved, pin))
         before_configuration = self.cfgpath.read_bytes()
         with self.consumer.connect() as c:
             c.execute("UPDATE runs SET status='PREPARED' WHERE digest=?", (self.old,))
         with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.old]):
             resumed = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
-                                   execution_mode='LIVE', previous_profile=approved)
+                                   execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
         self.assertTrue(resumed['resumed'])
         self.assertEqual(resumed['native_profile_sha256'], self.oldrec['native_profile_sha256'])
         with self.consumer.connect() as c:
             self.assertEqual(c.execute('SELECT record FROM runs WHERE digest=?', (self.old,)).fetchone()[0], self.oldraw)
         with patch.object(T, '_market_possible'), patch.object(T, 'ranked_packages', return_value=[self.digest]):
+            alternate.write_bytes(raw + b' ')
+            rejected = {}
+            self.assertIsNone(T._candidate(self.consumer, alternate, datetime.now(timezone.utc), rejected,
+                                          execution_mode='LIVE', previous_profile=approved, profile_sha256=pin))
+            self.assertEqual(rejected, {self.digest: 'native_profile_preparation_pin'})
+            self.assertFalse((self.consumer.directory / self.digest).exists())
+            with self.consumer.connect() as c:
+                self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
+            alternate.write_bytes(raw)
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
-                                    execution_mode='LIVE', previous_profile=approved)
-        self.assertEqual(prepared['native_profile_sha256'], sha256(alternate.read_bytes()))
+                                    execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
+        self.assertEqual(prepared['native_profile_sha256'], pin)
         self.assertEqual(prepared['daily_support_sha256'], profile['support_sha256'])
         self.assertEqual(prepared['account_gate_scope'],
                          dict(self.oldrec['account_gate_scope'], run_id=prepared['run_id'], package_sha256=self.digest))
@@ -237,9 +251,21 @@ class ExactHelperIntegration(unittest.TestCase):
         alternate.write_bytes(alternate.read_bytes() + b' ')
         with self.assertRaisesRegex(ValueError, 'worker_profile_pin'):
             P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
-        alternate, _ = self.reviewed_worker_profile(change_scope={'support_directory': str(self.release / 'live-input-support')})
+        self.reviewed_worker_profile(change_scope={'support_directory': str(self.release / 'live-input-support')})
         with self.assertRaisesRegex(ValueError, 'worker_profile_support_path'):
             P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+        _, profile = self.reviewed_worker_profile()
+        with self.assertRaisesRegex(ValueError, 'worker_unreviewed_policy'):
+            P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
+        policy = 'executor/position_policy.py'
+        parent = self.standby / policy
+        parent.chmod(0o644)
+        parent.write_bytes(parent.read_bytes() + b' ')
+        parent.chmod(0o444)
+        transition = self.profile['support_sha256'][policy], profile['support_sha256'][policy]
+        with patch.object(P, 'REVIEWED_WORKER_POLICY_TRANSITION', transition):
+            with self.assertRaisesRegex(ValueError, 'parent_worker_policy_mismatch'):
+                P.rotation_worker_profile(approved, self.standby, owner=os.getuid())
 
     def test_actual_helper_inputs_bootstrap_and_operator_prepare_with_separate_receiver(self):
         target = dict(release=str(self.release), source=self.commit,

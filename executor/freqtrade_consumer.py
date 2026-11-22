@@ -256,7 +256,8 @@ class Consumer:
     def connect(self):
         return sqlite3.connect(self.db, timeout=5, factory=_ClosingConnection)
 
-    def prepare(self, digest, *, now=None, native_profile=None, execution_mode='DRYRUN'):
+    def prepare(self, digest, *, now=None, native_profile=None, execution_mode='DRYRUN',
+                native_profile_sha256=None):
         """Reverify stored ZIP/key, then exclusive prepare or resume same run.
 
         Expired new packages fail. A previously prepared expired run remains
@@ -267,6 +268,10 @@ class Consumer:
             raise ContractError('consumer_live_protected_profile_required')
         if type(digest) is not str or not HEX.fullmatch(digest):
             raise ContractError("consumer_package_hash")
+        if native_profile_sha256 is not None and (
+                native_profile is None or type(native_profile_sha256) is not str
+                or not HEX.fullmatch(native_profile_sha256)):
+            raise ContractError('native_profile_preparation_pin')
         now = now or datetime.now(timezone.utc)
         with self.connect() as c:
             c.execute("BEGIN IMMEDIATE")
@@ -295,8 +300,11 @@ class Consumer:
                     raise ContractError('existing_run_engine_immutable')
                 if native_profile is not None:
                     from executor.native_prepare_profile import protected
-                    if sha256(protected(native_profile, owner=self.db.stat().st_uid, maximum=16384)) != record.get("native_profile_sha256"):
+                    profile_pin = sha256(protected(native_profile, owner=self.db.stat().st_uid, maximum=16384))
+                    if profile_pin != record.get("native_profile_sha256"):
                         raise ContractError("existing_run_native_profile_immutable")
+                    if native_profile_sha256 is not None and profile_pin != native_profile_sha256:
+                        raise ContractError('native_profile_preparation_pin')
                 self._check_prepared(record)
                 if record.get('execution_commission_read') != _current_commission_policy(
                         manifest, files, record.get('account_gate_scope', {})):
@@ -326,7 +334,7 @@ class Consumer:
                         "mode":execution_mode,"freqtrade_version_required":version,
                         "expires_at":manifest["expires_at"],"pairs":fragment["pairs"],
                         **({'execution_commission_read':current_request}if current_request is not None else{})},
-                    manifest=manifest, now=now)
+                    manifest=manifest, now=now, expected_sha256=native_profile_sha256)
                 _policy_strategy(files['strategy.py'], cls, profile_extra['account_gate_scope'])
             scope = profile_extra.get('account_gate_scope', {})
             commission_read = _current_commission_policy(manifest, files, scope)

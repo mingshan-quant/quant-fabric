@@ -124,7 +124,7 @@ def ranked_packages(consumer,*,live=False):
 
 
 def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
-               minimum_pairs=1, previous_profile=None):
+               minimum_pairs=1, previous_profile=None, profile_sha256=None):
     """Active intake slots are bounded; history is not loaded or truncated."""
     candidates=ranked_packages(consumer,live=execution_mode=='LIVE')
     active = set(candidates)
@@ -152,13 +152,17 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
                 continue
             _market_possible({'pairs': pairs})
             chosen_profile = profile
+            pin = profile_sha256
             if old and previous_profile is not None:
                 from executor.native_prepare_profile import protected
                 prior_pin = json.loads(old[1]).get('native_profile_sha256')
                 previous_raw = protected(previous_profile, owner=consumer.db.stat().st_uid, maximum=16384)
                 if sha256(previous_raw) == prior_pin:
                     chosen_profile = previous_profile
-            prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile, execution_mode=execution_mode)
+                    pin = prior_pin
+            args = {'native_profile_sha256': pin} if pin is not None else {}
+            prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile,
+                                        execution_mode=execution_mode, **args)
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
             return prepared
         except (ContractError, ValueError, KeyError, TypeError) as error:
@@ -171,8 +175,8 @@ def _live_profiles(root, runtime_release):
     from executor.native_prepare_profile import rotation_worker_profile
 
     configured = Path(Controller(root=root).deployment()['release_root']) / 'live-profile.json'
-    selected = rotation_worker_profile(configured, runtime_release, owner=0)
-    return selected, configured if selected != configured else None
+    selected, pin = rotation_worker_profile(configured, runtime_release, owner=os.geteuid())
+    return selected, configured if selected != configured else None, pin
 
 
 def _market_possible(record):
@@ -429,9 +433,10 @@ def consider_uninitialized_failure(supervisor, record, local_preflight, *, now=N
     prior = json.loads(N._read(path)) if path.exists() else {}
     rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
     source = Path(__file__).resolve().parent.parent
-    profile, previous_profile = _live_profiles(N.ROOT, source)
+    profile, previous_profile, profile_sha256 = _live_profiles(N.ROOT, source)
     prepared = _candidate(supervisor.consumer, profile, now, rejected,
-                          execution_mode='LIVE', previous_profile=previous_profile)
+                          execution_mode='LIVE', previous_profile=previous_profile,
+                          profile_sha256=profile_sha256)
     if prepared is None:
         waiting = dict(old=record['package_sha256'], phase='WAIT_PACKAGE',
                        reason='FAILED_UNINITIALIZED_START', rejected=rejected)
@@ -538,16 +543,17 @@ def consider(supervisor, record, observed, *, now=None):
     rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
     source_root = Path(__file__).resolve().parent.parent
     live=record['mode']=='LIVE'
-    previous_profile = None
+    previous_profile = profile_sha256 = None
     if live:
-        profile, previous_profile = _live_profiles(N.ROOT, source_root)
+        profile, previous_profile, profile_sha256 = _live_profiles(N.ROOT, source_root)
     else:
         profile = source_root / 'ordinary-test-profile.json'
     fs = os.statvfs(supervisor.consumer.directory)
     if observed['control'].get('capacity_blocker') or fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:
         return None
     prepared = _candidate(supervisor.consumer, profile, now, rejected, execution_mode=record['mode'],
-                          minimum_pairs=2 if first_multi else 1, previous_profile=previous_profile)
+                          minimum_pairs=2 if first_multi else 1, previous_profile=previous_profile,
+                          profile_sha256=profile_sha256)
     if prepared is None:
         waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
                    'rejected': rejected}
