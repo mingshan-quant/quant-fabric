@@ -6,6 +6,7 @@ publisher opt-in generation and production adoption are separate coverage.
 import ast
 import base64
 import copy
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -28,7 +29,7 @@ from executor.freqtrade_bootstrap import EntryGuard
 from executor.freqtrade_consumer import Consumer
 from executor.freqtrade_supervisor import collect_native, risk_control
 from executor.intake_v1 import Intake, unpack
-from executor.position_policy import dynamic_policy
+from executor.position_policy import dynamic_policy, native_plan
 from producer import contract_v1 as contract
 from producer.contract_v1 import canonical, ContractError
 from producer.freqai_frozen_strategy import render
@@ -192,6 +193,74 @@ class RuntimeCommissionPermit(unittest.TestCase):
         body=self.worker.expected(**args)
         self.assertEqual(body['commission_quote'],args['commission_quote'])
         self.assertNotIn('signal_context_json',body['position_plan']['signal_inputs'][self.pair])
+
+    def test_peer_callback_is_retained_with_the_original_request_without_changing_its_order(self):
+        from tests.test_dynamic_position_policy import ForecastPlanContract
+
+        self.poll()
+        strategy = self.strategy()
+        bot, _, control, frame = ForecastPlanContract().fixture()
+        bot.strategy = strategy
+        market = next(iter(bot.exchange.markets.values()))
+        bot.exchange.markets = {pair:copy.deepcopy(market) for pair in self.pairs}
+        frame['date'] = pd.date_range(end=self.now-timedelta(minutes=1), periods=len(frame), freq='min')
+        peer = self.pairs[1]
+        frames = {}
+        for pair, prediction in ((self.pair, .003), (peer, .0001)):
+            inputs = frame.copy()
+            for column in strategy.model_exports[pair]['features']:
+                inputs[column] = 0.
+            inputs['&-return_60m'] = prediction
+            inputs['qf_frozen_model_version'] = strategy.model_exports[pair]['model_version']
+            frames[pair] = strategy.populate_entry_trend(inputs, {'pair':pair})
+        bot.dataprovider.get_analyzed_dataframe.side_effect = lambda pair, timeframe: (frames[pair], None)
+        row = frames[peer].iloc[-1]
+        context = json.loads(row['qf_frozen_signal_context'])
+        self.assertIsNone(context['entry_side'])
+        quote = self.args()['commission_quote']
+
+        def evaluate():
+            return native_plan(bot, self.record, control, self.pair, '100', 'long', 'limit', fee_rate=quote['fee_rate'])
+
+        order, plan = evaluate()
+        observation = plan['nr_peer_input']
+        self.assertEqual(observation['pair'], peer)
+        self.assertEqual(observation['flags'], [0, 0])
+        self.assertEqual(observation['analysis_json'], row['qf_frozen_signal_context'])
+        self.assertEqual(observation['analysis_sha256'],hashlib.sha256(observation['analysis_json'].encode()).hexdigest())
+        self.assertEqual(observation['quote_body']['commission_quote'], json.loads(row['qf_commission_quote_json']))
+        args = self.args(position_plan=plan,order_plan=order,notional=order['notional'])
+        self.assertFalse(self.request(args))
+        original = self.row()['body']
+        self.assertNotIn('nr_peer_input', original['position_plan'])
+        with closing(sqlite3.connect(self.worker.db)) as connection:
+            raw_body, = connection.execute('SELECT body FROM account_native_requests').fetchone()
+            pin, raw_peer = connection.execute('SELECT body_sha256,observation FROM account_native_peer_inputs').fetchone()
+        self.assertEqual(pin, hashlib.sha256(raw_body.encode()).hexdigest())
+        self.assertEqual(json.loads(raw_peer), observation)
+        self.assertEqual(json.loads(self.worker.request.read_bytes())['intent'], original)
+        oversized = copy.deepcopy(plan)
+        oversized['nr_peer_input']['analysis_json'] = 'x' * 17000
+        without_optional = self.worker.expected(**dict(args, position_plan=oversized))
+        self.assertEqual(without_optional, original)
+        complete = frames[peer]
+        frames[peer] = complete.copy()
+        frames[peer]['qf_commission_quote_json'] = frames[self.pair]['qf_commission_quote_json']
+        other_quote_order, other_quote_plan = evaluate()
+        self.assertEqual(other_quote_order, order)
+        self.assertNotIn('nr_peer_input', other_quote_plan)
+        # A later missing or stale observation cannot rewrite a committed request.
+        frames[peer] = complete.iloc[:-1]
+        later_order, later_plan = evaluate()
+        self.assertNotIn('nr_peer_input', later_plan)
+        self.assertEqual(later_order, order)
+        self.assertEqual(later_plan['excluded_signals'][peer]['reason'], 'NOT_SAME_CURRENT_SIGNAL_CANDLE')
+        self.assertFalse(self.request(dict(args, position_plan=without_optional['position_plan'])))
+        self.assertEqual(self.row()['body'], original)
+        with closing(sqlite3.connect(self.worker.db)) as connection:
+            self.assertEqual(connection.execute('SELECT body_sha256,observation FROM account_native_peer_inputs').fetchall(),
+                             [(pin, raw_peer)])
+        bot.exchange.create_order.assert_not_called()
 
     def test_unbound_optin_is_rejected_before_creating_candidate_directory(self):
         files=dict(self.files);e=copy.deepcopy(self.evidence)

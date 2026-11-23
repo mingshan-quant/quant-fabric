@@ -21,7 +21,7 @@ HEX = re.compile(r'[0-9a-f]{64}\Z')
 LOG = logging.getLogger(__name__)
 _WARNED = set()
 ENTRY_FIELDS = ('entry_request_originals','entry_request_evidence_status',
-                'entry_request_evidence_reason','entry_request_missing')
+                'entry_request_evidence_reason','entry_request_missing','nr_peer_inputs')
 
 
 def need(ok, reason):
@@ -49,6 +49,24 @@ def native_document(raw,limit=MAX_SOURCE_DOCUMENT):
     return value
 
 
+def _peer_inputs(connection, originals, budget):
+    if connection.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='account_native_peer_inputs'").fetchone() is None:
+        return []
+    peers = []
+    for item in originals:
+        if budget <= 0:
+            break
+        row = connection.execute('SELECT body_sha256,observation FROM account_native_peer_inputs '
+                                 'WHERE client_id=? AND length(CAST(observation AS BLOB))<=16384',
+                                 (item['client_id'],)).fetchone()
+        if row and row[0] == item['body_sha256'] and type(row[1]) is str:
+            peer = dict(body_sha256=row[0], observation=row[1])
+            budget -= len(native_bytes(peer))+1
+            if budget >= 0:
+                peers.append(peer)
+    return peers
+
+
 def retain_entry_request_originals(state, record, snapshot):
     """Optional late read of original requests, never a new trading snapshot.
 
@@ -59,6 +77,7 @@ def retain_entry_request_originals(state, record, snapshot):
     if 'entry_request_originals' in snapshot or 'events' not in snapshot:return dict(snapshot)
     evidence=dict(entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
                   entry_request_evidence_reason='NO_BOUND_ENTRY_REQUESTS',entry_request_missing=[])
+    peers=[]
     try:
         orders={(o['ft_pair'],str(o['order_id'])) for o in snapshot['orders']}
         required={(e['pair'],str(e['order_id'])):e['signal_at'] for e in snapshot.get('events',[])
@@ -103,6 +122,10 @@ def retain_entry_request_originals(state, record, snapshot):
                         item=dict(pair=pair,order_id=oid,client_id=client,body=body,body_sha256=sha256(body.encode()))
                         used+=len(native_bytes(item))+1;need(used<=budget,'entry_request_source_budget')
                         evidence['entry_request_originals'].append(item);found.add((pair,oid))
+                try:
+                    peers = _peer_inputs(c, evidence['entry_request_originals'], budget-used)
+                except sqlite3.Error:
+                    pass  # Optional evidence cannot displace an original request.
             evidence.update(entry_request_evidence_status='AVAILABLE' if found==set(required) else 'PARTIAL' if found else 'UNKNOWN',
                             entry_request_evidence_reason=None if found==set(required) else missing_reason,
                             entry_request_missing=[dict(pair=p,order_id=o) for p,o in sorted(set(required)-found)])
@@ -113,6 +136,10 @@ def retain_entry_request_originals(state, record, snapshot):
     if len(native_bytes(result))>MAX_SOURCE and evidence['entry_request_originals']:
         result.update(entry_request_originals=[],entry_request_evidence_status='UNKNOWN',
                       entry_request_evidence_reason='ENTRY_REQUEST_SOURCE_BUDGET')
+    elif peers:
+        annotated = dict(result, nr_peer_inputs=peers)
+        if len(native_bytes(annotated)) <= MAX_SOURCE:
+            return annotated
     return result
 
 
@@ -120,6 +147,11 @@ def source_snapshot(record, snapshot, control):
     """Use the same optional-field shedding before publish and pending save."""
     try:raw=native_bytes(dict(record=record,snapshot=snapshot,control=control))
     except (TypeError,ValueError,UnicodeError):raw=b''
+    if (not raw or len(raw)>MAX_SOURCE_DOCUMENT) and 'nr_peer_inputs' in snapshot:
+        snapshot = dict(snapshot)
+        snapshot.pop('nr_peer_inputs')
+        try:raw=native_bytes(dict(record=record,snapshot=snapshot,control=control))
+        except (TypeError,ValueError,UnicodeError):raw=b''
     if not raw or len(raw)>MAX_SOURCE_DOCUMENT:
         return {k:v for k,v in snapshot.items() if k not in ENTRY_FIELDS}
     return snapshot
@@ -328,6 +360,19 @@ def round_execution(payload, raw):
             result['entry_request_evidence']=dict(schema_version=1,kind='NATIVE_ENTRY_REQUEST_ORIGINALS_V1',
                 status='UNKNOWN',reason='PROJECTION_BYTE_BUDGET',requests=[])
             if len(canonical(result))>12000:result.pop('entry_request_evidence')
+        elif evidence['status']=='AVAILABLE' and type(snapshot.get('nr_peer_inputs')) is list:
+            wanted = {item['body_sha256'] for item in evidence['requests']}
+            peers = [item for item in snapshot['nr_peer_inputs'] if type(item) is dict
+                     and set(item)=={'body_sha256','observation'} and type(item['body_sha256']) is str
+                     and item['body_sha256'] in wanted and type(item['observation']) is str]
+            if peers:
+                evidence['nr_peer_inputs'] = peers
+                try:
+                    fits = len(canonical(result)) <= 12000
+                except (ValueError, TypeError, UnicodeError):
+                    fits = False
+                if not fits:
+                    evidence.pop('nr_peer_inputs')
     need(len(canonical(result))<=12000,'feedback_execution_projection_bound')
     return result
 
@@ -471,13 +516,16 @@ class Feedback:
         # needs publication, recheck the entire batch under the original lock.
         with self.connect() as c:
             c.execute('BEGIN')
+            previous_digests=set()
             for event in events:
-                old, _, missing_detail = existing_round(c, event)
+                old, prior, missing_detail = existing_round(c, event)
                 if old is None or missing_detail:
                     break
+                previous_digests.add(prior['source_ref']['sha256'])
             else:
                 self._retention_warning(c)
-                return {'persisted': 0, 'duplicates': len(events), 'source_sha256': digest}
+                replayed=next(iter(previous_digests)) if len(previous_digests)==1 else digest
+                return {'persisted': 0, 'duplicates': len(events), 'source_sha256': replayed}
 
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
@@ -506,7 +554,35 @@ class Feedback:
                         'original_record_sha256':sha256(canonical(record)), 'control_sha256':sha256(native_bytes(control))})
                     need(len(body)<=16000,'feedback_event_byte_limit');pending.append(('native_round_v1',event,body));new_native=True
             if pending:
-                self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in pending))
+                try:
+                    self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in pending))
+                except ContractError as error:
+                    if str(error) not in {'feedback_capacity_reached','feedback_shared_capacity_reached',
+                                          'feedback_physical_capacity_reached'}:
+                        raise
+                    optional_source=source_new and new_native and 'nr_peer_inputs' in document['snapshot']
+                    if optional_source:
+                        document['snapshot']={k:v for k,v in document['snapshot'].items() if k!='nr_peer_inputs'}
+                        raw=native_bytes(document)
+                        digest=sha256(raw)
+                        source_new=c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
+                    smaller=[]
+                    removed=bool(optional_source)
+                    for source,event,body in pending:
+                        if source=='native_round_v1' and optional_source:
+                            item=json.loads(body)
+                            item['source_ref'].update(sha256=digest,bytes=len(raw))
+                            body=canonical(item)
+                        elif source=='native_round_details_v1':
+                            item=json.loads(body)
+                            if item['round_execution'].get('entry_request_evidence',{}).pop('nr_peer_inputs',None) is not None:
+                                removed=True
+                                body=canonical(item)
+                        smaller.append((source,event,body))
+                    if not removed:
+                        raise
+                    self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in smaller))
+                    pending=smaller
                 n=c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
                 need(n+len(pending)<=MAX_EVENTS,'feedback_capacity_reached')
                 if new_native:c.execute('INSERT OR IGNORE INTO research_feedback_sources_v1 VALUES(?,?,?)',(digest,raw,now))

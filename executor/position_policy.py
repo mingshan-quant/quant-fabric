@@ -6,8 +6,11 @@ their original policy. A new policy requires the existing explicit migration.
 """
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 import hashlib
+import json
 import math
 import time
+from copy import deepcopy
+from datetime import datetime, timedelta
 
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
@@ -195,6 +198,52 @@ def _minimum_price(exchange, pair, ordertype, price, ttl):
     return mark
 
 
+def _nr_peer_input(row, strategy, binding, pair, opened):
+    """Keep the original same-candle analysis seen by the planner."""
+    from executor.current_commission import check_quote
+
+    raw, quote_raw = row.get('qf_frozen_signal_context'), row.get('qf_commission_quote_json')
+    if type(raw) is not str or not 0 < len(raw.encode()) <= 4096:
+        return None
+    if type(quote_raw) is not str or not 0 < len(quote_raw.encode()) <= 1024:
+        return None
+    context, quote = json.loads(raw), json.loads(quote_raw)
+    export = strategy.model_exports[pair]
+    features = export['features']
+    model = export['model_version']
+    if row['qf_frozen_model_version'] != model:
+        return None
+    closed = opened + timedelta(minutes=1)
+    decided = datetime.fromisoformat(context['decision_observed_at'].replace('Z', '+00:00'))
+    next_funding = datetime.fromisoformat(context['commission_funding_observation']['funding_timestamp'].replace('Z', '+00:00'))
+    slot = closed.isoformat().replace('+00:00', 'Z')
+    check_quote(binding, quote, pair, slot, now=decided)
+    flags = [row['enter_long'], row['enter_short']]
+    if flags not in ([0, 0], [1, 0], [0, 1]) or row['do_predict'] != 1:
+        return None
+    flags = list(map(int, flags))
+    if next_funding - decided <= timedelta(minutes=60):
+        return None
+    costs = deepcopy(strategy.commission_observations[pair]['60'])
+    costs.update(observed_at=quote['observed_at'], valid_until=quote['valid_until'],
+                 source_ref='CURRENT_ACCOUNT_COMMISSION#' + quote['source_sha256'],
+                 funding_observed_at=context['decision_observed_at'], funding_timestamp=next_funding.isoformat(),
+                 funding_source_ref=f'Freqtrade.DataProvider.funding_rate:{pair}:fundingTimestamp')
+    for side in ('long', 'short'):
+        costs[side].update(entry_fee_rate=float(quote['fee_rate']), exit_fee_rate=float(quote['fee_rate']),
+                           funding_cost_rate=0.0)
+    expected = dict(schema_version=1, pair=pair, model_version=model, feature_columns=features,
+                    feature_values=[float(row[name]) for name in features], prediction_column='&-return_60m',
+                    prediction=float(row['&-return_60m']), do_predict=1, candle_open_at=opened.isoformat(),
+                    candle_closed_at=closed.isoformat(), decision_observed_at=decided.isoformat(),
+                    entry_side={(0, 0):None, (1, 0):'long', (0, 1):'short'}[tuple(flags)],
+                    commission_funding_observation=costs, model_valid_until=strategy.model_valid_until[pair])
+    if costs['complete'] is not True or raw != json.dumps(expected, sort_keys=True, separators=(',', ':'), allow_nan=False):
+        return None
+    return dict(pair=pair, flags=flags, analysis_json=raw, analysis_sha256=hashlib.sha256(raw.encode()).hexdigest(),
+                quote_body=dict(commission_quote=quote, fee_rate=quote['fee_rate'], signal_at=slot))
+
+
 def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=None):
     """Read-only planning against the same native wallet, markets and strategy.
 
@@ -224,6 +273,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             raise ValueError('dynamic_causal_signal_inputs_missing')
         cutoff = pd.Timestamp(selected_frame.iloc[-1]['date'])
     weights, selected_vol, signal_inputs, excluded_signals = {}, None, {}, {}
+    peer_input = None
     for name in binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
@@ -235,6 +285,12 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
         if frame is None or len(frame) < 3:
             continue
         row = frame.iloc[-1]
+        if (name != pair and horizon == 60 and bot.strategy.timeframe == '1m' and len(binding['pairs']) == 2
+                and binding.get('execution_commission_read') is not None):
+            try:
+                peer_input = _nr_peer_input(row, bot.strategy, binding, name, cutoff)
+            except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, RecursionError):
+                pass  # Absent evidence leaves the original financial decision alone.
         if name != pair and not (row.get('enter_long') == 1 or row.get('enter_short') == 1):
             continue
         returns = frame['close'].astype(float).pct_change().dropna()
@@ -322,6 +378,8 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     if horizon is not None:
         plan.update(algorithm=policy['algorithm'], signal_inputs=signal_inputs, excluded_signals=excluded_signals,
                     allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
+        if peer_input is not None:
+            plan['nr_peer_input'] = peer_input
     leverage, margin = decimal(plan['leverage']), decimal(plan['margin'])
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(margin)))
     leverage = min(leverage, maximum)
