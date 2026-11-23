@@ -186,6 +186,34 @@ class HostPaper(unittest.TestCase):
         self.assertEqual([cmd[1] for cmd in self.engine.calls if cmd[0]=='start'],[cid])
         self.assertEqual(self.state['native_history'],{'phase':'old-four-arms'})
 
+    def test_retirement_checks_deadline_after_fsync_and_prefers_real_flat_proof(self):
+        self.tick()
+        self.tick()
+        later = datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+        deadline = later+timedelta(seconds=14)
+        self.engine.retirement = dict(state='EXPIRED_EMPTY_ORIGINAL_UNKNOWN',
+            package_sha256=self.view['package_sha256'],prepared_sha256=self.view['prepared_sha256'],
+            valid_until=deadline.isoformat(),unresolved_count=1)
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=later
+            persist=self.mon.persist
+            def slow_fsync(state):
+                persist(state)
+                if state['native_paper']['phase']=='RETIRE_UNRESOLVED_INTENT':
+                    clock.now.return_value=deadline
+            self.mon.persist=slow_fsync
+            self.tick()
+            self.assertEqual(self.state['native_paper']['phase'],'RETIRE_UNRESOLVED_INTENT')
+            self.assertNotIn('stop',[cmd[0] for cmd in self.engine.calls])
+            self.assertTrue(self.engine.last_object['State']['Running'])
+            # The original custody can settle and exit on its own during this wait.
+            self.engine.terminal = dict(state='EXPIRED_FLAT')
+            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+            self.tick()
+            self.assertEqual(self.state['native_paper']['observation'],'ORIGINAL_EXPIRED_FLAT_PROOF')
+            self.assertEqual(self.state['native_paper']['terminal'],self.engine.terminal)
+            self.assertNotIn('stop',[cmd[0] for cmd in self.engine.calls])
+
     def test_exact_created_container_expiring_before_first_start(self):
         self.engine.lose='create';self.tick()
         before=self.state['native_paper']['view']['expires_at']

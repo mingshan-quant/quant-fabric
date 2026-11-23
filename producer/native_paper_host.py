@@ -335,6 +335,10 @@ class Monitor:
         need(result.returncode==0,'paper_'+args[0]+'_unconfirmed')
         return result.stdout
 
+    def expiry_proof(self, view):
+        return json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
+            self.terminal,PAPERS,view['package_sha256'],view['prepared_sha256'],view['expires_at']]))
+
     def retire_expired_unresolved(self, view, cid, local, status, expired):
         pending = local.get('phase') == 'RETIRE_UNRESOLVED_INTENT'
         started = status.get('StartedAt')
@@ -344,8 +348,13 @@ class Monitor:
                 # Only the stopped custody process is retired. Its order and
                 # comparison remain UNKNOWN and its paper directory is kept.
                 need(status['Status']=='exited' and status['ExitCode']==0,'paper_retirement_exit_unconfirmed')
-                self.save(phase='FINISHED',forward_sha=self.forward,
-                          observation='ORIGINAL_EXPIRED_UNRESOLVED_RETAINED',reason=None)
+                terminal = self.expiry_proof(view)
+                if terminal is not None:
+                    self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
+                              terminal=terminal,reason=None)
+                else:
+                    self.save(phase='FINISHED',forward_sha=self.forward,
+                              observation='ORIGINAL_EXPIRED_UNRESOLVED_RETAINED',reason=None)
                 return True
         if not expired or status['Status']!='running' or not status['Running']:
             return pending
@@ -356,10 +365,13 @@ class Monitor:
         need((proof['state'],proof['package_sha256'],proof['prepared_sha256']) ==
              ('EXPIRED_EMPTY_ORIGINAL_UNKNOWN',view['package_sha256'],view['prepared_sha256']),
              'paper_retirement_probe_identity')
-        need(started and datetime.now(timezone.utc) < datetime.fromisoformat(proof['valid_until'].replace('Z','+00:00')),
-             'paper_retirement_probe_expired')
+        valid_until = datetime.fromisoformat(proof['valid_until'].replace('Z','+00:00'))
+        need(started and datetime.now(timezone.utc) < valid_until,'paper_retirement_probe_expired')
         self.save(phase='RETIRE_UNRESOLVED_INTENT',retirement=proof,retirement_started_at=started,
                   observation='STOP_SAME_EXPIRED_UNRESOLVED_PAPER',reason=None)
+        # Fsync can cross the proof deadline. Reobserve the same container next tick.
+        if datetime.now(timezone.utc) >= valid_until:
+            return True
         result = self.call(['stop','--time','45',cid],timeout=55)
         if result.returncode:
             self.save(observation='STOP_RETURNED_ERROR_AWAIT_INSPECT')
@@ -445,8 +457,7 @@ class Monitor:
                       observation='EXPIRED_BEFORE_FIRST_START',reason=None)
             return
         if status['Status']=='exited' and status['ExitCode']==0 and expired:
-            terminal = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-                self.terminal,PAPERS,package,view['prepared_sha256'],view['expires_at']]))
+            terminal = self.expiry_proof(view)
             if terminal is not None:
                 self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
                           terminal=terminal,reason=None)
