@@ -66,7 +66,7 @@ class RenderedEvidence(unittest.TestCase):
                 self.assertEqual(context['model_valid_until'], validity[pair])
                 self.assertTrue(out['qf_frozen_signal_context'].iloc[:-1].eq('').all())
 
-    def test_no_signal_warmup_and_unsupported_pair_keep_empty_evidence(self):
+    def test_evaluated_zero_preserves_evidence_without_emitting_a_signal(self):
         for case in ('warmup', 'zero_prediction', 'no_funding', 'unsupported'):
             with self.subTest(case=case):
                 fixture, strategy, _ = rendered(); pair = fixture.pair
@@ -77,7 +77,16 @@ class RenderedEvidence(unittest.TestCase):
                 if case == 'no_funding': strategy.dp.funding_rate.return_value = None
                 out = strategy.populate_entry_trend(frame, {'pair': pair})
                 self.assertEqual(int(out.enter_long.sum() + out.enter_short.sum()), 0)
-                self.assertTrue(out['qf_frozen_signal_context'].eq('').all())
+                evidence = out['qf_frozen_signal_context']
+                if case == 'zero_prediction':
+                    context = json.loads(evidence.iloc[-1])
+                    self.assertEqual((context['pair'], context['prediction'], context['do_predict'], context['entry_side']),
+                                     (pair, 0., 1, None))
+                    closed = out.iloc[-1]['date'] + pd.Timedelta(minutes=1)
+                    self.assertEqual(context['commission_funding_observation'], strategy._signal_costs(pair, closed))
+                    self.assertTrue(evidence.iloc[:-1].eq('').all())
+                else:
+                    self.assertTrue(evidence.eq('').all())
 
     def test_optional_serialization_exception_preserves_entry_and_exit(self):
         fixture, strategy, _ = rendered(); pair = fixture.pair
