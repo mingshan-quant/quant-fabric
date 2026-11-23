@@ -45,10 +45,6 @@
       "bytes": 7934,
       "sha256": "a6787c479908ffc905c0c7c2b7c3402df5165a02d2593a36564ae67b527ab771"
     },
-    "operating_report": {
-      "bytes": 119566,
-      "sha256": "671d74531d446bd405bdc38ca19e4a6f0a4c3d0bb3f70c231d1d6da9ef6db128"
-    },
     "snapshot": {
       "bytes": 252086,
       "sha256": "b9a4afa4547e2ee912e624e9ed44d7ad323dd28866e47f27d70bec73f755ec02"
