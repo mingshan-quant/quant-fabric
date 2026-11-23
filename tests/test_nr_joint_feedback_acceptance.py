@@ -198,6 +198,18 @@ class JointRound(unittest.TestCase):
         originals=self.shadow_originals(no_signal=True)
         out=F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:originals)
         self.assertEqual(out['status'],'MATCH',out)
+        # A legacy recorder could label an incomplete cost as a priced zero.
+        old_constants = copy.deepcopy(self.constants)
+        old_constants['COMMISSION_OBSERVATIONS'][self.peer]['60']['complete'] = False
+        observed = json.loads(originals['observed_opportunity'])
+        callback, = observed['peer_callbacks']
+        context = json.loads(callback['analysis_json'])
+        context['commission_funding_observation']['complete'] = False
+        callback['analysis_json'] = S.canonical(context).decode()
+        selected = F._perform_nr_signal_replay(self.root,self.payload,self.rule)
+        with self.assertRaisesRegex(ValueError,'^NR_JOINT_PEER_NO_SIGNAL_COSTS_UNKNOWN$'):
+            F._nr_two_pair_comparison(self.root,self.payload,self.rule,old_constants,selected,
+                dict(originals, observed_opportunity=S.canonical(observed)))
 
 
     def shadow_originals(self, exit_quote='101', no_signal=False):

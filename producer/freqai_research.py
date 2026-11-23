@@ -1611,6 +1611,25 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
         independent_successes=0, economic_qualification="NOT_GRANTED")
 
 
+def signal_costs_observed(costs, decision_at):
+    """Require a measured bilateral cost before interpreting no entry as a result."""
+    import pandas as pd
+    try:
+        at = pd.Timestamp(decision_at)
+        if (costs["complete"] is not True or not costs["source_ref"]
+                or not pd.Timestamp(costs["observed_at"]) <= at <= pd.Timestamp(costs["valid_until"])):
+            return False
+        for side in ("long", "short"):
+            entry, exit_, funding = (float(costs[side][key]) for key in
+                ("entry_fee_rate", "exit_fee_rate", "funding_cost_rate"))
+            if not (math.isfinite(entry) and math.isfinite(exit_) and math.isfinite(funding)
+                    and min(entry, exit_) >= 0):
+                return False
+        return True
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+
 def signal_direction(forecast, do_predict, costs, predicted_at):
     """A supplied, time-valid venue cost observation; UNKNOWN never becomes zero."""
     import pandas as pd

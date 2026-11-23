@@ -134,7 +134,8 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
             # Both a signal and an evaluated no-signal can identify the peer's
             # opportunity. A candle without a usable prediction has no such input.
             try:
-                if row.get("do_predict") != 1:
+                if row.get("do_predict") != 1 or (not side and
+                        not signal_costs_observed(costs, costs["funding_observed_at"])):
                     return dataframe
                 columns = self.model_exports[metadata["pair"]]["features"]
                 context = dict(schema_version=1, pair=metadata["pair"],
@@ -173,7 +174,8 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
            execution_commission_read=None):
     """Return source only. Existing signed-package admission/promotion is not invoked."""
     if (not strategy_class.isidentifier() or keyword.iskeyword(strategy_class)
-            or strategy_class in ("IStrategy","features","indexed","affine_predict","signal_direction","digest")):
+            or strategy_class in ("IStrategy","features","indexed","affine_predict","signal_direction",
+                                  "signal_costs_observed","digest")):
         raise ValueError("frozen_strategy_class")
     models = _checked_exports(exports)
     validity = dict(valid_until or {})
@@ -188,8 +190,8 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
     if type(observations) is not dict:
         raise ValueError("frozen_commission_pair_map")
     # Original public pure functions, not a new numerical implementation. Hub imports no producer module.
-    embedded = [textwrap.dedent(inspect.getsource(fn)) for fn in
-        (F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction)]
+    embedded_methods = (F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction,F.signal_costs_observed)
+    embedded = [textwrap.dedent(inspect.getsource(fn)) for fn in embedded_methods]
     header = ('"""Explicit frozen FreqAI numerical export, not Hub retraining or promotion evidence."""\n'
         'from freqtrade.strategy import IStrategy\nimport numpy as np\nimport pandas as pd\n'
         'import hashlib\nimport json\nimport math\nfrom copy import deepcopy\n'
@@ -204,7 +206,7 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
         constants += "EXECUTION_COMMISSION_READ = "+repr(execution_commission_read)+"\n"
     constants += "GENERATOR_SOURCE_SHA256 = "+repr(F.digest(Path(__file__).read_bytes()))+"\n"
     constants += "EMBEDDED_FUNCTION_SHA256 = "+repr({fn.__name__:F.digest(src.encode()) for fn,src in
-        zip((F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction),embedded)})+"\n"
+        zip(embedded_methods,embedded)})+"\n"
     source = header+constants+"\n\n"+"\n\n".join(embedded)+"\n\n"+_STRATEGY.replace("__STRATEGY_CLASS__",strategy_class)
     ast.parse(source)
     if len(source.encode()) > 50_000:

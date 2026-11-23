@@ -172,8 +172,11 @@ class FrozenStrategy(unittest.TestCase):
         variants[4][self.pair]["60"]["observed_at"]="2026-11-12T12:00Z"
         for costs in variants:
             strategy,_=self.strategy(costs)
-            entered=strategy.populate_entry_trend(self.frame(),{"pair":self.pair})
+            frame = strategy.populate_indicators(self.bars.copy(), {"pair":self.pair})
+            frame.loc[frame.index[-1], "&-return_60m"] = .01
+            entered=strategy.populate_entry_trend(frame,{"pair":self.pair})
             self.assertEqual(int(entered[["enter_long","enter_short"]].to_numpy().sum()),0)
+            self.assertEqual(entered.iloc[-1]["qf_frozen_signal_context"],"")
 
     def test_current_funding_timestamp_missing_equal_or_crossing_cannot_be_rescued_by_later_field(self):
         for funding in ({},{"nextFundingTimestamp":int((NOW+timedelta(hours=8)).timestamp()*1000)},
