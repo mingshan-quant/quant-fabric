@@ -228,49 +228,49 @@ def run(consumer, binding, receipt):
         clear_readiness()
         previous = [signal.signal(sig,requested) for sig in (signal.SIGTERM,signal.SIGINT)]
         try:
-            with subprocess.Popen(argv,cwd=application,env=worker_env,user=uid,group=gid,extra_groups=[],
-                                  stdin=subprocess.DEVNULL) as worker:
-                try:
-                    deadline = time.monotonic()+30
-                    last_load = 'waiting_for_own_process'
-                    while not stop and worker.poll() is None and time.monotonic()<deadline:
-                        try:
-                            confirm_native_load(consumer,binding,pid=worker.pid)
-                        except (FileNotFoundError, BlockingIOError, ValueError) as error:
-                            last_load = str(error)[:120]
-                        else:
-                            break
-                        time.sleep(.25)
+            worker = subprocess.Popen(argv,cwd=application,env=worker_env,user=uid,group=gid,extra_groups=[],
+                                      stdin=subprocess.DEVNULL)
+            try:
+                deadline = time.monotonic()+30
+                last_load = 'waiting_for_own_process'
+                while not stop and worker.poll() is None and time.monotonic()<deadline:
+                    try:
+                        confirm_native_load(consumer,binding,pid=worker.pid)
+                    except (FileNotFoundError, BlockingIOError, ValueError) as error:
+                        last_load = str(error)[:120]
                     else:
-                        if stop:
-                            return 0
-                        raise RuntimeError('nr_paper_worker_not_loaded:'+last_load)
-                    controller = NativeAccountRoot(consumer,binding,worker_uid=uid)
-                    exported, last = set(), None
-                    while not stop and worker.poll() is None:
-                        try:
-                            report, notices = custody_tick(consumer,binding,controller,pid=worker.pid,exported=exported)
-                            if _expired_and_flat(consumer,binding,controller,report) and not any(
-                                    row['state'] != 'RETAINED' for row in notices):
-                                return 0
-                        except (OSError, ValueError, sqlite3.OperationalError) as exc:
-                            notices = [{'state':'PAPER_OBSERVATION_INCOMPLETE','reason':str(exc)[:120]}]
-                        if notices != last and notices:
-                            print(json.dumps(notices,sort_keys=True),flush=True)
-                        last = notices
-                        # Refresh within the original 15-second observation validity.
-                        for _ in range(5):
-                            if stop or worker.poll() is not None:
-                                break
-                            time.sleep(1)
+                        break
+                    time.sleep(.25)
+                else:
                     if stop:
                         return 0
-                    raise RuntimeError('nr_paper_worker_exited:'+str(worker.wait()))
-                finally:
+                    raise RuntimeError('nr_paper_worker_not_loaded:'+last_load)
+                controller = NativeAccountRoot(consumer,binding,worker_uid=uid)
+                exported, last = set(), None
+                while not stop and worker.poll() is None:
                     try:
-                        clear_readiness()
-                    finally:
-                        stop_child(worker)
+                        report, notices = custody_tick(consumer,binding,controller,pid=worker.pid,exported=exported)
+                        if _expired_and_flat(consumer,binding,controller,report) and not any(
+                                row['state'] != 'RETAINED' for row in notices):
+                            return 0
+                    except (OSError, ValueError, sqlite3.OperationalError) as exc:
+                        notices = [{'state':'PAPER_OBSERVATION_INCOMPLETE','reason':str(exc)[:120]}]
+                    if notices != last and notices:
+                        print(json.dumps(notices,sort_keys=True),flush=True)
+                    last = notices
+                    # Refresh within the original 15-second observation validity.
+                    for _ in range(5):
+                        if stop or worker.poll() is not None:
+                            break
+                        time.sleep(1)
+                if stop:
+                    return 0
+                raise RuntimeError('nr_paper_worker_exited:'+str(worker.returncode))
+            finally:
+                try:
+                    clear_readiness()
+                finally:
+                    stop_child(worker)
         finally:
             for sig,handler in zip((signal.SIGTERM,signal.SIGINT),previous):
                 signal.signal(sig,handler)
