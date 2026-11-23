@@ -1003,7 +1003,8 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
                             'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
     # Query Core and native identities; aliases cannot conceal a prior trial.
     legacy_source=(C.research_strategy(member['row'],'FrozenIdentity',context['research_configuration'])
-                   if configured and member['row']['param_id'].startswith(('BOCR','CSM'))
+                   if configured and (member['row']['param_id'].startswith(('BOCR','CSM'))
+                                      or 'liquidity_wick' in context['research_configuration'])
                    else S.render(member['row'],'FrozenIdentity'))
     legacy={'strategy_semantic_sha256':S.semantic_hash(legacy_source),
             'stage':'IS','timerange':identity['timerange'],'data_sha256':identity['data_sha256'],

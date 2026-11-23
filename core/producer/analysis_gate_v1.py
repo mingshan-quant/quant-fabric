@@ -95,6 +95,10 @@ def select_pending_configured_test(root):
         if row.get('status') not in ('VERIFIED','DRYRUN','LIVE','REJECTED'):
             return
     import continuing_plan as C
+    # A reviewed queue schedules development comparisons only. Its trials
+    # never replace the separately adopted configured TEST candidate pool.
+    if C.research_queue(root) is not None:
+        return
     current = C.node_research(root)
     windows = current['value'].get('training_intervals', [current['value']['training_interval']])
     # Every predeclared arm is eligible; unrelated historical configurations

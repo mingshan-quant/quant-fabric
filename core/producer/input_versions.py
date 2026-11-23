@@ -406,7 +406,17 @@ def make_native_plan(root, at=None, attempt=1):
     if configuration is None and old["manifest"]["identity"].get("research_configuration") is not None:
         return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_CONFIGURATION"}
     if configuration is not None:
-        configuration = C.next_node_research(root, old["manifest"]["identity"].get("research_configuration"))
+        previous_configuration = old["manifest"]["identity"].get("research_configuration")
+        slot_raw, slot = C._read_research_slot(root)
+        queue = C._profile_queue(slot)
+        if queue is not None:
+            order = [entry["sha256"] for entry in queue]
+            previous_order = old["manifest"]["identity"].get("reviewed_profile_order", [])
+            if order[:len(previous_order)] != previous_order:
+                raise ValueError("reviewed_profile_order_changed")
+            configuration = C.queued_successor(queue, previous_configuration)
+        else:
+            configuration = C.next_node_research(root, previous_configuration)
         if configuration is None:
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
         frozen_configuration = C.freeze_node_research(root, configuration)
@@ -425,6 +435,12 @@ def make_native_plan(root, at=None, attempt=1):
         identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=dict(NATIVE_PROFILE, pairs=value["pairs"]),
             research_configuration=configuration, timerange=value["training_interval"],
             preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
+        if queue is not None:
+            identity["reviewed_profile_order"] = order
+            # Publication already rechecks every source after the download.
+            sources[C.NODE_RESEARCH_PATH] = S.digest(slot_raw)
+            if S.file_hash(safe(root, C.NODE_RESEARCH_PATH)) != sources[C.NODE_RESEARCH_PATH]:
+                raise ValueError("research_queue_changed_during_planning")
         plan_id = S.digest(identity);left,right = value["training_interval"].split("-")
         return dict(ready=True, identity=identity, plan_id=plan_id, execution_id=plan_id+"-%04d"%attempt,
             attempt=attempt, download_timerange=(day(left)-timedelta(hours=value["preheat_hours"])).strftime("%Y%m%d")+"-"+right)
