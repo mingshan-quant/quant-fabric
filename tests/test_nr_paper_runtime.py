@@ -46,9 +46,10 @@ def _child():
             pair = case.pairs[0]
             tag = frames[pair].iloc[-1]['enter_tag']
             publish(dict(stage=status, uid=os.geteuid(), gid=os.getegid(), pid=os.getpid()))
+            op = None
             for line in sys.stdin:
                 op = line.strip()
-                if op == 'stop':
+                if op in ('stop','release'):
                     break
                 if op == 'enter':
                     result = bot.execute_entry(pair, 20., 100., enter_tag=tag)
@@ -64,6 +65,9 @@ def _child():
                     raise AssertionError(op)
                 Trade.commit()
                 publish(dict(op=op, result=result))
+        if op == 'release':
+            publish(dict(op=op, result=True))
+            sys.stdin.readline()
     finally:
         case.doCleanups()
 
@@ -85,6 +89,13 @@ class NativePaperRuntime(unittest.TestCase):
         receipt = case.stage()
         params = dict(account_policy=case.position_policy(), simulation_wallet=500, source_commit='5'*40,
                       worker_uid=1000, worker_gid=1000)
+        unrelated = Path(receipt['input_dir'])/'not-published.json'
+        unrelated.write_text('{}')
+        unrelated.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, 'runtime_input_members'):
+            prepare_native(receipt, **params)
+        self.assertEqual((unrelated.stat().st_mode&0o777, unrelated.stat().st_gid), (0o600,os.getegid()))
+        unrelated.unlink()
         consumer, binding = prepare_native(receipt, **params)
         _, same = prepare_native(receipt, **params)
         self.assertEqual(same, binding)
@@ -148,6 +159,13 @@ class NativePaperRuntime(unittest.TestCase):
             return observe_native(consumer, binding, root, pid=worker.pid, quote_source=quotes,
                                   capture_plan=capture_plan)
 
+        selected = work/'control/worker_selected.json'
+        identity = json.loads(selected.read_bytes())
+        atomic(selected, dict(identity, start_ticks=identity['start_ticks']+1), mode=0o440)
+        with self.assertRaisesRegex(ValueError, 'observer_unselected_worker'):
+            poll()
+        self.assertFalse(control.exists())
+        atomic(selected, identity, mode=0o440)
         poll()
         previous = json.loads(control.read_bytes())
         previous['paper_process']['start_ticks'] += 1
@@ -167,6 +185,10 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
         closed = read_retained_round(case.state_root, **loc)
         self.assertEqual((closed['state'],closed['round_execution']['net_profit']), ('CLOSED','1.2371936'))
+        self.assertTrue(order('release'))
+        self.assertIsNone(worker.poll())
+        with self.assertRaisesRegex(ValueError, 'load_process_binding'):
+            poll(103.)
         send('stop')
         self.assertEqual(worker.wait(timeout=20), 0)
         with self.assertRaises(FileNotFoundError):

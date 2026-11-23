@@ -11,9 +11,11 @@ import re
 import sqlite3
 import stat
 
-from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, h, read_fixed
+from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, atomic, h, read_fixed
 from executor.freqtrade_consumer import Consumer, _json, parameter_mode
-from producer.nr_paper_process import _check_stage, _engine, _need, _private, _raw, _time, config_for_worker, core, read_stage
+from producer.nr_paper_process import (
+    _check_stage, _engine, _loaded_fields, _need, _private, _raw, _time, config_for_worker, core, read_stage,
+)
 
 
 def _access(path, uid, gid, mode, *, directory=False):
@@ -56,7 +58,14 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
     state, control, store = base/'state', base/'control', root/'consumer.sqlite3'
     _need(set(root.iterdir()) <= {base, store, root/'single_bot.lock'}, 'dedicated_registry')
     _need(all(p == p.resolve() for p in (base, inputs, state, control, store)), 'runtime_physical_paths')
+    stage_files = {'params.json','config_fragment.json','evidence.json','unsigned.json','public_config.json','staged.json'}
+    generated_files = {'loaded.json','binding.json','config.json','account_gate_config.json'}
     with _lease(root/'single_bot.lock'):
+        present = {p.name for p in inputs.iterdir()}
+        _need(stage_files|{'strategies'} <= present <= stage_files|generated_files|{'strategies'}
+              and {p.name for p in (inputs/'strategies').iterdir()} == {'strategy.py'}, 'runtime_input_members')
+        if 'loaded.json' in present:
+            _need(_raw(inputs/'loaded.json') == core.canonical(_loaded_fields(receipt, public)), 'runtime_resolver_receipt')
         state.mkdir(mode=0o700, exist_ok=True)
         with _lease(state/'worker.lock'):
             cfg = config_for_worker(receipt, account_policy=account_policy, simulation_wallet=simulation_wallet)
@@ -68,12 +77,14 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                          simulation_wallet=str(simulation_wallet), adapter_status='TEST_NATIVE_SHARED_BRIDGE_V2',
                          entry_mode='STRATEGY', source_commit=source_commit)
             params = _raw(inputs/'params.json')
+            params_mode = parameter_mode(params, receipt['strategy_class'], _raw(inputs/'strategies/strategy.py'))
+            _need(params_mode == 'DEFAULTS', 'runtime_parameter_mode')
             binding = dict(run_id=run, package_sha256=package, pairs=receipt['pairs'],
                            strategy_class=receipt['strategy_class'], strategy_sha256=public['strategy_sha256'],
                            mode='DRYRUN', freqtrade_version_required='2026.10', execution_profile=profile,
                            execution_profile_sha256=h(profile), expires_at=receipt['expires_at'],
                            native_profile_sha256=h(profile),
-                           params_mode=parameter_mode(params, receipt['strategy_class'], _raw(inputs/'strategies/strategy.py')),
+                           params_mode=params_mode,
                            params_sha256=core.digest(params), config_sha256=core.digest(core.canonical(cfg)),
                            account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=scope,
                            account_gate_config_sha256=h(scope), daily_support_sha256={},
@@ -97,7 +108,8 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
             NativeAccountRoot(consumer, binding, worker_uid=worker_uid)
             for directory in (root, base, inputs, inputs/'strategies', control):
                 _access(directory, 0, worker_gid, 0o750, directory=True)
-            for file in (*inputs.glob('*.json'), inputs/'strategies/strategy.py'):
+            for file in [*(inputs/name for name in sorted(stage_files|generated_files) if (inputs/name).exists()),
+                         inputs/'strategies/strategy.py']:
                 _access(file, 0, worker_gid, 0o440)
             _access(store, 0, worker_gid, 0o640)
             _access(state/'worker.lock', worker_uid, worker_gid, 0o600)
@@ -141,8 +153,22 @@ def _loaded_worker(consumer, binding, pid):
     loaded = read_fixed(state/'loaded_runtime.json', uid, limit=32000)
     proc = Path('/proc')/str(pid)
     stat_fields = (proc/'stat').read_text().rsplit(')', 1)[1].split()
-    actual_uids = next(row.split()[1:] for row in (proc/'status').read_text().splitlines() if row.startswith('Uid:'))
-    _need(actual_uids == [str(uid)]*4 and stat_fields[0] not in ('Z','X') and loaded['pid'] == pid
+    status = {key: fields.split() for key, _, fields in (row.partition(':') for row in (proc/'status').read_text().splitlines())}
+    gid = binding['paper_worker_gid']
+    lock = (state/'worker.lock').lstat()
+    _need(stat.S_ISREG(lock.st_mode) and lock.st_nlink == 1 and (lock.st_uid,lock.st_gid) == (uid,gid),
+          'load_lease_inode')
+    lock_id = (os.major(lock.st_dev), os.minor(lock.st_dev), lock.st_ino)
+    owns_lock = False
+    for row in Path('/proc/locks').read_text().splitlines():
+        fields = row.split()
+        if fields[1:5] == ['FLOCK','ADVISORY','WRITE',str(pid)]:
+            major, minor, inode = fields[5].split(':')
+            if (int(major,16),int(minor,16),int(inode)) == lock_id:
+                owns_lock = True
+                break
+    _need(owns_lock and status['Uid'] == [str(uid)]*4 and status['Gid'] == [str(gid)]*4
+          and stat_fields[0] not in ('Z','X','x','T','t') and loaded['pid'] == pid
           and loaded['process_start_ticks'] == int(stat_fields[19])
           and all(loaded[k] == binding[k] for k in ('run_id','package_sha256','strategy_sha256','params_sha256',
                                                     'execution_profile_sha256','pairs'))
@@ -153,23 +179,39 @@ def _loaded_worker(consumer, binding, pid):
     return loaded
 
 
+def _selection_path(consumer, binding):
+    return Path(consumer.directory)/binding['package_sha256']/'control/worker_selected.json'
+
+
+def _selected_worker(binding, loaded):
+    return dict(record_sha256=h(binding), pid=loaded['pid'], start_ticks=loaded['process_start_ticks'],
+                load_sha256=h(loaded))
+
+
 def confirm_native_load(consumer, binding, *, pid):
     """Promote the same record only after the spawned worker's actual load is visible."""
-    loaded = _loaded_worker(consumer, binding, pid)
-    _need(0 <= (datetime.now(timezone.utc)-_time(loaded['started_at'])).total_seconds() <= 30, 'load_time')
-    with consumer.connect() as conn:
-        row = conn.execute('SELECT run_id,status,record FROM runs WHERE digest=?',
-                           (binding['package_sha256'],)).fetchone()
-        _need(row and row[0] == binding['run_id'] and row[1] in ('PREPARED','RUNNING')
-              and json.loads(row[2]) == binding, 'load_registry_binding')
-        if row[1] == 'PREPARED':
-            conn.execute("UPDATE runs SET status='RUNNING' WHERE digest=? AND status='PREPARED'", (binding['package_sha256'],))
+    with _lease(Path(consumer.directory)/'single_bot.lock'):
+        loaded = _loaded_worker(consumer, binding, pid)
+        _need(0 <= (datetime.now(timezone.utc)-_time(loaded['started_at'])).total_seconds() <= 30, 'load_time')
+        with consumer.connect() as conn:
+            row = conn.execute('SELECT run_id,status,record FROM runs WHERE digest=?',
+                               (binding['package_sha256'],)).fetchone()
+            _need(row and row[0] == binding['run_id'] and row[1] in ('PREPARED','RUNNING')
+                  and json.loads(row[2]) == binding, 'load_registry_binding')
+            atomic(_selection_path(consumer, binding), _selected_worker(binding, loaded), mode=0o440)
+            if row[1] == 'PREPARED':
+                conn.execute("UPDATE runs SET status='RUNNING' WHERE digest=? AND status='PREPARED'",
+                             (binding['package_sha256'],))
     return loaded
 
 
 def observe_native(consumer, binding, controller, *, pid, quote_source=None, capture_plan=None):
     """Publish one Root observation; a selected settled view can be retained in this tick."""
-    from executor.account_native_client import atomic
+    with _lease(Path(consumer.directory)/'single_bot.lock'):
+        return _observe_native(consumer, binding, controller, pid, quote_source, capture_plan)
+
+
+def _observe_native(consumer, binding, controller, pid, quote_source, capture_plan):
     from executor.account_native_root import NativeAccountRoot
     from executor.freqtrade_supervisor import collect_native, public_quotes, risk_control
 
@@ -179,6 +221,7 @@ def observe_native(consumer, binding, controller, *, pid, quote_source=None, cap
         row = conn.execute('SELECT status,record FROM runs WHERE digest=?', (binding['package_sha256'],)).fetchone()
     _need(row == ('RUNNING', _json(binding)), 'observer_registry_binding')
     loaded = _loaded_worker(consumer, binding, pid)
+    _need(read_fixed(_selection_path(consumer,binding),0) == _selected_worker(binding, loaded), 'observer_unselected_worker')
     base = Path(consumer.directory)/binding['package_sha256']
     path = base/'control/entry_gate.json'
     prior = read_fixed(path, 0, limit=50000) if path.exists() else None
