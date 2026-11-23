@@ -241,7 +241,7 @@ class FlatAccountProjection(unittest.TestCase):
         self.publish(args)
         self.assertEqual(self.get(headers=((b'accept',F.FLAT_ACCEPT),))[1],default)
 
-    def test_sqlite_rolled_back_optional_transaction_retries_native_once(self):
+    def test_sqlite_rolled_back_optional_transaction_preserves_original_event(self):
         args,_,_,_=self.original()
         with self.case.store.connect() as c:
             c.execute("CREATE TRIGGER abort_tx BEFORE INSERT ON research_feedback_sources_v1 "
@@ -250,6 +250,74 @@ class FlatAccountProjection(unittest.TestCase):
         self.assertEqual(self.rows(),self.rows(opt=True))
         self.assertEqual(len(self.rows()),1)
         self.assertEqual(self.rows()[0]['payload']['round_execution']['entry_request_evidence']['status'],'AVAILABLE')
+
+    def test_limited_database_pages_preserve_the_core_event_before_optional_receipt(self):
+        from executor.intake_v1 import _ClosingConnection
+
+        record = dict(mode='LIVE', run_id='run', producer_id=delivery.NEW, pairs=['ETH','SOL'])
+        event = dict(run_id='run', event_id='round-1')
+        witness = dict(request_sha256='a'*64, source_sha256='b'*64, source_bytes=500,
+                       observed_at='2026-11-23T00:00:00Z', signal_at='2026-11-23T00:00:00Z',
+                       reconciled=True, open_positions=0, open_orders=0)
+        payloads = []
+        for include_witness in (False, True):
+            with self.subTest(include_witness=include_witness):
+                uri = f'file:flat-test-{id(self)}-{include_witness}?mode=memory&cache=shared'
+                with closing(sqlite3.connect(uri, uri=True)) as seed:
+                    seed.execute('PRAGMA page_size=1024')
+                    seed.execute('CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT)')
+                    seed.execute('INSERT INTO producers VALUES(?,?)',(delivery.NEW,'test-key'))
+                    seed.commit()
+
+                    def connect(*, nonblocking=False):
+                        db = sqlite3.connect(uri, uri=True, factory=_ClosingConnection)
+                        db.execute('PRAGMA max_page_count=20')
+                        return db
+
+                    store = SimpleNamespace(connect=connect,research_result_capacity=None)
+                    service = F.Feedback(store,{delivery.NEW:[delivery.NEW]},execution_after_cursor=0)
+                    with patch.object(F,'rounds',return_value=(b'{}',[event])), patch.object(
+                        F,'source_snapshot',return_value={'synthetic_document':'x'*5000}), patch.object(
+                        F,'_flat_entry_accounts',return_value={'round-1':witness}) as optional:
+                        result = service.publish(record,{}, {},live_sources='test' if include_witness else None)
+                    self.assertEqual(result['persisted'],1)
+                    self.assertEqual(optional.call_count,int(include_witness))
+                    row, = seed.execute('SELECT seq,payload FROM research_feedback_events_v1')
+                    self.assertEqual(row[0],1)
+                    self.assertEqual(seed.execute('SELECT count(*) FROM research_feedback_sources_v1').fetchone()[0],1)
+                    payloads.append(row)
+        self.assertEqual(*payloads)
+
+    def test_sqlite_read_error_during_optional_budget_preserves_original_event(self):
+        args,_,_,_ = self.original()
+        usage = self.service._usage
+        def check(db, added, **kwargs):
+            if db.execute('SELECT count(*) FROM research_feedback_events_v1').fetchone()[0]:
+                raise sqlite3.OperationalError('optional budget read failed')
+            return usage(db, added, **kwargs)
+        with patch.object(self.service,'_usage',side_effect=check):
+            self.publish(args)
+        normal = self.rows()
+        self.assertEqual(len(normal),1)
+        self.assertEqual(self.rows(opt=True),normal)
+
+    def test_sqlite_cannot_inspect_optional_index_still_serves_the_original_page(self):
+        args,_,_,_ = self.original()
+        self.publish(args)
+        default = self.get()[1]
+        self.assertNotEqual(self.get(headers=((b'accept',F.FLAT_ACCEPT),))[1],default)
+        connect = self.service.connect
+        def without_schema_read():
+            db = connect()
+            def forbid(action, table, *_):
+                if action==sqlite3.SQLITE_READ and table in ('sqlite_master','sqlite_schema'):
+                    return sqlite3.SQLITE_DENY
+                return sqlite3.SQLITE_OK
+            db.set_authorizer(forbid)
+            return db
+        with patch.object(self.service,'connect',side_effect=without_schema_read):
+            code, original, _ = self.get(headers=((b'accept',F.FLAT_ACCEPT),))
+        self.assertEqual((code,original),(200,default))
 
     def test_unrecognized_stored_witness_cannot_export_additional_private_fields(self):
         from copy import deepcopy

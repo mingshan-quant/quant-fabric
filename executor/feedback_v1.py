@@ -644,11 +644,6 @@ class Feedback:
                 replayed=next(iter(previous_digests)) if len(previous_digests)==1 else digest
                 return {'persisted': 0, 'duplicates': len(events), 'source_sha256': replayed}
 
-            new_events = []
-            if (live_sources is not None and owner == ACK_ACTOR and record['mode'] == 'LIVE'
-                    and self.execution_after_cursor is not None and len(record['pairs']) == 2):
-                new_events = [e for e in events if existing_round(c,e)[0] is None]
-        flat_checks = _flat_entry_accounts(live_sources,record,document['snapshot'],control,new_events) if new_events else {}
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             source_new = c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
@@ -707,40 +702,38 @@ class Feedback:
                     pending=smaller
                 n=c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
                 need(n+len(pending)<=MAX_EVENTS,'feedback_capacity_reached')
-                # A receipt is a separate content-addressed source. Keep the native
-                # event payload, source digest and sequence independent of it.
-                receipts = []
-                for src,event,_ in pending:
-                    check = flat_checks.get(event['event_id'])
-                    if src == 'native_round_v1' and check is not None:
-                        binding = _flat_binding(owner,digest,event,check['request_sha256'])
-                        receipts.append(canonical([FLAT_RECEIPT,binding,check]))
-                if receipts:
-                    base_added = (len(raw) if source_new and new_native else 0) + sum(len(b) for _,_,b in pending)
-                    try:
-                        self._usage(c,base_added+sum(map(len,receipts)))
-                    except ContractError:
-                        receipts = []
-                if receipts:
-                    c.execute('SAVEPOINT flat_receipts')
-                    try:
-                        c.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS {_FLAT_INDEX} ON research_feedback_sources_v1 '
-                                  f'({_FLAT_LOOKUP}) WHERE {_FLAT_WHERE}')
-                        c.executemany('INSERT OR IGNORE INTO research_feedback_sources_v1(digest,body,created_at) VALUES(?,?,?)',
-                                      [(sha256(body),body,now) for body in receipts])
-                    except sqlite3.DatabaseError:
-                        if not c.in_transaction:
-                            # SQLite aborted the transaction. Recheck the ordinary event
-                            # against the current ledger with the optional capture disabled.
-                            return self.publish(record,snapshot,control)
-                        c.execute('ROLLBACK TO flat_receipts')
-                    c.execute('RELEASE flat_receipts')
                 if new_native:c.execute('INSERT OR IGNORE INTO research_feedback_sources_v1 VALUES(?,?,?)',(digest,raw,now))
                 for source,event,body in pending:
                     c.execute('INSERT INTO research_feedback_events_v1(owner,source,run_id,event_id,payload,first_seen_at) VALUES(?,?,?,?,?,?)',
                         (owner,source,record['run_id'],event['event_id'],body,now));added+=1
             self._retention_warning(c)
+        if (new_native and live_sources is not None and owner == ACK_ACTOR and record['mode'] == 'LIVE'
+                and self.execution_after_cursor is not None and len(record['pairs']) == 2):
+            native_events = [event for source,event,_ in pending if source == 'native_round_v1']
+            self._retain_flat_receipts(live_sources, record, document['snapshot'], control, native_events, digest, now)
         return {'persisted':added,'duplicates':duplicates,'source_sha256':digest}
+
+    def _retain_flat_receipts(self, directory, record, snapshot, control, events, digest, now):
+        """The committed event and its source survive loss of optional custody."""
+        try:
+            checks = _flat_entry_accounts(directory, record, snapshot, control, events)
+            receipts = []
+            for event in events:
+                check = checks.get(event['event_id'])
+                if check is not None:
+                    binding = _flat_binding(record['producer_id'], digest, event, check['request_sha256'])
+                    receipts.append(canonical([FLAT_RECEIPT, binding, check]))
+            if not receipts:
+                return
+            with self.connect() as c:
+                c.execute('BEGIN IMMEDIATE')
+                self._usage(c, sum(map(len, receipts)))
+                c.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS {_FLAT_INDEX} ON research_feedback_sources_v1 '
+                          f'({_FLAT_LOOKUP}) WHERE {_FLAT_WHERE}')
+                c.executemany('INSERT OR IGNORE INTO research_feedback_sources_v1(digest,body,created_at) VALUES(?,?,?)',
+                              [(sha256(body), body, now) for body in receipts])
+        except (sqlite3.Error, ContractError, OSError) as error:
+            LOG.debug('flat_entry_account_receipt_unavailable type=%s', type(error).__name__)
 
     def _retention_warning(self,c):
         for actor in (ACK_ACTOR,) if ACK_ACTOR in self.owners else ():
@@ -765,8 +758,13 @@ class Feedback:
         with self.connect() as c:
             c.execute('BEGIN'); rows=self._rows(c,actor,after,limit+1)
             events=[];checks=[]
-            flat_ready = flat_account and actor == ACK_ACTOR and c.execute(
-                "SELECT 1 FROM sqlite_schema WHERE type='index' AND name=?",(_FLAT_INDEX,)).fetchone()
+            flat_ready = False
+            if flat_account and actor == ACK_ACTOR:
+                try:
+                    flat_ready = c.execute(
+                        "SELECT 1 FROM sqlite_schema WHERE type='index' AND name=?",(_FLAT_INDEX,)).fetchone() is not None
+                except sqlite3.DatabaseError:
+                    pass
             for seq,raw in rows[:limit]:
                 item={'sequence':seq,'payload':json.loads(raw)}
                 if self.execution_after_cursor is not None and seq>self.execution_after_cursor:
