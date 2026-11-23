@@ -2,7 +2,9 @@
 import copy
 from datetime import datetime
 from decimal import Decimal
+import importlib.util
 import json
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -20,18 +22,24 @@ class JointRound(unittest.TestCase):
     def setUp(self):
         self.build_scenario(register_test_arm=True)
 
-    def build_scenario(self, *, register_test_arm):
+    def build_scenario(self, *, register_test_arm, research_neighbors=None):
         self.f = nr.NRReplay()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.public_config=S.canonical(dict(engine='2026.10',dry_run=True,pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],
             position_policy_sha256=S.digest(policy.P.dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1',horizon_minutes=60))))
         arm=dict(run_id='isolated-shadow-run',public_config_sha256=S.digest(self.public_config))
-        register=F.freeze_forward_package_replay
-        # Only supply the predeclared arm at the real before-outbox registration seam.
+        if research_neighbors is not None:
+            arm['research_neighbors'] = research_neighbors
         if register_test_arm:
-            with patch.object(F,'freeze_forward_package_replay',lambda *args:register(*args,shadow_arm=arm)):
-                self.f.publish()
+            def ready(raw_manifest, manifest_sha256):
+                self.assertNotIn('signature', json.loads(raw_manifest))
+                self.assertEqual(S.digest(raw_manifest), manifest_sha256)
+                self.assertFalse(any((self.f.root/'outbox').glob('*.queued')))
+                return arm
+
+            self.f.publish(shadow_provider=ready)
+            self.assertEqual(self.f.rule['shadow_arm'], arm)
         else:
             self.f.publish()
         self.root, self.rule = self.f.root, self.f.rule
@@ -251,6 +259,148 @@ class JointRound(unittest.TestCase):
         return dict(observed_opportunity=coverage(observed,None if no_signal else self.refusal,self.plan),
                     observed_account=self.live_account_raw, shadow_account=self.paper_account_raw,
                     shadow_opportunity=coverage(packet,refused,plan),shadow_round=S.canonical(packet),shadow_config=self.public_config)
+
+    def _hub_flat_case(self):
+        self.account_at = self.account_at.replace('+00:00','Z')
+        self.order,self.plan,self.refusal = self.replay_opportunity()
+        request = nr.original(self.payload, position_plan=self.plan, order_plan=self.order,
+            signal_at=nr.stamp(14).replace('+00:00','Z'), fee_rate=self.order['fee_rate'])
+        evidence = nr.attach(self.payload,[request])
+        originals = self.shadow_originals()
+        raw = originals.pop('observed_account')
+        witness = dict(request_sha256=request['body_sha256'],source_sha256=S.digest(raw),source_bytes=len(raw),
+            observed_at=self.account_at,signal_at=nr.stamp(14).replace('+00:00','Z'),
+            reconciled=True,open_positions=0,open_orders=0)
+        evidence['flat_entry_account_v1'] = witness
+        return evidence,witness,originals
+
+    def test_durable_hub_flat_proof_replaces_only_live_preimage_in_joint_comparison(self):
+        evidence,witness,originals = self._hub_flat_case()
+        # The Mini installer strips the core/ prefix. Its producer contract
+        # differs from the Hub package's module of the same import name.
+        spec = importlib.util.spec_from_file_location(
+            'producer.contract_v1', nr.ROOT/'core/producer/contract_v1.py')
+        installed_contract = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(installed_contract)
+        with patch.dict(sys.modules, {'producer.contract_v1': installed_contract}):
+            selected = F._entry_request_evidence(self.payload)
+        self.assertEqual(selected.get('flat_entry_account_v1'),witness)
+        inspect = lambda docs: F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:docs)
+        self.assertEqual(inspect(originals)['status'],'INCOMPLETE')  # no durable reception
+        self.close_and_receive()
+        reception, = S.load(self.consumed)['receptions'].values()
+        self.assertEqual(reception['entry_input_observation']['flat_entry_account_v1'],witness)
+        ordinary = F._perform_bar_replay(self.root,reception,self.rule,self.work,'unused')
+        self.assertEqual((ordinary['status'],ordinary['economic_qualification']),('INCOMPLETE','NOT_GRANTED'))
+        self.assertEqual(ordinary['flat_entry_account_v1'],witness)
+        def replay(docs):
+            return F._perform_bar_replay(self.root,reception,self.rule,self.work,'unused',nr_joint_reader=lambda *_:docs)
+        for missing in originals:
+            with self.subTest(missing=missing):
+                self.assertEqual(replay({k:v for k,v in originals.items() if k!=missing})['status'],'INCOMPLETE')
+        corrupt = dict(originals,observed_account=b'{}')
+        self.assertEqual(replay(corrupt)['joint_input_gap'],'NR_JOINT_LIVE_ACCOUNT_PIN')
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after,
+                                             nr_joint_reader=lambda *_:originals),'PROGRESS')
+        decision = S.load(self.work/'decision.json')
+        self.assertEqual(decision['status'],'MATCH',decision)
+        self.assertEqual(decision['original_sha256']['observed_account'],witness['source_sha256'])
+        self.assertEqual(decision['flat_entry_account_v1'],witness)
+        self.assertEqual(decision['economic_qualification'],'NOT_GRANTED')
+        self.assertFalse(decision['counts_as_OOS'])
+        self.assertIsNone(F.advance_bar_replay(self.root,python='unused',clock=self.after))
+
+    def test_bad_optional_assertions_preserve_entry_and_first_reception_on_restore(self):
+        evidence,witness,_ = self._hub_flat_case()
+        original = copy.deepcopy(evidence)
+        del original['flat_entry_account_v1']
+        for change in ({'source_sha256':'0'*64},{'request_sha256':'1'*64},{'signal_at':'unknown'},
+                       {'observed_at':nr.stamp(15)}, {'open_positions':False},{'open_orders':1},
+                       {'reconciled':1},{'source_bytes':True},{'source_bytes':4_000_001},{'permissions':{}}):
+            with self.subTest(change=change):
+                evidence['flat_entry_account_v1'] = dict(witness,**change)
+                self.assertEqual(F._entry_request_evidence(self.payload),original)
+        oversized = copy.deepcopy(witness)
+        oversized['private']='x'*12000
+        evidence['flat_entry_account_v1']=oversized
+        self.assertEqual(F._entry_request_evidence(self.payload),original)
+        evidence['flat_entry_account_v1'] = witness
+        for key,new in [('owner_producer_id','local-01-qfthin'),('source','native_round_details_v1')]:
+            self.assertEqual(F._entry_request_evidence(dict(self.payload,**{key:new})),original)
+        evidence['reason']='REFUSED'
+        self.assertNotIn('flat_entry_account_v1',F._entry_request_evidence(self.payload))
+        evidence['reason']='COMPLETE'
+        extended = copy.deepcopy(self.payload)
+        evidence.pop('flat_entry_account_v1')
+        self.close_and_receive()
+        saved = S.load(self.consumed)
+        self.hub.events = [dict(sequence=1,payload=extended)]
+        self.hub.ack = 0
+        self.hub.cache.clear()
+        report = nr.cycle(self.root,self.f.key,self.hub)
+        self.assertEqual(self.hub.ack,1,report)
+        state = S.load(self.consumed)
+        self.assertEqual(state['receptions'],saved['receptions'])
+        self.assertEqual(state['successor_followups'],saved['successor_followups'])
+        self.assertTrue(F._same_transport_payload(extended,self.payload))
+        changed = copy.deepcopy(extended)
+        changed['round_execution']['entry_request_evidence']['flat_entry_account_v1']['open_orders']=False
+        self.assertFalse(F._same_transport_payload(extended,changed))
+        changed['round_execution']['entry_request_evidence']['nr_peer_inputs']=[]
+        self.assertFalse(F._same_transport_payload(extended,changed))
+        changed['round_execution']['entry_request_evidence']['flat_entry_account_v1']=witness
+        self.assertTrue(F._same_transport_payload(extended,changed))
+        changed['round_execution']['fees']['open']['amount']='100'
+        self.assertFalse(F._same_transport_payload(extended,changed))
+
+    def test_native_default_reader_runs_only_after_signed_flat_reception(self):
+        _, witness, originals = self._hub_flat_case()
+        with patch.object(F, '_nr_read_paper_originals', side_effect=(F.WAIT_NR_JOINT, originals)) as read:
+            result = F._perform_nr_signal_replay(self.root, self.payload, self.rule)
+            self.assertEqual(result['status'], 'INCOMPLETE')
+            read.assert_not_called()
+            self.close_and_receive()
+            parent = self.hub.ack
+            self.assertIsNone(F.advance_bar_replay(self.root, python='unused', clock=self.after))
+            self.assertFalse((self.work/'decision.json').exists())
+            self.assertEqual(self.hub.ack, parent)
+            self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after), 'PROGRESS')
+            self.assertEqual(read.call_args.args[-1], witness)
+            self.assertEqual(S.load(self.work/'decision.json')['status'], 'MATCH')
+            self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after), None)
+            self.assertEqual(read.call_count, 2)
+            self.assertEqual(self.hub.ack, parent)
+
+    def test_default_reader_persists_absent_or_inaccessible_closed_original(self):
+        from producer import paper_forward_comparison as paper
+        _, witness, _ = self._hub_flat_case()
+        self.close_and_receive()
+        reception, = S.load(self.consumed)['receptions'].values()
+
+        class InaccessiblePath(type(self.root)):
+            def stat(self, *args, **kwargs):
+                raise PermissionError('isolated denied read')
+
+        absent = self.root/'unused_paper_mount'
+        denied = InaccessiblePath(absent)
+        peer = dict(pair=self.peer,flags=[0,0],analysis_sha256='4'*64)
+        with patch.object(F, '_nr_request_peer', return_value=peer):
+            for root, reason in (
+                (absent, 'NR_PAPER_SLOT_CLOSED_ORIGINAL_MISSING'),
+                (denied, 'NR_PAPER_SLOT_CLOSED_ORIGINAL_ACCESS_DENIED'),
+            ):
+                with self.subTest(reason=reason), patch.object(paper, 'PAPER_SHARED_STATE', root):
+                    result = F._perform_bar_replay(self.root,reception,self.rule,self.work,'unused')
+                    self.assertEqual(result['flat_entry_account_v1'],witness)
+                    self.assertEqual(result['joint_input_gap'],reason)
+                    self.assertEqual(result['status'],'INCOMPLETE')
+            with patch.object(paper, 'PAPER_SHARED_STATE', denied):
+                ack = self.hub.ack
+                self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after),'PROGRESS')
+                decision = S.load(self.work/'decision.json')
+                self.assertEqual(decision['joint_input_gap'],'NR_PAPER_SLOT_CLOSED_ORIGINAL_ACCESS_DENIED')
+                self.assertEqual(decision['economic_qualification'],'NOT_GRANTED')
+                self.assertEqual(self.hub.ack,ack)
 
     def test_empty_projection_cannot_replace_bound_position_or_order_originals(self):
         originals = self.shadow_originals()

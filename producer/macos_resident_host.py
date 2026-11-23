@@ -89,6 +89,21 @@ def history_monitor(c,parent,call,inspect,state,persist):
  return module.Monitor(parent=parent,contract=strict_json(values['descriptor']),image=IMAGE,
   call=call,inspect=inspect,state=state,persist=persist)
 
+def paper_monitor(c,parent,call,inspect,state,persist):
+ policy=c.get('native_paper')
+ if policy is None:return None
+ need(type(policy)is dict,'paper_Host_policy')
+ pin=policy['module'];path=HERE/'native_paper_host.py'
+ need(set(pin)=={'bytes','filename','sha256'} and pin['filename']==path.name and not path.is_symlink()
+      and path.is_file() and 0<path.stat().st_size==pin['bytes']<=65536,'paper_Host_module')
+ raw=path.read_bytes();need(sha(raw)==pin['sha256'],'paper_Host_source_changed')
+ import types
+ module=types.ModuleType('_qf_fixed_native_paper_host');module.__file__=str(path)
+ exec(compile(raw,str(path),'exec'),module.__dict__)
+ return module.Monitor(config={k:v for k,v in policy.items() if k!='module'},
+     forward_sha=c['forward_prepare']['sha256'],parent=parent,image=IMAGE,call=call,
+     inspect=inspect,state=state,persist=persist,module_bytes=raw)
+
 def run(pin):
  c=cfg(pin);state_dir=HERE/'runtime-state';state_dir.mkdir(mode=0o700,exist_ok=True);sync_directory(HERE);statefile=state_dir/'HOST_STATE.json'
  with(state_dir/'HOST.lock').open('a+b')as lock:
@@ -145,6 +160,9 @@ def run(pin):
   (state_dir/'CONFIG_DEPENDENCY_LAST.stdout').write_bytes(check.stdout);(state_dir/'CONFIG_DEPENDENCY_LAST.stderr').write_bytes(check.stderr)
   if check.returncode!=0 or check.stdout.strip()!=b'FIXED_PUBLIC_CONFIG_VERIFIED':return hold('public_config_dependency_changed_no_key_read')
   history=history_monitor(c,value,call,inspect,state,lambda s:atomic(statefile,s))
+  try:paper=paper_monitor(c,value,call,inspect,state,lambda s:atomic(statefile,s))
+  except (ValueError,KeyError,TypeError,OSError) as error:
+   paper=None;state['native_paper_observation']='PAPER_FIXED_CONFIG_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
   (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(value['State']))
   if value['State'].get('Paused')or value['State'].get('Restarting')or value['State'].get('Dead'):return hold('container_transition_inspect_required')
   if stop[0]:return 0
@@ -179,6 +197,7 @@ def run(pin):
      state.update(state='HOST_MONITOR_DETACHED_BUSINESS_STATE_UNKNOWN',at_epoch=time.time());atomic(statefile,state);return 0
     if max(outpath.stat().st_size,errpath.stat().st_size)>16_000_000:return hold('Host_log_bound_inspect_business_still_may_run')
     if history is not None:history.tick()
+    if paper is not None:paper.tick()
     time.sleep(1)
   try:observed=inspect(cid)['State']
   except (ValueError,OSError,subprocess.TimeoutExpired):

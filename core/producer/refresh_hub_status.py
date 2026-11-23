@@ -1,7 +1,9 @@
 """Bounded authenticated status read; never prints secrets or response bodies."""
 import argparse
 from contextlib import ExitStack
+import json
 import os
+import re
 import ssl
 import time
 import urllib.error
@@ -153,6 +155,8 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
         proof.update(path=path, generated_at=env['generated_at'], request_sha256=S.digest(C.canonical_bytes(env)))
     headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()}
     if path=='/api/research/status':headers['Accept-Encoding']='gzip'
+    if path.startswith('/api/research/feedback/') and os.environ.get('QF_NR_FLAT_ACCOUNT_PROFILE') == '1':
+        headers['Accept'] = 'application/json; profile="qf-flat-entry-account-v1"'
     request=urllib.request.Request(HUB+path,method='GET',headers=headers)
     # Keep the actual generation timestamp and one nonce/signature. Waiting at
     # most one second avoids a fractional clock lead crossing Hub's strict
@@ -525,7 +529,96 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         raise
 
 
-def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
+def _native_shadow_ready(manifest, package, prepared_sha256):
+    """Read the two exact Root publications from the existing readonly paper mount."""
+    from feedback_state import _json
+    from producer.freqai_research import _commission_utc
+    from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
+    from producer.paper_forward_comparison import PAPER_SHARED_STATE, _protected_paper_bytes
+
+    root = PAPER_SHARED_STATE
+    base = root/package/package
+    directory = base/'control'
+    run = 'paper-'+package[:32]
+    try:
+        if S.digest(manifest) != package or not os.statvfs(root).f_flag & os.ST_RDONLY or directory.resolve() != directory:
+            return None
+        for path in (root.parent, root, base.parent, base, directory):
+            info = path.stat()
+            if info.st_uid != 0 or info.st_mode & 0o022 or not path.is_dir():
+                return None
+        ready = _json(_protected_paper_bytes(directory/'shadow_ready.json', 0, 4096))
+        raw = _protected_paper_bytes(directory/'entry_gate.json', 0, MAX_RESPONSE)
+        gate = _json(raw)
+        public = ready['public_config_sha256']
+        expected = dict(schema_version=1, state='RUNNING_KEYLESS_TEST', run_id=run,
+            package_sha256=package, prepared_sha256=prepared_sha256, public_config_sha256=public,
+            control_sha256=S.digest(raw), observed_at=gate['observed_at'], valid_until=gate['valid_until'],
+            engine=LOCAL_ENGINE['version'], engine_image=LOCAL_IMAGE, dry_run=True, exchange_credentials_present=False)
+        unsigned = _json(manifest)
+        observed, until = map(_commission_utc, (gate['observed_at'], gate['valid_until']))
+        now = datetime.now(timezone.utc)
+        if (S.canonical(ready) != S.canonical(expected) or not re.fullmatch('[0-9a-f]{64}', public)
+                or (gate['run_id'],gate['package_sha256'],gate['reconciliation']) != (run,package,'PASS')
+                or not _commission_utc(unsigned['generated_at']) <= observed <= now < min(until,_commission_utc(unsigned['expires_at']))
+                or (until-observed).total_seconds() > 15):
+            return None
+        return dict(run_id=run, public_config_sha256=public)
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        return None
+
+
+def _next_native_paper_selection(root, inputs, selection_id):
+    """Reserve one not-yet-signed checkpoint before its original publisher runs."""
+    import forward_paper_prepare as P
+    from continuing_plan import _safe
+
+    root = Path(root)
+    path = root/'state'/'native_paper_selections'/(selection_id+'.json')
+    if path.parent.resolve() != path.parent or path.is_symlink():
+        raise ValueError('native_paper_selection_path')
+    prior = S.load(path)
+    if prior is not None:
+        selection_keys = {'package_id','checkpoint_id','prepared_sha256'}
+        if (type(prior) is not dict or set(prior) != selection_keys|{'selection_id','origin_trial_record_id'}
+                or prior['selection_id'] != selection_id
+                or type(prior['package_id']) is not str
+                or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',prior['package_id'])
+                or not re.fullmatch('[0-9a-f]{64}',prior['origin_trial_record_id'])):
+            raise ValueError('native_paper_selection_identity')
+        return {key:prior[key] for key in selection_keys}, None
+
+    prepared = P.prepare(root, **inputs)
+    kw = prepared.get('publish_kwargs')
+    if prepared['state'] != 'PREPARED_UNSIGNED' or kw is None:
+        return None, prepared
+    package = kw['package_id']
+    metadata = kw['outbox_metadata']
+    marker = _safe(root,metadata['deployment_ref']['path']).with_name('PREPARED.json')
+    with S.lock(root/'state/.core-pack.lock'):
+        directory = root/'packages'/package
+        receipt = root/'outbox'/(package+'.queued')
+        shadow = root/'freeze'/'forward_signing'/(package+'.json')
+        # The current package may have been signed by the ordinary path just
+        # before an interruption. Recover that original before reserving another.
+        if directory.is_dir() and not directory.is_symlink() and not any(
+                os.path.lexists(file) for file in (receipt, shadow)):
+            return None, dict(prepared,state='PREPARED_SIGNED_RECOVERY')
+        if any(os.path.lexists(file) for file in (directory,directory.with_suffix('.zip'),receipt,shadow)):
+            return None, dict(state='WAIT_NEXT_UNSIGNED_FREEZE',package_id=package,
+                missing=['current_candidate_has_original_publication'])
+        origin, checkpoint = metadata['origin_trial_record_id'],metadata['checkpoint_id']
+        if (not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
+                or marker != root/'freeze'/'forward'/(origin+'-'+checkpoint)/'PREPARED.json'
+                or marker.is_symlink() or marker.parent.resolve() != marker.parent):
+            raise ValueError('native_paper_selection_marker')
+        selected = dict(package_id=package,checkpoint_id=checkpoint,prepared_sha256=S.file_hash(marker))
+        record = dict(selected,selection_id=selection_id,origin_trial_record_id=origin)
+        S.exclusive(path,S.canonical(record))
+    return selected, None
+
+
+def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shadow_provider=None):
     """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
     try:
@@ -533,22 +626,127 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        if 'paper_shadow' in inputs:
+            selection = inputs.pop('paper_shadow')
+            if type(selection) is not dict:
+                raise ValueError('native_paper_shadow_selection')
+            if set(selection) == {'selection_id'}:
+                request_id = selection['selection_id']
+                if type(request_id) is not str or not re.fullmatch('[0-9a-f]{64}',request_id):
+                    raise ValueError('native_paper_selection_id')
+            elif (type(selection.get('package_id')) is not str
+                    or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',selection['package_id'])):
+                raise ValueError('native_paper_shadow_selection')
+        else:
+            selection = None
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
-        prepared=P.prepare(root,**inputs)
         if inputs.get('execution_probe')is not None:
             P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
-        report.update(state=prepared['state'],missing=prepared['missing'],
-            package_id=prepared.get('package_id')or(prepared.get('publish_kwargs')or{}).get('package_id'),reused=prepared.get('reused',False))
-        if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
+
+        def publish(prepared, *, marker=None, provider=None):
+            kw = prepared.get('publish_kwargs') or {}
+            report.update(state=prepared['state'], missing=prepared['missing'],
+                package_id=prepared.get('package_id') or kw.get('package_id'), reused=prepared.get('reused',False))
+            if signer is None or prepared['state'] not in ('PREPARED_UNSIGNED','PREPARED_SIGNED_RECOVERY'):
+                return None
             import pack_new,consume_feedback
             registration={}
-            def before_outbox(directory, manifest, digest):
+            def before_outbox(directory, manifest, digest, *, shadow_arm=None):
                 registration.update(consume_feedback.freeze_forward_package_replay(
-                    root,prepared,directory,manifest,digest))
-            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,
-                **prepared['publish_kwargs'])
+                    root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
+            if marker is not None:
+                def provider(raw_manifest, manifest_sha256):
+                    return _native_shadow_ready(raw_manifest, manifest_sha256, marker)
+            check_shadow = None
+            if provider is not None:
+                pairs = json.loads(kw['files']['config_fragment.json'])['pairs']
+
+                def check_shadow(raw_manifest, manifest_sha256):
+                    arm = provider(raw_manifest, manifest_sha256)
+                    if arm is not None:
+                        consume_feedback.validate_nr_shadow_arm(arm, pairs)
+                    return arm
+
+            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
+                require_prospective=marker is not None,
+                recover_only=prepared['state']=='PREPARED_SIGNED_RECOVERY', **kw)
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
+            if row['status']=='WAIT_SHADOW':
+                report['missing']=['independent_pre_sign_paper_arm']
+            return row
+
+        automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
+        if automatic_paper_selection:
+            if signer is None:
+                return dict(report,state='WAIT_NATIVE_PAPER_SIGNER')
+            selection, waiting = _next_native_paper_selection(root,inputs,selection['selection_id'])
+            if waiting is not None:
+                publish(waiting)
+                return report
+
+        if selection is not None and 'checkpoint_id' in selection:
+            if set(selection) != {'package_id','prepared_sha256','checkpoint_id'}:
+                raise ValueError('native_paper_shadow_selection')
+            package_id = selection['package_id']
+            package = Path(root)/'packages'/package_id
+            receipt = Path(root)/'outbox'/(package_id+'.queued')
+            signed_files = (package, package.with_suffix('.zip'), receipt)
+            pending = Path(root)/'freeze'/'forward_signing'/(package_id+'.json')
+            fields = ('package_version','strategy_class','execution_probe','runtime_commission','execution_commission_path')
+
+            def terminal(row):
+                if not row or row.get('package_id') != package_id or row.get('checkpoint_id') != selection['checkpoint_id']:
+                    return False
+                if row.get('native_package_state') == 'EXPIRED_ABSENT_NO_RESIGN':
+                    return True
+                return (row.get('native_package_state') == 'CONFIRMED' and row['status'] in _NATIVE_PACKAGE_FINAL
+                    and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
+
+            try:
+                selected = P.resume_selected(root, selection, **{key: inputs[key] for key in fields if key in inputs})
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[type(error).__name__])
+                # A read or profile failure must not discard an original attempt whose
+                # signature or receipt could still be recovered.
+                if any(os.path.lexists(file) for file in (*signed_files, pending)) and not terminal(S.load(receipt)):
+                    return report
+            else:
+                # A publication error may leave an original signature or receipt.
+                # Let the existing outer error path retain it before preparing anything else.
+                row = publish(selected, marker=selection['prepared_sha256'])
+                awaiting_unsigned_paper = (automatic_paper_selection and row is not None
+                    and row['status']=='WAIT_SHADOW' and not any(os.path.lexists(file) for file in signed_files))
+                if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row) and not awaiting_unsigned_paper:
+                    return report
+                if selected['state'] == 'EXPIRED_UNSIGNED' and any(os.path.lexists(file) for file in signed_files):
+                    old = S.load(receipt)
+                    if not terminal(old):
+                        report.update(state='WAIT_ORIGINAL_PACKAGE_RECEIPT', missing=['original_package_receipt'])
+                        return report
+                    report.update(state='FORWARD_PACKAGE_'+old['status'], missing=[])
+            # A known unsigned selection may await its arm while an unrelated
+            # rolling candidate proceeds. An unknown signed receipt still holds.
+            report['paper_selection'] = {key: report[key] for key in ('state','package_id','missing')}
+            prepared = P.prepare(root, **inputs)
+            other = prepared.get('publish_kwargs') or {}
+            if other and other['package_id'] != package_id:
+                publish(prepared)
+            return report
+
+        prepared = P.prepare(root, **inputs)
+        kw = prepared.get('publish_kwargs') or {}
+        if signer is not None and selection is not None and kw.get('package_id') == selection['package_id']:
+            if (set(selection) != {'package_id','prepared_sha256'} or type(selection['prepared_sha256']) is not str
+                    or not re.fullmatch('[0-9a-f]{64}',selection['prepared_sha256'])):
+                raise ValueError('native_paper_shadow_selection')
+            from continuing_plan import _safe
+            marker = _safe(root,kw['outbox_metadata']['deployment_ref']['path']).with_name('PREPARED.json')
+            if marker.is_symlink() or S.file_hash(marker) != selection['prepared_sha256']:
+                raise ValueError('native_paper_shadow_prepared_changed')
+            publish(prepared, marker=selection['prepared_sha256'])
+        else:
+            publish(prepared, provider=shadow_provider if selection is None else None)
     except Exception as error:
         report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
     return report
