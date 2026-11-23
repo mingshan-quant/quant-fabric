@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "purpose": "DEVELOPMENT_ONLY",
+  "training_clock": "FIXED_CLOSED_UTC_WINDOW",
+  "training_interval": "20250101-20260101",
+  "reserved_intervals": ["20260301-20260731"],
+  "preheat_hours": 240,
+  "pairs": ["BTC/USDT:USDT", "ETH/USDT:USDT"],
+  "execution_pairs": ["BTC/USDT:USDT", "ETH/USDT:USDT"],
+  "timeframe": "1h",
+  "concurrency": 1,
+  "fee_per_side": 0.0005,
+  "coordinates": [["trend", "CSM1", 24, 24, "0", "-0.035"]],
+  "cross_sectional_momentum": {"lookback_hours": 24, "rebalance_utc_hour": 0},
+  "comparison_sprint": {
+    "state": "FROZEN_METHOD_NOT_RANKING",
+    "execution_scope": "OFFLINE_EVALUATOR_ONLY",
+    "rankings_enabled": false,
+    "comparison_id": "TWO_DAY_DIRECTION_AGREEMENT_V1",
+    "arm": "csm_two_day_raw",
+    "compare": "确认臂入场信号是原始臂子集。主量为确认臂减原始臂的每持仓日全成本净额，各臂单独归一。",
+    "denominator": "每臂投资组合持仓日=有仓区间并集秒数/86400；重叠仓位仅计一次。另报窗长、可评价UTC日、零持仓日、各臂覆盖、成交数、总净额与持仓日。",
+    "cost": "同数据、费率、资本与机会窗；基本费和双倍手续费各算一次，资金费按实际带符号现金流计一次。",
+    "funding": "核实逐币实际结算与原成交；缺必要费额或结算价时记缺证。",
+    "retain_if": "基本费与双费下每持仓日净额差均严格为正、确认臂全窗双费净额为正，且双臂通过本配置样本门，确认臂通过分折、无前视和递归检查。",
+    "disposition": "必要输入缺失、任一臂样本不足或无法计算比较量标缺证/样本不足。可判而未达保留条件则淘汰；计全部试验，开发结果不得晋级实盘。"
+  },
+  "criteria": {
+    "cost_multiplier": 2,
+    "funding_required": true,
+    "lookahead_required": true,
+    "minimum_trades": 30,
+    "positive_doubled_cost_required": true,
+    "positive_folds_required": true,
+    "recursive_required": true,
+    "walk_forward_folds": 5
+  }
+}

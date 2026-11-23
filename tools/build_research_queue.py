@@ -1,0 +1,43 @@
+"""Build the reviewed, immutable development queue for the existing node_research slot."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "core/producer"))
+import continuing_plan as C
+import supply_core as S
+
+# Order is frozen before results. These pins are the original JSON file bytes.
+REVIEWED_PROFILES = (
+    ("csm_two_day_raw.json", "de4484c1423f85351562cf32638a4c55639d45c668fffbda2382898a0ccc5c51"),
+    ("csm_two_day_agreement.json", "da1bdff0a5d43c1ef74ebcd4597e4f6cda7b11718db3f19fe6352a63010dacdf"),
+    ("liquidity_wick_absorption.json", "be3c810aead84eb23d8e4cacd18c8597003e2322d579647987cb49572d62c76d"),
+    ("liquidity_wick_continuation.json", "7e9732db246218c4fb86ac12d899d4e5d836f8886c21bb225d035e0b578deb98"),
+)
+
+
+def build(directory):
+    entries = []
+    for name, pin in REVIEWED_PROFILES:
+        raw = (directory / name).read_bytes()
+        if S.digest(raw) != pin:
+            raise ValueError("reviewed_profile_bytes_changed: " + name)
+        value = C.research_configuration(json.loads(raw))
+        entries.append({"value": value, "sha256": S.digest(S.canonical(value) + b"\n")})
+    bundle = {"schema": "fixed_development_queue_v1", "profiles": entries}
+    C._profile_queue(bundle)
+    raw = S.canonical(bundle) + b"\n"
+    if len(raw) > 32768:
+        raise ValueError("research_configuration_bound")
+    return raw
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="release build output; an existing different file is refused")
+    output = parser.parse_args().output
+    raw = build(ROOT / "producer/research_profiles")
+    S.exclusive(output, raw)
+    print(S.digest(raw), output)

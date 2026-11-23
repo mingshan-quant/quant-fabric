@@ -100,7 +100,7 @@ class {cls}(IStrategy):
         returns = closes / closes.shift({lookback}) - 1
         winner = returns.abs().fillna(-1).idxmax(axis=1)
         selected = winner.eq(metadata["pair"]) & complete
-        score = returns[metadata["pair"]]
+        score = returns[metadata["pair"]]{confirmation}
         # A candle stamped 23:00 closes at 00:00. Freqtrade enters next bar.
         rebalance = ((dates.hour + 1) % 24 == {rebalance_hour}) & (dates.minute == 0)
         dataframe["csm_rebalance"] = rebalance
@@ -236,6 +236,54 @@ class {cls}(IStrategy):
 '''
 
 
+LIQUIDITY_WICK = '''"""Research-only OHLCV proxy for temporary liquidity absorption."""
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    startup_candle_count = {preheat}
+    can_short = True
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = -0.035
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.to_datetime(dataframe["date"], utc=True)
+        bars = dataframe[["open", "high", "low", "close"]].apply(pd.to_numeric, errors="coerce")
+        volumes = pd.to_numeric(dataframe["volume"], errors="coerce")
+        body_low = bars[["open", "close"]].min(axis=1)
+        body_high = bars[["open", "close"]].max(axis=1)
+        spread = bars.high - bars.low
+        valid = (np.isfinite(bars).all(axis=1) & bars.gt(0).all(axis=1)
+                 & bars.low.le(body_low) & bars.high.ge(body_high)
+                 & np.isfinite(volumes) & volumes.gt(0))
+        # A missing row or off-hour stamp invalidates the whole trailing window.
+        hour = dates.dt.floor("h").eq(dates)
+        window_ok = (valid & hour).rolling(25, min_periods=25).sum().eq(25)
+        contiguous = dates.diff().eq(pd.Timedelta(hours=1)).rolling(24, min_periods=24).sum().eq(24)
+        typical_volume = volumes.shift(1).rolling(24, min_periods=24).median()
+        event = (window_ok & contiguous & spread.gt(0) & volumes.ge(2 * typical_volume)
+                 & dates.dt.hour.mod(4).eq(0))
+        dataframe["lower_wick"] = event & ((body_low - bars.low) * 3 >= spread * 2)
+        dataframe["upper_wick"] = event & ((bars.high - body_high) * 3 >= spread * 2)
+        dataframe["wick_exit"] = dates.dt.hour.mod(4).eq(2)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["{long_event}"].astype(int)
+        dataframe["enter_short"] = dataframe["{short_event}"].astype(int)
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = dataframe["wick_exit"].astype(int)
+        dataframe["exit_short"] = dataframe["wick_exit"].astype(int)
+        return dataframe
+'''
+
+
 def _momentum_score_mode(cross, preheat):
     base = {"lookback_hours", "rebalance_utc_hour"}
     if (type(cross) is not dict or not base <= set(cross)
@@ -247,6 +295,9 @@ def _momentum_score_mode(cross, preheat):
         raise ValueError("research_cross_sectional_configuration")
     mode = cross.get("score_mode", "RAW")
     if mode == "RAW" and "volatility_lookback_hours" not in cross:
+        return mode
+    if (mode == "TWO_DAY_DIRECTION_AGREEMENT" and cross["lookback_hours"] == 24
+            and "volatility_lookback_hours" not in cross and preheat >= 49):
         return mode
     # One fixed development question, not a volatility/window search grid.
     if (mode != "LAGGED_RETURN_STD" or cross["lookback_hours"] != 24
@@ -262,7 +313,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     # This metadata is read by the existing offline evaluator, not a new node
@@ -348,6 +399,12 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    if "liquidity_wick" in value:
+        if (value["liquidity_wick"] not in ("ABSORPTION", "CONTINUATION")
+                or rows != [["mean_reversion", "MRLiquidityWick", 2, 24, "0", "-0.035"]]
+                or value.get("execution_pairs") != ["BTC/USDT:USDT", "ETH/USDT:USDT"]
+                or value["pairs"] != value["execution_pairs"]):
+            raise ValueError("research_liquidity_wick_profile")
     feedback_only = value.get("feedback_only_coordinates", [])
     if (type(feedback_only) is not list
             or any(type(row) is not list or row not in rows for row in feedback_only)
@@ -409,6 +466,11 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"] == "MRLiquidityWick" and "liquidity_wick" in configuration:
+        absorb = configuration["liquidity_wick"] == "ABSORPTION"
+        return LIQUIDITY_WICK.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],
+            long_event="lower_wick" if absorb else "upper_wick",
+            short_event="upper_wick" if absorb else "lower_wick")
     direction = configuration.get("trend_direction", "LONG")
     if direction not in ("LONG", "SHORT"):
         raise ValueError("research_trend_direction")
@@ -465,6 +527,11 @@ def research_strategy(row, name, configuration):
             for pair in sorted(configuration["pairs"]))
         source = CROSS_SECTIONAL_MOMENTUM.format(cls="QFThin"+name,
             lookback=cross["lookback_hours"], rebalance_hour=cross["rebalance_utc_hour"],
+            confirmation=('\n        previous = score.shift(24)'
+                          '\n        selected = selected & complete.shift(24, fill_value=False)'
+                          '\n        selected = selected & np.isfinite(score) & np.isfinite(previous)'
+                          '\n        selected = selected & score.ne(0) & np.sign(score).eq(np.sign(previous))'
+                          if mode == "TWO_DAY_DIRECTION_AGREEMENT" else ""),
             pairs=repr(sorted(configuration["pairs"])), stop=row["stoploss"], panel_lines=panel_lines,
             informative=repr([(pair,"1h") for pair in sorted(configuration["pairs"])] )).replace(
                 "startup_candle_count = 40", "startup_candle_count = " + str(configuration["preheat_hours"]))
@@ -532,9 +599,9 @@ def research_strategy(row, name, configuration):
     return source
 
 
-def node_research(root, *, interval=None):
+def _read_research_slot(root):
     path = _safe(root, NODE_RESEARCH_PATH)
-    if not path.exists():return None
+    if not path.exists():return None, None
     if not path.is_file() or path.stat().st_size > 32768:raise ValueError("research_configuration_bound")
     raw = path.read_bytes()
     def pairs(rows):
@@ -543,7 +610,43 @@ def node_research(root, *, interval=None):
             if key in result:raise ValueError("research_configuration_duplicate_field")
             result[key] = value
         return result
-    value = research_configuration(json.loads(raw, object_pairs_hook=pairs))
+    return raw, json.loads(raw, object_pairs_hook=pairs)
+
+
+def _profile_queue(value):
+    if not isinstance(value, dict) or value.get("schema") != "fixed_development_queue_v1":
+        return None
+    entries = value.get("profiles")
+    if set(value) != {"schema", "profiles"} or not isinstance(entries, list) or not entries:
+        raise ValueError("research_queue_schema")
+    pins = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"sha256", "value"}:
+            raise ValueError("research_queue_entry")
+        profile = research_configuration(entry["value"])
+        pin = S.digest(S.canonical(profile) + b"\n")
+        if (entry["sha256"] != pin or pin in pins or profile.get("schema_version") != 2
+                or profile.get("training_clock") != "FIXED_CLOSED_UTC_WINDOW"):
+            raise ValueError("research_queue_profile_changed_or_repeated")
+        pins.add(pin)
+    return entries
+
+
+def research_queue(root):
+    _, value = _read_research_slot(root)
+    return _profile_queue(value)
+
+
+def node_research(root, *, interval=None):
+    raw, value = _read_research_slot(root)
+    if raw is None:
+        return None
+    queue = _profile_queue(value)
+    if queue is not None:
+        if interval is not None and interval != queue[0]["value"]["training_interval"]:
+            raise ValueError("research_queue_current_interval")
+        return queue[0]
+    value = research_configuration(value)
     if value.get("training_clock"):
         selected = value["training_interval"] if interval is None else interval
         a, b = value["training_interval"].split("-")
@@ -569,12 +672,25 @@ def node_research(root, *, interval=None):
 
 def matches_node_research(root, reference):
     if type(reference) is not dict:return False
+    queue = research_queue(root)
+    if queue is not None:
+        return reference in queue
     try:current = node_research(root, interval=reference["value"]["training_interval"])
     except (KeyError, ValueError):return False
     return current == reference
 
 
+def queued_successor(queue, previous):
+    index = queue.index(previous) + 1 if previous in queue else 0
+    return queue[index] if index < len(queue) else None
+
+
 def next_node_research(root, previous):
+    # The committed input manifest is the cursor. A failed acquisition or a
+    # restart will select the same entry until the original publisher commits.
+    queue = research_queue(root)
+    if queue is not None:
+        return queued_successor(queue, previous)
     current = node_research(root)
     if current is None:return None
     if current["value"].get("training_clock") == "EXPANDING_CLOSED_UTC_DAY":
@@ -592,6 +708,14 @@ def next_node_research(root, previous):
 
 
 def freeze_node_research(root, configuration):
+    queue = research_queue(root)
+    if queue is not None:
+        if configuration not in queue:
+            raise ValueError("research_queue_changed_before_freeze")
+        for entry in queue:
+            path = _safe(root, "freeze/research_configs/" + entry["sha256"] + ".json")
+            S.exclusive(path, S.canonical(entry["value"]) + b"\n")
+        return "freeze/research_configs/" + configuration["sha256"] + ".json"
     current = node_research(root, interval=configuration["value"]["training_interval"])
     if current != configuration:raise ValueError("research_configuration_changed_before_freeze")
     path = _safe(root, NODE_RESEARCH_PATH)
