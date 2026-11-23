@@ -371,6 +371,37 @@ class JointRound(unittest.TestCase):
             self.assertEqual(read.call_count, 2)
             self.assertEqual(self.hub.ack, parent)
 
+    def test_default_reader_persists_absent_or_inaccessible_closed_original(self):
+        from producer import paper_forward_comparison as paper
+        _, witness, _ = self._hub_flat_case()
+        self.close_and_receive()
+        reception, = S.load(self.consumed)['receptions'].values()
+
+        class InaccessiblePath(type(self.root)):
+            def stat(self, *args, **kwargs):
+                raise PermissionError('isolated denied read')
+
+        absent = self.root/'unused_paper_mount'
+        denied = InaccessiblePath(absent)
+        peer = dict(pair=self.peer,flags=[0,0],analysis_sha256='4'*64)
+        with patch.object(F, '_nr_request_peer', return_value=peer):
+            for root, reason in (
+                (absent, 'NR_PAPER_SLOT_CLOSED_ORIGINAL_MISSING'),
+                (denied, 'NR_PAPER_SLOT_CLOSED_ORIGINAL_ACCESS_DENIED'),
+            ):
+                with self.subTest(reason=reason), patch.object(paper, 'PAPER_SHARED_STATE', root):
+                    result = F._perform_bar_replay(self.root,reception,self.rule,self.work,'unused')
+                    self.assertEqual(result['flat_entry_account_v1'],witness)
+                    self.assertEqual(result['joint_input_gap'],reason)
+                    self.assertEqual(result['status'],'INCOMPLETE')
+            with patch.object(paper, 'PAPER_SHARED_STATE', denied):
+                ack = self.hub.ack
+                self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after),'PROGRESS')
+                decision = S.load(self.work/'decision.json')
+                self.assertEqual(decision['joint_input_gap'],'NR_PAPER_SLOT_CLOSED_ORIGINAL_ACCESS_DENIED')
+                self.assertEqual(decision['economic_qualification'],'NOT_GRANTED')
+                self.assertEqual(self.hub.ack,ack)
+
     def test_empty_projection_cannot_replace_bound_position_or_order_originals(self):
         originals = self.shadow_originals()
         for name, field in [('observed_account','positions'), ('observed_account','open_orders'),

@@ -69,6 +69,7 @@ def _protected_paper_bytes(path, owner, limit):
 def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_config_sha256, pair, signal_at, owner):
     """Read the closed TEST archive without opening either worker's order database."""
     import re
+    from stat import S_ISDIR
     from producer.freqai_research import _core_supply
     core = _core_supply()
     root = Path(state_root)
@@ -77,8 +78,12 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
         raise ValueError('nr_paper_slot_root')
     archive_dir = root/package_sha256/'paper_closed_rounds'
     slot = paper_slot_directory(archive_dir, pair, signal_at)
-    if not slot.is_dir():
+    try:
+        directory = slot.stat()
+    except FileNotFoundError:
         return None
+    if not S_ISDIR(directory.st_mode):
+        raise ValueError('nr_paper_slot_not_directory')
     for path in (root, archive_dir.parent, archive_dir, slot.parent, slot):
         info = path.stat()
         if info.st_uid != owner or info.st_mode & 0o022:

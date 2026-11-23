@@ -676,7 +676,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 report['missing']=['independent_pre_sign_paper_arm']
             return row
 
-        if selection is not None and set(selection) == {'selection_id'}:
+        automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
+        if automatic_paper_selection:
             if signer is None:
                 return dict(report,state='WAIT_NATIVE_PAPER_SIGNER')
             selection, waiting = _next_native_paper_selection(root,inputs,selection['selection_id'])
@@ -714,7 +715,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 # A publication error may leave an original signature or receipt.
                 # Let the existing outer error path retain it before preparing anything else.
                 row = publish(selected, marker=selection['prepared_sha256'])
-                if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row):
+                awaiting_unsigned_paper = (automatic_paper_selection and row is not None
+                    and row['status']=='WAIT_SHADOW' and not any(os.path.lexists(file) for file in signed_files))
+                if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row) and not awaiting_unsigned_paper:
                     return report
                 if selected['state'] == 'EXPIRED_UNSIGNED' and any(os.path.lexists(file) for file in signed_files):
                     old = S.load(receipt)
@@ -722,8 +725,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                         report.update(state='WAIT_ORIGINAL_PACKAGE_RECEIPT', missing=['original_package_receipt'])
                         return report
                     report.update(state='FORWARD_PACKAGE_'+old['status'], missing=[])
-            # A finished or unusable selection is kept in the report while a different
-            # rolling candidate proceeds independently. Never retry its ID without its arm.
+            # A known unsigned selection may await its arm while an unrelated
+            # rolling candidate proceeds. An unknown signed receipt still holds.
             report['paper_selection'] = {key: report[key] for key in ('state','package_id','missing')}
             prepared = P.prepare(root, **inputs)
             other = prepared.get('publish_kwargs') or {}

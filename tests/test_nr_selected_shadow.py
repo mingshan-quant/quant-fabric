@@ -315,7 +315,7 @@ class SelectedPaper(unittest.TestCase):
         self.assertFalse(control.exists())
 
         now = P.E._time(nr.stamp(15))
-        self.hub.commission = self.scenario.commission_packet(14,20,'.0007').read_bytes()
+        self.hub.commission = self.scenario.commission_packet(14,16,'.0007').read_bytes()
         arm = None
         calls = []
         with patch.object(IO,'_native_shadow_ready',side_effect=lambda *args: calls.append(args) or arm):
@@ -333,7 +333,9 @@ class SelectedPaper(unittest.TestCase):
             self.assertEqual((view['package_sha256'],view['prepared_sha256']),(digest,prepared))
             now = P.E._time(nr.stamp(18))
             self.hub.commission = self.scenario.commission_packet(17,25,'.0006').read_bytes()
-            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+            self.assertEqual(self.last_prepare['paper_selection']['state'],'FORWARD_PACKAGE_WAIT_SHADOW')
+            self.assertNotIn(self.last_prepare['package_id'],(old_name,record['package_id']))
             self.assertEqual(original,(control.read_bytes(),pending.read_bytes()))
             self.assertFalse((self.root/'packages'/record['package_id']).exists())
             arm = dict(run_id='paper-'+digest[:32],public_config_sha256='c'*64)
@@ -342,7 +344,7 @@ class SelectedPaper(unittest.TestCase):
         self.assertEqual(S.load(pending)['shadow_arm'],arm)
         self.assertEqual(pending.stat().st_nlink,1)
         self.assertEqual(native_paper_host.selection_view(self.root,pin),view)
-        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),2)
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),3)
 
     def test_original_signed_before_selecting_is_recovered_without_a_new_signature(self):
         self.enterContext(patch.object(S,'now',return_value=nr.stamp(12)))

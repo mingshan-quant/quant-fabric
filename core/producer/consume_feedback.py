@@ -2149,6 +2149,7 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
     package, pair = event['package_sha256'], event['pair']
     arm = rule['shadow_arm']
     paper_root = PAPER_SHARED_STATE/package
+    gap = 'NR_PAPER_SLOT_CLOSED_ORIGINAL_MISSING'
     try:
         info = PAPER_SHARED_STATE.stat()
         if (PAPER_SHARED_STATE.resolve() != PAPER_SHARED_STATE or info.st_uid != 0
@@ -2156,12 +2157,15 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
             raise ValueError('NR_PAPER_EVIDENCE_MOUNT_UNPROTECTED')
         outcome = read_retained_paper_slot(paper_root, run_id=arm['run_id'], public_config_sha256=arm['public_config_sha256'],
             package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0)
-    except (FileNotFoundError, PermissionError):
-        # The owner can be in the middle of publishing the original.
+    except FileNotFoundError:
+        outcome = None
+    except PermissionError:
+        gap = 'NR_PAPER_SLOT_CLOSED_ORIGINAL_ACCESS_DENIED'
         outcome = None
     except OSError as error:
         if error.errno not in (errno.EAGAIN,errno.EBUSY,errno.EIO,errno.ESTALE):
             raise
+        gap = 'NR_PAPER_SLOT_CLOSED_ORIGINAL_TEMPORARY_IO'
         outcome = None
     if outcome is None:
         # The prospectively registered arm can close after its LIVE parent.
@@ -2172,7 +2176,7 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
         tolerance = timedelta(minutes=rule['timeframe_minutes'] * rule['entry_bar_tolerance'])
         if datetime.now(timezone.utc) < max(expected, closed) + tolerance:
             return WAIT_NR_JOINT
-        return None
+        raise ValueError(gap)
     raw = outcome['originals']
     wallet = json.loads(raw['wallet'])
     shadow = {k:outcome[k] for k in ('event','source_ref','round_execution',
