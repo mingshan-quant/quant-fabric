@@ -304,13 +304,13 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
     dependency,script=host['configuration_probe'](cfg)
     b['call'](b['DOCKER']+['volume','inspect',dependency['volume']])
     # The original Host probe verifies all public configuration bytes first.
-    # Expose only the existing current-fee scope and pair names to the caller.
+    # Expose only the current-fee scope, pair names and configured paper selection.
     script=('try:\n exec(compile('+repr(script)+',"fixed_Host_public_probe","exec"))\n'
         'except SystemExit as stop:\n if stop.code not in (None,0):raise\n'
         'import json\nfrom pathlib import Path\np=json.loads((Path("/qf/config")/'
         +repr(cfg['forward_prepare']['filename'])+').read_bytes())\n'
         'print(json.dumps({"scope":p.get("execution_commission_read"),'
-        '"pairs":sorted(p["commission_observations"])}))')
+        '"pairs":sorted(p["commission_observations"]),"paper_shadow":p.get("paper_shadow")}))')
     raw=b['call'](b['DOCKER']+['run','--rm','--pull','never','--network','none','--read-only',
         '--user','1000:1000','--cap-drop','ALL','--mount',
         'type=volume,src='+dependency['volume']+',dst=/qf/config,readonly',
@@ -328,9 +328,18 @@ def cold_refresh_details(b,target,cfg,model,policy,actual):
         'HEALTHY_REFRESH_CURRENT_FEE_SCOPE_REQUIRED')
     declaration=json.loads(policy)
     entry=resident_entry_precheck(b,cfg,actual,policy)
-    return {'producer_id':declaration['producer_id'],'commission_read':scope,'pairs':public['pairs'],
-        'trade_horizon':json.loads(model)['qf_freqai']['trade_horizon'],
-        'source_assets':assets,'resident_entry':entry}
+    details = {'producer_id': declaration['producer_id'], 'commission_read': scope, 'pairs': public['pairs'],
+        'trade_horizon': json.loads(model)['qf_freqai']['trade_horizon'],
+        'source_assets': assets, 'resident_entry': entry}
+    selection = public.get('paper_shadow')
+    if isinstance(selection, dict) and 'selection_id' in selection:
+        forward = cfg['forward_prepare']
+        b['need'](set(selection) == {'selection_id'}
+            and isinstance(selection['selection_id'], str)
+            and re.fullmatch('[a-f0-9]{64}', selection['selection_id'])
+            and forward['filename'] == 'forward_prepare.json', 'HEALTHY_REFRESH_PAPER_SELECTION_CHANGED')
+        details['paper_forward_config_sha256'] = forward['sha256']
+    return details
 
 
 

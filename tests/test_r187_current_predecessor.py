@@ -479,6 +479,11 @@ class CurrentPredecessor(unittest.TestCase):
             self.assertIn(repr(pin),code)
             reader.assert_called_once_with(container,{'old'})
             helpers.assert_called_once_with('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
+            reader.reset_mock()
+            intent['healthy_refresh']['paper_forward_config_sha256']='d'*64
+            result=local.current_resume_precheck(intent)
+            self.assertEqual(result['original_receipt'],receipt)
+            reader.assert_called_once_with(container,{'old'},paper_config_sha256='d'*64)
             reader.return_value={'rows':[receipt,dict(receipt,digest='another')]}
             with self.assertRaisesRegex(RuntimeError,'CURRENT_ORIGINAL_FORWARD_RECEIPT_AMBIGUOUS_OR_MISSING_INSPECT'):
                 local.current_resume_precheck(intent)
