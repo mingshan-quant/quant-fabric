@@ -56,8 +56,9 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
     run, package = receipt['run_id'], receipt['package_sha256']
     _need(run == 'paper-' + package[:32], 'runtime_run_binding')
     state, control, store = base/'state', base/'control', root/'consumer.sqlite3'
-    _need(set(root.iterdir()) <= {base, store, root/'single_bot.lock'}, 'dedicated_registry')
-    _need(all(p == p.resolve() for p in (base, inputs, state, control, store)), 'runtime_physical_paths')
+    journal = root/'consumer.sqlite3-journal'
+    _need(set(root.iterdir()) <= {base, store, journal, root/'single_bot.lock'}, 'dedicated_registry')
+    _need(all(p == p.resolve() for p in (base, inputs, state, control, store, journal)), 'runtime_physical_paths')
     stage_files = {'params.json','config_fragment.json','evidence.json','unsigned.json','public_config.json','staged.json'}
     generated_files = {'loaded.json','binding.json','config.json','account_gate_config.json'}
     with _lease(root/'single_bot.lock'):
@@ -89,10 +90,18 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                            account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=scope,
                            account_gate_config_sha256=h(scope), daily_support_sha256={},
                            paper_stage_sha256=h(receipt), paper_worker_uid=worker_uid, paper_worker_gid=worker_gid)
+            recover = journal.exists()
+            if recover:
+                info = journal.lstat()
+                _need(store.exists() and stat.S_ISREG(info.st_mode) and info.st_uid == 0
+                      and info.st_nlink == 1 and not info.st_mode & 0o022
+                      and read_fixed(inputs/'binding.json',0,limit=32000) == binding, 'runtime_recovery_identity')
             if store.exists():
                 _need(store.stat().st_uid == 0 and store.stat().st_nlink == 1 and not store.stat().st_mode & 0o022,
                       'runtime_registry_identity')
-                with closing(sqlite3.connect(store.as_uri()+'?mode=ro', uri=True)) as read:
+                # SQLite performs its own rollback under both existing leases.
+                # The protected original binding must match before opening in this mode.
+                with closing(sqlite3.connect(store.as_uri()+('?mode=rw' if recover else '?mode=ro'), uri=True)) as read:
                     saved = read.execute('SELECT digest,run_id,record FROM runs LIMIT 2').fetchall()
                 _need(not saved or (len(saved) == 1 and saved[0][:2] == (package, run)
                       and json.loads(saved[0][2]) == binding), 'runtime_registry_conflict')

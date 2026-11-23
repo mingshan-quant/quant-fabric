@@ -193,9 +193,22 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertEqual(worker.wait(timeout=20), 0)
         with self.assertRaises(FileNotFoundError):
             confirm_native_load(consumer, binding, pid=worker.pid)
+        original_db = consumer.db.read_bytes()
+        aborted = subprocess.run([sys.executable, '-B', '-c',
+                                  "import os,sqlite3,sys\n"
+                                  "db=sqlite3.connect(sys.argv[1])\n"
+                                  "db.execute('PRAGMA cache_size=1')\n"
+                                  "db.execute('BEGIN IMMEDIATE')\n"
+                                  "db.execute('UPDATE runs SET record=?,status=?',(b'broken'*90000,'TEST_UNCOMMITTED'))\n"
+                                  "os._exit(23)", str(consumer.db)], check=False, timeout=10)
+        self.assertEqual(aborted.returncode, 23)
+        self.assertTrue(consumer.db.with_name('consumer.sqlite3-journal').is_file())
+        self.assertNotEqual(consumer.db.read_bytes(), original_db)
         _, reopened = prepare_native(receipt, **params)
         self.assertEqual(reopened, binding)
         self.assertEqual(consumer.db.stat().st_mode&0o777, 0o640)
+        self.assertEqual(consumer.db.read_bytes(), original_db)
+        self.assertEqual(read_retained_round(case.state_root, **loc), closed)
         print('NR_PAPER_SPLIT_ROUND '+json.dumps(dict(
             root_uid=os.geteuid(), worker_uid=1000, worker_pid=worker.pid, package=case.digest,
             plan=plan.stem, event=closed['event']['event_id'], source=closed['source_sha256'],
