@@ -289,6 +289,44 @@ class SelectedPaper(unittest.TestCase):
                 P.resume_selected(self.root,selected,package_version=self.inputs['package_version'],**profile)
         self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
 
+    def test_resident_selects_next_unsigned_package_before_first_sign(self):
+        now = P.E._time(nr.stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        self.enterContext(patch.object(S,'now',side_effect=lambda:now.isoformat()))
+        self.enterContext(patch.object(IO,'datetime',Clock))
+        self.enterContext(patch.object(nr.pack_new,'datetime',Clock))
+        config = dict(self.inputs,runtime_commission=True,execution_commission_read=dict(
+            account_scope=['LIVE','binance','SYNTHETIC'],reader_source_commit='5'*40))
+        self.hub.commission = self.scenario.commission_packet(10,13).read_bytes()
+        S.atomic(self.config,config)
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        old_name = self.last_prepare['package_id']
+        selection_id = 'a'*64
+        control = self.root/'state'/'native_paper_selections'/(selection_id+'.json')
+        S.atomic(self.config,dict(config,paper_shadow=dict(selection_id=selection_id)))
+        self.assertEqual(self.tick(),'WAIT_NEXT_UNSIGNED_FREEZE')
+        self.assertEqual(self.last_prepare['package_id'],old_name)
+        self.assertFalse(control.exists())
+
+        now = P.E._time(nr.stamp(15))
+        self.hub.commission = self.scenario.commission_packet(14,20,'.0007').read_bytes()
+        with patch.object(IO,'_native_shadow_ready',return_value=None):
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+            record = S.load(control)
+            self.assertNotEqual(record['package_id'],old_name)
+            self.assertEqual(record['selection_id'],selection_id)
+            pending = self.root/'freeze/forward_signing'/(record['package_id']+'.json')
+            original = control.read_bytes(),pending.read_bytes()
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+        self.assertEqual(original,(control.read_bytes(),pending.read_bytes()))
+        self.assertFalse((self.root/'packages'/record['package_id']).exists())
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+
     def test_other_selected_package_leaves_ordinary_publication_available(self):
         S.atomic(self.config,dict(self.inputs,paper_shadow=dict(self.selector,package_id='other')))
         with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('unexpected reader')):
