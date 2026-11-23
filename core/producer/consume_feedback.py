@@ -2132,16 +2132,15 @@ def _nr_paper_reference(outcome, request, body, frozen):
 
 def _nr_read_paper_originals(payload, rule, frozen, witness):
     """Project the two original opportunities from a signed page and a closed TEST archive."""
+    import errno
     import json
     import os
+    from stat import S_ISDIR
     from producer.paper_forward_comparison import PAPER_SHARED_STATE, read_retained_paper_slot
 
     event = payload['event']
-    if event['mode'] != 'LIVE' or not PAPER_SHARED_STATE.is_dir():
+    if event['mode'] != 'LIVE':
         return None
-    if (PAPER_SHARED_STATE.resolve() != PAPER_SHARED_STATE or PAPER_SHARED_STATE.stat().st_uid != 0
-            or not os.statvfs(PAPER_SHARED_STATE).f_flag & os.ST_RDONLY):
-        raise ValueError('NR_PAPER_EVIDENCE_MOUNT_UNPROTECTED')
     request, = _entry_request_evidence(payload)['requests']
     body = json.loads(request['body'])
     live_peer = _nr_request_peer(payload, request, body, frozen, rule)
@@ -2150,13 +2149,19 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
     package, pair = event['package_sha256'], event['pair']
     arm = rule['shadow_arm']
     paper_root = PAPER_SHARED_STATE/package
-    if not paper_root.is_dir():
-        return None
     try:
+        info = PAPER_SHARED_STATE.stat()
+        if (PAPER_SHARED_STATE.resolve() != PAPER_SHARED_STATE or info.st_uid != 0
+                or not S_ISDIR(info.st_mode) or not os.statvfs(PAPER_SHARED_STATE).f_flag & os.ST_RDONLY):
+            raise ValueError('NR_PAPER_EVIDENCE_MOUNT_UNPROTECTED')
         outcome = read_retained_paper_slot(paper_root, run_id=arm['run_id'], public_config_sha256=arm['public_config_sha256'],
             package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0)
     except (FileNotFoundError, PermissionError):
         # The owner can be in the middle of publishing the original.
+        outcome = None
+    except OSError as error:
+        if error.errno not in (errno.EAGAIN,errno.EBUSY,errno.EIO,errno.ESTALE):
+            raise
         outcome = None
     if outcome is None:
         # The prospectively registered arm can close after its LIVE parent.

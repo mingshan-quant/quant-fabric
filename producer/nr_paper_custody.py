@@ -3,6 +3,7 @@
 import argparse
 from contextlib import closing
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,9 @@ from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
 from producer.paper_forward_comparison import PAPER_SHARED_STATE
 
 
+_NO_FILL_STATUSES = ('canceled','cancelled','expired','rejected')
+
+
 def _registry_readonly(consumer):
     path = Path(consumer.db)
     _need(path.resolve() == path and path.is_file() and path.stat().st_nlink == 1,
@@ -36,19 +40,59 @@ def _registry_readonly(consumer):
     return conn
 
 
-def _settled_plans(consumer, controller, base, exported):
+def _terminal_without_fill(controller, item, original, settled, snapshot):
+    pair, oid = original['pair'],settled['order_id']
+    orders = snapshot['orders']
+    matching = [o for o in orders if o['ft_pair'] == pair and str(o['order_id']) == oid]
+    _need(len(matching) <= 1,'custody_ambiguous_order')
+    if not matching:
+        local, native = controller.worker_row(item,original['client_order_id'])
+        if (local is None or local['order_id'] != oid
+                or local['body'] != {key:original[key] for key in local['body']}):
+            return False
+        return controller.terminal_cancel(item,local,native) is not None
+    order, = matching
+    if order['status'] not in _NO_FILL_STATUSES or order['ft_is_open'] != 0:
+        return False
+    trade_id = order['ft_trade_id']
+    trades = [t for t in snapshot['trades'] if t['id'] == trade_id]
+    if len(trades) != 1 or trades[0]['is_open'] != 0:
+        return False
+    try:
+        amount = Decimal(str(order['amount']))
+        return (amount.is_finite() and amount > 0 and Decimal(str(order['remaining'])) == amount
+                and all(Decimal(str(o['filled'])) == 0 for o in orders if o['ft_trade_id'] == trade_id))
+    except (InvalidOperation, KeyError):
+        return False
+
+
+def _settled_plans(consumer, controller, base, exported, *, snapshot_sha256):
+    from executor.freqtrade_supervisor import collect_native
+
     directory = base/'state/paper_entry_plans'
     with closing(_registry_readonly(consumer)) as conn:
         settled = conn.execute("""SELECT body,receipt FROM account_gate_intents
             WHERE scope=? AND state='SETTLED'""", (controller.gate.scope,)).fetchall()
+    if not settled:
+        return []
+    item = dict(state_path=base/'state',record=controller.record)
+    snapshot = collect_native(item['state_path'],controller.record)
+    _need(snapshot['snapshot_sha256'] == snapshot_sha256,'custody_settlement_snapshot_changed')
     by_plan = {}
     for body, receipt in settled:
         original, observed = json.loads(body), json.loads(receipt)
-        if (observed['source'] != 'ORIGINAL_NATIVE_ORDER_RECONCILIATION'
-                or observed['reconciled'] is not True or observed['terminal'] is not True
-                or observed['run_id'] != controller.record['run_id']
-                or observed['package_sha256'] != controller.record['package_sha256']):
+        _need(observed['source'] == 'ORIGINAL_NATIVE_ORDER_RECONCILIATION'
+              and observed['reconciled'] is True and observed['terminal'] is True
+              and observed['position_flat'] is True and observed['pending_orders'] == 0
+              and observed['scope'] == controller.gate.scope
+              and observed['intent_id'] == observed['client_order_id'] == original['client_order_id']
+              and observed['run_id'] == original['run_id'] == controller.record['run_id']
+              and observed['package_sha256'] == original['package_sha256'] == controller.record['package_sha256'],
+              'custody_settlement_binding')
+        if _terminal_without_fill(controller,item,original,observed,snapshot):
             continue
+        _need(type(original.get('order_plan')) is dict and type(original.get('position_plan')) is dict,
+              'custody_settled_plan_missing')
         key = core.digest([original['pair'], original['order_plan'], original['position_plan']])
         _need(key not in by_plan, 'custody_ambiguous_settlement')
         by_plan[key] = None
@@ -131,12 +175,12 @@ def custody_tick(consumer, binding, controller, *, pid, exported, quote_source=N
         _need((report['run_id'],report['package_sha256']) == (binding['run_id'],binding['package_sha256'])
               and report['paper_process'] == {'pid':pid,'start_ticks':loaded['process_start_ticks']},
               'custody_control_identity')
-        for digest in _settled_plans(consumer, controller, base, exported):
+        for digest in _settled_plans(consumer,controller,base,exported,snapshot_sha256=report['snapshot_sha256']):
             try:
                 locator = retain_closed_round(root, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
                     public_config_sha256=prepared['public_config_sha256'], plan_sha256=digest,
                     control_sha256=control_sha256)
-            except (FileNotFoundError, sqlite3.OperationalError, ValueError) as exc:
+            except (OSError, sqlite3.OperationalError, ValueError) as exc:
                 notices.append(dict(plan_sha256=digest,state='INCOMPLETE',reason=str(exc)[:120]))
             else:
                 if locator is None:
@@ -173,7 +217,7 @@ def _expired_and_flat(consumer, binding, controller, report):
     snapshot = collect_native(Path(consumer.directory)/binding['package_sha256']/'state',binding)
     if (snapshot['snapshot_sha256'] != report['snapshot_sha256']
             or any(trade['is_open'] != 0 for trade in snapshot['trades'])
-            or any(order['ft_is_open'] != 0 or order['status'] not in ('closed','canceled','expired','rejected')
+            or any(order['ft_is_open'] != 0 or order['status'] not in ('closed',*_NO_FILL_STATUSES)
                    for order in snapshot['orders'])):
         return False
     with closing(_registry_readonly(consumer)) as conn:

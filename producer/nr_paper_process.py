@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import stat
 import sys
 
 from producer import freqai_frozen_strategy as renderer
@@ -39,8 +40,12 @@ def _time(value):
 
 def _raw(path, maximum=524288):
     path = Path(path)
-    _need(path.is_absolute() and path.is_file() and path == path.resolve()
-          and path.stat().st_size <= maximum, 'physical_original')
+    _need(path.is_absolute() and path == path.resolve(), 'physical_original')
+    try:
+        info = path.stat()
+    except FileNotFoundError as error:
+        raise ValueError('nr_paper_physical_original') from error
+    _need(stat.S_ISREG(info.st_mode) and info.st_size <= maximum, 'physical_original')
     with path.open('rb') as stream:
         raw = stream.read(maximum + 1)
     _need(0 < len(raw) <= maximum, 'original_size')

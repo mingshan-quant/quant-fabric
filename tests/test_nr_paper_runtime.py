@@ -3,6 +3,7 @@
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import errno
 import json
 import os
 from pathlib import Path
@@ -263,6 +264,12 @@ class NativePaperRuntime(unittest.TestCase):
         slot = datetime.fromisoformat(context['candle_closed_at'])
         cutoff = slot+timedelta(seconds=params['account_policy']['signal_ttl_seconds'])
         archive = work/'paper_closed_rounds'/(plan.stem+'.json')
+        if dynamic_fees:
+            failure = OSError(errno.EIO,'isolated temporary read failure')
+            with patch.object(nr_paper_outcome,'_paper_fee_originals',side_effect=failure):
+                _, retry = poll(103.,custody=True)
+            self.assertEqual([(x['state'],x['plan_sha256']) for x in retry],[('INCOMPLETE',plan.stem)])
+            self.assertFalse(archive.exists())
         early_wait = datetime.now(timezone.utc) < cutoff
         if early_wait:
             _, pending = poll(103., custody=True)
@@ -382,6 +389,41 @@ class NativePaperRuntime(unittest.TestCase):
             custody_auto_capture=True, signer_readonly_mount=dynamic_fees,
             reference_fee_archive_verified=dynamic_fees, readiness_sha256=fixtures.P.S.file_hash(ready),
             scope='KEYLESS_ISOLATED_TEST_WITH_FIXTURE_MARKET')),flush=True)
+
+
+class PaperTerminalSelection(unittest.TestCase):
+    def test_original_zero_fill_cancel_is_not_a_closed_round(self):
+        from executor.freqtrade_supervisor import collect_native
+        from producer.nr_paper_custody import _settled_plans, _terminal_without_fill
+
+        with patch.object(sys,'path',[str(Path(__file__).resolve().parent),*sys.path]):
+            from test_r40_cancel_terminal import Cancel
+
+        case = Cancel('test_cancel_durable_before_delete_settles_and_repeat_preserves_receipt')
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        oid, before = case.cancel_delete()
+        case.now += timedelta(seconds=1)
+        case.poll()
+        self.assertEqual(case.roots(),[('SETTLED',oid)])
+        snapshot = collect_native(case.state,case.record)
+        with closing(sqlite3.connect(case.consumer.db)) as db:
+            body, receipt = map(json.loads,db.execute('SELECT body,receipt FROM account_gate_intents').fetchone())
+
+        def selection():
+            return _settled_plans(case.consumer,case.peer,case.base,set(),snapshot_sha256=snapshot['snapshot_sha256'])
+
+        self.assertEqual(selection(),[])
+        with patch.object(case.peer,'terminal_cancel',return_value=None):
+            with self.assertRaisesRegex(ValueError,'custody_settled_plan_missing'):
+                selection()
+        item = dict(state_path=case.state,record=case.record)
+        order = dict(order_id=oid,ft_pair=body['pair'],status='canceled',ft_is_open=0,
+                     ft_trade_id=1,amount=before['amount'],remaining=before['amount'],filled=0)
+        retained = dict(orders=[order],trades=[dict(id=1,is_open=0)])
+        self.assertTrue(_terminal_without_fill(case.peer,item,body,receipt,retained))
+        retained['orders'][0] = dict(order,filled='.001')
+        self.assertFalse(_terminal_without_fill(case.peer,item,body,receipt,retained))
 
 
 if __name__ == '__main__':
