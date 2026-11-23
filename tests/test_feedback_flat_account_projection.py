@@ -155,13 +155,13 @@ class FlatAccountProjection(unittest.TestCase):
         original=self.service._usage
         def pressure(conn, added=0, *, ack=False):
             calls.append(added)
-            if len(calls)>1 and added>calls[0]:
+            if conn.execute('SELECT count(*) FROM research_feedback_events_v1').fetchone()[0] == 2:
                 raise F.ContractError('feedback_capacity_reached')
             return original(conn,added,ack=ack)
         with patch.object(self.service,'_usage',side_effect=pressure):
             self.publish(args)
         self.assertEqual(len(calls),2)
-        self.assertGreater(calls[1],calls[0])
+        self.assertTrue(0 < calls[1] < calls[0])
         current=self.rows(after=1)
         self.assertEqual(current,self.rows(after=1,opt=True))
         self.assertEqual(current[0]['payload']['round_execution']['entry_request_evidence']['status'],'AVAILABLE')
