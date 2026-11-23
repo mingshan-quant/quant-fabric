@@ -236,6 +236,54 @@ class {cls}(IStrategy):
 '''
 
 
+LIQUIDITY_WICK = '''"""Research-only OHLCV proxy for temporary liquidity absorption."""
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    startup_candle_count = {preheat}
+    can_short = True
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = -0.035
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.to_datetime(dataframe["date"], utc=True)
+        bars = dataframe[["open", "high", "low", "close"]].apply(pd.to_numeric, errors="coerce")
+        volumes = pd.to_numeric(dataframe["volume"], errors="coerce")
+        body_low = bars[["open", "close"]].min(axis=1)
+        body_high = bars[["open", "close"]].max(axis=1)
+        spread = bars.high - bars.low
+        valid = (np.isfinite(bars).all(axis=1) & bars.gt(0).all(axis=1)
+                 & bars.low.le(body_low) & bars.high.ge(body_high)
+                 & np.isfinite(volumes) & volumes.gt(0))
+        # A missing row or off-hour stamp invalidates the whole trailing window.
+        hour = dates.dt.floor("h").eq(dates)
+        window_ok = (valid & hour).rolling(25, min_periods=25).sum().eq(25)
+        contiguous = dates.diff().eq(pd.Timedelta(hours=1)).rolling(24, min_periods=24).sum().eq(24)
+        typical_volume = volumes.shift(1).rolling(24, min_periods=24).median()
+        event = (window_ok & contiguous & spread.gt(0) & volumes.ge(2 * typical_volume)
+                 & dates.dt.hour.mod(4).eq(0))
+        dataframe["lower_wick"] = event & ((body_low - bars.low) * 3 >= spread * 2)
+        dataframe["upper_wick"] = event & ((bars.high - body_high) * 3 >= spread * 2)
+        dataframe["wick_exit"] = dates.dt.hour.mod(4).eq(2)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["{long_event}"].astype(int)
+        dataframe["enter_short"] = dataframe["{short_event}"].astype(int)
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = dataframe["wick_exit"].astype(int)
+        dataframe["exit_short"] = dataframe["wick_exit"].astype(int)
+        return dataframe
+'''
+
+
 def _momentum_score_mode(cross, preheat):
     base = {"lookback_hours", "rebalance_utc_hour"}
     if (type(cross) is not dict or not base <= set(cross)
@@ -265,7 +313,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     # This metadata is read by the existing offline evaluator, not a new node
@@ -351,6 +399,12 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    if "liquidity_wick" in value:
+        if (value["liquidity_wick"] not in ("ABSORPTION", "CONTINUATION")
+                or rows != [["mean_reversion", "MRLiquidityWick", 2, 24, "0", "-0.035"]]
+                or value.get("execution_pairs") != ["BTC/USDT:USDT", "ETH/USDT:USDT"]
+                or value["pairs"] != value["execution_pairs"]):
+            raise ValueError("research_liquidity_wick_profile")
     feedback_only = value.get("feedback_only_coordinates", [])
     if (type(feedback_only) is not list
             or any(type(row) is not list or row not in rows for row in feedback_only)
@@ -412,6 +466,11 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"] == "MRLiquidityWick" and "liquidity_wick" in configuration:
+        absorb = configuration["liquidity_wick"] == "ABSORPTION"
+        return LIQUIDITY_WICK.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],
+            long_event="lower_wick" if absorb else "upper_wick",
+            short_event="upper_wick" if absorb else "lower_wick")
     direction = configuration.get("trend_direction", "LONG")
     if direction not in ("LONG", "SHORT"):
         raise ValueError("research_trend_direction")
