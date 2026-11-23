@@ -258,6 +258,92 @@ class JointRound(unittest.TestCase):
                     observed_account=self.live_account_raw, shadow_account=self.paper_account_raw,
                     shadow_opportunity=coverage(packet,refused,plan),shadow_round=S.canonical(packet),shadow_config=self.public_config)
 
+    def _hub_flat_case(self):
+        self.account_at = self.account_at.replace('+00:00','Z')
+        self.order,self.plan,self.refusal = self.replay_opportunity()
+        request = nr.original(self.payload, position_plan=self.plan, order_plan=self.order,
+            signal_at=nr.stamp(14).replace('+00:00','Z'), fee_rate=self.order['fee_rate'])
+        evidence = nr.attach(self.payload,[request])
+        originals = self.shadow_originals()
+        raw = originals.pop('observed_account')
+        witness = dict(request_sha256=request['body_sha256'],source_sha256=S.digest(raw),source_bytes=len(raw),
+            observed_at=self.account_at,signal_at=nr.stamp(14).replace('+00:00','Z'),
+            reconciled=True,open_positions=0,open_orders=0)
+        evidence['flat_entry_account_v1'] = witness
+        return evidence,witness,originals
+
+    def test_durable_hub_flat_proof_replaces_only_live_preimage_in_joint_comparison(self):
+        evidence,witness,originals = self._hub_flat_case()
+        selected = F._entry_request_evidence(self.payload)
+        self.assertEqual(selected.get('flat_entry_account_v1'),witness)
+        inspect = lambda docs: F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:docs)
+        self.assertEqual(inspect(originals)['status'],'INCOMPLETE')  # no durable reception
+        self.close_and_receive()
+        reception, = S.load(self.consumed)['receptions'].values()
+        self.assertEqual(reception['entry_input_observation']['flat_entry_account_v1'],witness)
+        ordinary = F._perform_bar_replay(self.root,reception,self.rule,self.work,'unused')
+        self.assertEqual((ordinary['status'],ordinary['economic_qualification']),('INCOMPLETE','NOT_GRANTED'))
+        self.assertEqual(ordinary['flat_entry_account_v1'],witness)
+        def replay(docs):
+            return F._perform_bar_replay(self.root,reception,self.rule,self.work,'unused',nr_joint_reader=lambda *_:docs)
+        for missing in originals:
+            with self.subTest(missing=missing):
+                self.assertEqual(replay({k:v for k,v in originals.items() if k!=missing})['status'],'INCOMPLETE')
+        corrupt = dict(originals,observed_account=b'{}')
+        self.assertEqual(replay(corrupt)['joint_input_gap'],'NR_JOINT_LIVE_ACCOUNT_PIN')
+        self.assertEqual(F.advance_bar_replay(self.root,python='unused',clock=self.after,
+                                             nr_joint_reader=lambda *_:originals),'PROGRESS')
+        decision = S.load(self.work/'decision.json')
+        self.assertEqual(decision['status'],'MATCH',decision)
+        self.assertEqual(decision['original_sha256']['observed_account'],witness['source_sha256'])
+        self.assertEqual(decision['flat_entry_account_v1'],witness)
+        self.assertEqual(decision['economic_qualification'],'NOT_GRANTED')
+        self.assertFalse(decision['counts_as_OOS'])
+        self.assertIsNone(F.advance_bar_replay(self.root,python='unused',clock=self.after))
+
+    def test_bad_optional_assertions_preserve_entry_and_first_reception_on_restore(self):
+        evidence,witness,_ = self._hub_flat_case()
+        original = copy.deepcopy(evidence)
+        del original['flat_entry_account_v1']
+        for change in ({'source_sha256':'0'*64},{'request_sha256':'1'*64},{'signal_at':'unknown'},
+                       {'observed_at':nr.stamp(15)}, {'open_positions':False},{'open_orders':1},
+                       {'reconciled':1},{'source_bytes':True},{'source_bytes':4_000_001},{'permissions':{}}):
+            with self.subTest(change=change):
+                evidence['flat_entry_account_v1'] = dict(witness,**change)
+                self.assertEqual(F._entry_request_evidence(self.payload),original)
+        oversized = copy.deepcopy(witness)
+        oversized['private']='x'*12000
+        evidence['flat_entry_account_v1']=oversized
+        self.assertEqual(F._entry_request_evidence(self.payload),original)
+        evidence['flat_entry_account_v1'] = witness
+        for key,new in [('owner_producer_id','local-01-qfthin'),('source','native_round_details_v1')]:
+            self.assertEqual(F._entry_request_evidence(dict(self.payload,**{key:new})),original)
+        evidence['reason']='REFUSED'
+        self.assertNotIn('flat_entry_account_v1',F._entry_request_evidence(self.payload))
+        evidence['reason']='COMPLETE'
+        extended = copy.deepcopy(self.payload)
+        evidence.pop('flat_entry_account_v1')
+        self.close_and_receive()
+        saved = S.load(self.consumed)
+        self.hub.events = [dict(sequence=1,payload=extended)]
+        self.hub.ack = 0
+        self.hub.cache.clear()
+        report = nr.cycle(self.root,self.f.key,self.hub)
+        self.assertEqual(self.hub.ack,1,report)
+        state = S.load(self.consumed)
+        self.assertEqual(state['receptions'],saved['receptions'])
+        self.assertEqual(state['successor_followups'],saved['successor_followups'])
+        self.assertTrue(F._same_transport_payload(extended,self.payload))
+        changed = copy.deepcopy(extended)
+        changed['round_execution']['entry_request_evidence']['flat_entry_account_v1']['open_orders']=False
+        self.assertFalse(F._same_transport_payload(extended,changed))
+        changed['round_execution']['entry_request_evidence']['nr_peer_inputs']=[]
+        self.assertFalse(F._same_transport_payload(extended,changed))
+        changed['round_execution']['entry_request_evidence']['flat_entry_account_v1']=witness
+        self.assertTrue(F._same_transport_payload(extended,changed))
+        changed['round_execution']['fees']['open']['amount']='100'
+        self.assertFalse(F._same_transport_payload(extended,changed))
+
     def test_empty_projection_cannot_replace_bound_position_or_order_originals(self):
         originals = self.shadow_originals()
         for name, field in [('observed_account','positions'), ('observed_account','open_orders'),

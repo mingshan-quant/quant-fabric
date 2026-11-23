@@ -93,7 +93,9 @@ def attach_routes(app, service):
     @routes.get('/api/research/feedback/{after}/{limit}')
     async def page(request:Request,after:int,limit:int):
         actor=await read_auth(request)
-        try:return reply(service.page(actor,after,limit))
+        accept = [v for k,v in request.scope['headers'] if k.lower()==b'accept']
+        options = {'flat_account':True} if accept==[getattr(service,'flat_account_accept',None)] else {}
+        try:return reply(service.page(actor,after,limit,**options))
         except ContractError as e:raise HTTPException(422,str(e))from None
         except sqlite3.Error:raise HTTPException(503,'feedback_storage_busy_or_unavailable',headers={'Retry-After':'5'})from None
     @routes.get('/api/research/result_receipt/{owner}/{digest}')
@@ -211,6 +213,7 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
         # Keep the frozen trading collector/start identity intact. This optional
         # evidence read happens after the original gate and retained retry.
         from executor.feedback_v1 import retain_entry_request_originals, source_snapshot, ENTRY_FIELDS
+        fresh_requests = 'entry_request_originals' not in snapshot and 'events' in snapshot
         try:
             snapshot=retain_entry_request_originals(consumer.directory/record['package_sha256']/'state',record,snapshot)
         except Exception as exc:
@@ -222,7 +225,10 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
             if snapshot.pop('nr_peer_inputs',None) is None or len(_json(source))>MAX_SOURCE+100000:
                 snapshot={k:v for k,v in snapshot.items() if k not in ENTRY_FIELDS}
                 source['snapshot']=snapshot
-        result=service.publish(record,snapshot,control)
+        options = {}
+        if fresh_requests and record['mode']=='LIVE' and getattr(service,'flat_account_accept',None) is not None:
+            options['live_sources'] = consumer.directory/'live_sources'
+        result=service.publish(record,snapshot,control,**options)
         return {'state':'PERSISTED','result':result}
     except Exception as exc:
         # Preserve the replay payload's exact four-field contract for rollback.

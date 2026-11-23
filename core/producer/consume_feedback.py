@@ -845,6 +845,51 @@ def _round_execution(payload):
     return value
 
 
+FLAT_WITNESS = 'flat_entry_account_v1'
+REQUEST_EXTENSIONS = {'nr_peer_inputs', FLAT_WITNESS}
+
+
+def _without_flat_witness(execution):
+    evidence = execution.get('entry_request_evidence')
+    if type(evidence) is dict and FLAT_WITNESS in evidence:
+        return dict(execution, entry_request_evidence={k:v for k,v in evidence.items() if k != FLAT_WITNESS})
+    return execution
+
+
+def _flat_entry_witness(payload, execution, request, body):
+    """Read the Hub's bounded assertion against the already verified original entry request."""
+    evidence = execution['entry_request_evidence']
+    try:
+        from producer.contract_v1 import utc
+        proof = evidence[FLAT_WITNESS]
+        if (payload['source'] != 'native_round_v1' or payload['owner_producer_id'] != 'research-01'
+                or payload['event']['mode'] != 'LIVE' or evidence['reason'] != 'COMPLETE'
+                or len(S.canonical(execution)) > 12000 or type(proof) is not dict):
+            return None
+        plan = body['position_plan']
+        policy = plan['policy']
+        size = proof['source_bytes']
+        expected = dict(request_sha256=request['body_sha256'], source_sha256=plan['source_sha256'],
+            source_bytes=size, observed_at=plan['observed_at'], signal_at=body['signal_at'],
+            reconciled=True, open_positions=0, open_orders=0)
+        if (S.canonical(proof) != S.canonical(expected) or type(size) is not int or not 0 < size <= 4_000_000
+                or not re.fullmatch(r'[0-9a-f]{64}', expected['source_sha256'])
+                or plan['algorithm'] != policy['algorithm'] or policy['algorithm'] != 'FORECAST_HORIZON_EXPOSURE_V1'
+                or type(policy['horizon_minutes']) is not int or policy['horizon_minutes'] != 60
+                or type(policy['signal_ttl_seconds']) is not int or not 1 <= policy['signal_ttl_seconds'] <= 120):
+            return None
+        slot, observed = utc(body['signal_at']), utc(plan['observed_at'])
+        filled = datetime.fromisoformat(execution['opened_at'].replace('Z','+00:00'))
+        equity, available, reserved = (Decimal(str(plan[k])) for k in ('equity','available_before','unreflected_reservations'))
+        if (all(n.is_finite() for n in (equity, available, reserved)) and min(equity,available) > 0 and reserved == 0
+                and -20 <= (observed-slot).total_seconds() < policy['signal_ttl_seconds']
+                and observed <= filled and 0 <= (filled-slot).total_seconds() <= 60):
+            return expected
+    except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, ImportError, RecursionError):
+        pass
+    return None
+
+
 def _entry_request_evidence(payload):
     """Read optional original request text; never change signed input or disposition."""
     import hashlib,json
@@ -856,12 +901,12 @@ def _entry_request_evidence(payload):
         if execution is None or 'entry_request_evidence'not in execution:
             return unknown('NOT_PROVIDED')
         value=execution['entry_request_evidence']
-        if (type(value)is not dict or set(value)-{'nr_peer_inputs'}!={'schema_version','kind','status','reason','requests'}
+        if (type(value)is not dict or set(value)-REQUEST_EXTENSIONS!={'schema_version','kind','status','reason','requests'}
                 or type(value['schema_version'])is not int or value['schema_version']!=1
                 or value['kind']!=kind or value['status']not in('AVAILABLE','PARTIAL','UNKNOWN')
                 or type(value['reason'])is not str or type(value['requests'])is not list):
             return unknown('EVIDENCE_SCHEMA_INVALID')
-        base={key:item for key,item in value.items() if key!='nr_peer_inputs'}
+        base={key:item for key,item in value.items() if key not in REQUEST_EXTENSIONS}
         if len(S.canonical(dict(execution,entry_request_evidence=base)))>12000:
             return unknown('PROJECTION_BYTE_BUDGET')
         event=payload['event'];expected=set(event['entry_order_ids']);seen=set();requests=[]
@@ -905,7 +950,12 @@ def _entry_request_evidence(payload):
                 or status=='PARTIAL'and not(seen and seen<expected)
                 or status=='UNKNOWN'and seen):
             return unknown('REQUEST_COVERAGE_INVALID')
-        return dict(schema_version=1,kind=kind,status=status,reason=value['reason'],requests=requests)
+        result = dict(schema_version=1,kind=kind,status=status,reason=value['reason'],requests=requests)
+        if FLAT_WITNESS in value and status == 'AVAILABLE' and len(requests) == 1:
+            proof = _flat_entry_witness(payload, execution, requests[0], body)
+            if proof is not None:
+                result[FLAT_WITNESS] = proof
+        return result
     except (ValueError,TypeError,KeyError,AttributeError,RecursionError):
         # Optional retained evidence cannot prevent the original fee/ACK path.
         # That path still independently enforces _round_execution's base fields.
@@ -1313,7 +1363,7 @@ def validate_transport_page(doc, after, limit=64):
 
 def _same_transport_payload(original, replayed):
     """Only an optional field's presence may vary across a restored projection."""
-    if original==replayed:return True
+    if S.canonical(original)==S.canonical(replayed):return True
     if type(original)is not dict or type(replayed)is not dict:return False
     left,right=original.get('round_execution'),replayed.get('round_execution')
     if type(left)is not dict or type(right)is not dict:return False
@@ -1322,11 +1372,11 @@ def _same_transport_payload(original, replayed):
         left.pop('entry_request_evidence',None);right.pop('entry_request_evidence',None)
     else:
         a,b=left.get('entry_request_evidence'),right.get('entry_request_evidence')
-        if (type(a)is not dict or type(b)is not dict
-                or ('nr_peer_inputs'in a)==('nr_peer_inputs'in b)):return False
-        left['entry_request_evidence']={k:v for k,v in a.items() if k!='nr_peer_inputs'}
-        right['entry_request_evidence']={k:v for k,v in b.items() if k!='nr_peer_inputs'}
-    return dict(original,round_execution=left)==dict(replayed,round_execution=right)
+        if type(a)is not dict or type(b)is not dict:return False
+        one_sided = REQUEST_EXTENSIONS & (a.keys() ^ b.keys())
+        left['entry_request_evidence']={k:v for k,v in a.items() if k not in one_sided}
+        right['entry_request_evidence']={k:v for k,v in b.items() if k not in one_sided}
+    return S.canonical(dict(original,round_execution=left))==S.canonical(dict(replayed,round_execution=right))
 
 
 def receive_transport_page(root, raw, after, *, limit=64):
@@ -1338,6 +1388,7 @@ def receive_transport_page(root, raw, after, *, limit=64):
     import json
     from feedback_state import _json
     doc=validate_transport_page(_json(raw),after,limit)
+    witnessed_page_fits = len(S.canonical(doc['events'])) <= 40000
     with S.lock(Path(root)/'state/.core-feedback.lock'):
         store,state,meta=_transport_state(root)
         if meta['pending_ack']is not None:raise ValueError('feedback_ack_pending')
@@ -1390,6 +1441,8 @@ def receive_transport_page(root, raw, after, *, limit=64):
                     inputs=_entry_request_evidence(payload)
                     record['entry_input_observation']={k:inputs[k]for k in('status','reason')}
                     record['entry_input_observation']['request_sha256']=[r['body_sha256']for r in inputs['requests']]
+                    if FLAT_WITNESS in inputs and witnessed_page_fits:
+                        record['entry_input_observation'][FLAT_WITNESS] = inputs[FLAT_WITNESS]
                 store.prepare_ack(key,{'kind':'SIGNED_CURSOR_RECEPTION','record':record,'source':ref})
                 state['receptions'][key]=record
                 state.setdefault('successor_followups',{})[key]=decision
@@ -1930,7 +1983,7 @@ def _nr_request_peer(payload, request, body, frozen, rule):
     found=execution['entry_request_evidence'].get('nr_peer_inputs', [])
     if not found:
         return None
-    if type(found) is not list or len(S.canonical(execution))>12000:
+    if type(found) is not list or len(S.canonical(_without_flat_witness(execution)))>12000:
         raise ValueError('NR_PEER_REQUEST_SOURCE')
     candidates = [item for item in found if type(item) is dict and item.get('body_sha256')==request['body_sha256']]
     if not candidates:
@@ -1999,7 +2052,7 @@ def _nr_request_peer(payload, request, body, frozen, rule):
     return peer
 
 
-def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
+def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable_flat=None):
     """Recompute the original selected signal, not a fictitious portfolio PnL.
 
     Frozen NR callbacks depend on wall time and funding observations and only
@@ -2021,6 +2074,8 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
         evidence=_entry_request_evidence(payload)
         if evidence['status']!='AVAILABLE':
             raise ValueError('NR_ENTRY_REQUEST_'+evidence['status'])
+        if durable_flat is not None and S.canonical(durable_flat) == S.canonical(evidence.get(FLAT_WITNESS)):
+            result[FLAT_WITNESS] = evidence[FLAT_WITNESS]
         execution=_round_execution(payload);pair=payload['event']['pair'];checks=[]
         from feedback_state import _json
         model=frozen['FROZEN_EXPORTS'][pair]
@@ -2134,8 +2189,9 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         need(type(raw) is bytes and 0 < len(raw) <= MAX_SOURCE, 'ORIGINAL_BYTES')
         return _json(raw)
 
-    need(set(originals) == {'observed_opportunity','observed_account','shadow_opportunity','shadow_account',
-                            'shadow_round','shadow_config'}, 'SOURCE_SET')
+    required = {'observed_opportunity','shadow_opportunity','shadow_account','shadow_round','shadow_config'}
+    hub_flat = selected.get(FLAT_WITNESS) if 'observed_account' not in originals else None
+    need(set(originals) == (required if hub_flat is not None else required | {'observed_account'}), 'SOURCE_SET')
     arm = rule['shadow_arm']
     need(S.digest(originals['shadow_config']) == arm['public_config_sha256'], 'SHADOW_CONFIG_PIN')
     config = original('shadow_config')
@@ -2156,45 +2212,51 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         pair = e['pair']
         peer, = [p for p in rule['execution_pairs'] if p != pair]
         ex = _round_execution(packet)
+        bound = record['feedback_sha256'] == S.digest(packet)
+        if not bound and packet is payload:
+            base = _without_flat_witness(ex)
+            bound = base is not ex and record['feedback_sha256'] == S.digest(dict(packet, round_execution=base))
         need(('signal_checks' in checked and len(checked['signal_checks']) == 1)
-             and record['feedback_sha256'] == S.digest(packet)
+             and bound
              and ex['engine'] == rule['engine'] and ex['timeframe_minutes'] == rule['timeframe_minutes'],
              'ROUND_OR_SIGNAL_ORIGINAL')
         request, = _entry_request_evidence(packet)['requests']
         body = _json(request['body'])
         plan = body['position_plan']
         account = record['account']
-        # Local trusted-reader originals only. They never enter the feedback payload.
-        raw = originals['observed_account' if packet is payload else 'shadow_account']
-        need(type(raw) is bytes and 0 < len(raw) <= (4_000_000 if e['mode'] == 'LIVE' else MAX_SOURCE),
-             'ACCOUNT_ORIGINAL_BYTES')
-        source = _json(raw)
-        need(type(source) is dict, 'ACCOUNT_ORIGINAL_SCHEMA')
-        if e['mode'] == 'LIVE':
-            # live_account_v1.full_scope hashes the entire saved envelope, not a projection.
-            need(S.digest(raw) == plan['source_sha256'] and set(source) == {
-                'venue','permissions','permission_sources','reconciliation','no_order_queries','no_order_proofs'},
-                'LIVE_ACCOUNT_PIN')
-            venue = source['venue']
-            need(source['reconciliation']['reconciled'] is True and venue['positions'] == []
-                 and venue['open_orders'] == []
-                 and number(venue['equity']) == number(venue['account']['totalMarginBalance'])
-                 and number(venue['available_balance']) == number(venue['account']['availableBalance']),
-                 'LIVE_ACCOUNT_ORIGINAL')
-        else:
-            # A frozen paper wallet records the open native SQLite trade and order IDs
-            # before this particular plan. Its planner pins the fields prior to adding the pin.
-            pin = source.pop('source_sha256')
-            need(e['mode'] == 'DRYRUN' and source['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
-                 and S.digest(source) == pin == plan['source_sha256'], 'PAPER_ACCOUNT_PIN')
-            need(source['open_trade_ids'] == [] and source['open_order_ids'] == []
-                 and number(source['raw_paper_wallet_used']) == number(source['filled_entry_fees_not_yet_debited']) == 0
-                 and number(source['raw_paper_wallet_free']) == number(source['equity']) == number(source['available_balance'])
-                 and number(source['unreflected_reservations']) == 0, 'PAPER_ACCOUNT_ORIGINAL')
-            venue = source
-        need(venue['observed_at'] == plan['observed_at']
-             and number(venue['equity']) == number(plan['equity'])
-             and number(venue['available_balance']) == number(plan['available_before']), 'ACCOUNT_PLAN_BINDING')
+        # The Hub already checked the exact observed plan against its original. A supplied
+        # local original always goes through the original byte/hash and account checks.
+        if packet is not payload or hub_flat is None:
+            raw = originals['observed_account' if packet is payload else 'shadow_account']
+            need(type(raw) is bytes and 0 < len(raw) <= (4_000_000 if e['mode'] == 'LIVE' else MAX_SOURCE),
+                 'ACCOUNT_ORIGINAL_BYTES')
+            source = _json(raw)
+            need(type(source) is dict, 'ACCOUNT_ORIGINAL_SCHEMA')
+            if e['mode'] == 'LIVE':
+                # live_account_v1.full_scope hashes the entire saved envelope, not a projection.
+                need(S.digest(raw) == plan['source_sha256'] and set(source) == {
+                    'venue','permissions','permission_sources','reconciliation','no_order_queries','no_order_proofs'},
+                    'LIVE_ACCOUNT_PIN')
+                venue = source['venue']
+                need(source['reconciliation']['reconciled'] is True and venue['positions'] == []
+                     and venue['open_orders'] == []
+                     and number(venue['equity']) == number(venue['account']['totalMarginBalance'])
+                     and number(venue['available_balance']) == number(venue['account']['availableBalance']),
+                     'LIVE_ACCOUNT_ORIGINAL')
+            else:
+                # A frozen paper wallet records the open native SQLite trade and order IDs
+                # before this particular plan. Its planner pins the fields prior to adding the pin.
+                pin = source.pop('source_sha256')
+                need(e['mode'] == 'DRYRUN' and source['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
+                     and S.digest(source) == pin == plan['source_sha256'], 'PAPER_ACCOUNT_PIN')
+                need(source['open_trade_ids'] == [] and source['open_order_ids'] == []
+                     and number(source['raw_paper_wallet_used']) == number(source['filled_entry_fees_not_yet_debited']) == 0
+                     and number(source['raw_paper_wallet_free']) == number(source['equity']) == number(source['available_balance'])
+                     and number(source['unreflected_reservations']) == 0, 'PAPER_ACCOUNT_ORIGINAL')
+                venue = source
+            need(venue['observed_at'] == plan['observed_at']
+                 and number(venue['equity']) == number(plan['equity'])
+                 and number(venue['available_balance']) == number(plan['available_before']), 'ACCOUNT_PLAN_BINDING')
         slot = time(body['signal_at'])
         account_at = time(account['observed_at'])
         need(plan['policy']['algorithm'] == plan['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1'
@@ -2313,11 +2375,14 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         'NET_STAKE': difference <= Decimal(rule['profit_stake_tolerance']),
     }
     differences = [name for name, agrees in checks.items() if not agrees]
+    pins = {key:S.digest(raw) for key,raw in originals.items()}
+    if hub_flat is not None:
+        pins['observed_account'] = hub_flat['source_sha256']
     return dict(status='MISMATCH' if differences else 'MATCH', reason='NR_FROZEN_TWO_PAIR_ROUND_COMPARED',
                 comparison_differences=differences,
                 joint_state='COMPARED', comparison_scope=NR_TWO_PAIR, net_stake_difference=str(difference),
                 observed_net_stake=str(a['net_ratio']), replay_net_stake=str(b['net_ratio']),
-                shadow_run_id=other['run_id'], original_sha256={key:S.digest(raw) for key,raw in originals.items()})
+                shadow_run_id=other['run_id'], original_sha256=pins)
 
 
 def _replay_key(payload):
@@ -2684,7 +2749,11 @@ def _replay_data_coverage(data, rule, start, end):
 def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None, nr_joint_reader=None):
     """Use the original Core invocation journal and public download command."""
     if rule['rule']=='FROZEN_NR_SIGNAL_REPLAY_V1':
-        return _perform_nr_signal_replay(root,reception['payload'],rule,joint_reader=nr_joint_reader)
+        # advance_bar_replay has read back the original durable page and its exact payload hash.
+        proof = (reception.get('entry_input_observation', {}).get(FLAT_WITNESS)
+                 if reception.get('origin') == 'SIGNED_CURSOR_TRANSPORT_V1'
+                 and reception.get('status') == 'DURABLY_DISPOSED' else None)
+        return _perform_nr_signal_replay(root,reception['payload'],rule,joint_reader=nr_joint_reader,durable_flat=proof)
     if rule.get('execution_pairs'):
         return {'status':'INCOMPLETE','reason':'JOINT_PORTFOLIO_STATE_UNKNOWN',
             'execution_pairs':rule['execution_pairs'],'execution_config_sha256':rule['execution_config_sha256']}
@@ -2829,7 +2898,7 @@ def advance_bar_replay(root, *, python, run=None, clock=None, nr_joint_reader=No
             try:page=_json(_transport_read(root,reception['source_ref']))
             except OSError as exc:
                 raise ValueError('replay_original_page_unreadable')from exc
-            if not any(e['sequence']==reception['transport_sequence']and e['payload']==payload for e in page['events']):
+            if not any(e['sequence']==reception['transport_sequence']and S.digest(e['payload'])==payload_sha256 for e in page['events']):
                 raise ValueError('replay_original_payload_changed')
             now=datetime.now(timezone.utc).timestamp()if clock is None else clock
             if _replay_attempt_plan(work,now,python,payload_sha256=payload_sha256)is None:continue

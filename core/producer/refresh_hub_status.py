@@ -154,6 +154,8 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
         proof.update(path=path, generated_at=env['generated_at'], request_sha256=S.digest(C.canonical_bytes(env)))
     headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()}
     if path=='/api/research/status':headers['Accept-Encoding']='gzip'
+    if path.startswith('/api/research/feedback/') and os.environ.get('QF_NR_FLAT_ACCOUNT_PROFILE') == '1':
+        headers['Accept'] = 'application/json; profile="qf-flat-entry-account-v1"'
     request=urllib.request.Request(HUB+path,method='GET',headers=headers)
     # Keep the actual generation timestamp and one nonce/signature. Waiting at
     # most one second avoids a fractional clock lead crossing Hub's strict

@@ -383,6 +383,28 @@ class MiniTransport(unittest.TestCase):
             self.assertEqual(L.native_iteration(self.root),'WAIT_NATIVE_FRESH_EXHAUSTED')
         advance.assert_called_once()
 
+    def test_flat_account_profile_default_and_whitelisted_signed_get(self):
+        import os
+        observed = []
+        class Receiver:
+            def open(_, request, timeout):
+                observed.append((request.full_url,request.get_header('Accept')))
+                return Response(b'{}')
+        def get(path):
+            IO.native_signed_get(path,signer=self.key,opener_factory=Receiver)
+        feedback='/api/research/feedback/0/64'
+        with patch.dict(os.environ), patch.object(IO.time,'sleep'):
+            os.environ.pop('QF_NR_FLAT_ACCOUNT_PROFILE',None)
+            get(feedback)
+            os.environ['QF_NR_FLAT_ACCOUNT_PROFILE']='arbitrary'
+            get(feedback)
+            os.environ['QF_NR_FLAT_ACCOUNT_PROFILE']='1'
+            get('/api/research/status')
+            get('/api/research/result_receipt/research-01/'+'a'*64)
+            get(feedback)
+        self.assertEqual([value for _, value in observed],
+                         [None,None,None,None,'application/json; profile="qf-flat-entry-account-v1"'])
+
     def test_signed_GET_full_literal_path_and_wrong_path_refused(self):
         hub=Hub(self.key);raw=IO.native_signed_get('/api/research/feedback/0/64',signer=self.key,opener_factory=lambda:hub)
         self.assertEqual(json.loads(raw)['after_cursor'],0)
