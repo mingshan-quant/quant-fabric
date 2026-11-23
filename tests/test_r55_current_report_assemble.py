@@ -17,7 +17,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from executor.reporting_intake_v1 import _ri_json, _ri_readonly, _ri_time
+from executor.reporting_intake_v1 import _ri_dump, _ri_json, _ri_readonly, _ri_time
 spec = importlib.util.spec_from_file_location('current_report_build', ROOT/'tools/r55_current_report_assemble.py')
 B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 M = json.loads(B.MANIFEST.read_bytes())
@@ -31,20 +31,31 @@ def preserved_history():
 """
 
 
-def fixture():
+def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     captured={n:b"def untouched(): return 'SYNTHETIC'\n" for n in M['external_five']}
-    captured['reporting_snapshot.py']=SYNTHETIC
+    captured['reporting_snapshot.py']=snapshot
     previous={n:{'size_bytes':len(raw),'sha256':B.pin(raw)['sha256']} for n,raw in captured.items()}
     spec={'old':copy.deepcopy(previous),'new':copy.deepcopy(previous)}
     sid=B.pin(B.encoded(spec))['sha256']
     shim=('_SPEC_ID = '+repr(sid)+'\n_SPEC = '+repr(spec)+"\ndef keep_entry(): return 'same'\n").encode()
-    snap=B.compose_snapshot(SYNTHETIC,ADDON)
+    if update == 'owner_scale_v1':
+        snap=B.compose_owner_scale(snapshot,addon)
+    elif update == 'account_sample_comparison_v1':
+        snap=B.compose_account_readout(snapshot,B.ACCOUNT_READOUT.read_bytes(),
+                                       B.ACCOUNT_SOURCE.read_bytes(),replace_existing=True)
+    else:
+        snap=B.compose_snapshot(snapshot,addon)
     new=copy.deepcopy(spec);new['old']=copy.deepcopy(spec['new'])
     new['new']['reporting_snapshot.py']={'size_bytes':len(snap),'sha256':B.pin(snap)['sha256']}
     specraw=B.encoded(new);newid=B.pin(specraw)['sha256']
     entry=('_SPEC_ID = '+repr(newid)+'\n_SPEC = '+repr(new)+"\ndef keep_entry(): return 'same'\n").encode()
     active=B.encoded({'generation':'new','schema':'quant-fabric/report-closure-pointer/1','spec_id':newid})
-    manifest={'external_five':{n:B.pin(raw) for n,raw in captured.items()},'external_entry_shim':B.pin(shim),'external_spec_id':sid,'git_inputs':{'addon':{'pin':B.pin(ADDON)}},'outputs':{k:B.pin(v) for k,v in [('snapshot',snap),('spec',specraw),('entry',entry),('active',active)]}}
+    manifest={'external_five':{n:B.pin(raw) for n,raw in captured.items()},'external_entry_shim':B.pin(shim),'external_spec_id':sid,'git_inputs':{'addon':{'pin':B.pin(addon)}},'outputs':{k:B.pin(v) for k,v in [('snapshot',snap),('spec',specraw),('entry',entry),('active',active)]}}
+    if update is not None:manifest['source_update']=update
+    if update == 'account_sample_comparison_v1':
+        for name,path in (('account_projection',B.ACCOUNT_READOUT),('account_source',B.ACCOUNT_SOURCE)):
+            manifest['git_inputs'][name]={'path':path.relative_to(ROOT).as_posix(),'pin':B.pin(path.read_bytes())}
+        manifest['outputs']['operating_report']=B.pin(captured['operating_report.py'])
     return captured,shim,manifest
 
 
@@ -318,6 +329,55 @@ def after(): return 'unchanged'
                            b'    return _account_previous_render(report, current, view, test_draft)\n')
         self.assertEqual(B.compose_owner_scale(before + account_wrapper, ADDON),
                          ADDON + account_wrapper)
+
+    def test_owner_build_executes_new_program_header_and_preserves_old_generation(self):
+        before=ADDON.replace('程序来源 Hub日报程序'.encode(),b'OLD_RENDERER',1)
+        self.assertNotEqual(before,ADDON)
+        snapshot=B.compose_account_readout(before,B.ACCOUNT_READOUT.read_bytes(),B.ACCOUNT_SOURCE.read_bytes())
+        captured,shim,manifest=fixture(snapshot=snapshot,update='owner_scale_v1')
+        out=B.build(captured,ADDON,shim,manifest)
+        self.assertEqual(out['generations/old/reporting_snapshot.py'],snapshot)
+        ns=dict(Path=Path,hashlib=hashlib,_ri_time=_ri_time,_ri_dump=_ri_dump,_ri_json=_ri_json,
+                collect_research_operating_v1=lambda *a,**k:None,
+                render_research_operating_v1=lambda *a,**k:'OLD_SEAL_UNCHANGED')
+        exec(compile(out['generations/new/reporting_snapshot.py'],'<built-owner-report>','exec'),ns)
+        money=dict(filled_orders=0,closed_rounds=0,fees=0,funding=0,net_profit=0)
+        view=dict(window=dict(start='2026-11-08T00:00:00Z',end='2026-11-09T00:00:00Z'),
+                  current_mini_hub_v1=dict(schema='current_mini_hub_report_v1',
+                      owner_scale_v1={m:dict(money)for m in('LIVE','TEST')},engine={},feedback={}))
+        view['projection_sha256']=hashlib.sha256(_ri_dump(view)).hexdigest()
+        report=dict(scheduled_at=view['window']['end'],generated_at='2026-11-09T00:05:22Z',
+                    report_id='synthetic-build-only',research_operating_v1=view)
+        original=copy.deepcopy(report)
+        rendered=ns['render_research_operating_v1'](report)
+        self.assertIn('程序来源 Hub日报程序｜原日报 synthetic-build-only｜生成 11/09 09:05:22 JST',rendered.splitlines()[0])
+        self.assertNotIn('OLD_RENDERER',rendered)
+        self.assertEqual(len(rendered.splitlines()),6)
+        self.assertEqual(report,original)
+        self.assertEqual(ns['render_research_operating_v1']({'research_operating_v1':{}}),'OLD_SEAL_UNCHANGED')
+        view['current_mini_hub_v1']['owner_account_v1']={'status':'READ',
+            'cashflow':{'usdt_realized_trade_cashflow':'-0.30','usdt_transfer':'1','non_usdt_trade_groups':0},
+            'sample':{'status':'READ','equity':'711.28','at':'2026-11-09T00:00:15Z'}}
+        del view['projection_sha256'];view['projection_sha256']=hashlib.sha256(_ri_dump(view)).hexdigest()
+        account=ns['render_research_operating_v1'](report)
+        self.assertEqual(account.splitlines()[0],rendered.splitlines()[0])
+        self.assertIn('手续费及资金费小计 -0.30 USDT；USDT划转小计 1 USDT',account.splitlines()[1])
+        self.assertEqual(account.splitlines()[2:],rendered.splitlines()[1:])
+
+    def test_account_recipe_input_pin_update_does_not_adopt_owner_renderer(self):
+        before=ADDON.replace('程序来源 Hub日报程序'.encode(),b'OLD_RENDERER',1)
+        snapshot=B.compose_account_readout(before,B.ACCOUNT_READOUT.read_bytes(),B.ACCOUNT_SOURCE.read_bytes())
+        captured,shim,manifest=fixture(snapshot=snapshot,update='account_sample_comparison_v1',addon=before)
+        kwargs=dict(account_projection=B.ACCOUNT_READOUT.read_bytes(),account_source=B.ACCOUNT_SOURCE.read_bytes())
+        old=B.build(captured,before,shim,manifest,**kwargs)
+        updated=copy.deepcopy(manifest)
+        updated['git_inputs']['addon']['pin']=B.pin(ADDON)
+        new=B.build(captured,ADDON,shim,updated,**kwargs)
+        self.assertEqual(new,old)
+        self.assertIn(b'OLD_RENDERER',new['generations/new/reporting_snapshot.py'])
+        self.assertNotIn('程序来源 Hub日报程序'.encode(),new['generations/new/reporting_snapshot.py'])
+        with self.assertRaisesRegex(ValueError,'ADDON_PIN'):
+            B.build(captured,ADDON,shim,manifest,**kwargs)
 
     def test_recipe_matches_current_sources_and_has_no_historical_shim_dependency(self):
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
@@ -911,6 +971,28 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertEqual(current,before)
         self.assertEqual(len(text.splitlines()),6)
         self.assertLess(len(text),3000)  # Keep room for the existing G1 account wrapper.
+
+    def test_program_header_uses_report_generation_without_relabeling_other_clocks(self):
+        scale={m:self.read(self.root,m,self.start,self.end)for m in('LIVE','TEST')}
+        current=dict(owner_scale_v1=scale,engine={},feedback={})
+        view=dict(window=dict(start=self.start,end=self.end),observed_at='2026-11-09T00:00:15Z')
+        report=dict(scheduled_at=self.end,report_id='source-report',generated_at='2026-11-09T00:05:22Z')
+        originals=copy.deepcopy((report,current,view))
+        rendered=self.render(report,current,view,False)
+        title=rendered.splitlines()[0]
+        self.assertIn('程序来源 Hub日报程序｜原日报 source-report｜生成 11/09 09:05:22 JST',title)
+        self.assertIn('排程 11/09 09:00 JST｜统计 11/08 09:00 JST → 11/09 09:00 JST',title)
+        self.assertNotIn('00:15',title)
+        self.assertEqual((report,current,view),originals)
+        for missing in ({},{'generated_at':None},{'generated_at':''},{'generated_at':'UNKNOWN'},
+                        {'generated_at':'2026-11-09T00:05:22'}):
+            with self.subTest(missing=missing):
+                old=dict(scheduled_at=self.end,**missing)
+                text=self.render(old,current,view,True)
+                self.assertIn('原日报 UNKNOWN｜生成 UNKNOWN｜排程 11/09 09:00 JST',text.splitlines()[0])
+                self.assertEqual(text.splitlines()[1],'测试样稿，未自然封口/投递。')
+                self.assertEqual(text.splitlines()[2:-1],rendered.splitlines()[1:-1])
+                self.assertEqual(len(text.splitlines()),7)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

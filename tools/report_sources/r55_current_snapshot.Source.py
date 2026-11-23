@@ -600,10 +600,13 @@ def _owner_scale_markdown(report,current,view,test_draft):
     """A short QQ view of the unchanged sealed sources, not a new metric."""
     from datetime import timezone, timedelta
     def text(v):return str('UNKNOWN'if v is None else v).replace('\n',' ').replace('\r',' ')[:200]
-    def jst(v):
-        return _ri_time(v).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')if v else 'UNKNOWN'
+    def jst(v, form='%m/%d %H:%M JST'):
+        return _ri_time(v).astimezone(timezone(timedelta(hours=9))).strftime(form)if v else 'UNKNOWN'
     scale=current['owner_scale_v1'];engine=current['engine'];feedback=current['feedback']
-    lines=['Quant Fabric日报｜'+jst(report['scheduled_at'])+'｜统计 '+jst(view['window']['start'])+' → '+jst(view['window']['end'])]
+    try:generated=jst(report.get('generated_at'),'%m/%d %H:%M:%S JST')
+    except (TypeError,ValueError,OverflowError):generated='UNKNOWN'
+    lines=['Quant Fabric日报｜程序来源 Hub日报程序｜原日报 '+text(report.get('report_id'))+
+        '｜生成 '+generated+'｜排程 '+jst(report['scheduled_at'])+'｜统计 '+jst(view['window']['start'])+' → '+jst(view['window']['end'])]
     if test_draft:lines.append('测试样稿，未自然封口/投递。')
     money=[]
     for mode,label in(('LIVE','实盘'),('TEST','模拟TEST')):

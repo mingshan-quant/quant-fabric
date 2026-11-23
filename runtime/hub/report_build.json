@@ -45,8 +45,8 @@
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 51595,
-        "sha256": "e3c952e2e5dc15a9d0c4889ac473a0b83cc146a458866ade29dc26011ad3d963"
+        "bytes": 51861,
+        "sha256": "66fafe636e122607b0ffab6166d0fc5fdf7b46a9757d23be5119fd81801f3e33"
       }
     }
   },
