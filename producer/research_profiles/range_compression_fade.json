@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "purpose": "DEVELOPMENT_ONLY",
+  "training_clock": "FIXED_CLOSED_UTC_WINDOW",
+  "training_interval": "20250101-20260101",
+  "reserved_intervals": [
+    "20260301-20260731"
+  ],
+  "preheat_hours": 240,
+  "pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT"
+  ],
+  "execution_pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT"
+  ],
+  "timeframe": "1h",
+  "concurrency": 1,
+  "fee_per_side": 0.0005,
+  "coordinates": [
+    [
+      "breakout",
+      "BORangeCompression",
+      24,
+      48,
+      "0",
+      "-0.035"
+    ]
+  ],
+  "comparison_sprint": {
+    "state": "FROZEN_METHOD_NOT_RANKING",
+    "execution_scope": "OFFLINE_EVALUATOR_ONLY",
+    "rankings_enabled": false,
+    "comparison_id": "RANGE_COMPRESSION_BREAK_V1",
+    "arm": "range_compression_fade",
+    "compare": "比较同一币种、同一已收盘小时的越界事件。前24小时的相对高低区间不超过再前24小时的一半；当前收盘越过前一段边界，下一可成交价进入。延续和反向两臂在同一事件给相反方向，另列空仓基线0。按实际入场起12小时退出或先触发3.5%止损。",
+    "denominator": "共用同一事件全集、行情、账户设置和开发时间。逐臂列全部信号、持仓冲突、未成交、成交及全窗净额；单臂因占仓错过的事件保留，不虚构收益，不只比较双双成交的子集。计划分母新增一个假说、两个名义试验；失败、样本不足均留账，重启不重计。",
+    "cost": "同资金、窗口、引擎和执行模型。每侧5bp及双倍10bp各跑一次，按真实成交计费及引擎的一次带符号资金费；列成本前后净额与换手。",
+    "funding": "按每笔实际持仓与原交易所结算时刻核交集。跨点要求原资金费及所需结算价格，缺件记缺证，不猜零。",
+    "retain_if": "事前待证主张是压缩后延续。延续臂在基础和双费全窗净额均严格大于反向臂及空仓0，且样本、五折、前视及递归检查均过，才保留供独立前向复核。反向是反例臂，不能在同窗改立为胜者。",
+    "disposition": "可判而未达规则即淘汰；任一臂欠样、资费/价格/原始事件或两臂同机会核对缺失记缺证。2025年只作开发、既有留出封存，禁止据本批改实盘。"
+  },
+  "criteria": {
+    "cost_multiplier": 2,
+    "funding_required": true,
+    "lookahead_required": true,
+    "minimum_trades": 30,
+    "positive_doubled_cost_required": true,
+    "positive_folds_required": true,
+    "recursive_required": true,
+    "walk_forward_folds": 5
+  },
+  "range_compression": "FADE"
+}

@@ -21,6 +21,12 @@ import test_r55_native_fresh_catalogue as fixtures
 
 class ReviewedQueue(unittest.TestCase):
     def test_resident_takes_each_declared_arm_and_keeps_restart_identity(self):
+        self.exercise_queue(append_compression=False)
+
+    def test_settled_queue_accepts_a_reviewed_extension_without_replaying(self):
+        self.exercise_queue(append_compression=True)
+
+    def exercise_queue(self, *, append_compression):
         base = fixtures.FreshCatalogue('test_complete16_frozen_once_with_one_preheat_wait')
         base.setUp()
         self.addCleanup(base.doCleanups)
@@ -37,6 +43,9 @@ class ReviewedQueue(unittest.TestCase):
         raw = builder.build(ROOT/'producer/research_profiles')
         slot.write_bytes(raw)
         entries = C.research_queue(root)
+        original_count = len(entries)
+        extended = builder.build(ROOT/'producer/research_profiles', with_range_compression=True)
+        expected = json.loads(extended)['profiles'] if append_compression else entries
         with self.assertRaisesRegex(ValueError,"requires_unsigned"):
             L.native_resident(root,signer=object(),opener=object())
 
@@ -48,7 +57,12 @@ class ReviewedQueue(unittest.TestCase):
         def acquire(root, plan, python):
             path = root/'state/input_download'/(plan['execution_id']+'.receipt.json')
             acquired.append(plan['identity']['research_configuration']['sha256'])
-            if download_attempts:
+            # The first member of an appended order starts a fresh snapshot.
+            boundary = append_compression and len(acquired) == original_count + 1
+            if boundary:
+                prior = I.resolve(root, {'input_version':plan['identity']['previous_input_version']})
+                self.assertIsNone(I.seed_reviewed_snapshot(root, plan, prior))
+            if download_attempts and not boundary:
                 prior = I.resolve(root, {'input_version':plan['identity']['previous_input_version']})
                 shifted = dict(plan, download_timerange='20241223-20260101')
                 self.assertIsNone(I.seed_reviewed_snapshot(root, shifted, prior))
@@ -110,7 +124,13 @@ class ReviewedQueue(unittest.TestCase):
              patch.object(I, '_download_admission', return_value={'ok':True}), \
              patch.object(D, '_capacity', return_value={}), patch.object(D, '_budget'), \
              patch.object(L, '_local_runtime'):
-            for entry in entries:
+            for position, entry in enumerate(expected):
+                if append_compression and position == original_count:
+                    self.assertEqual(L._native_after_registered(root,None,sys.executable,run),
+                                     'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
+                    raw = extended
+                    slot.write_bytes(raw)
+                    entries = C.research_queue(root)
                 self.assertEqual(L._native_after_registered(root,None,sys.executable,run),'PROGRESS')
                 self.assertEqual(jobs[-1]['research_config_sha256'],entry['sha256'])
                 self.assertEqual(I.current(root)['research_configuration'],entry['value'])
@@ -136,8 +156,8 @@ class ReviewedQueue(unittest.TestCase):
                 self.assertEqual(L._native_after_registered(root,None,sys.executable,run),
                                  'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
         self.assertEqual(acquired,[entry['sha256'] for entry in entries])
-        self.assertEqual(len(download_attempts),1)
-        self.assertEqual(len({job['research_question_sha256'] for job in jobs}),4)
+        self.assertEqual(len(download_attempts),2 if append_compression else 1)
+        self.assertEqual(len({job['research_question_sha256'] for job in jobs}),6 if append_compression else 4)
         self.assertEqual(S.jobs(root)[:len(originals)], originals)
         broken = json.loads(raw)
         broken['profiles'][0]['value']['fee_per_side'] = .001

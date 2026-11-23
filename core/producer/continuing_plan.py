@@ -23,6 +23,56 @@ NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 LEADER_PAIRS = {"CSMLBTC": "BTC/USDT:USDT", "CSMLETH": "ETH/USDT:USDT"}
 
+RANGE_COMPRESSION = '''"""Paired development study of a range break after a quiet day."""
+from datetime import timedelta
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = {preheat}
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = -0.035
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.to_datetime(dataframe["date"], utc=True)
+        prices = dataframe[["open", "high", "low", "close"]]
+        finite = np.isfinite(prices).all(axis=1) & np.isfinite(dataframe["volume"])
+        valid = (finite & prices.gt(0).all(axis=1) & dataframe["volume"].gt(0)
+                 & prices["high"].ge(prices[["open", "close"]].max(axis=1))
+                 & prices["low"].le(prices[["open", "close"]].min(axis=1)))
+        regular = dates.diff().eq(pd.Timedelta(hours=1))
+        complete = (valid.rolling(49).sum().eq(49) & regular.rolling(48).sum().eq(48)
+                    & dates.eq(dates.dt.floor("h")))
+        # Both bands end before the decision bar. Compute in relative price units.
+        upper = prices["high"].shift(1).rolling(24).max()
+        lower = prices["low"].shift(1).rolling(24).min()
+        width = upper / lower - 1
+        prior_width = width.shift(24)
+        compressed = complete & prior_width.gt(0) & width.le(prior_width / 2)
+        dataframe["break_up"] = compressed & prices["close"].gt(upper)
+        dataframe["break_down"] = compressed & prices["close"].lt(lower)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["{long_event}"].astype(int)
+        dataframe["enter_short"] = dataframe["{short_event}"].astype(int)
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        dataframe["exit_short"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        expired = current_time - trade.open_date_utc >= timedelta(hours=12)
+        return expired and "range_break_horizon" or None
+'''
+
 CROSS_SECTIONAL_FUNDING = '''"""Settled-rate global selector; one target per shadow arm, no spot leg."""
 from freqtrade.strategy import IStrategy
 import numpy as np
@@ -313,7 +363,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     # This metadata is read by the existing offline evaluator, not a new node
@@ -399,6 +449,12 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    if "range_compression" in value:
+        if (value["range_compression"] not in ("CONTINUATION", "FADE")
+                or rows != [["breakout", "BORangeCompression", 24, 48, "0", "-0.035"]]
+                or value.get("execution_pairs") != ["BTC/USDT:USDT", "ETH/USDT:USDT"]
+                or value["pairs"] != value["execution_pairs"]):
+            raise ValueError("research_range_compression_profile")
     if "liquidity_wick" in value:
         if (value["liquidity_wick"] not in ("ABSORPTION", "CONTINUATION")
                 or rows != [["mean_reversion", "MRLiquidityWick", 2, 24, "0", "-0.035"]]
@@ -466,6 +522,13 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"] == "BORangeCompression":
+        mode = configuration.get("range_compression")
+        if mode not in ("CONTINUATION", "FADE"):
+            raise ValueError("research_range_compression_profile")
+        return RANGE_COMPRESSION.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],
+            long_event="break_up" if mode == "CONTINUATION" else "break_down",
+            short_event="break_down" if mode == "CONTINUATION" else "break_up")
     if row["param_id"] == "MRLiquidityWick" and "liquidity_wick" in configuration:
         absorb = configuration["liquidity_wick"] == "ABSORPTION"
         return LIQUIDITY_WICK.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],

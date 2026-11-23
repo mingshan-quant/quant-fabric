@@ -18,9 +18,16 @@ REVIEWED_PROFILES = (
 )
 
 
-def build(directory):
+RANGE_COMPRESSION_PROFILES = (
+    ("range_compression_continuation.json", "33e58ff4a45c7efc874710fa7fac57a7a9c217c022e4add98a8b335632f9e320"),
+    ("range_compression_fade.json", "544d0b25d384bbe8fee32fac77a76ef9a21d475efc2d4352a9311337e67e09be"),
+)
+
+
+def build(directory, *, with_range_compression=False):
     entries = []
-    for name, pin in REVIEWED_PROFILES:
+    profiles = REVIEWED_PROFILES + (RANGE_COMPRESSION_PROFILES if with_range_compression else ())
+    for name, pin in profiles:
         raw = (directory / name).read_bytes()
         if S.digest(raw) != pin:
             raise ValueError("reviewed_profile_bytes_changed: " + name)
@@ -37,7 +44,10 @@ def build(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="release build output; an existing different file is refused")
-    output = parser.parse_args().output
-    raw = build(ROOT / "producer/research_profiles")
+    parser.add_argument("--with-range-compression", action="store_true",
+                        help="append the two preregistered compression arms to the original four")
+    args = parser.parse_args()
+    output = args.output
+    raw = build(ROOT / "producer/research_profiles", with_range_compression=args.with_range_compression)
     S.exclusive(output, raw)
     print(S.digest(raw), output)
