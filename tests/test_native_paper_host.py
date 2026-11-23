@@ -25,10 +25,13 @@ class Engine:
         self.parent,self.spec,self.view=parent,spec,view
         self.calls=[];self.ids=[];self.last_object=None;self.count=0;self.lose=None
         self.terminal=None
+        self.retirement=None
     def call(self,args,timeout=20):
         self.calls.append(list(args))
         op=args[0];result=''
-        if op=='exec':result=json.dumps(self.terminal if args[-4]==paper.PAPERS else self.view)
+        if op=='exec':
+            result=json.dumps(self.retirement if args[2]=='0:0' else
+                              self.terminal if args[-4]==paper.PAPERS else self.view)
         elif op=='ps':result='\n'.join(self.ids)
         elif op=='image':result='{"Env":["PATH=/bin"]}'
         elif op=='run':result='"PAPER_INPUTS_AND_DIRECTORY_VERIFIED"'
@@ -52,6 +55,8 @@ class Engine:
                     RW=not m.get('ReadOnly',False)) for m in mounts],State=dict(Status='created',Running=False,StartedAt='0001-01-01T00:00:00Z'))
         elif op=='start':
             self.last_object['State']=dict(Status='running',Running=True,StartedAt='2026-01-01T10:00:00Z')
+        elif op=='stop':
+            self.last_object['State'].update(Status='exited', Running=False, ExitCode=0)
         else:raise AssertionError(args)
         if op==self.lose:
             self.lose=None
@@ -147,6 +152,39 @@ class HostPaper(unittest.TestCase):
         self.tick()
         self.assertEqual(self.engine.count,2)
         self.assertEqual(self.state['native_paper']['view'],self.engine.view)
+
+    def test_expired_unknown_paper_retires_only_same_custody_preserves_original_uncertainty(self):
+        self.tick()
+        self.tick()
+        cid = self.state['native_paper']['container_id']
+        later = datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+        proof = dict(state='EXPIRED_EMPTY_ORIGINAL_UNKNOWN', package_sha256=self.view['package_sha256'],
+                     prepared_sha256=self.view['prepared_sha256'], valid_until=(later+timedelta(seconds=14)).isoformat(),
+                     snapshot_sha256='1'*64, unresolved_sha256='2'*64, unresolved_count=1)
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=later
+            self.tick()
+            self.engine.retirement=dict(proof, package_sha256='3'*64)
+            self.tick()
+            self.assertEqual(self.state['native_paper']['reason'],'paper_retirement_probe_identity')
+            self.engine.retirement=dict(proof, valid_until=(later-timedelta(seconds=1)).isoformat())
+            self.tick()
+            self.assertEqual(self.state['native_paper']['reason'],'paper_retirement_probe_expired')
+            self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
+            self.assertNotIn('stop',[cmd[0] for cmd in self.engine.calls])
+            self.engine.retirement=proof
+            self.engine.lose='stop'
+            self.tick()
+            self.assertEqual(self.state['native_paper']['phase'],'RETIRE_UNRESOLVED_INTENT')
+            self.tick()
+            saved=self.state['native_paper']
+        self.assertEqual(saved['phase'],'FINISHED')
+        self.assertEqual(saved['retirement'],proof)
+        self.assertNotIn('terminal',saved)
+        self.assertEqual(saved['observation'],'ORIGINAL_EXPIRED_UNRESOLVED_RETAINED')
+        self.assertEqual([cmd for cmd in self.engine.calls if cmd[0]=='stop'],[['stop','--time','45',cid]])
+        self.assertEqual([cmd[1] for cmd in self.engine.calls if cmd[0]=='start'],[cid])
+        self.assertEqual(self.state['native_history'],{'phase':'old-four-arms'})
 
     def test_exact_created_container_expiring_before_first_start(self):
         self.engine.lose='create';self.tick()
