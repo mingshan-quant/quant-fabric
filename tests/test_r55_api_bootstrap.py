@@ -77,6 +77,18 @@ class Bootstrap(unittest.TestCase):
         self.assertEqual(self.checked(), self.digest)
         with self.assertRaisesRegex(RuntimeError, "source_pin"): self.checked("0" * 64)
 
+    def test_feedback_scope_requires_its_round_projection_dependency(self):
+        feedback = self.release / "executor/feedback_v1.py"
+        self.write(feedback, (ROOT / "executor/feedback_v1.py").read_bytes())
+        self.document["entrypoints"][str(feedback)] = sha(feedback.read_bytes())
+        with self.assertRaisesRegex(RuntimeError, "required_api_sources"):
+            self.checked(self.write_scope(self.document))
+        dependency = self.release / "executor/execution_environment.py"
+        self.write(dependency, (ROOT / "executor/execution_environment.py").read_bytes())
+        self.document["entrypoints"][str(dependency)] = sha(dependency.read_bytes())
+        digest = self.write_scope(self.document)
+        self.assertEqual(self.checked(digest), digest)
+
     def test_old_main_import_modules_missing_required_members_and_escape_refuse(self):
         for missing in ("executor/__init__.py", "executor/api_v1.py", "executor/api_config_v1.py",
                         "producer/__init__.py", self.self_path.name):
