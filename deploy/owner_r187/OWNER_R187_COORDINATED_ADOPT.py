@@ -87,13 +87,15 @@ def original(name):
 def remote_argv(mode,*,expected_before_post_meta_sha256=None,flat_wait=False):
     if len(HUB_DRIVER_SHA256)!=64:raise RuntimeError('ROOT_DRIVER_UNBOUND_NOT_READY')
     if mode not in ('--precheck','--adopt','--resume-precheck','--resume'):raise RuntimeError('FIXED_MODE_ONLY')
-    path,pin=(WORK+'/'+HUB_RESUME_DRIVER_NAME,HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume')else(REMOTE,HUB_DRIVER_SHA256)
+    current=mode.startswith('--resume') and expected_before_post_meta_sha256 is not None
+    path,pin=(WORK+'/'+HUB_RESUME_DRIVER_NAME,HUB_RESUME_DRIVER_SHA256)if mode.startswith('--resume') and not current else(REMOTE,HUB_DRIVER_SHA256)
     initial={}
     if flat_wait:
         if mode!='--precheck':raise RuntimeError('FLAT_WAIT_READONLY_ONLY')
         initial['_OWNER_WAIT_FLAT_READONLY']=True
     if expected_before_post_meta_sha256 is not None:
-        if mode!='--adopt'or not re.fullmatch('[0-9a-f]{64}',expected_before_post_meta_sha256):
+        if (mode!='--adopt' and not (current and HEALTHY_REFRESH_PLAN_SHA256 is not None)
+                or not re.fullmatch('[0-9a-f]{64}',expected_before_post_meta_sha256)):
             raise RuntimeError('CURRENT_PRECHECK_HASH_REQUIRED')
         initial['_EXPECTED_BEFORE_POST_META_SHA256']=expected_before_post_meta_sha256
     code='import pathlib,hashlib,runpy,sys;p='+repr(path)+';assert hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()=='+repr(pin)+';sys.argv=[p,'+repr(mode)+'];runpy.run_path(p,run_name="__main__",init_globals='+repr(initial)+')'
@@ -195,17 +197,21 @@ def unsigned_ready():
     return result
 
 
-def healthy_refresh_plan():
-    if HEALTHY_REFRESH_PLAN_SHA256 is None:return None
+def healthy_refresh_profile():
     p=SOURCES/'R187_MINI_HEALTHY_REFRESH_PLAN.json'
     if p.is_symlink()or p.resolve()!=p or not p.is_file()or not 0<p.stat().st_size<=10000:
         raise RuntimeError('FIXED_REFRESH_PLAN_REQUIRED')
     raw=p.read_bytes()
     if sha(raw)!=HEALTHY_REFRESH_PLAN_SHA256:raise RuntimeError('FIXED_REFRESH_PLAN_CHANGED')
-    profile=json.loads(raw)
+    return json.loads(raw)
+
+
+def healthy_refresh_plan():
+    if HEALTHY_REFRESH_PLAN_SHA256 is None:return None
+    profile=healthy_refresh_profile()
     switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
     result=original('R187_MINI_SOURCE_REPAIR.py')['healthy_refresh_precheck'](switch,profile)
-    return dict(result,plan_sha256=sha(raw))
+    return dict(result,plan_sha256=HEALTHY_REFRESH_PLAN_SHA256)
 
 
 def refresh_fee_identity(refresh,fee):
@@ -283,8 +289,64 @@ def published_resume_precheck():
     return answer
 
 
+def current_resume_precheck(intent):
+    """Find one already-issued receipt without replaying Mini or Hub hold stages."""
+    hub=intent['hub'];mini=intent['healthy_refresh']
+    pin=hub['meta_sha256'];plan=hub['current_predecessor_plan_sha256']
+    profile=healthy_refresh_profile()
+    if (mini['plan_sha256']!=HEALTHY_REFRESH_PLAN_SHA256
+            or mini['new_container_id']!=profile['new_container_id']):
+        raise RuntimeError('CURRENT_RESUME_MINI_PLAN_CHANGED')
+    r=subprocess.run(remote_argv('--resume-precheck',expected_before_post_meta_sha256=pin),
+                     capture_output=True,timeout=65)
+    if r.returncode:raise RuntimeError('CURRENT_HELD_RECOVERY_PRECHECK_FAILED:'+r.stderr.decode('utf-8','replace')[-2000:])
+    h=json.loads(r.stdout)
+    if h['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':return h
+    if (h['state']!='ORIGINAL_OWNER_HOLD_RECOVERED_READONLY' or h.get('financial_write')is not False
+            or h.get('before_post_meta_sha256')!=pin or h.get('current_predecessor_plan_sha256')!=plan
+            or (h['old_run'],h['source_commit'])!=(hub['public']['old_run'],hub['public']['source_commit'])):
+        raise RuntimeError('CURRENT_HUB_HOLD_NOT_RECOVERED')
+    original_path=OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json'
+    previous={r['digest'] for r in intent['forward_outbox_before']['rows']}
+    publisher=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
+    rows=publisher['read_original_forward_rows'](mini['new_container_id'],previous)['rows']
+    viable=[row for row in rows if row['status']=='VERIFIED' and not row['expired']
+            and row['digest'] not in previous]
+    if original_path.exists():
+        saved=json.loads(original_path.read_bytes())
+        viable=[row for row in viable if row==saved]
+    if len(viable)!=1:raise RuntimeError('CURRENT_ORIGINAL_FORWARD_RECEIPT_AMBIGUOUS_OR_MISSING_INSPECT')
+    receipt=viable[0]
+    packet={k:receipt[k] for k in ('digest','receipt_id','archive_sha256','expires_at')}
+    return {'state':'CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY','meta_sha256':pin,
+            'packet':packet,'original_receipt':receipt,'financial_write':False}
+
+
+def resume_current_hold(check):
+    record('OWNER_R187_CURRENT_RESUME_INTENT.json',check)
+    if not (OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json').exists():
+        record('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json',check['original_receipt'])
+    r=subprocess.run(remote_argv('--resume',expected_before_post_meta_sha256=check['meta_sha256']),
+        input=(json.dumps(check['packet'])+'\n').encode(),capture_output=True,timeout=900)
+    if r.returncode:raise RuntimeError('CURRENT_HUB_RESUME_UNKNOWN_INSPECT:'+r.stderr.decode('utf-8','replace')[-2000:])
+    frames=[json.loads(line)for line in r.stdout.splitlines()]
+    if len(frames)==1 and frames[0]['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':
+        print(json.dumps(frames[0],ensure_ascii=False))
+        return frames[0]
+    if (len(frames)!=2 or frames[0]['state']!='HUB_HELD_READY_FOR_MINI'
+            or frames[1]['state']!='NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM'):
+        raise RuntimeError('CURRENT_HUB_RESUME_FRAME_UNKNOWN_INSPECT')
+    record('OWNER_R187_COORDINATED_RESULT.json',frames[1])
+    print(json.dumps(frames[1],ensure_ascii=False))
+    return frames[1]
+
+
 def resume_precheck():
     intent=(OUT/'OWNER_R187_COORDINATED_INTENT.json').read_bytes()
+    if HEALTHY_REFRESH_PLAN_SHA256 is not None:
+        value=json.loads(intent)
+        if value.get('hub',{}).get('current_predecessor_plan_sha256') is not None:
+            return current_resume_precheck(value)
     if sha(intent)!='2d8a668f4c2e679265c43d4c452b79c17d51ae12562f4657eee661669cbaba09':
         raise RuntimeError('ORIGINAL_OWNER_INTENT_CHANGED')
     if (OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json').exists():return published_resume_precheck()
@@ -313,6 +375,8 @@ def adopt(*,continuation=False):
         check=resume_precheck()
         if check['state']=='ORIGINAL_SELECTION_ALREADY_APPLIED_READONLY':
             print(json.dumps(check,ensure_ascii=False));return check
+        if check['state']=='CURRENT_HELD_ORIGINAL_RECEIPT_READONLY_READY':
+            return resume_current_hold(check)
         published=check.get('resume_existing_publisher')is True
         if published:
             if check['state']not in('SAME_ENVIRONMENT_EXISTING_PUBLISHER_READONLY_READY',

@@ -1,9 +1,11 @@
 """Current-predecessor preview/commit boundary; no services, venue or business keys."""
-from contextlib import closing
+from contextlib import closing, nullcontext
+from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 from pathlib import Path
 import shlex
+import subprocess
 import sqlite3
 import tempfile
 import unittest
@@ -124,6 +126,131 @@ class CurrentPredecessor(unittest.TestCase):
         for mode,value in (('--precheck','a'*64),('--adopt','x'*64),('--resume','a'*64)):
             with self.subTest(mode=mode,value=value),self.assertRaisesRegex(RuntimeError,'CURRENT_PRECHECK_HASH_REQUIRED'):
                 local.remote_argv(mode,expected_before_post_meta_sha256=value)
+
+    def freeze_predecessor(self):
+        g=vars(self.o)
+        self.h.bind_current_predecessor(g)
+        pin=g['_PINNED_BEFORE_POST_META_SHA256']
+        self.h._EXPECTED_BEFORE_POST_META_SHA256=pin
+        self.h.freeze_current_predecessor(g,{'before_post_meta_sha256':pin})
+        return g,pin
+
+    def test_current_resume_read_only_dispatch_reuses_exact_frozen_metadata(self):
+        g,pin=self.freeze_predecessor()
+        meta_path=self.h.WORK/self.o.BEFORE_POST_META_NAME
+        original=meta_path.read_bytes()
+        with patch.object(self.h,'load_operator',return_value=g), \
+             patch.object(self.h.sys,'argv',['entry','--resume-precheck']), \
+             patch.object(self.h,'bind_current_predecessor')as preview, \
+             patch.object(self.h,'resume_precheck',return_value={'financial_write':False})as recovery, \
+             patch('builtins.print'):
+            self.h.main()
+        recovery.assert_called_once_with(g);preview.assert_not_called()
+        self.assertEqual(meta_path.read_bytes(),original)
+        self.h._EXPECTED_BEFORE_POST_META_SHA256='f'*64
+        with self.assertRaises(RuntimeError):
+            self.h.bind_current_recovery(g)
+        self.assertEqual(meta_path.read_bytes(),original)
+        self.assertNotEqual(pin,self.h._EXPECTED_BEFORE_POST_META_SHA256)
+
+    def test_current_hold_accepts_only_original_transport_boundary(self):
+        g,pin=self.freeze_predecessor()
+        meta,_=self.o.before_post_meta()
+        now=datetime.now(timezone.utc)
+        def write(name,payload,seconds):
+            path=self.h.WORK/(name+'.json')
+            path.write_bytes(self.o.wire(dict(payload,atUTC=(now+timedelta(seconds=seconds)).isoformat())))
+            return path
+        intent=write('ADOPTION_INTENT',dict(state='READ_ONLY_BEFORE_POST_PREPARED_NO_NEW_RUN',
+            old_run=meta['old_run_id'],old_package_sha256=meta['old_package_sha256'],
+            source_commit=meta['source_commit']),0)
+        hold=write('BEFORE_POST_PARENT_HELD',dict(old_parent_stopped=True,old_child_retained=True,
+            start_fence_armed=True,old_child_quiet=False,old_new_entries_allowed=False,
+            new_run_required=False),1)
+        api=write('R187_API_LOADED_BEFORE_MINI',dict(state='API_RECEIVER_ALREADY_LOADED',
+            source_commit=meta['receiver_source_commit'],api_adoption_performed=False,
+            intake_ready_passed=True),2)
+        ready=write('R187_CURRENT_PUBLICATION_READY',dict(before_post_meta_sha256=pin,
+            originals={p.name:self.h.sha(p.read_bytes()) for p in (intent,hold,api)},
+            commission=dict(state='CURRENT_EXECUTION_FEE_PUBLISHED',cache_published=True,
+                sha256='a'*64,reader_source_commit=meta['source_commit'])),3)
+        write('BEFORE_POST_HOLD_FAILED_INSPECT_ONLY',dict(error_type='RuntimeError',
+            possible_post=True,api_adoption_requested=False,old_parent_auto_restart=False),4)
+        write('R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',dict(
+            error_code='PUBLICATION_EOF_INSPECT_NO_REPLAY',old_parent_auto_restart=False),5)
+        originals,fee=self.h.current_held_publication(g,meta,pin)
+        self.assertEqual(fee['sha256'],'a'*64)
+        self.assertEqual(originals[ready.name],ready.read_bytes())
+        with self.subTest('later financial stage'):
+            marker=self.h.WORK/'R187_EXACT_PUBLICATION_RECEIVED.json'
+            marker.write_text('{}')
+            with self.assertRaisesRegex(RuntimeError,'LATER_STAGE_EXISTS_INSPECT_NO_REPLAY'):
+                self.h.current_held_publication(g,meta,pin)
+            marker.unlink()
+        with self.subTest('different receiver evidence'):
+            api.write_bytes(api.read_bytes()+b' ')
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PUBLICATION_ORIGINAL_CHANGED'):
+                self.h.current_held_publication(g,meta,pin)
+
+    def test_current_resume_uses_verified_packet_before_any_resume_write(self):
+        g,pin=self.freeze_predecessor()
+        meta,_=self.o.before_post_meta()
+        carrier=b'original fee carrier'
+        packet={'digest':'b'*64}
+        now=datetime.now(timezone.utc)
+        p0={'m':meta,'before_post_meta_sha256':pin,'public':{},'api':{},
+            'original_fee_publication':{'sha256':self.h.sha(carrier),
+                'valid_until':(now+timedelta(minutes=5)).isoformat()}}
+        event=Mock();publish=Mock();prepare=Mock(return_value='prepared')
+        g.update(CFGDIR=self.h.WORK,existing_lock=lambda _:nullcontext('transition'),
+            read=lambda path,**kw: carrier if Path(path).name=='COMMISSION_CURRENT.json' else Path(path).read_bytes(),
+            window=Mock(),event=event,
+            current_execution_commission=publish,prepare=prepare,finish_after_post=Mock(return_value='loaded'))
+        with patch.object(self.h,'recover_held',return_value=p0), \
+             patch.object(self.h,'read_publication',return_value=packet), \
+             patch.object(self.h,'exact_receipt',side_effect=RuntimeError('WRONG_RECEIPT'))as receipt, \
+             patch.object(self.h,'prepare_exact',return_value='verified')as exact, \
+             patch.object(self.h,'bind_dynamic_meta'),patch.object(self.h,'ready_frame',return_value={}), \
+             patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError,'WRONG_RECEIPT'):
+                self.h.resume(g)
+            event.assert_not_called();publish.assert_not_called();prepare.assert_not_called();exact.assert_not_called()
+            receipt.side_effect=None
+            receipt.reset_mock()
+            self.assertEqual(self.h.resume(g)['loaded'],'loaded')
+            self.assertEqual([call.kwargs for call in receipt.call_args_list],[{'record':False},{}])
+        event.assert_called_once_with(self.h.WORK,'R187_CURRENT_RESUME_INTENT',{})
+        g['finish_after_post'].assert_called_once_with('prepared','transition')
+        publish.assert_not_called()
+
+    def test_current_mini_resume_requires_one_original_forward_receipt(self):
+        local=load('OWNER_R187_COORDINATED_ADOPT')
+        local.OUT=self.h.WORK;local.HEALTHY_REFRESH_PLAN_SHA256='d'*64
+        pin='a'*64;plan='b'*64;container='c'*64
+        current={'state':'ORIGINAL_OWNER_HOLD_RECOVERED_READONLY','before_post_meta_sha256':pin,
+            'current_predecessor_plan_sha256':plan,'old_run':'prior','source_commit':'1'*40,
+            'financial_write':False}
+        intent={'hub':{'meta_sha256':pin,'current_predecessor_plan_sha256':plan,'public':current},
+            'healthy_refresh':{'plan_sha256':local.HEALTHY_REFRESH_PLAN_SHA256,'new_container_id':container},
+            'forward_outbox_before':{'rows':[{'digest':'old'}]}}
+        receipt=dict(digest='new',receipt_id='same',archive_sha256='2'*64,
+            expires_at='later',status='VERIFIED',expired=False)
+        answer=subprocess.CompletedProcess([],0,json.dumps(current).encode(),b'')
+        reader=Mock(return_value={'rows':[dict(receipt,digest='old'),receipt]})
+        with patch.object(local,'healthy_refresh_profile',return_value={'new_container_id':container}), \
+             patch.object(local.subprocess,'run',return_value=answer)as ssh, \
+             patch.object(local,'original',return_value={'read_original_forward_rows':reader})as helpers:
+            result=local.current_resume_precheck(intent)
+            self.assertEqual(result['original_receipt'],receipt)
+            self.assertFalse(result['financial_write'])
+            code=shlex.split(ssh.call_args.args[0][-1])[-1]
+            self.assertIn(repr(local.REMOTE),code)
+            self.assertIn(repr(pin),code)
+            reader.assert_called_once_with(container,{'old'})
+            helpers.assert_called_once_with('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
+            reader.return_value={'rows':[receipt,dict(receipt,digest='another')]}
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_ORIGINAL_FORWARD_RECEIPT_AMBIGUOUS_OR_MISSING_INSPECT'):
+                local.current_resume_precheck(intent)
 
     def test_initial_local_call_passes_its_fresh_preview_hash_to_the_original_adopt(self):
         local=load('OWNER_R187_COORDINATED_ADOPT');local.OUT=self.h.WORK
