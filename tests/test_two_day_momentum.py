@@ -1,4 +1,6 @@
 """Frozen joint research profiles and rendered callbacks on a known price path."""
+from copy import deepcopy
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -21,6 +23,7 @@ class TwoDayMomentum(unittest.TestCase):
         pair = 'BTC/USDT:USDT'
         frames[pair].loc[[23, 47, 71, 95, 119], 'close'] = [110., 100., 120., 130., 100.]
         ids = set()
+        methods = []
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             path = root/C.NODE_RESEARCH_PATH
@@ -29,7 +32,14 @@ class TwoDayMomentum(unittest.TestCase):
             for arm in ('raw', 'agreement'):
                 path.write_bytes((ROOT/'producer/research_profiles'/f'csm_two_day_{arm}.json').read_bytes())
                 cfg = C.next_node_research(root, previous)
-                C.freeze_node_research(root, cfg)
+                frozen = root/C.freeze_node_research(root, cfg)
+                method = json.loads(frozen.read_bytes())['comparison_sprint']
+                self.assertEqual(method.pop('arm'), f'csm_two_day_{arm}')
+                methods.append(method)
+                # Changing the decision rule changes the frozen research identity.
+                modified = deepcopy(cfg['value'])
+                modified['comparison_sprint']['retain_if'] = 'different outcome rule'
+                self.assertNotEqual(C.S.digest(C.S.canonical(modified) + b'\n'), cfg['sha256'])
                 self.assertIsNone(C.next_node_research(root, cfg))
                 previous = cfg
                 members = C.research_catalogue(root, dict(research_configuration=cfg['value'],
@@ -56,3 +66,4 @@ class TwoDayMomentum(unittest.TestCase):
                     frames['ETH/USDT:USDT'].loc[55, 'volume'] = 0.
                     self.assertEqual(signals().loc[95, 'enter_long'], 0)
         self.assertEqual(len(ids), 2)
+        self.assertEqual(methods[0], methods[1])

@@ -599,9 +599,9 @@ def research_strategy(row, name, configuration):
     return source
 
 
-def node_research(root, *, interval=None):
+def _read_research_slot(root):
     path = _safe(root, NODE_RESEARCH_PATH)
-    if not path.exists():return None
+    if not path.exists():return None, None
     if not path.is_file() or path.stat().st_size > 32768:raise ValueError("research_configuration_bound")
     raw = path.read_bytes()
     def pairs(rows):
@@ -610,7 +610,43 @@ def node_research(root, *, interval=None):
             if key in result:raise ValueError("research_configuration_duplicate_field")
             result[key] = value
         return result
-    value = research_configuration(json.loads(raw, object_pairs_hook=pairs))
+    return raw, json.loads(raw, object_pairs_hook=pairs)
+
+
+def _profile_queue(value):
+    if not isinstance(value, dict) or value.get("schema") != "fixed_development_queue_v1":
+        return None
+    entries = value.get("profiles")
+    if set(value) != {"schema", "profiles"} or not isinstance(entries, list) or not entries:
+        raise ValueError("research_queue_schema")
+    pins = set()
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"sha256", "value"}:
+            raise ValueError("research_queue_entry")
+        profile = research_configuration(entry["value"])
+        pin = S.digest(S.canonical(profile) + b"\n")
+        if (entry["sha256"] != pin or pin in pins or profile.get("schema_version") != 2
+                or profile.get("training_clock") != "FIXED_CLOSED_UTC_WINDOW"):
+            raise ValueError("research_queue_profile_changed_or_repeated")
+        pins.add(pin)
+    return entries
+
+
+def research_queue(root):
+    _, value = _read_research_slot(root)
+    return _profile_queue(value)
+
+
+def node_research(root, *, interval=None):
+    raw, value = _read_research_slot(root)
+    if raw is None:
+        return None
+    queue = _profile_queue(value)
+    if queue is not None:
+        if interval is not None and interval != queue[0]["value"]["training_interval"]:
+            raise ValueError("research_queue_current_interval")
+        return queue[0]
+    value = research_configuration(value)
     if value.get("training_clock"):
         selected = value["training_interval"] if interval is None else interval
         a, b = value["training_interval"].split("-")
@@ -636,12 +672,25 @@ def node_research(root, *, interval=None):
 
 def matches_node_research(root, reference):
     if type(reference) is not dict:return False
+    queue = research_queue(root)
+    if queue is not None:
+        return reference in queue
     try:current = node_research(root, interval=reference["value"]["training_interval"])
     except (KeyError, ValueError):return False
     return current == reference
 
 
+def queued_successor(queue, previous):
+    index = queue.index(previous) + 1 if previous in queue else 0
+    return queue[index] if index < len(queue) else None
+
+
 def next_node_research(root, previous):
+    # The committed input manifest is the cursor. A failed acquisition or a
+    # restart will select the same entry until the original publisher commits.
+    queue = research_queue(root)
+    if queue is not None:
+        return queued_successor(queue, previous)
     current = node_research(root)
     if current is None:return None
     if current["value"].get("training_clock") == "EXPANDING_CLOSED_UTC_DAY":
@@ -659,6 +708,14 @@ def next_node_research(root, previous):
 
 
 def freeze_node_research(root, configuration):
+    queue = research_queue(root)
+    if queue is not None:
+        if configuration not in queue:
+            raise ValueError("research_queue_changed_before_freeze")
+        for entry in queue:
+            path = _safe(root, "freeze/research_configs/" + entry["sha256"] + ".json")
+            S.exclusive(path, S.canonical(entry["value"]) + b"\n")
+        return "freeze/research_configs/" + configuration["sha256"] + ".json"
     current = node_research(root, interval=configuration["value"]["training_interval"])
     if current != configuration:raise ValueError("research_configuration_changed_before_freeze")
     path = _safe(root, NODE_RESEARCH_PATH)

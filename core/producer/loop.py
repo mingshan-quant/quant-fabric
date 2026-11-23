@@ -858,6 +858,9 @@ def _native_after_registered(root, delivery_wait, python, run):
         registered=R.preregister_fresh(root,version)
         if registered["state"].startswith("WAIT_"):
             if R.local_context(root,version).get('research_configuration') is not None:
+                if registered.get("waiting") and R.C.research_queue(root) is not None:
+                    # A blocked original/result is not exhaustion of this arm.
+                    return registered["waiting"][0]["reason"]
                 incoming=I.advance(root,python)
                 newer=S.state_locked(root).get("input_version_current")
                 if newer==version:return incoming.get('state',incoming.get('reason',registered['state']))
@@ -909,6 +912,8 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
     invalid_transport = (signer is not None or opener is not None) if research_only else (signer is None or opener is None)
     if not R.native_mode() or invalid_transport:
         raise ValueError("native_explicit_TEST_node_entry_required")
+    if not research_only and R.C.research_queue(root) is not None:
+        raise ValueError("reviewed_development_queue_requires_unsigned_research_resident")
     with S.lock(root/"state/.core-loop.lock",wait=False):
         with snapshot_writes(root):
             R.bootstrap_native(root)

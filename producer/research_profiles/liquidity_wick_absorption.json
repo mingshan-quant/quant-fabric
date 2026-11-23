@@ -12,6 +12,19 @@
   "fee_per_side": 0.0005,
   "coordinates": [["mean_reversion", "MRLiquidityWick", 2, 24, "0", "-0.035"]],
   "liquidity_wick": "ABSORPTION",
+  "comparison_sprint": {
+    "state": "FROZEN_METHOD_NOT_RANKING",
+    "execution_scope": "OFFLINE_EVALUATOR_ONLY",
+    "rankings_enabled": false,
+    "comparison_id": "LIQUIDITY_WICK_ABSORPTION_V1",
+    "arm": "liquidity_wick_absorption",
+    "compare": "同一UTC事件、币种及共用账户，吸收对延续；同时列未成交、止损、覆盖和空仓基准0。",
+    "denominator": "稳定完整的共同开发窗，按该窗各臂全部实际成交计算总净额，不删除一臂错失的机会。",
+    "cost": "同数据、费率、资本与机会窗；基本费和双倍手续费各算一次，资金费按实际带符号现金流计一次。",
+    "funding": "常规00/08/16 UTC结算、按时成交01→03、05→07、09→11、13→15、17→19、21→23时，资金费=0。逐笔实际持仓与该币真实结算时间无交集即记0，无需该笔结算价。时刻缺失、成交恰在边界或发生交集，须按原始顺序与结算现金流核清，不能猜0。",
+    "retain_if": "吸收臂在基本费和双费两种口径下的全窗净额均严格大于延续臂和空仓0，且通过本配置criteria的样本、折、无前视和递归检查。",
+    "disposition": "必要输入缺失、任一臂样本不足或无法计算比较量标缺证/样本不足。可判而未达保留条件则淘汰；计全部试验，开发结果不得晋级实盘。"
+  },
   "criteria": {
     "cost_multiplier": 2,
     "funding_required": true,
