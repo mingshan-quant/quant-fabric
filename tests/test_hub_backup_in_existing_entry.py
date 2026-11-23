@@ -81,16 +81,18 @@ class HubBackupTests(unittest.TestCase):
   path=self.missing.parent.parent/'control/backup_never_loaded_retirement.json';path.parent.mkdir();path.write_bytes(B.wire(packet));path.chmod(0o600)
   self.run,self.digest=old,old_digest
   return path,packet,ref
- def initialized_retired_fixture(self):
+ def initialized_retired_fixture(self,*,legacy=False):
   from executor.freqtrade_bootstrap import EntryGuard
   from executor.account_native_client import WorkerPermit
-  from executor.position_policy import dynamic_policy
+  from executor.position_policy import LEGACY_POLICY, dynamic_policy
   path,packet,ref=self.retired_fixture('FAILED_UNINITIALIZED_START')
   run,digest=packet['run_id'],packet['package_sha256'];state=path.parent.parent/'state'
   binding=dict(mode='LIVE',run_id=run,package_sha256=digest,account_gate_scope=dict(
    environment='LIVE',live_enabled=True,run_id=run,package_sha256=digest,entry_mode='STRATEGY',
    adapter_status='LIVE_NATIVE_SHARED_BRIDGE_V1',signal_ttl_seconds=60,exchange='binance',account_id='test',
    account_policy=dynamic_policy()))
+  if legacy:
+   binding['account_gate_scope'].update(account_policy=LEGACY_POLICY,leverage=LEGACY_POLICY['max_leverage'],max_order_notional=LEGACY_POLICY['max_order_notional'])
   guard=EntryGuard(binding,path.parent/'entry_gate.json',state);WorkerPermit(binding,guard,control_owner=os.getuid())
   pin=B.hub_empty_native_journal(guard.db,os.getuid());body=guard.db.read_bytes()
   event=B.decode(base64.b64decode(packet['originals']['rotation']['raw_b64']))
@@ -116,6 +118,21 @@ class HubBackupTests(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,'HUB_EMPTY_JOURNAL_HISTORY'):self.archive()
   journal.unlink();path.write_bytes(B.wire(packet))
   with self.assertRaises((B.Refusal,FileNotFoundError)):self.archive()
+ def test_legacy_initialized_retirement_still_restores_the_original_proof(self):
+  path,packet,journal=self.initialized_retired_fixture(legacy=True)
+  old=B.hub_empty_native_journal(journal,os.getuid())
+  self.assertNotIn('account_native_peer_inputs',old['tables'])
+  retired=B.hub_restore(self.archive(),self.directory)['never_loaded_retirements'][packet['package_sha256']]
+  self.assertEqual(base64.b64decode(retired['packet']['raw_b64']),path.read_bytes())
+ def test_peer_journal_requires_exact_schema_and_no_peer_rows(self):
+  _,_,journal=self.initialized_retired_fixture()
+  self.assertEqual(B.hub_empty_native_journal(journal,os.getuid())['tables']['account_native_peer_inputs'],0)
+  for sql,code in [('INSERT INTO account_native_peer_inputs VALUES("client","hash","fact")','HUB_EMPTY_JOURNAL_HISTORY'),
+                   ('ALTER TABLE account_native_peer_inputs ADD COLUMN other TEXT','HUB_EMPTY_JOURNAL_SCHEMA'),
+                   ('CREATE TABLE unrelated(value TEXT)','HUB_EMPTY_JOURNAL_SCHEMA')]:
+   with self.subTest(sql=sql),contextlib.closing(sqlite3.connect(':memory:'))as c:
+    c.deserialize(journal.read_bytes());c.execute(sql);c.commit()
+    with self.assertRaisesRegex(B.Refusal,code):B.hub_empty_native_journal_bytes(c.serialize())
  def test_real_restart_intent_without_preflight_uses_original_same_start_binding(self):
   path,packet,journal=self.initialized_retired_fixture()
   fault=B.decode(base64.b64decode(packet['originals']['fault']['raw_b64']))
