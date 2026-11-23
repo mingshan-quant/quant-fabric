@@ -355,17 +355,20 @@ class JointRound(unittest.TestCase):
 
     def test_native_default_reader_runs_only_after_signed_flat_reception(self):
         _, witness, originals = self._hub_flat_case()
-        with patch.object(F, '_nr_read_paper_originals', return_value=originals) as read:
+        with patch.object(F, '_nr_read_paper_originals', side_effect=(F.WAIT_NR_JOINT, originals)) as read:
             result = F._perform_nr_signal_replay(self.root, self.payload, self.rule)
             self.assertEqual(result['status'], 'INCOMPLETE')
             read.assert_not_called()
             self.close_and_receive()
             parent = self.hub.ack
+            self.assertIsNone(F.advance_bar_replay(self.root, python='unused', clock=self.after))
+            self.assertFalse((self.work/'decision.json').exists())
+            self.assertEqual(self.hub.ack, parent)
             self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after), 'PROGRESS')
             self.assertEqual(read.call_args.args[-1], witness)
             self.assertEqual(S.load(self.work/'decision.json')['status'], 'MATCH')
             self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after), None)
-            self.assertEqual(read.call_count, 1)
+            self.assertEqual(read.call_count, 2)
             self.assertEqual(self.hub.ack, parent)
 
     def test_empty_projection_cannot_replace_bound_position_or_order_originals(self):

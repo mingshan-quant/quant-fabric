@@ -276,12 +276,23 @@ def _outcome_slot(outcome):
 
 
 def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
-    """Capture one settled TEST view per frozen plan; identical retries recover the original locator."""
+    """Retain a settled view; a shared slot must first cover the full original signal window."""
     path = _archive_path(state_root, package_sha256, plan_sha256)
+    root = Path(state_root)
+    shared = root.parent == PAPER_SHARED_STATE
+    if shared:
+        info = PAPER_SHARED_STATE.stat()
+        _need(root.name == package_sha256 and info.st_uid == 0 and not info.st_mode & 0o022, 'archive_shared_root')
     if not path.exists():
         result = read_closed_round(state_root, run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
                                    public_config_sha256=public_config_sha256, control_sha256=control_sha256,
                                    include_originals=True)
+        if shared:
+            scope = result['source']['record']['account_gate_scope']
+            observed = _time(result['source']['control']['observed_at'])
+            _, signal_at = _outcome_slot(result)
+            if observed < _time(signal_at) + timedelta(seconds=scope['signal_ttl_seconds']):
+                return None
         raw = feedback.native_bytes(dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result),
                                         outcome=result))
         _need(len(raw) <= PAPER_ARCHIVE_BYTES, 'archive_size')
@@ -295,19 +306,18 @@ def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha
     # direction, exit and PnL. More than one completion makes a slot ambiguous.
     slot = paper_slot_directory(path.parent, *_outcome_slot(result))
     slot_ref = slot/path.name
+    if shared:
+        slot.mkdir(mode=0o700, parents=True, exist_ok=True)
     core.exclusive(slot_ref, core.canonical(locator))
-    root = Path(state_root)
-    if root.parent == PAPER_SHARED_STATE:
+    if shared:
         # Expose only the closed original and its locator, using the existing
         # paper worker's read group. Native state files keep their original ACLs.
         from producer.nr_paper_runtime import _access
-        _need(root.name == package_sha256 and PAPER_SHARED_STATE.stat().st_uid == 0
-              and not PAPER_SHARED_STATE.stat().st_mode & 0o022, 'archive_shared_root')
         gid = result['source']['record']['paper_worker_gid']
-        for directory in (path.parent, slot.parent, slot):
-            _access(directory, 0, gid, 0o750, directory=True)
         for original in (path, slot_ref):
             _access(original, 0, gid, 0o440)
+        for directory in (path.parent, slot.parent, slot):
+            _access(directory, 0, gid, 0o750, directory=True)
     return locator
 
 

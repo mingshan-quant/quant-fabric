@@ -238,7 +238,7 @@ class PaperOutcome(unittest.TestCase):
         self.assertIsNone(slot(signal_at=stamp(datetime.fromisoformat(signal)+timedelta(minutes=1))))
         with self.assertRaisesRegex(ValueError, 'slot_binding'):
             slot(public_config_sha256='b'*64)
-        with self.assertRaisesRegex(ValueError, 'nr_paper_protected_file'):
+        with self.assertRaisesRegex(ValueError, 'nr_paper_slot_owner'):
             slot(owner=os.getuid()+1)
         duplicate = paper_slot_directory(archive_path.parent, self.pair, signal)/('a'*64+'.json')
         duplicate.write_bytes(b'{}')

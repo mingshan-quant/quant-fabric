@@ -6,7 +6,7 @@ used to skip events or to assert completeness. No economic benefit is inferred
 from receipt, parent linkage or successor reservation.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import time
 import re
@@ -1705,6 +1705,7 @@ def _bar_replay_rule(root, package):
 
 NR_CONDITIONAL = 'CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL'
 NR_TWO_PAIR = 'TWO_PAIR_FLAT_ENTRY_AND_CLOSED_TRADE_V1'
+WAIT_NR_JOINT = 'WAIT_NR_JOINT_SOURCE'
 
 
 def validate_nr_shadow_arm(arm, pairs):
@@ -2072,9 +2073,24 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
         raise ValueError('NR_LIVE_PEER_NO_SIGNAL_ORIGINAL_MISSING')
     package, pair = event['package_sha256'], event['pair']
     arm = rule['shadow_arm']
-    outcome = read_retained_paper_slot(PAPER_SHARED_STATE/package, **{k:arm[k] for k in
-        ('run_id','public_config_sha256')}, package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0)
+    paper_root = PAPER_SHARED_STATE/package
+    if not paper_root.is_dir():
+        return None
+    try:
+        outcome = read_retained_paper_slot(paper_root, run_id=arm['run_id'], public_config_sha256=arm['public_config_sha256'],
+            package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0)
+    except (FileNotFoundError, PermissionError):
+        # The owner can be in the middle of publishing the original.
+        outcome = None
     if outcome is None:
+        # The prospectively registered arm can close after its LIVE parent.
+        # Keep the wait inside the frozen horizon and existing time tolerance.
+        slot = datetime.fromisoformat(body['signal_at'].replace('Z', '+00:00'))
+        closed = datetime.fromisoformat(event['closed_at'].replace('Z', '+00:00'))
+        expected = slot + timedelta(minutes=body['position_plan']['policy']['horizon_minutes'])
+        tolerance = timedelta(minutes=rule['timeframe_minutes'] * rule['entry_bar_tolerance'])
+        if datetime.now(timezone.utc) < max(expected, closed) + tolerance:
+            return WAIT_NR_JOINT
         return None
     raw = outcome['originals']
     wallet = json.loads(raw['wallet'])
@@ -2208,12 +2224,14 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable
                 originals = joint_reader(root, payload, rule)
             elif FLAT_WITNESS in result:
                 originals = _nr_read_paper_originals(payload, rule, frozen, result[FLAT_WITNESS])
-            if originals is not None:
+            if originals == WAIT_NR_JOINT:
+                result['status'] = WAIT_NR_JOINT
+            elif originals is not None:
                 result.update(_nr_two_pair_comparison(root, payload, rule, frozen, result, originals))
         except S.LockBusy:
             # A busy writer prevented inspection. Retry on a later normal tick
             # before persisting a verdict about the independently captured data.
-            result['status'] = 'WAIT_NR_JOINT_SOURCE'
+            result['status'] = WAIT_NR_JOINT
         except (OSError, KeyError, ValueError, TypeError, IndexError, ArithmeticError, AttributeError, RecursionError) as error:
             result['joint_input_gap'] = str(error)[:160]
     return result
@@ -2982,7 +3000,7 @@ def advance_bar_replay(root, *, python, run=None, clock=None, nr_joint_reader=No
                 except BlockingIOError:raise
                 except (ValueError,OSError,KeyError)as exc:
                     result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
-                if result.get('status') in ('WAIT_CLOSED_CANDLE','WAIT_NR_JOINT_SOURCE'):continue
+                if result.get('status') in ('WAIT_CLOSED_CANDLE', WAIT_NR_JOINT):continue
                 stamp=S.now()if clock is None else datetime.fromtimestamp(clock,timezone.utc).isoformat()
                 S.exclusive(attempt/'decision.json',S.canonical(dict(intent,**result,payload_sha256=S.digest(payload),completed_at=stamp))+b'\n')
         except BlockingIOError:return 'WAIT_FEEDBACK_REPLAY_CHILD'

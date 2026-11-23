@@ -157,13 +157,19 @@ class NativePaperRuntime(unittest.TestCase):
         control = work/'control/entry_gate.json'
         root = NativeAccountRoot(consumer, binding, worker_uid=1000)
 
-        def poll(first_pair_price=100., capture_plan=None):
+        def poll(first_pair_price=100., capture_plan=None, at=None):
             def quotes(pairs):
-                now = datetime.now(timezone.utc)
+                now = at or datetime.now(timezone.utc)
                 return {p:dict(mark=str(first_pair_price if i==0 else 100.), observed_at=stamp(now))
                         for i,p in enumerate(pairs)}
-            return observe_native(consumer, binding, root, pid=worker.pid, quote_source=quotes,
-                                  capture_plan=capture_plan)
+            from executor import freqtrade_supervisor as supervisor
+            risk = supervisor.risk_control
+            now = lambda: at or datetime.now(timezone.utc)
+            with (patch.object(supervisor, 'risk_control', side_effect=lambda *args:risk(*args, now=at)),
+                  patch.object(root, 'clock', side_effect=now),
+                  patch.object(root.gate, 'clock', side_effect=now)):
+                return observe_native(consumer, binding, root, pid=worker.pid, quote_source=quotes,
+                                      capture_plan=capture_plan)
 
         selected = work/'control/worker_selected.json'
         identity = json.loads(selected.read_bytes())
@@ -185,19 +191,35 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertFalse(order('enter'))
         self.assertTrue(order('close'))
         plan, = (work/'state/paper_entry_plans').glob('*.json')
-        _, loc = poll(103., capture_plan=plan.stem)
+        context = json.loads(json.loads(plan.read_bytes())['opportunities'][case.pairs[0]])
+        slot = datetime.fromisoformat(context['candle_closed_at'])
+        cutoff = slot+timedelta(seconds=params['account_policy']['signal_ttl_seconds'])
+        early_wait = datetime.now(timezone.utc) < cutoff
+        if early_wait:
+            _, pending = poll(103., capture_plan=plan.stem)
+            self.assertIsNone(pending)
+            self.assertFalse((work/'paper_closed_rounds').exists())
+        observed = max(datetime.now(timezone.utc), cutoff)+timedelta(seconds=1)
+        _, loc = poll(103., capture_plan=plan.stem, at=observed)
         control_pin = fixtures.P.S.file_hash(control)
-        poll(103.)
+        poll(103., at=observed+timedelta(seconds=1))
         self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
         closed = read_retained_round(case.state_root, **loc)
         self.assertEqual((closed['state'],closed['round_execution']['net_profit']), ('CLOSED','1.2371936'))
         archive = work/'paper_closed_rounds'/(plan.stem+'.json')
         locator, = (archive.parent/'slots').glob('*/*.json')
         query = ("import hashlib,json,os,pathlib,sys\n"
-                 "archive, locator = map(pathlib.Path, sys.argv[1:])\n"
+                 "from producer.paper_forward_comparison import read_retained_paper_slot\n"
+                 "archive, locator, root = map(pathlib.Path, sys.argv[1:4])\n"
                  "assert not any(os.access(p, os.W_OK) for p in (archive, locator, locator.parent))\n"
-                 "assert hashlib.sha256(archive.read_bytes()).hexdigest() == json.loads(locator.read_bytes())['archive_sha256']\n")
-        subprocess.run([sys.executable, '-B', '-c', query, str(archive), str(locator)], check=True,
+                 "assert hashlib.sha256(archive.read_bytes()).hexdigest() == json.loads(locator.read_bytes())['archive_sha256']\n"
+                 "result = read_retained_paper_slot(root, **json.loads(sys.argv[4]), owner=0)\n"
+                 "assert result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n")
+        slot_query = dict(run_id=receipt['run_id'], package_sha256=case.digest,
+                          public_config_sha256=receipt['public_config_sha256'], pair=case.pairs[0],
+                          signal_at=context['candle_closed_at'])
+        subprocess.run([sys.executable, '-B', '-c', query, str(archive), str(locator),
+                        str(case.state_root), json.dumps(slot_query)], check=True,
             user=1000, group=1000, extra_groups=[], text=True, timeout=10)
         for original in (archive, locator):
             self.assertEqual((original.stat().st_uid,original.stat().st_gid,original.stat().st_mode&0o777), (0,1000,0o440))
@@ -231,6 +253,7 @@ class NativePaperRuntime(unittest.TestCase):
             archive=loc['archive_sha256'], reconcile=closed['event']['reconcile'],
             net_profit=closed['round_execution']['net_profit'],
             registry_mode=oct(consumer.db.stat().st_mode&0o777), image=loaded['engine_image'],
+            early_wait_verified=early_wait,
             scope='KEYLESS_ISOLATED_TEST_WITH_FIXTURE_MARKET')),flush=True)
 
 

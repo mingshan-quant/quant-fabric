@@ -72,13 +72,17 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
     from producer.freqai_research import _core_supply
     core = _core_supply()
     root = Path(state_root)
-    if (not root.is_absolute() or root != root.resolve() or root.stat().st_mode & 0o022
+    if (not root.is_absolute() or root != root.resolve()
             or not re.fullmatch(r'[0-9a-f]{64}', package_sha256)):
         raise ValueError('nr_paper_slot_root')
     archive_dir = root/package_sha256/'paper_closed_rounds'
     slot = paper_slot_directory(archive_dir, pair, signal_at)
     if not slot.is_dir():
         return None
+    for path in (root, archive_dir.parent, archive_dir, slot.parent, slot):
+        info = path.stat()
+        if info.st_uid != owner or info.st_mode & 0o022:
+            raise ValueError('nr_paper_slot_owner')
 
     def unique_locator():
         selected = None
