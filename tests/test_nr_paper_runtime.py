@@ -192,7 +192,7 @@ class NativePaperRuntime(unittest.TestCase):
         def poll(first_pair_price=100., *, custody=False, at=None):
             def quotes(pairs):
                 now = at or datetime.now(timezone.utc)
-                return {p:dict(mark=str(first_pair_price if i==0 else 100.), observed_at=stamp(now))
+                return {p:dict(mark=Decimal(str(first_pair_price if i==0 else 100.)), observed_at=stamp(now))
                         for i,p in enumerate(pairs)}
             from executor import freqtrade_supervisor as supervisor
             risk = supervisor.risk_control
@@ -252,7 +252,11 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertFalse(order('enter'))
         self.assertEqual(poll()[0]['permit_state'], 'AUTHORIZED')
         self.assertTrue(order('enter'))
+        before_fill = json.loads(control.read_bytes())
         poll()
+        after_fill = json.loads(control.read_bytes())
+        self.assertEqual(after_fill['reconciliation'], 'PASS')
+        self.assertNotEqual(after_fill['snapshot_sha256'], before_fill['snapshot_sha256'])
         self.assertEqual(expired_stage(),receipt)
         self.assertEqual(order('gate_at_expiry'),[False,'entry_control_closed'])
         self.assertFalse(order('enter'))
