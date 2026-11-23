@@ -95,9 +95,13 @@ def consume_journal(reader,out=None):
   if out is not None:out.write(block)
  return reader.pin()
 
+def streamed_data_file(name):
+ return name==JOURNAL or re.fullmatch(
+  r'papers/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
+  name) is not None
+
 def data_file_pin(path,name,limits):
- # Trial history has no per-file cap; the existing physical data budget applies.
- if name==JOURNAL:
+ if streamed_data_file(name):
   with journal_reader(path,limits['data'])as reader:return consume_journal(reader)
  raw=read_file(path,limits['file'],False);need(b"PRIVATE KEY-----"not in raw,"PRIVATE_KEY_CONTENT")
  return dict(bytes=len(raw),sha256=sha(raw))
@@ -332,6 +336,20 @@ def capture_papers(archive,root,volume,meta,limits):
  meta.update(paper_volume=volume,paper_databases={},paper_consistency='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT')
  for name,path in sorted(paths.items()):
   mode=stat.S_IMODE(path.stat().st_mode)
+  namespace='/'.join(name.split('/')[:2])
+  info=tarfile.TarInfo(name);info.mode,info.uid,info.gid=mode,1000,1000
+  if streamed_data_file(name):
+   # This report retains original funding pages, so it grows with the observation window.
+   paper_unchanged(ids[name],ident(path.lstat()),'file_before_read',name)
+   with journal_reader(path,limits['data'])as reader:
+    info.size=reader.size
+    total=meta['logical_bytes']+reader.size
+    data_bound(total,len(meta['files'])+1,limits,namespace)
+    archive.addfile(info,reader)
+    meta['files'][name]=dict(**reader.pin(),mode=mode)
+   paper_unchanged(ids[name],ident(path.lstat()),'file_after_read',name)
+   meta['logical_bytes']=total
+   continue
   if name in databases:
    # One bounded scratch DB at a time. No source checkpoint, freeze or raw WAL copy.
    with tempfile.TemporaryDirectory(prefix='qf-paper-',dir=Path(tempfile.gettempdir()).resolve())as tmp:
@@ -349,9 +367,9 @@ def capture_papers(archive,root,volume,meta,limits):
    paper_unchanged(ids[name],ident(path.lstat()),'file_after_read',name)
   need(b'PRIVATE KEY-----'not in raw and path.suffix.lower()not in('.pem','.key')and path.name not in('.env','auth.json','id_rsa','id_ed25519'),'DATA_SECRET_SCOPE')
   meta['logical_bytes']+=len(raw)
-  data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,'/'.join(name.split('/')[:2]))
+  data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,namespace)
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
-  info=tarfile.TarInfo(name);info.size,info.mode,info.uid,info.gid=len(raw),mode,1000,1000;archive.addfile(info,io.BytesIO(raw))
+  info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root)
  paper_unchanged(ids,after_ids,'inventory_identity')
  paper_unchanged(dirs,after_dirs,'inventory_directory')
@@ -452,10 +470,11 @@ def validate_archive(data,limits=None):
    if m.name in dirs:
     need(m.isdir()and m.mode==dirs[m.name]and not m.mode&~0o777,"ARCHIVE_DIRECTORY");continue
    pin=files[m.name]
-   need(m.isfile()and not m.islnk()and (m.name.startswith("runtime/")or paper_path(m.name))and 0<=m.size<=(limits['data']if m.name==JOURNAL else limits["file"])
+   streamed=streamed_data_file(m.name)
+   need(m.isfile()and not m.islnk()and (m.name.startswith("runtime/")or paper_path(m.name))and 0<=m.size<=(limits['data']if streamed else limits["file"])
     and m.size==pin["bytes"]and m.mode==pin["mode"]and not m.mode&~0o777,"ARCHIVE_FILE_TYPE_BOUND")
    total+=m.size;need(total<=limits["data"],"ARCHIVE_LOGICAL_BOUND")
-   if m.name==JOURNAL:
+   if streamed:
     with tf.extractfile(m)as source:actual=consume_journal(JournalReader(source,m.size,"ARCHIVE_SECRET"))
     need(actual=={k:pin[k]for k in('bytes','sha256')},"ARCHIVE_HASH")
    else:
@@ -555,7 +574,7 @@ def restore_tree(data,dest,limits=None,modules=None):
    # Flush each file with its final mode once. The loop below flushes every
    # directory before verification; a crash before that cannot promote a backup.
    p.parent.mkdir(parents=True,exist_ok=True)
-   if m.name==JOURNAL:
+   if streamed_data_file(m.name):
     fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
     with os.fdopen(fd,'wb')as out,tf.extractfile(m)as source:
      os.fchmod(out.fileno(),m.mode)
@@ -594,7 +613,8 @@ def restore_stream(source,dest,limits=None,modules=None):
   archive.flush();archive.seek(0)
   return restore_tree(archive,dest,limits,modules)
 
-HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,data_file_pin,fsync_dir,exclusive,safe_name,
+HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
+  streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
   verify_source,paper_path,paper_inventory,paper_unchanged,data_bound,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
 
