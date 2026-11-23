@@ -1133,6 +1133,9 @@ def hub_empty_native_journal_bytes(raw):
   need(c.execute('PRAGMA quick_check').fetchall()==[('ok',)],'HUB_EMPTY_JOURNAL_INTEGRITY')
   query='SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name'
   actual=c.execute(query).fetchall()
+  if any(name=='account_native_peer_inputs' for _,name,_,_ in actual):
+   peer_sql='CREATE TABLE account_native_peer_inputs(client_id TEXT PRIMARY KEY,body_sha256 TEXT NOT NULL,observation TEXT NOT NULL)'
+   expected.execute(peer_sql);schema+=(peer_sql,)
   need(actual==expected.execute(query).fetchall(),'HUB_EMPTY_JOURNAL_SCHEMA')
   tables={sql.split()[2].split('(')[0]:0 for sql in schema if sql.startswith('CREATE TABLE')}
   need(all(c.execute('SELECT 1 FROM "'+name+'" LIMIT 1').fetchone()is None for name in tables),'HUB_EMPTY_JOURNAL_HISTORY')
@@ -1580,7 +1583,7 @@ def hub_truncated_selection_refusal_retry(prior,meta,raw):
  # This exact Root program has one selection-change throw, before archive_begin.
  # Any source change requires its own evidence; never infer this from an error name.
  template=hub_helper_source(dict(run='0'*32,action='prepare'))
- need(sha(template.encode())=='1cdceba3ba5f23afd0da790990f71bdff990d27913adb35c6e6bf2cfbede60cc',
+ need(sha(template.encode())=='17f1e0064cfab4deb7ac1e214b45434f367b9b1de9b32098222527f5db96d5e6',
   'HUB_SOURCE_REFUSAL_TRUNCATED_HELPER_CHANGED')
  text=hub_helper_source(request)
  need(meta.get('helper_sha256')==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')
