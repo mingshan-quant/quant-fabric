@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack
 import json
 import os
+import re
 import ssl
 import time
 import urllib.error
@@ -528,6 +529,45 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         raise
 
 
+def _native_shadow_ready(manifest, package, prepared_sha256):
+    """Read the two exact Root publications from the existing readonly paper mount."""
+    from feedback_state import _json
+    from producer.freqai_research import _commission_utc
+    from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
+    from producer.paper_forward_comparison import PAPER_SHARED_STATE, _protected_paper_bytes
+
+    root = PAPER_SHARED_STATE
+    base = root/package/package
+    directory = base/'control'
+    run = 'paper-'+package[:32]
+    try:
+        if S.digest(manifest) != package or not os.statvfs(root).f_flag & os.ST_RDONLY or directory.resolve() != directory:
+            return None
+        for path in (root.parent, root, base.parent, base, directory):
+            info = path.stat()
+            if info.st_uid != 0 or info.st_mode & 0o022 or not path.is_dir():
+                return None
+        ready = _json(_protected_paper_bytes(directory/'shadow_ready.json', 0, 4096))
+        raw = _protected_paper_bytes(directory/'entry_gate.json', 0, MAX_RESPONSE)
+        gate = _json(raw)
+        public = ready['public_config_sha256']
+        expected = dict(schema_version=1, state='RUNNING_KEYLESS_TEST', run_id=run,
+            package_sha256=package, prepared_sha256=prepared_sha256, public_config_sha256=public,
+            control_sha256=S.digest(raw), observed_at=gate['observed_at'], valid_until=gate['valid_until'],
+            engine=LOCAL_ENGINE['version'], engine_image=LOCAL_IMAGE, dry_run=True, exchange_credentials_present=False)
+        unsigned = _json(manifest)
+        observed, until = map(_commission_utc, (gate['observed_at'], gate['valid_until']))
+        now = datetime.now(timezone.utc)
+        if (S.canonical(ready) != S.canonical(expected) or not re.fullmatch('[0-9a-f]{64}', public)
+                or (gate['run_id'],gate['package_sha256'],gate['reconciliation']) != (run,package,'PASS')
+                or not _commission_utc(unsigned['generated_at']) <= observed <= now < min(until,_commission_utc(unsigned['expires_at']))
+                or (until-observed).total_seconds() > 15):
+            return None
+        return dict(run_id=run, public_config_sha256=public)
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        return None
+
+
 def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shadow_provider=None):
     """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
@@ -536,6 +576,13 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        if 'paper_shadow' in inputs:
+            selection = inputs.pop('paper_shadow')
+            if (type(selection) is not dict or type(selection.get('package_id')) is not str
+                    or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',selection['package_id'])):
+                raise ValueError('native_paper_shadow_selection')
+        else:
+            selection = None
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
         prepared=P.prepare(root,**inputs)
         if inputs.get('execution_probe')is not None:
@@ -549,11 +596,25 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 registration.update(consume_feedback.freeze_forward_package_replay(
                     root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
             check_shadow = None
-            if shadow_provider is not None:
+            provider = shadow_provider if selection is None else None
+            if selection is not None:
+                kw = prepared['publish_kwargs']
+                if kw['package_id'] == selection['package_id']:
+                    if (set(selection) != {'package_id','prepared_sha256'} or type(selection['prepared_sha256']) is not str
+                            or not re.fullmatch('[0-9a-f]{64}',selection['prepared_sha256'])):
+                        raise ValueError('native_paper_shadow_selection')
+                    from continuing_plan import _safe
+                    marker = _safe(root,kw['outbox_metadata']['deployment_ref']['path']).with_name('PREPARED.json')
+                    if marker.is_symlink() or S.file_hash(marker) != selection['prepared_sha256']:
+                        raise ValueError('native_paper_shadow_prepared_changed')
+
+                    def provider(raw_manifest, manifest_sha256):
+                        return _native_shadow_ready(raw_manifest, manifest_sha256, selection['prepared_sha256'])
+            if provider is not None:
                 pairs = json.loads(prepared['publish_kwargs']['files']['config_fragment.json'])['pairs']
 
                 def check_shadow(raw_manifest, manifest_sha256):
-                    arm = shadow_provider(raw_manifest, manifest_sha256)
+                    arm = provider(raw_manifest, manifest_sha256)
                     if arm is not None:
                         consume_feedback.validate_nr_shadow_arm(arm, pairs)
                     return arm

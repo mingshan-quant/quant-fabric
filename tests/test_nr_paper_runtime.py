@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
@@ -55,6 +56,8 @@ def _child():
                     result = bot.execute_entry(pair, 20., 100., enter_tag=tag)
                 elif op == 'gate':
                     result = bot._qf_guard.allow()
+                elif op == 'gate_at_expiry':
+                    result = bot._qf_guard.allow(now=datetime.fromisoformat(receipt['expires_at']))
                 elif op == 'close':
                     trade, = Trade.get_open_trades()
                     case.rates[pair] = 103.
@@ -76,18 +79,29 @@ def _child():
                      'ARM64 fixture with isolated SETUID/SETGID and CHOWN')
 class NativePaperRuntime(unittest.TestCase):
     def test_split_process_install_reopen_and_real_sdk_round(self):
+        self._run_round(dynamic_fees=False)
+
+    @unittest.skipUnless(os.environ.get('QF_TEST_PAPER_WRITE') and os.environ.get('QF_TEST_FEE_READONLY'),
+                         'requires isolated named paper and fee volumes')
+    def test_real_fee_original_and_signer_mount(self):
+        self._run_round(dynamic_fees=True)
+
+    def _run_round(self, *, dynamic_fees):
         from executor.account_native_client import atomic
         from executor.account_native_root import NativeAccountRoot
         from executor.daily_probe_ctl import stamp
         from producer import nr_paper_outcome
+        from producer.nr_paper_custody import custody_tick
         from producer.nr_paper_outcome import read_retained_round
+        from producer import nr_paper_process, nr_paper_runtime
         from producer.nr_paper_runtime import confirm_native_load, observe_native, prepare_native
 
-        case = fixtures.PaperProcess()
+        case = fixtures.PaperProcess('test_reference_fee_native_eth') if dynamic_fees else fixtures.PaperProcess()
         self.addCleanup(case.doCleanups)
         case.setUp()
         case.state_root.parent.chmod(0o755)
-        share = case.state_root.parent/'shared_paper'
+        share = (Path(os.environ['QF_TEST_PAPER_WRITE'])/'native_frozen_rounds'
+                 if dynamic_fees else case.state_root.parent/'shared_paper')
         share.mkdir(mode=0o755)
         case.state_root = share/case.digest
         case.state_root.mkdir(mode=0o700)
@@ -95,6 +109,9 @@ class NativePaperRuntime(unittest.TestCase):
         receipt = case.stage()
         params = dict(account_policy=case.position_policy(), simulation_wallet=500, source_commit='5'*40,
                       worker_uid=1000, worker_gid=1000)
+        if dynamic_fees:
+            case.fee_publish.chmod(0o755)
+            params['paper_commission'] = case.fee_spec
         unrelated = Path(receipt['input_dir'])/'not-published.json'
         unrelated.write_text('{}')
         unrelated.chmod(0o600)
@@ -109,6 +126,19 @@ class NativePaperRuntime(unittest.TestCase):
                          (0,1000,0o640))
         with self.assertRaisesRegex(ValueError, 'runtime_registry_conflict'):
             prepare_native(receipt, **dict(params, source_commit='6'*40))
+        pins = {k:receipt[k] for k in ('run_id','package_sha256','prepared_sha256','public_config_sha256')}
+        expired_at = datetime.fromisoformat(receipt['expires_at']) + timedelta(seconds=1)
+
+        def expired_stage():
+            with (patch.object(nr_paper_process,'datetime',wraps=datetime) as environment,
+                  patch.object(nr_paper_runtime,'datetime',wraps=datetime) as runtime):
+                environment.now.return_value = runtime.now.return_value = expired_at
+                with self.assertRaisesRegex(ValueError,'expired_or_future'):
+                    nr_paper_process.read_stage(case.state_root,**pins)
+                return nr_paper_runtime.read_native_stage(case.state_root,**pins)
+
+        with self.assertRaisesRegex(ValueError,'expired_registered_book'):
+            expired_stage()
 
         work = case.state_root/case.digest
         log = self.enterContext((case.state_root.parent/'worker.stderr').open('w+'))
@@ -156,8 +186,9 @@ class NativePaperRuntime(unittest.TestCase):
 
         control = work/'control/entry_gate.json'
         root = NativeAccountRoot(consumer, binding, worker_uid=1000)
+        exported = set()
 
-        def poll(first_pair_price=100., capture_plan=None, at=None):
+        def poll(first_pair_price=100., *, custody=False, at=None):
             def quotes(pairs):
                 now = at or datetime.now(timezone.utc)
                 return {p:dict(mark=str(first_pair_price if i==0 else 100.), observed_at=stamp(now))
@@ -168,17 +199,50 @@ class NativePaperRuntime(unittest.TestCase):
             with (patch.object(supervisor, 'risk_control', side_effect=lambda *args:risk(*args, now=at)),
                   patch.object(root, 'clock', side_effect=now),
                   patch.object(root.gate, 'clock', side_effect=now)):
+                if custody:
+                    readback, notices = custody_tick(consumer,binding,root,pid=worker.pid,exported=exported,
+                        quote_source=quotes)
+                    return readback['account_gate'], notices
                 return observe_native(consumer, binding, root, pid=worker.pid, quote_source=quotes,
-                                      capture_plan=capture_plan)
+                                      capture_plan=None)
 
         selected = work/'control/worker_selected.json'
         identity = json.loads(selected.read_bytes())
         atomic(selected, dict(identity, start_ticks=identity['start_ticks']+1), mode=0o440)
         with self.assertRaisesRegex(ValueError, 'observer_unselected_worker'):
-            poll()
+            poll(custody=True)
         self.assertFalse(control.exists())
+        ready = control.with_name('shadow_ready.json')
+        self.assertFalse(ready.exists())
         atomic(selected, identity, mode=0o440)
-        poll()
+        if dynamic_fees:
+            case.publish_fees(('-.0001','.00035'),('.00022','.00047'))
+            poll(custody=True)
+            self.assertFalse(ready.exists())
+            self.assertEqual(case.publish_fees(('.00015','.00035'),('.00022','.00047')),case.entry_fee_sha)
+            current = case.fee_publish/'CURRENT.json'
+            current.chmod(0o600)
+            poll(custody=True)
+            self.assertFalse(ready.exists())
+            current.chmod(0o644)
+        _, pending = poll(custody=True)
+        self.assertEqual(pending, [])
+        proof = json.loads(ready.read_bytes())
+        self.assertEqual(proof['state'], 'RUNNING_KEYLESS_TEST')
+        self.assertEqual(proof['control_sha256'], fixtures.P.S.file_hash(control))
+        self.assertFalse(proof['exchange_credentials_present'])
+        self.assertEqual((proof['package_sha256'],proof['prepared_sha256']),
+                         (receipt['package_sha256'],receipt['prepared_sha256']))
+        self.assertEqual((ready.stat().st_uid,ready.stat().st_mode&0o777), (0,0o444))
+        if dynamic_fees:
+            query = ("import json,os,sys\n"
+                     "from tests.test_nr_selected_shadow import IO\n"
+                     "assert os.statvfs('/papers').f_flag & os.ST_RDONLY\n"
+                     "reading = IO._native_shadow_ready(sys.argv[1].encode(),sys.argv[2],sys.argv[3])\n"
+                     "assert reading == json.loads(sys.argv[4]), reading\n")
+            subprocess.run([sys.executable,'-B','-c',query,case.unsigned.decode(),case.digest,
+                            receipt['prepared_sha256'],json.dumps({k:proof[k] for k in ('run_id','public_config_sha256')})],
+                           user=1000,group=1000,extra_groups=[],check=True,timeout=10)
         previous = json.loads(control.read_bytes())
         previous['paper_process']['start_ticks'] += 1
         atomic(control, previous, mode=0o444)
@@ -188,7 +252,11 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertEqual(poll()[0]['permit_state'], 'AUTHORIZED')
         self.assertTrue(order('enter'))
         poll()
+        self.assertEqual(expired_stage(),receipt)
+        self.assertEqual(order('gate_at_expiry'),[False,'entry_control_closed'])
         self.assertFalse(order('enter'))
+        if dynamic_fees:
+            exit_fee_sha = case.publish_fees(('.00017','.00033'),('.00024','.00043'))
         self.assertTrue(order('close'))
         plan, = (work/'state/paper_entry_plans').glob('*.json')
         context = json.loads(json.loads(plan.read_bytes())['opportunities'][case.pairs[0]])
@@ -197,21 +265,62 @@ class NativePaperRuntime(unittest.TestCase):
         archive = work/'paper_closed_rounds'/(plan.stem+'.json')
         early_wait = datetime.now(timezone.utc) < cutoff
         if early_wait:
-            _, pending = poll(103., capture_plan=plan.stem)
-            self.assertIsNone(pending)
+            _, pending = poll(103., custody=True)
+            self.assertEqual(pending,[dict(plan_sha256=plan.stem,state='WAIT_ORIGINAL_SIGNAL_WINDOW')])
             saved_archive = archive.read_bytes()
             self.assertFalse((archive.parent/'slots').exists())
         observed = max(datetime.now(timezone.utc), cutoff)+timedelta(seconds=1)
         with patch.object(nr_paper_outcome, 'read_closed_round', wraps=nr_paper_outcome.read_closed_round) as capture:
-            _, loc = poll(103., capture_plan=plan.stem, at=observed)
+            _, sealed = poll(103., custody=True, at=observed)
+        loc, = sealed
+        self.assertEqual(loc.pop('state'),'RETAINED')
+        self.assertEqual(exported,{plan.stem})
         self.assertEqual(capture.call_count, 0 if early_wait else 1)
         if early_wait:
             self.assertEqual(saved_archive, archive.read_bytes())
         control_pin = fixtures.P.S.file_hash(control)
-        poll(103., at=observed+timedelta(seconds=1))
+        self.assertEqual(poll(103., custody=True, at=observed+timedelta(seconds=1))[1],[])
         self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
         closed = read_retained_round(case.state_root, **loc)
-        self.assertEqual((closed['state'],closed['round_execution']['net_profit']), ('CLOSED','1.2371936'))
+        execution = closed['round_execution']
+        self.assertEqual(closed['state'],'CLOSED')
+        charges = tuple(Decimal(execution['fees'][leg]['amount']) for leg in ('open','close'))
+        quantity = Decimal(execution['fills'][0]['quantity'])
+        net = quantity*3-sum(charges)+Decimal(execution['funding_fees'])
+        self.assertEqual(Decimal(execution['net_profit']),net.quantize(Decimal('.00000001')))
+        if dynamic_fees:
+            import ast
+            from tests.test_nr_selected_shadow import nr
+
+            parsed = ast.parse(case.files['strategy.py'])
+            names = {'EXECUTION_COMMISSION_READ','COMMISSION_OBSERVATIONS'}
+            frozen = {node.targets[0].id:ast.literal_eval(node.value) for node in parsed.body
+                      if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
+                      and node.targets[0].id in names}
+            request, = closed['round_execution']['entry_request_evidence']['requests']
+            body = json.loads(request['body'])
+            _, quotes, ref = nr.F._nr_paper_reference(closed,request,body,frozen)
+            self.assertEqual(ref['request_sha256'], request['body_sha256'])
+            self.assertNotIn('commission_quote',body)
+            self.assertEqual(quotes[case.pairs[0]]['fee_rate'],'0.00035')
+            self.assertEqual(quotes[case.pairs[1]]['fee_rate'],'0.00047')
+            fee_originals = json.loads(closed['originals']['reference_fees'])
+            self.assertEqual(fee_originals['fills']['EXIT']['source_sha256'],exit_fee_sha)
+            self.assertEqual(fee_originals['fills']['EXIT']['order']['fee']['rate'],.00033)
+            self.assertEqual(tuple(n.quantize(Decimal('.00000001')) for n in charges),
+                             (Decimal('.01526'),Decimal('.01481964')))
+            revisions = dict(fee_originals['sources'],**{exit_fee_sha:'{}'})
+            changed = dict(closed, originals=dict(closed['originals'],
+                reference_fees=json.dumps(dict(fee_originals,sources=revisions))))
+            with self.assertRaisesRegex(ValueError,'NR_PAPER_REFERENCE_FEE_ORIGINAL'):
+                nr.F._nr_paper_reference(changed,request,body,frozen)
+            exit_fill = dict(fee_originals['fills']['EXIT'],role='maker')
+            wrong_role = dict(fee_originals['fills'],EXIT=exit_fill)
+            changed['originals']['reference_fees'] = json.dumps(dict(fee_originals,fills=wrong_role))
+            with self.assertRaisesRegex(ValueError,'NR_PAPER_REFERENCE_FEE_ORIGINAL'):
+                nr.F._nr_paper_reference(changed,request,body,frozen)
+        else:
+            self.assertEqual(execution['net_profit'],'1.2371936')
         locator, = (archive.parent/'slots').glob('*/*.json')
         query = ("import hashlib,json,os,pathlib,sys\n"
                  "from producer.paper_forward_comparison import read_retained_paper_slot\n"
@@ -223,8 +332,13 @@ class NativePaperRuntime(unittest.TestCase):
         slot_query = dict(run_id=receipt['run_id'], package_sha256=case.digest,
                           public_config_sha256=receipt['public_config_sha256'], pair=case.pairs[0],
                           signal_at=context['candle_closed_at'])
-        subprocess.run([sys.executable, '-B', '-c', query, str(archive), str(locator),
-                        str(case.state_root), json.dumps(slot_query)], check=True,
+        read_root, read_archive, read_locator = case.state_root, archive, locator
+        if dynamic_fees:
+            read_root = Path('/papers')/read_root.relative_to(share.parent)
+            read_archive = read_root/archive.relative_to(case.state_root)
+            read_locator = read_root/locator.relative_to(case.state_root)
+        subprocess.run([sys.executable, '-B', '-c', query, str(read_archive), str(read_locator),
+                        str(read_root), json.dumps(slot_query)], check=True,
             user=1000, group=1000, extra_groups=[], text=True, timeout=10)
         for original in (archive, locator):
             self.assertEqual((original.stat().st_uid,original.stat().st_gid,original.stat().st_mode&0o777), (0,1000,0o440))
@@ -247,6 +361,12 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertEqual(aborted.returncode, 23)
         self.assertTrue(consumer.db.with_name('consumer.sqlite3-journal').is_file())
         self.assertNotEqual(consumer.db.read_bytes(), original_db)
+        with self.assertRaises(sqlite3.OperationalError):
+            expired_stage()
+        with self.assertRaisesRegex(ValueError,'expired_book_recovery_identity'):
+            nr_paper_runtime.expired_native_binding(receipt,restore_as=dict(binding,run_id='different'))
+        self.assertEqual(nr_paper_runtime.expired_native_binding(receipt,restore_as=binding),binding)
+        self.assertEqual(expired_stage(),receipt)
         _, reopened = prepare_native(receipt, **params)
         self.assertEqual(reopened, binding)
         self.assertEqual(consumer.db.stat().st_mode&0o777, 0o640)
@@ -259,6 +379,8 @@ class NativePaperRuntime(unittest.TestCase):
             net_profit=closed['round_execution']['net_profit'],
             registry_mode=oct(consumer.db.stat().st_mode&0o777), image=loaded['engine_image'],
             early_wait_verified=early_wait,
+            custody_auto_capture=True, signer_readonly_mount=dynamic_fees,
+            reference_fee_archive_verified=dynamic_fees, readiness_sha256=fixtures.P.S.file_hash(ready),
             scope='KEYLESS_ISOLATED_TEST_WITH_FIXTURE_MARKET')),flush=True)
 
 

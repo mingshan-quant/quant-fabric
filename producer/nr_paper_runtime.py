@@ -45,7 +45,21 @@ def _lease(path):
         yield held
 
 
-def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit, worker_uid, worker_gid):
+def _registry_rows(store, binding_path, binding, *, restore):
+    journal = store.with_name(store.name+'-journal')
+    recovery = restore and journal.exists()
+    _need(store.resolve() == store and store.stat().st_uid == 0 and store.stat().st_nlink == 1
+          and not store.stat().st_mode & 0o022, 'runtime_registry_identity')
+    if recovery:
+        info = journal.lstat()
+        _need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1 and not info.st_mode & 0o022
+              and read_fixed(binding_path,0,limit=32000) == binding, 'runtime_recovery_identity')
+    # Only the existing Root writer, holding both leases, can perform SQLite's own rollback.
+    with closing(sqlite3.connect(store.as_uri()+('?mode=rw' if recovery else '?mode=ro'),uri=True,timeout=.5)) as db:
+        return db.execute('SELECT digest,run_id,status,record FROM runs LIMIT 2').fetchall()
+
+
+def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit, worker_uid, worker_gid, paper_commission=None):
     """Prepare a private registry before the worker starts. A reopen keeps the same record."""
     _engine()
     _need(os.geteuid() == 0 and all(type(i) is int and 0 < i < 2**31 for i in (worker_uid, worker_gid))
@@ -53,6 +67,9 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
     inputs, public = _check_stage(receipt)
     base, root = inputs.parent, inputs.parent.parent
     _private(root)
+    if paper_commission is not None:
+        from producer.nr_paper_fees import check_spec
+        check_spec(paper_commission, public, root, require_mount=True)
     run, package = receipt['run_id'], receipt['package_sha256']
     _need(run == 'paper-' + package[:32], 'runtime_run_binding')
     state, control, store = base/'state', base/'control', root/'consumer.sqlite3'
@@ -69,7 +86,8 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
             _need(_raw(inputs/'loaded.json') == core.canonical(_loaded_fields(receipt, public)), 'runtime_resolver_receipt')
         state.mkdir(mode=0o700, exist_ok=True)
         with _lease(state/'worker.lock'):
-            cfg = config_for_worker(receipt, account_policy=account_policy, simulation_wallet=simulation_wallet)
+            cfg = config_for_worker(receipt, account_policy=account_policy, simulation_wallet=simulation_wallet,
+                                    paper_commission=paper_commission)
             profile = dict(scope=MINI_PAPER_PROFILE, engine=MINI_TEST_FT10_ENGINE)
             scope = dict(environment='TEST', exchange='binance', account_id=run.upper(), run_id=run,
                          package_sha256=package, live_enabled=False, legacy_run_ids=[],
@@ -90,21 +108,13 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                            account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=scope,
                            account_gate_config_sha256=h(scope), daily_support_sha256={},
                            paper_stage_sha256=h(receipt), paper_worker_uid=worker_uid, paper_worker_gid=worker_gid)
-            recover = journal.exists()
-            if recover:
-                info = journal.lstat()
-                _need(store.exists() and stat.S_ISREG(info.st_mode) and info.st_uid == 0
-                      and info.st_nlink == 1 and not info.st_mode & 0o022
-                      and read_fixed(inputs/'binding.json',0,limit=32000) == binding, 'runtime_recovery_identity')
+            if paper_commission is not None:
+                binding['paper_commission'] = dict(paper_commission)
+            _need(not journal.exists() or store.exists(), 'runtime_recovery_identity')
             if store.exists():
-                _need(store.stat().st_uid == 0 and store.stat().st_nlink == 1 and not store.stat().st_mode & 0o022,
-                      'runtime_registry_identity')
-                # SQLite performs its own rollback under both existing leases.
-                # The protected original binding must match before opening in this mode.
-                with closing(sqlite3.connect(store.as_uri()+('?mode=rw' if recover else '?mode=ro'), uri=True)) as read:
-                    saved = read.execute('SELECT digest,run_id,record FROM runs LIMIT 2').fetchall()
+                saved = _registry_rows(store,inputs/'binding.json',binding,restore=True)
                 _need(not saved or (len(saved) == 1 and saved[0][:2] == (package, run)
-                      and json.loads(saved[0][2]) == binding), 'runtime_registry_conflict')
+                      and json.loads(saved[0][3]) == binding), 'runtime_registry_conflict')
             core.exclusive(inputs/'binding.json', _json(binding))
             core.exclusive(inputs/'config.json', core.canonical(cfg))
             core.exclusive(inputs/'account_gate_config.json', _json(scope))
@@ -127,13 +137,49 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
     return consumer, binding
 
 
+def expired_native_binding(receipt, *, restore_as=None):
+    """Reopen an original RUNNING TEST book for exits under its unchanged expiry."""
+    inputs = Path(receipt['input_dir'])
+    root = inputs.parent.parent
+    binding_path = inputs/'binding.json'
+    record = read_fixed(binding_path,0,limit=32000)
+    scope = record['account_gate_scope']
+    native = inputs.parent/'state/trades.dryrun.sqlite'
+    _need(record['mode'] == 'DRYRUN' and scope['environment'] == 'TEST'
+          and scope['live_enabled'] is False and scope['legacy_run_ids'] == []
+          and record['paper_stage_sha256'] == h(receipt)
+          and all(record[k] == receipt[k] for k in ('run_id','package_sha256','expires_at','pairs'))
+          and native.is_file() and native.resolve() == native, 'expired_registered_book')
+    store = root/'consumer.sqlite3'
+    if restore_as is None:
+        rows = _registry_rows(store,binding_path,record,restore=False)
+    else:
+        installer, worker = root/'single_bot.lock', native.with_name('worker.lock')
+        _need(os.geteuid() == 0 and restore_as == record and installer.is_file()
+              and worker.is_file(), 'expired_book_recovery_identity')
+        with _lease(installer), _lease(worker):
+            rows = _registry_rows(store,binding_path,record,restore=True)
+    _need(rows == [(record['package_sha256'],record['run_id'],'RUNNING',_json(record))], 'expired_registered_book')
+    return record
+
+
+def read_native_stage(state_root, **pins):
+    receipt = read_stage(state_root,allow_expired=True,**pins)
+    if datetime.now(timezone.utc) >= _time(receipt['expires_at']):
+        expired_native_binding(receipt)
+    return receipt
+
+
 @contextmanager
 def native_worker(receipt):
     """Enter the existing worker hooks under the sole configured non-root UID."""
     from executor.account_native_ordinary import prepare_ordinary_bridge
     from executor.freqtrade_bootstrap import EntryGuard, install_hooks, process_start_ticks
 
-    inputs, _ = _check_stage(receipt)
+    inputs = Path(receipt['input_dir'])
+    _need(read_native_stage(inputs.parent.parent,run_id=receipt['run_id'],package_sha256=receipt['package_sha256'],
+                            prepared_sha256=receipt['prepared_sha256'],
+                            public_config_sha256=receipt['public_config_sha256']) == receipt, 'stage_changed')
     base = inputs.parent
     state, gate = base/'state', base/'control/entry_gate.json'
     binding = read_fixed(inputs/'binding.json', 0, limit=32000)
@@ -184,6 +230,7 @@ def _loaded_worker(consumer, binding, pid):
           and loaded['account_gate_config_sha256'] == binding['account_gate_config_sha256']
           and loaded['engine_platform'] == 'linux/arm64' and loaded['engine_image'] == MINI_TEST_FT10_ENGINE['image']
           and loaded['freqtrade_version'] == '2026.10' and loaded['dry_run'] is True
+          and (binding.get('paper_commission') is None or loaded.get('paper_commission_sha256') == h(binding['paper_commission']))
           and loaded['exchange_credentials_present'] is False, 'load_process_binding')
     return loaded
 
@@ -258,8 +305,8 @@ def main():
         parser.add_argument('--'+arg, required=True)
     parser.add_argument('--state-root', type=Path, required=True)
     args = parser.parse_args()
-    receipt = read_stage(args.state_root, run_id=args.run_id, package_sha256=args.package_sha256,
-                         prepared_sha256=args.prepared_sha256, public_config_sha256=args.public_config_sha256)
+    receipt = read_native_stage(args.state_root, run_id=args.run_id, package_sha256=args.package_sha256,
+                                prepared_sha256=args.prepared_sha256, public_config_sha256=args.public_config_sha256)
     with native_worker(receipt):
         from freqtrade.main import main as official_main
         official_main(['trade', '--dry-run', '--config', str(Path(receipt['input_dir'])/'config.json')])

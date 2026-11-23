@@ -2054,6 +2054,82 @@ def _nr_request_peer(payload, request, body, frozen, rule):
     return peer
 
 
+def _nr_paper_reference(outcome, request, body, frozen):
+    """Reproduce a TEST decision quote from the retained original without changing its request."""
+    from feedback_state import _json
+    from producer import freqai_research as F
+
+    originals = outcome['originals']
+    raw = originals.get('reference_fees', '').encode()
+    def need(ok):
+        if not ok:
+            raise ValueError('NR_PAPER_REFERENCE_FEE_ORIGINAL')
+    need(0 < len(raw) <= 3*MAX_SOURCE + 16000)
+    reference = _json(raw)
+    need(reference.get('state') == 'COMPLETE' and set(reference) == {'state','planning','fills','sources'})
+    plan = _json(originals['plan'])
+    position = body['position_plan']
+    planning = reference['planning']
+    decisions, sources = planning['decisions'], reference['sources']
+    policy = frozen['EXECUTION_COMMISSION_READ']
+    entry_source = position['paper_fee_source_sha256']
+    need(S.digest(originals['plan'].encode()) == outcome['plan_sha256']
+         and plan['position_plan'] == position and plan['order_plan'] == body['order_plan']
+         and (planning['order_id'],planning['request_sha256']) == (request['order_id'],request['body_sha256'])
+         and set(decisions) == set(plan['opportunities']) == set(policy['model_valid_until'])
+         and S.digest(decisions) == position['paper_fee_decisions_sha256']
+         and 'commission_quote' not in body)
+    pins = {entry_source}
+    def project(pin, pair, when):
+        source = sources[pin].encode()
+        need(S.digest(source) == pin)
+        return F.execution_commission_projection(source, {pair:frozen['COMMISSION_OBSERVATIONS'][pair]},
+            producer=policy['producer_id'],account_scope=policy['account_scope'],
+            reader_source_commit=policy['reader_source_commit'],at=when)[pair]['60']
+
+    quotes = {}
+    for pair, decision in decisions.items():
+        signal = plan['opportunities'][pair]
+        context = _json(signal)
+        quote = decision['quote']
+        observed = project(entry_source,pair,quote['decided_at'])
+        need(decision['analysis_sha256'] == S.digest(signal.encode())
+             and decision['flags'] == plan['opportunity_flags'][pair]
+             and F._commission_utc(decision['signal_at']) == F._commission_time(body['signal_at'])
+             and quote['source_sha256'] == entry_source and quote['observed_at'] == observed['observed_at']
+             and quote['valid_until'] == observed['valid_until']
+             and F._commission_utc(quote['decided_at']) == F._commission_time(context['decision_observed_at'])
+             and Decimal(quote['fee_rate']) == Decimal(str(observed['long']['entry_fee_rate'])))
+        quotes[pair] = dict(signal_at=body['signal_at'],fee_rate=quote['fee_rate'],commission_quote=quote)
+    execution = outcome['round_execution']
+    need(set(reference['fills']) == {'ENTRY','EXIT'}
+         and [row['leg'] for row in execution['fills']] == ['ENTRY','EXIT'])
+    for fill, label in zip(execution['fills'], ('open','close'), strict=True):
+        saved = reference['fills'][fill['leg']]
+        order = saved['order']
+        pin = saved['source_sha256']
+        pins.add(pin)
+        projected = project(pin,body['pair'],saved['observed_at'])
+        role_rates = F._commission_tariff_roles(sources[pin].encode(),body['pair'])
+        fee = execution['fees'][label]
+        need(saved['schema'] == 'qf.test-simulated-fee/1'
+             and (saved['run_id'],saved['package_sha256']) == (outcome['run_id'],outcome['package_sha256'])
+             and (order['id'],order['symbol'],order['status']) == (fill['order_id'],body['pair'],'closed')
+             and F._commission_utc(saved['observed_at']) <= F._commission_utc(saved['confirmed_at'])
+                 < F._commission_utc(projected['valid_until'])
+             and Decimal(str(order['filled'])) == Decimal(fill['quantity'])
+             and Decimal(str(order['average'])) == Decimal(fill['price'])
+             and saved['role'] in role_rates
+             and float(role_rates[saved['role']]) == order['fee']['rate']
+             and order['fee']['cost'] == order['cost']*order['fee']['rate']
+             and order['cost'] == order['average']*order['filled']
+             and Decimal(str(order['fee']['cost'])) == Decimal(fee['amount'])
+             and order['fee']['currency'] == fee['currency'] == 'USDT')
+    need(pins == set(sources) and Decimal(quotes[body['pair']]['fee_rate']) == Decimal(str(body['fee_rate'])))
+    return plan, quotes, dict(original_sha256=S.digest(raw),request_sha256=request['body_sha256'],
+                             quote_body=quotes[body['pair']])
+
+
 def _nr_read_paper_originals(payload, rule, frozen, witness):
     """Project the two original opportunities from a signed page and a closed TEST archive."""
     import json
@@ -2099,8 +2175,14 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
     shadow.update(owner_producer_id=rule['producer_id'], source='mini_paper_closed_round_v1')
     paper_request, = _entry_request_evidence(shadow)['requests']
     paper_body = json.loads(paper_request['body'])
-    paper_peer = _nr_request_peer(shadow, paper_request, paper_body, frozen, rule)
     peer = live_peer['pair']
+    reference = None
+    if outcome['source']['record'].get('paper_commission') is not None:
+        plan, quotes, reference = _nr_paper_reference(outcome,paper_request,paper_body,frozen)
+        paper_peer = dict(pair=peer,flags=plan['opportunity_flags'][peer],analysis_json=plan['opportunities'][peer],
+                          quote_body=quotes[peer])
+    else:
+        paper_peer = _nr_request_peer(shadow, paper_request, paper_body, frozen, rule)
     if paper_peer is None or paper_peer['pair'] != peer or paper_peer['flags'] != [0, 0]:
         raise ValueError('NR_PAPER_PEER_NO_SIGNAL_ORIGINAL_MISSING')
 
@@ -2119,12 +2201,15 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
     paper_account = {k:wallet[k] for k in ('source_sha256','observed_at','equity','available_balance','unreflected_reservations')}
     paper_account.update(reconciled=outcome['settlement']['reconciled'],
                          open_positions=wallet['open_trade_ids'], open_orders=wallet['open_order_ids'])
-    return dict(observed_opportunity=opportunity(payload, live_account, live_peer),
+    result = dict(observed_opportunity=opportunity(payload, live_account, live_peer),
         shadow_opportunity=opportunity(shadow, paper_account, paper_peer), shadow_account=raw['wallet'].encode(),
         shadow_round=S.canonical(shadow), shadow_config=raw['public_config'].encode())
+    if reference is not None:
+        result['shadow_tariff'] = S.canonical(reference)
+    return result
 
 
-def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable_flat=None):
+def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable_flat=None, paper_tariff=None):
     """Recompute the original selected signal, not a fictitious portfolio PnL.
 
     Frozen NR callbacks depend on wall time and funding observations and only
@@ -2182,7 +2267,12 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable
                 raise ValueError('NR_INPUT_AVAILABLE_TIME_UNKNOWN')
             if at(execution['opened_at'])-closed>60*rule['entry_bar_tolerance']:
                 raise ValueError('NR_ENTRY_FILL_AFTER_REPLAY_WINDOW')
-            costs=context['commission_funding_observation'];base=_nr_replay_commission(frozen,rule,body,context)
+            quote_body = body
+            if paper_tariff is not None:
+                if payload['event']['mode'] != 'DRYRUN' or paper_tariff['request_sha256'] != request['body_sha256']:
+                    raise ValueError('NR_PAPER_REFERENCE_REQUEST_BINDING')
+                quote_body = paper_tariff['quote_body']
+            costs=context['commission_funding_observation'];base=_nr_replay_commission(frozen,rule,quote_body,context)
             for side in ('long','short'):base[side]['funding_cost_rate']=0.0
             extras=('funding_observed_at','funding_timestamp','funding_source_ref')
             if ({k:v for k,v in costs.items()if k not in extras}!=base
@@ -2269,7 +2359,8 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
 
     required = {'observed_opportunity','shadow_opportunity','shadow_account','shadow_round','shadow_config'}
     hub_flat = selected.get(FLAT_WITNESS) if 'observed_account' not in originals else None
-    need(set(originals) == (required if hub_flat is not None else required | {'observed_account'}), 'SOURCE_SET')
+    need(set(originals) - {'shadow_tariff'} ==
+         (required if hub_flat is not None else required | {'observed_account'}), 'SOURCE_SET')
     arm = rule['shadow_arm']
     need(S.digest(originals['shadow_config']) == arm['public_config_sha256'], 'SHADOW_CONFIG_PIN')
     config = original('shadow_config')
@@ -2282,7 +2373,8 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
          and payload['source_ref']['sha256'] != shadow['source_ref']['sha256'], 'INDEPENDENT_SHADOW')
     need(all(event[k] == other[k] for k in ('pair', 'package_sha256', 'strategy_class'))
          and shadow['owner_producer_id'] == rule['producer_id'], 'SHADOW_PACKAGE')
-    shadow_checks = _perform_nr_signal_replay(root, shadow, rule)
+    shadow_tariff = original('shadow_tariff') if 'shadow_tariff' in originals else None
+    shadow_checks = _perform_nr_signal_replay(root, shadow, rule, paper_tariff=shadow_tariff)
     sides = []
     for packet, record, checked in ((payload, original('observed_opportunity'), selected),
                                     (shadow, original('shadow_opportunity'), shadow_checks)):

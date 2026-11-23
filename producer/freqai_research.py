@@ -103,6 +103,22 @@ def _commission_rates(raw, *, _need=None):
     return rates,observed
 
 
+def _commission_tariff_roles(raw, pair):
+    """Read the per-role rates from a packet already checked by the projection."""
+    from decimal import Decimal
+
+    symbol = pair.split('/')[0]+'USDT'
+    for ref in json.loads(raw)['original_sources']:
+        row = json.loads(base64.b64decode(ref['body_base64'],validate=True))
+        if row['symbol'] != symbol:
+            continue
+        roles = {key:Decimal(row[key+'CommissionRate']) for key in ('maker','taker')}
+        _commission_need(all(v.is_finite() and 0 <= v < Decimal('.02') and Decimal(str(float(v))) == v
+                             for v in roles.values()), 'paper_commission_role_rate')
+        return roles
+    raise ValueError('paper_commission_role_pair')
+
+
 def execution_commission_projection(raw, template, *, producer, account_scope, reader_source_commit, at, _need=None):
     """Project a supplied current original and its declared expiry, never invent a TTL.
 

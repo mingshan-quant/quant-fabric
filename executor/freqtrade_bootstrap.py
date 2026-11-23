@@ -588,7 +588,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
     if mini_paper:
         from executor.account_native_client import h
         from executor.account_native_ordinary import OrdinaryAccount
-        from producer.nr_paper_process import plan_before_entry, read_stage
+        from producer.nr_paper_process import plan_before_entry
+        from producer.nr_paper_runtime import read_native_stage
         if (type(paper_stage) is not dict or h(paper_stage) != binding.get('paper_stage_sha256')
                 or paper_stage['run_id'] != binding['run_id']
                 or paper_stage['package_sha256'] != binding['package_sha256']):
@@ -602,9 +603,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 or type(ordinary) is not OrdinaryAccount or ordinary.guard is not guard
                 or ordinary.binding != binding or daily is not None):
             raise RuntimeError('mini_paper_private_writer_binding')
-        staged = read_stage(base.parent, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
-                            prepared_sha256=paper_stage['prepared_sha256'],
-                            public_config_sha256=paper_stage['public_config_sha256'])
+        staged = read_native_stage(base.parent, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                                   prepared_sha256=paper_stage['prepared_sha256'],
+                                   public_config_sha256=paper_stage['public_config_sha256'])
         if staged != paper_stage:
             raise RuntimeError('mini_paper_stage_binding')
     else:
@@ -683,6 +684,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 raise RuntimeError('uncovered_native_model_delete_override')
         source = loaded_strategy_source(binding, bot.strategy, input_root=input_root)
         verify_loaded_parameters(binding, bot.strategy, source, input_root=input_root)
+        if mini_paper and binding.get('paper_commission') is not None:
+            from producer.nr_paper_fees import PaperFees
+            PaperFees(binding, paper_stage).install(bot)
         commission_reader=install_current_commission_reader(bot.strategy,guard) if ordinary is not None else False
         if binding.get('execution_commission_read') is not None and not commission_reader:
             raise RuntimeError('runtime_commission_reader_not_installed')
@@ -709,6 +713,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                    "capital_usdt": str(config.get('available_capital',config.get('dry_run_wallet'))),
                    "exchange_credentials_present":live, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
         receipt.update(runtime_identity)
+        if mini_paper and binding.get('paper_commission') is not None:
+            receipt['paper_commission_sha256'] = h(binding['paper_commission'])
         if commission_reader:receipt['runtime_current_commission_v1']=True
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
@@ -870,6 +876,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                     if frozen:
                         order_plan=frozen['body']['order_plan']
                         position_plan=frozen['body']['position_plan']
+                        if mini_paper and binding.get('paper_commission') is not None:
+                            bot._qf_paper_fees.check_plan_source(position_plan, pair)
                     elif mini_paper:
                         if (commission_quote is not None or kw.get('ordertype') not in
                                 (None, bot.strategy.order_types['entry'])):
@@ -1054,7 +1062,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 raise DependencyException("qf_guard:aggregate_position_limit")
         client=None
         if ordinary is not None and daily_request is None and kw.get('reduceOnly') is not True:
-            try:client=ordinary.before_create(kw)
+            try:
+                if mini_paper and binding.get('paper_commission') is not None:
+                    botref[0]._qf_paper_fees.check_plan_source(context['position_plan'], kw['pair'])
+                client=ordinary.before_create(kw)
             except Exception as exc:raise DependencyException('qf_account:'+type(exc).__name__) from None
         try:
             if binding['mode']=='LIVE':

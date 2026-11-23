@@ -6,9 +6,11 @@ plan_before_entry is called by the owner of a dedicated native TEST worker.
 """
 import argparse
 import ast
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
+from numbers import Integral
 import os
 from pathlib import Path
 import platform
@@ -151,7 +153,9 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
         research.execution_commission_projection(fee_raw, costs, producer=policy['producer_id'],
             account_scope=policy['account_scope'], reader_source_commit=policy['reader_source_commit'], at=fees['prepared_at'])
         _need(policy['model_valid_until'] == deploy['model_valid_until'], 'commission_model_deadline')
-    _need(set(costs) == set(pairs) and json.loads(payload['evidence.json'])['execution_fee_basis'] == core.digest(fee_raw),
+    evidence = json.loads(payload['evidence.json'])
+    _need(set(costs) == set(pairs) and evidence['execution_fee_basis'] == core.digest(fee_raw)
+          and evidence.get('execution_commission_read') == current_policy,
           'commission_source')
     for pair in pairs:
         cost = costs[pair]['60']
@@ -194,7 +198,8 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
     return receipt
 
 
-def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_config_sha256=None):
+def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_config_sha256=None,
+               allow_expired=False):
     """Reader for the private stage original. Never convert this state to a running arm."""
     _need(re.fullmatch('[a-f0-9]{64}', package_sha256) is not None, 'manifest_digest')
     root = Path(state_root)
@@ -214,7 +219,10 @@ def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_co
     _need(core.digest(raw) == package_sha256 and core.digest(public) == record['public_config_sha256']
           and record['expires_at'] == manifest['expires_at'] and record['generated_at'] == manifest['generated_at']
           and record['strategy_class'] == manifest['strategy_class'], 'stage_source')
-    _window(record['generated_at'], record['expires_at'])
+    if allow_expired:
+        _need(_time(record['generated_at']) <= datetime.now(timezone.utc), 'expired_or_future')
+    else:
+        _window(record['generated_at'], record['expires_at'])
     for name in FILES:
         data = _raw((folder/'strategies' if name == 'strategy.py' else folder)/name)
         _need(manifest['files'][name] == {'bytes':len(data), 'sha256':core.digest(data)}, 'stage_file')
@@ -266,14 +274,18 @@ def read_loaded(state_root, *, run_id, package_sha256, prepared_sha256, public_c
     return json.loads(loaded)
 
 
-def config_for_worker(receipt, *, account_policy, simulation_wallet):
+def config_for_worker(receipt, *, account_policy, simulation_wallet, paper_commission=None):
     """Prepare native TEST config from an externally registered policy and paper seed."""
     from executor.freqtrade_consumer import config_for
     folder, public = _check_stage(receipt)
     _need(core.digest(account_policy) == public.get('position_policy_sha256'), 'worker_position_policy')
     state = folder.parent/'state'
+    if paper_commission is not None:
+        from producer.nr_paper_fees import check_spec
+        check_spec(paper_commission, public, folder.parent.parent)
     _need(state.resolve() == state and account_policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1'
-          and account_policy['horizon_minutes'] == 60 and len(set(public['fee_rates'].values())) == 1,
+          and account_policy['horizon_minutes'] == 60
+          and (paper_commission is not None or len(set(public['fee_rates'].values())) == 1),
           'worker_policy_or_fee')
     seed = Decimal(str(simulation_wallet))
     _need(seed.is_finite() and seed > 0, 'simulation_wallet')
@@ -282,7 +294,9 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet):
                user_data_dir=str(state/'user_data'), db_url='sqlite:///'+str(state/'trades.dryrun.sqlite'),
                # The ordinary worker must reach its guarded process callback.
                # EntryGuard keeps entries closed until Root's observation.
-               fee=float(public['fee_rates'][public['pairs'][0]]), initial_state='running')
+               initial_state='running')
+    if paper_commission is None:
+        cfg['fee'] = float(public['fee_rates'][public['pairs'][0]])
     cfg['exchange']['enable_ws'] = False
     cfg['order_types']['emergency_exit'] = 'market'  # Official 2026.10 resolved default.
     core.exclusive(state/'nr_worker_config.json', core.canonical(cfg))
@@ -300,7 +314,19 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
           and bot.config['dry_run'] is True and bot.config['exchange']['pair_whitelist'] == public['pairs']
           and bot.config['exchange']['name'] == 'binance' and bot.wallets._config is bot.config,
           'registered_paper_worker')
-    _need(public['execution_commission_read'] is None, 'current_commission_bridge_required')
+    fees = getattr(bot, '_qf_paper_fees', None)
+    dynamic_fees = binding.get('paper_commission') is not None
+    if dynamic_fees:
+        from producer.nr_paper_fees import PaperFees, _now, _rates, _source_path, decision_rows
+        _need(type(fees) is PaperFees and fees.binding == binding and fees.policy == public['execution_commission_read']
+              and bot.config.get('fee') is None, 'paper_fee_worker')
+        raw_fees = fees.current()
+        fee_sha = core.digest(raw_fees)
+        quote, roles = _rates(raw_fees, fees.policy, pair, _now())
+        expected_rate = Decimal(quote['fee_rate'])
+    else:
+        _need(public['execution_commission_read'] is None and fees is None, 'current_commission_bridge_required')
+        fee_sha, expected_rate = public['execution_commission_sha256'], Decimal(public['fee_rates'][pair])
     loaded_strategy_source(public, bot.strategy, input_root=folder)
     _need({p:research.digest({k:v for k,v in m.items() if k != 'export_sha256'})
            for p,m in bot.strategy.model_exports.items()} == public['model_export_sha256'], 'loaded_weights')
@@ -308,7 +334,7 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
                   ('key', 'secret', 'password', 'uid', 'apiKey', 'privateKey', 'walletAddress')), 'keyless_worker')
     _need(bot.strategy.timeframe == '1m' and bot.strategy.trade_horizon == 60
           and bot.config['timeframe'] == '1m', 'loaded_timeframe')
-    opportunities = {}
+    opportunities, opportunity_flags = {}, {}
     import numpy as np
     for symbol in public['pairs']:
         frame, _ = bot.dataprovider.get_analyzed_dataframe(symbol, '1m')
@@ -327,10 +353,14 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
               and abs(float(forecast) - float(context['prediction'])) <= 1e-12
               and _time(context['candle_open_at']) == row['date']
               and context['commission_funding_observation']['source_ref'].rsplit('#',1)[-1]
-                  == public['execution_commission_sha256'], 'frozen_prediction')
+                  == fee_sha, 'frozen_prediction')
         _need(symbol != pair or context['entry_side'] == side, 'selected_side')
         opportunities[symbol] = raw_context
-        _need(Decimal(str(bot.config['fee'])) == Decimal(public['fee_rates'][symbol]), 'sdk_commission_rate')
+        flags = (row.get('enter_long'), row.get('enter_short'))
+        if all(isinstance(v, Integral) for v in flags) and flags in ((0,0),(0,1),(1,0)):
+            opportunity_flags[symbol] = list(map(int, flags))
+        if not dynamic_fees:
+            _need(Decimal(str(bot.config['fee'])) == Decimal(public['fee_rates'][symbol]), 'sdk_commission_rate')
     closed = {_time(json.loads(c)['candle_closed_at']) for c in opportunities.values()}
     _need(len(closed) == 1, 'same_bar_opportunity')
     run_id = stage_receipt['run_id']
@@ -346,23 +376,33 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
           'plan_binding')
     account = flat_wallet_before_entry(bot.wallets, registry=folder.parent.parent/'consumer.sqlite3', binding=binding)
     expected = config_for_worker(stage_receipt, account_policy=policy,
-                                 simulation_wallet=binding['account_gate_scope']['simulation_wallet'])
+                                 simulation_wallet=binding['account_gate_scope']['simulation_wallet'],
+                                 paper_commission=binding.get('paper_commission'))
     for key in ('db_url','timeframe','trading_mode','margin_mode','stake_currency','stake_amount','dry_run_wallet',
                 'tradable_balance_ratio','amount_reserve_percent','liquidation_buffer','position_adjustment_enable'):
         _need(bot.config.get(key) == expected[key], 'worker_config_' + key)
     _need('available_capital' not in bot.config and bot.config['max_open_trades'] in (-1, float('inf'))
           and Path(bot.config['user_data_dir']) == Path(expected['user_data_dir']), 'worker_capital_or_data')
     _need(bot.config['order_types'] == expected['order_types'], 'worker_order_types')
-    order, position = native_plan(bot, binding, {'account_gate':account}, pair, rate, side, bot.strategy.order_types['entry'])
+    with fees.use(pair, roles) if dynamic_fees else nullcontext():
+        order, position = native_plan(bot, binding, {'account_gate':account}, pair, rate, side, bot.strategy.order_types['entry'])
+    if dynamic_fees:
+        position['paper_fee_source_sha256'] = fee_sha
+        decisions = decision_rows(raw_fees, fees.policy, opportunities, opportunity_flags)
+        _need(all(_time(row['quote']['decided_at']) <= _time(_now()) for row in decisions.values()), 'paper_fee_decision_time')
+        position['paper_fee_decisions_sha256'] = core.digest(decisions)
+        fees.check_plan_source(position, pair)
+        core.exclusive(_source_path(fees.state, fee_sha), raw_fees)
     _need(core.digest(position['policy']) == public['position_policy_sha256'], 'planned_position_policy')
-    _need(Decimal(order['fee_rate']) == Decimal(public['fee_rates'][pair])
+    _need(Decimal(order['fee_rate']) == expected_rate
           and position['source_sha256'] == account['source_sha256']
           and position['signal_inputs'][pair]['signal_context_sha256'] == core.digest(opportunities[pair].encode()),
           'plan_fee_or_source')
     original = dict(state='PLANNED', run_id=run_id, package_sha256=package, prepared_sha256=stage_receipt['prepared_sha256'],
                     public_config_sha256=stage_receipt['public_config_sha256'], worker_config_sha256=core.digest(expected),
                     account_source_sha256=account['source_sha256'],
-                    pair=pair, side=side, opportunities=opportunities, order_plan=order, position_plan=position)
+                    pair=pair, side=side, opportunities=opportunities, opportunity_flags=opportunity_flags,
+                    order_plan=order, position_plan=position)
     core.exclusive(folder.parent/'state/paper_entry_plans'/(core.digest(original)+'.json'), core.canonical(original))
     return order, position
 

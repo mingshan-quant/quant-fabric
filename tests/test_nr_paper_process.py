@@ -1,11 +1,13 @@
 """Offline ARM64 Freqtrade: public market fixtures, genuine strategy and dry-run persistence."""
 from contextlib import closing
+import base64
 from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
 import platform
 import sqlite3
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -21,7 +23,9 @@ class PaperProcess(unittest.TestCase):
     entry_side = 'long'
 
     def setUp(self):
-        if self._testMethodName == 'test_native_arm_worker_short_and_closed_round':
+        self.reference_fees = self._testMethodName.startswith('test_reference_fee_native_')
+        self.selected_index = int(self._testMethodName.endswith('_sol'))
+        if self._testMethodName == 'test_native_arm_worker_short_and_closed_round' or self.selected_index:
             self.entry_side = 'short'
         self.now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         anchor = self.now - timedelta(minutes=14)
@@ -34,7 +38,7 @@ class PaperProcess(unittest.TestCase):
                 # Synthetic fitted fixtures; all predictions still come from rendered inference.
                 idx = model['targets'].index('&-return_60m')
                 model['coefficients'][idx] = [0.] * len(model['coefficients'][idx])
-                forecast = {'long': .004, 'short': -.004}[self.entry_side] if i == 0 else 0.
+                forecast = {'long': .004, 'short': -.004}[self.entry_side] if i == self.selected_index else 0.
                 model['intercept'][idx] = model['label_scaler']['min'][idx] + forecast * model['label_scaler']['scale'][idx]
             return exported
         f = self.f = original.ForwardPrepare()
@@ -53,7 +57,7 @@ class PaperProcess(unittest.TestCase):
                 account_scope=packet['account_scope'], reader_source_commit=packet['reader_source_commit'], at=stamp(14))
             with patch.object(P.S, 'now', return_value=stamp(14)):
                 prepared = f.prepare(execution_commission_path=fee, commission_observations=observations,
-                    runtime_commission=self._testMethodName == 'test_current_commission_bridge_required')
+                    runtime_commission=self.reference_fees or self._testMethodName == 'test_current_commission_bridge_required')
         self.assertEqual(prepared['state'], 'PREPARED_UNSIGNED', prepared)
         kw = prepared['publish_kwargs']
         meta = kw['outbox_metadata']
@@ -71,6 +75,22 @@ class PaperProcess(unittest.TestCase):
         self.run_id = 'paper-' + self.digest[:32]
         self.strategy_class = kw['strategy_class']
         self.enterContext(patch('socket.socket.connect', side_effect=AssertionError('NETWORK_FORBIDDEN')))
+        if self.reference_fees:
+            self.fee_publish = Path(self.enterContext(tempfile.TemporaryDirectory(dir=os.environ['QF_TEST_FEE_PUBLISH'])))
+            self.fee_spec = dict(directory=str(Path(os.environ['QF_TEST_FEE_READONLY'])/self.fee_publish.name),
+                                 owner_uid=os.getuid())
+            self.fee_doc = packet
+            self.entry_fee_sha = self.publish_fees(('.00015','.00035'),('.00022','.00047'))
+
+    def publish_fees(self, eth, sol):
+        for ref, rates in zip(self.fee_doc['original_sources'], (eth,sol), strict=True):
+            item = json.loads(base64.b64decode(ref['body_base64']))
+            item.update(makerCommissionRate=rates[0], takerCommissionRate=rates[1])
+            data = P.S.canonical(item)
+            ref.update(body_base64=base64.b64encode(data).decode(), sha256=P.S.digest(data), bytes=len(data))
+        raw = P.S.canonical(self.fee_doc)
+        (self.fee_publish/'CURRENT.json').write_bytes(raw)
+        return P.S.digest(raw)
 
     @staticmethod
     def position_policy():
@@ -115,7 +135,9 @@ class PaperProcess(unittest.TestCase):
         userdata = account / 'user_data'
         userdata.mkdir(exist_ok=True)
         self.db = account / 'trades.dryrun.sqlite'
-        config_for_worker(receipt, account_policy=self.policy, simulation_wallet=500)
+        config_for_worker(receipt, account_policy=self.policy, simulation_wallet=500,
+                          paper_commission=(json.loads((Path(receipt['input_dir'])/'binding.json').read_bytes()).get('paper_commission')
+                            if (Path(receipt['input_dir'])/'binding.json').is_file() else getattr(self,'fee_spec',None)))
         cfg_path = account / 'nr_worker_config.json'
         raw = Configuration({'config':[str(cfg_path)]}, RunMode.DRY_RUN).get_config()
         with patch.object(Binance, 'reload_markets', reload), patch.object(Binance, 'fill_leverage_tiers', tiers):
@@ -144,8 +166,9 @@ class PaperProcess(unittest.TestCase):
             frame = bot.strategy.advise_indicators(bars.copy(), {'pair':pair})
             frames[pair] = bot.strategy.advise_entry(frame, {'pair':pair})
         for flag, side in (('enter_long', 'long'), ('enter_short', 'short')):
-            self.assertEqual(int(frames[self.pairs[0]].iloc[-1][flag]), int(self.entry_side == side))
-            self.assertEqual(int(frames[self.pairs[1]].iloc[-1][flag]), 0)
+            selected = getattr(self, 'selected_index', 0)
+            self.assertEqual(int(frames[self.pairs[selected]].iloc[-1][flag]), int(self.entry_side == side))
+            self.assertEqual(int(frames[self.pairs[1-selected]].iloc[-1][flag]), 0)
         for frame in frames.values():
             self.assertEqual(int(frame.iloc[-1]['do_predict']), 1)
         self.enterContext(patch.object(bot.dataprovider, 'get_analyzed_dataframe',
@@ -362,6 +385,14 @@ class PaperProcess(unittest.TestCase):
     def test_native_arm_worker_short_and_closed_round(self):
         self.native_arm_round()
 
+    @unittest.skipUnless(os.environ.get('QF_TEST_FEE_READONLY'), 'requires a read-only fee publication mount')
+    def test_reference_fee_native_eth(self):
+        self.native_arm_round()
+
+    @unittest.skipUnless(os.environ.get('QF_TEST_FEE_READONLY'), 'requires a read-only fee publication mount')
+    def test_reference_fee_native_sol(self):
+        self.native_arm_round()
+
     def native_arm_round(self):
         import fcntl
         from contextlib import ExitStack
@@ -389,7 +420,7 @@ class PaperProcess(unittest.TestCase):
         state.mkdir()
         control.mkdir()
         policy = self.position_policy()
-        config_for_worker(receipt, account_policy=policy, simulation_wallet=500)
+        config_for_worker(receipt, account_policy=policy, simulation_wallet=500, paper_commission=getattr(self,'fee_spec',None))
         config_path = input_root / 'config.json'
         config_path.write_bytes((state / 'nr_worker_config.json').read_bytes())
 
@@ -411,6 +442,8 @@ class PaperProcess(unittest.TestCase):
             account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=account_scope,
             account_gate_config_sha256=h(account_scope), daily_support_sha256={}, paper_stage_sha256=h(receipt),
         )
+        if self.reference_fees:
+            record['paper_commission'] = self.fee_spec
         (input_root / 'binding.json').write_bytes(_json(record))
         consumer = Consumer(None, self.state_root)
         guard = boot.EntryGuard(record, control / 'entry_gate.json', state)
@@ -450,7 +483,7 @@ class PaperProcess(unittest.TestCase):
                          (self.digest, self.run_id, 'RUNNING', loaded['started_at'], json.dumps(record)))
 
         frames = self.analyze(bot)
-        pair = self.pairs[0]
+        pair = self.pairs[self.selected_index]
         tag = frames[pair].iloc[-1]['enter_tag']
         is_short = self.entry_side == 'short'
         previous = None
@@ -475,6 +508,12 @@ class PaperProcess(unittest.TestCase):
                          json.loads((control / 'account_permit.json').read_bytes()))
         with (control / 'account_permit.json').open('rb') as f:
             permit_original = f.read()
+        if self.reference_fees:
+            original = (self.fee_publish/'CURRENT.json').read_bytes()
+            self.publish_fees(('.00015','.00036'),('.00022','.00048'))
+            self.assertFalse(bot.execute_entry(pair, 20., 100., enter_tag=tag, is_short=is_short))
+            self.assertEqual(len(Trade.get_open_trades()), 0)
+            (self.fee_publish/'CURRENT.json').write_bytes(original)
         self.assertTrue(bot.execute_entry(pair, 20., 100., enter_tag=tag, is_short=is_short))
         Trade.commit()
         trade, = Trade.get_open_trades()
@@ -485,6 +524,8 @@ class PaperProcess(unittest.TestCase):
         self.assertEqual(returned['last_intent_id'], authorized['last_intent_id'])
 
         exit_rate = 97. if is_short else 103.
+        if self.reference_fees:
+            exit_fee_sha = self.publish_fees(('.00014','.00033'),('.00021','.00043'))
         self.rates[pair] = exit_rate
         reason = bot.strategy.custom_exit(pair, trade, trade.open_date_utc + timedelta(hours=1), exit_rate, 0.)
         self.assertEqual(reason, 'freqai_horizon_due')
@@ -520,6 +561,37 @@ class PaperProcess(unittest.TestCase):
         self.assertEqual((outcome['state'], outcome['permit_sha256'], outcome['event']['entry_order_id']),
                          ('CLOSED', permit_sha, entry_id))
         self.assertEqual(outcome['round_execution']['direction'], self.entry_side.upper())
+        if self.reference_fees:
+            from producer.nr_paper_fees import read_paper_fill_fee, read_paper_plan_fees
+            original = json.loads(plan.read_bytes())
+            original_decisions = read_paper_plan_fees(self.state_root, record, plan_sha256=plan.stem)
+            decisions = original_decisions['decisions']
+            actual_request = json.loads(request['body'])
+            self.assertEqual(P.S.digest(decisions), actual_request['position_plan']['paper_fee_decisions_sha256'])
+            self.assertEqual(P.S.digest(original_decisions['source_raw'].encode()), self.entry_fee_sha)
+            self.assertEqual((original_decisions['order_id'],original_decisions['request_sha256']),
+                             (entry_id,request['body_sha256']))
+            self.assertEqual(set(decisions),set(self.pairs))
+            self.assertEqual(decisions[self.pairs[1-self.selected_index]]['flags'], [0,0])
+            self.assertEqual(decisions[pair]['flags'], [0,1] if is_short else [1,0])
+            self.assertEqual(original['position_plan']['paper_fee_source_sha256'], self.entry_fee_sha)
+            self.assertEqual(original['order_plan']['fee_rate'], ('0.00035','0.00047')[self.selected_index])
+            self.assertEqual(set(original['opportunities']), set(self.pairs))
+            self.assertNotIn('commission_quote', json.loads(request['body']))
+            fills = []
+            for leg, sha, rate in (('entry',self.entry_fee_sha,(.00035,.00047)[self.selected_index]),
+                                   ('exit',exit_fee_sha,(.00033,.00043)[self.selected_index])):
+                oid = closed_round[leg+'_order_id']
+                item = read_paper_fill_fee(self.state_root, record, pair=pair, order_id=oid)
+                fill = item['fill']
+                self.assertEqual(P.S.digest(item['source_raw'].encode()), sha)
+                self.assertEqual((fill['role'],fill['source_sha256'],fill['order']['fee']['rate']), ('taker',sha,rate))
+                self.assertEqual(fill['order']['fee']['cost'], fill['order']['cost']*rate)
+                fills.append(fill)
+            print('SYNTHETIC_TEST_REFERENCE_ROUND '+json.dumps(dict(pair=pair, fills=fills,
+                  account=account_scope['environment'], permit_sha256=permit_sha, plan_sha256=plan.stem,
+                  source_scope=self.fee_doc['account_scope'], plan_fee=original['order_plan']['fee_rate'], decisions=decisions,
+                  engine_fees=outcome['round_execution']['fees']), sort_keys=True),flush=True)
         print('NR_PAPER_NATIVE_BRIDGE ' + json.dumps(dict(
             loaded=loaded, permit_sha256=permit_sha, consumed_at=consumed_at, request_sha256=request['body_sha256'],
             request_id=request['client_id'], round=closed_round, control_sha256=P.S.file_hash(guard.control),

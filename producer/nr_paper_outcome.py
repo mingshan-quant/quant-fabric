@@ -30,6 +30,30 @@ def _pinned(path, digest, limit=524288, *, originals=None, name=None):
     return json.loads(raw)
 
 
+def _paper_fee_originals(root, record, execution, plan_sha256, pair):
+    from producer.nr_paper_fees import read_paper_fill_fee, read_paper_plan_fees
+
+    planning = read_paper_plan_fees(root,record,plan_sha256=plan_sha256)
+    request, = execution['entry_request_evidence']['requests']
+    _need((planning['order_id'],planning['request_sha256']) ==
+          (request['order_id'],request['body_sha256']), 'fee_request')
+    raw = planning.pop('source_raw')
+    sources = {core.digest(raw.encode()):raw}
+    fills = {}
+    for leg, charge in zip(execution['fills'], ('open','close'), strict=True):
+        saved = read_paper_fill_fee(root,record,pair=pair,order_id=leg['order_id'])
+        original, raw = saved['fill'], saved['source_raw']
+        order = original['order']
+        fee = execution['fees'][charge]
+        _need(Decimal(str(order['average'])) == Decimal(leg['price'])
+              and Decimal(str(order['filled'])) == Decimal(leg['quantity'])
+              and Decimal(str(order['fee']['cost'])) == Decimal(fee['amount'])
+              and order['fee']['currency'] == fee['currency'],'fee_execution')
+        sources[core.digest(raw.encode())] = raw
+        fills[leg['leg']] = original
+    return dict(state='COMPLETE',planning=planning,fills=fills,sources=sources)
+
+
 def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256,
                       include_originals=False):
     """Require a trusted paper state root and externally selected original digests.
@@ -211,6 +235,12 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         originals.update(staged=staged_raw.decode('utf-8'), wallet=wallet_raw.decode('utf-8'),
                          permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1],
                          worker_db_inode=list(before[2][:2]))
+        if record.get('paper_commission') is not None:
+            try:
+                fees = _paper_fee_originals(root,record,execution,plan_sha256,event['pair'])
+            except (OSError, ValueError, KeyError, TypeError, ArithmeticError) as error:
+                fees = dict(state='INCOMPLETE',reason=str(error)[:120])
+            originals['reference_fees'] = core.canonical(fees).decode()
         result['originals'] = originals
     return result
 
