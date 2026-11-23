@@ -18,14 +18,17 @@ def signal_costs_observed(costs, decision_at):
     import pandas as pd
     try:
         at = pd.Timestamp(decision_at)
-        if (costs["complete"] is not True or not costs["source_ref"]
+        source = costs["source_ref"]
+        if (costs["complete"] is not True or type(source) is not str or not source.strip()
+                or source.strip().upper() in {"UNKNOWN", "MISSING"}
                 or not pd.Timestamp(costs["observed_at"]) <= at <= pd.Timestamp(costs["valid_until"])):
             return False
         for side in ("long", "short"):
-            entry, exit_, funding = (float(costs[side][key]) for key in
-                ("entry_fee_rate", "exit_fee_rate", "funding_cost_rate"))
-            if not (math.isfinite(entry) and math.isfinite(exit_) and math.isfinite(funding)
-                    and min(entry, exit_) >= 0):
+            rates = [costs[side][key] for key in ("entry_fee_rate", "exit_fee_rate", "funding_cost_rate")]
+            if any(type(value) not in (str, int, float) for value in rates):
+                return False
+            entry, exit_, funding = map(float, rates)
+            if not (0 <= entry <= 1 and 0 <= exit_ <= 1 and math.isfinite(funding)):
                 return False
         return True
     except (KeyError, TypeError, ValueError, OverflowError):

@@ -178,6 +178,19 @@ class FrozenStrategy(unittest.TestCase):
             self.assertEqual(int(entered[["enter_long","enter_short"]].to_numpy().sum()),0)
             self.assertEqual(entered.iloc[-1]["qf_frozen_signal_context"],"")
 
+    def test_placeholder_source_and_invalid_fee_do_not_cover_a_peer_without_signal(self):
+        for field, value in (("source_ref", "UNKNOWN"), ("entry_fee_rate", True), ("entry_fee_rate", 2)):
+            with self.subTest(field=field, value=value):
+                costs = commission()
+                observed = costs[self.pair]["60"]
+                (observed if field == "source_ref" else observed["short"])[field] = value
+                strategy, _ = self.strategy(costs)
+                frame = strategy.populate_indicators(self.bars.copy(), {"pair": self.pair})
+                frame.loc[frame.index[-1], "&-return_60m"] = .0001
+                row = strategy.populate_entry_trend(frame, {"pair": self.pair}).iloc[-1]
+                self.assertEqual((row["enter_long"], row["enter_short"]), (0, 0))
+                self.assertEqual(row["qf_frozen_signal_context"], "")
+
     def test_current_funding_timestamp_missing_equal_or_crossing_cannot_be_rescued_by_later_field(self):
         for funding in ({},{"nextFundingTimestamp":int((NOW+timedelta(hours=8)).timestamp()*1000)},
             {"fundingTimestamp":int((NOW+timedelta(minutes=60)).timestamp()*1000),
