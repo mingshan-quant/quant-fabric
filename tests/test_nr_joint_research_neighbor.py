@@ -77,10 +77,7 @@ class MatchRegistration(unittest.TestCase):
         c.write(self.template,c.spec)
         pin=dict(c.pin(self.template),path='records/input/nr-child-spec.json')
         self.j=joint.JointRound('test_complete_refusal_and_independent_shadow_fills')
-        register=joint.F.freeze_forward_package_replay
-        def predeclare(*args,shadow_arm=None):
-            return register(*args,shadow_arm=dict(shadow_arm,research_neighbors={'ETH/USDT:USDT':pin}))
-        with patch.object(joint.F,'freeze_forward_package_replay',predeclare):self.j.setUp()
+        self.j.build_scenario(register_test_arm=True, research_neighbors={'ETH/USDT:USDT':pin})
         self.addCleanup(self.j.doCleanups)
         # Preserve all bytes and registered identities; parent paths stay at the
         # original root and all ledger entries share the same root for this TEST.

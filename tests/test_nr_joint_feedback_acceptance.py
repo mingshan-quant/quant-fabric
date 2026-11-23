@@ -20,18 +20,24 @@ class JointRound(unittest.TestCase):
     def setUp(self):
         self.build_scenario(register_test_arm=True)
 
-    def build_scenario(self, *, register_test_arm):
+    def build_scenario(self, *, register_test_arm, research_neighbors=None):
         self.f = nr.NRReplay()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.public_config=S.canonical(dict(engine='2026.10',dry_run=True,pairs=['ETH/USDT:USDT','SOL/USDT:USDT'],
             position_policy_sha256=S.digest(policy.P.dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1',horizon_minutes=60))))
         arm=dict(run_id='isolated-shadow-run',public_config_sha256=S.digest(self.public_config))
-        register=F.freeze_forward_package_replay
-        # Only supply the predeclared arm at the real before-outbox registration seam.
+        if research_neighbors is not None:
+            arm['research_neighbors'] = research_neighbors
         if register_test_arm:
-            with patch.object(F,'freeze_forward_package_replay',lambda *args:register(*args,shadow_arm=arm)):
-                self.f.publish()
+            def ready(raw_manifest, manifest_sha256):
+                self.assertNotIn('signature', json.loads(raw_manifest))
+                self.assertEqual(S.digest(raw_manifest), manifest_sha256)
+                self.assertFalse(any((self.f.root/'outbox').glob('*.queued')))
+                return arm
+
+            self.f.publish(shadow_provider=ready)
+            self.assertEqual(self.f.rule['shadow_arm'], arm)
         else:
             self.f.publish()
         self.root, self.rule = self.f.root, self.f.rule

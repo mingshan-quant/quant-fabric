@@ -1,6 +1,7 @@
 """Bounded authenticated status read; never prints secrets or response bodies."""
 import argparse
 from contextlib import ExitStack
+import json
 import os
 import ssl
 import time
@@ -545,7 +546,17 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             def before_outbox(directory, manifest, digest, *, shadow_arm=None):
                 registration.update(consume_feedback.freeze_forward_package_replay(
                     root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
-            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=shadow_provider,
+            check_shadow = None
+            if shadow_provider is not None:
+                pairs = json.loads(prepared['publish_kwargs']['files']['config_fragment.json'])['pairs']
+
+                def check_shadow(raw_manifest, manifest_sha256):
+                    arm = shadow_provider(raw_manifest, manifest_sha256)
+                    if arm is not None:
+                        consume_feedback.validate_nr_shadow_arm(arm, pairs)
+                    return arm
+
+            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
                 **prepared['publish_kwargs'])
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration

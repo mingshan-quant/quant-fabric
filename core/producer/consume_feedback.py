@@ -1653,6 +1653,23 @@ NR_CONDITIONAL = 'CONDITIONAL_SIGNAL_ONLY_NOT_JOINT_PNL'
 NR_TWO_PAIR = 'TWO_PAIR_FLAT_ENTRY_AND_CLOSED_TRADE_V1'
 
 
+def validate_nr_shadow_arm(arm, pairs):
+    if (len(pairs) != 2 or type(arm) is not dict or set(arm) - {'research_neighbors'} != {'run_id','public_config_sha256'}
+            or type(arm['run_id']) is not str or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,160}', arm['run_id'])
+            or type(arm['public_config_sha256']) is not str
+            or not re.fullmatch('[a-f0-9]{64}', arm['public_config_sha256'])):
+        raise ValueError('feedback_nr_shadow_registration')
+    templates = arm.get('research_neighbors', {})
+    if type(templates) is not dict or not set(templates) <= set(pairs):
+        raise ValueError('feedback_nr_neighbor_registration')
+    for pin in templates.values():
+        if (type(pin) is not dict or set(pin) != {'path','bytes','sha256'} or type(pin['path']) is not str
+                or not pin['path'].startswith('records/') or '..' in Path(pin['path']).parts
+                or type(pin['bytes']) is not int or not 0 < pin['bytes'] <= 32000
+                or type(pin['sha256']) is not str or not re.fullmatch('[a-f0-9]{64}', pin['sha256'])):
+            raise ValueError('feedback_nr_neighbor_registration')
+
+
 def _nr_replay_source(root, rule):
     """Read the original signed numerical source; never execute strategy text."""
     import ast,json
@@ -1668,20 +1685,7 @@ def _nr_replay_source(root, rule):
             or rule.get('comparison_scope') == NR_TWO_PAIR and len(rule['execution_pairs']) != 2):
         raise ValueError('feedback_nr_replay_rule')
     if rule.get('comparison_scope') == NR_TWO_PAIR:
-        arm = rule.get('shadow_arm')
-        if (type(arm) is not dict or set(arm) - {'research_neighbors'} != {'run_id','public_config_sha256'}
-                or type(arm['run_id']) is not str or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,160}',arm['run_id'])
-                or type(arm['public_config_sha256']) is not str or not re.fullmatch('[a-f0-9]{64}',arm['public_config_sha256'])):
-            raise ValueError('feedback_nr_shadow_registration')
-        templates=arm.get('research_neighbors',{})
-        if type(templates) is not dict or not set(templates)<=set(rule['execution_pairs']):
-            raise ValueError('feedback_nr_neighbor_registration')
-        for pin in templates.values():
-            if (type(pin) is not dict or set(pin)!={'path','bytes','sha256'} or type(pin['path']) is not str
-                    or not pin['path'].startswith('records/') or '..' in Path(pin['path']).parts
-                    or type(pin['bytes']) is not int or not 0<pin['bytes']<=32000
-                    or type(pin['sha256']) is not str or not re.fullmatch('[a-f0-9]{64}',pin['sha256'])):
-                raise ValueError('feedback_nr_neighbor_registration')
+        validate_nr_shadow_arm(rule.get('shadow_arm'), rule['execution_pairs'])
     if rule.get('diagnostic_followup') not in (None,'NR_ROUND_COST_DIAGNOSTIC_V1'):
         raise ValueError('feedback_nr_diagnostic_protocol')
     directory=C._safe(root,rule['package_directory'])
