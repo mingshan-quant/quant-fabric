@@ -102,6 +102,13 @@ class CurrentEntry(unittest.TestCase):
                 self.assertTrue(any(x.startswith(reason) for x in self.issues()))
         p.write_text(original+'\n[本页](#quant-fabric)\n')
         self.assertFalse(self.issues())
+    def test_fullwidth_closed_link_is_rejected(self):
+        # PR651 a485cbcf: the only pointer to the handoff zone ended in '）'.
+        p=self.root/'docs/GPT_REVIEW.md';original=p.read_text()
+        p.write_text(original+'\n[交班区](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7111109122）。区内留两行。\n')
+        self.assertIn('link_fullwidth_close:docs/GPT_REVIEW.md',self.issues())
+        p.write_text(original+'\n（见[交班区](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7111109122)）。\n')
+        self.assertEqual(self.issues(),[])
     def test_stale_authority_and_retired_link_rejected_but_history_kept(self):
         p=self.root/'AGENTS.md';original=p.read_text()
         # Obsolete authority is rejected independently of prose length.

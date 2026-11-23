@@ -74,6 +74,10 @@ def validate(root,check_record=True):
         if name in active:
             if re.search(r'Drive为规则源|Git为候选|入口修订候选|本版入口仍是候选|根SOP仍是候选|切换全文回读前',plain):
                 issues.append('stale_active_state:'+name)
+        # A full-width closer never ends a Markdown link; the pointer then
+        # silently swallows prose up to some later ASCII parenthesis.
+        if re.search(r'\]\([^)\s]*）',plain):
+            issues.append('link_fullwidth_close:'+name)
         for label,target in re.findall(r'\[([^\]]+)\]\(([^)]+)\)',plain):
             target=target.strip('<>');parts=urlsplit(target)
             if parts.scheme or parts.netloc:
