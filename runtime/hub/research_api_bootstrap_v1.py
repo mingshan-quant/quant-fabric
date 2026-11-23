@@ -87,7 +87,11 @@ def checked_scope(root, release, scope, digest, *, owner_uid=0, self_path=None):
                 release / "executor/api_config_v1.py", release / "producer/__init__.py"}
     if self_path is not None:
         required.add(Path(self_path))
-    need(required <= {Path(name) for name in members}, "required_api_sources")
+    declared = {Path(name) for name in members}
+    if release / "executor/feedback_v1.py" in declared:
+        # Round reads re-run the stored event projection before serializing it.
+        required.add(release / "executor/execution_environment.py")
+    need(required <= declared, "required_api_sources")
     for name, pin in members.items():
         path = Path(name)
         need(path.is_relative_to(release) and path != scope and ".." not in path.parts
