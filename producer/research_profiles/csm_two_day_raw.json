@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "purpose": "DEVELOPMENT_ONLY",
+  "training_clock": "FIXED_CLOSED_UTC_WINDOW",
+  "training_interval": "20250101-20260101",
+  "reserved_intervals": ["20260301-20260731"],
+  "preheat_hours": 240,
+  "pairs": ["BTC/USDT:USDT", "ETH/USDT:USDT"],
+  "execution_pairs": ["BTC/USDT:USDT", "ETH/USDT:USDT"],
+  "timeframe": "1h",
+  "concurrency": 1,
+  "fee_per_side": 0.0005,
+  "coordinates": [["trend", "CSM1", 24, 24, "0", "-0.035"]],
+  "cross_sectional_momentum": {"lookback_hours": 24, "rebalance_utc_hour": 0},
+  "criteria": {
+    "cost_multiplier": 2,
+    "funding_required": true,
+    "lookahead_required": true,
+    "minimum_trades": 30,
+    "positive_doubled_cost_required": true,
+    "positive_folds_required": true,
+    "recursive_required": true,
+    "walk_forward_folds": 5
+  }
+}

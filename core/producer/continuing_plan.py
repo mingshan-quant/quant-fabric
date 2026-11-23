@@ -100,7 +100,7 @@ class {cls}(IStrategy):
         returns = closes / closes.shift({lookback}) - 1
         winner = returns.abs().fillna(-1).idxmax(axis=1)
         selected = winner.eq(metadata["pair"]) & complete
-        score = returns[metadata["pair"]]
+        score = returns[metadata["pair"]]{confirmation}
         # A candle stamped 23:00 closes at 00:00. Freqtrade enters next bar.
         rebalance = ((dates.hour + 1) % 24 == {rebalance_hour}) & (dates.minute == 0)
         dataframe["csm_rebalance"] = rebalance
@@ -247,6 +247,9 @@ def _momentum_score_mode(cross, preheat):
         raise ValueError("research_cross_sectional_configuration")
     mode = cross.get("score_mode", "RAW")
     if mode == "RAW" and "volatility_lookback_hours" not in cross:
+        return mode
+    if (mode == "TWO_DAY_DIRECTION_AGREEMENT" and cross["lookback_hours"] == 24
+            and "volatility_lookback_hours" not in cross and preheat >= 49):
         return mode
     # One fixed development question, not a volatility/window search grid.
     if (mode != "LAGGED_RETURN_STD" or cross["lookback_hours"] != 24
@@ -465,6 +468,11 @@ def research_strategy(row, name, configuration):
             for pair in sorted(configuration["pairs"]))
         source = CROSS_SECTIONAL_MOMENTUM.format(cls="QFThin"+name,
             lookback=cross["lookback_hours"], rebalance_hour=cross["rebalance_utc_hour"],
+            confirmation=('\n        previous = score.shift(24)'
+                          '\n        selected = selected & complete.shift(24, fill_value=False)'
+                          '\n        selected = selected & np.isfinite(score) & np.isfinite(previous)'
+                          '\n        selected = selected & score.ne(0) & np.sign(score).eq(np.sign(previous))'
+                          if mode == "TWO_DAY_DIRECTION_AGREEMENT" else ""),
             pairs=repr(sorted(configuration["pairs"])), stop=row["stoploss"], panel_lines=panel_lines,
             informative=repr([(pair,"1h") for pair in sorted(configuration["pairs"])] )).replace(
                 "startup_candle_count = 40", "startup_candle_count = " + str(configuration["preheat_hours"]))
