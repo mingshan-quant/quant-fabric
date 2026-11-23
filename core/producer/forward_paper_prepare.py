@@ -150,16 +150,20 @@ def _checkpoint(selection, version, strategy_class, costs, execution_probe=None)
     return checkpoint,validity,originals
 
 
-def _completed(root, directory, version, strategy_class, producer, checkpoint):
+def _completed(root, directory, version, strategy_class, producer, checkpoint, *, marker_sha256=None):
     if not directory.exists():return None
     E._need(directory.resolve()==directory,'prepare_freeze_path')
     marker=directory/'PREPARED.json'
     E._need(marker.is_file(),'prepare_incomplete_freeze_inspect_required')
-    _p,raw=_raw(marker);record=json.loads(raw);digest=record.pop('body_sha256')
+    _p,raw=_raw(marker)
+    if marker_sha256 is not None:
+        E._need(S.digest(raw)==marker_sha256,'prepare_selected_marker_changed')
+    record=json.loads(raw);digest=record.pop('body_sha256')
     E._need(S.digest(record)==digest,'prepare_completion_changed')
     kw=record['publish_kwargs'];pid=producer+'-forward-'+checkpoint[:32]
     E._need(record['schema_version']==1 and kw['package_id']==pid and kw['producer_id']==producer
-        and kw['package_version']==version and kw['strategy_class']==strategy_class,'prepare_completed_identity')
+        and kw['package_version']==version and kw['strategy_class']==strategy_class
+        and kw['outbox_metadata']['checkpoint_id']==checkpoint,'prepare_completed_identity')
     originals={}
     for name,ref in record['files'].items():
         E._need(Path(name).name==name,'prepare_completed_filename')
@@ -176,6 +180,27 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint):
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
     return dict(state='PREPARED_UNSIGNED',packages=0,missing=[],publish_kwargs=kw,
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
+
+
+def resume_selected(root, selection, *, package_version, strategy_class='QFThinNRFrozenRidge'):
+    """Continue an explicitly selected freeze while the current fee data rolls forward."""
+    root = Path(root).absolute()
+    E._need(root.resolve() == root, 'prepare_root')
+    producer = S.load(root/'handoff/HANDOFF.json')['producer_id']
+    checkpoint = selection['checkpoint_id']
+    marker = selection['prepared_sha256']
+    E._need(
+        type(checkpoint) is str and re.fullmatch('[0-9a-f]{64}', checkpoint)
+        and type(marker) is str and re.fullmatch('[0-9a-f]{64}', marker)
+        and selection['package_id'] == producer+'-forward-'+checkpoint[:32],
+        'prepare_selected_identity',
+    )
+    directory = root/'freeze'/'forward'/(E.ORIGIN+'-'+checkpoint)
+    with S.lock(root/'state/.core-pack.lock'):
+        result = _completed(root, directory, package_version, strategy_class, producer,
+                            checkpoint, marker_sha256=marker)
+    E._need(result is not None, 'prepare_selected_freeze_missing')
+    return result
 
 
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,

@@ -1,4 +1,5 @@
 """Exercise the configured signer through the existing feedback and package cycle."""
+import base64
 from datetime import datetime, timezone, timedelta
 import io
 import json
@@ -17,7 +18,7 @@ IO, P, S = nr.IO, nr.P, nr.S
 
 class SelectedPaper(unittest.TestCase):
     def setUp(self):
-        scenario = nr.NRReplay()
+        scenario = self.scenario = nr.NRReplay()
         scenario.setUp()
         self.addCleanup(scenario.doCleanups)
         self.root, self.key = scenario.root, scenario.key
@@ -32,7 +33,16 @@ class SelectedPaper(unittest.TestCase):
         self.outbox = self.root/'outbox'/(self.name+'.queued')
         from tests.test_r55_feedback_native_mini import Response
         class LocalHub(nr.Hub):
+            commission = None
+
             def open(hub,request,timeout=20):
+                if request.get_method() == 'GET' and request.full_url.endswith('/api/research/status'):
+                    header=next(value for key,value in request.header_items() if key.lower()=='x-qf-read-envelope')
+                    auth=hub.verify(json.loads(header))
+                    assert auth['path']=='/api/research/status' and auth['producer_id']=='research-01'
+                    raw=hub.commission
+                    return Response(S.canonical(dict(producer_id='research-01',execution_commission=dict(
+                        state='AVAILABLE',body_base64=base64.b64encode(raw).decode(),bytes=len(raw),sha256=S.digest(raw)))))
                 if request.get_method() != 'POST' or not request.full_url.endswith('/api/research/package'):
                     return super().open(request,timeout=timeout)
                 with zipfile.ZipFile(io.BytesIO(request.data)) as archive:
@@ -94,6 +104,81 @@ class SelectedPaper(unittest.TestCase):
         self.assertEqual(out['receipt']['receipt_id'],'package-'+S.digest(calls[0]))
         self.assertEqual(out['native_package_state'],'CONFIRMED')
         self.assertEqual(original,[path.read_bytes() for path in saved_paths])
+
+    def test_exact_selection_survives_live_fee_rollover(self):
+        now = P.E._time(nr.stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        self.enterContext(patch.object(S,'now',side_effect=lambda:now.isoformat()))
+        self.enterContext(patch.object(IO,'datetime',Clock))
+        self.enterContext(patch.object(nr.pack_new,'datetime',Clock))
+        self.hub.commission = self.scenario.commission_packet(10,13).read_bytes()
+        inputs = dict(self.inputs,runtime_commission=True,execution_commission_read=dict(
+            account_scope=['LIVE','binance','SYNTHETIC'],reader_source_commit='5'*40))
+
+        def rolling():
+            fresh = IO._native_execution_commission_inputs(self.root,dict(inputs),signer=self.key,
+                opener_factory=lambda:self.hub)
+            return P.prepare(self.root,**fresh)['publish_kwargs']
+
+        a = rolling()
+        name = a['package_id']
+        marker = (self.root/a['outbox_metadata']['deployment_ref']['path']).with_name('PREPARED.json')
+        selection = dict(package_id=name,prepared_sha256=S.file_hash(marker),
+            checkpoint_id=a['outbox_metadata']['checkpoint_id'])
+        request = self.root/'freeze/forward_signing'/(name+'.json')
+        S.atomic(self.config,dict(inputs,paper_shadow=selection))
+        calls, arm = [], None
+
+        def provider(raw, digest, prepared):
+            self.assertEqual((digest,prepared),(S.digest(raw),selection['prepared_sha256']))
+            calls.append(raw)
+            return arm
+
+        self.enterContext(patch.object(IO,'_native_shadow_ready',side_effect=provider))
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+        original = request.read_bytes()
+        now = P.E._time(nr.stamp(15))
+        replacement = self.scenario.commission_packet(14,20,'.0007').read_bytes()
+        self.hub.commission = replacement
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+        public = self.root/'state/paper_execution_commission/CURRENT.json'
+        self.assertEqual(public.read_bytes(),replacement)
+        self.assertEqual(request.read_bytes(),original)
+        b = rolling()
+        self.assertNotEqual(a['package_id'],b['package_id'])
+        self.assertFalse((self.root/'packages'/b['package_id']).exists())
+        arm = dict(run_id='paper-'+S.digest(calls[0])[:32],public_config_sha256='a'*64)
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        self.assertEqual(calls,[calls[0]]*3)
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_VERIFIED')
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+        self.assertEqual(S.file_hash(marker),selection['prepared_sha256'])
+        row = S.load(self.root/'outbox'/(name+'.queued'))
+        self.assertEqual(row['manifest_sha256'],S.digest(calls[0]))
+
+    def test_exact_selection_never_substitutes_unknown_or_changed_checkpoint(self):
+        kw = P.prepare(self.root,**self.inputs)['publish_kwargs']
+        checkpoint = kw['outbox_metadata']['checkpoint_id']
+        for selected in (dict(self.selector,checkpoint_id=checkpoint[:32]+'f'*32),
+                         dict(self.selector,checkpoint_id=checkpoint,prepared_sha256='1'*64)):
+            S.atomic(self.config,dict(self.inputs,paper_shadow=selected))
+            with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('wrong checkpoint read')):
+                self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+            self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
+
+        selected = dict(self.selector,checkpoint_id=checkpoint)
+        S.atomic(self.config,dict(self.inputs,paper_shadow=selected))
+        target = self.root/kw['outbox_metadata']['deployment_ref']['path']
+        with patch.object(S,'now',return_value=kw['not_after']):
+            self.assertEqual(self.tick(),'EXPIRED_UNSIGNED')
+        target.write_bytes(target.read_bytes()+b'\n')
+        self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+        self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
 
     def test_other_selected_package_leaves_ordinary_publication_available(self):
         S.atomic(self.config,dict(self.inputs,paper_shadow=dict(self.selector,package_id='other')))

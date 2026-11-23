@@ -584,7 +584,14 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         else:
             selection = None
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
-        prepared=P.prepare(root,**inputs)
+        exact_selection = selection is not None and 'checkpoint_id' in selection
+        if exact_selection:
+            if set(selection) != {'package_id','prepared_sha256','checkpoint_id'}:
+                raise ValueError('native_paper_shadow_selection')
+            publisher = {key: inputs[key] for key in ('package_version','strategy_class') if key in inputs}
+            prepared = P.resume_selected(root, selection, **publisher)
+        else:
+            prepared=P.prepare(root,**inputs)
         if inputs.get('execution_probe')is not None:
             P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
         report.update(state=prepared['state'],missing=prepared['missing'],
@@ -600,13 +607,14 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             if selection is not None:
                 kw = prepared['publish_kwargs']
                 if kw['package_id'] == selection['package_id']:
-                    if (set(selection) != {'package_id','prepared_sha256'} or type(selection['prepared_sha256']) is not str
-                            or not re.fullmatch('[0-9a-f]{64}',selection['prepared_sha256'])):
-                        raise ValueError('native_paper_shadow_selection')
-                    from continuing_plan import _safe
-                    marker = _safe(root,kw['outbox_metadata']['deployment_ref']['path']).with_name('PREPARED.json')
-                    if marker.is_symlink() or S.file_hash(marker) != selection['prepared_sha256']:
-                        raise ValueError('native_paper_shadow_prepared_changed')
+                    if not exact_selection:
+                        if (set(selection) != {'package_id','prepared_sha256'} or type(selection['prepared_sha256']) is not str
+                                or not re.fullmatch('[0-9a-f]{64}',selection['prepared_sha256'])):
+                            raise ValueError('native_paper_shadow_selection')
+                        from continuing_plan import _safe
+                        marker = _safe(root,kw['outbox_metadata']['deployment_ref']['path']).with_name('PREPARED.json')
+                        if marker.is_symlink() or S.file_hash(marker) != selection['prepared_sha256']:
+                            raise ValueError('native_paper_shadow_prepared_changed')
 
                     def provider(raw_manifest, manifest_sha256):
                         return _native_shadow_ready(raw_manifest, manifest_sha256, selection['prepared_sha256'])
