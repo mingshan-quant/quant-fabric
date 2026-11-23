@@ -23,6 +23,7 @@ MODEL_CONFIG_SHA256='0775c1ce758df4ffd7ae64b93ab6ec850b2079bed5dbe19d0e75c0434aa
 # Filled only when the existing release builder has produced a verified cold
 # main/tag candidate. None retains the original read-only WAIT behavior.
 HEALTHY_REFRESH_PLAN_SHA256=None
+PUBLICATION_RETURN_RESERVE_SECONDS=30
 # Rendered only for a specific ordinary Mini maintenance operation; not a new queue.
 MINI_SOURCE_MAINTENANCE=None
 MINI_BACKUP_LOCK=Path('/Users/macmini/.local/state/quant-fabric/backups/research01/backup.lock')
@@ -232,6 +233,24 @@ def confirmed_refresh_fee(refresh,hold,*,budget_seconds=0):
     until=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
     if until.tzinfo is None or datetime.now(timezone.utc)+timedelta(seconds=budget_seconds)>=until:
         raise RuntimeError('HEALTHY_REFRESH_FEE_EXPIRES_BEFORE_PUBLICATION_BUDGET')
+
+
+def publication_deadline(hold, *, current):
+    # Preserve the older protocol's allowance when recovering a legacy hold.
+    budget = 570
+    if current:
+        try:
+            until = datetime.fromisoformat(hold['publication_until'])
+            expiry = datetime.fromisoformat(hold['current_execution_commission']['valid_until'].replace('Z', '+00:00'))
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            raise RuntimeError('CURRENT_HUB_PUBLICATION_WINDOW_INVALID') from error
+        if until.tzinfo is None or expiry.tzinfo is None or until >= expiry:
+            raise RuntimeError('CURRENT_HUB_PUBLICATION_WINDOW_INVALID')
+        remaining = (until - datetime.now(timezone.utc)).total_seconds()
+        budget = min(budget, remaining - PUBLICATION_RETURN_RESERVE_SECONDS)
+        if budget <= 0:
+            raise RuntimeError('CURRENT_HUB_PUBLICATION_WINDOW_EXHAUSTED')
+    return time.monotonic() + budget
 
 
 def published_resume_precheck():
@@ -467,17 +486,17 @@ def adopt(*,continuation=False):
                 or published and hold.get('child_managing')is not False):
                 raise RuntimeError('HUB_HOLD_NOT_CONFIRMED_INSPECT')
             phase='HUB_HOLD_CONFIRMED';emit(raw.decode().rstrip())
-            # Hub starts its existing 600s publication wait at this frame.
-            # Reserve 30s for the final original read and packet delivery.
-            publication_deadline=time.monotonic()+570
+            current=not continuation and check['hub'].get('current_predecessor_plan_sha256')is not None
+            # Reserve time for the last original read and delivery before the Hub deadline.
+            publication_until=publication_deadline(hold,current=current)
             partial=check.get('partial_refresh')
             if partial is not None:
-                confirmed_refresh_fee(partial,hold,budget_seconds=max(0,publication_deadline-time.monotonic()))
+                confirmed_refresh_fee(partial,hold,budget_seconds=max(0,publication_until-time.monotonic()))
                 result=mini['partial_refresh_switch'](partial,b=original('R187_MINI_OWNER_SWITCH_DRAFT.py'),
                     pub=pub,consumed_digests=check['consumed_digests'],hub_paused_original=raw,
                     confirmed_hub_pause_sha256=sha(raw),emit=emit)
             elif refresh is not None:
-                confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_deadline-time.monotonic()))
+                confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_until-time.monotonic()))
                 switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
                 result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
                     hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit)
@@ -486,10 +505,12 @@ def adopt(*,continuation=False):
                     mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))
             phase='EXISTING_MINI_WAIT_ORIGINAL_RECEIPT'if published else'MINI_SWITCHED_WAIT_ORIGINAL_RECEIPT'
             before=check['consumed_digests']if published else[r['digest']for r in check['forward_outbox_before']['rows']]
-            remaining=publication_deadline-time.monotonic()
+            remaining=publication_until-time.monotonic()
             if remaining<=0:raise RuntimeError('PUBLICATION_BUDGET_EXHAUSTED_INSPECT_ORIGINAL_OUTBOX')
             receipt=pub['wait_original_unique_receipt'](result['new_container_id'],before,deadline_seconds=remaining)
             record('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json',receipt,folder=folder)
+            if current and time.monotonic()>=publication_until:
+                raise RuntimeError('PUBLICATION_BUDGET_EXHAUSTED_INSPECT_ORIGINAL_OUTBOX')
             packet={k:receipt[k]for k in ['digest','receipt_id','archive_sha256','expires_at']}
             process.stdin.write((json.dumps(packet)+chr(10)).encode());process.stdin.flush();process.stdin.close();process.stdin=None
             phase='EXACT_PACKAGE_HUB_PREPARE_COMMIT_REQUESTED'

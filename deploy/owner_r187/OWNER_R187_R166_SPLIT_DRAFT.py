@@ -169,7 +169,7 @@ def modules(m):
     return locals()
 
 
-def current_execution_commission(p, *, publish=False):
+def current_execution_commission(p, *, publish=False, refresh=False):
     """Use the verified release's reader before any new Child/trade DB exists.
 
     Precheck captures only. Only the existing Owner continuation publishes;
@@ -182,7 +182,7 @@ def current_execution_commission(p, *, publish=False):
         provider=p['D']['CommissionProvider'](p['consumer'].directory,policy)
         p['_current_fee_provider']=provider
     captured=p.get('_current_fee_capture')
-    if captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
+    if refresh or captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
             captured['packet']['valid_until'].replace('Z','+00:00')):
         captured=provider.capture(p['oldrec']);p['_current_fee_capture']=captured
     if publish:
