@@ -1,12 +1,9 @@
 """Private control-plane candidate; delegates all order work to the native writer.
 
-R39 uses an explicit USER_RUN or FREQTRADE_NATIVE observation backend.
-LIVE uses the native shared account writer and its protected readiness record.
-No exchange keys are read by this CLI; TEST is never native strategy proof.
+TEST and LIVE use the Freqtrade writer, its guard ledger and a bound readiness record.
 """
 from __future__ import annotations
 
-import argparse
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal as D, ROUND_CEILING
@@ -170,23 +167,20 @@ def validate_config(config):
 
 
 class Controller:
-    def __init__(self, db, config, *, execution_path="USER_RUN"):
+    def __init__(self, db, config, *, execution_path):
         self.db = Path(db).absolute()
         self.cfg = json.loads(encoded(config))
         validate_config(config)
         self.fingerprint = hashlib.sha256(encoded(config).encode()).hexdigest()
-        if execution_path not in ("USER_RUN", "FREQTRADE_NATIVE"):
+        if execution_path != "FREQTRADE_NATIVE":
             raise Blocked("unknown_execution_path")
         self.execution_path = execution_path
-        native = execution_path == "FREQTRADE_NATIVE"
-        if native and not self.db.is_file():
+        if not self.db.is_file():
             raise Blocked("existing_native_control_ledger_required")
-        expected = "entry_attempts.sqlite3" if native else "paper.sqlite3" if config["mode"] == "TEST" else "live.sqlite3"
-        if self.db.name != expected:
+        if self.db.name != "entry_attempts.sqlite3":
             raise Blocked("mode_specific_ledger_name_required")
         if self.db.is_symlink() or self.db.parent.resolve() != self.db.parent:
             raise Blocked("physical_existing_live_ledger_required")
-        self.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.db.parent.stat().st_mode & 0o077:
             raise Blocked("owner_only_ledger_directory_required")
         # Namespaced tables reuse the selected mode's execution ledger.
@@ -195,7 +189,7 @@ class Controller:
             identity = encoded({"mode": config["mode"], "account_id": config["account_id"],
                                 "writer_id": config["writer_id"], "execution_path": self.execution_path})
             tables = {row[0] for row in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            if native and not {"signals", "order_bindings"} <= tables:
+            if not {"signals", "order_bindings"} <= tables:
                 raise Blocked("existing_native_guard_schema_required")
             previous = c.execute("SELECT body FROM diagnostic_ledger_identity WHERE id=1").fetchone() if "diagnostic_ledger_identity" in tables else None
             if previous and previous[0] != identity:
@@ -256,13 +250,11 @@ class Controller:
         if owner_confirm is not True:
             raise Blocked("owner_confirmation_required")
         now = utc(now or datetime.now(timezone.utc))
-        if self.cfg["mode"] == "LIVE" and self.execution_path != "FREQTRADE_NATIVE":
-            raise Blocked("LIVE_account_writer_binding_NOT_ESTABLISHED")
         candidate = max(next_slot(now, self.cfg["slot_jst"]), utc(self.cfg["window"]["valid_from"]))
         if candidate >= utc(self.cfg["window"]["valid_until"]):
             raise Blocked("frozen_daily_window_expired")
         r = readiness or {}
-        if (r.get("mode") != self.cfg["mode"] or r.get("execution_path") != ("freqtrade_native" if self.execution_path == "FREQTRADE_NATIVE" else "paper_bot")
+        if (r.get("mode") != self.cfg["mode"] or r.get("execution_path") != "freqtrade_native"
                 or r.get("config_sha256") != self.fingerprint
                 or r.get("native_run_id") != self.cfg["native_run_id"]
                 or not r.get("receipt_id") or utc(r.get("valid_until", "1970-01-01T00:00:00Z")) <= now):
@@ -320,7 +312,7 @@ class Controller:
                   request["notional"], request["margin"]))
 
     def tick(self, writer: NativeWriter, *, now=None):
-        """One durable step for the reviewed USER_RUN caller, with no timer here.
+        """Advance one durable step from the native worker tick.
 
         Persisted dispatch markers are committed BEFORE invoking native methods.
         Crash/unknown after this point only queries the same ID; never resubmits.
@@ -342,8 +334,6 @@ class Controller:
                     return {"status": "WINDOW_EXPIRED_NO_ENTRY", "order_sent": False}
                 if not state["enabled"]:
                     return {"status": self.cfg["mode"] + "_DISABLED", "order_sent": False}
-                if self.cfg["mode"] == "LIVE" and self.execution_path != "FREQTRADE_NATIVE":
-                    return {"status": "LIVE_account_writer_binding_NOT_ESTABLISHED", "order_sent": False}
                 slot = utc(state["next_slot"])
                 if now < slot:
                     return {"status": "WAIT_NEXT_SLOT", "next_slot": stamp(slot), "order_sent": False}
@@ -457,9 +447,7 @@ class Controller:
                         raise Blocked("risk_new_entries_halted")
                     if not 0 <= (now - utc(snapshot["quote_at"])).total_seconds() <= 15:
                         raise Blocked("stale_market")
-                    request = (writer.minimum_order(snapshot) if self.execution_path == "FREQTRADE_NATIVE" else
-                               minimum_order(snapshot["ask"], snapshot["filters"], self.cfg["capital_usdt"],
-                                             self.cfg["leverage"], snapshot["available_usdt"]))
+                    request = writer.minimum_order(snapshot)
                     if getattr(writer,'requires_account_permit',False):
                         if not writer.prepare_account(c,run,request,snapshot):
                             run.update(reason='WAIT_ROOT_ACCOUNT_PERMIT')
