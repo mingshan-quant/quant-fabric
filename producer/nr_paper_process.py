@@ -1,0 +1,398 @@
+"""Stage an explicitly selected unsigned NR package for an independent Mini paper worker.
+
+Run the module once inside the fixed ARM image with its inputs mounted read-only.
+A staged or resolver-loaded receipt is never evidence of a running account.
+plan_before_entry is called by the owner of a dedicated native TEST worker.
+"""
+import argparse
+import ast
+from contextlib import closing
+from datetime import datetime, timezone
+from decimal import Decimal
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import sqlite3
+import sys
+
+from producer import freqai_frozen_strategy as renderer
+from producer import freqai_research as research
+from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
+
+
+FILES = ('strategy.py', 'params.json', 'config_fragment.json', 'evidence.json')
+core = research._core_supply()
+
+
+def _need(ok, reason):
+    if not ok:
+        raise ValueError('nr_paper_' + reason)
+
+
+def _time(value):
+    dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    _need(dt.tzinfo is not None, 'timezone')
+    return dt
+
+
+def _raw(path, maximum=524288):
+    path = Path(path)
+    _need(path.is_absolute() and path.is_file() and path == path.resolve()
+          and path.stat().st_size <= maximum, 'physical_original')
+    with path.open('rb') as stream:
+        raw = stream.read(maximum + 1)
+    _need(0 < len(raw) <= maximum, 'original_size')
+    return raw
+
+
+def _engine():
+    from freqtrade import __version__
+    _need(platform.system() == 'Linux' and platform.machine() == 'aarch64'
+          and __version__ == LOCAL_ENGINE['version']
+          and platform.python_version() == LOCAL_ENGINE['python']
+          and str(Path(sys.executable).resolve()) == LOCAL_ENGINE['executable'], 'engine')
+
+
+def _window(start, end):
+    now = datetime.now(timezone.utc)
+    _need(_time(start) <= now < _time(end), 'expired_or_future')
+
+
+def _private(root):
+    _need(root.is_absolute() and root == root.resolve() and root.is_dir()
+          and root.stat().st_uid == os.getuid() and not root.stat().st_mode & 0o022,
+          'private_state_root')
+
+
+def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, state_root, run_id, account_policy):
+    """Consume the exact PREPARED and unsigned bytes chosen externally. No latest lookup."""
+    from executor.position_policy import validate_policy
+    _engine()
+    _need(type(account_policy) is dict and account_policy.get('algorithm') == 'FORECAST_HORIZON_EXPOSURE_V1'
+          and account_policy.get('horizon_minutes') == 60, 'position_policy')
+    policy_sha = core.digest(validate_policy(account_policy))
+    prepared, state_root = Path(prepared), Path(state_root)
+    _private(state_root)
+    _need(not (state_root.is_relative_to(prepared.parent) or prepared.is_relative_to(state_root)),
+          'separate_mounts')
+    _need(isinstance(run_id, str) and re.fullmatch(r'paper-[A-Za-z0-9_.-]{1,100}', run_id), 'independent_run_id')
+    _need(type(pairs) in (list, tuple) and len(pairs) == 2 and len(set(pairs)) == 2
+          and all(re.fullmatch(r'[A-Z0-9]+/USDT:USDT', p) for p in pairs), 'two_pairs')
+    pairs = list(pairs)
+    raw = _raw(prepared)
+    _need(prepared.name == 'PREPARED.json' and core.digest(raw) == prepared_sha256, 'prepared_pin')
+    record = json.loads(raw)
+    _need(record.pop('body_sha256') == core.digest(record) and record['schema_version'] == 1, 'prepared_body')
+    kw = record['publish_kwargs']
+    _need(type(manifest_raw) is bytes and 0 < len(manifest_raw) <= 32000, 'manifest_size')
+    manifest = json.loads(manifest_raw)
+    _need(core.canonical(manifest) == manifest_raw and core.digest(manifest_raw) == manifest_sha256
+          and set(manifest) == {'schema_version','producer_id','package_version','test','strategy_class',
+                                'generated_at','expires_at','files'}
+          and manifest['test'] is True and manifest['schema_version'] == 1
+          and all(kw[k] == manifest[k] for k in ('producer_id','package_version','strategy_class'))
+          and set(manifest['files']) == set(FILES) and _time(manifest['expires_at']) <= _time(kw['not_after']),
+          'unsigned_manifest')
+    _window(manifest['generated_at'], manifest['expires_at'])
+
+    source_is_readonly = bool(os.statvfs(prepared).f_flag & os.ST_RDONLY)
+
+    def member(name):
+        _need(Path(name).name == name, 'frozen_member')
+        original = prepared.parent/name
+        _need(not source_is_readonly or os.statvfs(original).f_flag & os.ST_RDONLY, 'readonly_member_mount')
+        data = _raw(original)
+        pin = {'bytes':len(data), 'sha256':core.digest(data)}
+        _need(record['files'][name] == pin, 'prepared_file')
+        if name in FILES:
+            _need(pin == manifest['files'][name], 'manifest_file')
+        return data
+
+    payload = {name:member(name) for name in FILES}
+    cfg = json.loads(payload['config_fragment.json'])
+    _need(cfg == dict(pairs=pairs, timeframe='1m', trading_mode='futures', margin_mode='isolated',
+                      leverage_max='EXCHANGE') and json.loads(payload['params.json']) == {}, 'pair_or_config')
+    metadata = kw['outbox_metadata']
+    deploy_ref = metadata['deployment_ref']
+    logical = Path(deploy_ref['path'])
+    _need(logical.name == 'deployment.json' and not logical.is_absolute() and '..' not in logical.parts
+          and logical.parent == Path('freeze/forward')/(metadata['origin_trial_record_id']+'-'+metadata['checkpoint_id'])
+          and kw['package_id'] == kw['producer_id']+'-forward-'+metadata['checkpoint_id'][:32], 'deployment_ref')
+
+    def referenced(ref):
+        path = Path(ref['path'])
+        _need(path.parent == logical.parent, 'reference_parent')
+        data = member(path.name)
+        _need(core.digest(data) == ref['sha256'], 'reference_hash')
+        return data
+
+    deploy = json.loads(referenced(deploy_ref))
+    _need(deploy['checkpoint_id'] == metadata['checkpoint_id'] and deploy['not_after'] == kw['not_after']
+          and deploy['freqtrade_version'] == LOCAL_ENGINE['version']
+          and deploy['strategy_class'] == manifest['strategy_class'], 'deployment')
+    chosen = deploy['model_selection']['models']
+    _need(set(chosen) == set(pairs) == set(deploy['model_valid_until']), 'model_pairs')
+    models = {}
+    for pair, selection in chosen.items():
+        model = json.loads(referenced(deploy['original_refs'][selection['export_path']]))
+        config = json.loads(referenced(deploy['original_refs'][selection['configuration_path']]))
+        _need(model['configuration_sha256'] == research.digest(config) and model['pair'] == pair
+              and selection['model_version'] == model['model_version'], 'model_source')
+        models[pair] = model
+
+    fees = deploy['execution_commission']
+    fee_raw = referenced(fees['source_ref'])
+    rates, observed = research._commission_rates(fee_raw)
+    costs = fees['observations']
+    current_policy = deploy.get('execution_commission_read')
+    if current_policy is not None:
+        from executor.current_commission import read_policy
+        policy = read_policy(current_policy, producer=kw['producer_id'], pairs=pairs)
+        research.execution_commission_projection(fee_raw, costs, producer=policy['producer_id'],
+            account_scope=policy['account_scope'], reader_source_commit=policy['reader_source_commit'], at=fees['prepared_at'])
+        _need(policy['model_valid_until'] == deploy['model_valid_until'], 'commission_model_deadline')
+    _need(set(costs) == set(pairs) and json.loads(payload['evidence.json'])['execution_fee_basis'] == core.digest(fee_raw),
+          'commission_source')
+    for pair in pairs:
+        cost = costs[pair]['60']
+        _need(cost['complete'] is True and cost['source_ref'].rsplit('#', 1)[-1] == core.digest(fee_raw)
+              and _time(cost['observed_at']) == observed[pair] and
+              all(Decimal(str(cost[side][key])) == Decimal(str(rates[pair]))
+                  for side in ('long','short') for key in ('entry_fee_rate','exit_fee_rate')), 'commission_projection')
+        if current_policy is None:
+            _window(cost['observed_at'], cost['valid_until'])
+    # The renderer uses repr for these two mappings. Preserve the original
+    # insertion order after verifying their values against the canonical deployment.
+    _need(len(payload['strategy.py']) <= 50000, 'strategy_size')
+    pins = {n.targets[0].id:ast.literal_eval(n.value) for n in ast.parse(payload['strategy.py']).body
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+            and n.targets[0].id in {'MODEL_VALID_UNTIL','EXECUTION_COMMISSION_READ'}}
+    _need(pins['MODEL_VALID_UNTIL'] == deploy['model_valid_until']
+          and pins.get('EXECUTION_COMMISSION_READ') == current_policy, 'source_policy')
+    source = renderer.render(models, costs, strategy_class=kw['strategy_class'],
+                             valid_until=pins['MODEL_VALID_UNTIL'], execution_commission_read=pins.get('EXECUTION_COMMISSION_READ'))
+    _need(source.encode() == payload['strategy.py'], 'rendered_source')
+    input_dir = state_root/manifest_sha256/'input'
+    folder = input_dir/'strategies'
+    _need(folder.resolve() == folder, 'input_directory')
+    public = dict(dry_run=True, pairs=pairs, engine=LOCAL_ENGINE['version'], package_sha256=manifest_sha256,
+                  position_policy_sha256=policy_sha,
+                  strategy_class=kw['strategy_class'], strategy_sha256=core.digest(payload['strategy.py']),
+                  model_export_sha256={p:models[p]['export_sha256'] for p in pairs},
+                  configuration_sha256={p:models[p]['configuration_sha256'] for p in pairs},
+                  execution_commission_sha256=core.digest(fee_raw), fee_rates={p:str(rates[p]) for p in pairs},
+                  execution_commission_read=current_policy, timeframe='1m', trading_mode='futures', margin_mode='isolated')
+    receipt = dict(state='STAGED_UNSIGNED', run_id=run_id, package_sha256=manifest_sha256,
+                   prepared_sha256=prepared_sha256, public_config_sha256=core.digest(public), input_dir=str(input_dir),
+                   strategy_class=kw['strategy_class'], pairs=pairs, generated_at=manifest['generated_at'],
+                   expires_at=manifest['expires_at'], registered_image=LOCAL_IMAGE)
+    for name, data in payload.items():
+        core.exclusive((folder if name == 'strategy.py' else input_dir)/name, data)
+    core.exclusive(input_dir/'unsigned.json', manifest_raw)
+    core.exclusive(input_dir/'public_config.json', core.canonical(public))
+    core.exclusive(input_dir/'staged.json', core.canonical(receipt))
+    return receipt
+
+
+def read_stage(state_root, *, run_id, package_sha256, prepared_sha256, public_config_sha256=None):
+    """Reader for the private stage original. Never convert this state to a running arm."""
+    _need(re.fullmatch('[a-f0-9]{64}', package_sha256) is not None, 'manifest_digest')
+    root = Path(state_root)
+    _need(root.is_absolute() and root == root.resolve() and root.is_dir() and not root.stat().st_mode & 0o022,
+          'private_source_root')
+    folder = root/package_sha256/'input'
+    record = json.loads(_raw(folder/'staged.json'))
+    _need((record['state'],record['run_id'],record['package_sha256'],record['prepared_sha256'],record['input_dir'])
+          == ('STAGED_UNSIGNED',run_id,package_sha256,prepared_sha256,str(folder)), 'stage_identity')
+    raw = _raw(folder/'unsigned.json')
+    manifest = json.loads(raw)
+    public = _raw(folder/'public_config.json')
+    _need(public_config_sha256 is None or core.digest(public) == public_config_sha256, 'public_config_pin')
+    config = json.loads(public)
+    _need(config['package_sha256'] == package_sha256 and config['strategy_sha256'] == manifest['files']['strategy.py']['sha256']
+          and config['pairs'] == record['pairs'] == json.loads(_raw(folder/'config_fragment.json'))['pairs'], 'public_config')
+    _need(core.digest(raw) == package_sha256 and core.digest(public) == record['public_config_sha256']
+          and record['expires_at'] == manifest['expires_at'] and record['generated_at'] == manifest['generated_at']
+          and record['strategy_class'] == manifest['strategy_class'], 'stage_source')
+    _window(record['generated_at'], record['expires_at'])
+    for name in FILES:
+        data = _raw((folder/'strategies' if name == 'strategy.py' else folder)/name)
+        _need(manifest['files'][name] == {'bytes':len(data), 'sha256':core.digest(data)}, 'stage_file')
+    return record
+
+
+def _check_stage(receipt):
+    folder = Path(receipt['input_dir'])
+    current = read_stage(folder.parent.parent, run_id=receipt['run_id'], package_sha256=receipt['package_sha256'],
+                         prepared_sha256=receipt['prepared_sha256'])
+    _need(receipt == current, 'stage_changed')
+    return folder, json.loads(_raw(folder/'public_config.json'))
+
+
+def load_staged(receipt):
+    from freqtrade.enums import RunMode, TradingMode
+    from freqtrade.resolvers import StrategyResolver
+    from executor.freqtrade_bootstrap import loaded_strategy_source
+    _engine()
+    folder, public = _check_stage(receipt)
+    # The SDK scans/imports strategy modules before checking their class names.
+    _need(set((folder/'strategies').iterdir()) == {folder/'strategies/strategy.py'}
+          and not (folder/'unused-user-data').exists(), 'unexpected_strategy_module')
+    strategy = StrategyResolver.load_strategy(dict(strategy=receipt['strategy_class'], strategy_path=str(folder/'strategies'),
+        user_data_dir=folder/'unused-user-data', dry_run=True, runmode=RunMode.DRY_RUN,
+        stake_currency='USDT', stake_amount='unlimited', timeframe='1m', trading_mode=TradingMode.FUTURES))
+    loaded_strategy_source(public, strategy, input_root=folder)
+    _need({p:m['export_sha256'] for p,m in strategy.model_exports.items()} == public['model_export_sha256']
+          and strategy.timeframe == public['timeframe'], 'loaded_exports')
+    core.exclusive(folder/'loaded.json', core.canonical(_loaded_fields(receipt, public)))
+    return strategy
+
+
+def _loaded_fields(receipt, public):
+    return dict(state='RESOLVER_LOADED', run_id=receipt['run_id'], package_sha256=receipt['package_sha256'],
+                    prepared_sha256=receipt['prepared_sha256'], public_config_sha256=receipt['public_config_sha256'],
+                    expires_at=receipt['expires_at'], strategy_sha256=public['strategy_sha256'],
+                    model_export_sha256=public['model_export_sha256'], engine=LOCAL_ENGINE['version'])
+
+
+def read_loaded(state_root, *, run_id, package_sha256, prepared_sha256, public_config_sha256):
+    """Verify the point-in-time resolver receipt against the selector's exact pins."""
+    stage_receipt = read_stage(state_root, run_id=run_id, package_sha256=package_sha256,
+                               prepared_sha256=prepared_sha256, public_config_sha256=public_config_sha256)
+    folder = Path(stage_receipt['input_dir'])
+    public = json.loads(_raw(folder/'public_config.json'))
+    loaded = _raw(folder/'loaded.json')
+    _need(loaded == core.canonical(_loaded_fields(stage_receipt, public)), 'loaded_receipt')
+    return json.loads(loaded)
+
+
+def config_for_worker(receipt, *, account_policy, simulation_wallet):
+    """Prepare native TEST config from an externally registered policy and paper seed."""
+    from executor.freqtrade_consumer import config_for
+    folder, public = _check_stage(receipt)
+    _need(core.digest(account_policy) == public.get('position_policy_sha256'), 'worker_position_policy')
+    state = folder.parent/'state'
+    _need(state.resolve() == state and account_policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1'
+          and account_policy['horizon_minutes'] == 60 and len(set(public['fee_rates'].values())) == 1,
+          'worker_policy_or_fee')
+    seed = Decimal(str(simulation_wallet))
+    _need(seed.is_finite() and seed > 0, 'simulation_wallet')
+    cfg = config_for(json.loads(_raw(folder/'config_fragment.json')), account_policy=account_policy, simulation_wallet=seed)
+    cfg.update(strategy=public['strategy_class'], strategy_path=str(folder/'strategies'),
+               user_data_dir=str(state/'user_data'), db_url='sqlite:///'+str(state/'trades.dryrun.sqlite'),
+               fee=float(public['fee_rates'][public['pairs'][0]]), initial_state='stopped')
+    cfg['exchange']['enable_ws'] = False
+    cfg['order_types']['emergency_exit'] = 'market'  # Official 2026.10 resolved default.
+    core.exclusive(state/'nr_worker_config.json', core.canonical(cfg))
+    return cfg
+
+
+def plan_before_entry(bot, gate, stage_receipt, pair, rate, side):
+    """Persist the native plan and its prior wallet from the same registered paper worker."""
+    from executor.freqtrade_bootstrap import loaded_strategy_source
+    from executor.position_policy import native_plan
+    from freqtrade.freqtradebot import FreqtradeBot
+    from producer.paper_account_snapshot import flat_wallet_before_entry
+    folder, public = _check_stage(stage_receipt)
+    _need(type(bot) is FreqtradeBot and pair in public['pairs'] and side in ('long','short')
+          and bot.config['dry_run'] is True and bot.config['exchange']['pair_whitelist'] == public['pairs']
+          and bot.config['exchange']['name'] == 'binance' and bot.wallets._config is bot.config
+          and gate.path == folder.parent.parent/'consumer.sqlite3', 'registered_paper_worker')
+    _need(public['execution_commission_read'] is None, 'current_commission_bridge_required')
+    loaded_strategy_source(public, bot.strategy, input_root=folder)
+    _need({p:research.digest({k:v for k,v in m.items() if k != 'export_sha256'})
+           for p,m in bot.strategy.model_exports.items()} == public['model_export_sha256'], 'loaded_weights')
+    _need(not any(bot.config['exchange'].get(field) for field in
+                  ('key', 'secret', 'password', 'uid', 'apiKey', 'privateKey', 'walletAddress')), 'keyless_worker')
+    _need(bot.strategy.timeframe == '1m' and bot.strategy.trade_horizon == 60
+          and bot.config['timeframe'] == '1m', 'loaded_timeframe')
+    opportunities = {}
+    import numpy as np
+    for symbol in public['pairs']:
+        frame, _ = bot.dataprovider.get_analyzed_dataframe(symbol, '1m')
+        _need(frame is not None and not frame.empty, 'same_bar_opportunity')
+        row = frame.iloc[-1]
+        raw_context = row.get('qf_frozen_signal_context')
+        _need(type(raw_context) is str and 0 < len(raw_context.encode()) <= 16000, 'signal_context')
+        context = json.loads(raw_context)
+        model = bot.strategy.model_exports[symbol]
+        features = [float(row[column]) for column in model['features']]
+        forecast = research.affine_predict(model, np.asarray([features], dtype='float64'))[0,2]
+        _need(context['pair'] == symbol and context['model_version'] == model['model_version']
+              and context['feature_columns'] == model['features'] and context['feature_values'] == features
+              and context['do_predict'] == row['do_predict'] == 1 and context['prediction_column'] == '&-return_60m'
+              and float(context['prediction']) == float(row['&-return_60m'])
+              and abs(float(forecast) - float(context['prediction'])) <= 1e-12
+              and _time(context['candle_open_at']) == row['date']
+              and context['commission_funding_observation']['source_ref'].rsplit('#',1)[-1]
+                  == public['execution_commission_sha256'], 'frozen_prediction')
+        _need(symbol != pair or context['entry_side'] == side, 'selected_side')
+        opportunities[symbol] = raw_context
+        _need(Decimal(str(bot.config['fee'])) == Decimal(public['fee_rates'][symbol]), 'sdk_commission_rate')
+    closed = {_time(json.loads(c)['candle_closed_at']) for c in opportunities.values()}
+    _need(len(closed) == 1, 'same_bar_opportunity')
+    _need(0 <= (datetime.now(timezone.utc)-closed.pop()).total_seconds() < gate.policy['signal_ttl_seconds'],
+          'signal_ttl')
+    run_id = stage_receipt['run_id']
+    package = stage_receipt['package_sha256']
+    account = flat_wallet_before_entry(bot.wallets, gate=gate, run_id=run_id, package_sha256=package)
+    with closing(sqlite3.connect(gate.path.as_uri()+'?mode=ro', uri=True)) as db:
+        row = db.execute("SELECT record FROM runs WHERE digest=? AND run_id=? AND status='RUNNING'", (package, run_id)).fetchone()
+    _need(row is not None, 'active_run')
+    binding = json.loads(row[0])
+    _need(core.digest(binding['account_gate_scope']['account_policy']) == account['account_policy_sha256']
+          == public.get('position_policy_sha256'), 'registered_position_policy')
+    _need(core.digest(binding) == account['run_record_sha256'] and binding['pairs'] == public['pairs']
+          and binding['strategy_class'] == public['strategy_class'] and binding['strategy_sha256'] == public['strategy_sha256']
+          and binding.get('execution_commission_read') is None
+          and gate.policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' and gate.policy['horizon_minutes'] == 60,
+          'plan_binding')
+    expected = config_for_worker(stage_receipt, account_policy=gate.policy,
+                                 simulation_wallet=binding['account_gate_scope']['simulation_wallet'])
+    for key in ('db_url','timeframe','trading_mode','margin_mode','stake_currency','stake_amount','dry_run_wallet',
+                'tradable_balance_ratio','amount_reserve_percent','liquidation_buffer','position_adjustment_enable'):
+        _need(bot.config.get(key) == expected[key], 'worker_config_' + key)
+    _need('available_capital' not in bot.config and bot.config['max_open_trades'] in (-1, float('inf'))
+          and Path(bot.config['user_data_dir']) == Path(expected['user_data_dir']), 'worker_capital_or_data')
+    _need(bot.config['order_types'] == expected['order_types'], 'worker_order_types')
+    order, position = native_plan(bot, binding, {'account_gate':account}, pair, rate, side, bot.strategy.order_types['entry'])
+    _need(core.digest(position['policy']) == public['position_policy_sha256'], 'planned_position_policy')
+    _need(Decimal(order['fee_rate']) == Decimal(public['fee_rates'][pair])
+          and position['source_sha256'] == account['source_sha256']
+          and position['signal_inputs'][pair]['signal_context_sha256'] == core.digest(opportunities[pair].encode()),
+          'plan_fee_or_source')
+    original = dict(state='PLANNED', run_id=run_id, package_sha256=package, prepared_sha256=stage_receipt['prepared_sha256'],
+                    public_config_sha256=stage_receipt['public_config_sha256'], worker_config_sha256=core.digest(expected),
+                    account_source_sha256=account['source_sha256'],
+                    pair=pair, side=side, opportunities=opportunities, order_plan=order, position_plan=position)
+    core.exclusive(folder.parent/'state/paper_entry_plans'/(core.digest(original)+'.json'), core.canonical(original))
+    return order, position
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--prepared', required=True, type=Path)
+    cli.add_argument('--prepared-sha256', required=True)
+    cli.add_argument('--request', required=True, type=Path, help='pack_new unsigned_manifest sidecar on its read-only mount')
+    cli.add_argument('--manifest-sha256', required=True)
+    cli.add_argument('--pair', required=True, action='append')
+    cli.add_argument('--account-policy', required=True, type=Path, help='externally registered TEST position policy JSON')
+    cli.add_argument('--state-root', required=True, type=Path)
+    cli.add_argument('--run-id', required=True)
+    args = cli.parse_args()
+    for source in (args.prepared, args.request, args.account_policy, Path(__file__)):
+        _need(source.resolve() == source and os.statvfs(source).f_flag & os.ST_RDONLY, 'readonly_input_mount')
+    _need(not os.statvfs(args.state_root).f_flag & os.ST_RDONLY, 'writable_private_mount')
+    pending = json.loads(_raw(args.request))
+    _need(set(pending) == {'unsigned_manifest','shadow_arm'} and pending['shadow_arm'] is None, 'unsigned_request')
+    receipt = stage(args.prepared, args.prepared_sha256, core.canonical(pending['unsigned_manifest']), args.manifest_sha256,
+                    pairs=args.pair, state_root=args.state_root, run_id=args.run_id,
+                    account_policy=json.loads(_raw(args.account_policy, 8192)))
+    load_staged(receipt)
+    print(_raw(Path(receipt['input_dir'])/'loaded.json').decode(), flush=True)
+
+
+if __name__ == '__main__':
+    main()
