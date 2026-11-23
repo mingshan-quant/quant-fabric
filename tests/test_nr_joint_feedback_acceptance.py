@@ -2,7 +2,9 @@
 import copy
 from datetime import datetime
 from decimal import Decimal
+import importlib.util
 import json
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -274,7 +276,14 @@ class JointRound(unittest.TestCase):
 
     def test_durable_hub_flat_proof_replaces_only_live_preimage_in_joint_comparison(self):
         evidence,witness,originals = self._hub_flat_case()
-        selected = F._entry_request_evidence(self.payload)
+        # The Mini installer strips the core/ prefix. Its producer contract
+        # differs from the Hub package's module of the same import name.
+        spec = importlib.util.spec_from_file_location(
+            'producer.contract_v1', nr.ROOT/'core/producer/contract_v1.py')
+        installed_contract = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(installed_contract)
+        with patch.dict(sys.modules, {'producer.contract_v1': installed_contract}):
+            selected = F._entry_request_evidence(self.payload)
         self.assertEqual(selected.get('flat_entry_account_v1'),witness)
         inspect = lambda docs: F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:docs)
         self.assertEqual(inspect(originals)['status'],'INCOMPLETE')  # no durable reception

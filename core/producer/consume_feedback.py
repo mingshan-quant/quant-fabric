@@ -860,7 +860,7 @@ def _flat_entry_witness(payload, execution, request, body):
     """Read the Hub's bounded assertion against the already verified original entry request."""
     evidence = execution['entry_request_evidence']
     try:
-        from producer.contract_v1 import utc
+        from producer.freqai_research import _commission_utc
         proof = evidence[FLAT_WITNESS]
         if (payload['source'] != 'native_round_v1' or payload['owner_producer_id'] != 'research-01'
                 or payload['event']['mode'] != 'LIVE' or evidence['reason'] != 'COMPLETE'
@@ -878,7 +878,8 @@ def _flat_entry_witness(payload, execution, request, body):
                 or type(policy['horizon_minutes']) is not int or policy['horizon_minutes'] != 60
                 or type(policy['signal_ttl_seconds']) is not int or not 1 <= policy['signal_ttl_seconds'] <= 120):
             return None
-        slot, observed = utc(body['signal_at']), utc(plan['observed_at'])
+        slot = _commission_utc(body['signal_at'])
+        observed = _commission_utc(plan['observed_at'])
         filled = datetime.fromisoformat(execution['opened_at'].replace('Z','+00:00'))
         equity, available, reserved = (Decimal(str(plan[k])) for k in ('equity','available_before','unreflected_reservations'))
         if (all(n.is_finite() for n in (equity, available, reserved)) and min(equity,available) > 0 and reserved == 0
