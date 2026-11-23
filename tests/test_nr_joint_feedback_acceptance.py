@@ -178,6 +178,10 @@ class JointRound(unittest.TestCase):
         costs=self.strategy._signal_costs(self.peer,row['date']+pd.Timedelta(minutes=1))
         self.assertEqual(signal_direction(prediction,int(row['do_predict']),costs,self.observed),0)
         self.assertEqual((row['do_predict'],row['enter_long'],row['enter_short']),(1,0,0))
+        context=json.loads(row['qf_frozen_signal_context'])
+        self.assertIsNone(context['entry_side'])
+        self.assertAlmostEqual(context['prediction'],prediction,places=12)
+        self.assertEqual(context['commission_funding_observation'],costs)
         order,plan,refusal=self.replay_opportunity(peer_signal=False)
         self.assertIsNone(refusal)
         self.assertEqual(set(plan['signal_inputs']),{self.pair})
@@ -194,6 +198,18 @@ class JointRound(unittest.TestCase):
         originals=self.shadow_originals(no_signal=True)
         out=F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:originals)
         self.assertEqual(out['status'],'MATCH',out)
+        # A legacy recorder could label an incomplete cost as a priced zero.
+        old_constants = copy.deepcopy(self.constants)
+        old_constants['COMMISSION_OBSERVATIONS'][self.peer]['60']['complete'] = False
+        observed = json.loads(originals['observed_opportunity'])
+        callback, = observed['peer_callbacks']
+        context = json.loads(callback['analysis_json'])
+        context['commission_funding_observation']['complete'] = False
+        callback['analysis_json'] = S.canonical(context).decode()
+        selected = F._perform_nr_signal_replay(self.root,self.payload,self.rule)
+        with self.assertRaisesRegex(ValueError,'^NR_JOINT_PEER_NO_SIGNAL_COSTS_UNKNOWN$'):
+            F._nr_two_pair_comparison(self.root,self.payload,self.rule,old_constants,selected,
+                dict(originals, observed_opportunity=S.canonical(observed)))
 
 
     def shadow_originals(self, exit_quote='101', no_signal=False):
@@ -222,17 +238,6 @@ class JointRound(unittest.TestCase):
         def coverage(payload,refusal,accepted_plan):
             row=self.frames[self.peer].iloc[-1]
             analysis=row['qf_frozen_signal_context']
-            if no_signal:
-                model=self.constants['FROZEN_EXPORTS'][self.peer]
-                time=row['date']+pd.Timedelta(minutes=1)
-                costs=self.strategy._signal_costs(self.peer,time)
-                ctx=dict(schema_version=1,pair=self.peer,feature_columns=model['features'],
-                    feature_values=[float(row[col]) for col in model['features']],
-                    model_version=row['qf_frozen_model_version'],model_valid_until=self.constants['MODEL_VALID_UNTIL'][self.peer],
-                    prediction_column='&-return_60m',prediction=float(row['&-return_60m']),do_predict=int(row['do_predict']),
-                    candle_open_at=row['date'].isoformat(),candle_closed_at=time.isoformat(),entry_side=None,
-                    decision_observed_at=costs['funding_observed_at'],commission_funding_observation=costs)
-                analysis=json.dumps(ctx)
             ex=payload['round_execution']
             account = dict(source_sha256=accepted_plan['source_sha256'], observed_at=accepted_plan['observed_at'],
                            reconciled=True, open_positions=[], open_orders=[], equity=accepted_plan['equity'],

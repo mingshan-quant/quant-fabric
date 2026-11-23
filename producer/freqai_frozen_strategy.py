@@ -7,9 +7,32 @@ import ast
 import inspect
 import json
 import keyword
+import math
 from pathlib import Path
 import textwrap
 from producer import freqai_research as F
+
+
+def signal_costs_observed(costs, decision_at):
+    """Require a measured bilateral cost before interpreting no entry as a result."""
+    import pandas as pd
+    try:
+        at = pd.Timestamp(decision_at)
+        source = costs["source_ref"]
+        if (costs["complete"] is not True or type(source) is not str or not source.strip()
+                or source.strip().upper() in {"UNKNOWN", "MISSING"}
+                or not pd.Timestamp(costs["observed_at"]) <= at <= pd.Timestamp(costs["valid_until"])):
+            return False
+        for side in ("long", "short"):
+            rates = [costs[side][key] for key in ("entry_fee_rate", "exit_fee_rate", "funding_cost_rate")]
+            if any(type(value) not in (str, int, float) for value in rates):
+                return False
+            entry, exit_, funding = map(float, rates)
+            if not (0 <= entry <= 1 and 0 <= exit_ <= 1 and math.isfinite(funding)):
+                return False
+        return True
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
 
 
 def _checked_exports(exports):
@@ -126,31 +149,36 @@ _STRATEGY = '''class __STRATEGY_CLASS__(IStrategy):
         if costs is not None:
             side = signal_direction(row.get("&-return_60m"),row.get("do_predict"),costs,
                 pd.Timestamp(costs["funding_observed_at"]))
+            entry_side = None
             if side:
-                dataframe.loc[index,"enter_long" if side > 0 else "enter_short"] = 1
+                entry_side = "long" if side > 0 else "short"
+                dataframe.loc[index,"enter_" + entry_side] = 1
                 dataframe.loc[index,"enter_tag"] = "freqai_frozen_60m"
-                # Retain the inputs actually seen by this callback. This is
-                # evidence for a later conditional replay, not a new signal.
+            # Both a signal and an evaluated no-signal can identify the peer's
+            # opportunity. A candle without a usable prediction has no such input.
+            try:
+                if row.get("do_predict") != 1 or (not side and
+                        not signal_costs_observed(costs, costs["funding_observed_at"])):
+                    return dataframe
+                columns = self.model_exports[metadata["pair"]]["features"]
+                context = dict(schema_version=1, pair=metadata["pair"],
+                    model_version=str(row["qf_frozen_model_version"]),
+                    feature_columns=list(columns),
+                    feature_values=[float(row[name]) for name in columns],
+                    prediction_column="&-return_60m", prediction=float(row["&-return_60m"]),
+                    do_predict=int(row["do_predict"]),
+                    candle_open_at=pd.Timestamp(row["date"]).isoformat(),
+                    candle_closed_at=predicted_at.isoformat(),
+                    decision_observed_at=costs["funding_observed_at"],
+                    entry_side=entry_side, commission_funding_observation=costs,
+                    model_valid_until=until)
+                evidence = json.dumps(context,sort_keys=True,separators=(",",":"),allow_nan=False)
+                dataframe.loc[index,"qf_frozen_signal_context"] = evidence
+            except Exception:
                 try:
-                    columns = self.model_exports[metadata["pair"]]["features"]
-                    context = dict(schema_version=1, pair=metadata["pair"],
-                        model_version=str(row["qf_frozen_model_version"]),
-                        feature_columns=list(columns),
-                        feature_values=[float(row[name]) for name in columns],
-                        prediction_column="&-return_60m", prediction=float(row["&-return_60m"]),
-                        do_predict=int(row["do_predict"]),
-                        candle_open_at=pd.Timestamp(row["date"]).isoformat(),
-                        candle_closed_at=predicted_at.isoformat(),
-                        decision_observed_at=costs["funding_observed_at"],
-                        entry_side="long" if side > 0 else "short",
-                        commission_funding_observation=costs, model_valid_until=until)
-                    evidence = json.dumps(context,sort_keys=True,separators=(",",":"),allow_nan=False)
-                    dataframe.loc[index,"qf_frozen_signal_context"] = evidence
+                    dataframe.loc[index,"qf_frozen_signal_context"] = '{"schema_version":1,"status":"UNKNOWN","reason":"signal_context_unavailable"}'
                 except Exception:
-                    try:
-                        dataframe.loc[index,"qf_frozen_signal_context"] = '{"schema_version":1,"status":"UNKNOWN","reason":"signal_context_unavailable"}'
-                    except Exception:
-                        pass
+                    pass
         return dataframe
 
     def populate_exit_trend(self, dataframe, metadata):
@@ -169,7 +197,8 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
            execution_commission_read=None):
     """Return source only. Existing signed-package admission/promotion is not invoked."""
     if (not strategy_class.isidentifier() or keyword.iskeyword(strategy_class)
-            or strategy_class in ("IStrategy","features","indexed","affine_predict","signal_direction","digest")):
+            or strategy_class in ("IStrategy","features","indexed","affine_predict","signal_direction",
+                                  "signal_costs_observed","digest")):
         raise ValueError("frozen_strategy_class")
     models = _checked_exports(exports)
     validity = dict(valid_until or {})
@@ -184,8 +213,8 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
     if type(observations) is not dict:
         raise ValueError("frozen_commission_pair_map")
     # Original public pure functions, not a new numerical implementation. Hub imports no producer module.
-    embedded = [textwrap.dedent(inspect.getsource(fn)) for fn in
-        (F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction)]
+    embedded_methods = (F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction,signal_costs_observed)
+    embedded = [textwrap.dedent(inspect.getsource(fn)) for fn in embedded_methods]
     header = ('"""Explicit frozen FreqAI numerical export, not Hub retraining or promotion evidence."""\n'
         'from freqtrade.strategy import IStrategy\nimport numpy as np\nimport pandas as pd\n'
         'import hashlib\nimport json\nimport math\nfrom copy import deepcopy\n'
@@ -200,7 +229,7 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
         constants += "EXECUTION_COMMISSION_READ = "+repr(execution_commission_read)+"\n"
     constants += "GENERATOR_SOURCE_SHA256 = "+repr(F.digest(Path(__file__).read_bytes()))+"\n"
     constants += "EMBEDDED_FUNCTION_SHA256 = "+repr({fn.__name__:F.digest(src.encode()) for fn,src in
-        zip((F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction),embedded)})+"\n"
+        zip(embedded_methods,embedded)})+"\n"
     source = header+constants+"\n\n"+"\n\n".join(embedded)+"\n\n"+_STRATEGY.replace("__STRATEGY_CLASS__",strategy_class)
     ast.parse(source)
     if len(source.encode()) > 50_000:

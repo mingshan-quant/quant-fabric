@@ -543,7 +543,10 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
                         'account_commission_checkpoint_changed')
             result['qf_commission_quote_json']=''
             result['qf_commission_quote_status']=''
-            if result.iloc[-1].get('enter_long',0)==1 or result.iloc[-1].get('enter_short',0)==1:
+            last = result.iloc[-1]
+            context = last.get('qf_frozen_signal_context')
+            if (last.get('enter_long',0)==1 or last.get('enter_short',0)==1
+                    or (type(context) is str and context)):
                 result.loc[result.index[-1],'qf_commission_quote_json']=client.encoded(quote)
             return result
         except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError) as exc:
