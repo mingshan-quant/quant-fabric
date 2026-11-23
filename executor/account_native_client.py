@@ -351,9 +351,25 @@ class WorkerPermit:
         side = before.get('side') if type(before) is dict else None
         if not cancel_pair(before, after, order_id, pair, side=side):
             return False
+        query = ("SELECT client_id,body,phase FROM account_native_requests "
+                 "WHERE order_id=? AND json_extract(body,'$.pair')=?")
+        key = (order_id, pair)
+        if side == 'sell':
+            if not self.retain_paper_permit:
+                return False
+            # An unrelated paper sell can be a long exit. It needs neither a
+            # proof write nor a wait on the entry ledger.
+            try:
+                uri = self.db.as_uri() + '?mode=ro'
+                with closing(sqlite3.connect(uri, uri=True, timeout=0)) as reader:
+                    row = reader.execute(query, key).fetchone()
+                if row is None or cancel_entry_side(self.binding, json.loads(row[1])) != side:
+                    return False
+            except (sqlite3.Error, ValueError):
+                return False  # No evidence was obtained. The reservation stays unknown.
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
-            rows=c.execute("SELECT client_id,body,phase FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=?",(order_id,pair)).fetchall()
+            rows = c.execute(query, key).fetchall()
             if not rows:return False  # Exits and unrelated orders keep their original path.
             need(len(rows)==1,'account_cancel_client_ambiguous')
             client,raw,phase=rows[0];body=json.loads(raw)

@@ -56,6 +56,19 @@ class Cancel(OrdinaryBridge):
             self.peer.terminal_cancel(item, local, native)
         self.assertEqual(self.roots()[0][0], 'ORDER_KNOWN')
 
+    def test_paper_unrelated_sell_cancel_survives_entry_ledger_lock(self):
+        self.ordinary.account.retain_paper_permit = True
+        oid = 'dry_run_unrelated_paper_exit'
+        self.exchange.cache[oid] = dict(id=oid, symbol=PAIR, side='sell',
+            amount='.01', filled=0, remaining='.01', status='open')
+        with closing(sqlite3.connect(self.guard.db)) as writer:
+            writer.execute('BEGIN EXCLUSIVE')
+            try:
+                self.assertEqual(self.exchange.cancel_order(oid, PAIR)['status'], 'canceled')
+            finally:
+                writer.rollback()
+        self.assertEqual(self.proof(), [])
+
     def test_crash_after_proof_delete_root_restart_recovers_without_create(self):
         oid,_=self.cancel_delete();self.now+=timedelta(hours=1)
         self.peer=NativeAccountRoot(self.consumer,self.record,worker_uid=self.peer.uid,clock=lambda:self.now)
