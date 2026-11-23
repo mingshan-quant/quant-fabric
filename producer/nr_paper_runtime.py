@@ -3,6 +3,7 @@
 import argparse
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
+from decimal import Decimal
 import fcntl
 import json
 import os
@@ -282,6 +283,9 @@ def _observe_native(consumer, binding, controller, pid, quote_source, capture_pl
     path = base/'control/entry_gate.json'
     prior = read_fixed(path, 0, limit=50000) if path.exists() else None
     quotes = (public_quotes if quote_source is None else quote_source)(binding['pairs'])
+    # The TEST account observer expects decimal text even when a real public quote uses Decimal.
+    quotes = {pair: {**quote, 'mark': str(quote['mark'])} if isinstance(quote['mark'], Decimal) else quote
+              for pair, quote in quotes.items()}
     snapshot = collect_native(base/'state', binding)
     view = risk_control(snapshot, quotes, binding, prior)
     _need(_loaded_worker(consumer, binding, pid) == loaded, 'observer_process_changed')
