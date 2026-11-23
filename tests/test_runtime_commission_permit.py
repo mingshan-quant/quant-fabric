@@ -253,6 +253,24 @@ class RuntimeCommissionPermit(unittest.TestCase):
         with self.assertRaisesRegex(Blocked,'cached_signal_commission_changed'):
             self.guard.commission_quote_for(self.pair,stamp(NOW),marker)
 
+    def test_current_quote_is_kept_with_evaluated_no_signal_only(self):
+        self.poll()
+        strategy = self.strategy()
+        frame = self.frame(strategy)
+        frame['&-return_60m'] = .0001
+        row = strategy.populate_entry_trend(frame, {'pair':self.pair}).iloc[-1]
+        self.assertEqual((row['enter_long'], row['enter_short']), (0, 0))
+        context = json.loads(row['qf_frozen_signal_context'])
+        self.assertIsNone(context['entry_side'])
+        quote = self.guard.commission_quote_for(self.pair, stamp(self.now), row['qf_commission_quote_json'])
+        self.assertEqual(context['commission_funding_observation']['source_ref'],
+                         'CURRENT_ACCOUNT_COMMISSION#' + quote['source_sha256'])
+        self.assertIsNone(self.row())
+        frame['do_predict'] = 0
+        row = strategy.populate_entry_trend(frame, {'pair':self.pair}).iloc[-1]
+        self.assertEqual(row['qf_frozen_signal_context'], '')
+        self.assertEqual(row['qf_commission_quote_json'], '')
+
     def test_archive_write_failure_denies_only_request_and_keeps_real_writer(self):
         args=self.args();self.assertFalse(self.request(args))
         with self.consumer.connect()as c:
