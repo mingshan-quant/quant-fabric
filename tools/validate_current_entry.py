@@ -56,14 +56,30 @@ def retired_navigation_link(parts):
     return (ref,name) in retired or name.startswith('docs/archive/entry-pre-')
 
 def link_closure_issues(plain):
-    """Scan each inline '](' destination the way GFM does (CommonMark 6.3).
+    """Scan each inline link destination the way GFM does (CommonMark 6.3).
 
-    A full-width '）' is an ordinary destination character, so a pointer that
-    ends with it either never closes (no link at all) or swallows prose up to
-    a later ASCII ')'. Balanced '（…）' inside a URL stays legal.
+    Only a ']' that closes an unescaped '[' outside inline code starts a link.
+    A full-width '）' is an ordinary destination character: a pointer ending
+    in it either never closes (no link at all) or swallows the prose behind
+    it. A '）' that is merely the last character of a closed URL stays legal.
     """
     found=[]
+    plain=re.sub(r'(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)',lambda m:' '*len(m.group(0)),plain)
+    def escaped(i):
+        n=0
+        while i-n-1>=0 and plain[i-n-1]=='\\':n+=1
+        return n%2==1
+    def opened(p):
+        depth=0;i=p-1
+        while i>=0 and plain[i]!='\n':
+            if plain[i] in '[]' and not escaped(i):
+                if plain[i]==']':depth+=1
+                elif not depth:return True
+                else:depth-=1
+            i-=1
+        return False
     for m in re.finditer(r'\]\(',plain):
+        if escaped(m.start()) or not opened(m.start()):continue
         j=m.end();n=len(plain)
         ws=re.compile(r'[ \t]*(?:\n[ \t]*)?')
         j=ws.match(plain,j).end()
@@ -90,7 +106,8 @@ def link_closure_issues(plain):
             j=k+1 if k>=0 else n
             j=ws.match(plain,j).end()
         if j>=n or plain[j]!=')':found.append('link_unclosed');continue
-        if dest.count('）')>dest.count('（'):found.append('link_fullwidth_close')
+        # Closed, yet sentence punctuation follows a '）' inside the target.
+        if re.search(r'）[。，；：、]',dest):found.append('link_fullwidth_close')
     return sorted(set(found))
 
 def validate(root,check_record=True):

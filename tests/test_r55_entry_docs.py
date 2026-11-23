@@ -119,6 +119,11 @@ class CurrentEntry(unittest.TestCase):
         for line in (
             # GPT 6029661170 (1): balanced full-width parens inside the URL are legal.
             '[记录](https://example.org/报告（上）)',
+            # Main 7114971803: inline code, an escaped bracket and a URL whose
+            # last character is '）' are not broken links.
+            'Markdown 的链接写成 `[说明](路径`。',
+            '\\[说明](只是示例）',
+            '[取原件](https://example.org/2024-11）)',
             '（见[交班区](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7111109122)）。',
         ):
             with self.subTest(line=line):
