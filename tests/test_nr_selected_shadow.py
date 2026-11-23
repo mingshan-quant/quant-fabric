@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from urllib.error import URLError
 
 from tests import test_nr_feedback_replay as nr
 from producer import paper_forward_comparison as paper
@@ -34,6 +35,11 @@ class SelectedPaper(unittest.TestCase):
         from tests.test_r55_feedback_native_mini import Response
         class LocalHub(nr.Hub):
             commission = None
+            drop_package_response = False
+
+            def __init__(hub,key):
+                super().__init__(key)
+                hub.package_receipts = {}
 
             def open(hub,request,timeout=20):
                 if request.get_method() == 'GET' and request.full_url.endswith('/api/research/status'):
@@ -43,6 +49,13 @@ class SelectedPaper(unittest.TestCase):
                     raw=hub.commission
                     return Response(S.canonical(dict(producer_id='research-01',execution_commission=dict(
                         state='AVAILABLE',body_base64=base64.b64encode(raw).decode(),bytes=len(raw),sha256=S.digest(raw)))))
+                if request.get_method() == 'GET' and '/api/research/package_receipt/' in request.full_url:
+                    header=next(value for key,value in request.header_items() if key.lower()=='x-qf-read-envelope')
+                    auth=hub.verify(json.loads(header))
+                    digest=request.full_url.rsplit('/',1)[1]
+                    assert auth['path']=='/api/research/package_receipt/research-01/'+digest
+                    hub.calls.append(('GET','/api/research/package_receipt'))
+                    return Response(S.canonical(dict(hub.package_receipts[digest],duplicate=True)))
                 if request.get_method() != 'POST' or not request.full_url.endswith('/api/research/package'):
                     return super().open(request,timeout=timeout)
                 with zipfile.ZipFile(io.BytesIO(request.data)) as archive:
@@ -52,8 +65,12 @@ class SelectedPaper(unittest.TestCase):
                 hub.public.verify(signature,raw)
                 digest=S.digest(raw)
                 hub.calls.append(('POST','/api/research/package'))
-                return Response(S.canonical(dict(receipt_id='package-'+digest,manifest_sha256=digest,
-                    status='VERIFIED',reason='SYNTHETIC_TEST',checks={},duplicate=False)))
+                receipt = dict(receipt_id='package-'+digest,manifest_sha256=digest,
+                    status='VERIFIED',reason='SYNTHETIC_TEST',checks={},duplicate=False)
+                hub.package_receipts[digest] = receipt
+                if hub.drop_package_response:
+                    raise URLError('SYNTHETIC_RESPONSE_LOST_AFTER_RECEIPT')
+                return Response(S.canonical(receipt))
         self.hub = LocalHub(self.key)
         self.enterContext(patch.object(IO,'datetime',nr.pack_new.datetime))
 
@@ -152,19 +169,42 @@ class SelectedPaper(unittest.TestCase):
         self.assertEqual(request.read_bytes(),original)
         b = rolling()
         self.assertNotEqual(a['package_id'],b['package_id'])
-        self.assertFalse((self.root/'packages'/b['package_id']).exists())
+        b_dir = self.root/'packages'/b['package_id']
+        original_marker = marker.read_bytes()
+        marker.write_bytes(original_marker+b'\n')
+        self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+        self.assertFalse(b_dir.exists())
+        self.assertEqual(request.read_bytes(),original)
+        self.assertNotIn(('POST','/api/research/package'),self.hub.calls)
+        marker.write_bytes(original_marker)
+
         arm = dict(run_id='paper-'+S.digest(calls[0])[:32],public_config_sha256='a'*64)
+        self.hub.drop_package_response = True
         self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        self.hub.drop_package_response = False
+        outbox = self.root/'outbox'/(name+'.queued')
+        unknown = outbox.read_bytes()
+        state = S.load(outbox)
+        self.assertEqual(state['native_package_state'],'UNKNOWN_HOLD_RECEIPT_LOOKUP')
         self.assertEqual(calls,[calls[0]]*3)
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
-        self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+
+        S.atomic(self.config,dict(inputs,paper_shadow=selection,runtime_commission=False))
+        resumed = IO.native_prepare_forward_paper(self.root,signer=self.key,opener_factory=lambda:self.hub)
+        self.assertEqual(resumed['state'],'FORWARD_PACKAGE_UNKNOWN')
+        self.assertEqual(outbox.read_bytes(),unknown)
+        self.assertFalse(b_dir.exists())
+        S.atomic(self.config,dict(inputs,paper_shadow=selection))
+        with patch.object(IO.time,'time',return_value=state['next_attempt_epoch']+1):
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        self.assertEqual(self.hub.calls.count(('GET','/api/research/package_receipt')),1)
         self.assertEqual(self.last_prepare['paper_selection']['state'],'FORWARD_PACKAGE_VERIFIED')
         self.assertEqual(self.last_prepare['package_id'],b['package_id'])
         self.assertEqual(self.tick(),'FORWARD_PACKAGE_VERIFIED')
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),2)
         self.assertEqual(calls,[calls[0]]*3)
         self.assertEqual(S.file_hash(marker),selection['prepared_sha256'])
-        row = S.load(self.root/'outbox'/(name+'.queued'))
+        row = S.load(outbox)
         self.assertEqual(row['manifest_sha256'],S.digest(calls[0]))
 
     def test_exact_selection_never_substitutes_unknown_or_changed_checkpoint(self):

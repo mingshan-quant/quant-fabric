@@ -591,7 +591,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             kw = prepared.get('publish_kwargs') or {}
             report.update(state=prepared['state'], missing=prepared['missing'],
                 package_id=prepared.get('package_id') or kw.get('package_id'), reused=prepared.get('reused',False))
-            if signer is None or prepared['state'] != 'PREPARED_UNSIGNED':
+            if signer is None or prepared['state'] not in ('PREPARED_UNSIGNED','PREPARED_SIGNED_RECOVERY'):
                 return None
             import pack_new,consume_feedback
             registration={}
@@ -612,7 +612,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     return arm
 
             row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
-                require_prospective=marker is not None, **kw)
+                require_prospective=marker is not None,
+                recover_only=prepared['state']=='PREPARED_SIGNED_RECOVERY', **kw)
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
             if row['status']=='WAIT_SHADOW':
@@ -622,26 +623,47 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if selection is not None and 'checkpoint_id' in selection:
             if set(selection) != {'package_id','prepared_sha256','checkpoint_id'}:
                 raise ValueError('native_paper_shadow_selection')
+            package_id = selection['package_id']
+            package = Path(root)/'packages'/package_id
+            receipt = Path(root)/'outbox'/(package_id+'.queued')
+            signed_files = (package, package.with_suffix('.zip'), receipt)
+            pending = Path(root)/'freeze'/'forward_signing'/(package_id+'.json')
             fields = ('package_version','strategy_class','execution_probe','runtime_commission','execution_commission_path')
+
+            def terminal(row):
+                if not row or row.get('package_id') != package_id or row.get('checkpoint_id') != selection['checkpoint_id']:
+                    return False
+                if row.get('native_package_state') == 'EXPIRED_ABSENT_NO_RESIGN':
+                    return True
+                return (row.get('native_package_state') == 'CONFIRMED' and row['status'] in _NATIVE_PACKAGE_FINAL
+                    and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
+
             try:
                 selected = P.resume_selected(root, selection, **{key: inputs[key] for key in fields if key in inputs})
             except (OSError, ValueError, KeyError, TypeError) as error:
-                report.update(state='NEEDS_EVIDENCE', package_id=selection['package_id'], missing=[type(error).__name__])
+                report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[type(error).__name__])
+                # A read or profile failure must not discard an original attempt whose
+                # signature or receipt could still be recovered.
+                if any(os.path.lexists(file) for file in (*signed_files, pending)) and not terminal(S.load(receipt)):
+                    return report
             else:
                 # A publication error may leave an original signature or receipt.
                 # Let the existing outer error path retain it before preparing anything else.
                 row = publish(selected, marker=selection['prepared_sha256'])
-                finished = (row is not None and row.get('native_package_state') == 'CONFIRMED'
-                    and row['status'] in _NATIVE_PACKAGE_FINAL
-                    and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
-                if selected['state'] != 'EXPIRED_UNSIGNED' and not finished:
+                if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row):
                     return report
+                if selected['state'] == 'EXPIRED_UNSIGNED' and any(os.path.lexists(file) for file in signed_files):
+                    old = S.load(receipt)
+                    if not terminal(old):
+                        report.update(state='WAIT_ORIGINAL_PACKAGE_RECEIPT', missing=['original_package_receipt'])
+                        return report
+                    report.update(state='FORWARD_PACKAGE_'+old['status'], missing=[])
             # A finished or unusable selection is kept in the report while a different
             # rolling candidate proceeds independently. Never retry its ID without its arm.
             report['paper_selection'] = {key: report[key] for key in ('state','package_id','missing')}
             prepared = P.prepare(root, **inputs)
             other = prepared.get('publish_kwargs') or {}
-            if other and other['package_id'] != selection['package_id']:
+            if other and other['package_id'] != package_id:
                 publish(prepared)
             return report
 

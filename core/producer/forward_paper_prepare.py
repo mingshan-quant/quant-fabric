@@ -150,7 +150,8 @@ def _checkpoint(selection, version, strategy_class, costs, execution_probe=None)
     return checkpoint,validity,originals
 
 
-def _completed(root, directory, version, strategy_class, producer, checkpoint, *, marker_sha256=None):
+def _completed(root, directory, version, strategy_class, producer, checkpoint, *,
+               marker_sha256=None, allow_expired=False):
     if not directory.exists():return None
     E._need(directory.resolve()==directory,'prepare_freeze_path')
     marker=directory/'PREPARED.json'
@@ -174,7 +175,7 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
         E._need(len(b)==ref['bytes']and S.digest(b)==ref['sha256'],'prepare_completed_file_changed')
         originals[name]=b;S.sync_file(p,stored)
     S.sync_file(marker,raw)
-    if E._time(S.now())>=E._time(kw['not_after']):
+    if not allow_expired and E._time(S.now())>=E._time(kw['not_after']):
         return dict(state='EXPIRED_UNSIGNED',packages=0,missing=['prepare_checkpoint_expired'],
             package_id=pid,publish_kwargs=None,frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
@@ -198,9 +199,13 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
     )
     directory = root/'freeze'/'forward'/(E.ORIGIN+'-'+checkpoint)
     with S.lock(root/'state/.core-pack.lock'):
+        signed = os.path.lexists(root/'packages'/selection['package_id'])
         result = _completed(root, directory, package_version, strategy_class, producer,
-                            checkpoint, marker_sha256=marker)
+                            checkpoint, marker_sha256=marker, allow_expired=signed)
     E._need(result is not None, 'prepare_selected_freeze_missing')
+    if signed:
+        # The publisher must recheck the original signed directory under its own lock.
+        return dict(result,state='PREPARED_SIGNED_RECOVERY')
     if result['state'] == 'PREPARED_UNSIGNED':
         evidence = json.loads(result['publish_kwargs']['files']['evidence.json'])
         carrier = evidence.get('execution_commission_read')

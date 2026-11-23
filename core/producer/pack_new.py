@@ -451,7 +451,7 @@ def _prepare_shadow_signing(path, proposed, deadline, provider):
 def publish_frozen(root, package_id, *, producer_id, package_version, strategy_class,
                    files, signer, outbox_metadata=None, prepare=None,
                    before_outbox=None, recorded=None, legacy=False, not_after=None,
-                   shadow_provider=None, require_prospective=False):
+                   shadow_provider=None, require_prospective=False, recover_only=False):
     """Publish four frozen files through the original pack/capacity transaction.
 
     No research qualification or transport occurs here. Callbacks keep the old
@@ -478,6 +478,8 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
             raise ValueError('existing_package_changed')
         if not pdir.exists() and (outpath.exists() or pdir.with_suffix('.zip').exists()):
             raise ValueError('existing_package_original_requires_reconciliation')
+        if recover_only and not pdir.exists():
+            raise ValueError('signed_package_original_missing')
         if require_prospective and pdir.exists() and not shadow_path.exists():
             raise ValueError('existing_package_has_no_prospective_paper_arm')
         if shadow_provider is not None or os.path.lexists(shadow_path):

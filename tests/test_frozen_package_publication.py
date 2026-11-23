@@ -172,6 +172,12 @@ class FrozenPublication(unittest.TestCase):
         self.assertEqual(seen, [row['manifest_sha256']]*3)
         self.assertEqual(self.key.calls, 1)
 
+    def test_signed_recovery_cannot_replace_a_missing_original(self):
+        with self.assertRaisesRegex(ValueError,'signed_package_original_missing'):
+            self.publish(recover_only=True)
+        self.assertEqual(self.key.calls,0)
+        self.assertFalse(self.out.exists())
+
     def test_pending_unsigned_shadow_cannot_be_bypassed_by_disabling_the_provider(self):
         report = self.publish(shadow_provider=lambda *_: None, before_outbox=lambda *_: None)
         self.assertEqual(report['status'], 'WAIT_SHADOW')
