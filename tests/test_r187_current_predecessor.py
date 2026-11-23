@@ -217,11 +217,33 @@ class CurrentPredecessor(unittest.TestCase):
             event.assert_not_called();publish.assert_not_called();prepare.assert_not_called();exact.assert_not_called()
             receipt.side_effect=None
             receipt.reset_mock()
+            valid_until=p0['original_fee_publication']['valid_until']
+            p0['original_fee_publication']['valid_until']=(now-timedelta(seconds=1)).isoformat()
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_HELD_FEE_EXPIRED_INSPECT_NO_REPLAY'):
+                self.h.resume(g)
+            event.assert_not_called();publish.assert_not_called();prepare.assert_not_called();exact.assert_not_called()
+            self.assertNotIn('_CURRENT_RESUME_INTENT_WRITTEN',g)
+            p0['original_fee_publication']['valid_until']=valid_until
+            receipt.reset_mock()
             self.assertEqual(self.h.resume(g)['loaded'],'loaded')
             self.assertEqual([call.kwargs for call in receipt.call_args_list],[{'record':False},{}])
         event.assert_called_once_with(self.h.WORK,'R187_CURRENT_RESUME_INTENT',{})
         g['finish_after_post'].assert_called_once_with('prepared','transition')
         publish.assert_not_called()
+
+    def test_losing_resumer_cannot_write_another_process_failure(self):
+        g,pin=self.freeze_predecessor()
+        original=self.h.WORK/'R187_CURRENT_RESUME_INTENT.json'
+        original.write_text('original receipt from first invocation')
+        event=Mock()
+        g['event']=event
+        with patch.object(self.h,'load_operator',return_value=g), \
+             patch.object(self.h.sys,'argv',['entry','--resume']), \
+             patch.object(self.h,'resume',side_effect=BlockingIOError),patch('builtins.print'):
+            self.assertEqual(self.h.main(),1)
+        event.assert_not_called()
+        self.assertEqual(original.read_text(),'original receipt from first invocation')
+        self.assertEqual(self.h._EXPECTED_BEFORE_POST_META_SHA256,pin)
 
     def test_current_mini_resume_requires_one_original_forward_receipt(self):
         local=load('OWNER_R187_COORDINATED_ADOPT')

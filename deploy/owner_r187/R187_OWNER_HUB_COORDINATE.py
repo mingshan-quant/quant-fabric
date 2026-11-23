@@ -397,6 +397,15 @@ def recover_failed_selected_hold(g):
     return p0
 
 
+
+def require_original_fee_current(g,p0):
+    fee=p0['original_fee_publication']
+    carrier=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
+    need(sha(carrier)==fee['sha256'],'CURRENT_HELD_FEE_CARRIER_CHANGED_INSPECT')
+    expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
+    need(datetime.now(timezone.utc)<expiry,'CURRENT_HELD_FEE_EXPIRED_INSPECT_NO_REPLAY')
+
+
 def resume_precheck(g):
     applied=WORK/'APPLIED.json'
     if os.path.lexists(applied):
@@ -423,6 +432,7 @@ def resume_precheck(g):
     answer=dict(p0['public'],target_policy=p0['target_policy'],financial_write=False,
                 held=ready_frame(g,p0,p0['api']))
     if CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
+        require_original_fee_current(g,p0)
         answer.update(before_post_meta_sha256=p0['before_post_meta_sha256'],
                       current_predecessor_plan_sha256=CURRENT_PREDECESSOR_PLAN_SHA256)
     return answer
@@ -457,25 +467,23 @@ def resume(g):
     with g['existing_lock'](g['CFGDIR']/'live_transition.lock')as transition_fd:
         p0=recover_held(g);g['window']()
         current=CURRENT_PREDECESSOR_PLAN_SHA256 is not None
-        refresh_fee=True
         if current:
             packet=read_publication(sys.stdin.fileno())
             exact_receipt(g,p0,packet,record=False)
-            fee=p0['original_fee_publication']
-            carrier=g['read'](g['ROOT']/'live_sources/COMMISSION_CURRENT.json',maximum=50000)
-            need(sha(carrier)==fee['sha256'],'CURRENT_HELD_FEE_CARRIER_CHANGED_INSPECT')
-            refresh_fee=datetime.now(timezone.utc)>=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
+            require_original_fee_current(g,p0)
             g['event'](WORK,'R187_CURRENT_RESUME_INTENT',p0['public'])
+            g['_CURRENT_RESUME_INTENT_WRITTEN']=True
         elif not os.path.lexists(WORK/'R187_RESUME_INTENT.json'):
             g['event'](WORK,'R187_RESUME_INTENT',p0['public'])
         elif not os.path.lexists(WORK/'R187_RESUME_R254_INTENT.json'):
             g['event'](WORK,'R187_RESUME_R254_INTENT',p0['public'])
         else:g['event'](WORK,'R187_RESUME_R258_INTENT',p0['public'])
         p0['transition_fd']=transition_fd
-        if 'commission_source'in m and refresh_fee:
+        if not current and 'commission_source'in m:
             g['current_execution_commission'](p0,publish=True)
         print(json.dumps(ready_frame(g,p0,p0['api']),sort_keys=True),flush=True)
-        if not current:packet=read_publication(sys.stdin.fileno())
+        if current:require_original_fee_current(g,p0)
+        else:packet=read_publication(sys.stdin.fileno())
         exact_receipt(g,p0,packet);result=prepare_exact(g,packet,p0=p0)
         bind_dynamic_meta(g,p0,packet,result)
         loaded=g['finish_after_post'](g['prepare'](held=p0),transition_fd)
@@ -711,7 +719,7 @@ def main():
             try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass
         if g is not None and sys.argv[1:]==['--resume'] and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
-            if os.path.lexists(WORK/'R187_CURRENT_RESUME_INTENT.json'):
+            if g.get('_CURRENT_RESUME_INTENT_WRITTEN')is True:
                 try:g['event'](WORK,'R187_CURRENT_RESUME_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
                 except BaseException:pass
         elif g is not None and sys.argv[1:]==['--resume']:
