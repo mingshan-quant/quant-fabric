@@ -260,26 +260,40 @@ class HealthyRefreshContinuation(unittest.TestCase):
         from types import SimpleNamespace as NS
         check=dict(healthy_refresh=self.refresh,mini={},forward_outbox_before={'rows':[]},
             hub={'public':dict(source_commit='e'*40,old_run='healthy-current',api_loaded_source_required_later='d'*40)})
-        for wrong in (False,True):
-            with self.subTest(wrong_receiver=wrong):
-                folder=self.f.root/('initial-wrong'if wrong else'initial-good');folder.mkdir()
+        for scenario in ('valid','wrong-receiver','late-receipt'):
+            with self.subTest(scenario=scenario):
+                folder=self.f.root/('initial-'+scenario);folder.mkdir()
                 frame=dict(state='HUB_HELD_READY_FOR_MINI',source_commit='e'*40,old_run_id='healthy-current',
-                    receiver_source_commit=('f'*40 if wrong else'd'*40),parent_stopped=True,
+                    receiver_source_commit=('f'*40 if scenario=='wrong-receiver'else'd'*40),parent_stopped=True,
                     child_managing=True,entries_closed=True,start_fence_armed=True,api_candidate_loaded=True,
                     current_execution_commission=self.fee())
+                now=[100]
+                if scenario=='late-receipt':
+                    check['hub'].update(current_predecessor_plan_sha256='e'*64,meta_sha256='a'*64)
+                    frame['publication_until']='2098-01-01T00:00:00+00:00'
+                def received(*args,**kwargs):
+                    if scenario=='late-receipt':now[0]+=571
+                    return self.f.receipt
                 read,write=os.pipe();os.write(write,(json.dumps(frame)+'\n').encode());os.close(write)
                 stdout=os.fdopen(read,'rb');self.addCleanup(stdout.close)
                 process=NS(stdout=stdout,stdin=io.BytesIO(),returncode=0,poll=lambda:0,terminate=Mock())
                 process.communicate=lambda **_: (json.dumps({'state':'NEW_LIVE_MULTI_DYNAMIC_LOADED_NOT_A_TRADE_CLAIM'}).encode(),None)
-                switch=Mock(return_value={'new_container_id':'cold-target'});wait=Mock(return_value=self.f.receipt)
+                switch=Mock(return_value={'new_container_id':'cold-target'});wait=Mock(side_effect=received)
                 with patch.object(self.o,'OUT',folder),patch.object(self.o,'precheck',return_value=check),\
                      patch.object(self.o,'original',side_effect=lambda name:
                         {'mini_switch':switch}if name=='R187_MINI_OWNER_SWITCH_DRAFT.py'else self.f.pub),\
                      patch.object(self.o.subprocess,'Popen',return_value=process),\
+                     patch.object(self.o.time,'monotonic',side_effect=lambda:now[0]),\
                      patch.dict(self.f.pub,wait_original_unique_receipt=wait),contextlib.redirect_stdout(io.StringIO()):
-                    if wrong:
+                    if scenario=='wrong-receiver':
                         with self.assertRaisesRegex(RuntimeError,'HUB_HOLD_NOT_CONFIRMED_INSPECT'):self.o.adopt()
                         switch.assert_not_called();wait.assert_not_called()
+                    elif scenario=='late-receipt':
+                        with self.assertRaisesRegex(RuntimeError,'PUBLICATION_BUDGET_EXHAUSTED'):self.o.adopt()
+                        self.assertEqual(process.stdin.getvalue(),b'')
+                        self.assertEqual(json.loads((folder/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json').read_bytes()),
+                                         self.f.receipt)
+                        switch.assert_called_once();wait.assert_called_once()
                     else:
                         self.o.adopt();switch.assert_called_once();wait.assert_called_once_with('cold-target',[],deadline_seconds=unittest.mock.ANY)
 

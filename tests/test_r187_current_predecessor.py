@@ -1,5 +1,5 @@
 """Current-predecessor preview/commit boundary; no services, venue or business keys."""
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
@@ -45,7 +45,7 @@ class CurrentPredecessor(unittest.TestCase):
             'manifest_sha256':'6'*64,'profile_sha256':'8'*64,'standby_profile_sha256':'9'*64,
             'old_release':str(base/'parent'),'old_manifest_sha256':'a'*64,
             'old_financial_source_commit':'4'*40,'old_policy_hash':'7'*64,
-            'commission_source':{'account_scope':['LIVE','binance','synthetic-account']}}
+            'commission_source':{'account_scope':['LIVE','binance','synthetic-account'],'max_age_seconds':600}}
         raw=self.o.wire(self.plan);(self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json').write_bytes(raw)
         self.h.CURRENT_PREDECESSOR_PLAN_SHA256=self.h.sha(raw)
         with sqlite3.connect(self.o.ROOT/'consumer.sqlite3')as c:
@@ -77,6 +77,7 @@ class CurrentPredecessor(unittest.TestCase):
         meta,actual=self.o.before_post_meta()
         self.assertEqual((actual,meta['old_run_id']),(pin,'live-'+'2'*32))
         self.assertNotIn('_READONLY_BEFORE_POST_META',g)
+        self.assertTrue(g['_CURRENT_ADOPT_META_WRITTEN'])
         self.assertEqual(meta['source_commit'],self.plan['source_commit'])
 
     def test_race_after_fresh_precheck_refuses_before_any_metadata_or_hold(self):
@@ -188,9 +189,119 @@ class CurrentPredecessor(unittest.TestCase):
                 self.h.current_held_publication(g,meta,pin)
             marker.unlink()
         with self.subTest('different receiver evidence'):
-            api.write_bytes(api.read_bytes()+b' ')
+            original=api.read_bytes()
+            api.write_bytes(original+b' ')
             with self.assertRaisesRegex(RuntimeError,'CURRENT_PUBLICATION_ORIGINAL_CHANGED'):
                 self.h.current_held_publication(g,meta,pin)
+            api.write_bytes(original)
+        with self.subTest('terminated caller with durable READY'):
+            root_stop=self.h.WORK/'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json'
+            root_stop.unlink()
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_HELD_TRANSPORT_FAILURE_INCOMPLETE'):
+                self.h.current_held_publication(g,meta,pin)
+            (self.h.WORK/'BEFORE_POST_HOLD_FAILED_INSPECT_ONLY.json').unlink()
+            payload=json.loads(ready.read_bytes())
+            payload['publication_until']=(now+timedelta(minutes=9)).isoformat()
+            ready.write_bytes(self.o.wire(payload))
+            originals,_=self.h.current_held_publication(g,meta,pin)
+            self.assertEqual(originals[ready.name],ready.read_bytes())
+
+    def test_readonly_resume_rechecks_hold_only_with_transition_lock(self):
+        g,_=self.freeze_predecessor()
+        g.update(CFGDIR=self.h.WORK,existing_lock=Mock(side_effect=BlockingIOError))
+        with patch.object(self.h,'recover_held')as recover:
+            with self.assertRaises(BlockingIOError):
+                self.h.resume_precheck(g)
+            recover.assert_not_called()
+
+    def test_initial_publication_gets_fresh_fee_after_slow_hold(self):
+        g,pin=self.freeze_predecessor()
+        meta,_=self.o.before_post_meta()
+        original=datetime(2026,11,24,tzinfo=timezone.utc)
+        order=[]
+        class Clock(datetime):
+            at=original
+
+            @classmethod
+            def now(cls,tz=None):
+                return cls.at
+
+        @contextmanager
+        def hold(p):
+            Clock.at+=timedelta(seconds=104)
+            order.append('held')
+            yield
+
+        def capture(p,**kwargs):
+            self.assertEqual(kwargs,{'publish':True,'refresh':True})
+            self.assertEqual(order,['held','receiver'])
+            order.append('fresh')
+            return dict(sha256='f'*64,valid_until=(Clock.at+timedelta(minutes=10)).isoformat())
+
+        def event(work,name,body):
+            (work/(name+'.json')).write_text(json.dumps(dict(body,atUTC=Clock.at.isoformat())))
+
+        for name in ('ADOPTION_INTENT','BEFORE_POST_PARENT_HELD','R187_API_LOADED_BEFORE_MINI'):
+            event(self.h.WORK,name,{})
+        p0=dict(m=meta,before_post_meta_sha256=pin,transition_fd='root')
+        g.update(hold_before_post=hold,current_execution_commission=capture,event=event,
+                 prepare=Mock(return_value='prepared'),finish_after_post=Mock(return_value='loaded'))
+        with patch.object(self.h,'datetime',Clock),patch.object(self.h,'prepare_checked',return_value=p0), \
+             patch.object(self.h,'freeze_current_predecessor'), \
+             patch.object(self.h,'api_adopt',side_effect=lambda *args:order.append('receiver')), \
+             patch.object(self.h,'read_publication',return_value={})as wait, \
+             patch.object(self.h,'require_original_fee_carrier'),patch.object(self.h,'exact_receipt'), \
+             patch.object(self.h,'prepare_exact'),patch.object(self.h,'bind_dynamic_meta'), \
+             patch.object(self.h,'ready_frame',return_value={}),patch('builtins.print'):
+            self.assertEqual(self.h.adopt(g)['loaded'],'loaded')
+        root_until=datetime.fromisoformat(p0['publication_until'])
+        self.assertEqual(root_until,original+timedelta(seconds=104+570))
+        self.assertEqual(wait.call_args.kwargs,{'timeout':570})
+        ready=json.loads((self.h.WORK/'R187_CURRENT_PUBLICATION_READY.json').read_bytes())
+        self.assertEqual(ready['publication_until'],p0['publication_until'])
+
+    def test_known_short_fee_lifetime_refuses_before_any_metadata_or_hold(self):
+        g=vars(self.o)
+        hold=Mock()
+        g['hold_before_post']=hold
+        context={'m':{'commission_source':{'max_age_seconds':60}}}
+        with patch.object(self.h,'prepare_checked',return_value=context), \
+             patch.object(self.h,'freeze_current_predecessor')as freeze:
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_FEE_MAX_AGE_TOO_SHORT_BEFORE_HOLD'):
+                self.h.adopt(g)
+        freeze.assert_not_called()
+        hold.assert_not_called()
+
+    def test_losing_adopt_cannot_write_owner_transport_failure(self):
+        g=vars(self.o)
+        original=self.h.WORK/self.o.BEFORE_POST_META_NAME
+        original.write_text('immutable intent from the other invocation')
+        event=Mock()
+        g['event']=event
+        with patch.object(self.h,'load_operator',return_value=g), \
+             patch.object(self.h.sys,'argv',['entry','--adopt']),patch('builtins.print'):
+            self.assertEqual(self.h.main(),1)
+        event.assert_not_called()
+        self.assertNotIn('_CURRENT_ADOPT_META_WRITTEN',g)
+        self.assertEqual(original.read_text(),'immutable intent from the other invocation')
+
+    def test_mini_publication_budget_uses_durable_absolute_deadline(self):
+        local=load('OWNER_R187_COORDINATED_ADOPT')
+        start=datetime(2026,11,24,tzinfo=timezone.utc)
+        class Clock(datetime):
+            at=start+timedelta(seconds=31)
+
+            @classmethod
+            def now(cls,tz=None):
+                return cls.at
+        hold={'publication_until':(start+timedelta(seconds=570)).isoformat(),
+              'current_execution_commission':{'valid_until':(start+timedelta(seconds=600)).isoformat()}}
+        with patch.object(local,'datetime',Clock),patch.object(local.time,'monotonic',return_value=100):
+            self.assertEqual(local.publication_deadline(hold,current=True),100+509)
+            self.assertEqual(local.publication_deadline({},current=False),100+570)
+            Clock.at=start+timedelta(seconds=541)
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_HUB_PUBLICATION_WINDOW_EXHAUSTED'):
+                local.publication_deadline(hold,current=True)
 
     def test_current_resume_uses_verified_packet_before_any_resume_write(self):
         g,pin=self.freeze_predecessor()
@@ -230,6 +341,104 @@ class CurrentPredecessor(unittest.TestCase):
         event.assert_called_once_with(self.h.WORK,'R187_CURRENT_RESUME_INTENT',{})
         g['finish_after_post'].assert_called_once_with('prepared','transition')
         publish.assert_not_called()
+
+    def timed_intake(self, *, timely=True, dynamic=True):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        from executor import intake_v1
+        from producer import contract_v1 as signature
+        from producer.package_v1 import build
+
+        g,pin=self.freeze_predecessor()
+        meta,_=self.o.before_post_meta()
+        now=datetime.now(timezone.utc)
+        finish=now+timedelta(hours=2)
+        captured=now-timedelta(minutes=15)
+        expiry=captured+timedelta(minutes=10)
+        stamp=lambda value:value.isoformat().replace('+00:00','Z')
+        pairs=['ETH/USDT:USDT','SOL/USDT:USDT']
+        carrier=b'synthetic captured commission original'
+        fee=dict(sha256=self.h.sha(carrier),observed_at=stamp(captured),valid_until=stamp(expiry),
+            reader_source_commit=meta['source_commit'],account_scope=self.plan['commission_source']['account_scope'],
+            obtained_pairs=pairs)
+        policy=dict(schema_version=1,mode='ROOT_CURRENT_V1',producer_id='research-01',
+            reader_source_commit=fee['reader_source_commit'],account_scope=fee['account_scope'],
+            model_valid_until={pair:stamp(finish)for pair in pairs})
+        evidence=dict(data_interval='SYNTHETIC_ONLY',data_sha256='0'*64,freqtrade_version='2026.10',
+            fee_basis='TEST_ESTIMATE',funding_basis='TEST_UNKNOWN',trade_count='UNKNOWN',
+            profit=0,max_drawdown=0,walk_forward='UNKNOWN',double_cost='UNKNOWN',lookahead='UNKNOWN',
+            recursive='UNKNOWN',decision='TEST',generated_at=stamp(captured),execution_fee_basis=fee['sha256'])
+        if dynamic:evidence['execution_commission_read']=policy
+        payload=self.h.WORK/'test-incoming';payload.mkdir()
+        (payload/'strategy.py').write_text('class Synthetic: pass\n')
+        (payload/'params.json').write_text('{}')
+        (payload/'evidence.json').write_text(json.dumps(evidence))
+        (payload/'config_fragment.json').write_text(json.dumps(dict(pairs=pairs,timeframe='1m',
+            trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE')))
+        key=Ed25519PrivateKey.generate()
+        archive=build(payload,dict(schema_version=1,producer_id='research-01',package_version='synthetic',
+            strategy_class='Synthetic',generated_at=stamp(captured+timedelta(minutes=2)),
+            expires_at=stamp(finish),test=True),key)
+        manifest,_=intake_v1.unpack(archive)
+        directory=self.o.HOME/'14_ledgers/research_intake_v1'
+        directory.parent.mkdir(parents=True)
+        api=intake_v1.Intake(directory)
+        api.register('research-01',key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex(),
+            manifest,trusted_receipt_sha256='f'*64,receiver='Main')
+        original_time=expiry-timedelta(seconds=1) if timely else expiry
+        with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=original_time))):
+            accepted=api.package(archive)
+        self.assertEqual(accepted['status'],'VERIFIED')
+        packet=dict(digest=accepted['manifest_sha256'],receipt_id=accepted['receipt_id'],
+            archive_sha256=self.h.sha(archive),expires_at=manifest['expires_at'])
+        p0=dict(m=meta,before_post_meta_sha256=pin,public={},api={},original_fee_publication=fee,
+            publication_ready_at=captured+timedelta(minutes=1),
+            publication_until=(expiry-timedelta(seconds=30)).isoformat(),
+            D={'identity_hash':signature.identity_hash,'validate_manifest':signature.validate_manifest,
+               'verify':signature.verify,'unpack':intake_v1.unpack,'validate_contents':intake_v1.validate_contents})
+        g.update(CFGDIR=self.h.WORK,existing_lock=lambda _:nullcontext('transition'),window=Mock(),
+            read=lambda path,**kw:carrier if path.name=='COMMISSION_CURRENT.json' else path.read_bytes(),
+            event=Mock(),current_execution_commission=Mock(),prepare=Mock(return_value='prepared'),
+            finish_after_post=Mock(return_value='loaded'))
+        @contextmanager
+        def readonly(path):
+            # Mirror the field transaction without requiring root ownership
+            # of the test's temporary SQLite database.
+            with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,isolation_level=None))as db:
+                db.execute('PRAGMA query_only=ON')
+                db.execute('BEGIN')
+                yield db
+        g['sql']=readonly
+        return g,p0,packet,original_time
+
+    def test_expired_historical_fee_resumes_only_after_verified_timely_dynamic_receipt(self):
+        g,p0,packet,received=self.timed_intake()
+        with patch.object(self.h,'recover_held',return_value=p0), \
+             patch.object(self.h,'read_publication',return_value=packet), \
+             patch.object(self.h,'prepare_exact',return_value={})as exact, \
+             patch.object(self.h,'bind_dynamic_meta'),patch.object(self.h,'ready_frame',return_value={}),\
+             patch('builtins.print'):
+            self.assertEqual(self.h.resume(g)['loaded'],'loaded')
+        exact.assert_called_once_with(g,packet,p0=p0)
+        g['current_execution_commission'].assert_not_called()
+        g['finish_after_post'].assert_called_once_with('prepared','transition')
+        self.assertEqual([call.args[1]for call in g['event'].call_args_list],
+            ['R187_CURRENT_RESUME_INTENT','R187_EXACT_PUBLICATION_RECEIVED'])
+        proof=g['event'].call_args.args[2]
+        self.assertEqual(proof['verified_at'],received.isoformat())
+        self.assertEqual(proof['runtime_commission'],'ROOT_CURRENT_V1')
+
+    def test_receipt_at_fee_expiry_does_not_recover_hold(self):
+        g,p0,packet,_=self.timed_intake(timely=False)
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_RECEIPT_OUTSIDE_ORIGINAL_FEE_WINDOW'):
+            self.h.exact_receipt(g,p0,packet)
+        g['event'].assert_not_called()
+
+    def test_static_candidate_cannot_adopt_under_historical_fee(self):
+        g,p0,packet,_=self.timed_intake(dynamic=False)
+        with self.assertRaisesRegex(ValueError,'commission_read_policy'):
+            self.h.exact_receipt(g,p0,packet)
+        g['event'].assert_not_called()
 
     def test_losing_resumer_cannot_write_another_process_failure(self):
         g,pin=self.freeze_predecessor()

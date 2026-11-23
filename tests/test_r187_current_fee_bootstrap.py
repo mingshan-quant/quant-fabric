@@ -67,6 +67,15 @@ class OriginalFeeBootstrap(unittest.TestCase):
         self.assertEqual(len(self.f.calls),4);self.assertNotEqual(after['sha256'],before['sha256'])
         self.assertNotEqual(after['observed_at'],before['observed_at'])
 
+    def test_current_cutover_can_discard_unexpired_preview_after_hold(self):
+        before=self.o.current_execution_commission(self.p)
+        self.f.now+=timedelta(seconds=31)
+        after=self.o.current_execution_commission(self.p,publish=True,refresh=True)
+        self.assertEqual(self.f.calls,['ETHUSDT','SOLUSDT','ETHUSDT','SOLUSDT'])
+        self.assertNotEqual(before['sha256'],after['sha256'])
+        self.assertEqual(hashlib.sha256((self.f.root/'live_sources/COMMISSION_CURRENT.json').read_bytes()).hexdigest(),
+                         after['sha256'])
+
     def test_read_failure_does_not_become_published_readiness(self):
         self.f.fail={'ETHUSDT','SOLUSDT'}
         with self.assertRaisesRegex(ReadError,'no_current_rates'):
