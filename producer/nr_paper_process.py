@@ -280,7 +280,9 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet):
     cfg = config_for(json.loads(_raw(folder/'config_fragment.json')), account_policy=account_policy, simulation_wallet=seed)
     cfg.update(strategy=public['strategy_class'], strategy_path=str(folder/'strategies'),
                user_data_dir=str(state/'user_data'), db_url='sqlite:///'+str(state/'trades.dryrun.sqlite'),
-               fee=float(public['fee_rates'][public['pairs'][0]]), initial_state='stopped')
+               # The ordinary worker must reach its guarded process callback.
+               # EntryGuard keeps entries closed until Root's observation.
+               fee=float(public['fee_rates'][public['pairs'][0]]), initial_state='running')
     cfg['exchange']['enable_ws'] = False
     cfg['order_types']['emergency_exit'] = 'market'  # Official 2026.10 resolved default.
     core.exclusive(state/'nr_worker_config.json', core.canonical(cfg))

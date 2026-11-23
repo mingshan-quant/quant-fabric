@@ -81,15 +81,19 @@ class PaperOutcome(unittest.TestCase):
         from freqtrade.enums import ExitCheckTuple, ExitType
         from freqtrade.persistence import Trade
         from producer.nr_paper_process import plan_before_entry
-        from producer.nr_paper_outcome import read_closed_round
+        from producer.nr_paper_outcome import read_closed_round, read_retained_round, retain_closed_round
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier, get_ident
 
         self.poll()
         order, position = plan_before_entry(self.bot, self.record, self.staged, self.pair, self.f.rates[self.pair], 'long')
         plan_path, = (self.state/'paper_entry_plans').glob('*.json')
+        def pins():
+            return dict(run_id=self.f.run_id, package_sha256=self.f.digest,
+                        public_config_sha256=self.staged['public_config_sha256'], plan_sha256=plan_path.stem,
+                        control_sha256=arm.P.S.file_hash(self.control))
         def read(root=None, **changes):
-            return read_closed_round(self.f.state_root if root is None else root, **dict(dict(run_id=self.f.run_id, package_sha256=self.f.digest,
-                public_config_sha256=self.staged['public_config_sha256'], plan_sha256=plan_path.stem,
-                control_sha256=arm.P.S.file_hash(self.control)), **changes))
+            return read_closed_round(self.f.state_root if root is None else root, **dict(pins(), **changes))
         inputs = json.loads(self.frames[self.pair].iloc[-1]['qf_frozen_signal_context'])
         signal = stamp(datetime.fromisoformat(inputs['candle_closed_at']))
         self.now = datetime.now(timezone.utc)
@@ -144,6 +148,10 @@ class PaperOutcome(unittest.TestCase):
         self.assertEqual(self.peer.gate.snapshot()['intent_counts'][0]['state'],'ORDER_KNOWN')
         with self.assertRaisesRegex(ValueError,'unsettled_request'):
             read()
+        archive_path = self.state.parent/'paper_closed_rounds'/(plan_path.stem+'.json')
+        with self.assertRaisesRegex(ValueError,'unsettled_request'):
+            retain_closed_round(self.f.state_root, **pins())
+        self.assertFalse(archive_path.exists())
         open_control_sha = arm.P.S.file_hash(self.control)
         self.f.rates[self.pair] = 103.
         self.now = trade.open_date_utc + timedelta(minutes=60,seconds=1)
@@ -189,6 +197,39 @@ class PaperOutcome(unittest.TestCase):
         self.assertEqual(intent['state'],'SETTLED',intent)
         result = read()
         self.assertEqual(result, read())
+        closed_pins = pins()
+        round_with_originals = read_closed_round(self.f.state_root, **closed_pins, include_originals=True)
+        self.assertEqual({k:v for k,v in round_with_originals.items() if k!='originals'}, result)
+        start = Barrier(2, timeout=10)
+        def first_retain():
+            start.wait()
+            return get_ident(), retain_closed_round(self.f.state_root, **closed_pins)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            calls = [pool.submit(first_retain) for _ in range(2)]
+            (thread_a, locator), (thread_b, other) = [call.result(timeout=20) for call in calls]
+        self.assertNotEqual(thread_a, thread_b)
+        self.assertEqual(locator, other)
+        self.assertEqual(locator, retain_closed_round(self.f.state_root, **closed_pins))
+        self.assertEqual(locator['source_sha256'],result['source_sha256'])
+        saved = {k:locator[k] for k in ('run_id','package_sha256','plan_sha256','source_sha256','archive_sha256')}
+        originals = round_with_originals['originals']
+        self.assertEqual(originals['permit'].encode(), grant_bytes)
+        self.assertEqual(originals['plan'].encode(), plan_path.read_bytes())
+        self.assertEqual(originals['control'].encode(), self.control.read_bytes())
+        for k,file in [('public_config','public_config.json'),('staged','staged.json')]:
+            self.assertEqual(originals[k].encode(),(self.state.parent/'input'/file).read_bytes())
+        self.assertEqual(originals['wallet'].encode(),
+            (self.state/'paper_wallet_before_entry'/(position['source_sha256']+'.json')).read_bytes())
+        self.assertEqual(json.loads(originals['settlement']),intent['receipt'])
+        self.assertEqual(json.loads(originals['intent']),intent['body'])
+        archive_raw = archive_path.read_bytes()
+        self.assertEqual(arm.P.S.digest(archive_raw),saved['archive_sha256'])
+        def history(**changes):
+            return read_retained_round(self.f.state_root, **dict(saved, **changes))
+        self.assertEqual(history(), round_with_originals)
+        for field in saved:
+            with self.subTest(wrong_archive_pin=field), self.assertRaises((ValueError,FileNotFoundError)):
+                history(**{field:self.f.run_id+'-other' if field=='run_id' else 'b'*64})
         self.assertEqual((result['state'],result['plan_sha256']),('CLOSED',plan_path.stem))
         self.assertEqual(result['event']['entry_order_id'],trade.orders[0].order_id)
         self.assertEqual(result['event']['exit_order_id'],trade.orders[1].order_id)
@@ -215,6 +256,20 @@ class PaperOutcome(unittest.TestCase):
         public = json.loads((self.state.parent/'input/public_config.json').read_bytes())
         late_consume = trade.orders[0].order_date_utc + timedelta(milliseconds=20)
         self.assertLess(late_consume, datetime.fromisoformat(json.loads(grant_bytes)['valid_until']))
+        # Advance the actual account registry and replace its control using the original Root observer.
+        self.poll()
+        next_control_sha = arm.P.S.file_hash(self.control)
+        self.assertNotEqual(next_control_sha,closed_pins['control_sha256'])
+        with self.assertRaisesRegex(ValueError,'archive_capture_conflict'):
+            retain_closed_round(self.f.state_root, **pins())
+        self.assertEqual(retain_closed_round(self.f.state_root, **closed_pins), locator)
+        self.assertEqual(archive_path.read_bytes(), archive_raw)
+        with closing(sqlite3.connect(self.gate.path.as_uri()+'?mode=ro',uri=True)) as db:
+            current = json.loads(db.execute('SELECT body FROM account_gate_scope WHERE scope=?',(self.gate.scope,)).fetchone()[0])
+        self.assertNotEqual(current['observation']['source_sha256'],result['source']['control']['account_gate']['source_sha256'])
+        with self.assertRaisesRegex(ValueError,'source_pin'):
+            read_closed_round(self.f.state_root, **closed_pins)
+        self.assertEqual(history(), round_with_originals)
         # Damage each SQLite source independently, restoring its genuine bytes between worker cases.
         with closing(sqlite3.connect(self.guard.db)) as journal, closing(sqlite3.connect(':memory:')) as pristine:
             journal.backup(pristine)
@@ -245,8 +300,17 @@ class PaperOutcome(unittest.TestCase):
             db.execute('UPDATE trades SET fee_close_cost=NULL WHERE id=?',(trade.id,))
         with self.assertRaisesRegex(ValueError,'feedback_original_snapshot_binding'):
             read()
+        self.assertEqual(history(),round_with_originals)
+        changed = bytearray(archive_raw)
+        changed[len(changed)//2] ^= 1
+        archive_path.write_bytes(changed)
+        with self.assertRaises(ValueError):
+            history()
+        print('NR_PAPER_RETAIN '+json.dumps(dict(locator=saved, first_threads=[thread_a,thread_b],
+            first_control=closed_pins['control_sha256'], next_control=next_control_sha,
+            archive_utf8=archive_raw.decode('utf-8')),sort_keys=True),flush=True)
         print('NR_PAPER_OUTCOME '+json.dumps(dict(outcome=result, phases=phases, order_bindings=bindings,
             worker_returned=dict(phases[-1],body=original['body']), wallet=wallet, public=public,
             grant=json.loads(grant_bytes), grant_sha256=arm.P.S.digest(grant_bytes),
-            plan=json.loads(plan_path.read_bytes()),control_sha256=arm.P.S.file_hash(self.control)),
+            plan=json.loads(plan_path.read_bytes()),control_sha256=closed_pins['control_sha256']),
             sort_keys=True),flush=True)

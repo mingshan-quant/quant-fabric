@@ -1,0 +1,217 @@
+"""Enrollment and startup for one isolated, unsigned Mini TEST worker."""
+
+import argparse
+from contextlib import closing, contextmanager
+from datetime import datetime, timezone
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import stat
+
+from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, h, read_fixed
+from executor.freqtrade_consumer import Consumer, _json, parameter_mode
+from producer.nr_paper_process import _check_stage, _engine, _need, _private, _raw, _time, config_for_worker, core, read_stage
+
+
+def _access(path, uid, gid, mode, *, directory=False):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    fd = os.open(path, flags | os.O_DIRECTORY if directory else flags)
+    try:
+        info = os.fstat(fd)
+        _need((stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode) and info.st_nlink == 1)
+              and info.st_uid in (0, uid) and not info.st_mode & 0o022, 'runtime_access_identity')
+        if (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode)) == (uid, gid, mode):
+            return
+        _need(info.st_uid == 0, 'existing_worker_access_changed')
+        os.fchmod(fd, mode)
+        os.fchown(fd, uid, gid)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def _lease(path):
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, 0o600)
+    with os.fdopen(fd, 'a+b') as held:
+        st = os.fstat(fd)
+        _need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and not st.st_mode & 0o022, 'worker_lease_inode')
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield held
+
+
+def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit, worker_uid, worker_gid):
+    """Prepare a private registry before the worker starts. A reopen keeps the same record."""
+    _engine()
+    _need(os.geteuid() == 0 and all(type(i) is int and 0 < i < 2**31 for i in (worker_uid, worker_gid))
+          and re.fullmatch('[0-9a-f]{40}', source_commit), 'runtime_installer_identity')
+    inputs, public = _check_stage(receipt)
+    base, root = inputs.parent, inputs.parent.parent
+    _private(root)
+    run, package = receipt['run_id'], receipt['package_sha256']
+    _need(run == 'paper-' + package[:32], 'runtime_run_binding')
+    state, control, store = base/'state', base/'control', root/'consumer.sqlite3'
+    _need(set(root.iterdir()) <= {base, store, root/'single_bot.lock'}, 'dedicated_registry')
+    _need(all(p == p.resolve() for p in (base, inputs, state, control, store)), 'runtime_physical_paths')
+    with _lease(root/'single_bot.lock'):
+        state.mkdir(mode=0o700, exist_ok=True)
+        with _lease(state/'worker.lock'):
+            cfg = config_for_worker(receipt, account_policy=account_policy, simulation_wallet=simulation_wallet)
+            profile = dict(scope=MINI_PAPER_PROFILE, engine=MINI_TEST_FT10_ENGINE)
+            scope = dict(environment='TEST', exchange='binance', account_id=run.upper(), run_id=run,
+                         package_sha256=package, live_enabled=False, legacy_run_ids=[],
+                         execution_profile_sha256=h(profile), account_policy=account_policy,
+                         signal_ttl_seconds=account_policy['signal_ttl_seconds'],
+                         simulation_wallet=str(simulation_wallet), adapter_status='TEST_NATIVE_SHARED_BRIDGE_V2',
+                         entry_mode='STRATEGY', source_commit=source_commit)
+            params = _raw(inputs/'params.json')
+            binding = dict(run_id=run, package_sha256=package, pairs=receipt['pairs'],
+                           strategy_class=receipt['strategy_class'], strategy_sha256=public['strategy_sha256'],
+                           mode='DRYRUN', freqtrade_version_required='2026.10', execution_profile=profile,
+                           execution_profile_sha256=h(profile), expires_at=receipt['expires_at'],
+                           native_profile_sha256=h(profile),
+                           params_mode=parameter_mode(params, receipt['strategy_class'], _raw(inputs/'strategies/strategy.py')),
+                           params_sha256=core.digest(params), config_sha256=core.digest(core.canonical(cfg)),
+                           account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=scope,
+                           account_gate_config_sha256=h(scope), daily_support_sha256={},
+                           paper_stage_sha256=h(receipt), paper_worker_uid=worker_uid, paper_worker_gid=worker_gid)
+            if store.exists():
+                _need(store.stat().st_uid == 0 and store.stat().st_nlink == 1 and not store.stat().st_mode & 0o022,
+                      'runtime_registry_identity')
+                with closing(sqlite3.connect(store.as_uri()+'?mode=ro', uri=True)) as read:
+                    saved = read.execute('SELECT digest,run_id,record FROM runs LIMIT 2').fetchall()
+                _need(not saved or (len(saved) == 1 and saved[0][:2] == (package, run)
+                      and json.loads(saved[0][2]) == binding), 'runtime_registry_conflict')
+            core.exclusive(inputs/'binding.json', _json(binding))
+            core.exclusive(inputs/'config.json', core.canonical(cfg))
+            core.exclusive(inputs/'account_gate_config.json', _json(scope))
+            control.mkdir(mode=0o750, exist_ok=True)
+            consumer = Consumer(None, root)
+            with consumer.connect() as conn:
+                conn.execute('INSERT OR IGNORE INTO runs VALUES(?,?,?,?,?)',
+                             (package, run, 'PREPARED', datetime.now(timezone.utc).isoformat(), _json(binding)))
+            from executor.account_native_root import NativeAccountRoot
+            NativeAccountRoot(consumer, binding, worker_uid=worker_uid)
+            for directory in (root, base, inputs, inputs/'strategies', control):
+                _access(directory, 0, worker_gid, 0o750, directory=True)
+            for file in (*inputs.glob('*.json'), inputs/'strategies/strategy.py'):
+                _access(file, 0, worker_gid, 0o440)
+            _access(store, 0, worker_gid, 0o640)
+            _access(state/'worker.lock', worker_uid, worker_gid, 0o600)
+            _access(state/'nr_worker_config.json', worker_uid, worker_gid, 0o600)
+            _access(state, worker_uid, worker_gid, 0o700, directory=True)
+    return consumer, binding
+
+
+@contextmanager
+def native_worker(receipt):
+    """Enter the existing worker hooks under the sole configured non-root UID."""
+    from executor.account_native_ordinary import prepare_ordinary_bridge
+    from executor.freqtrade_bootstrap import EntryGuard, install_hooks, process_start_ticks
+
+    inputs, _ = _check_stage(receipt)
+    base = inputs.parent
+    state, gate = base/'state', base/'control/entry_gate.json'
+    binding = read_fixed(inputs/'binding.json', 0, limit=32000)
+    scope = binding['account_gate_scope']
+    worker_uid, worker_gid = binding['paper_worker_uid'], binding['paper_worker_gid']
+    _need(os.geteuid() == worker_uid != 0 and os.getegid() == worker_gid != 0
+          and scope['environment'] == 'TEST' and scope['live_enabled'] is False
+          and binding['mode'] == 'DRYRUN' and binding['paper_stage_sha256'] == h(receipt), 'worker_identity')
+    cfg = _raw(inputs/'config.json')
+    _need(core.digest(cfg) == binding['config_sha256'], 'worker_config_pin')
+    with _lease(state/'worker.lock') as lock:
+        user_data = state/'user_data'
+        user_data.mkdir(mode=0o700, exist_ok=True)
+        process = dict(pid=os.getpid(), start_ticks=process_start_ticks())
+        guard = EntryGuard(binding, gate, state, paper_process=process)
+        ordinary = prepare_ordinary_bridge(binding, guard, lock, input_root=inputs, control_owner=0)
+        install_hooks(binding, guard, ordinary=ordinary, paper_stage=receipt)
+        yield binding
+
+
+def _loaded_worker(consumer, binding, pid):
+    _need(os.geteuid() == 0 and type(pid) is int and pid > 1 and binding['mode'] == 'DRYRUN'
+          and binding['account_gate_scope']['environment'] == 'TEST', 'load_process')
+    state = Path(consumer.directory)/binding['package_sha256']/'state'
+    uid = binding['paper_worker_uid']
+    loaded = read_fixed(state/'loaded_runtime.json', uid, limit=32000)
+    proc = Path('/proc')/str(pid)
+    stat_fields = (proc/'stat').read_text().rsplit(')', 1)[1].split()
+    actual_uids = next(row.split()[1:] for row in (proc/'status').read_text().splitlines() if row.startswith('Uid:'))
+    _need(actual_uids == [str(uid)]*4 and stat_fields[0] not in ('Z','X') and loaded['pid'] == pid
+          and loaded['process_start_ticks'] == int(stat_fields[19])
+          and all(loaded[k] == binding[k] for k in ('run_id','package_sha256','strategy_sha256','params_sha256',
+                                                    'execution_profile_sha256','pairs'))
+          and loaded['account_gate_config_sha256'] == binding['account_gate_config_sha256']
+          and loaded['engine_platform'] == 'linux/arm64' and loaded['engine_image'] == MINI_TEST_FT10_ENGINE['image']
+          and loaded['freqtrade_version'] == '2026.10' and loaded['dry_run'] is True
+          and loaded['exchange_credentials_present'] is False, 'load_process_binding')
+    return loaded
+
+
+def confirm_native_load(consumer, binding, *, pid):
+    """Promote the same record only after the spawned worker's actual load is visible."""
+    loaded = _loaded_worker(consumer, binding, pid)
+    _need(0 <= (datetime.now(timezone.utc)-_time(loaded['started_at'])).total_seconds() <= 30, 'load_time')
+    with consumer.connect() as conn:
+        row = conn.execute('SELECT run_id,status,record FROM runs WHERE digest=?',
+                           (binding['package_sha256'],)).fetchone()
+        _need(row and row[0] == binding['run_id'] and row[1] in ('PREPARED','RUNNING')
+              and json.loads(row[2]) == binding, 'load_registry_binding')
+        if row[1] == 'PREPARED':
+            conn.execute("UPDATE runs SET status='RUNNING' WHERE digest=? AND status='PREPARED'", (binding['package_sha256'],))
+    return loaded
+
+
+def observe_native(consumer, binding, controller, *, pid, quote_source=None, capture_plan=None):
+    """Publish one Root observation; a selected settled view can be retained in this tick."""
+    from executor.account_native_client import atomic
+    from executor.account_native_root import NativeAccountRoot
+    from executor.freqtrade_supervisor import collect_native, public_quotes, risk_control
+
+    _need(type(controller) is NativeAccountRoot and controller.consumer is consumer
+          and controller.record == binding, 'observer_binding')
+    with consumer.connect() as conn:
+        row = conn.execute('SELECT status,record FROM runs WHERE digest=?', (binding['package_sha256'],)).fetchone()
+    _need(row == ('RUNNING', _json(binding)), 'observer_registry_binding')
+    loaded = _loaded_worker(consumer, binding, pid)
+    base = Path(consumer.directory)/binding['package_sha256']
+    path = base/'control/entry_gate.json'
+    prior = read_fixed(path, 0, limit=50000) if path.exists() else None
+    quotes = (public_quotes if quote_source is None else quote_source)(binding['pairs'])
+    snapshot = collect_native(base/'state', binding)
+    view = risk_control(snapshot, quotes, binding, prior)
+    _need(_loaded_worker(consumer, binding, pid) == loaded, 'observer_process_changed')
+    account = controller.update(snapshot, view, lambda pairs:{p:quotes[p] for p in pairs}, quotes=quotes)
+    process = dict(pid=pid, start_ticks=loaded['process_start_ticks'])
+    atomic(path, dict(view, account_gate=account, paper_process=process), mode=0o444)
+    if capture_plan is None:
+        return account, None
+    from producer.nr_paper_outcome import retain_closed_round
+    stage = json.loads(_raw(base/'input/staged.json'))
+    _need(h(stage) == binding['paper_stage_sha256'], 'observer_stage_binding')
+    locator = retain_closed_round(consumer.directory, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                                  public_config_sha256=stage['public_config_sha256'], plan_sha256=capture_plan,
+                                  control_sha256=core.file_hash(path))
+    return account, locator
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ('run-id', 'package-sha256', 'prepared-sha256', 'public-config-sha256'):
+        parser.add_argument('--'+arg, required=True)
+    parser.add_argument('--state-root', type=Path, required=True)
+    args = parser.parse_args()
+    receipt = read_stage(args.state_root, run_id=args.run_id, package_sha256=args.package_sha256,
+                         prepared_sha256=args.prepared_sha256, public_config_sha256=args.public_config_sha256)
+    with native_worker(receipt):
+        from freqtrade.main import main as official_main
+        official_main(['trade', '--dry-run', '--config', str(Path(receipt['input_dir'])/'config.json')])
+
+
+if __name__ == '__main__':
+    main()

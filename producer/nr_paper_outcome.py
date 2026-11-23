@@ -21,13 +21,16 @@ def _need(ok, reason):
         raise ValueError('nr_paper_outcome_' + reason)
 
 
-def _pinned(path, digest, limit=524288):
+def _pinned(path, digest, limit=524288, *, originals=None, name=None):
     raw = _raw(path, limit)
     _need(core.digest(raw) == digest, 'source_pin')
+    if originals is not None:
+        originals[name] = raw.decode('utf-8')
     return json.loads(raw)
 
 
-def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
+def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256,
+                      include_originals=False):
     """Require a trusted paper state root and externally selected original digests.
 
     Historical observations remain tied to their own reconciled snapshot.
@@ -40,10 +43,12 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
               for h in (package_sha256, public_config_sha256, plan_sha256, control_sha256)), 'digest')
     base = root / package_sha256
     state, inputs = base/'state', base/'input'
-    public = _pinned(inputs/'public_config.json', public_config_sha256)
-    staged = json.loads(_raw(inputs/'staged.json'))
-    plan = _pinned(state/'paper_entry_plans'/(plan_sha256+'.json'), plan_sha256)
-    control = _pinned(base/'control/entry_gate.json', control_sha256)
+    originals = {} if include_originals else None
+    public = _pinned(inputs/'public_config.json', public_config_sha256, originals=originals, name='public_config')
+    staged_raw = _raw(inputs/'staged.json')
+    staged = json.loads(staged_raw)
+    plan = _pinned(state/'paper_entry_plans'/(plan_sha256+'.json'), plan_sha256, originals=originals, name='plan')
+    control = _pinned(base/'control/entry_gate.json', control_sha256, originals=originals, name='control')
     _need(staged['input_dir'] == str(inputs) and staged['state'] == 'STAGED_UNSIGNED'
           and plan['state'] == 'PLANNED' and plan['prepared_sha256'] == staged['prepared_sha256']
           and all(row['run_id'] == run_id and row['package_sha256'] == package_sha256
@@ -57,7 +62,8 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
     _need(cfg['dry_run'] is True and cfg['db_url'] == 'sqlite:///'+str(native), 'worker_database')
     wallet_sha = plan['account_source_sha256']
     _need(wallet_sha == plan['position_plan']['source_sha256'] and re.fullmatch('[0-9a-f]{64}', wallet_sha), 'wallet_pin')
-    wallet = json.loads(_raw(state/'paper_wallet_before_entry'/(wallet_sha+'.json')))
+    wallet_raw = _raw(state/'paper_wallet_before_entry'/(wallet_sha+'.json'))
+    wallet = json.loads(wallet_raw)
     _need(wallet_sha == wallet.pop('source_sha256') == core.digest(wallet)
           and wallet['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
           and wallet['observed_at'] == plan['position_plan']['observed_at']
@@ -195,8 +201,98 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
           and all(Decimal(fill['quantity']) == Decimal(plan['order_plan']['amount']) for fill in execution['fills'])
           and all(fee['currency'] == 'USDT' and fee['amount'] != 'UNKNOWN' for fee in execution['fees'].values())
           and execution['net_profit'] != 'UNKNOWN' and execution['funding_fees'] != 'UNKNOWN', 'incomplete_execution')
-    return dict(state='CLOSED', run_id=run_id, package_sha256=package_sha256, account_scope=account,
+    result = dict(state='CLOSED', run_id=run_id, package_sha256=package_sha256, account_scope=account,
                 plan_sha256=plan_sha256, source_sha256=ref['sha256'], source=doc,
                 round_execution=execution, settlement=settlement, public_config_sha256=public_config_sha256,
                 permit_sha256=permit_sha, permit_consumed_at=consumed_at, entry_order_at=feedback.stamp(order_at),
                 control_file_sha256=control_sha256, **payload)
+    if originals is not None:
+        originals.update(staged=staged_raw.decode('utf-8'), wallet=wallet_raw.decode('utf-8'),
+                         permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1])
+        result['originals'] = originals
+    return result
+
+
+_ARCHIVE_LIMIT = 2 * feedback.MAX_SOURCE_DOCUMENT  # Source document plus its selected original rows.
+
+
+def _archive_path(state_root, package_sha256, plan_sha256):
+    root = Path(state_root)
+    _need(root.is_absolute() and root.resolve() == root and root.is_dir() and not root.stat().st_mode & 0o022,
+          'archive_root')
+    _need(all(type(s) is str and feedback.HEX.fullmatch(s) for s in (package_sha256, plan_sha256)), 'archive_pin')
+    directory = root/package_sha256/'paper_closed_rounds'
+    path = directory/(plan_sha256+'.json')
+    _need(path.resolve() == path and (not directory.exists() or
+          directory.is_dir() and not directory.stat().st_mode & 0o022), 'archive_path')
+    return path
+
+
+def _archive_read(path, run_id, package_sha256, plan_sha256, *, source_sha256=None, archive_sha256=None):
+    raw = _raw(path, _ARCHIVE_LIMIT)
+    actual = core.digest(raw)
+    _need(archive_sha256 is None or actual == archive_sha256, 'archive_digest')
+    archive = feedback.native_document(raw, limit=_ARCHIVE_LIMIT)
+    result = archive['outcome']
+    _need(set(archive) == {'schema','outcome_sha256','outcome'} and raw == feedback.native_bytes(archive)
+          and archive['schema'] == 'qf.mini-paper-closed-round/1' and core.digest(result) == archive['outcome_sha256'],
+          'archive_content')
+    source = result['source']
+    scope = source['record']['account_gate_scope']
+    _need(result['state'] == 'CLOSED' and result['run_id'] == source['record']['run_id'] == run_id
+          and result['package_sha256'] == source['record']['package_sha256'] == package_sha256
+          and result['plan_sha256'] == plan_sha256 and source['record']['mode'] == 'DRYRUN'
+          and scope['live_enabled'] is False and scope['environment'] == 'TEST' and scope['exchange'] == 'binance'
+          and result['account_scope'] == [scope['environment'],scope['exchange'],scope['account_id']], 'archive_identity')
+    source_raw = feedback.native_bytes(source)
+    source_digest = core.digest(source_raw)
+    _need(source_digest == result['source_sha256'] and (source_sha256 is None or source_digest == source_sha256)
+          and result['source_ref'] == dict(bytes=len(source_raw), sha256=source_digest), 'archive_source')
+    originals = result['originals']
+    for name, pin in (('plan',plan_sha256), ('public_config',result['public_config_sha256']),
+                      ('control',result['control_file_sha256']), ('permit',result['permit_sha256'])):
+        _need(core.digest(originals[name].encode('utf-8')) == pin, 'archive_original')
+    plan, wallet, staged, permit, intent = (json.loads(originals[k]) for k in ('plan','wallet','staged','permit','intent'))
+    _need(wallet.pop('source_sha256') == core.digest(wallet) == plan['account_source_sha256']
+          and wallet['run_record_sha256'] == result['original_record_sha256']
+          and h(staged) == source['record']['paper_stage_sha256']
+          and core.digest(json.loads(originals['control'])) == core.digest(source['control'])
+          and core.digest(json.loads(originals['settlement'])) == core.digest(result['settlement']), 'archive_original')
+    _need(core.digest(feedback.round_execution(result, source_raw)) == core.digest(result['round_execution'])
+          and result['round_execution']['kind'] == 'NATIVE_DRYRUN_ROUND_EXECUTION_V1', 'archive_execution')
+    request, = result['round_execution']['entry_request_evidence']['requests']
+    body = json.loads(request['body'])
+    _need(permit['state'] == 'AUTHORIZED' and permit['intent_sha256'] == h(body)
+          and permit['scope'] == intent['scope'] == encoded(result['account_scope'])
+          and all(intent.get(k) == v for k,v in body.items())
+          and body['position_plan'] == plan['position_plan'] and body['order_plan'] == plan['order_plan'], 'archive_intent')
+    return result, dict(run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
+                        source_sha256=source_digest, archive_sha256=actual), raw
+
+
+def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
+    """Capture one settled TEST view per frozen plan; identical retries recover the original locator."""
+    path = _archive_path(state_root, package_sha256, plan_sha256)
+    if not path.exists():
+        result = read_closed_round(state_root, run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
+                                   public_config_sha256=public_config_sha256, control_sha256=control_sha256,
+                                   include_originals=True)
+        raw = feedback.native_bytes(dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result),
+                                        outcome=result))
+        _need(len(raw) <= _ARCHIVE_LIMIT, 'archive_size')
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        core.exclusive(_archive_path(state_root, package_sha256, plan_sha256), raw)
+    result, locator, raw = _archive_read(path, run_id, package_sha256, plan_sha256)
+    _need(result['public_config_sha256'] == public_config_sha256 and result['control_file_sha256'] == control_sha256,
+          'archive_capture_conflict')
+    core.sync_file(path, raw)
+    return locator
+
+
+def read_retained_round(state_root, *, run_id, package_sha256, plan_sha256, source_sha256, archive_sha256):
+    """Read a sealed TEST outcome from its locator, independently of current SQLite and control."""
+    _need(all(type(s) is str and feedback.HEX.fullmatch(s) for s in (source_sha256,archive_sha256)), 'archive_pin')
+    path = _archive_path(state_root, package_sha256, plan_sha256)
+    result, _, _ = _archive_read(path, run_id, package_sha256, plan_sha256,
+                                 source_sha256=source_sha256, archive_sha256=archive_sha256)
+    return result

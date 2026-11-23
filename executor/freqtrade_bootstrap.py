@@ -129,8 +129,9 @@ class EntryGuard:
     strategy code. Missing, expired or mismatched control denies new exposure.
     Reducing orders bypass entry halts so stored positions are still managed.
     """
-    def __init__(self, binding, control, state):
+    def __init__(self, binding, control, state, *, paper_process=None):
         self.binding, self.control, self.state = binding, Path(control), Path(state)
+        self.paper_process = paper_process
         self.db = self.state / "entry_attempts.sqlite3"
         self.context = ContextVar("qf_order_signal", default=None)
         c = sqlite3.connect(self.db)
@@ -146,6 +147,8 @@ class EntryGuard:
         now = now or datetime.now(timezone.utc)
         try:
             c = read_json(self.control)
+            if self.paper_process is not None and c.get('paper_process') != self.paper_process:
+                return False, 'paper_process_unobserved'
             source=c.get('entry_authority')
             expiry=parsed(self.binding['expires_at'])
             if source is not None:
