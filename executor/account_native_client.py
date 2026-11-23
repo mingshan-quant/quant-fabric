@@ -348,13 +348,17 @@ class WorkerPermit:
             need(active['cancel'] is None,'account_model_cancel_ambiguous')
             active['cancel']={'before':bounded_order_copy(before),'after':bounded_order_copy(after)}
         # A missing/partial/unknown return never creates proof or releases an intent.
-        if not cancel_pair(before,after,order_id,pair):return False
+        side = before.get('side') if type(before) is dict else None
+        if not cancel_pair(before, after, order_id, pair, side=side):
+            return False
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             rows=c.execute("SELECT client_id,body,phase FROM account_native_requests WHERE order_id=? AND json_extract(body,'$.pair')=?",(order_id,pair)).fetchall()
             if not rows:return False  # Exits and unrelated orders keep their original path.
             need(len(rows)==1,'account_cancel_client_ambiguous')
             client,raw,phase=rows[0];body=json.loads(raw)
+            if side != cancel_entry_side(self.binding, body):
+                return False
             need(phase in ('ORDER_RETURNED','UNKNOWN') and body['pair']==pair
                  and body['run_id']==self.binding['run_id']
                  and body['package_sha256']==self.binding['package_sha256'],
@@ -363,7 +367,7 @@ class WorkerPermit:
                 'scope':self.scope,'client_order_id':client,'order_id':order_id,
                 'run_id':body['run_id'],'package_sha256':body['package_sha256'],
                 'execution_version':body['execution_version'],'signal_at':body['signal_at'],
-                'pair':pair,'side':'buy','observed_at':stamp(self.clock()),
+                'pair':pair,'side':side,'observed_at':stamp(self.clock()),
                 'before':before,'after':after,'before_sha256':h(before),'after_sha256':h(after)}
             receipt=encoded(proof);need(len(receipt.encode())<=14000,'account_cancel_receipt_bound')
             old=c.execute('SELECT client_id,body FROM account_native_cancel_terminal WHERE client_id=?',(client,)).fetchone()
@@ -372,7 +376,7 @@ class WorkerPermit:
                 need(old[0]==client and all(previous[k]==proof[k] for k in (
                     'scope','client_order_id','order_id','run_id','package_sha256',
                     'execution_version','signal_at','pair','side'))
-                    and cancel_pair(previous['before'],previous['after'],order_id,pair),
+                    and cancel_pair(previous['before'], previous['after'], order_id, pair, side=side),
                     'account_cancel_receipt_conflict')
                 return True  # Preserve original bytes and fact time on replay.
             key=pair.split('/')[0]+'USDT:'+order_id if self.environment=='LIVE' else order_id
@@ -427,11 +431,23 @@ class WorkerPermit:
 # Terminal receipts stay in the original EntryGuard SQLite. No new service or
 # order client. A post-cancel dict alone is insufficient: 2026.9 overwrites
 # filled and can fabricate a fallback in cancel_order_with_result.
-def cancel_pair(before,after,order_id,pair):
+def cancel_entry_side(binding, body):
+    profile = binding.get('execution_profile')
+    if type(profile) is not dict or profile.get('scope') != MINI_PAPER_PROFILE:
+        return 'buy'
+    position = body.get('position_plan')
+    if type(position) is dict:
+        return {'long': 'buy', 'short': 'sell'}.get(position.get('side'))
+    return None
+
+
+def cancel_pair(before, after, order_id, pair, *, side='buy'):
+    if side not in ('buy', 'sell'):
+        return False
     try:
         for row in (before,after):
             if (type(row) is not dict or row.get('id')!=order_id
-                or row.get('symbol')!=pair or row.get('side')!='buy'
+                or row.get('symbol')!=pair or row.get('side')!=side
                 or any(k not in row for k in ('filled','amount','remaining'))
                 or dec(row['filled'])!=0 or dec(row['amount'])<=0
                 or dec(row['remaining'])!=dec(row['amount'])):return False
@@ -608,7 +624,8 @@ def install_cancel_terminal_hooks(exchange_type,account):
         if context is not None:
             need(context['order_id']==order_id and context['before'] is None,
                  'account_cancel_fetch_identity_or_count')
-            if type(value) is dict and value.get('side')=='buy':
+            sides = ('buy', 'sell') if getattr(account, 'retain_paper_permit', False) else ('buy',)
+            if type(value) is dict and value.get('side') in sides:
                 context['before']=bounded_order_copy(value)
         return value
     def observed_cancel(exchange,order_id,pair,params=None):
