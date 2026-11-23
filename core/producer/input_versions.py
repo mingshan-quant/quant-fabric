@@ -707,6 +707,51 @@ def publish(root, plan, receipt):
     return _adopt(root, plan, version)
 
 
+def _project_funding_page(raw, symbol, cursor, right, rows):
+    page = json.loads(raw)
+    if type(page) is not list or len(page) > FUNDING_PAGE_LIMIT:
+        raise ValueError("input_funding_schema")
+    previous = cursor - 1
+    for event in page:
+        if (type(event) is not dict or event.get("symbol") != symbol
+                or type(event.get("fundingTime")) is not int
+                or not previous < event["fundingTime"] < right
+                or type(event.get("fundingRate")) not in (str, int, float)):
+            raise ValueError("input_funding_schema")
+        rate = float(event["fundingRate"])
+        if not math.isfinite(rate):
+            raise ValueError("input_funding_schema")
+        previous = event["fundingTime"]
+        rows.append([previous // 3600000 * 3600000, rate])
+    return len(page), previous + 1
+
+
+def _complete_reviewed_funding(base, funding, timerange):
+    left, right = (int(day(value).timestamp() * 1000) for value in timerange.split("-"))
+    for name, source in funding.items():
+        symbol = name.removesuffix("_USDT_USDT-1h-funding_rate.json") + "USDT"
+        rows = []
+        cursor = left
+        for page in source["pages"]:
+            expected = f"public-funding/{symbol}/{cursor}.json"
+            if cursor >= right or page["path"] != expected:
+                return False
+            original = safe(base, expected)
+            if not original.is_file() or not 0 < original.stat().st_size == page["bytes"] <= FILE_LIMIT:
+                return False
+            count, cursor = _project_funding_page(original.read_bytes(), symbol, cursor, right, rows)
+            if count != page["rows"]:
+                return False
+            if count < FUNDING_PAGE_LIMIT:
+                cursor = right
+        raw = json.loads(safe(base, "raw/futures/" + name).read_bytes())
+        selected = [[row[0], row[1]] for row in raw if left <= row[0] < right]
+        if (cursor < right or len(rows) != source["rows"] or rows != selected
+                or S.digest(S.canonical(rows) + b"\n") != source["sha256"]):
+            return False
+    return True
+
+
 def seed_reviewed_snapshot(root, plan, prior):
     """Reuse original public inputs within one fixed development queue."""
     identity = plan["identity"]
@@ -732,6 +777,8 @@ def seed_reviewed_snapshot(root, plan, prior):
     manifest = base / "MANIFEST.json"
     if identity["sources"][str(manifest.relative_to(root))] != S.file_hash(manifest):
         raise ValueError("download_source_changed")
+    if not _complete_reviewed_funding(base, funding, plan["download_timerange"]):
+        return None
     copies = {
         "raw/futures/" + name: (value["raw_bytes"], value["raw_sha256"])
         for name, value in raw_files.items()
@@ -898,26 +945,16 @@ def complete_public_funding(
                         failure_detail['http_status'] = exc.code
                 raise
             if not 0<len(raw)<=FILE_LIMIT:raise ValueError('input_file_bound')
-            doc=json.loads(raw);previous=cursor-1
-            if type(doc)is not list or len(doc)>FUNDING_PAGE_LIMIT:raise ValueError('input_funding_schema')
-            for row in doc:
-                if (type(row)is not dict or row.get('symbol')!=symbol
-                        or type(row.get('fundingTime'))is not int
-                        or not previous<row['fundingTime']<right
-                        or type(row.get('fundingRate'))not in(str,int,float)):
-                    raise ValueError('input_funding_schema')
-                stamp=row['fundingTime'];rate=float(row['fundingRate'])
-                if not math.isfinite(rate):raise ValueError('input_funding_schema')
-                rows.append([stamp//3600000*3600000,rate]);previous=stamp
+            count, next_cursor = _project_funding_page(raw, symbol, cursor, right, rows)
             relative='public-funding/'+symbol+'/'+str(cursor)+'.json'
             if managed_bytes(root)+len(raw)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
             S.exclusive(stage/relative,raw)
-            pages.append({'url':url,'path':relative,'bytes':len(raw),'sha256':S.digest(raw),'rows':len(doc)})
+            pages.append({'url':url,'path':relative,'bytes':len(raw),'sha256':S.digest(raw),'rows':count})
             if len(rows)>500000:raise ValueError('input_rows')
             # Binance truncates the bounded interval only when it exceeds the limit.
-            if len(doc) < FUNDING_PAGE_LIMIT:
+            if count < FUNDING_PAGE_LIMIT:
                 break
-            cursor=previous+1
+            cursor=next_cursor
             if cursor<right:time.sleep(1)
         body=S.canonical(rows)+b'\n'
         if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
