@@ -99,7 +99,7 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
         return None
     raw = _protected_paper_bytes(path, owner, 4096)
     locator = json.loads(raw)
-    if (set(locator) != {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
+    if (set(locator)-{'coverage'} != {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
             or (locator['run_id'], locator['package_sha256'], locator['plan_sha256']) != (run_id, package_sha256, path.stem)
             or raw != core.canonical(locator)):
         raise ValueError('nr_paper_slot_locator')
@@ -120,12 +120,26 @@ def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_confi
             or core.digest(original) != locator['source_sha256'] or result['source_ref']['sha256'] != locator['source_sha256']):
         raise ValueError('nr_paper_slot_binding')
     signal = _time(signal_at)
-    snapshot = original['snapshot']
-    if (_time(original['control']['observed_at']) < signal + timedelta(seconds=scope['signal_ttl_seconds'])
-            or snapshot['entry_request_evidence_status'] != 'AVAILABLE'):
+    cutoff = signal + timedelta(seconds=scope['signal_ttl_seconds'])
+    coverage = locator.get('coverage')
+    if coverage is None:
+        snapshot = original['snapshot']
+        complete = (_time(original['control']['observed_at']) >= cutoff
+                    and snapshot['entry_request_evidence_status'] == 'AVAILABLE')
+        matches = [row['order_id'] for row in snapshot['entry_request_originals']
+                   if row['pair'] == pair and _time(json.loads(row['body'])['signal_at']) == signal]
+    else:
+        request, = result['round_execution']['entry_request_evidence']['requests']
+        body = json.loads(request['body'])
+        complete = (set(coverage) == {'observed_at','control_sha256','request_sha256','order_id'}
+                    and re.fullmatch(r'[0-9a-f]{64}', coverage['control_sha256'])
+                    and _time(coverage['observed_at']) >= cutoff
+                    and request['body_sha256'] == coverage['request_sha256']
+                    and request['order_id'] == coverage['order_id'] and body['pair'] == pair
+                    and _time(body['signal_at']) == signal)
+        matches = [coverage['order_id']]
+    if not complete:
         raise ValueError('nr_paper_slot_coverage')
-    matches = [row['order_id'] for row in snapshot['entry_request_originals']
-               if row['pair'] == pair and _time(json.loads(row['body'])['signal_at']) == signal]
     if event['pair'] != pair or matches != event['entry_order_ids'] or unique_locator() != path:
         raise ValueError('nr_paper_slot_ambiguous')
     return result

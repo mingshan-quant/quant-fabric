@@ -209,7 +209,8 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
                 control_file_sha256=control_sha256, **payload)
     if originals is not None:
         originals.update(staged=staged_raw.decode('utf-8'), wallet=wallet_raw.decode('utf-8'),
-                         permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1])
+                         permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1],
+                         worker_db_inode=list(before[2][:2]))
         result['originals'] = originals
     return result
 
@@ -275,6 +276,34 @@ def _outcome_slot(outcome):
     return body['pair'], body['signal_at']
 
 
+def _shared_slot_coverage(base, outcome, control_sha256):
+    """Read the expired slot's own request ledger without recapturing the trade."""
+    control = _pinned(base/'control/entry_gate.json', control_sha256)
+    _need((control['run_id'],control['package_sha256']) == (outcome['run_id'],outcome['package_sha256'])
+          and control['reconciliation'] == 'PASS', 'slot_control')
+    scope = outcome['source']['record']['account_gate_scope']
+    pair, signal_at = _outcome_slot(outcome)
+    if _time(control['observed_at']) < _time(signal_at) + timedelta(seconds=scope['signal_ttl_seconds']):
+        return None
+    db = base/'state/entry_attempts.sqlite3'
+    def verify_inode():
+        st = db.stat()
+        _need(db.resolve() == db and db.is_file() and st.st_nlink == 1
+              and [st.st_dev,st.st_ino] == outcome['originals']['worker_db_inode'], 'slot_worker_database')
+    verify_inode()
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro', uri=True, timeout=.5)) as conn:
+        conn.execute('PRAGMA query_only=ON')
+        conn.execute('PRAGMA trusted_schema=OFF')
+        rows = conn.execute("""SELECT body,phase,order_id FROM account_native_requests
+            WHERE json_extract(body,'$.pair')=? AND
+            datetime(json_extract(body,'$.signal_at'))=datetime(?) LIMIT 2""", (pair,signal_at)).fetchall()
+    verify_inode()
+    request, = outcome['round_execution']['entry_request_evidence']['requests']
+    _need(rows == [(request['body'],'ORDER_RETURNED',request['order_id'])], 'slot_ambiguous')
+    return dict(observed_at=control['observed_at'], control_sha256=control_sha256,
+                request_sha256=request['body_sha256'], order_id=request['order_id'])
+
+
 def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
     """Retain a settled view; a shared slot must first cover the full original signal window."""
     path = _archive_path(state_root, package_sha256, plan_sha256)
@@ -287,28 +316,32 @@ def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha
         result = read_closed_round(state_root, run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
                                    public_config_sha256=public_config_sha256, control_sha256=control_sha256,
                                    include_originals=True)
-        if shared:
-            scope = result['source']['record']['account_gate_scope']
-            observed = _time(result['source']['control']['observed_at'])
-            _, signal_at = _outcome_slot(result)
-            if observed < _time(signal_at) + timedelta(seconds=scope['signal_ttl_seconds']):
-                return None
         raw = feedback.native_bytes(dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result),
                                         outcome=result))
         _need(len(raw) <= PAPER_ARCHIVE_BYTES, 'archive_size')
         path.parent.mkdir(mode=0o700, exist_ok=True)
         core.exclusive(_archive_path(state_root, package_sha256, plan_sha256), raw)
     result, locator, raw = _archive_read(path, run_id, package_sha256, plan_sha256)
-    _need(result['public_config_sha256'] == public_config_sha256 and result['control_file_sha256'] == control_sha256,
+    _need(result['public_config_sha256'] == public_config_sha256
+          and (shared or result['control_file_sha256'] == control_sha256),
           'archive_capture_conflict')
     core.sync_file(path, raw)
     # Keep exact original locators per candle, independent of the trade's
     # direction, exit and PnL. More than one completion makes a slot ambiguous.
     slot = paper_slot_directory(path.parent, *_outcome_slot(result))
     slot_ref = slot/path.name
+    projected = locator
     if shared:
+        if slot_ref.is_file():
+            projected = json.loads(_raw(slot_ref,4096))
+            _need({k:v for k,v in projected.items() if k != 'coverage'} == locator, 'slot_locator_conflict')
+        else:
+            coverage = _shared_slot_coverage(path.parent.parent, result, control_sha256)
+            if coverage is None:
+                return None
+            projected = dict(locator, coverage=coverage)
         slot.mkdir(mode=0o700, parents=True, exist_ok=True)
-    core.exclusive(slot_ref, core.canonical(locator))
+    core.exclusive(slot_ref, core.canonical(projected))
     if shared:
         # Expose only the closed original and its locator, using the existing
         # paper worker's read group. Native state files keep their original ACLs.

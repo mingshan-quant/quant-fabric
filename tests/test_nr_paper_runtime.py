@@ -194,19 +194,24 @@ class NativePaperRuntime(unittest.TestCase):
         context = json.loads(json.loads(plan.read_bytes())['opportunities'][case.pairs[0]])
         slot = datetime.fromisoformat(context['candle_closed_at'])
         cutoff = slot+timedelta(seconds=params['account_policy']['signal_ttl_seconds'])
+        archive = work/'paper_closed_rounds'/(plan.stem+'.json')
         early_wait = datetime.now(timezone.utc) < cutoff
         if early_wait:
             _, pending = poll(103., capture_plan=plan.stem)
             self.assertIsNone(pending)
-            self.assertFalse((work/'paper_closed_rounds').exists())
+            saved_archive = archive.read_bytes()
+            self.assertFalse((archive.parent/'slots').exists())
         observed = max(datetime.now(timezone.utc), cutoff)+timedelta(seconds=1)
-        _, loc = poll(103., capture_plan=plan.stem, at=observed)
+        with patch.object(nr_paper_outcome, 'read_closed_round', wraps=nr_paper_outcome.read_closed_round) as capture:
+            _, loc = poll(103., capture_plan=plan.stem, at=observed)
+        self.assertEqual(capture.call_count, 0 if early_wait else 1)
+        if early_wait:
+            self.assertEqual(saved_archive, archive.read_bytes())
         control_pin = fixtures.P.S.file_hash(control)
         poll(103., at=observed+timedelta(seconds=1))
         self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
         closed = read_retained_round(case.state_root, **loc)
         self.assertEqual((closed['state'],closed['round_execution']['net_profit']), ('CLOSED','1.2371936'))
-        archive = work/'paper_closed_rounds'/(plan.stem+'.json')
         locator, = (archive.parent/'slots').glob('*/*.json')
         query = ("import hashlib,json,os,pathlib,sys\n"
                  "from producer.paper_forward_comparison import read_retained_paper_slot\n"
