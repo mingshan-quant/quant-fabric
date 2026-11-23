@@ -6,7 +6,7 @@ import json,os,re,sqlite3,stat
 from pathlib import Path
 from producer.contract_v1 import ContractError, sha256
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,WAIT_REASONS,encoded,digest,stamp,utc,number
-from executor.account_native_client import (read_fixed,atomic,h,cancel_pair,
+from executor.account_native_client import (read_fixed,atomic,h,cancel_entry_side,cancel_pair,
     cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files)
 from executor.freqtrade_supervisor import collect_native,risk_control
 from executor.position_policy import policy_for,is_dynamic
@@ -396,6 +396,7 @@ class NativeAccountRoot:
                 'execution_version','signal_at','pair','side','observed_at','before','after','before_sha256','after_sha256'}
         model_v2=type(proof) is dict and proof.get('source')=='ORIGINAL_TEST_MODEL_DELETE'
         if model_v2:fields|={'model_before','model_delete','model_sha256','sdk_sha256','delete_route','phase'}
+        side = 'buy' if model_v2 else cancel_entry_side(r, body)
         need(type(proof) is dict and set(proof)==fields and type(proof['schema_version']) is int
              and (model_v2 and proof['schema_version']==2 or not model_v2 and proof['schema_version']==1
                   and proof['source']=='ORIGINAL_TEST_CANCEL_WITH_PRE_FETCH')
@@ -404,7 +405,7 @@ class NativeAccountRoot:
              and all(proof[k]==body[k] for k in ('run_id','package_sha256','execution_version','signal_at','pair'))
              and proof['run_id']==r['run_id'] and proof['package_sha256']==r['package_sha256']
              and proof['execution_version']==cfg.get('source_commit') and proof['pair'] in r['pairs']
-             and proof['side']=='buy' and native is not None and native[1]==oid,
+             and side is not None and proof['side']==side and native is not None and native[1]==oid,
              'account_cancel_original_binding')
         need(h(proof['before'])==proof['before_sha256'] and h(proof['after'])==proof['after_sha256'],
              'account_original_model_delete_required' if model_v2 else 'account_cancel_zero_fill_original_required')
@@ -426,7 +427,7 @@ class NativeAccountRoot:
                  and cancel_model_pair(proof['before'],proof['after'],oid,body['pair']),
                  'account_original_model_delete_required')
         else:
-            need(cancel_pair(proof['before'],proof['after'],oid,body['pair']),
+            need(cancel_pair(proof['before'], proof['after'], oid, body['pair'], side=side),
                  'account_cancel_zero_fill_original_required')
         need(utc(body['signal_at'])<=utc(proof['observed_at'])<=self.clock(),'account_cancel_fact_time')
         return proof

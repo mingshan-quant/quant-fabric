@@ -4,7 +4,7 @@ from datetime import timedelta
 import copy,json,sqlite3,unittest,types
 from unittest.mock import patch
 from test_r40_ordinary_account_bridge import OrdinaryBridge,PAIR
-from executor.account_native_client import cancel_pair,install_cancel_terminal_hooks,h
+from executor.account_native_client import MINI_PAPER_PROFILE,cancel_pair,install_cancel_terminal_hooks,h
 from executor.account_native_root import NativeAccountRoot
 from producer.contract_v1 import ContractError
 from test_r40_cancel_terminal_counterexample import method,InvalidOrderException
@@ -30,6 +30,45 @@ class Cancel(OrdinaryBridge):
         with sqlite3.connect(self.consumer.db) as c:self.assertEqual(first,c.execute('SELECT receipt FROM account_gate_intents').fetchone()[0])
         self.assertEqual(original,self.proof()[0][0]);self.assertEqual(len(self.exchange.calls),1)
         account=self.peer.gate.snapshot()['account'];self.assertEqual(account['day_start_equity'],'500');self.assertEqual(account['peak_equity'],'500')
+    def test_frozen_paper_short_cancel_requires_the_original_entry_side(self):
+        oid = self.pending_entry()
+        worker = self.ordinary.account
+        worker.retain_paper_permit = True
+        self.record['execution_profile'] = {'scope': MINI_PAPER_PROFILE}
+        worker.binding['execution_profile'] = self.record['execution_profile']
+        with sqlite3.connect(self.guard.db) as conn:
+            client, raw = conn.execute('SELECT client_id,body FROM account_native_requests').fetchone()
+            body = json.loads(raw)
+            body['position_plan'] = {'side': 'short'}
+            conn.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (json.dumps(body),client))
+        self.exchange.cache[oid]['side'] = 'sell'
+        self.exchange.cancel_order(oid, PAIR)
+        proofs = self.proof()
+        self.assertEqual(len(proofs), 1)
+        proof = json.loads(proofs[0][0])
+        self.assertEqual(proof['side'], 'sell')
+        item = {'state_path': self.state, 'record': self.record}
+        local, native = self.peer.worker_row(item, client)
+        self.assertEqual(self.peer.terminal_cancel(item, local, native), proof)
+        # A sell receipt cannot release a reservation originally approved as a long.
+        local['body']['position_plan']['side'] = 'long'
+        with self.assertRaisesRegex(ContractError, 'original_binding'):
+            self.peer.terminal_cancel(item, local, native)
+        self.assertEqual(self.roots()[0][0], 'ORDER_KNOWN')
+
+    def test_paper_unrelated_sell_cancel_survives_entry_ledger_lock(self):
+        self.ordinary.account.retain_paper_permit = True
+        oid = 'dry_run_unrelated_paper_exit'
+        self.exchange.cache[oid] = dict(id=oid, symbol=PAIR, side='sell',
+            amount='.01', filled=0, remaining='.01', status='open')
+        with closing(sqlite3.connect(self.guard.db)) as writer:
+            writer.execute('BEGIN EXCLUSIVE')
+            try:
+                self.assertEqual(self.exchange.cancel_order(oid, PAIR)['status'], 'canceled')
+            finally:
+                writer.rollback()
+        self.assertEqual(self.proof(), [])
+
     def test_crash_after_proof_delete_root_restart_recovers_without_create(self):
         oid,_=self.cancel_delete();self.now+=timedelta(hours=1)
         self.peer=NativeAccountRoot(self.consumer,self.record,worker_uid=self.peer.uid,clock=lambda:self.now)
