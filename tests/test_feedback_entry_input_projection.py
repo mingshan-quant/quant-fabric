@@ -1,9 +1,10 @@
 """Original entry inputs ride the existing projection; no venue or order calls."""
-import copy,json,tempfile,unittest,sys
+import copy,json,sqlite3,tempfile,unittest,sys
+from contextlib import closing
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
-from executor.feedback_v1 import Feedback,native_bytes
+from executor.feedback_v1 import Feedback,native_bytes,retain_entry_request_originals
 from executor.intake_v1 import Intake
 from producer.contract_v1 import sha256
 from tests.test_r55_feedback_delivery import native_execution,NOW,NEW
@@ -45,6 +46,37 @@ class EntryInputProjection(unittest.TestCase):
         self.assertEqual(e['requests'],original['entry_request_originals'])
         self.assertEqual(x['net_profit'],'-0.23');self.assertEqual(x['fees']['open']['amount'],'0.01')
         self.assertEqual(snapshot['entry_request_originals'][0],original['entry_request_originals'][0])
+
+    def test_sqlite_sidecar_is_bound_and_shed_before_the_original(self):
+        state=Path(self.tmp.name).resolve()
+        record,snapshot,control=self.fixture()
+        original,=snapshot.pop('entry_request_originals')
+        body=json.loads(original['body'])
+        snapshot['events']=[dict(kind='ENTRY',pair=body['pair'],order_id=original['order_id'],signal_at=body['signal_at'])]
+        extra=dict(body_sha256=original['body_sha256'],observation='{"snapshot":"same-slot"}')
+        with closing(sqlite3.connect(state/'entry_attempts.sqlite3')) as connection, connection:
+            connection.executescript('CREATE TABLE order_bindings(pair,order_id,signal_at,kind);'
+                'CREATE TABLE account_native_requests(client_id,body,phase,order_id);'
+                'CREATE TABLE account_native_peer_inputs(client_id,body_sha256,observation);')
+            connection.execute('INSERT INTO order_bindings VALUES(?,?,?,?)',
+                (body['pair'],original['order_id'],body['signal_at'],'ENTRY'))
+            connection.execute('INSERT INTO account_native_requests VALUES(?,?,?,?)',
+                (original['client_id'],original['body'],'ORDER_RETURNED',original['order_id']))
+            connection.execute('INSERT INTO account_native_peer_inputs VALUES(?,?,?)',
+                (original['client_id'],extra['body_sha256'],extra['observation']))
+        retained=retain_entry_request_originals(state,record,snapshot)
+        self.assertEqual(retained['entry_request_originals'],[original])
+        self.assertEqual(retained['nr_peer_inputs'],[extra])
+        response=self.project(record,retained,control)
+        evidence=response['entry_request_evidence']
+        self.assertEqual(evidence['nr_peer_inputs'],[extra])
+        self.assertEqual(evidence['requests'],[original])
+        self.setUp()
+        retained['nr_peer_inputs']=[dict(extra,observation='x'*12000)]
+        at_limit=self.project(record,retained,control)
+        self.assertEqual(at_limit['net_profit'],response['net_profit'])
+        self.assertNotIn('nr_peer_inputs',at_limit['entry_request_evidence'])
+        self.assertEqual(at_limit['entry_request_evidence']['requests'],[original])
 
     def test_legacy_original_no_new_field(self):
         x=self.project(*native_execution(owner=NEW));self.assertNotIn('entry_request_evidence',x)

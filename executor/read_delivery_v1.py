@@ -219,8 +219,9 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
         snapshot=source_snapshot(record,snapshot,control)
         source['snapshot']=snapshot
         if len(_json(source))>MAX_SOURCE+100000:
-            snapshot={k:v for k,v in snapshot.items() if k not in ENTRY_FIELDS}
-            source['snapshot']=snapshot
+            if snapshot.pop('nr_peer_inputs',None) is None or len(_json(source))>MAX_SOURCE+100000:
+                snapshot={k:v for k,v in snapshot.items() if k not in ENTRY_FIELDS}
+                source['snapshot']=snapshot
         result=service.publish(record,snapshot,control)
         return {'state':'PERSISTED','result':result}
     except Exception as exc:

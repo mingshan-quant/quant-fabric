@@ -858,7 +858,7 @@ def _entry_request_evidence(payload):
         # The optional input cannot enlarge the original whole-round projection.
         if len(S.canonical(execution))>12000:return unknown('PROJECTION_BYTE_BUDGET')
         value=execution['entry_request_evidence']
-        if (type(value)is not dict or set(value)!={'schema_version','kind','status','reason','requests'}
+        if (type(value)is not dict or set(value)-{'nr_peer_inputs'}!={'schema_version','kind','status','reason','requests'}
                 or type(value['schema_version'])is not int or value['schema_version']!=1
                 or value['kind']!=kind or value['status']not in('AVAILABLE','PARTIAL','UNKNOWN')
                 or type(value['reason'])is not str or type(value['requests'])is not list):
@@ -1315,10 +1315,16 @@ def _same_transport_payload(original, replayed):
     if original==replayed:return True
     if type(original)is not dict or type(replayed)is not dict:return False
     left,right=original.get('round_execution'),replayed.get('round_execution')
-    if (type(left)is not dict or type(right)is not dict
-            or ('entry_request_evidence'in left)==('entry_request_evidence'in right)):return False
+    if type(left)is not dict or type(right)is not dict:return False
     left,right=dict(left),dict(right)
-    left.pop('entry_request_evidence',None);right.pop('entry_request_evidence',None)
+    if ('entry_request_evidence'in left)!=('entry_request_evidence'in right):
+        left.pop('entry_request_evidence',None);right.pop('entry_request_evidence',None)
+    else:
+        a,b=left.get('entry_request_evidence'),right.get('entry_request_evidence')
+        if (type(a)is not dict or type(b)is not dict
+                or ('nr_peer_inputs'in a)==('nr_peer_inputs'in b)):return False
+        left['entry_request_evidence']={k:v for k,v in a.items() if k!='nr_peer_inputs'}
+        right['entry_request_evidence']={k:v for k,v in b.items() if k!='nr_peer_inputs'}
     return dict(original,round_execution=left)==dict(replayed,round_execution=right)
 
 
@@ -1912,6 +1918,52 @@ def _nr_replay_commission(frozen, rule, body, context):
     return base
 
 
+def _nr_request_peer(payload, request, body, pairs):
+    """The peer is optional and belongs to the accepted entry request."""
+    found = payload['round_execution']['entry_request_evidence'].get('nr_peer_inputs', [])
+    if not found:
+        return None
+    if not isinstance(found,list):
+        raise ValueError('NR_PEER_REQUEST_SOURCE')
+    candidates = [item for item in found if type(item) is dict and item.get('body_sha256')==request['body_sha256']]
+    if not candidates:
+        return None
+    from feedback_state import _json
+    if len(candidates)!=1 or set(candidates[0])!={'body_sha256','observation'}:
+        raise ValueError('NR_PEER_REQUEST_SOURCE')
+    peer = _json(candidates[0]['observation'])
+    plan = body['position_plan']
+    fields = {'pair','flags','analysis_json','analysis_sha256','quote_body'}
+    if (type(peer) is not dict or set(peer) != fields or len(pairs) != 2
+            or peer['pair'] not in pairs or peer['pair'] == body['pair']
+            or type(peer['flags']) is not list or peer['flags'] not in ([0, 0], [1, 0], [0, 1])
+            or any(type(value) is not int for value in peer['flags'])):
+        raise ValueError('NR_PEER_REQUEST_SCOPE')
+    raw = peer['analysis_json']
+    if type(raw) is not str or not 0 < len(raw.encode()) <= 4096 or S.digest(raw.encode()) != peer['analysis_sha256']:
+        raise ValueError('NR_PEER_REQUEST_HASH')
+    context = _json(raw)
+    quote_body = peer['quote_body']
+    side = {(0, 0):None, (1, 0):'long', (0, 1):'short'}[tuple(peer['flags'])]
+    def instant(value):
+        parsed=datetime.fromisoformat(value.replace('Z','+00:00'))
+        if parsed.tzinfo is None:raise ValueError('NR_PEER_REQUEST_TIME')
+        return parsed
+    slot=instant(body['signal_at'])
+    if (type(quote_body) is not dict or set(quote_body) != {'commission_quote','fee_rate','signal_at'}
+            or instant(quote_body['signal_at']) != slot
+            or context['pair'] != peer['pair'] or context['entry_side'] != side
+            or type(context['do_predict']) is not int or context['do_predict'] != 1
+            or instant(context['candle_closed_at']) != slot
+            or quote_body['commission_quote']['pair'] != peer['pair']):
+        raise ValueError('NR_PEER_REQUEST_SLOT')
+    inputs = plan['signal_inputs']
+    if ((side is None and peer['pair'] in inputs)
+            or (side is not None and inputs.get(peer['pair'], {}).get('signal_context_sha256') != peer['analysis_sha256'])):
+        raise ValueError('NR_PEER_REQUEST_PLAN')
+    return peer
+
+
 def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
     """Recompute the original selected signal, not a fictitious portfolio PnL.
 
@@ -1989,6 +2041,12 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None):
                 signal_context_sha256=item['signal_context_sha256'],recomputed_prediction=prediction,
                 recorded_prediction=original,prediction_consistent=same,
                 side_consistent=direction==(1 if expected_side=='long'else-1)))
+            try:
+                peer = _nr_request_peer(payload, request, body, rule['execution_pairs'])
+                if peer is not None:
+                    checks[-1]['nr_peer_input'] = {key:peer[key] for key in ('pair','flags','analysis_sha256')}
+            except (KeyError, ValueError, TypeError, AttributeError, RecursionError):
+                checks[-1]['nr_peer_input'] = {'status':'UNKNOWN_ORIGINAL_BINDING'}
         if not checks:raise ValueError('NR_ENTRY_REQUEST_UNKNOWN')
         result.update(signal_comparison='CONSISTENT'if all(c['prediction_consistent']and c['side_consistent']for c in checks)else'INCONSISTENT',
             signal_checks=checks,signal_inputs_scope='ORIGINAL_SELECTED_PAIR_FEATURES_NOT_REDERIVED_OHLCV')
@@ -2125,6 +2183,10 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         need(type(callbacks) is list and len(callbacks) == 1, 'PEER_AMBIGUOUS_OR_MISSING')
         cb = callbacks[0]
         need(cb['pair'] == peer and cb['account_source_sha256'] == plan['source_sha256'], 'PEER_CALLBACK_IDENTITY')
+        original_peer = _nr_request_peer(packet, request, body, rule['execution_pairs'])
+        if original_peer is not None:
+            need(all(cb.get(key) == original_peer[key] for key in ('pair','flags','analysis_json','quote_body')),
+                 'PEER_CALLBACK_CHANGED_FROM_ENTRY_REQUEST')
         raw = cb['analysis_json']
         ctx = _json(raw)
         model = frozen['FROZEN_EXPORTS'][peer]

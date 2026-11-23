@@ -111,6 +111,9 @@ class WorkerPermit:
             if self.environment=='LIVE':
                 c.execute("CREATE UNIQUE INDEX IF NOT EXISTS live_request_pair_order ON account_native_requests(json_extract(body,'$.pair'),order_id)")
             c.execute('CREATE TABLE IF NOT EXISTS account_native_cancel_terminal(order_id TEXT PRIMARY KEY,client_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)')
+            if is_dynamic(self.cfg):
+                c.execute('CREATE TABLE IF NOT EXISTS account_native_peer_inputs('
+                          'client_id TEXT PRIMARY KEY,body_sha256 TEXT NOT NULL,observation TEXT NOT NULL)')
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
@@ -130,7 +133,8 @@ class WorkerPermit:
             result['commission_quote']=json.loads(encoded(commission_quote))
         if is_dynamic(self.cfg):
             need(position_plan is not None,'account_dynamic_position_plan_required')
-            result.update(position_plan=position_plan,leverage=position_plan['leverage'])
+            result.update(position_plan={key:value for key,value in position_plan.items() if key!='nr_peer_input'},
+                          leverage=position_plan['leverage'])
         if notional is not None:
             need(0<dec(notional) and (is_dynamic(self.cfg) or dec(notional)<=dec(self.cfg['max_order_notional'])),'account_planned_notional')
             result['notional']=str(notional)
@@ -149,9 +153,9 @@ class WorkerPermit:
         # or make an otherwise valid financial request fail serialization.
         if type(result.get('position_plan')) is dict and len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
             plan = dict(result.get('position_plan', {}))
+            result['position_plan'] = plan
             inputs = {k:dict(v) for k,v in plan.get('signal_inputs', {}).items()}
             plan['signal_inputs'] = inputs
-            result['position_plan'] = plan
             for value in inputs.values():
                 if value.pop('signal_context_json', None) is not None:
                     value['signal_context_status'] = 'UNKNOWN_MESSAGE_BUDGET'
@@ -212,7 +216,19 @@ class WorkerPermit:
             body=row['body']
         if row is None:
             need(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]<128,'account_local_pending_bound')
-            c.execute("INSERT INTO account_native_requests VALUES(?,?,'REQUESTED',NULL,'WAIT_ROOT')",(client_id,encoded(body)))
+            original=encoded(body)
+            c.execute("INSERT INTO account_native_requests VALUES(?,?,'REQUESTED',NULL,'WAIT_ROOT')",(client_id,original))
+            peer=position_plan.get('nr_peer_input') if is_dynamic(self.cfg) else None
+            # The observation and financial intent commit together. Only the
+            # existing original body is sent to Root or used to identify a retry.
+            if type(peer) is dict and type(peer.get('analysis_json')) is str:
+                try:
+                    raw=encoded(peer) if len(peer['analysis_json'].encode())<=4096 else ''
+                except (TypeError,ValueError,UnicodeError,RecursionError):
+                    raw=''
+                if raw and len(raw.encode()) <= MAX_MESSAGE_BYTES:
+                    c.execute('INSERT INTO account_native_peer_inputs VALUES(?,?,?)',
+                              (client_id,hashlib.sha256(original.encode()).hexdigest(),raw))
             row=self.row(c,client_id)
         need(row['body']==body,'account_frozen_intent_changed')
         if row['phase']!='REQUESTED':raise Blocked('account_dispatch_already_consumed_no_retry')

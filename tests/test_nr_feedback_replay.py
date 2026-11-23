@@ -257,7 +257,25 @@ class NRReplay(unittest.TestCase):
 
     def test_runtime_replay_keeps_durable_ACK_and_no_joint_followup(self):
         payload,context,quote=self.runtime_event()
-        self.attach_context(payload,context,commission_quote=quote,fee_rate=quote['fee_rate'])
+        request=self.attach_context(payload,context,commission_quote=quote,fee_rate=quote['fee_rate'])
+        peer,=[p for p in self.rule['execution_pairs'] if p!=context['pair']]
+        peer_context=dict(context,pair=peer,entry_side=None)
+        raw=json.dumps(peer_context,sort_keys=True,separators=(',',':'))
+        sidecar=dict(pair=peer,flags=[0,0],analysis_json=raw,analysis_sha256=S.digest(raw.encode()),
+            quote_body=dict(commission_quote=dict(quote,pair=peer),fee_rate=quote['fee_rate'],
+                            signal_at=stamp(14).replace('+00:00','Z')))
+        evidence=payload['round_execution']['entry_request_evidence']
+        evidence['nr_peer_inputs']=[dict(body_sha256=request['body_sha256'],observation=S.canonical(sidecar).decode())]
+        corrupted=copy.deepcopy(payload)
+        corrupt=corrupted['round_execution']['entry_request_evidence']['nr_peer_inputs'][0]
+        corrupt['observation']=S.canonical(dict(sidecar,analysis_sha256='1'*64)).decode()
+        rejected=F._perform_nr_signal_replay(self.root,corrupted,self.rule)
+        self.assertEqual(rejected['signal_checks'][0]['nr_peer_input'],{'status':'UNKNOWN_ORIGINAL_BINDING'})
+        self.assertEqual(rejected['signal_comparison'],'CONSISTENT')
+        without_peer=copy.deepcopy(payload)
+        without_peer['round_execution']['entry_request_evidence'].pop('nr_peer_inputs')
+        self.assertTrue(F._same_transport_payload(payload,without_peer))
+        self.assertFalse(F._same_transport_payload(payload,corrupted))
         cycle(self.root,self.key,Hub(self.key,[dict(sequence=1,payload=payload)]))
         prior=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json'))
         self.assertEqual(F.transport_cursor(self.root)['remote_ack_cursor'],1)
@@ -265,6 +283,8 @@ class NRReplay(unittest.TestCase):
         path=self.root/'state/feedback_replays'/F._replay_key(payload)/'decision.json'
         decision=path.read_bytes();result=S.load(path)
         self.assertEqual((result['status'],result['signal_comparison']),('INCOMPLETE','CONSISTENT'),result)
+        self.assertEqual(result['signal_checks'][0]['nr_peer_input'],
+                         dict(pair=peer,flags=[0,0],analysis_sha256=sidecar['analysis_sha256']))
         self.assertEqual(result['parent_feedback_id'],payload['event']['event_id'])
         self.assertFalse(F.native_followup_requests(self.root))
         self.assertIsNone(F.advance_bar_replay(self.root,python='unused'))
