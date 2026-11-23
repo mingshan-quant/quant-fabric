@@ -403,13 +403,61 @@ def build_files(root, result, param):
             "config_fragment.json": encode(config), "evidence.json": encode(e)}
 
 
+def _shadow_signing_record(path):
+    record = S.load(path)
+    if (type(record) is not dict or set(record) != {'unsigned_manifest', 'shadow_arm'}
+            or type(record['unsigned_manifest']) is not dict
+            or record['shadow_arm'] is not None and type(record['shadow_arm']) is not dict):
+        raise ValueError('frozen_shadow_signing_record')
+    S.sync_file(path, S.canonical(record))
+    return record
+
+
+def _prepare_shadow_signing(path, proposed, deadline, provider):
+    if path.exists():
+        record = _shadow_signing_record(path)
+        candidate = record['unsigned_manifest']
+        generated = datetime.fromisoformat(candidate['generated_at'].replace('Z', '+00:00'))
+        if generated.tzinfo is None or generated > datetime.now(timezone.utc):
+            raise ValueError('frozen_shadow_manifest_changed')
+        expires = generated + timedelta(days=30)
+        if deadline is not None:
+            expires = min(expires, deadline)
+        if candidate != dict(proposed, generated_at=C.rfc3339_z(generated),
+                             expires_at=C.rfc3339_z(expires)):
+            raise ValueError('frozen_shadow_manifest_changed')
+    else:
+        candidate = proposed
+        record = {'unsigned_manifest': candidate, 'shadow_arm': None}
+        S.exclusive(path, S.canonical(record))
+    expires_at = datetime.fromisoformat(candidate['expires_at'].replace('Z', '+00:00'))
+    if datetime.now(timezone.utc) >= expires_at:
+        raise ValueError('frozen_checkpoint_expired_before_sign')
+    raw = C.canonical_bytes(candidate)
+    # The provider checks a running keyless original for these exact bytes.
+    # It may durably arrange the arm and return None while it is starting.
+    arm = provider(raw, S.digest(raw))
+    if arm is None:
+        return candidate, None
+    if type(arm) is not dict or not arm or record['shadow_arm'] not in (None, arm):
+        raise ValueError('frozen_shadow_arm_changed')
+    if record['shadow_arm'] is None:
+        S.atomic_bytes(path, S.canonical(dict(record, shadow_arm=arm)))
+    if datetime.now(timezone.utc) >= expires_at:
+        raise ValueError('frozen_checkpoint_expired_before_sign')
+    return candidate, arm
+
+
 def publish_frozen(root, package_id, *, producer_id, package_version, strategy_class,
                    files, signer, outbox_metadata=None, prepare=None,
-                   before_outbox=None, recorded=None, legacy=False, not_after=None):
+                   before_outbox=None, recorded=None, legacy=False, not_after=None,
+                   shadow_provider=None):
     """Publish four frozen files through the original pack/capacity transaction.
 
     No research qualification or transport occurs here. Callbacks keep the old
     cost/light decision, replay and research accounting under the same pack lock.
+    A prospective shadow provider receives a durable unsigned manifest and
+    must return promptly. A signed recovery only reads the original arm.
     Only the old package caller uses legacy disk-key/unchecked-source recovery.
     All other callers require their original registered RAM signer and files.
     """
@@ -422,11 +470,16 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                 or C.public_key_hex(signer.public_key())!=S.load(root/'handoff/HANDOFF.json').get('public_key')):
             raise ValueError('native_h9_RAM_registered_signer_required')
     pdir=root/'packages'/package_id;outpath=root/'outbox'/(package_id+'.queued')
+    shadow_path=root/'freeze'/'forward_signing'/(package_id+'.json')
     with S.lock(root/'state/.core-pack.lock'):
         if any(p.is_symlink()for p in(pdir.parent,pdir,outpath.parent,outpath,pdir.with_suffix('.zip'))):
             raise ValueError('existing_package_changed')
         if not pdir.exists() and (outpath.exists() or pdir.with_suffix('.zip').exists()):
             raise ValueError('existing_package_original_requires_reconciliation')
+        if shadow_provider is not None or os.path.lexists(shadow_path):
+            if (legacy or not callable(shadow_provider) or before_outbox is None
+                    or any(p.is_symlink() for p in (shadow_path, shadow_path.parent, shadow_path.parent.parent))):
+                raise ValueError('frozen_shadow_signing_context')
         if prepare is not None:
             handled,value=prepare(pdir,outpath)
             if handled:return value
@@ -443,7 +496,7 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                 if (type(payload)is not dict or set(payload)!=set(FILES)
                         or any(type(v)is not bytes or not 0<len(v)<=1_000_000 for v in payload.values())):
                     raise ValueError('package_file_size')
-            frozen={}
+            frozen={};shadow_arm=None
             if pdir.exists():
                 manifest=S.load(pdir/'manifest.json')
                 manifest_raw=(pdir/'manifest.json').read_bytes()
@@ -459,12 +512,19 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                         or not C.verify_hex(signer.public_key(),manifest.get('signature'),
                             C.canonical_bytes({k:v for k,v in manifest.items()if k!='signature'}))):
                     raise ValueError('native_h9_existing_package_inspect_required')
+                if shadow_path.exists():
+                    record = _shadow_signing_record(shadow_path)
+                    shadow_arm = record['shadow_arm']
+                    if (not shadow_arm or record['unsigned_manifest'] !=
+                            {k: v for k, v in manifest.items() if k != 'signature'}):
+                        raise ValueError('frozen_shadow_signed_recovery_changed')
             else:
                 if signer is None:
                     from cryptography.hazmat.primitives import serialization
                     signer=serialization.load_pem_private_key((root/'handoff/keys/producer_ed25519.pem').read_bytes(),password=None)
                 generated=datetime.now(timezone.utc)
                 expires=generated+timedelta(days=30)
+                deadline=None
                 if not_after is not None:
                     deadline=datetime.fromisoformat(not_after.replace('Z','+00:00'))
                     if deadline.tzinfo is None or deadline<=generated:
@@ -474,6 +534,10 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                     'test':True,'strategy_class':strategy_class,'generated_at':C.rfc3339_z(generated),
                     'expires_at':C.rfc3339_z(expires),
                     'files':{name:{'bytes':len(raw),'sha256':S.digest(raw)}for name,raw in payload.items()}}
+                if shadow_provider is not None:
+                    manifest,shadow_arm=_prepare_shadow_signing(shadow_path,manifest,deadline,shadow_provider)
+                    if shadow_arm is None:
+                        return {'status':'WAIT_SHADOW','package_id':package_id}
                 manifest['signature']=signer.sign(C.canonical_bytes(manifest)).hex()
                 if capacity is not False:
                     memory=io.BytesIO()
@@ -511,7 +575,9 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
                 if any(z.read(name)!=(pdir/name).read_bytes()for name in FILES+('manifest.json',)):
                     raise ValueError('existing_archive_changed')
             S.sync_file(archive)
-            if before_outbox is not None:before_outbox(pdir,manifest,mh)
+            if before_outbox is not None:
+                if shadow_arm is None:before_outbox(pdir,manifest,mh)
+                else:before_outbox(pdir,manifest,mh,shadow_arm=shadow_arm)
             metadata=outbox_metadata()if callable(outbox_metadata)else dict(outbox_metadata or {})
             identity={'schema_version':1,'package_id':package_id,'zip':str(archive),
                 'archive_sha256':S.file_hash(archive),'manifest_sha256':mh}

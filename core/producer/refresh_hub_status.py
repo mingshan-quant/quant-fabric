@@ -525,7 +525,7 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         raise
 
 
-def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
+def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shadow_provider=None):
     """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
     try:
@@ -542,13 +542,15 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None):
         if signer is not None and prepared['state']=='PREPARED_UNSIGNED':
             import pack_new,consume_feedback
             registration={}
-            def before_outbox(directory, manifest, digest):
+            def before_outbox(directory, manifest, digest, *, shadow_arm=None):
                 registration.update(consume_feedback.freeze_forward_package_replay(
-                    root,prepared,directory,manifest,digest))
-            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,
+                    root,prepared,directory,manifest,digest,shadow_arm=shadow_arm))
+            row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=shadow_provider,
                 **prepared['publish_kwargs'])
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
+            if row['status']=='WAIT_SHADOW':
+                report['missing']=['independent_pre_sign_paper_arm']
     except Exception as error:
         report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
     return report
