@@ -267,6 +267,7 @@ class NRReplay(unittest.TestCase):
         peer_quote['decided_at']=quote['decided_at']
         peer_model=frozen['FROZEN_EXPORTS'][peer]
         peer_values=[0.0]*len(peer_model['features'])
+        peer_values[2]=-.15  # The fixture's 60m affine output is zero here.
         prediction=float(P.G.F.affine_predict(peer_model,np.asarray([peer_values],dtype='float64'))[0,2])
         peer_context=dict(context,pair=peer,entry_side=None,model_version=peer_model['model_version'],
             feature_columns=peer_model['features'],feature_values=peer_values,prediction=prediction,
