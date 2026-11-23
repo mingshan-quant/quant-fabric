@@ -45,7 +45,7 @@ If a required interpreter or package is absent, execute the saved install_script
 from `/workspace/quant-fabric` (a copy is retained at
 `/workspace/.quant-fabric-cloud/install.sh`). It installs exact Python versions,
 the 13 ASGI/crypto pins extracted from deploy/requirements-api-snapshot.txt, and
-the CI's numpy==2.3.5. It uses ignored `.work/` environments and an external cache,
+the pinned numpy==2.3.5. It uses ignored `.work/` environments and an external cache,
 preserves existing environments and checks their Python versions. It does not
 install all Hermes/Freqtrade production dependencies. Keep inherited proxies, CA
 trust, TLS checks and artifact verification enabled. Required download hosts are
