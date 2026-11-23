@@ -12,7 +12,6 @@ import time
 ROOT = '/qf/runtime'
 CODE = '/runtime/code'
 PAPERS = '/papers/native_frozen_rounds'
-ORIGIN = '8f36a12b78cc095dcc8d00add209075ff5f05a443915d4030e9cfdee03c57b03'
 NETWORK = 'bridge'
 PYTHON = '/usr/local/bin/python3.14'
 PYTHONPATH = CODE+'/core/producer:'+CODE+':/freqtrade:/home/ftuser/.local/lib/python3.14/site-packages'
@@ -25,7 +24,7 @@ def need(ok, reason):
         raise ValueError(reason)
 
 
-def selection_view(root, config_sha, origin):
+def selection_view(root, config_sha):
     """This fixed reader runs as the original signer's UID, with no key access."""
     import hashlib,json,os,re,stat
     from pathlib import Path
@@ -51,11 +50,12 @@ def selection_view(root, config_sha, origin):
     selector = selected['selection_id']
     try:
         item = json.loads(read(root/'state/native_paper_selections'/(selector+'.json'),4096))
-        if set(item) != {'selection_id','package_id','checkpoint_id','prepared_sha256'} or item['selection_id'] != selector:
+        if (set(item) != {'selection_id','package_id','checkpoint_id','prepared_sha256','origin_trial_record_id'}
+                or item['selection_id'] != selector):
             raise ValueError('paper_selection_changed')
-        name, checkpoint = item['package_id'],item['checkpoint_id']
+        name, origin, checkpoint = item['package_id'],item['origin_trial_record_id'],item['checkpoint_id']
         if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,179}',name)
-                or not all(re.fullmatch('[a-f0-9]{64}',item[k]) for k in ('checkpoint_id','prepared_sha256'))):
+                or not all(re.fullmatch('[a-f0-9]{64}',value) for value in (origin,checkpoint,item['prepared_sha256']))):
             raise ValueError('paper_selection_identity')
         request = json.loads(read(root/'freeze/forward_signing'/(name+'.json'),40000))
         if set(request) != {'unsigned_manifest','shadow_arm'}:
@@ -68,6 +68,44 @@ def selection_view(root, config_sha, origin):
             raise ValueError('paper_prepared_changed')
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
         return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'])
+    except FileNotFoundError:
+        return None
+
+
+def terminal_view(parent, package, prepared, expiry):
+    import json,os,re,stat
+    from datetime import datetime
+    from pathlib import Path
+    if not all(re.fullmatch('[a-f0-9]{64}',p) for p in (package,prepared)):
+        raise ValueError('paper_terminal_identity')
+    parent = Path(parent)
+    base = parent/package/package/'control'
+    try:
+        if base.resolve() != base or not os.statvfs(parent).f_flag & os.ST_RDONLY:
+            raise ValueError('paper_terminal_readonly')
+        for folder in (parent, parent/package, base.parent, base):
+            info = folder.stat()
+            if info.st_uid != 0 or not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o022:
+                raise ValueError('paper_terminal_ancestor')
+        with os.fdopen(os.open(base/'expiry_flat.json',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as stream:
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
+                    or info.st_mode & 0o222 or not 0 < info.st_size <= 4096):
+                raise ValueError('paper_terminal_original')
+            raw = stream.read(4097)
+        if len(raw) != info.st_size:
+            raise ValueError('paper_terminal_original_changed')
+        proof = json.loads(raw)
+        if (set(proof) != {'schema_version','state','run_id','package_sha256','prepared_sha256',
+                          'observed_at','snapshot_sha256'}
+                or type(proof['schema_version']) is not int
+                or (proof['schema_version'],proof['state'],proof['run_id'],proof['package_sha256'],proof['prepared_sha256'])
+                   != (1,'EXPIRED_FLAT','paper-'+package[:32],package,prepared)
+                or not re.fullmatch('[a-f0-9]{64}',proof['snapshot_sha256'])
+                or datetime.fromisoformat(proof['observed_at'].replace('Z','+00:00'))
+                   < datetime.fromisoformat(expiry.replace('Z','+00:00'))):
+            raise ValueError('paper_terminal_proof_changed')
+        return proof
     except FileNotFoundError:
         return None
 
@@ -151,6 +189,7 @@ class Monitor:
         self.config_sha = hashlib.sha256(json.dumps([forward_sha,config],sort_keys=True,separators=(',',':')).encode()).hexdigest()
         self.next_read = 0
         self.reader = program(module_bytes,'selection_view')
+        self.terminal = program(module_bytes,'terminal_view')
         self.preparer = program(module_bytes,'prepare_output')
         self.image_config = None
         need(set(config)=={'code_volume','policy_volume','code_sha256','policy_sha256','source_commit'}
@@ -201,13 +240,15 @@ class Monitor:
         if local.get('phase') == 'FINISHED' and local.get('forward_sha')==self.forward:
             return
         view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-            self.reader,ROOT,self.forward,ORIGIN]))
+            self.reader,ROOT,self.forward]))
         if view is None:
-            self.save(observation='WAIT_SELECTED_UNSIGNED_ORIGINAL')
+            reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
+            self.save(observation=reason)
             return
         if local.get('phase')=='FINISHED' and local.get('view')!=view:
             local = {}
-            self.state.pop('native_paper',None)
+            self.persist(dict(self.state,native_paper=local))
+            self.state['native_paper'] = local
         need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
@@ -215,7 +256,7 @@ class Monitor:
         need(expiry.tzinfo is not None,'paper_expiry')
         name = 'qf-mini-nr-paper-'+package
         d = self.spec
-        directory = 'runtime/freeze/forward/'+ORIGIN+'-'+view['checkpoint_id']
+        directory = 'runtime/freeze/forward/'+view['origin_trial_record_id']+'-'+view['checkpoint_id']
         rows = self.static+[volume(self.data,'/input/request.json','runtime/freeze/forward_signing/'+view['package_id']+'.json'),
             volume(self.data,'/input/prepared',directory),volume(self.data,'/tariff','runtime/state/paper_execution_commission'),
             volume(self.papers,PAPERS+'/'+package,'native_frozen_rounds/'+package,False)]
@@ -257,30 +298,47 @@ class Monitor:
         need(not any(status.get(k) for k in ('Paused','Restarting','Dead','Running')),'paper_container_transition')
         need(status['Status'] in ('created','exited'),'paper_container_not_restartable')
         started = status.get('StartedAt')
-        if status['Status']=='created' and expiry<=datetime.now(timezone.utc):
+        expired = datetime.now(timezone.utc)>=expiry
+        daemon_error = status.get('Error') or ''
+        error_sha = hashlib.sha256(daemon_error.encode()).hexdigest()
+        if phase in ('START_INTENT','HOLD_UNKNOWN_START') and local.get('prior_started_at')==started:
+            if daemon_error and (local.get('start_command_failed') or error_sha!=local.get('prior_daemon_error_sha256')):
+                self.save(phase='START_REJECTED',observation='ORIGINAL_DAEMON_START_REFUSED',reason=None)
+            else:
+                self.save(phase='HOLD_UNKNOWN_START' if expired else phase,
+                          observation='WAIT_ORIGINAL_START_OUTCOME',reason=None)
+            return
+        if status['Status']=='created' and expired:
             self.save(view=view,container_id=cid,phase='FINISHED',forward_sha=self.forward,
                       observation='EXPIRED_BEFORE_FIRST_START',reason=None)
             return
-        if phase=='START_INTENT' and local.get('prior_started_at')==started:
-            self.save(observation='WAIT_ORIGINAL_START_OUTCOME')
-            return
-        expired = datetime.now(timezone.utc)>=expiry
-        if status['Status']=='exited' and status['ExitCode']==0 and expired and local.get('expiry_recovery'):
-            # SIGTERM and verified expiry/flat both return 0. Leave this existing
-            # book for readback after one post-expiry recovery of its own CID.
-            self.save(phase='EXITED_ZERO_REVIEW',observation='EXIT_ZERO_REQUIRES_BOOK_READBACK',reason=None)
-            return
-        tries=local.get('start_attempts',0)
+        if status['Status']=='exited' and status['ExitCode']==0 and expired:
+            terminal = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
+                self.terminal,PAPERS,package,view['prepared_sha256'],view['expires_at']]))
+            if terminal is not None:
+                self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
+                          terminal=terminal,reason=None)
+                return
+            if local.get('expiry_recovery'):
+                self.save(phase='EXITED_ZERO_REVIEW',observation='EXIT_ZERO_REQUIRES_BOOK_READBACK',reason=None)
+                return
+        # The pinned custody program exits 0 before expiry only for an orderly
+        # stop. An observed running instance stopped this way is not a failure.
+        tries=0 if phase=='RUNNING' and status['ExitCode']==0 and not expired else local.get('start_attempts',0)
         need(tries<4,'paper_same_container_restart_budget')
         if ids:
             self.prepare_directory(package)
         self.save(view=view,container_id=cid,phase='START_INTENT',prior_started_at=started,
-                  start_attempts=tries+1,expiry_recovery=expired,observation='START_SAME_CONTAINER',reason=None)
+                  prior_daemon_error_sha256=error_sha,start_command_failed=False,start_attempts=tries+1,
+                  expiry_recovery=expired,observation='START_SAME_CONTAINER',reason=None)
         # Preparing and fsyncing an intent can cross the deadline.
         if status['Status']=='created' and datetime.now(timezone.utc)>=expiry:
             self.save(phase='FINISHED',forward_sha=self.forward,observation='EXPIRED_BEFORE_FIRST_START')
             return
-        self.checked(['start',cid])
+        result = self.call(['start',cid],timeout=20)
+        if result.returncode:
+            # Read the same Docker identity before allowing a bounded retry.
+            self.save(start_command_failed=True,observation='START_RETURNED_ERROR_AWAIT_INSPECT')
 
     def prepare_directory(self,package):
         mounts=self.static+[volume(self.papers,'/output','native_frozen_rounds',False)]

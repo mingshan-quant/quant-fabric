@@ -296,6 +296,12 @@ def run(consumer, binding, receipt):
                         report, notices = custody_tick(consumer,binding,controller,pid=worker.pid,exported=exported)
                         if _expired_and_flat(consumer,binding,controller,report) and not any(
                                 row['state'] != 'RETAINED' for row in notices):
+                            terminal = base/'control/expiry_flat.json'
+                            if not os.path.lexists(terminal):
+                                atomic(terminal,dict(schema_version=1,
+                                    state='EXPIRED_FLAT',run_id=receipt['run_id'],package_sha256=receipt['package_sha256'],
+                                    prepared_sha256=receipt['prepared_sha256'],observed_at=report['observed_at'],
+                                    snapshot_sha256=report['snapshot_sha256']),mode=0o444)
                             return 0
                     except (OSError, ValueError, sqlite3.OperationalError) as exc:
                         notices = [{'state':'PAPER_OBSERVATION_INCOMPLETE','reason':str(exc)[:120]}]

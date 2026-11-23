@@ -15,7 +15,8 @@ def fixture_state():
         *(paper.volume('qf-data',paper.ROOT+'/'+area,'runtime/'+area,False) for area in ('state','freeze'))]))
     spec=dict(code_volume='qf-test-code',code_sha256='a'*64,policy_volume='qf-policy',policy_sha256='b'*64,source_commit='c'*40)
     view=dict(selection_id='d'*64,package_id='research-01-forward-'+'f'*32,checkpoint_id='f'*64,
-        prepared_sha256='e'*64,package_sha256='2'*64,expires_at=(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat())
+        prepared_sha256='e'*64,package_sha256='2'*64,origin_trial_record_id='a'*64,
+        expires_at=(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat())
     return parent,spec,view
 
 
@@ -23,10 +24,11 @@ class Engine:
     def __init__(self,parent,spec,view):
         self.parent,self.spec,self.view=parent,spec,view
         self.calls=[];self.ids=[];self.last_object=None;self.count=0;self.lose=None
+        self.terminal=None
     def call(self,args,timeout=20):
         self.calls.append(list(args))
         op=args[0];result=''
-        if op=='exec':result=json.dumps(self.view)
+        if op=='exec':result=json.dumps(self.terminal if args[-4]==paper.PAPERS else self.view)
         elif op=='ps':result='\n'.join(self.ids)
         elif op=='image':result='{"Env":["PATH=/bin"]}'
         elif op=='run':result='"PAPER_INPUTS_AND_DIRECTORY_VERIFIED"'
@@ -92,6 +94,60 @@ class HostPaper(unittest.TestCase):
         self.tick();self.assertEqual(self.state['native_paper']['reason'],'paper_child_mount_options')
         self.engine.ids=[];self.tick();self.assertEqual(self.state['native_paper']['reason'],'paper_original_container_missing')
         self.assertEqual(self.engine.count,1)
+    def test_definite_daemon_rejection_retries_one_original_and_timeout_does_not(self):
+        original=self.mon.call
+        def refuse(args,timeout=20):
+            if args[0]!='start':
+                return original(args,timeout=timeout)
+            self.engine.calls.append(args)
+            self.engine.last_object['State'].update(Error='OCI runtime refused this start',ExitCode=127,Pid=0)
+            return subprocess.CompletedProcess(args,1,b'',b'refused')
+        self.mon.call=refuse
+        for _ in range(10):
+            self.tick()
+        state=self.state['native_paper']
+        self.assertEqual(state['phase'],'START_REJECTED')
+        self.assertEqual(state['reason'],'paper_same_container_restart_budget')
+        self.assertEqual(self.engine.count,1)
+        self.assertEqual([r[1] for r in self.engine.calls if r[0]=='start'],['8'*64]*4)
+
+        self.setUp()
+        original=self.mon.call
+        def before_daemon(args,timeout=20):
+            if args[0]!='start':
+                return original(args,timeout=timeout)
+            self.engine.calls.append(args)
+            raise subprocess.TimeoutExpired(args,timeout)
+        self.mon.call=before_daemon
+        self.tick();self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'START_INTENT')
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+            self.tick();self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'HOLD_UNKNOWN_START')
+        self.assertEqual([r[1] for r in self.engine.calls if r[0]=='start'],['8'*64])
+
+    def test_orderly_restart_preserves_failure_budget_and_verified_expiry_allows_next_pin(self):
+        self.tick();self.tick()
+        for _ in range(5):
+            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+            self.tick();self.tick()
+            self.assertEqual(self.state['native_paper']['start_attempts'],1)
+        self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+        self.engine.terminal=dict(state='EXPIRED_FLAT')
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+            self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'FINISHED')
+        self.assertEqual(self.state['native_paper']['observation'],'ORIGINAL_EXPIRED_FLAT_PROOF')
+        self.mon.forward='f'*64
+        self.mon.config_sha='f'*64
+        self.engine.view=dict(self.view,selection_id='e'*64,package_sha256='3'*64)
+        self.engine.ids=[]
+        self.tick()
+        self.assertEqual(self.engine.count,2)
+        self.assertEqual(self.state['native_paper']['view'],self.engine.view)
+
     def test_exact_created_container_expiring_before_first_start(self):
         self.engine.lose='create';self.tick()
         before=self.state['native_paper']['view']['expires_at']
@@ -132,11 +188,11 @@ class HostPaper(unittest.TestCase):
             root=Path(folder).resolve();p=root/'config/forward_prepare.json';p.parent.mkdir()
             p.write_text(json.dumps(dict(paper_shadow={'selection_id':self.view['selection_id']})))
             h=hashlib.sha256(p.read_bytes()).hexdigest()
-            self.assertIsNone(paper.selection_view(root,h,paper.ORIGIN))
+            self.assertIsNone(paper.selection_view(root,h))
             with self.assertRaisesRegex(ValueError,'config_pin'):
-                paper.selection_view(root,'1'*64,paper.ORIGIN)
+                paper.selection_view(root,'1'*64)
             sel=root/'state/native_paper_selections'/(self.view['selection_id']+'.json');sel.parent.mkdir(parents=True)
             sel.write_text(json.dumps({'selection_id':self.view['selection_id'],'package_id':self.view['package_id'],
                                        'checkpoint_id':self.view['checkpoint_id']}))
             with self.assertRaisesRegex(ValueError,'selection_changed'):
-                paper.selection_view(root,h,paper.ORIGIN)
+                paper.selection_view(root,h)

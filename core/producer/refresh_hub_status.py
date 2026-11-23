@@ -579,12 +579,14 @@ def _next_native_paper_selection(root, inputs, selection_id):
         raise ValueError('native_paper_selection_path')
     prior = S.load(path)
     if prior is not None:
-        if (type(prior) is not dict or set(prior) != {'selection_id','package_id','checkpoint_id','prepared_sha256'}
+        selection_keys = {'package_id','checkpoint_id','prepared_sha256'}
+        if (type(prior) is not dict or set(prior) != selection_keys|{'selection_id','origin_trial_record_id'}
                 or prior['selection_id'] != selection_id
                 or type(prior['package_id']) is not str
-                or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',prior['package_id'])):
+                or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',prior['package_id'])
+                or not re.fullmatch('[0-9a-f]{64}',prior['origin_trial_record_id'])):
             raise ValueError('native_paper_selection_identity')
-        return {key:value for key,value in prior.items() if key != 'selection_id'}, None
+        return {key:prior[key] for key in selection_keys}, None
 
     prepared = P.prepare(root, **inputs)
     kw = prepared.get('publish_kwargs')
@@ -595,16 +597,23 @@ def _next_native_paper_selection(root, inputs, selection_id):
     marker = _safe(root,metadata['deployment_ref']['path']).with_name('PREPARED.json')
     with S.lock(root/'state/.core-pack.lock'):
         directory = root/'packages'/package
-        originals = (directory,directory.with_suffix('.zip'),root/'outbox'/(package+'.queued'),
-            root/'freeze'/'forward_signing'/(package+'.json'))
-        if any(os.path.lexists(file) for file in originals):
+        receipt = root/'outbox'/(package+'.queued')
+        shadow = root/'freeze'/'forward_signing'/(package+'.json')
+        # The current package may have been signed by the ordinary path just
+        # before an interruption. Recover that original before reserving another.
+        if directory.is_dir() and not directory.is_symlink() and not any(
+                os.path.lexists(file) for file in (receipt, shadow)):
+            return None, dict(prepared,state='PREPARED_SIGNED_RECOVERY')
+        if any(os.path.lexists(file) for file in (directory,directory.with_suffix('.zip'),receipt,shadow)):
             return None, dict(state='WAIT_NEXT_UNSIGNED_FREEZE',package_id=package,
                 missing=['current_candidate_has_original_publication'])
-        if marker.is_symlink() or marker.parent.resolve() != marker.parent:
+        origin, checkpoint = metadata['origin_trial_record_id'],metadata['checkpoint_id']
+        if (not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
+                or marker != root/'freeze'/'forward'/(origin+'-'+checkpoint)/'PREPARED.json'
+                or marker.is_symlink() or marker.parent.resolve() != marker.parent):
             raise ValueError('native_paper_selection_marker')
-        selected = dict(package_id=package,checkpoint_id=metadata['checkpoint_id'],
-            prepared_sha256=S.file_hash(marker))
-        record = dict(selected,selection_id=selection_id)
+        selected = dict(package_id=package,checkpoint_id=checkpoint,prepared_sha256=S.file_hash(marker))
+        record = dict(selected,selection_id=selection_id,origin_trial_record_id=origin)
         S.exclusive(path,S.canonical(record))
     return selected, None
 
@@ -633,13 +642,6 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
         if inputs.get('execution_probe')is not None:
             P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
-        if selection is not None and set(selection) == {'selection_id'}:
-            if signer is None:
-                return dict(report,state='WAIT_NATIVE_PAPER_SIGNER')
-            selection, waiting = _next_native_paper_selection(root,inputs,selection['selection_id'])
-            if waiting is not None:
-                return dict(report,**{key:waiting[key] for key in ('state','missing')},
-                    package_id=waiting.get('package_id'))
 
         def publish(prepared, *, marker=None, provider=None):
             kw = prepared.get('publish_kwargs') or {}
@@ -673,6 +675,14 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             if row['status']=='WAIT_SHADOW':
                 report['missing']=['independent_pre_sign_paper_arm']
             return row
+
+        if selection is not None and set(selection) == {'selection_id'}:
+            if signer is None:
+                return dict(report,state='WAIT_NATIVE_PAPER_SIGNER')
+            selection, waiting = _next_native_paper_selection(root,inputs,selection['selection_id'])
+            if waiting is not None:
+                publish(waiting)
+                return report
 
         if selection is not None and 'checkpoint_id' in selection:
             if set(selection) != {'package_id','prepared_sha256','checkpoint_id'}:

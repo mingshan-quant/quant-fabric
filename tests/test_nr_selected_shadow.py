@@ -11,7 +11,8 @@ from unittest.mock import patch
 from urllib.error import URLError
 
 from tests import test_nr_feedback_replay as nr
-from producer import paper_forward_comparison as paper
+from producer import native_paper_host, paper_forward_comparison as paper
+from producer.contract_v1 import canonical as custody_canonical
 from producer.node_runtime_v1 import LOCAL_IMAGE
 
 IO, P, S = nr.IO, nr.P, nr.S
@@ -315,16 +316,53 @@ class SelectedPaper(unittest.TestCase):
 
         now = P.E._time(nr.stamp(15))
         self.hub.commission = self.scenario.commission_packet(14,20,'.0007').read_bytes()
-        with patch.object(IO,'_native_shadow_ready',return_value=None):
+        arm = None
+        calls = []
+        with patch.object(IO,'_native_shadow_ready',side_effect=lambda *args: calls.append(args) or arm):
             self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
             record = S.load(control)
             self.assertNotEqual(record['package_id'],old_name)
             self.assertEqual(record['selection_id'],selection_id)
             pending = self.root/'freeze/forward_signing'/(record['package_id']+'.json')
             original = control.read_bytes(),pending.read_bytes()
+            pin = S.file_hash(self.config)
+            self.assertEqual(record['origin_trial_record_id'],P.E.ORIGIN)
+            view = native_paper_host.selection_view(self.root,pin)
+            raw,digest,prepared = calls[0]
+            self.assertEqual(raw,custody_canonical(S.load(pending)['unsigned_manifest']))
+            self.assertEqual((view['package_sha256'],view['prepared_sha256']),(digest,prepared))
+            now = P.E._time(nr.stamp(18))
+            self.hub.commission = self.scenario.commission_packet(17,25,'.0006').read_bytes()
             self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
-        self.assertEqual(original,(control.read_bytes(),pending.read_bytes()))
-        self.assertFalse((self.root/'packages'/record['package_id']).exists())
+            self.assertEqual(original,(control.read_bytes(),pending.read_bytes()))
+            self.assertFalse((self.root/'packages'/record['package_id']).exists())
+            arm = dict(run_id='paper-'+digest[:32],public_config_sha256='c'*64)
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        self.assertEqual(calls,[calls[0]]*3)
+        self.assertEqual(S.load(pending)['shadow_arm'],arm)
+        self.assertEqual(pending.stat().st_nlink,1)
+        self.assertEqual(native_paper_host.selection_view(self.root,pin),view)
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),2)
+
+    def test_original_signed_before_selecting_is_recovered_without_a_new_signature(self):
+        self.enterContext(patch.object(S,'now',return_value=nr.stamp(12)))
+        original_atomic=S.atomic
+        def fail_outbox(path,value):
+            if path==self.outbox:
+                raise OSError('interrupted after persisting the original signature')
+            return original_atomic(path,value)
+        with patch.object(S,'atomic',side_effect=fail_outbox):
+            self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+        saved=self.manifest.read_bytes()
+        self.assertFalse(self.outbox.exists())
+        selector='d'*64
+        S.atomic(self.config,dict(self.inputs,paper_shadow=dict(selection_id=selector)))
+        with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('original package was already signed')):
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+            self.assertEqual(self.tick(),'WAIT_NEXT_UNSIGNED_FREEZE')
+        self.assertEqual(self.manifest.read_bytes(),saved)
+        self.assertFalse(self.signing.exists())
+        self.assertFalse((self.root/'state/native_paper_selections'/(selector+'.json')).exists())
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
 
     def test_other_selected_package_leaves_ordinary_publication_available(self):
