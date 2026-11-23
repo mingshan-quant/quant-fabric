@@ -1,10 +1,11 @@
 """Frozen TEST dates, legacy identity and no implicit LIVE activation."""
 from pathlib import Path
-import hashlib,json,sqlite3,sys,tempfile,unittest
+import hashlib,json,sys,tempfile,unittest
 from unittest.mock import Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from executor.daily_probe_ctl import Controller,Blocked,validate_config,utc
 from executor.daily_probe_ctl import encoded
+from executor.freqtrade_bootstrap import EntryGuard
 from executor.daily_native_ctl import command,publish
 from executor.daily_native_bridge import validate_command
 from executor.daily_native_intents import DailyNativeIntents
@@ -17,10 +18,12 @@ class DailyWindow(unittest.TestCase):
   return c
  def controller(self,c):
   t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup)
-  p=Path(t.name).resolve();p.chmod(0o700);return Controller(p/'paper.sqlite3',c)
- def enable(self,ctl,now):
-  return ctl.enable(owner_confirm=True,now=utc(now),readiness=dict(mode='TEST',
-   execution_path='paper_bot',config_sha256=ctl.fingerprint,
+  p=Path(t.name).resolve()
+  guard=EntryGuard({},p/'entry_gate.json',p)
+  return Controller(guard.db,c,execution_path='FREQTRADE_NATIVE')
+ def enable(self,ctl,now,path='freqtrade_native'):
+  return ctl.enable(owner_confirm=True,now=utc(now),readiness=dict(mode=ctl.cfg['mode'],
+   execution_path=path,config_sha256=ctl.fingerprint,
    native_run_id=ctl.cfg['native_run_id'],receipt_id='synthetic-only',
    valid_until=ctl.cfg['window']['valid_until']))
  def test_new_window_schedules_waits_and_expires_without_dispatch(self):
@@ -51,17 +54,17 @@ class DailyWindow(unittest.TestCase):
   c=self.config();c['mode']='LIVE'
   value=command(c,True,utc('2026-11-10T00:00:00Z'))
   self.assertEqual(validate_command(value,c,utc('2026-11-10T00:00:00Z'))['mode'],'LIVE')
-  t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup)
-  path=Path(t.name).resolve();path.chmod(0o700)
-  ctl=Controller(path/'live.sqlite3',c)
-  with self.assertRaisesRegex(Blocked,'LIVE_account_writer_binding'):
-   self.enable(ctl,'2026-11-10T00:00:00Z')
+  ctl=self.controller(c)
+  with self.assertRaises(TypeError):Controller(ctl.db,c)
+  with self.assertRaisesRegex(Blocked,'unknown_execution_path'):
+   Controller(ctl.db,c,execution_path='USER_RUN')
+  with self.assertRaisesRegex(Blocked,'identity_required'):
+   self.enable(ctl,'2026-11-10T00:00:00Z',path='paper_bot')
+  self.assertFalse(ctl.status()['state']['enabled'])
  def test_final_native_intent_gate_uses_same_future_window_and_dispatches_only_once(self):
   c=self.config();c['slot_jst']='02:00';c['window'].update(slot_jst='02:00',slot_utc='17:00',
    valid_from='2026-11-09T17:00:00Z',valid_until='2026-11-16T17:00:00Z')
-  p=self.controller(c).db.parent/'entry_attempts.sqlite3'
-  with sqlite3.connect(p)as db:
-   db.executescript('CREATE TABLE signals(key TEXT PRIMARY KEY,at TEXT);CREATE TABLE order_bindings(pair TEXT,order_id TEXT,signal_at TEXT,kind TEXT,at TEXT);')
+  p=self.controller(c).db
   binding=dict(mode='DRYRUN',run_id=c['native_run_id'],package_sha256='a'*64,pairs=[c['pair']],
    daily_config_sha256=hashlib.sha256(encoded(c).encode()).hexdigest())
   journal=DailyNativeIntents(p,c,binding,clock=lambda:utc('2026-11-09T17:00:00Z'));calls=[]
