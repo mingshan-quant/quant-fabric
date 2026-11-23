@@ -259,10 +259,29 @@ class NRReplay(unittest.TestCase):
         payload,context,quote=self.runtime_event()
         request=self.attach_context(payload,context,commission_quote=quote,fee_rate=quote['fee_rate'])
         peer,=[p for p in self.rule['execution_pairs'] if p!=context['pair']]
-        peer_context=dict(context,pair=peer,entry_side=None)
+        from executor import current_commission as Q
+        import numpy as np
+        _,frozen=F._nr_replay_source(self.root,self.rule)
+        peer_quote=Q.quotes(self.commission_packet(13.5,20,rate='.01').read_bytes(),
+            frozen['EXECUTION_COMMISSION_READ'],at=stamp(14.01))[peer]
+        peer_quote['decided_at']=quote['decided_at']
+        peer_model=frozen['FROZEN_EXPORTS'][peer]
+        peer_values=[0.0]*len(peer_model['features'])
+        prediction=float(P.G.F.affine_predict(peer_model,np.asarray([peer_values],dtype='float64'))[0,2])
+        peer_context=dict(context,pair=peer,entry_side=None,model_version=peer_model['model_version'],
+            feature_columns=peer_model['features'],feature_values=peer_values,prediction=prediction,
+            model_valid_until=frozen['MODEL_VALID_UNTIL'][peer])
+        costs=peer_context['commission_funding_observation']=copy.deepcopy(frozen['COMMISSION_OBSERVATIONS'][peer]['60'])
+        costs.update(observed_at=peer_quote['observed_at'],valid_until=peer_quote['valid_until'],
+            source_ref='CURRENT_ACCOUNT_COMMISSION#'+peer_quote['source_sha256'],
+            funding_observed_at=context['decision_observed_at'],funding_timestamp=stamp(200),
+            funding_source_ref=f'Freqtrade.DataProvider.funding_rate:{peer}:fundingTimestamp')
+        for side in ('long','short'):
+            costs[side].update(entry_fee_rate=.01,exit_fee_rate=.01,funding_cost_rate=0.0)
+        self.assertEqual(P.G.F.signal_direction(prediction,1,costs,context['decision_observed_at']),0)
         raw=json.dumps(peer_context,sort_keys=True,separators=(',',':'))
         sidecar=dict(pair=peer,flags=[0,0],analysis_json=raw,analysis_sha256=S.digest(raw.encode()),
-            quote_body=dict(commission_quote=dict(quote,pair=peer),fee_rate=quote['fee_rate'],
+            quote_body=dict(commission_quote=peer_quote,fee_rate=peer_quote['fee_rate'],
                             signal_at=stamp(14).replace('+00:00','Z')))
         evidence=payload['round_execution']['entry_request_evidence']
         evidence['nr_peer_inputs']=[dict(body_sha256=request['body_sha256'],observation=S.canonical(sidecar).decode())]
@@ -272,6 +291,13 @@ class NRReplay(unittest.TestCase):
         rejected=F._perform_nr_signal_replay(self.root,corrupted,self.rule)
         self.assertEqual(rejected['signal_checks'][0]['nr_peer_input'],{'status':'UNKNOWN_ORIGINAL_BINDING'})
         self.assertEqual(rejected['signal_comparison'],'CONSISTENT')
+        for wrong in (dict(sidecar,quote_body=dict(sidecar['quote_body'],fee_rate='-1')),
+                      dict(sidecar,analysis_json='x'*12000)):
+            corrupt['observation']=S.canonical(wrong).decode()
+            result=F._perform_nr_signal_replay(self.root,corrupted,self.rule)
+            self.assertEqual(F._entry_request_evidence(corrupted)['status'],'AVAILABLE')
+            self.assertEqual(result['signal_comparison'],'CONSISTENT')
+            self.assertEqual(result['signal_checks'][0]['nr_peer_input'],{'status':'UNKNOWN_ORIGINAL_BINDING'})
         without_peer=copy.deepcopy(payload)
         without_peer['round_execution']['entry_request_evidence'].pop('nr_peer_inputs')
         self.assertTrue(F._same_transport_payload(payload,without_peer))

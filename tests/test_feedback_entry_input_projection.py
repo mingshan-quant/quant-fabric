@@ -78,6 +78,28 @@ class EntryInputProjection(unittest.TestCase):
         self.assertNotIn('nr_peer_inputs',at_limit['entry_request_evidence'])
         self.assertEqual(at_limit['entry_request_evidence']['requests'],[original])
 
+    def test_capacity_pressure_keeps_original_event_and_reuses_its_digest(self):
+        record,snapshot,control=self.fixture()
+        before=self.service.publish(record,snapshot,control)
+        with self.store.connect() as connection:
+            size=connection.execute('SELECT SUM(length(body)) FROM research_feedback_sources_v1').fetchone()[0]
+            size+=connection.execute('SELECT SUM(length(payload)) FROM research_feedback_events_v1').fetchone()[0]
+        self.setUp()
+        with self.store.connect() as connection:
+            connection.execute("INSERT INTO research_feedback_sources_v1 VALUES ('reserved',zeroblob(?),'2026-10-31T00:00:00Z')",
+                               (12_000_000-size-64,))
+        original,=snapshot['entry_request_originals']
+        snapshot['nr_peer_inputs']=[dict(body_sha256=original['body_sha256'],observation='{"size":"'+('x'*1000)+'"}')]
+        with self.assertLogs('executor.feedback_v1',level='WARNING'):
+            adopted=self.service.publish(record,snapshot,control)
+        self.assertEqual(adopted,before)
+        response=self.service.page(NEW,0,64)['events'][0]['payload']['round_execution']
+        self.assertEqual(response['entry_request_evidence']['requests'],[original])
+        self.assertNotIn('nr_peer_inputs',response['entry_request_evidence'])
+        self.assertEqual(response['net_profit'],'-0.23')
+        self.assertEqual(self.service.publish(record,snapshot,control),
+                         dict(persisted=0,duplicates=1,source_sha256=before['source_sha256']))
+
     def test_legacy_original_no_new_field(self):
         x=self.project(*native_execution(owner=NEW));self.assertNotIn('entry_request_evidence',x)
 

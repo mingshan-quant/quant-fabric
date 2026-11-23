@@ -516,13 +516,16 @@ class Feedback:
         # needs publication, recheck the entire batch under the original lock.
         with self.connect() as c:
             c.execute('BEGIN')
+            previous_digests=set()
             for event in events:
-                old, _, missing_detail = existing_round(c, event)
+                old, prior, missing_detail = existing_round(c, event)
                 if old is None or missing_detail:
                     break
+                previous_digests.add(prior['source_ref']['sha256'])
             else:
                 self._retention_warning(c)
-                return {'persisted': 0, 'duplicates': len(events), 'source_sha256': digest}
+                replayed=next(iter(previous_digests)) if len(previous_digests)==1 else digest
+                return {'persisted': 0, 'duplicates': len(events), 'source_sha256': replayed}
 
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
@@ -551,7 +554,35 @@ class Feedback:
                         'original_record_sha256':sha256(canonical(record)), 'control_sha256':sha256(native_bytes(control))})
                     need(len(body)<=16000,'feedback_event_byte_limit');pending.append(('native_round_v1',event,body));new_native=True
             if pending:
-                self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in pending))
+                try:
+                    self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in pending))
+                except ContractError as error:
+                    if str(error) not in {'feedback_capacity_reached','feedback_shared_capacity_reached',
+                                          'feedback_physical_capacity_reached'}:
+                        raise
+                    optional_source=source_new and new_native and 'nr_peer_inputs' in document['snapshot']
+                    if optional_source:
+                        document['snapshot']={k:v for k,v in document['snapshot'].items() if k!='nr_peer_inputs'}
+                        raw=native_bytes(document)
+                        digest=sha256(raw)
+                        source_new=c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
+                    smaller=[]
+                    removed=bool(optional_source)
+                    for source,event,body in pending:
+                        if source=='native_round_v1' and optional_source:
+                            item=json.loads(body)
+                            item['source_ref'].update(sha256=digest,bytes=len(raw))
+                            body=canonical(item)
+                        elif source=='native_round_details_v1':
+                            item=json.loads(body)
+                            if item['round_execution'].get('entry_request_evidence',{}).pop('nr_peer_inputs',None) is not None:
+                                removed=True
+                                body=canonical(item)
+                        smaller.append((source,event,body))
+                    if not removed:
+                        raise
+                    self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in smaller))
+                    pending=smaller
                 n=c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
                 need(n+len(pending)<=MAX_EVENTS,'feedback_capacity_reached')
                 if new_native:c.execute('INSERT OR IGNORE INTO research_feedback_sources_v1 VALUES(?,?,?)',(digest,raw,now))
