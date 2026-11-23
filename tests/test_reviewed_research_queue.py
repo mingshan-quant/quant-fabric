@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from subprocess import CompletedProcess
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,24 +41,54 @@ class ReviewedQueue(unittest.TestCase):
             L.native_resident(root,signer=object(),opener=object())
 
         acquired = []
+        download_attempts = []
         jobs = []
         real_advance = I.advance
 
         def acquire(root, plan, python):
-            # Only the external data download is replaced with closed synthetic bars.
+            path = root/'state/input_download'/(plan['execution_id']+'.receipt.json')
+            acquired.append(plan['identity']['research_configuration']['sha256'])
+            if download_attempts:
+                prior = I.resolve(root, {'input_version':plan['identity']['previous_input_version']})
+                shifted = dict(plan, download_timerange='20241223-20260101')
+                self.assertIsNone(I.seed_reviewed_snapshot(root, shifted, prior))
+                version = CompletedProcess([], 0, '2026.10\n', '')
+                with patch.object(I.subprocess, 'run', return_value=version), \
+                     patch.object(I.subprocess, 'Popen') as download, \
+                     patch.object(I, 'complete_public_funding') as funding:
+                    self.assertEqual(I.child(root, plan, python), 0)
+                    self.assertFalse(download.called or funding.called)
+                receipt = S.load(path)
+                self.assertEqual(receipt['seed']['state'], 'REUSED_REVIEWED_CLOSED_SNAPSHOT')
+                self.assertEqual(receipt['seed']['source_input_version'], prior['input_version'])
+                self.assertEqual(receipt['closed_snapshot'], prior['manifest']['download_receipt']['closed_snapshot'])
+                self.assertEqual(receipt['funding_completion'], prior['manifest']['download_receipt']['funding_completion'])
+                return
+
             stage = I.stage_path(root, plan)/'futures'
             stage.mkdir(parents=True)
             left, right = [int(I.day(day).timestamp()*1000) for day in plan['download_timerange'].split('-')]
+            download_attempts.append(plan['execution_id'])
             for name in I.input_names(plan):
-                funding = 'funding_rate' in name
-                step = (8 if funding else 1) * 3600000
-                rows = [[t, 0.0001] if funding else [t, 100., 101., 99., 100., 1.] for t in range(left,right,step)]
+                if name.endswith('-funding_rate.json'):
+                    continue
+                rows = [[t, 100., 101., 99., 100., 1.] for t in range(left,right,3600000)]
                 (stage/name).write_bytes(S.canonical(rows)+b'\n')
+
+            def public_funding(url):
+                query = parse_qs(urlsplit(url).query)
+                cursor = int(query['startTime'][0])
+                symbol = query['symbol'][0]
+                stamps = [t for t in range(left, right, 4*3600000) if t >= cursor]
+                return S.canonical([{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001'}
+                                    for t in stamps[:int(query['limit'][0])]])
+
+            with patch.object(I.time, 'sleep'):
+                funding = I.complete_public_funding(root, plan, deadline=I.time.monotonic()+20, read=public_funding)
             receipt = dict(status='EXITED',exit_code=0,resource_stop=None,engine_version='2026.10',
                            plan_id=plan['plan_id'],execution_id=plan['execution_id'],attempt=plan['attempt'],
-                           closed_snapshot=I.freeze_closed_snapshot(root,plan))
-            S.atomic(root/'state/input_download'/(plan['execution_id']+'.receipt.json'),receipt)
-            acquired.append(plan['identity']['research_configuration']['sha256'])
+                           funding_completion=funding,closed_snapshot=I.freeze_closed_snapshot(root,plan))
+            S.atomic(path,receipt)
 
         def advance(root, python):
             return real_advance(root, python, at=base.at, run=acquire)
@@ -104,6 +136,7 @@ class ReviewedQueue(unittest.TestCase):
                 self.assertEqual(L._native_after_registered(root,None,sys.executable,run),
                                  'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
         self.assertEqual(acquired,[entry['sha256'] for entry in entries])
+        self.assertEqual(len(download_attempts),1)
         self.assertEqual(len({job['research_question_sha256'] for job in jobs}),4)
         self.assertEqual(S.jobs(root)[:len(originals)], originals)
         broken = json.loads(raw)

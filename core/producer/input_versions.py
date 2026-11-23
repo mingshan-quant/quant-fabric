@@ -707,6 +707,54 @@ def publish(root, plan, receipt):
     return _adopt(root, plan, version)
 
 
+def seed_reviewed_snapshot(root, plan, prior):
+    """Reuse original public inputs within one fixed development queue."""
+    identity = plan["identity"]
+    previous = prior["manifest"]["identity"]
+    order = identity.get("reviewed_profile_order")
+    if (not order or order != previous.get("reviewed_profile_order")
+            or any(identity[key] != previous[key] for key in ("timerange", "preheat_days", "native_profile"))):
+        return None
+
+    names = input_names(plan)
+    base = prior["config_path"].parent
+    receipt = prior["manifest"]["download_receipt"]
+    snapshot = receipt.get("closed_snapshot", {})
+    raw_files = previous.get("download_raw", {})
+    funding = receipt.get("funding_completion", {})
+    if (snapshot.get("timerange") != plan["download_timerange"]
+            or not raw_files or snapshot.get("files") != raw_files or set(raw_files) != set(names)
+            or set(funding) != {name for name in names if name.endswith("-funding_rate.json")}
+            or any(not value.get("pages") or value.get("verified_original_events") is not True
+                   for value in funding.values())):
+        return None
+
+    manifest = base / "MANIFEST.json"
+    if identity["sources"][str(manifest.relative_to(root))] != S.file_hash(manifest):
+        raise ValueError("download_source_changed")
+    copies = {
+        "raw/futures/" + name: (value["raw_bytes"], value["raw_sha256"])
+        for name, value in raw_files.items()
+    }
+    for value in funding.values():
+        for page in value["pages"]:
+            copies[page["path"]] = (page["bytes"], page["sha256"])
+    if managed_bytes(root) + sum(size for size, _ in copies.values()) > DOWNLOAD_LIMIT:
+        raise ValueError("download_new_data_limit")
+
+    stage = stage_path(root, plan)
+    for relative, (size, digest) in copies.items():
+        original = safe(base, relative)
+        if not 0 < original.stat().st_size == size <= FILE_LIMIT:
+            raise ValueError("input_data_changed")
+        raw = original.read_bytes()
+        if len(raw) != size or S.digest(raw) != digest:
+            raise ValueError("input_data_changed")
+        S.exclusive(safe(stage, relative), raw)
+    return {"state": "REUSED_REVIEWED_CLOSED_SNAPSHOT", "phases": [], "files": raw_files,
+            "source_input_version": prior["input_version"], "funding_completion": funding}
+
+
 def seed_stage(root, plan):
     if native_plan(plan):
         # Coordinates and shadow selectors do not create new market data.
@@ -716,6 +764,9 @@ def seed_stage(root, plan):
         previous=plan['identity'].get('previous_input_version')
         if current is not None and previous is not None:
             prior=resolve(root,{'input_version':previous})
+            reviewed = seed_reviewed_snapshot(root, plan, prior)
+            if reviewed is not None:
+                return reviewed
             original=prior['manifest']['identity'].get('research_configuration')
             mechanism_fields=('coordinates','cross_sectional_momentum','cross_sectional_funding',
                               'leader_following','training_clock','reserved_intervals')
@@ -1015,6 +1066,8 @@ def child(root, plan, python):
             receipt["engine_version"] = expected_engine
             env = dict(os.environ, TMP=str(root/"tmp"), TEMP=str(root/"tmp"), PYTHONPYCACHEPREFIX=str(root/"tmp/pycache"))
             seed = seed_stage(root, plan)
+            if seed.get("state") == "REUSED_REVIEWED_CLOSED_SNAPSHOT":
+                receipt["funding_completion"] = seed.pop("funding_completion")
             receipt.update(seed=seed, phases=[])
             if native_plan(plan) and seed.get('state')=='REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD':
                 receipt['funding_completion']=complete_public_funding(
