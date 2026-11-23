@@ -55,6 +55,44 @@ def retired_navigation_link(parts):
         ('d2f3c247dbced0cfd10532d7f83d0738b2d144c0','producer/INTERFACE.md')}
     return (ref,name) in retired or name.startswith('docs/archive/entry-pre-')
 
+def link_closure_issues(plain):
+    """Scan each inline '](' destination the way GFM does (CommonMark 6.3).
+
+    A full-width '）' is an ordinary destination character, so a pointer that
+    ends with it either never closes (no link at all) or swallows prose up to
+    a later ASCII ')'. Balanced '（…）' inside a URL stays legal.
+    """
+    found=[]
+    for m in re.finditer(r'\]\(',plain):
+        j=m.end();n=len(plain)
+        ws=re.compile(r'[ \t]*(?:\n[ \t]*)?')
+        j=ws.match(plain,j).end()
+        if j<n and plain[j]=='<':
+            k=j+1
+            while k<n and plain[k] not in '<>\n':k+=2 if plain[k]=='\\' else 1
+            if k>=n or plain[k]!='>':found.append('link_unclosed');continue
+            dest=plain[j+1:k];j=k+1
+        else:
+            k=j;depth=0
+            while k<n:
+                c=plain[k]
+                if ord(c)<=0x20 or c=='\x7f':break
+                if c=='\\':k+=2;continue
+                if c=='(':depth+=1
+                elif c==')':
+                    if not depth:break
+                    depth-=1
+                k+=1
+            dest=plain[j:k];j=k
+        j=ws.match(plain,j).end()
+        if j<n and plain[j] in '"\'(':
+            close={'"':'"',"'":"'",'(':')'}[plain[j]];k=plain.find(close,j+1)
+            j=k+1 if k>=0 else n
+            j=ws.match(plain,j).end()
+        if j>=n or plain[j]!=')':found.append('link_unclosed');continue
+        if dest.count('）')>dest.count('（'):found.append('link_fullwidth_close')
+    return sorted(set(found))
+
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
@@ -74,10 +112,7 @@ def validate(root,check_record=True):
         if name in active:
             if re.search(r'Drive为规则源|Git为候选|入口修订候选|本版入口仍是候选|根SOP仍是候选|切换全文回读前',plain):
                 issues.append('stale_active_state:'+name)
-        # A full-width closer never ends a Markdown link; the pointer then
-        # silently swallows prose up to some later ASCII parenthesis.
-        if re.search(r'\]\([^)\s]*）',plain):
-            issues.append('link_fullwidth_close:'+name)
+        issues.extend(x+':'+name for x in link_closure_issues(plain))
         for label,target in re.findall(r'\[([^\]]+)\]\(([^)]+)\)',plain):
             target=target.strip('<>');parts=urlsplit(target)
             if parts.scheme or parts.netloc:
