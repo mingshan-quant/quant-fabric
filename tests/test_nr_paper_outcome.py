@@ -82,6 +82,7 @@ class PaperOutcome(unittest.TestCase):
         from freqtrade.persistence import Trade
         from producer.nr_paper_process import plan_before_entry
         from producer.nr_paper_outcome import read_closed_round, read_retained_round, retain_closed_round
+        from producer.paper_forward_comparison import paper_slot_directory, read_retained_paper_slot
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier, get_ident
 
@@ -227,6 +228,23 @@ class PaperOutcome(unittest.TestCase):
         def history(**changes):
             return read_retained_round(self.f.state_root, **dict(saved, **changes))
         self.assertEqual(history(), round_with_originals)
+        def slot(**changes):
+            query = dict(run_id=self.f.run_id, package_sha256=self.f.digest,
+                         public_config_sha256=closed_pins['public_config_sha256'],
+                         pair=self.pair, signal_at=signal, owner=os.getuid())
+            return read_retained_paper_slot(self.f.state_root, **dict(query, **changes))
+        self.assertEqual(slot(), round_with_originals)
+        self.assertIsNone(slot(pair=self.f.pairs[1]))
+        self.assertIsNone(slot(signal_at=stamp(datetime.fromisoformat(signal)+timedelta(minutes=1))))
+        with self.assertRaisesRegex(ValueError, 'slot_binding'):
+            slot(public_config_sha256='b'*64)
+        with self.assertRaisesRegex(ValueError, 'nr_paper_protected_file'):
+            slot(owner=os.getuid()+1)
+        duplicate = paper_slot_directory(archive_path.parent, self.pair, signal)/('a'*64+'.json')
+        duplicate.write_bytes(b'{}')
+        with self.assertRaisesRegex(ValueError, 'slot_ambiguous'):
+            slot()
+        duplicate.unlink()
         for field in saved:
             with self.subTest(wrong_archive_pin=field), self.assertRaises((ValueError,FileNotFoundError)):
                 history(**{field:self.f.run_id+'-other' if field=='run_id' else 'b'*64})
@@ -264,6 +282,7 @@ class PaperOutcome(unittest.TestCase):
             retain_closed_round(self.f.state_root, **pins())
         self.assertEqual(retain_closed_round(self.f.state_root, **closed_pins), locator)
         self.assertEqual(archive_path.read_bytes(), archive_raw)
+        self.assertEqual(slot(), round_with_originals)
         with closing(sqlite3.connect(self.gate.path.as_uri()+'?mode=ro',uri=True)) as db:
             current = json.loads(db.execute('SELECT body FROM account_gate_scope WHERE scope=?',(self.gate.scope,)).fetchone()[0])
         self.assertNotEqual(current['observation']['source_sha256'],result['source']['control']['account_gate']['source_sha256'])

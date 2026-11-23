@@ -14,6 +14,7 @@ from executor.account_native_root import native_time
 from executor.freqtrade_supervisor import collect_native
 from producer.nr_paper_process import core, _raw, _time
 from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
+from producer.paper_forward_comparison import PAPER_ARCHIVE_BYTES, PAPER_SHARED_STATE, paper_slot_directory
 
 
 def _need(ok, reason):
@@ -213,9 +214,6 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
     return result
 
 
-_ARCHIVE_LIMIT = 2 * feedback.MAX_SOURCE_DOCUMENT  # Source document plus its selected original rows.
-
-
 def _archive_path(state_root, package_sha256, plan_sha256):
     root = Path(state_root)
     _need(root.is_absolute() and root.resolve() == root and root.is_dir() and not root.stat().st_mode & 0o022,
@@ -229,10 +227,10 @@ def _archive_path(state_root, package_sha256, plan_sha256):
 
 
 def _archive_read(path, run_id, package_sha256, plan_sha256, *, source_sha256=None, archive_sha256=None):
-    raw = _raw(path, _ARCHIVE_LIMIT)
+    raw = _raw(path, PAPER_ARCHIVE_BYTES)
     actual = core.digest(raw)
     _need(archive_sha256 is None or actual == archive_sha256, 'archive_digest')
-    archive = feedback.native_document(raw, limit=_ARCHIVE_LIMIT)
+    archive = feedback.native_document(raw, limit=PAPER_ARCHIVE_BYTES)
     result = archive['outcome']
     _need(set(archive) == {'schema','outcome_sha256','outcome'} and raw == feedback.native_bytes(archive)
           and archive['schema'] == 'qf.mini-paper-closed-round/1' and core.digest(result) == archive['outcome_sha256'],
@@ -270,6 +268,13 @@ def _archive_read(path, run_id, package_sha256, plan_sha256, *, source_sha256=No
                         source_sha256=source_digest, archive_sha256=actual), raw
 
 
+def _outcome_slot(outcome):
+    request, = outcome['round_execution']['entry_request_evidence']['requests']
+    body = json.loads(request['body'])
+    _need(body['pair'] == outcome['event']['pair'], 'slot_original')
+    return body['pair'], body['signal_at']
+
+
 def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
     """Capture one settled TEST view per frozen plan; identical retries recover the original locator."""
     path = _archive_path(state_root, package_sha256, plan_sha256)
@@ -279,13 +284,30 @@ def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha
                                    include_originals=True)
         raw = feedback.native_bytes(dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result),
                                         outcome=result))
-        _need(len(raw) <= _ARCHIVE_LIMIT, 'archive_size')
+        _need(len(raw) <= PAPER_ARCHIVE_BYTES, 'archive_size')
         path.parent.mkdir(mode=0o700, exist_ok=True)
         core.exclusive(_archive_path(state_root, package_sha256, plan_sha256), raw)
     result, locator, raw = _archive_read(path, run_id, package_sha256, plan_sha256)
     _need(result['public_config_sha256'] == public_config_sha256 and result['control_file_sha256'] == control_sha256,
           'archive_capture_conflict')
     core.sync_file(path, raw)
+    # Keep exact original locators per candle, independent of the trade's
+    # direction, exit and PnL. More than one completion makes a slot ambiguous.
+    slot = paper_slot_directory(path.parent, *_outcome_slot(result))
+    slot_ref = slot/path.name
+    core.exclusive(slot_ref, core.canonical(locator))
+    root = Path(state_root)
+    if root.parent == PAPER_SHARED_STATE:
+        # Expose only the closed original and its locator, using the existing
+        # paper worker's read group. Native state files keep their original ACLs.
+        from producer.nr_paper_runtime import _access
+        _need(root.name == package_sha256 and PAPER_SHARED_STATE.stat().st_uid == 0
+              and not PAPER_SHARED_STATE.stat().st_mode & 0o022, 'archive_shared_root')
+        gid = result['source']['record']['paper_worker_gid']
+        for directory in (path.parent, slot.parent, slot):
+            _access(directory, 0, gid, 0o750, directory=True)
+        for original in (path, slot_ref):
+            _access(original, 0, gid, 0o440)
     return locator
 
 

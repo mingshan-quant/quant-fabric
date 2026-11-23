@@ -79,6 +79,7 @@ class NativePaperRuntime(unittest.TestCase):
         from executor.account_native_client import atomic
         from executor.account_native_root import NativeAccountRoot
         from executor.daily_probe_ctl import stamp
+        from producer import nr_paper_outcome
         from producer.nr_paper_outcome import read_retained_round
         from producer.nr_paper_runtime import confirm_native_load, observe_native, prepare_native
 
@@ -86,6 +87,11 @@ class NativePaperRuntime(unittest.TestCase):
         self.addCleanup(case.doCleanups)
         case.setUp()
         case.state_root.parent.chmod(0o755)
+        share = case.state_root.parent/'shared_paper'
+        share.mkdir(mode=0o755)
+        case.state_root = share/case.digest
+        case.state_root.mkdir(mode=0o700)
+        self.enterContext(patch.object(nr_paper_outcome, 'PAPER_SHARED_STATE', share))
         receipt = case.stage()
         params = dict(account_policy=case.position_policy(), simulation_wallet=500, source_commit='5'*40,
                       worker_uid=1000, worker_gid=1000)
@@ -185,6 +191,16 @@ class NativePaperRuntime(unittest.TestCase):
         self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
         closed = read_retained_round(case.state_root, **loc)
         self.assertEqual((closed['state'],closed['round_execution']['net_profit']), ('CLOSED','1.2371936'))
+        archive = work/'paper_closed_rounds'/(plan.stem+'.json')
+        locator, = (archive.parent/'slots').glob('*/*.json')
+        query = ("import hashlib,json,os,pathlib,sys\n"
+                 "archive, locator = map(pathlib.Path, sys.argv[1:])\n"
+                 "assert not any(os.access(p, os.W_OK) for p in (archive, locator, locator.parent))\n"
+                 "assert hashlib.sha256(archive.read_bytes()).hexdigest() == json.loads(locator.read_bytes())['archive_sha256']\n")
+        subprocess.run([sys.executable, '-B', '-c', query, str(archive), str(locator)], check=True,
+            user=1000, group=1000, extra_groups=[], text=True, timeout=10)
+        for original in (archive, locator):
+            self.assertEqual((original.stat().st_uid,original.stat().st_gid,original.stat().st_mode&0o777), (0,1000,0o440))
         self.assertTrue(order('release'))
         self.assertIsNone(worker.poll())
         with self.assertRaisesRegex(ValueError, 'load_process_binding'):

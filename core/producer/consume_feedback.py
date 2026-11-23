@@ -2053,6 +2053,61 @@ def _nr_request_peer(payload, request, body, frozen, rule):
     return peer
 
 
+def _nr_read_paper_originals(payload, rule, frozen, witness):
+    """Project the two original opportunities from a signed page and a closed TEST archive."""
+    import json
+    import os
+    from producer.paper_forward_comparison import PAPER_SHARED_STATE, read_retained_paper_slot
+
+    event = payload['event']
+    if event['mode'] != 'LIVE' or not PAPER_SHARED_STATE.is_dir():
+        return None
+    if (PAPER_SHARED_STATE.resolve() != PAPER_SHARED_STATE or PAPER_SHARED_STATE.stat().st_uid != 0
+            or not os.statvfs(PAPER_SHARED_STATE).f_flag & os.ST_RDONLY):
+        raise ValueError('NR_PAPER_EVIDENCE_MOUNT_UNPROTECTED')
+    request, = _entry_request_evidence(payload)['requests']
+    body = json.loads(request['body'])
+    live_peer = _nr_request_peer(payload, request, body, frozen, rule)
+    if live_peer is None or live_peer['flags'] != [0, 0]:
+        raise ValueError('NR_LIVE_PEER_NO_SIGNAL_ORIGINAL_MISSING')
+    package, pair = event['package_sha256'], event['pair']
+    arm = rule['shadow_arm']
+    outcome = read_retained_paper_slot(PAPER_SHARED_STATE/package, **{k:arm[k] for k in
+        ('run_id','public_config_sha256')}, package_sha256=package, pair=pair, signal_at=body['signal_at'], owner=0)
+    if outcome is None:
+        return None
+    raw = outcome['originals']
+    wallet = json.loads(raw['wallet'])
+    shadow = {k:outcome[k] for k in ('event','source_ref','round_execution',
+                                    'original_record_sha256','control_sha256')}
+    shadow.update(owner_producer_id=rule['producer_id'], source='mini_paper_closed_round_v1')
+    paper_request, = _entry_request_evidence(shadow)['requests']
+    paper_body = json.loads(paper_request['body'])
+    paper_peer = _nr_request_peer(shadow, paper_request, paper_body, frozen, rule)
+    peer = live_peer['pair']
+    if paper_peer is None or paper_peer['pair'] != peer or paper_peer['flags'] != [0, 0]:
+        raise ValueError('NR_PAPER_PEER_NO_SIGNAL_ORIGINAL_MISSING')
+
+    def opportunity(packet, account, original):
+        return S.canonical(dict(feedback_sha256=S.digest(packet), account=account, peer_callbacks=[
+            dict(pair=original['pair'], account_source_sha256=account['source_sha256'],
+                 analysis_json=original['analysis_json'], flags=original['flags'],
+                 quote_body=original['quote_body'], refusal=None)],
+            round_order_ids=[f['order_id'] for f in packet['round_execution']['fills']],
+            round_position_ids=[packet['event']['trade_id']]))
+
+    observed = body['position_plan']
+    live_account = dict(source_sha256=witness['source_sha256'], observed_at=witness['observed_at'],
+        reconciled=witness['reconciled'], open_positions=[], open_orders=[], equity=observed['equity'],
+        available_balance=observed['available_before'], unreflected_reservations=observed['unreflected_reservations'])
+    paper_account = {k:wallet[k] for k in ('source_sha256','observed_at','equity','available_balance','unreflected_reservations')}
+    paper_account.update(reconciled=outcome['settlement']['reconciled'],
+                         open_positions=wallet['open_trade_ids'], open_orders=wallet['open_order_ids'])
+    return dict(observed_opportunity=opportunity(payload, live_account, live_peer),
+        shadow_opportunity=opportunity(shadow, paper_account, paper_peer), shadow_account=raw['wallet'].encode(),
+        shadow_round=S.canonical(shadow), shadow_config=raw['public_config'].encode())
+
+
 def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable_flat=None):
     """Recompute the original selected signal, not a fictitious portfolio PnL.
 
@@ -2144,11 +2199,15 @@ def _perform_nr_signal_replay(root, payload, rule, *, joint_reader=None, durable
     except (KeyError,ValueError,TypeError,IndexError,AttributeError,OverflowError)as error:
         # Optional inputs never turn an unknown context into a model mismatch.
         result['input_gap']=str(error)if isinstance(error,ValueError)else type(error).__name__
-    if rule['comparison_scope'] == NR_TWO_PAIR and joint_reader is not None and result.get('signal_checks'):
+    if rule['comparison_scope'] == NR_TWO_PAIR and result.get('signal_checks'):
         try:
             # The local adapter must authenticate the Hub originals and the independent
             # frozen simulation before supplying these bytes. No transport field enables it.
-            originals = joint_reader(root, payload, rule)
+            originals = None
+            if joint_reader is not None:
+                originals = joint_reader(root, payload, rule)
+            elif FLAT_WITNESS in result:
+                originals = _nr_read_paper_originals(payload, rule, frozen, result[FLAT_WITNESS])
             if originals is not None:
                 result.update(_nr_two_pair_comparison(root, payload, rule, frozen, result, originals))
         except S.LockBusy:
