@@ -477,7 +477,8 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
         if not pdir.exists() and (outpath.exists() or pdir.with_suffix('.zip').exists()):
             raise ValueError('existing_package_original_requires_reconciliation')
         if shadow_provider is not None or os.path.lexists(shadow_path):
-            if (legacy or not callable(shadow_provider) or before_outbox is None
+            if (legacy or before_outbox is None
+                    or not callable(shadow_provider) and (shadow_provider is not None or not pdir.exists())
                     or any(p.is_symlink() for p in (shadow_path, shadow_path.parent, shadow_path.parent.parent))):
                 raise ValueError('frozen_shadow_signing_context')
         if prepare is not None:

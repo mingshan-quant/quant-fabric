@@ -167,9 +167,18 @@ class FrozenPublication(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, 'after signing'):
             self.publish(shadow_provider=lambda *_: arm, before_outbox=bind)
-        row = self.publish(shadow_provider=forbidden, before_outbox=bind)
-        self.assertEqual(seen, [row['manifest_sha256']]*2)
+        row = self.publish(before_outbox=bind)
+        self.assertEqual(self.publish(shadow_provider=forbidden, before_outbox=bind), row)
+        self.assertEqual(seen, [row['manifest_sha256']]*3)
         self.assertEqual(self.key.calls, 1)
+
+    def test_pending_unsigned_shadow_cannot_be_bypassed_by_disabling_the_provider(self):
+        report = self.publish(shadow_provider=lambda *_: None, before_outbox=lambda *_: None)
+        self.assertEqual(report['status'], 'WAIT_SHADOW')
+        with self.assertRaisesRegex(ValueError, 'frozen_shadow_signing_context'):
+            self.publish(before_outbox=lambda *_: None)
+        self.assertEqual(self.key.calls, 0)
+        self.assertFalse(self.out.exists())
 
     def test_published_package_cannot_gain_a_prospective_arm_on_retry(self):
         row = self.publish()
