@@ -368,22 +368,36 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         verify_parameter_values(strategy,params.get('params',{}))
 
 
-def verify_engine_runtime(binding):
+def verify_engine_runtime(binding, *, mini_paper=False):
     """Independent engine files/interpreter checks; never a host identity claim."""
     import freqtrade,sys,platform
     version=binding.get('freqtrade_version_required','2026.9')
     if version not in ('2026.9','2026.10') or freqtrade.__version__!=version:
         raise RuntimeError('freqtrade_bound_version_required')
-    if version=='2026.9':return {}
-    from executor.account_native_client import model_sdk_identity, native_ft10_engine
+    if version=='2026.9':
+        if mini_paper:
+            raise RuntimeError('mini_paper_input_requires_arm64_test')
+        return {}
+    from executor.account_native_client import OFFICIAL_FT10_ENGINE, model_sdk_files, model_sdk_identity
     if (binding.get('mode') not in ('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
             or binding.get('account_gate_scope',{}).get('environment') != execution_environment(binding)
             or sys.version_info[:2] != (3,14)):
         raise RuntimeError('official_2026_10_native_TEST_runtime_required')
-    engine = native_ft10_engine(binding)
-    machines = ('arm64','aarch64') if engine['platform'] == 'linux/arm64' else ('x86_64','amd64')
+    if mini_paper:
+        from executor.account_native_client import native_ft10_engine
+        engine = native_ft10_engine(binding)
+        if engine['platform'] != 'linux/arm64':
+            raise RuntimeError('mini_paper_input_requires_arm64_test')
+        machines = ('arm64','aarch64')
+    else:
+        engine = OFFICIAL_FT10_ENGINE
+        machines = ('x86_64','amd64')
     if platform.machine() not in machines or sys.executable != engine['python_entry']:
         raise RuntimeError('official_2026_10_native_TEST_runtime_required')
+    if not mini_paper:
+        model_sdk_files(binding)
+        if binding['execution_profile']['engine'] != engine:
+            raise RuntimeError('account_fixed_engine_profile_required')
     with open('/proc/self/exe','rb') as f:binary=f.read(16_000_001)
     if len(binary)>16_000_000 or hashlib.sha256(binary).hexdigest()!=engine['python_entry_sha256']:
         raise RuntimeError('official_2026_10_interpreter_changed')
@@ -559,20 +573,24 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
     return True
 
 
-def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_input_root=None):
+def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None):
     """Fixed official engine hooks; the Mini paper worker has its own private paths."""
     from executor import position_policy
     from executor.position_policy import is_dynamic, frozen_stake, native_plan
     liquidation_refusal_type = getattr(position_policy, 'LiquidationStopRefusal', ())
     botref=[None]
     import freqtrade
-    runtime_identity=verify_engine_runtime(binding)
-    mini_paper = runtime_identity.get('engine_platform') == 'linux/arm64'
+    mini_paper = paper_stage is not None
+    runtime_identity = verify_engine_runtime(binding, mini_paper=True) if mini_paper else verify_engine_runtime(binding)
     if mini_paper:
+        from executor.account_native_client import h
         from executor.account_native_ordinary import OrdinaryAccount
-        if paper_input_root is None:
-            raise RuntimeError('mini_paper_private_input_required')
-        input_root = Path(paper_input_root)
+        from producer.nr_paper_process import plan_before_entry, read_stage
+        if (type(paper_stage) is not dict or h(paper_stage) != binding.get('paper_stage_sha256')
+                or paper_stage['run_id'] != binding['run_id']
+                or paper_stage['package_sha256'] != binding['package_sha256']):
+            raise RuntimeError('mini_paper_stage_binding')
+        input_root = Path(paper_stage['input_dir'])
         base = input_root.parent
         state_root = base / 'state'
         if (input_root != input_root.resolve() or input_root.name != 'input'
@@ -581,9 +599,12 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_input_root
                 or type(ordinary) is not OrdinaryAccount or ordinary.guard is not guard
                 or ordinary.binding != binding or daily is not None):
             raise RuntimeError('mini_paper_private_writer_binding')
+        staged = read_stage(base.parent, run_id=binding['run_id'], package_sha256=binding['package_sha256'],
+                            prepared_sha256=paper_stage['prepared_sha256'],
+                            public_config_sha256=paper_stage['public_config_sha256'])
+        if staged != paper_stage:
+            raise RuntimeError('mini_paper_stage_binding')
     else:
-        if paper_input_root is not None:
-            raise RuntimeError('mini_paper_input_requires_arm64_test')
         input_root, state_root = Path('/input'), Path('/state')
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
@@ -846,6 +867,11 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_input_root
                     if frozen:
                         order_plan=frozen['body']['order_plan']
                         position_plan=frozen['body']['position_plan']
+                    elif mini_paper:
+                        if (commission_quote is not None or kw.get('ordertype') not in
+                                (None, bot.strategy.order_types['entry'])):
+                            raise ValueError('mini_paper_entry_plan_mismatch')
+                        order_plan, position_plan = plan_before_entry(bot, binding, paper_stage, pair, rate, direction)
                     else:
                         order_plan,position_plan=native_plan(bot,binding,read_json(guard.control),
                             pair,rate,direction,kw.get('ordertype')or bot.strategy.order_types['entry'],

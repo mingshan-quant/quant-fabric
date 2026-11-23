@@ -6,7 +6,6 @@ plan_before_entry is called by the owner of a dedicated native TEST worker.
 """
 import argparse
 import ast
-from contextlib import closing
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
@@ -14,7 +13,6 @@ import os
 from pathlib import Path
 import platform
 import re
-import sqlite3
 import sys
 
 from producer import freqai_frozen_strategy as renderer
@@ -289,17 +287,17 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet):
     return cfg
 
 
-def plan_before_entry(bot, gate, stage_receipt, pair, rate, side):
+def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     """Persist the native plan and its prior wallet from the same registered paper worker."""
     from executor.freqtrade_bootstrap import loaded_strategy_source
-    from executor.position_policy import native_plan
+    from executor.position_policy import native_plan, policy_for
     from freqtrade.freqtradebot import FreqtradeBot
     from producer.paper_account_snapshot import flat_wallet_before_entry
     folder, public = _check_stage(stage_receipt)
     _need(type(bot) is FreqtradeBot and pair in public['pairs'] and side in ('long','short')
           and bot.config['dry_run'] is True and bot.config['exchange']['pair_whitelist'] == public['pairs']
-          and bot.config['exchange']['name'] == 'binance' and bot.wallets._config is bot.config
-          and gate.path == folder.parent.parent/'consumer.sqlite3', 'registered_paper_worker')
+          and bot.config['exchange']['name'] == 'binance' and bot.wallets._config is bot.config,
+          'registered_paper_worker')
     _need(public['execution_commission_read'] is None, 'current_commission_bridge_required')
     loaded_strategy_source(public, bot.strategy, input_root=folder)
     _need({p:research.digest({k:v for k,v in m.items() if k != 'export_sha256'})
@@ -333,23 +331,19 @@ def plan_before_entry(bot, gate, stage_receipt, pair, rate, side):
         _need(Decimal(str(bot.config['fee'])) == Decimal(public['fee_rates'][symbol]), 'sdk_commission_rate')
     closed = {_time(json.loads(c)['candle_closed_at']) for c in opportunities.values()}
     _need(len(closed) == 1, 'same_bar_opportunity')
-    _need(0 <= (datetime.now(timezone.utc)-closed.pop()).total_seconds() < gate.policy['signal_ttl_seconds'],
-          'signal_ttl')
     run_id = stage_receipt['run_id']
     package = stage_receipt['package_sha256']
-    account = flat_wallet_before_entry(bot.wallets, gate=gate, run_id=run_id, package_sha256=package)
-    with closing(sqlite3.connect(gate.path.as_uri()+'?mode=ro', uri=True)) as db:
-        row = db.execute("SELECT record FROM runs WHERE digest=? AND run_id=? AND status='RUNNING'", (package, run_id)).fetchone()
-    _need(row is not None, 'active_run')
-    binding = json.loads(row[0])
-    _need(core.digest(binding['account_gate_scope']['account_policy']) == account['account_policy_sha256']
-          == public.get('position_policy_sha256'), 'registered_position_policy')
-    _need(core.digest(binding) == account['run_record_sha256'] and binding['pairs'] == public['pairs']
+    policy = policy_for(binding['account_gate_scope'])
+    _need(0 <= (datetime.now(timezone.utc)-closed.pop()).total_seconds() < policy['signal_ttl_seconds'],
+          'signal_ttl')
+    _need(core.digest(policy) == public.get('position_policy_sha256'), 'registered_position_policy')
+    _need(binding['run_id'] == run_id and binding['package_sha256'] == package and binding['pairs'] == public['pairs']
           and binding['strategy_class'] == public['strategy_class'] and binding['strategy_sha256'] == public['strategy_sha256']
           and binding.get('execution_commission_read') is None
-          and gate.policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' and gate.policy['horizon_minutes'] == 60,
+          and policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' and policy['horizon_minutes'] == 60,
           'plan_binding')
-    expected = config_for_worker(stage_receipt, account_policy=gate.policy,
+    account = flat_wallet_before_entry(bot.wallets, registry=folder.parent.parent/'consumer.sqlite3', binding=binding)
+    expected = config_for_worker(stage_receipt, account_policy=policy,
                                  simulation_wallet=binding['account_gate_scope']['simulation_wallet'])
     for key in ('db_url','timeframe','trading_mode','margin_mode','stake_currency','stake_amount','dry_run_wallet',
                 'tradable_balance_ratio','amount_reserve_percent','liquidation_buffer','position_adjustment_enable'):

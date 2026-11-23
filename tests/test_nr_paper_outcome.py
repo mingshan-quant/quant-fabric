@@ -45,6 +45,7 @@ class PaperOutcome(unittest.TestCase):
                          execution_profile_sha256=h(profile))
             record.update(account_gate_config_sha256=h(scope), account_execution_role='ORIGINAL_STRATEGY',
                           execution_profile=profile, execution_profile_sha256=h(profile),
+                          paper_stage_sha256=h(self.staged),
                           expires_at=self.staged['expires_at'])
             db.execute('UPDATE runs SET record=? WHERE run_id=?', (json.dumps(record), f.run_id))
         self.record = record
@@ -83,7 +84,7 @@ class PaperOutcome(unittest.TestCase):
         from producer.nr_paper_outcome import read_closed_round
 
         self.poll()
-        order, position = plan_before_entry(self.bot, self.gate, self.staged, self.pair, self.f.rates[self.pair], 'long')
+        order, position = plan_before_entry(self.bot, self.record, self.staged, self.pair, self.f.rates[self.pair], 'long')
         plan_path, = (self.state/'paper_entry_plans').glob('*.json')
         def read(root=None, **changes):
             return read_closed_round(self.f.state_root if root is None else root, **dict(dict(run_id=self.f.run_id, package_sha256=self.f.digest,
@@ -212,6 +213,8 @@ class PaperOutcome(unittest.TestCase):
         self.assertEqual(original['body_sha256'],phases[-1]['body_sha256'])
         wallet = json.loads((self.state/'paper_wallet_before_entry'/(position['source_sha256']+'.json')).read_bytes())
         public = json.loads((self.state.parent/'input/public_config.json').read_bytes())
+        late_consume = trade.orders[0].order_date_utc + timedelta(milliseconds=20)
+        self.assertLess(late_consume, datetime.fromisoformat(json.loads(grant_bytes)['valid_until']))
         # Damage each SQLite source independently, restoring its genuine bytes between worker cases.
         with closing(sqlite3.connect(self.guard.db)) as journal, closing(sqlite3.connect(':memory:')) as pristine:
             journal.backup(pristine)
@@ -222,6 +225,7 @@ class PaperOutcome(unittest.TestCase):
                     ('DELETE FROM account_native_paper_permits WHERE client_id=?', (client,), 'permit_missing'),
                     ('UPDATE account_native_paper_permits SET permit_sha256=? WHERE client_id=?', ('a'*64,client), 'permit_digest'),
                     ('UPDATE account_native_paper_permits SET consumed_at=? WHERE client_id=?', (stamp(self.now),client), 'permit_identity'),
+                    ('UPDATE account_native_paper_permits SET consumed_at=? WHERE client_id=?', (stamp(late_consume),client), 'permit_order_chronology'),
                     ('UPDATE account_native_requests SET phase=? WHERE client_id=?', ('UNKNOWN',client), 'unsettled_request')]:
                 with self.subTest(worker_mutation=statement, expected=expected), journal:
                     journal.execute(statement,values)

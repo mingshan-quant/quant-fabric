@@ -40,7 +40,7 @@ def _component(value):
     except (TypeError, ValueError, OverflowError):return UNKNOWN
 
 
-def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
+def flat_wallet_before_entry(wallets, *, registry, binding):
     """Save the pre-plan original for one dedicated, flat native paper account.
 
     Call in the paper writer before native_plan. Wallet refresh uses the native
@@ -50,7 +50,6 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
     import json
     import platform
     import re
-    from executor.account_gate_v1 import AccountGate
     from executor.position_policy import policy_for
     from freqtrade import __version__
     from freqtrade.enums import RunMode, TradingMode
@@ -59,17 +58,23 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
     from producer.freqai_research import _core_supply
     from producer.node_runtime_v1 import LOCAL_IMAGE
 
-    if (type(gate) is not AccountGate or type(wallets) is not Wallets or wallets._is_backtest or not Trade.use_db
+    core = _core_supply()
+    registry = Path(registry)
+    run_id, package_sha256 = binding['run_id'], binding['package_sha256']
+    scope = binding['account_gate_scope']
+    account_scope = [scope[k] for k in ('environment', 'exchange', 'account_id')]
+    scope_key = core.canonical(account_scope).decode()
+    policy_hash = core.digest(policy_for(scope))
+    if (type(wallets) is not Wallets or wallets._is_backtest or not Trade.use_db
             or platform.system() != 'Linux' or platform.machine() not in ('arm64', 'aarch64')
             or __version__ != '2026.10' or wallets._config.get('dry_run') is not True
-            or wallets._config.get('runmode') is not RunMode.DRY_RUN or gate.mode != 'TEST'
+            or wallets._config.get('runmode') is not RunMode.DRY_RUN or account_scope[:2] != ['TEST','binance']
             or wallets._config.get('trading_mode') != TradingMode.FUTURES
             or wallets._config.get('margin_mode') != 'isolated'
             or wallets._config.get('stake_currency') != 'USDT'
             or not re.fullmatch('[0-9a-f]{64}', package_sha256)):
         raise ValueError('independent_native_dryrun_wallet_required')
-    core = _core_supply()
-    directory = gate.path.parent / package_sha256 / 'state'
+    directory = registry.parent / package_sha256 / 'state'
     trades = directory / 'trades.dryrun.sqlite'
     journal = directory / 'entry_attempts.sqlite3'
     session = Trade.session()
@@ -78,10 +83,11 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
     orm = session.get_bind().url
     if (orm.drivername != 'sqlite' or orm.database != str(trades)
             or wallets._config.get('db_url') != 'sqlite:///' + str(trades)
-            or any(p != p.resolve() or not p.is_file() for p in (gate.path, trades, journal))):
+            or any(p != p.resolve() or not p.is_file() or p.stat().st_nlink != 1 for p in (registry, trades, journal))
+            or registry.stat().st_mode & 0o022):
         raise ValueError('paper_wallet_run_database_binding')
 
-    with closing(sqlite3.connect(gate.path.as_uri() + '?mode=ro', uri=True)) as db:
+    with closing(sqlite3.connect(registry.as_uri() + '?mode=ro', uri=True)) as db:
         for alias, path in (('native', trades), ('worker', journal)):
             db.execute('ATTACH DATABASE ? AS '+alias, (path.as_uri() + '?mode=ro',))
         db.execute('PRAGMA query_only=ON')
@@ -97,9 +103,8 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
         if run is None:
             raise ValueError('paper_wallet_active_run_required')
         record = json.loads(run[0])
-        scope = record['account_gate_scope']
         engine = record['execution_profile']['engine']
-        if (record['run_id'] != run_id or record['package_sha256'] != package_sha256
+        if (record != binding or record['run_id'] != run_id or record['package_sha256'] != package_sha256
                 or record['mode'] != 'DRYRUN' or record['freqtrade_version_required'] != __version__
                 or engine['platform'] != 'linux/arm64' or engine['image'] != LOCAL_IMAGE
                 or core.digest(record['execution_profile']) != record['execution_profile_sha256']
@@ -107,11 +112,8 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
                 or core.digest(scope) != record['account_gate_config_sha256']
                 or scope['run_id'] != run_id or scope['package_sha256'] != package_sha256
                 or scope['live_enabled'] is not False or scope['legacy_run_ids']
-                or [scope['environment'], scope['exchange'], scope['account_id']] != json.loads(gate.scope)
-                or scope['environment'] != 'TEST' or scope['exchange'] != 'binance'
-                or core.digest(policy_for(scope)) != gate.policy_hash
                 or db.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',
-                              (gate.scope,)).fetchone() != (gate.policy_hash,)):
+                              (scope_key,)).fetchone() != (policy_hash,)):
             raise ValueError('paper_wallet_scope_binding')
         if db.execute("""SELECT 1 FROM runs WHERE run_id != ? AND
                 json_extract(record,'$.account_gate_scope.environment')='TEST' AND
@@ -121,12 +123,12 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
             raise ValueError('paper_wallet_dedicated_account_required')
         held = db.execute("""SELECT intent_id FROM account_gate_intents WHERE scope=? AND
             (state IS NULL OR state NOT IN ('SETTLED','REJECTED','EXPIRED','NO_CREATE')) LIMIT 1""",
-                          (gate.scope,)).fetchall()
+                          (scope_key,)).fetchall()
         pending = db.execute("""SELECT client_id FROM worker.account_native_requests AS r
             WHERE phase IS NULL OR (phase != 'ABORTED_BEFORE_CREATE' AND
               (phase != 'ORDER_RETURNED' OR NOT EXISTS (
                 SELECT 1 FROM account_gate_intents AS i WHERE i.scope=? AND i.client_order_id=r.client_id
-                  AND i.state='SETTLED'))) LIMIT 1""", (gate.scope,)).fetchall()
+                  AND i.state='SETTLED'))) LIMIT 1""", (scope_key,)).fetchall()
         if held or pending:
             raise ValueError('paper_wallet_pending_reservation_or_dispatch')
         open_trades = db.execute('SELECT id FROM native.trades WHERE is_open IS NOT 0 LIMIT 1').fetchall()
@@ -177,8 +179,8 @@ def flat_wallet_before_entry(wallets, *, gate, run_id, package_sha256):
         raise ValueError('paper_wallet_observation_clock')
     source = dict(source='NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS', run_id=run_id,
         package_sha256=package_sha256, engine=__version__, engine_platform='linux/arm64',
-        registered_engine_image=engine['image'], account_scope=json.loads(gate.scope),
-        account_policy_sha256=gate.policy_hash, run_record_sha256=core.digest(record),
+        registered_engine_image=engine['image'], account_scope=account_scope,
+        account_policy_sha256=policy_hash, run_record_sha256=core.digest(record),
         observed_at=observed.astimezone(timezone.utc).isoformat().replace('+00:00','Z'),
         dry_run_wallet_seed=str(seed), closed_trade_count=count, native_closed_profit_abs=str(net),
         native_closed_entry_fees_usdt=str(entry_fees), native_closed_exit_fees_usdt=str(exit_fees),

@@ -1,5 +1,6 @@
 """Read one registered Mini paper round through its original plan and returned entry."""
 from contextlib import closing
+from datetime import timedelta
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ import sqlite3
 from executor import feedback_v1 as feedback
 from executor.account_gate_v1 import digest as gate_digest, encoded
 from executor.account_native_client import MINI_TEST_FT10_ENGINE, h, native_ft10_engine
+from executor.account_native_root import native_time
 from executor.freqtrade_supervisor import collect_native
 from producer.nr_paper_process import core, _raw, _time
 from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
@@ -91,6 +93,7 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         _need(core.digest(record) == wallet['run_record_sha256'] and record['mode'] == 'DRYRUN'
               and scope.get('entry_mode') == 'STRATEGY' and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
               and record['run_id'] == run_id and record['package_sha256'] == package_sha256
+              and record['paper_stage_sha256'] == h(staged)
               and scope['live_enabled'] is False and account[:2] == ['TEST','binance'] and account == wallet['account_scope']
               and record['strategy_sha256'] == public['strategy_sha256'] and record['pairs'] == public['pairs']
               and record['freqtrade_version_required'] == LOCAL_ENGINE['version']
@@ -129,11 +132,12 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         permit_sha, permit_raw, consumed_at = stored_permit
         _need(isinstance(permit_raw, bytes) and core.digest(permit_raw) == permit_sha, 'permit_digest')
         permit = json.loads(permit_raw)
+        consumed = _time(consumed_at)
+        deadline = min(_time(permit['valid_until']), _time(permit['expires_at']))
         _need(permit['state'] == 'AUTHORIZED' and permit['scope'] == scope_key
               and permit['intent_sha256'] == h(body)
               and all(permit[k] == body[k] for k in ('run_id', 'package_sha256', 'execution_version', 'intent_id'))
-              and _time(body['signal_at']) <= _time(permit['observed_at']) <= _time(consumed_at)
-                  < min(_time(permit['valid_until']), _time(permit['expires_at'])), 'permit_identity')
+              and _time(body['signal_at']) <= _time(permit['observed_at']) <= consumed < deadline, 'permit_identity')
         rounds = [e for e in events if e['pair'] == plan['pair'] and e['entry_order_ids'] == [original['order_id']]]
         _need(len(rounds) == 1 and len(rounds[0]['exit_order_ids']) == 1, 'closed_round')
         event = rounds[0]
@@ -146,6 +150,14 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
             _need(feedback.utc(body['signal_at']) <= signal_at <= feedback.utc(control['observed_at']), 'signal_window')
             if kind == 'ENTRY':
                 entry = next(o for o in snapshot['orders'] if str(o['order_id']) == oid)
+                # The SDK stores UTC in SQLite and creates the dry-run order
+                # with millisecond precision. The worker callback keeps microseconds.
+                order_at = native_time(entry['order_date'])
+                bound, = db.execute('SELECT at FROM worker.order_bindings WHERE order_id=? AND kind=?',
+                                    (oid, kind)).fetchone()
+                returned = _time(bound)
+                _need(signal_at <= order_at < deadline and order_at <= returned and consumed <= returned
+                      and consumed < order_at + timedelta(milliseconds=1), 'permit_order_chronology')
                 _need(signal_at == feedback.utc(body['signal_at'])
                       == _time(json.loads(plan['opportunities'][event['pair']])['candle_closed_at'])
                       and entry['order_type'] == plan['order_plan']['ordertype']
@@ -186,5 +198,5 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
     return dict(state='CLOSED', run_id=run_id, package_sha256=package_sha256, account_scope=account,
                 plan_sha256=plan_sha256, source_sha256=ref['sha256'], source=doc,
                 round_execution=execution, settlement=settlement, public_config_sha256=public_config_sha256,
-                permit_sha256=permit_sha, permit_consumed_at=consumed_at,
+                permit_sha256=permit_sha, permit_consumed_at=consumed_at, entry_order_at=feedback.stamp(order_at),
                 control_file_sha256=control_sha256, **payload)

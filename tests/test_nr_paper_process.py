@@ -181,6 +181,9 @@ class PaperProcess(unittest.TestCase):
             with consumer.connect() as db:
                 db.execute('INSERT INTO runs VALUES(?,?,?,?,?)',
                            (self.digest, self.run_id, 'RUNNING', self.now.isoformat(), json.dumps(binding)))
+        with closing(sqlite3.connect(gate.path.as_uri()+'?mode=ro', uri=True)) as db:
+            raw, = db.execute('SELECT record FROM runs WHERE run_id=?', (self.run_id,)).fetchone()
+        self.registered_binding = json.loads(raw)
         return gate
 
     def open_fixture(self, receipt):
@@ -191,9 +194,9 @@ class PaperProcess(unittest.TestCase):
         self.assertEqual(type(resolver).__name__, receipt['strategy_class'])
         bot = self.make_bot(receipt)
         self.analyze(bot, age_minutes=1)
-        gate = self.gate(receipt, register=True)
+        self.gate(receipt, register=True)
         pair = self.pairs[0]
-        plan = lambda: plan_before_entry(bot, gate, receipt, pair, self.rates[pair], 'long')
+        plan = lambda: plan_before_entry(bot, self.registered_binding, receipt, pair, self.rates[pair], 'long')
         with self.assertRaisesRegex(ValueError, 'nr_paper_signal_ttl'):
             plan()
         frames = self.analyze(bot)
@@ -253,7 +256,7 @@ class PaperProcess(unittest.TestCase):
         gate = self.gate(receipt, register=False)
         pair = self.pairs[0]
         with self.assertRaisesRegex(ValueError, 'paper_wallet_position_or_order_open'):
-            plan_before_entry(bot, gate, receipt, pair, self.rates[pair], 'long')
+            plan_before_entry(bot, self.registered_binding, receipt, pair, self.rates[pair], 'long')
         trade, = Trade.get_open_trades()
         self.assertEqual((trade.id,trade.orders[0].order_id), (opened['trade_id'],opened['entry_id']))
         self.rates[pair] = 103.
@@ -270,7 +273,7 @@ class PaperProcess(unittest.TestCase):
         self.assertEqual((orders[0]['order_id'],orders[1]['average']), (opened['entry_id'],103.))
         self.assertNotEqual(orders[0]['order_id'], orders[1]['order_id'])
         self.assertEqual((closed['id'],closed['is_open'],closed['exit_reason']), (opened['trade_id'],0,reason))
-        after = flat_wallet_before_entry(bot.wallets, gate=gate, run_id=self.run_id, package_sha256=self.digest)
+        after = flat_wallet_before_entry(bot.wallets, registry=gate.path, binding=self.registered_binding)
         self.assertEqual(after['closed_trade_count'], 1)
         print('NR_PAPER_FIXTURE '+json.dumps(dict(opened, reopen_pid=os.getpid(), stage=receipt,
             wallet_after=after, closed=closed, orders=orders,
@@ -283,9 +286,9 @@ class PaperProcess(unittest.TestCase):
         receipt = self.stage()
         load_staged(receipt)
         bot = self.make_bot(receipt)
-        gate = self.gate(receipt, register=True)
+        self.gate(receipt, register=True)
         with self.assertRaisesRegex(ValueError, 'current_commission_bridge_required'):
-            plan_before_entry(bot, gate, receipt, self.pairs[0], 100., 'long')
+            plan_before_entry(bot, self.registered_binding, receipt, self.pairs[0], 100., 'long')
         self.assertFalse((self.db.parent/'paper_entry_plans').exists())
         with closing(sqlite3.connect(self.db.as_uri()+'?mode=ro', uri=True)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM orders').fetchone(), (0,))
@@ -304,7 +307,7 @@ class PaperProcess(unittest.TestCase):
         with closing(sqlite3.connect(gate.path.as_uri()+'?mode=ro', uri=True)) as db:
             stored, = db.execute('SELECT record FROM runs WHERE digest=? AND run_id=?', (self.digest,self.run_id)).fetchone()
         self.assertEqual(policy_sha, P.S.digest(json.loads(stored)['account_gate_scope']['account_policy']))
-        _, position = plan_before_entry(bot, gate, receipt, self.pairs[0], 100., 'long')
+        _, position = plan_before_entry(bot, self.registered_binding, receipt, self.pairs[0], 100., 'long')
         file, = (self.db.parent/'paper_entry_plans').glob('*.json')
         plan = json.loads(file.read_bytes())
         self.assertEqual(file.stem, P.S.digest(plan))
@@ -328,9 +331,9 @@ class PaperProcess(unittest.TestCase):
         bot = self.make_bot(receipt)
         self.analyze(bot)
         self.policy = changed
-        gate = self.gate(receipt, register=True)
+        self.gate(receipt, register=True)
         with self.assertRaisesRegex(ValueError, 'nr_paper_registered_position_policy'):
-            plan_before_entry(bot, gate, receipt, self.pairs[0], 100., 'long')
+            plan_before_entry(bot, self.registered_binding, receipt, self.pairs[0], 100., 'long')
         self.assertFalse((self.db.parent/'paper_entry_plans').exists())
         with closing(sqlite3.connect(self.db.as_uri()+'?mode=ro', uri=True)) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM orders').fetchone(), (0,))
@@ -375,6 +378,7 @@ class PaperProcess(unittest.TestCase):
         from freqtrade.exchange import Exchange
         from freqtrade.freqtradebot import FreqtradeBot
         from freqtrade.persistence import Trade
+        from producer.nr_paper_outcome import read_closed_round
         from producer.nr_paper_process import config_for_worker
 
         receipt = self.stage()
@@ -405,7 +409,7 @@ class PaperProcess(unittest.TestCase):
             native_profile_sha256=h(profile), params_mode='DEFAULTS',
             params_sha256=P.S.digest(self.files['params.json']), config_sha256=P.S.file_hash(config_path),
             account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=account_scope,
-            account_gate_config_sha256=h(account_scope), daily_support_sha256={},
+            account_gate_config_sha256=h(account_scope), daily_support_sha256={}, paper_stage_sha256=h(receipt),
         )
         (input_root / 'binding.json').write_bytes(_json(record))
         consumer = Consumer(None, self.state_root)
@@ -417,11 +421,11 @@ class PaperProcess(unittest.TestCase):
 
         live_scope = dict(account_scope, environment='LIVE', live_enabled=True)
         with self.assertRaisesRegex(Blocked, 'account_fixed_engine_profile_required'):
-            boot.verify_engine_runtime(dict(record, mode='LIVE', account_gate_scope=live_scope))
-        with self.assertRaisesRegex(RuntimeError, 'mini_paper_private_input_required'):
+            boot.verify_engine_runtime(dict(record, mode='LIVE', account_gate_scope=live_scope), mini_paper=True)
+        with self.assertRaisesRegex(RuntimeError, 'official_2026_10_native_TEST_runtime_required'):
             boot.install_hooks(record, guard, ordinary=ordinary)
-        with self.assertRaisesRegex(RuntimeError, 'mini_paper_private_writer_binding'):
-            boot.install_hooks(record, guard, ordinary=ordinary, paper_input_root=state)
+        with self.assertRaisesRegex(RuntimeError, 'mini_paper_stage_binding'):
+            boot.install_hooks(record, guard, ordinary=ordinary, paper_stage=dict(receipt, input_dir=str(state)))
 
         saved = self.enterContext(ExitStack())
         for cls, methods in (
@@ -430,7 +434,7 @@ class PaperProcess(unittest.TestCase):
         ):
             for method in methods:
                 saved.enter_context(patch.object(cls, method, getattr(cls, method)))
-        boot.install_hooks(record, guard, ordinary=ordinary, paper_input_root=input_root)
+        boot.install_hooks(record, guard, ordinary=ordinary, paper_stage=receipt)
         raw_config = json.loads(config_path.read_bytes())
         with self.assertRaisesRegex(RuntimeError, 'mini_paper_keyless_private_database_required'):
             FreqtradeBot(dict(raw_config, db_url='sqlite:////shared/other.sqlite'))
@@ -509,10 +513,19 @@ class PaperProcess(unittest.TestCase):
         checked = json.loads(permit_raw)
         self.assertLessEqual(boot.parsed(checked['observed_at']), boot.parsed(consumed_at))
         self.assertLess(boot.parsed(consumed_at), boot.parsed(checked['valid_until']))
+        plan, = (state / 'paper_entry_plans').glob('*.json')
+        outcome = read_closed_round(self.state_root, run_id=self.run_id, package_sha256=self.digest,
+                                    public_config_sha256=receipt['public_config_sha256'], plan_sha256=plan.stem,
+                                    control_sha256=P.S.file_hash(guard.control))
+        self.assertEqual((outcome['state'], outcome['permit_sha256'], outcome['event']['entry_order_id']),
+                         ('CLOSED', permit_sha, entry_id))
+        self.assertEqual(outcome['round_execution']['direction'], self.entry_side.upper())
         print('NR_PAPER_NATIVE_BRIDGE ' + json.dumps(dict(
             loaded=loaded, permit_sha256=permit_sha, consumed_at=consumed_at, request_sha256=request['body_sha256'],
             request_id=request['client_id'], round=closed_round, control_sha256=P.S.file_hash(guard.control),
-            direction=self.entry_side, native_order_count=len(snapshot['orders']), final_account=final_account, network='NONE',
+            direction=self.entry_side, native_order_count=len(snapshot['orders']), final_account=final_account,
+            paper_plan_sha256=plan.stem, outcome_source_sha256=outcome['source_sha256'],
+            net_profit=outcome['round_execution']['net_profit'], network='NONE',
             scope='ISOLATED_OFFICIAL_ARM64_TEST_WITH_FIXTURE_MARKET_DATA'), sort_keys=True), flush=True)
 
 if __name__ == '__main__':
