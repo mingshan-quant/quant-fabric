@@ -167,10 +167,15 @@ class LocalHost(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'local_git_manifest_mismatch'):N._verify_local_source(repo,head,tag,bad)
   git('commit','--allow-empty','-qm','different commit');git('tag','-f',tag)
   with self.assertRaisesRegex(ValueError,'local_tag_commit_mismatch'):N._verify_local_source(repo,head,tag,manifest)
+ def test_configured_budget_launch_and_boundary_readback(self):
+  self.resources=dict(memory_bytes=8*1024**3,nano_cpus=4_500_000_000)
+  self.test_complete_host_replay_and_known_failure_preserves_namespace()
  def test_complete_host_replay_and_known_failure_preserves_namespace(self):
   self.fixture();pointer=self.root/'records/local-runs/HOST_VOLUME_POINTER.json';before=self.snapshot();calls=[];created={}
   node={'schema_version':2,'root':str(self.root),'runtime_root':'/qf/runtime','input_version':self.version,'platform':'darwin','python':sys.executable,'data_dir':'/qf/runtime/data/input_versions/'+self.version}
   image={'Id':N.LOCAL_EXECUTION_ID,'Descriptor':{'digest':N.LOCAL_EXECUTION_ID},'Architecture':'arm64','Os':'linux','Config':{'User':'ftuser','Entrypoint':['freqtrade'],'Env':['PATH=/inert/vendor']}}
+  resources=getattr(self,'resources',dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000))
+  if hasattr(self,'resources'):node['container_resources']=resources
   # Docker29 actual inspect projection: original full 19543B sha256
   # f34382303d76ac03c00da68ee1a0ad9ff17c2a99d2a8aed3bd1752e2a8934c9a.
   # Subpath is in HostConfig.Mounts, never top-level Mounts.
@@ -184,6 +189,8 @@ class LocalHost(unittest.TestCase):
     self.assertTrue(pointer.is_file());self.assertTrue((folder/'ingress-inventory.json').is_file());out=(args[-1]+'\n').encode()
    elif label.startswith('init-'):out=(('a'if label.endswith('source')else'b')*64+'\n').encode()
    elif label=='create':
+    self.assertEqual(args[args.index('--memory')+1],str(resources['memory_bytes']))
+    self.assertEqual(args[args.index('--cpus')+1],str(resources['nano_cpus']//1_000_000_000)+'.'+str(resources['nano_cpus']%1_000_000_000).zfill(9))
     created['argv']=args;created['env']=[args[i+1]for i,x in enumerate(args)if x=='--env'];out=('c'*64+'\n').encode()
    elif label=='before-start':
     mounts=[];declared=[]
@@ -192,16 +199,17 @@ class LocalHost(unittest.TestCase):
      v=dict(y.split('=',1)if'='in y else(y,True)for y in created['argv'][i+1].split(','))
      mounts.append({'Type':'volume','Name':v['src'],'Destination':v['dst'],'RW':'readonly'not in v})
      declared.append({'Type':'volume','Source':v['src'],'Target':v['dst'],'ReadOnly':'readonly'in v,'VolumeOptions':{'Subpath':v['volume-subpath']}})
-    observed={'Image':N.LOCAL_EXECUTION_ID,'Mounts':mounts,'HostConfig':{'NetworkMode':'none','PortBindings':{},'ReadonlyRootfs':True,'Privileged':False,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'PidsLimit':128,'Mounts':declared,'Tmpfs':{'/qf/runtime/tmp':'rw,nosuid,nodev,noexec,size=64m,mode=0700,uid=1000,gid=1000'}},'Config':{'User':'1000:1000','WorkingDir':'/qf/runtime','Entrypoint':[N.LOCAL_ENGINE['executable']],'Cmd':['-B','/qf/runtime/producer/node_runtime_v1.py','--inside-local-once','--root','/qf/runtime'],'Env':image['Config']['Env']+created['env']}}
+    observed={'Image':N.LOCAL_EXECUTION_ID,'Mounts':mounts,'HostConfig':{'NetworkMode':'none','PortBindings':{},'ReadonlyRootfs':True,'Privileged':False,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'PidsLimit':128,'Memory':resources['memory_bytes'],'NanoCpus':resources['nano_cpus'],'Mounts':declared,'Tmpfs':{'/qf/runtime/tmp':'rw,nosuid,nodev,noexec,size=64m,mode=0700,uid=1000,gid=1000'}},'Config':{'User':'1000:1000','WorkingDir':'/qf/runtime','Entrypoint':[N.LOCAL_ENGINE['executable']],'Cmd':['-B','/qf/runtime/producer/node_runtime_v1.py','--inside-local-once','--root','/qf/runtime'],'Env':image['Config']['Env']+created['env']}}
     if failure=='subpath':observed['HostConfig']['Mounts'][0]['VolumeOptions']['Subpath']=''
     elif failure=='entrypoint':observed['Config']['Entrypoint']=['freqtrade']
+    elif failure=='resources':observed['HostConfig']['NanoCpus']-=1
     elif failure=='env':observed['Config']['Env'].append('HTTP_PROXY=http://inert.invalid')
     out=json.dumps([observed]).encode()
    elif label=='after-exit':out=json.dumps([{'State':{'Status':'exited','Running':False,'ExitCode':0}}]).encode()
    elif label=='wait':out=b'0\n'
    (folder/(label+'.stdout')).write_bytes(out);(folder/(label+'.stderr')).write_bytes(err);return rc
   with patch.object(N.sys,'platform','darwin'),patch.object(N.os,'getuid',return_value=501),patch.object(N,'_verify_local_source'),patch.object(N,'_host_command',side_effect=command):
-   for failure in('image','state','subpath','entrypoint','env',None):
+   for failure in('image','state','subpath','entrypoint','env','resources',None):
     with self.subTest(failure=failure):
      calls.clear();created.clear();folder=self.root/'records/local-runs'/('replay-'+str(failure));saved=(self.root/'state/continuation.json').read_bytes();state=json.loads(saved)
      if failure=='state':state.pop('local_development');S.atomic(self.root/'state/continuation.json',state)

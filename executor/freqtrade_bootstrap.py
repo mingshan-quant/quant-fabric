@@ -146,13 +146,22 @@ class EntryGuard:
         now = now or datetime.now(timezone.utc)
         try:
             c = read_json(self.control)
+            source=c.get('entry_authority')
+            expiry=parsed(self.binding['expires_at'])
+            if source is not None:
+                if (self.binding.get('mode')!='DRYRUN' or source.get('entry_authority_version')!=1
+                        or source.get('writer_run_id')!=self.binding['run_id']
+                        or source!=c.get('account_gate',{}).get('entry_source')
+                        or parsed(source['selected_at'])>now):
+                    return False,'entry_control_source_changed'
+                expiry=parsed(source['expires_at'])
             if (c["package_sha256"] != self.binding["package_sha256"]
                     or c["run_id"] != self.binding["run_id"]
                     or not c["observed_at"].endswith("Z") or not c["valid_until"].endswith("Z")
                     or parsed(c["observed_at"]) > now
                     or (now - parsed(c["observed_at"])).total_seconds() > 20
                     or parsed(c["valid_until"]) <= now
-                    or parsed(self.binding["expires_at"]) <= now
+                    or expiry <= now
                     or c["reconciliation"] != "PASS" or c["new_entries_allowed"] is not True):
                 return False, "entry_control_closed"
             equity, day, peak = (Decimal(c[k]) for k in ("equity", "day_start_equity", "peak_equity"))

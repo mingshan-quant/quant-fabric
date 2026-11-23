@@ -276,6 +276,17 @@ class ConsumerTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ContractError, "run_binding_changed"):
                 self.consumer.container_plan({**record, **change}, self.limits())
 
+    def test_collector_checks_selected_binding_before_touching_orders(self):
+        from executor.freqtrade_supervisor import collect_native
+        record, _, _ = self.prepare()
+        state = self.consumer.directory / record['package_sha256'] / 'state'
+        for field, value in (('run_id', 'wrong-run'), ('params_sha256', 'f'*64)):
+            with self.subTest(field=field), self.assertRaisesRegex(ContractError, 'native_state_writer_binding'):
+                collect_native(state, {**record, field:value})
+        # A cold prepared package really has no trading DB yet.
+        with self.assertRaisesRegex(ContractError, 'native_dryrun_database_unavailable'):
+            collect_native(state, record)
+
     def test_order_binding_dedup_and_restart(self):
         record, _, _ = self.prepare()
         fields = dict(pair="BNB/USDT:USDT", order_id="dry_run_test_order", trade_id=1, status="closed",

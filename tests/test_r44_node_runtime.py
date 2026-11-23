@@ -12,6 +12,14 @@ class Node(unittest.TestCase):
   p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['execution'],'NOT_STARTED');self.assertFalse(p['old_worker214_migrated']);self.assertEqual(p['argv'][-1],'--resident');self.assertEqual(p['environment']['QF_THIN_ROOT'],self.v['root'])
  def test_preparation_plan_never_inherits_retired_producer_identity(self):
   p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['producer_id'],'UNKNOWN');self.assertEqual(p['required_producer_id'],'research-01');self.assertEqual(p['pairing'],'RESEARCH_01_REQUIRED');self.assertNotIn('local-01-qfthin',json.dumps(p));self.assertEqual(p['old_R41_history'],'SOURCE_CHANGED_MANIFESTS_REQUIRE_REVIEW_NO_AUTOMATIC_REBIND')
+ def test_local_config_accepts_budget_and_rejects_invalid_quantity(self):
+  self.v.update(schema_version=2,runtime_root='/qf/runtime',input_version='a'*64,
+   container_resources=dict(memory_bytes=8*1024**3,nano_cpus=4_500_000_000));self.put()
+  self.assertEqual(N.load_node(self.p),self.v)
+  for field,value in [('memory_bytes',True),('memory_bytes',0),('nano_cpus',0),('nano_cpus',float('inf'))]:
+   old=self.v['container_resources'][field];self.v['container_resources'][field]=value;self.put()
+   with self.subTest(field=field,value=value),self.assertRaisesRegex(ValueError,'container_resources'):N.load_node(self.p)
+   self.v['container_resources'][field]=old
  def test_extra_secret_or_unknown_fields_rejected(self):
   self.v['token']='FICTIONAL-NOT-A-SECRET';self.put()
   with self.assertRaisesRegex(ValueError,'node_schema'):N.load_node(self.p)

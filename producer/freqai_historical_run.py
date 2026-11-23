@@ -32,8 +32,23 @@ class InspectRunning(RuntimeError):
     """Do not treat an uncertain child result as permission to run it again."""
 
 
+class HostDispatched(RuntimeError):
+    """Published to the existing Host. The loop can now service the next READY."""
+
+
 class KnownExitedFailure(ValueError):
     """The same Host-confirmed child has a durable failed runner original."""
+
+    def journal_evidence(self):
+        return {'host_execution': self.host_execution}
+
+
+class InterruptedExecution(KnownExitedFailure):
+    """The container exited; its signal does not establish recipe economics."""
+
+    def journal_evidence(self):
+        return dict(super().journal_evidence(), failure_scope='EXECUTION_INTERRUPTED',
+                    economic_outcome='NOT_OBSERVED')
 
 
 def pinned(pin, *, limit):
@@ -159,26 +174,38 @@ def _frozen_history_window(plan, backend):
 
 
 def _trend_history_coverage(datadir, plan, as_of):
-    """Before SDK resampling, check the frozen UTC rows of this earlier BTC replication."""
+    """Check the selected market's frozen UTC rows before SDK resampling."""
     import gzip
-    grid = plan['backtest_valuation_grid']
-    start, end = (datetime.fromisoformat(grid[k].replace('Z', '+00:00')) for k in ('start','end'))
+    identity = plan['recipe_identity']
+    start, end = (datetime.strptime(value, '%Y%m%d').replace(tzinfo=timezone.utc)
+                  for value in identity['timerange'].split('-'))
+    grid = plan.get('backtest_valuation_grid')
+    warmup = plan.get('warmup_bars')
+    if (type(grid) is not dict or set(grid) != {'start', 'end', 'step_seconds'}
+            or type(grid['step_seconds']) is not int or grid['step_seconds'] != 86400
+            or grid['start'] not in (start.isoformat(), start.strftime('%Y-%m-%dT%H:%M:%SZ'))
+            or grid['end'] not in (end.isoformat(), end.strftime('%Y-%m-%dT%H:%M:%SZ'))
+            or type(warmup) is not int or warmup != 1500):
+        raise ValueError('historical_trend_window')
     if datetime.fromisoformat(as_of.replace('Z', '+00:00')) < end:
         raise ValueError('historical_window_not_mature')
     start_ms, end_ms = int(start.timestamp()) * 1000, int(end.timestamp()) * 1000
     hour = 3_600_000
+    pair = identity['pair'].replace('/', '_').replace(':', '_')
+    timeframe = identity['timeframe']
+    bar = {'4h': 4, '1d': 24}[timeframe] * hour
 
     def series(suffix, max_rows):
         # Bound decompression by the frozen row budget, including warm-up and cutoff.
         budget = max_rows * 1024
-        with gzip.open(datadir/'futures'/('BTC_USDT_USDT-' + suffix + '.json.gz'), 'rb') as stream:
+        with gzip.open(datadir/'futures'/f'{pair}-{suffix}.json.gz', 'rb') as stream:
             raw = stream.read(budget + 1)
         if len(raw) > budget:
             raise ValueError('historical_trend_series_bound')
         return json.loads(raw)
 
-    for suffix, step, warmup in (('4h-futures', 4 * hour, plan['warmup_bars']), ('1h-mark', hour, 24)):
-        ticks = range(start_ms - warmup * step, end_ms + 1, step)
+    for suffix, step, bars in ((f'{timeframe}-futures', bar, warmup), ('1h-mark', hour, 24)):
+        ticks = range(start_ms - bars * step, end_ms + 1, step)
         rows = series(suffix, len(ticks))
         if (type(rows) is not list or len(rows) != len(ticks)
                 or any(type(row) is not list or len(row) != 6 or type(row[0]) is not int or row[0] != tick
@@ -226,7 +253,10 @@ def _validate_fee(plan, *, backend):
         raise ValueError('historical_commission_stress_sources')
 
 
-def other_running(root, experiment_id):
+HISTORY_BACKENDS = ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST')
+
+
+def other_running(root, experiment_id, *, backends=HISTORY_BACKENDS):
     S = F._core_supply(root)
     root = Path(root).resolve()
     # A child can outlive the parent that held flock. Consult this same journal
@@ -236,12 +266,38 @@ def other_running(root, experiment_id):
         body = row.get('result', {})
         if body.get('kind') != F.OFFLINE_BATCH_KIND:continue
         name = row.get('experiment_id')
-        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
+        if body.get('state') == 'READY' and body.get('spec', {}).get('backend') in backends:
             pending[name] = 'READY'
         elif name in pending:
             pending[name] = body.get('state')
             if pending[name] in ('FAILED', 'DECIDED'):del pending[name]
     return sorted(name for name,state in pending.items() if state == 'RUNNING' and name != experiment_id)
+
+
+def _has_host_request(root, name):
+    try:
+        state = _controls(root)
+        key = _slot(state,name=name)
+        if key is None or state[key].get('phase') != 'REQUESTED':return False
+        _request(root,state[key],expected_slot=key)
+        return True
+    except (OSError,ValueError,KeyError,TypeError,InspectRunning):
+        return False
+
+
+def paired_conflicts(root, name):
+    peers = other_running(root,name)
+    if not _host_mode():return peers
+    return [peer for peer in peers if not _has_host_request(root,peer)]
+
+
+def can_share(root, peers, admission):
+    """Check the admission of this claim against its current original Host peers."""
+    capacity = (admission or {}).get('safe_concurrency')
+    if (not _host_mode() or not admission or admission.get('ok') is not True
+            or type(capacity) is not int or not 0 < len(peers) < capacity):
+        return False
+    return all(_has_host_request(root,name) for name in peers)
 
 
 def _freqai_deps_ready():
@@ -356,7 +412,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     root = Path(root).resolve()
     if not re.fullmatch('[A-Za-z0-9_-]{1,160}', str(experiment_id)):
         raise ValueError('historical_experiment_id')
-    if other_running(root, experiment_id):
+    if not host and other_running(root, experiment_id):
         raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     plan = json.loads(pinned(spec['inputs']['plan'], limit=500_000).read_bytes())
     if 'prediction_cache' in plan and spec['backend'] != 'NATIVE_FREQAI_BACKTEST':
@@ -382,7 +438,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raise ValueError('historical_sources')
     sources = pinned_sources(source, plan['source_files'])
     pairs = identity.get('pairs') if panel else [identity['pair']]
-    if (panel and (type(pairs) is not list or not 2 <= len(pairs) <= 8
+    if (panel and (type(pairs) is not list or len(pairs) < 2
             or pairs != sorted(set(pairs))
             or any(not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(p)) for p in pairs)
             or type(identity.get('lookback_hours')) is not int
@@ -393,8 +449,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
                 'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
             or not _frozen_history_window(plan, spec['backend'])
-            or (freqai and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
-            or (not freqai and not panel and identity['pair'] != 'BTC/USDT:USDT')
+            or (not panel and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
             or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
@@ -415,7 +470,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         pinned(dict(pin, path=str(data/'futures'/name)), limit=2_000_000_000)
     if identity['data_sha256'] != {k:v['sha256'] for k,v in plan['data_files'].items()}:
         raise ValueError('historical_recipe_data')
-    if identity['timerange'] != '20250101-20260101':
+    if (identity['timerange'] != '20250101-20260101'
+            or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
         declared, current = identity['model_recipe'], F.render()['freqai']
@@ -524,7 +580,7 @@ def _run(context, *, readonly=False):
     S = F._core_supply(root)
     args, binding = (context['request'][k] for k in ('argv','binding'))
     prior = {k:(hasattr(Core,k),getattr(Core,k,None)) for k in ('ROOT','PY','INPUT_BINDING')}
-    threads = T.child_environment(root, admission=context['guard'])
+    threads = T.child_environment(root, admission=context['guard'], history_container=readonly)
     paths = [str(source),
         str(sources['core/producer/supply_core.py'].parent),
         str(sources['core/runner/research_item.py'].parent), str(source/'producer')]
@@ -639,8 +695,6 @@ def _running(root, name, spec, *, running_id=None, terminal=False, historical=Fa
             or running['result']['registration_record_id'] != origin['record_id']
             or running['result']['recipe_key'] != recipe_key(spec)):
         raise InspectRunning('historical_host_original_running_required')
-    if not historical and other_running(root, name):
-        raise InspectRunning('prior_native_stage_unreconciled_no_new_child')
     return origin, running
 
 
@@ -662,7 +716,7 @@ def _completion(pointer, value):
     return value
 
 
-def _request(root, pointer, *, historical=False):
+def _request(root, pointer, *, historical=False, expected_slot=None):
     S = F._core_supply(root); root = Path(root).resolve()
     fields = {'schema','experiment_id','registration_record_id','running_record_id','recipe_key',
               'source_manifest_sha256','request','phase','host_exit'}
@@ -689,8 +743,13 @@ def _request(root, pointer, *, historical=False):
             or request['binding'].get('recipe_key') != pointer['recipe_key']
             or not historical and request['source_manifest_sha256'] != _source_manifest(Path(__file__).resolve().parents[1])):
         raise ValueError('historical_host_request_identity')
-    origin, _ = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
-                         terminal=pointer['phase']=='EXITED', historical=historical)
+    origin, running = _running(root, name, request['spec'], running_id=pointer['running_record_id'],
+                               terminal=pointer['phase']=='EXITED', historical=historical)
+    if expected_slot is not None:
+        # Pre-slot journals used only the original pointer.
+        claim = running['result'].get('host_slot',{'key':HOST_POINTER})
+        if not isinstance(claim,dict) or claim.get('key') != expected_slot:
+            raise ValueError('historical_host_original_slot_required')
     plan = json.loads(pinned(request['plan'], limit=500_000).read_bytes())
     if 'prediction_cache' in plan:
         expected_cache = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
@@ -712,18 +771,53 @@ def _request(root, pointer, *, historical=False):
     return request
 
 
-def _pointer_read(root):
-    """Read bounded current metadata without expanding all immutable job shards."""
+def _controls(root):
     root = Path(root).resolve(); S = F._core_supply(root)
     control = json.loads(_regular(root/'state/continuation.json', S.MAX_STATE))
     if type(control) is not dict:raise ValueError('historical_host_control_shape')
-    return control.get(HOST_POINTER)
+    return control
 
 
-def read_host_request(root):
-    """Read the same observe pointer, including EXITED custody; never claim."""
-    root = Path(root).resolve(); S = F._core_supply(root)
-    pointer = _pointer_read(root)
+def _slot_key(index):
+    if type(index) is not int or index < 1:raise ValueError('historical_host_slot_number')
+    return HOST_POINTER if index==1 else HOST_POINTER+'_'+str(index)
+
+
+def _slot_numbers(state):
+    """Bound discovery by actual persisted control fields, never the configured maximum."""
+    indices = [1]
+    for name in state:
+        if name.startswith(HOST_POINTER+'_'):
+            suffix = name[len(HOST_POINTER)+1:]
+            if not re.fullmatch('[1-9][0-9]*',suffix) or int(suffix)<2:
+                raise InspectRunning('historical_host_slot_number')
+            indices.append(int(suffix))
+    return sorted(indices)
+
+
+def _slot(state, *, name=None, sha=None):
+    """Return the original slot for this exact experiment or request identity."""
+    found = []
+    for index in _slot_numbers(state):
+        key = _slot_key(index); pointer = state.get(key)
+        if type(pointer) is not dict:continue
+        if name is not None and pointer.get('experiment_id') != name:continue
+        if sha is not None and (type(pointer.get('request')) is not dict or pointer['request'].get('sha256') != sha):continue
+        found.append(key)
+    if len(found)>1:raise InspectRunning('historical_host_duplicate_identity')
+    return found[0] if found else None
+
+
+def _pointer_read(root, key=HOST_POINTER):
+    return _controls(root).get(key)
+
+
+def read_host_request(root, *, name=None, sha=None, key=HOST_POINTER):
+    """Read original custody; default to the original single-slot interface."""
+    root = Path(root).resolve()
+    state = _controls(root)
+    if name is not None or sha is not None:key = _slot(state,name=name,sha=sha)
+    pointer = state.get(key)
     if pointer is not None:
         historical = isinstance(pointer,dict) and pointer.get('source_manifest_sha256') != _source_manifest(Path(__file__).resolve().parents[1])
         _request(root, pointer, historical=historical)
@@ -731,9 +825,59 @@ def read_host_request(root):
     return pointer
 
 
-def host_read_view(root):
+def history_compute_active(root, state):
+    """Only a bound no-key child's held execution lock evidences heavy compute."""
+    import errno
+    import stat
+    for key,value in state.items():
+        if (key!=HOST_POINTER and not re.fullmatch(HOST_POINTER+r'_(?:[2-9]|[1-9][0-9]+)',key)
+                or not isinstance(value,dict) or value.get('phase') != 'REQUESTED'):
+            continue
+        name=value.get('experiment_id')
+        if not isinstance(name,str) or not re.fullmatch('[A-Za-z0-9_-]{1,160}',name):continue
+        path=Path(root)/'records'/name/'native_history/.host-child.lock'
+        try:
+            if path.resolve()!=path:continue
+            fd = os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            try:
+                st = os.fstat(fd)
+                if (not stat.S_ISREG(st.st_mode) or st.st_uid!=os.getuid() or st.st_nlink!=1
+                        or (st.st_dev,st.st_ino)!=(path.stat().st_dev,path.stat().st_ino)):continue
+                try:os.lockf(fd,os.F_TEST,0)  # F_GETLK only; never acquire or contend with the starter.
+                except OSError as error:
+                    if error.errno not in (errno.EAGAIN,errno.EACCES):raise
+                    # Read the original request/journal only for a busy inode.
+                    original=read_host_request(root,key=key)
+                    if original==value and Path(original['request']['path']).with_name(path.name)==path:return True
+            finally:os.close(fd)
+        except (OSError,ValueError,KeyError,TypeError,InspectRunning):
+            # Its own claim remains under inspection, never reclaimed here.
+            continue
+    return False
+
+
+def host_read_view(root, index=None):
+    state = _controls(root)
+    indices = _slot_numbers(state)
+    if index is not None:
+        if index not in indices:raise InspectRunning('historical_host_slot_changed')
+        return _host_view(root,_slot_key(index))
+    if indices == [1]:return _host_view(root, HOST_POINTER)
+    names = set(); running = set()
+    for slot in indices:
+        item = state.get(_slot_key(slot))
+        if type(item) is not dict:continue
+        if item.get('experiment_id') in names or item.get('running_record_id') in running:
+            raise InspectRunning('historical_host_duplicate_identity')
+        names.add(item.get('experiment_id'));running.add(item.get('running_record_id'))
+    # A compact directory keeps each original reader reply within its current limit.
+    # The Host reads each named slot separately, including positions above a lowered cap.
+    return {'history_slots':indices}
+
+
+def _host_view(root, key):
     """Transient mount facts; the original durable pointer/ACK stays unchanged."""
-    pointer = read_host_request(root)
+    pointer = read_host_request(root,key=key)
     if pointer is None:return None
     request = _request(root,pointer)
     if 'prediction_cache' not in request['binding']:return pointer
@@ -750,31 +894,82 @@ def _host_mode():
             and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE') != '1')
 
 
+def claim_slot(root, maximum):
+    """Bind the exact prior contents before the coordinator records its one claim."""
+    if type(maximum) is not int or maximum<1:
+        raise InspectRunning('historical_host_claim_capacity_unknown')
+    state = F._core_supply(root).state_locked(root)
+    key = None
+    for index in range(1,min(maximum,len(_slot_numbers(state))+1)+1):
+        candidate = _slot_key(index)
+        previous = state.get(candidate)
+        if previous is not None:
+            if type(previous) is not dict or previous.get('phase') != 'EXITED':continue
+            rows, _ = F._offline_records(root, [previous['experiment_id']])
+            if rows[previous['experiment_id']]['latest']['result']['state'] not in ('DECIDED','FAILED'):continue
+            # Includes the immutable exit receipt and original journal identity.
+            try:_request(root, previous, historical=True)
+            except (OSError,ValueError,KeyError,TypeError) as error:
+                raise InspectRunning('historical_host_prior_request_requires_inspection') from error
+        key = candidate
+        break
+    if key is None:raise InspectRunning('historical_host_prior_request_unsettled')
+    return {'key':key, 'previous_sha256':F.digest(state.get(key))}
+
+
+def _valid_claim_key(key,state,running):
+    maximum = running.get('resource_admission',{}).get('safe_concurrency',1)
+    return type(maximum) is int and any(key==_slot_key(i)
+        for i in range(1,min(maximum,len(_slot_numbers(state))+1)+1))
+
+
+def unpublished_slot(root, latest):
+    frozen = latest['result'].get('host_slot')
+    if not _host_mode() or type(frozen) is not dict:return False
+    state = _controls(root)
+    name = latest['experiment_id']
+    if not _valid_claim_key(frozen.get('key'),state,latest['result']):return False
+    if _slot(state,name=name) is not None or F.digest(state.get(frozen['key'])) != frozen.get('previous_sha256'):
+        return False
+    stage = Path(root)/'records'/name/'native_history'
+    if stage.resolve()!=stage:return False
+    # Only an untouched stage or a complete immutable preparation can resume.
+    # A partial directory, evidence of a prior child, or changed state stays unknown.
+    return (not os.path.lexists(stage) or ((stage/'REQUEST.json').is_file()
+        and not any(os.path.lexists(stage/path) for path in ('.host-child.lock','HOST_EXIT.json','main.execution.json'))))
+
+
 def prepare(root, experiment_id, spec):
     """Publish one original RUNNING request, not a second work queue."""
     if not _host_mode():raise ValueError('historical_host_explicit_resident_required')
     root = Path(root).resolve(); S = F._core_supply(root)
     origin, running = _running(root, experiment_id, spec)
-    before = S.state_locked(root).get(HOST_POINTER)
-    if before is not None:
-        try:
-            if before.get('running_record_id') == running['record_id']:
-                _request(root, before); return before
-            if before.get('phase') != 'EXITED':raise InspectRunning('historical_host_prior_request_unknown')
-            _completion(before, before['host_exit'])
-            old_exit = Path(before['request']['path']).parent/'HOST_EXIT.json'
-            if _regular(old_exit, 65_536) != S.canonical(_host_evidence(before))+b'\n':
-                raise ValueError('historical_host_prior_exit_changed')
-            old, _ = F._offline_records(root, [before['experiment_id']])
-            if old[before['experiment_id']]['latest']['result']['state'] not in ('DECIDED','FAILED'):
-                raise InspectRunning('historical_host_prior_request_unsettled')
-        except (ValueError,OSError,KeyError,TypeError,AttributeError) as error:
+    state = S.state_locked(root)
+    existing = _slot(state,name=experiment_id)
+    if existing:
+        previous = state[existing]
+        if previous['running_record_id'] != running['record_id']:
+            raise InspectRunning('historical_host_original_running_required')
+        try:_request(root, previous)
+        except (ValueError,OSError,KeyError,TypeError) as error:
             raise InspectRunning('historical_host_prior_request_requires_inspection') from error
-    if os.path.lexists(root/'records'/experiment_id/'native_history'):
-        raise InspectRunning('historical_host_prior_stage_requires_inspection')
+        return previous
+    admission = running['result'].get('resource_admission', {})
+    maximum = admission.get('safe_concurrency', 1)
+    peers = other_running(root, experiment_id)
+    if peers and not can_share(root, peers, admission):
+        raise InspectRunning('historical_host_prior_request_unknown')
+    frozen = running['result'].get('host_slot')
+    if frozen is None:frozen = claim_slot(root,maximum)
+    key = frozen['key']; before = state.get(key)
+    if not _valid_claim_key(key,state,running['result']) or F.digest(before) != frozen['previous_sha256']:
+        raise InspectRunning('historical_host_publish_changed')
     stage = root/'records'/experiment_id/'native_history'
     if stage.resolve() != stage:raise ValueError('historical_host_stage_path')
-    context = _build(root, experiment_id, spec, host=True)
+    fresh = not os.path.lexists(stage)
+    if not fresh and not unpublished_slot(root,running):
+        raise InspectRunning('historical_host_prior_stage_requires_inspection')
+    context = _build(root, experiment_id, spec, host=True, write=fresh)
     path = context['stage']/'REQUEST.json'; raw = _regular(path, 65_536)
     pointer = dict(schema=HOST_SCHEMA, experiment_id=experiment_id,
         registration_record_id=origin['record_id'], running_record_id=running['record_id'],
@@ -782,9 +977,9 @@ def prepare(root, experiment_id, spec):
         request=dict(path=str(path), bytes=len(raw), sha256=S.digest(raw)), phase='REQUESTED', host_exit=None)
     with S.snapshot_writes(root), S.lock(root/'state/.core-write.lock'):
         state = S.state_locked(root)
-        if state.get(HOST_POINTER) != before:raise InspectRunning('historical_host_publish_changed')
+        if state.get(key) != before:raise InspectRunning('historical_host_publish_changed')
         _request(root, pointer)
-        state[HOST_POINTER] = pointer
+        state[key] = pointer
         try:S.save_state(root, state)
         except Exception as error:
             # replace may have committed before directory fsync failed. The
@@ -807,6 +1002,10 @@ def _child_once(stage):
             raise InspectRunning('historical_host_child_lock_changed')
         try:fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:raise InspectRunning('historical_host_child_lock_busy') from error
+        if sys.platform.startswith('linux'):
+            # Linux separates flock and POSIX locks. Keep the original exclusive
+            # flock for launch/recovery and expose its lifetime to the F_TEST reader.
+            os.lockf(fd,os.F_TLOCK,0)
         if os.path.lexists(Path(stage)/'main.execution.json'):
             raise InspectRunning('historical_host_prior_child_requires_inspection')
         yield
@@ -843,7 +1042,7 @@ def run_request(root, request_path, request_sha256):
             or os.environ.get('QF_LOCAL_RESEARCH_ONLY') != '1'
             or os.environ.get('QF_RESEARCH_CONCURRENCY') != '1'):
         raise ValueError('historical_host_explicit_child_required')
-    pointer = read_host_request(root)
+    pointer = read_host_request(root,sha=request_sha256)
     if (pointer is None or pointer['phase'] != 'REQUESTED'
             or pointer['request']['path'] != str(request_path) or pointer['request']['sha256'] != request_sha256):
         raise InspectRunning('historical_host_child_request_changed')
@@ -868,7 +1067,7 @@ def host_complete(root, request_sha256, host_exit):
     """CAS only the same original REQUESTED pointer; identical exit is idempotent."""
     root = Path(root).resolve(); S = F._core_supply(root)
     with S.snapshot_writes(root), S.lock(root/'state/.core-write.lock'):
-        state = S.state_locked(root); pointer = state.get(HOST_POINTER)
+        state = S.state_locked(root); key = _slot(state,sha=request_sha256); pointer = state.get(key)
         if pointer is None:raise InspectRunning('historical_host_complete_request_changed')
         _request(root, pointer)
         if pointer['request']['sha256'] != request_sha256:
@@ -880,7 +1079,7 @@ def host_complete(root, request_sha256, host_exit):
         pointer = dict(pointer, phase='EXITED', host_exit=dict(host_exit))
         stage = Path(pointer['request']['path']).parent
         S.exclusive(stage/'HOST_EXIT.json', S.canonical(_host_evidence(pointer))+b'\n')
-        state[HOST_POINTER] = pointer; S.save_state(root, state)
+        state[key] = pointer; S.save_state(root, state)
         return pointer
 
 
@@ -889,7 +1088,7 @@ def collect(root, pointer):
     if type(pointer) is not dict:raise InspectRunning('historical_host_collect_pointer_required')
     root = Path(root).resolve(); S = F._core_supply(root)
     try:
-        current = read_host_request(root)
+        current = read_host_request(root,sha=pointer['request']['sha256'])
         if (current is None or current['phase'] != 'EXITED'
                 or {k:v for k,v in current.items() if k not in ('phase','host_exit')}
                     != {k:v for k,v in pointer.items() if k not in ('phase','host_exit')}):
@@ -900,8 +1099,18 @@ def collect(root, pointer):
         stage = context['stage']
         if _regular(stage/'HOST_EXIT.json', 65_536) != S.canonical(_host_evidence(current))+b'\n':
             raise ValueError('host_exit_original_changed')
-        receipt = json.loads(_regular(stage/'main.execution.json', 1_048_576))
         invocation = dict(argv=request['argv'], python=sys.executable, input_binding=request['binding'])
+        try:receipt = json.loads(_regular(stage/'main.execution.json', 1_048_576))
+        except FileNotFoundError:receipt = None
+        # A killed no-key container cannot keep its process tree alive. Treat only
+        # its own confirmed interruption as a failed execution, never as a result.
+        if current['host_exit']['exit_code'] in (137,143) and (receipt is None or
+                (receipt.get('status') in ('STARTING','RUNNING') and 'result' not in receipt
+                 and receipt.get('invocation') == invocation and receipt.get('binding') == S.digest(invocation))):
+            error = InterruptedExecution('historical_container_interrupted_without_result')
+            error.host_execution = _host_evidence(current)
+            raise error
+        if receipt is None:raise ValueError('runner_not_confirmed')
         if (receipt.get('status') != 'EXITED' or receipt.get('invocation') != invocation
                 or receipt.get('binding') != S.digest(invocation)):
             raise ValueError('runner_not_confirmed')
@@ -918,6 +1127,8 @@ def collect(root, pointer):
             if path.parent != stage/'user_data/backtest_results':raise ValueError('runner_artifact_path')
         failed = bool(runner['exit_code'] or runner['timed_out'] or runner['resource_stop'])
         if current['host_exit']['exit_code'] != int(failed):raise ValueError('host_runner_exit_differs')
+    except KnownExitedFailure:
+        raise
     except (ValueError,OSError,KeyError,TypeError,ImportError,InspectRunning) as error:
         raise InspectRunning('historical_host_collect_requires_inspection:'+str(error)) from error
     if failed:
@@ -939,10 +1150,16 @@ def execute(root, experiment_id, spec):
     if str(root) in getattr(S._snapshot_scopes, 'active', set()):
         raise InspectRunning('historical_host_wait_inside_snapshot')
     pointer = prepare(root, experiment_id, spec)
+    # A dual-slot resident dispatches without holding the sole journal writer
+    # across child runtime. Recovery still requires the same immutable host exit.
+    import throughput
+    if throughput.history_limit() > 1:
+        raise HostDispatched(pointer['running_record_id'])
+    key = _slot(_controls(root), sha=pointer['request']['sha256'])
     deadline = time.monotonic()+360
     while True:
         try:
-            current = _pointer_read(root)
+            current = _pointer_read(root) if key==HOST_POINTER else _pointer_read(root,key)
             if (type(current) is not dict or set(current) != set(pointer)
                     or current.get('phase') not in ('REQUESTED','EXITED')
                     or {k:v for k,v in current.items() if k not in ('phase','host_exit')}

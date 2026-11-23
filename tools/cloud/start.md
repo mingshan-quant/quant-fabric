@@ -54,27 +54,19 @@ for this offline workflow. GitHub read access uses existing platform auth.
 
 ## Relevant validation
 
-Select affected named tests from `tests/`; never run repository-wide
-test discovery or bulk-import business modules. The commands below use current
-named suites; run only those affected by the change. All commands use the repository root as cwd and
-leave tracked files unchanged. Do not rerun unrelated suites after relevant checks
-pass. There is no separate application build for this workflow.
+Run affected named suites from the repository root. Use the source interpreter for
+`test_r55_entry_docs` and `test_repository_budget`, and the dev interpreter for
+ASGI and numerical tests. For example, to check a research API change:
 
 ```sh
-set -e
-cd /workspace/quant-fabric
-.work/source-venv/bin/python -I -B tools/validate_current_entry.py
-for name in test_r55_entry_docs test_repository_budget; do
-    .work/source-venv/bin/python -I -B -S "tests/$name.py" -v || exit "$?"
-done
-export QF_REQUIRE_ASGI=1
-export OPENBLAS_NUM_THREADS=2
-export OMP_NUM_THREADS=2
-for name in test_research_contract_v1 test_research_api_v1 test_engineering_client_v1 test_r40_status_writer_roundtrip test_r41_result_api test_projection_byte_budget test_r41_feedback_gzip_bridge test_r41_cost_http; do
-    .work/dev-venv/bin/python -I -B "tests/$name.py" -v || exit "$?"
-done
-git status --short --untracked-files=all
+QF_REQUIRE_ASGI=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \
+    .work/dev-venv/bin/python -I -B tests/test_research_api_v1.py -v
 ```
+
+For entry navigation, run `.work/source-venv/bin/python -I -B tools/validate_current_entry.py`.
+If the task calls for the full eight-suite dev baseline, run [validate-dev.sh](validate-dev.sh).
+Avoid repository-wide discovery and bulk imports. Use `git status --short --untracked-files=all`
+to check the working tree after validation. There is no separate application build.
 
 QF_REQUIRE_ASGI=1 makes required HTTP tests fail instead of silently skipping
 missing FastAPI/crypto. Record the selected suites, actual pass/failure/skip counts and source commit.

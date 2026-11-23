@@ -8,6 +8,13 @@ MANIFEST='acdd684a8fbdbe4691e5b5f6f95aa6224573b3f75433e14bf0e7c78d130cc0c0'
 NODE_ARGV=['-I','-B','-X','pycache_prefix=/qf/runtime/tmp/fresh-pycache','/qf/runtime/producer/node_runtime_v1.py','--inside-native-resident','--root','/qf/runtime','--ca-file','/qf/engineering/public/worker-ca.pem']
 def need(ok,msg):
  if not ok:raise ValueError(msg)
+def strict_json(raw):
+ """Pinned JSON is refused when a key repeats; plain loads keeps the last value silently."""
+ def pairs(rows):
+  value={}
+  for k,v in rows:need(k not in value,'fixed_json_duplicate_key');value[k]=v
+  return value
+ return json.loads(raw,object_pairs_hook=pairs)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 def wire(x):return(json.dumps(x,sort_keys=True,separators=(',',':'))+'\n').encode()
 def sync_directory(p):
@@ -23,12 +30,25 @@ def atomic(p,x):
   os.replace(t,p);sync_directory(p.parent)
  finally:
   if created and t.exists():t.unlink()
+def container_resources(c):
+ raw=c.get('guest_env',{}).get('QF_RESEARCH_RESOURCES')
+ need(raw is None or type(raw)is str,'fixed_container_resources')
+ def pairs(rows):
+  value={}
+  for k,v in rows:need(k not in value,'fixed_container_resources_duplicate');value[k]=v
+  return value
+ value=dict(memory_bytes=4*1024**3,nano_cpus=2_000_000_000)if raw is None else json.loads(raw,object_pairs_hook=pairs)
+ need(type(value)is dict and set(value)=={'memory_bytes','nano_cpus'}
+  and type(value['memory_bytes'])is int and 6*1024**2<=value['memory_bytes']<2**63
+  and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'fixed_container_resources')
+ return value
+
 def vm_is_known_stopped(c):
  try:status=subprocess.run([c['colima'],'status','--profile','quant-fabric'],capture_output=True,timeout=20)
  except (OSError,subprocess.TimeoutExpired):return False
  return status.returncode!=0 and b'colima [profile=quant-fabric] is not running'in status.stderr
 def cfg(pin):
- raw=CONFIG.read_bytes();need(sha(raw)==pin,'fixed_config_changed');c=json.loads(raw)
+ raw=CONFIG.read_bytes();need(sha(raw)==pin,'fixed_config_changed');c=strict_json(raw)
  need(c['mode']=='TEST'and c['live']is False and c['source_commit']=='088c3fbae6d3d76c9fdcec5fde1c5a77cbdaffd8'and c['source_manifest_sha256']==MANIFEST,'fixed_TEST_source')
  need(c['container_name']=='qf-r55-native-mr1-088c3fba-r1'and c['label']=='com.quant-fabric.research01','single_original_label')
  need(sha(Path(__file__).read_bytes())==c['host_tool_sha256'],'fixed_Host_tool')
@@ -66,7 +86,7 @@ def history_monitor(c,parent,call,inspect,state,persist):
  import types
  module=types.ModuleType('_qf_fixed_native_history_host');module.__file__=str(HERE/'native_history_host.py')
  exec(compile(values['module'],module.__file__,'exec'),module.__dict__)
- return module.Monitor(parent=parent,contract=json.loads(values['descriptor']),image=IMAGE,
+ return module.Monitor(parent=parent,contract=strict_json(values['descriptor']),image=IMAGE,
   call=call,inspect=inspect,state=state,persist=persist)
 
 def run(pin):
@@ -110,8 +130,9 @@ def run(pin):
    expected_argv=list(NODE_ARGV)
    if c.get('research_only')is True:
     expected_argv[expected_argv.index('--inside-native-resident')]='--inside-native-research'
+   resources=container_resources(c)
    h=value['HostConfig'];need(value['Config']['User']=='1000:1000'and value['Config']['Entrypoint']==['/usr/local/bin/python3.14']and value['Config']['Cmd']==expected_argv,'fixed_container_command')
-   need(h['NetworkMode']=='bridge'and h['ReadonlyRootfs']is True and h['Privileged']is False and h['CapDrop']==['ALL']and not h['CapAdd']and h['RestartPolicy']=={'Name':'no','MaximumRetryCount':0}and h['Memory']==4*1024**3 and h['NanoCpus']==2_000_000_000 and h['PidsLimit']==128,'fixed_container_limits')
+   need(h['NetworkMode']=='bridge'and h['ReadonlyRootfs']is True and h['Privileged']is False and h['CapDrop']==['ALL']and not h['CapAdd']and h['RestartPolicy']=={'Name':'no','MaximumRetryCount':0}and h['Memory']==resources['memory_bytes'] and h['NanoCpus']==resources['nano_cpus'] and h['PidsLimit']==128,'fixed_container_limits')
    actual={x['Destination']:(x.get('Name'),x['RW'])for x in value['Mounts']};need(actual=={k:tuple(v)for k,v in c['mount_contract'].items()},'fixed_named_mounts')
    expected_sub=c['mount_subpaths'];actual_sub={x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in h['Mounts']};need(actual_sub==expected_sub,'fixed_volume_subpaths')
    env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')

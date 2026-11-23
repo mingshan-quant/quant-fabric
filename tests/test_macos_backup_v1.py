@@ -300,6 +300,31 @@ class Backups(unittest.TestCase):
    self.assertEqual(actual['deps'],'deps')
    if science:self.assertEqual(actual['mounts']['/deps'],[B.SCIENCE_DEPS,False])
    self.assertNotIn("host_key_path",repr(selected))
+ def test_configured_budget_uses_pinned_selector_and_keeps_exact_readback(self):
+  p,c,v=selector_fixture(self.root)
+  budget=dict(memory_bytes=8*1024**3,nano_cpus=4_500_000_000)
+  c['guest_env']['QF_RESEARCH_RESOURCES']=json.dumps(budget)
+  agent=plistlib.loads(p.read_bytes());host=Path(agent['ProgramArguments'][3]).parent
+  raw=B.wire(c);(host/'RESIDENT_FIXED.json').write_bytes(raw)
+  agent['ProgramArguments'][-1]=B.sha(raw);p.write_bytes(plistlib.dumps(agent))
+  v['Config']['Env'].append('QF_RESEARCH_RESOURCES='+c['guest_env']['QF_RESEARCH_RESOURCES'])
+  v['HostConfig'].update(Memory=budget['memory_bytes'],NanoCpus=budget['nano_cpus'])
+  selected=B.selector(p);self.assertEqual(B.container_contract(selected,v)['cid'],v['Id'])
+  for field in ('Memory','NanoCpus'):
+   changed=copy.deepcopy(v);changed['HostConfig'][field]-=1
+   with self.subTest(field=field),self.assertRaisesRegex(B.Refusal,'NODE_ISOLATION'):
+    B.container_contract(selected,changed)
+  changed=copy.deepcopy(v);changed['Config']['Env']=[x for x in changed['Config']['Env']if not x.startswith('QF_RESEARCH_RESOURCES=')]
+  with self.assertRaisesRegex(B.Refusal,'SOURCE_ENV'):B.container_contract(selected,changed)
+  c['guest_env']['QF_RESEARCH_RESOURCES']='{"memory_bytes":4294967296,"memory_bytes":8589934592,"nano_cpus":4500000000}'
+  raw=B.wire(c);(host/'RESIDENT_FIXED.json').write_bytes(raw)
+  agent['ProgramArguments'][-1]=B.sha(raw);p.write_bytes(plistlib.dumps(agent))
+  with self.assertRaisesRegex(B.Refusal,'DUPLICATE_JSON_KEY'):B.selector(p)
+  c['guest_env']['QF_RESEARCH_RESOURCES']=budget
+  raw=B.wire(c);(host/'RESIDENT_FIXED.json').write_bytes(raw)
+  agent['ProgramArguments'][-1]=B.sha(raw);p.write_bytes(plistlib.dumps(agent))
+  with self.assertRaisesRegex(B.Refusal,'NODE_RESOURCE_CONFIG'):B.selector(p)
+
  def test_science_mount_refuses_wrong_source_rw_subpath_and_unknown_declaration(self):
   p,c,v=selector_fixture(self.root,forward=True,science=True);selected=B.selector(p)
   for mode in('source','rw','subpath','type','driver','host-source','host-rw','unknown','helper-alias','data-alias'):

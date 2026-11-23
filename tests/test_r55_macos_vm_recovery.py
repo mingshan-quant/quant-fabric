@@ -16,6 +16,25 @@ spec=importlib.util.spec_from_file_location('fixed_macos_host',SOURCE)
 H=importlib.util.module_from_spec(spec);spec.loader.exec_module(H)
 
 
+class RepeatedKeys(unittest.TestCase):
+ def test_pinned_config_with_repeated_key_is_refused(self):
+  with tempfile.TemporaryDirectory()as d:
+   raw=b'{"mode":"TEST","mode":"LIVE"}';path=Path(d)/'RESIDENT_FIXED.json';path.write_bytes(raw)
+   with patch.object(H,'CONFIG',path),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
+    H.cfg(hashlib.sha256(raw).hexdigest())
+ def test_pinned_history_descriptor_with_repeated_quota_is_refused(self):
+  module=(SOURCE.parent/'native_history_host.py').read_bytes()
+  descriptor=b'{"HostConfig":{"Memory":4294967296,"Memory":68719476736}}'
+  pin=lambda name,raw:dict(filename=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+  with tempfile.TemporaryDirectory()as d:
+   root=Path(d);(root/'native_history_host.py').write_bytes(module)
+   (root/'NATIVE_HISTORY_CHILD_DESCRIPTOR.json').write_bytes(descriptor)
+   c=dict(guest_env={'QF_NATIVE_HISTORY_HOST':'1'},native_history=dict(
+    module=pin('native_history_host.py',module),descriptor=pin('NATIVE_HISTORY_CHILD_DESCRIPTOR.json',descriptor)))
+   with patch.object(H,'HERE',root),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
+    H.history_monitor(c,None,None,None,{},lambda state:None)
+
+
 class Recovery(unittest.TestCase):
  def test_research_only_host_never_opens_or_feeds_a_key(self):
   root,c,v=self.fixture();c['research_only']=True
@@ -130,6 +149,25 @@ class Recovery(unittest.TestCase):
   self.assertEqual((root/'disk').read_bytes(),b'inert-existing-disk')
   self.assertFalse(any(a[0]=='/inert/colima' and a[1]=='start' for a in calls))
   return result,json.loads((root/'runtime-state/HOST_STATE.json').read_bytes())
+
+ def test_configured_budget_passes_real_host_adoption_and_mismatch_stops(self):
+  for mismatch in (None,'quota','duplicate','type'):
+   root,c,v=self.fixture();budget=dict(memory_bytes=8*1024**3,nano_cpus=4_500_000_000)
+   c['guest_env']['QF_RESEARCH_RESOURCES']=json.dumps(budget)
+   if mismatch=='duplicate':c['guest_env']['QF_RESEARCH_RESOURCES']='{"memory_bytes":4294967296,"memory_bytes":8589934592,"nano_cpus":4500000000}'
+   if mismatch=='type':c['guest_env']['QF_RESEARCH_RESOURCES']=budget
+   v['Config']['Env'].append('QF_RESEARCH_RESOURCES='+str(c['guest_env']['QF_RESEARCH_RESOURCES']))
+   v['HostConfig'].update(Memory=budget['memory_bytes'],NanoCpus=budget['nano_cpus']-int(mismatch=='quota'))
+   def call(argv,**kwargs):
+    if argv[3]=='info':return subprocess.CompletedProcess(argv,0,b'29.0\n',b'')
+    if argv[3]=='run':return subprocess.CompletedProcess(argv,0,b'FIXED_PUBLIC_CONFIG_VERIFIED\n',b'')
+    if argv[3]=='inspect':return subprocess.CompletedProcess(argv,0,json.dumps([v]).encode(),b'')
+    self.fail('unexpected operation: '+repr(argv))
+   with patch.object(H,'HERE',root),patch.object(H,'cfg',return_value=c),patch.object(H.subprocess,'run',side_effect=call),patch.object(H.subprocess,'Popen',return_value=SimpleNamespace(poll=lambda:0))as popen:
+    H.run('inert-config-pin')
+   self.assertEqual(popen.call_count,0 if mismatch else 1)
+   state=json.loads((root/'runtime-state/HOST_STATE.json').read_bytes())
+   self.assertEqual(state['state'],'HOLD_INSPECT_NO_RESTART'if mismatch else'BOUNDED_RESTART_PENDING')
 
  def test_known_stopped_vm_leaves_one_finite_launchd_retry_without_second_child(self):
   result,state=self.transition(subprocess.CompletedProcess([],1,b'',b'colima [profile=quant-fabric] is not running'))

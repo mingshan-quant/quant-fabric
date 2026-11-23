@@ -94,7 +94,15 @@
       ],
       "sealed_partial_days": "ORIGINAL_90D_SEAL_UNCHANGED;ONLY_COMPLETE_INNER_UTC_DAYS_COMPARABLE;BOUNDARY_PARTIALS_DISCLOSED_UNRANKED",
       "shadow_daily_confirmation": "FIRST_UTC_MIDNIGHT_AT_OR_AFTER_OWN_FREEZE;COMPLETE_DAYS_ONLY;LATE_FREEZE_OR_LT14_RETURNS_MAY_REMAIN_UNKNOWN",
-      "point_in_time_evidence": "MEMBERSHIP_LIQUIDITY_AND_TRADE_ELIGIBILITY_ASOF_NOT_CURRENT_EXCHANGEINFO_OR_ARCHIVE_NAMES"
+      "point_in_time_evidence": "MEMBERSHIP_LIQUIDITY_AND_TRADE_ELIGIBILITY_ASOF_NOT_CURRENT_EXCHANGEINFO_OR_ARCHIVE_NAMES",
+      "history_acquisition": {
+        "entrypoint": "python -m producer.pit_history --root <isolated-input-root>",
+        "steps": ["init --start <UTC-day> --end <UTC-day>", "discover", "collect", "status", "register-native --runtime <existing-root> --template <frozen-panel-plan> --hypothesis <question> --as-of <UTC>"],
+        "universe": "ALL_PAGINATED_USD_M_ARCHIVE_SYMBOLS_INCLUDING_RETIRED_AND_UNKNOWN_CONTRACT_TYPES",
+        "input_types": ["klines", "markPriceKlines", "fundingRate"],
+        "resume": "SAME_ROOT_SAME_REQUESTED_INTERVAL; FAILED_TASKS_REQUIRE_EXPLICIT_RETRY",
+        "qualification": "DEFER_NOT_FAILED;ARCHIVE_PRESENCE_IS_NOT_PIT_TRADE_ELIGIBILITY;EXACT_SETTLEMENT_MARK_REMAINS_REQUIRED"
+      }
     },
     "budget": {
       "same_minimum_per_family": true,
