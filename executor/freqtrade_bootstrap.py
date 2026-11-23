@@ -375,14 +375,15 @@ def verify_engine_runtime(binding):
     if version not in ('2026.9','2026.10') or freqtrade.__version__!=version:
         raise RuntimeError('freqtrade_bound_version_required')
     if version=='2026.9':return {}
-    from executor.account_native_client import OFFICIAL_FT10_ENGINE,model_sdk_files,model_sdk_identity
-    engine=OFFICIAL_FT10_ENGINE
-    if (binding.get('mode')not in('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
-            or binding.get('account_gate_scope',{}).get('environment')!=execution_environment(binding)
-            or sys.version_info[:2]!=(3,14) or platform.machine() not in ('x86_64','amd64')
-            or sys.executable!=engine['python_entry']):
+    from executor.account_native_client import model_sdk_identity, native_ft10_engine
+    if (binding.get('mode') not in ('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
+            or binding.get('account_gate_scope',{}).get('environment') != execution_environment(binding)
+            or sys.version_info[:2] != (3,14)):
         raise RuntimeError('official_2026_10_native_TEST_runtime_required')
-    model_sdk_files(binding)
+    engine = native_ft10_engine(binding)
+    machines = ('arm64','aarch64') if engine['platform'] == 'linux/arm64' else ('x86_64','amd64')
+    if platform.machine() not in machines or sys.executable != engine['python_entry']:
+        raise RuntimeError('official_2026_10_native_TEST_runtime_required')
     with open('/proc/self/exe','rb') as f:binary=f.read(16_000_001)
     if len(binary)>16_000_000 or hashlib.sha256(binary).hexdigest()!=engine['python_entry_sha256']:
         raise RuntimeError('official_2026_10_interpreter_changed')
@@ -558,14 +559,32 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
     return True
 
 
-def install_hooks(binding, guard, daily=None, ordinary=None):
-    """Fixed official engine hooks, not strategy self-attestation."""
+def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_input_root=None):
+    """Fixed official engine hooks; the Mini paper worker has its own private paths."""
     from executor import position_policy
     from executor.position_policy import is_dynamic, frozen_stake, native_plan
     liquidation_refusal_type = getattr(position_policy, 'LiquidationStopRefusal', ())
     botref=[None]
     import freqtrade
     runtime_identity=verify_engine_runtime(binding)
+    mini_paper = runtime_identity.get('engine_platform') == 'linux/arm64'
+    if mini_paper:
+        from executor.account_native_ordinary import OrdinaryAccount
+        if paper_input_root is None:
+            raise RuntimeError('mini_paper_private_input_required')
+        input_root = Path(paper_input_root)
+        base = input_root.parent
+        state_root = base / 'state'
+        if (input_root != input_root.resolve() or input_root.name != 'input'
+                or base.name != binding['package_sha256'] or Path(guard.state) != state_root
+                or Path(guard.control) != base / 'control/entry_gate.json'
+                or type(ordinary) is not OrdinaryAccount or ordinary.guard is not guard
+                or ordinary.binding != binding or daily is not None):
+            raise RuntimeError('mini_paper_private_writer_binding')
+    else:
+        if paper_input_root is not None:
+            raise RuntimeError('mini_paper_input_requires_arm64_test')
+        input_root, state_root = Path('/input'), Path('/state')
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
@@ -600,6 +619,15 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         from executor.execution_environment import unlimited_open_trades
         live=execution_environment(binding)=='LIVE'
         credentials=config.get('exchange',{})
+        if mini_paper:
+            native_db, user_data = state_root / 'trades.dryrun.sqlite', state_root / 'user_data'
+            if (config.get('dry_run') is not True or config.get('db_url') != 'sqlite:///' + str(native_db)
+                    or str(config.get('user_data_dir')) != str(user_data)
+                    or native_db.resolve() != native_db or user_data.resolve() != user_data
+                    or any(credentials.get(k) for k in ('apiKey','privateKey','walletAddress','ccxt_config',
+                                                       'ccxt_sync_config','ccxt_async_config'))
+                    or any(config.get(k, {}).get('enabled') for k in ('api_server','telegram'))):
+                raise RuntimeError('mini_paper_keyless_private_database_required')
         if (not exchange_mode_matches(binding,config)
                 or (not(credentials.get('key') and credentials.get('secret')) if live else
                     any(credentials.get(k)for k in('key','secret','password','uid')))):
@@ -629,8 +657,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             if (getattr(bot.handle_cancel_enter,'__func__',None) is not model_hooks['handle_cancel_enter']
                     or Trade.delete is not model_hooks['Trade.delete']):
                 raise RuntimeError('uncovered_native_model_delete_override')
-        source = loaded_strategy_source(binding, bot.strategy)
-        verify_loaded_parameters(binding, bot.strategy, source)
+        source = loaded_strategy_source(binding, bot.strategy, input_root=input_root)
+        verify_loaded_parameters(binding, bot.strategy, source, input_root=input_root)
         commission_reader=install_current_commission_reader(bot.strategy,guard) if ordinary is not None else False
         if binding.get('execution_commission_read') is not None and not commission_reader:
             raise RuntimeError('runtime_commission_reader_not_installed')
@@ -638,7 +666,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             raise RuntimeError("loaded_pairs_mismatch")
         for name, expected in (("config.json", binding["config_sha256"]),
                                ("strategies/strategy.py", binding["strategy_sha256"])):
-            if hashlib.sha256((Path("/input") / name).read_bytes()).hexdigest() != expected:
+            if hashlib.sha256((input_root / name).read_bytes()).hexdigest() != expected:
                 raise RuntimeError("input_source_hash_mismatch")
         bot._qf_guard = guard
         bot._qf_binding=binding;botref[0]=bot
@@ -674,7 +702,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             receipt['account_execution_role'] = binding['account_execution_role']
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
-        atomic("/state/loaded_runtime.json", receipt)
+        atomic(state_root / "loaded_runtime.json", receipt)
 
     observe_entries = binding["mode"] == "LIVE" and ordinary is not None and is_dynamic(binding)
     forecast_column = None
@@ -729,7 +757,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 if pending:allowed,reason=False,'live_order_recovery_pending'
             except Exception as exc:
                 allowed,reason=False,'live_order_recovery_'+type(exc).__name__
-                atomic('/state/live_recovery.json',{'state':'UNKNOWN_NO_RESUBMIT','reason':reason,'at':stamp()})
+                atomic(state_root / 'live_recovery.json',{'state':'UNKNOWN_NO_RESUBMIT','reason':reason,'at':stamp()})
         if ordinary is not None:
             try:ordinary.expire_precreate()
             except Exception:
@@ -752,19 +780,19 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             if daily is not None:
                 try:
                     value = daily.step()
-                    atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
+                    atomic(state_root / 'daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
                            'daily_config_sha256':daily.journal.config_sha256,'result':value,'live':binding['mode']=='LIVE'})
                 except Exception as e:
                     # Existing native management already ran. A daily fault is
                     # a closed entry path, never permission to replay an intent.
                     daily.controller.disable()
                     reason_code = 'ValueError' if isinstance(e, liquidation_refusal_type) else type(e).__name__
-                    atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
+                    atomic(state_root / 'daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
                            'status':'UNKNOWN_NO_RESUBMIT','reason':reason_code,'live':binding['mode']=='LIVE'})
             return result
         finally:
             pending_observations.reset(observation_token)
-            atomic("/state/guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
+            atomic(state_root / "guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
                    "process_start_ticks": process_start_ticks(),
                    "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid(),
                    "analysis_cursor": cursor})
@@ -830,7 +858,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     if current>Decimal(order_plan['notional']):
                         if observed is not None:
                             observed.update(outcome="SKIPPED", reason="CURRENT_COST_ABOVE_FROZEN", outcome_at=stamp())
-                        atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
+                        atomic(state_root / 'last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
                             signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_ABOVE_FROZEN'))
                         return False  # Keep REQUESTED/body/permit/signal untouched.
                     allowed,key,client=ordinary.begin_entry(pair,signal_at,direction,
@@ -857,7 +885,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                         if (fee>Decimal(order_plan['fee_rate']) or ordertype=='market' and
                             (minimum is None or current<Decimal(str(minimum)) or
                              not Decimal(binding['account_gate_scope']['target_order_notional'])<=current<=Decimal(order_plan['notional']))):
-                            atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
+                            atomic(state_root / 'last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
                                 signal_at=signal_at,at=stamp(),state='WAIT_FROZEN_PLAN',reason='CURRENT_COST_OUTSIDE_FROZEN_OR_NATIVE_MIN'))
                             return False  # Same REQUESTED identity; no signals/CREATE consumption.
                         if ordertype=='limit':rate=Decimal(order_plan['price'])
@@ -898,7 +926,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                     if liquidation_refusal and all(value is None or (type(value) is str and len(value) <= 64)
                             for value in exc.observation.values()):
                         observed['liquidation_refusal'] = exc.observation
-                atomic('/state/last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
+                atomic(state_root / 'last_entry_attempt.json',dict(run_id=binding['run_id'],pair=pair,
                     signal_at=signal_at,at=stamp(),state='SKIPPED',reason=reason))
                 return False  # Original exits continue; no signal is fabricated.
         else:
@@ -910,7 +938,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 observed["reason"] = entry_observation_reason(key)
         if not allowed:
             return False
-        atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
+        atomic(state_root / "last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
                "signal_at": signal_at, "signal_key": key, "at": stamp()})
         context={"signal_at":signal_at,"kind":"ENTRY","client_id":client}
         if order_plan is not None:context['order_plan']=order_plan

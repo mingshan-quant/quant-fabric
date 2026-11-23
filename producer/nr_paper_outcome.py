@@ -1,0 +1,190 @@
+"""Read one registered Mini paper round through its original plan and returned entry."""
+from contextlib import closing
+from decimal import Decimal
+import json
+from pathlib import Path
+import re
+import sqlite3
+
+from executor import feedback_v1 as feedback
+from executor.account_gate_v1 import digest as gate_digest, encoded
+from executor.account_native_client import MINI_TEST_FT10_ENGINE, h, native_ft10_engine
+from executor.freqtrade_supervisor import collect_native
+from producer.nr_paper_process import core, _raw, _time
+from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
+
+
+def _need(ok, reason):
+    if not ok:
+        raise ValueError('nr_paper_outcome_' + reason)
+
+
+def _pinned(path, digest, limit=524288):
+    raw = _raw(path, limit)
+    _need(core.digest(raw) == digest, 'source_pin')
+    return json.loads(raw)
+
+
+def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256):
+    """Require a trusted paper state root and externally selected original digests.
+
+    Historical observations remain tied to their own reconciled snapshot.
+    The return value is evidence of a closed TEST trade, never a running arm.
+    """
+    root = Path(state_root)
+    _need(root.is_absolute() and root.resolve() == root and root.is_dir() and not root.stat().st_mode & 0o022,
+          'state_root')
+    _need(all(type(h) is str and re.fullmatch('[0-9a-f]{64}', h)
+              for h in (package_sha256, public_config_sha256, plan_sha256, control_sha256)), 'digest')
+    base = root / package_sha256
+    state, inputs = base/'state', base/'input'
+    public = _pinned(inputs/'public_config.json', public_config_sha256)
+    staged = json.loads(_raw(inputs/'staged.json'))
+    plan = _pinned(state/'paper_entry_plans'/(plan_sha256+'.json'), plan_sha256)
+    control = _pinned(base/'control/entry_gate.json', control_sha256)
+    _need(staged['input_dir'] == str(inputs) and staged['state'] == 'STAGED_UNSIGNED'
+          and plan['state'] == 'PLANNED' and plan['prepared_sha256'] == staged['prepared_sha256']
+          and all(row['run_id'] == run_id and row['package_sha256'] == package_sha256
+                  and row['public_config_sha256'] == public_config_sha256 for row in (plan, staged))
+          and public['dry_run'] is True and public['package_sha256'] == package_sha256, 'registered_plan')
+    native, worker, registry = state/'trades.dryrun.sqlite', state/'entry_attempts.sqlite3', root/'consumer.sqlite3'
+    paths = (registry, native, worker)
+    for path in paths:
+        _need(path.resolve() == path and path.is_file() and path.stat().st_nlink == 1, 'physical_database')
+    cfg = _pinned(state/'nr_worker_config.json', plan['worker_config_sha256'])
+    _need(cfg['dry_run'] is True and cfg['db_url'] == 'sqlite:///'+str(native), 'worker_database')
+    wallet_sha = plan['account_source_sha256']
+    _need(wallet_sha == plan['position_plan']['source_sha256'] and re.fullmatch('[0-9a-f]{64}', wallet_sha), 'wallet_pin')
+    wallet = json.loads(_raw(state/'paper_wallet_before_entry'/(wallet_sha+'.json')))
+    _need(wallet_sha == wallet.pop('source_sha256') == core.digest(wallet)
+          and wallet['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
+          and wallet['observed_at'] == plan['position_plan']['observed_at']
+          and wallet['package_sha256'] == package_sha256 and wallet['run_id'] == run_id, 'wallet_binding')
+    with closing(sqlite3.connect(registry.as_uri()+'?mode=ro', uri=True, timeout=.5)) as db:
+        for name, path in (('native', native), ('worker', worker)):
+            db.execute('ATTACH DATABASE ? AS '+name, (path.as_uri()+'?mode=ro',))
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA trusted_schema=OFF')
+        db.set_progress_handler(lambda:1, 2_000_000)
+
+        def versions():
+            return [(p.stat().st_dev, p.stat().st_ino, db.execute('PRAGMA '+name+'.data_version').fetchone()[0])
+                    for p, name in zip(paths, ('main', 'native', 'worker'))]
+
+        before = versions()
+        db.execute('BEGIN')
+        rows = db.execute('SELECT record FROM runs WHERE digest=? AND run_id=?', (package_sha256, run_id)).fetchall()
+        _need(len(rows) == 1, 'registered_run')
+        record = json.loads(rows[0][0])
+        scope = record['account_gate_scope']
+        account = [scope[k] for k in ('environment','exchange','account_id')]
+        scope_key = encoded(account)
+        gate_control = control['account_gate']
+        original_scope = db.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?', (scope_key,)).fetchone()
+        _need(original_scope is not None and original_scope[0] == public['position_policy_sha256']
+              and gate_control['scope'] == scope_key and gate_control['scope_run_ids'] == [run_id]
+              and gate_control['live_enabled'] is False, 'account_control')
+        observation = json.loads(original_scope[1])['observation']
+        _need(observation['source_sha256'] == gate_control['source_sha256']
+              and observation['observed_at'] == gate_control['observed_at'] and observation['reconciled'] is True
+              and observation['unknown_orders'] == 0, 'account_reconciliation')
+        _need(core.digest(record) == wallet['run_record_sha256'] and record['mode'] == 'DRYRUN'
+              and scope.get('entry_mode') == 'STRATEGY' and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+              and record['run_id'] == run_id and record['package_sha256'] == package_sha256
+              and scope['live_enabled'] is False and account[:2] == ['TEST','binance'] and account == wallet['account_scope']
+              and record['strategy_sha256'] == public['strategy_sha256'] and record['pairs'] == public['pairs']
+              and record['freqtrade_version_required'] == LOCAL_ENGINE['version']
+              and record['execution_profile']['engine']['image'] == LOCAL_IMAGE
+              and native_ft10_engine(record) == MINI_TEST_FT10_ENGINE
+              and core.digest(scope['account_policy']) == wallet['account_policy_sha256'] == public['position_policy_sha256']
+              and not db.execute("""SELECT 1 FROM runs WHERE run_id!=? AND
+                  json_extract(record,'$.account_gate_scope.environment')='TEST' AND
+                  json_extract(record,'$.account_gate_scope.exchange')='binance' AND
+                  json_extract(record,'$.account_gate_scope.account_id')=? LIMIT 1""", (run_id,account[2])).fetchone(),
+              'account_binding')
+        _need(not db.execute("""SELECT 1 FROM account_gate_intents WHERE scope=?
+                AND coalesce(state,'') NOT IN ('SETTLED','REJECTED','EXPIRED','NO_CREATE') LIMIT 1""", (scope_key,)).fetchone()
+              and not db.execute("""SELECT 1 FROM worker.account_native_requests r WHERE NOT (
+                  (coalesce(r.phase,'')='ABORTED_BEFORE_CREATE' AND r.order_id IS NULL) OR
+                  (coalesce(r.phase,'')='ORDER_RETURNED' AND EXISTS (SELECT 1 FROM account_gate_intents i
+                   WHERE i.scope=? AND i.client_order_id=r.client_id AND i.state='SETTLED' AND i.order_id=r.order_id))
+                  ) LIMIT 1""", (scope_key,)).fetchone(), 'unsettled_request')
+        snapshot = collect_native(state, record)
+        _need(not any(t['is_open'] != 0 for t in snapshot['trades'])
+              and all(o['ft_is_open'] == 0 and o['status'] in ('closed','canceled','expired','rejected')
+                      for o in snapshot['orders']), 'open_or_unknown_order')
+        _, events = feedback.rounds(record, snapshot, control)
+        snapshot = feedback.retain_entry_request_originals(state, record, snapshot)
+        selected = []
+        for original in snapshot['entry_request_originals']:
+            body = json.loads(original['body'])
+            if (original['pair'] == plan['pair'] and body.get('order_plan') == plan['order_plan']
+                    and body.get('position_plan') == plan['position_plan']):
+                selected.append((original, body))
+        _need(len(selected) == 1, 'returned_plan')
+        original, body = selected[0]
+        stored_permit = db.execute("""SELECT permit_sha256,permit_body,consumed_at
+          FROM worker.account_native_paper_permits WHERE client_id=?""", (original['client_id'],)).fetchone()
+        _need(stored_permit is not None, 'permit_missing')
+        permit_sha, permit_raw, consumed_at = stored_permit
+        _need(isinstance(permit_raw, bytes) and core.digest(permit_raw) == permit_sha, 'permit_digest')
+        permit = json.loads(permit_raw)
+        _need(permit['state'] == 'AUTHORIZED' and permit['scope'] == scope_key
+              and permit['intent_sha256'] == h(body)
+              and all(permit[k] == body[k] for k in ('run_id', 'package_sha256', 'execution_version', 'intent_id'))
+              and _time(body['signal_at']) <= _time(permit['observed_at']) <= _time(consumed_at)
+                  < min(_time(permit['valid_until']), _time(permit['expires_at'])), 'permit_identity')
+        rounds = [e for e in events if e['pair'] == plan['pair'] and e['entry_order_ids'] == [original['order_id']]]
+        _need(len(rounds) == 1 and len(rounds[0]['exit_order_ids']) == 1, 'closed_round')
+        event = rounds[0]
+        for kind, oid in (('ENTRY', original['order_id']), ('EXIT', event['exit_order_id'])):
+            bindings = [e for e in snapshot['events'] if e['order_id'] == oid]
+            _need(len(bindings) == 1 and bindings[0]['pair'] == event['pair']
+                  and bindings[0]['trade_id'] == event['trade_id'] and bindings[0]['kind'] == kind
+                  and bindings[0]['status'] == 'closed' and bindings[0]['signal_at'] != 'UNKNOWN', 'order_binding')
+            signal_at = feedback.utc(bindings[0]['signal_at'])
+            _need(feedback.utc(body['signal_at']) <= signal_at <= feedback.utc(control['observed_at']), 'signal_window')
+            if kind == 'ENTRY':
+                entry = next(o for o in snapshot['orders'] if str(o['order_id']) == oid)
+                _need(signal_at == feedback.utc(body['signal_at'])
+                      == _time(json.loads(plan['opportunities'][event['pair']])['candle_closed_at'])
+                      and entry['order_type'] == plan['order_plan']['ordertype']
+                      and Decimal(str(entry['amount'])) == Decimal(plan['order_plan']['amount']),
+                      'entry_signal')
+        settled = db.execute("""SELECT body,receipt FROM account_gate_intents WHERE scope=? AND intent_id=?
+            AND state='SETTLED' AND client_order_id=? AND order_id=?""",
+            (scope_key, original['client_id'], original['client_id'], original['order_id'])).fetchall()
+        _need(len(settled) == 1, 'settlement')
+        intent, settlement = map(json.loads, settled[0])
+        # Root.reconcile binds a STRATEGY settlement to this exact closed database view.
+        local = dict(body=body, phase='ORDER_RETURNED', order_id=original['order_id'])
+        settled_source = gate_digest(dict(snapshot_sha256=snapshot['snapshot_sha256'], local=local,
+                                          native=('ORDINARY_BOUND', original['order_id'])))
+        _need(all(intent.get(k) == v for k,v in body.items()) and intent['scope'] == scope_key
+              and settlement['source'] == 'ORIGINAL_NATIVE_ORDER_RECONCILIATION'
+              and settlement['scope'] == scope_key and settlement['order_id'] == original['order_id']
+              and settlement['intent_id'] == settlement['client_order_id'] == original['client_id']
+              and permit['expires_at'] == intent['expires_at']
+              and settlement['run_id'] == run_id and settlement['package_sha256'] == package_sha256
+              and settlement['source_sha256'] == settled_source
+              and settlement['reconciled'] is True and settlement['position_flat'] is True
+              and settlement['terminal'] is True and settlement['pending_orders'] == 0, 'settlement')
+        db.rollback()
+        _need(versions() == before, 'database_changed')
+    doc = dict(record=record, snapshot=snapshot, control=control)
+    raw = feedback.native_bytes(doc)
+    ref = dict(bytes=len(raw), sha256=core.digest(raw))
+    payload = dict(event=event, source_ref=ref, original_record_sha256=core.digest(record),
+                   control_sha256=core.digest(control))
+    execution = feedback.round_execution(payload, raw)
+    _need(execution.get('entry_request_evidence', {}).get('status') == 'AVAILABLE'
+          and execution['direction'] == plan['side'].upper()
+          and all('UNKNOWN' not in fill.values() for fill in execution['fills'])
+          and all(Decimal(fill['quantity']) == Decimal(plan['order_plan']['amount']) for fill in execution['fills'])
+          and all(fee['currency'] == 'USDT' and fee['amount'] != 'UNKNOWN' for fee in execution['fees'].values())
+          and execution['net_profit'] != 'UNKNOWN' and execution['funding_fees'] != 'UNKNOWN', 'incomplete_execution')
+    return dict(state='CLOSED', run_id=run_id, package_sha256=package_sha256, account_scope=account,
+                plan_sha256=plan_sha256, source_sha256=ref['sha256'], source=doc,
+                round_execution=execution, settlement=settlement, public_config_sha256=public_config_sha256,
+                permit_sha256=permit_sha, permit_consumed_at=consumed_at,
+                control_file_sha256=control_sha256, **payload)

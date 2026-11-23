@@ -18,7 +18,11 @@ P = original.P
 @unittest.skipUnless(platform.system() == 'Linux' and platform.machine() in ('aarch64', 'arm64'),
                      'fixed Mini ARM64 Freqtrade 2026.10')
 class PaperProcess(unittest.TestCase):
+    entry_side = 'long'
+
     def setUp(self):
+        if self._testMethodName == 'test_native_arm_worker_short_and_closed_round':
+            self.entry_side = 'short'
         self.now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
         anchor = self.now - timedelta(minutes=14)
         stamp = lambda minute: (anchor + timedelta(minutes=minute)).isoformat()
@@ -30,8 +34,8 @@ class PaperProcess(unittest.TestCase):
                 # Synthetic fitted fixtures; all predictions still come from rendered inference.
                 idx = model['targets'].index('&-return_60m')
                 model['coefficients'][idx] = [0.] * len(model['coefficients'][idx])
-                model['intercept'][idx] = model['label_scaler']['min'][idx] + (
-                    .004 if i == 0 else 0.) * model['label_scaler']['scale'][idx]
+                forecast = {'long': .004, 'short': -.004}[self.entry_side] if i == 0 else 0.
+                model['intercept'][idx] = model['label_scaler']['min'][idx] + forecast * model['label_scaler']['scale'][idx]
             return exported
         f = self.f = original.ForwardPrepare()
         self.addCleanup(f.doCleanups)
@@ -139,8 +143,9 @@ class PaperProcess(unittest.TestCase):
         for pair in self.pairs:
             frame = bot.strategy.advise_indicators(bars.copy(), {'pair':pair})
             frames[pair] = bot.strategy.advise_entry(frame, {'pair':pair})
-        self.assertEqual(int(frames[self.pairs[0]].iloc[-1]['enter_long']), 1)
-        self.assertEqual(int(frames[self.pairs[1]].iloc[-1]['enter_long']), 0)
+        for flag, side in (('enter_long', 'long'), ('enter_short', 'short')):
+            self.assertEqual(int(frames[self.pairs[0]].iloc[-1][flag]), int(self.entry_side == side))
+            self.assertEqual(int(frames[self.pairs[1]].iloc[-1][flag]), 0)
         for frame in frames.values():
             self.assertEqual(int(frame.iloc[-1]['do_predict']), 1)
         self.enterContext(patch.object(bot.dataprovider, 'get_analyzed_dataframe',
@@ -347,6 +352,168 @@ class PaperProcess(unittest.TestCase):
             load_staged(receipt)
         self.assertFalse((self.state_root/'consumer.sqlite3').exists())
 
+
+    def test_native_arm_worker_permit_and_closed_round(self):
+        self.native_arm_round()
+
+    def test_native_arm_worker_short_and_closed_round(self):
+        self.native_arm_round()
+
+    def native_arm_round(self):
+        import fcntl
+        from contextlib import ExitStack
+
+        from executor import freqtrade_bootstrap as boot
+        from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, atomic, h
+        from executor.account_native_ordinary import OrdinaryAccount
+        from executor.account_native_root import NativeAccountRoot
+        from executor.daily_probe_ctl import Blocked, stamp
+        from executor.feedback_v1 import retain_entry_request_originals, rounds
+        from executor.freqtrade_consumer import Consumer, _json
+        from executor.freqtrade_supervisor import collect_native, risk_control
+        from freqtrade.enums import ExitCheckTuple, ExitType
+        from freqtrade.exchange import Exchange
+        from freqtrade.freqtradebot import FreqtradeBot
+        from freqtrade.persistence import Trade
+        from producer.nr_paper_process import config_for_worker
+
+        receipt = self.stage()
+        input_root = Path(receipt['input_dir'])
+        run_root = input_root.parent
+        state = run_root / 'state'
+        control = run_root / 'control'
+        state.mkdir()
+        control.mkdir()
+        policy = self.position_policy()
+        config_for_worker(receipt, account_policy=policy, simulation_wallet=500)
+        config_path = input_root / 'config.json'
+        config_path.write_bytes((state / 'nr_worker_config.json').read_bytes())
+
+        profile = dict(scope=MINI_PAPER_PROFILE, engine=MINI_TEST_FT10_ENGINE)
+        account_scope = dict(
+            environment='TEST', exchange='binance', account_id='MINI_PAPER_' + self.digest[:16],
+            run_id=self.run_id, package_sha256=self.digest, live_enabled=False, legacy_run_ids=[],
+            execution_profile_sha256=h(profile), account_policy=policy,
+            signal_ttl_seconds=policy['signal_ttl_seconds'], simulation_wallet='500',
+            adapter_status='TEST_NATIVE_SHARED_BRIDGE_V2', entry_mode='STRATEGY', source_commit='5' * 40,
+        )
+        record = dict(
+            run_id=self.run_id, package_sha256=self.digest, pairs=self.pairs,
+            strategy_class=receipt['strategy_class'], strategy_sha256=P.S.digest(self.files['strategy.py']),
+            mode='DRYRUN', freqtrade_version_required='2026.10', execution_profile=profile,
+            execution_profile_sha256=h(profile), expires_at=receipt['expires_at'],
+            native_profile_sha256=h(profile), params_mode='DEFAULTS',
+            params_sha256=P.S.digest(self.files['params.json']), config_sha256=P.S.file_hash(config_path),
+            account_execution_role='ORIGINAL_STRATEGY', account_gate_scope=account_scope,
+            account_gate_config_sha256=h(account_scope), daily_support_sha256={},
+        )
+        (input_root / 'binding.json').write_bytes(_json(record))
+        consumer = Consumer(None, self.state_root)
+        guard = boot.EntryGuard(record, control / 'entry_gate.json', state)
+        lock = self.enterContext((state / 'worker.lock').open('a'))
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        ordinary = OrdinaryAccount(record, guard, lock, control_owner=os.getuid())
+        root = NativeAccountRoot(consumer, record, worker_uid=os.getuid())
+
+        live_scope = dict(account_scope, environment='LIVE', live_enabled=True)
+        with self.assertRaisesRegex(Blocked, 'account_fixed_engine_profile_required'):
+            boot.verify_engine_runtime(dict(record, mode='LIVE', account_gate_scope=live_scope))
+        with self.assertRaisesRegex(RuntimeError, 'mini_paper_private_input_required'):
+            boot.install_hooks(record, guard, ordinary=ordinary)
+        with self.assertRaisesRegex(RuntimeError, 'mini_paper_private_writer_binding'):
+            boot.install_hooks(record, guard, ordinary=ordinary, paper_input_root=state)
+
+        saved = self.enterContext(ExitStack())
+        for cls, methods in (
+            (FreqtradeBot, ('__init__', 'process', 'execute_entry', 'get_valid_enter_price_and_stake', 'execute_trade_exit')),
+            (Exchange, ('create_order', 'fetch_dry_run_order', 'cancel_order')),
+        ):
+            for method in methods:
+                saved.enter_context(patch.object(cls, method, getattr(cls, method)))
+        boot.install_hooks(record, guard, ordinary=ordinary, paper_input_root=input_root)
+        raw_config = json.loads(config_path.read_bytes())
+        with self.assertRaisesRegex(RuntimeError, 'mini_paper_keyless_private_database_required'):
+            FreqtradeBot(dict(raw_config, db_url='sqlite:////shared/other.sqlite'))
+        with self.assertRaisesRegex(RuntimeError, 'mini_paper_keyless_private_database_required'):
+            FreqtradeBot(dict(raw_config, exchange=dict(raw_config['exchange'], ccxt_config={'apiKey':'FIXTURE'})))
+        bot = self.make_bot(receipt)
+        loaded = json.loads((state / 'loaded_runtime.json').read_bytes())
+        self.assertEqual((loaded['engine_platform'], loaded['dry_run'], loaded['exchange_credentials_present']),
+                         ('linux/arm64', True, False))
+        self.assertEqual(loaded['run_id'], self.run_id)
+        with consumer.connect() as conn:
+            conn.execute('INSERT INTO runs VALUES(?,?,?,?,?)',
+                         (self.digest, self.run_id, 'RUNNING', loaded['started_at'], json.dumps(record)))
+
+        frames = self.analyze(bot)
+        pair = self.pairs[0]
+        tag = frames[pair].iloc[-1]['enter_tag']
+        is_short = self.entry_side == 'short'
+        previous = None
+
+        def poll():
+            nonlocal previous
+            now = datetime.now(timezone.utc)
+            snapshot = collect_native(state, record)
+            quotes = {p: dict(mark=str(self.rates[p]), observed_at=stamp(now)) for p in self.pairs}
+            view = risk_control(snapshot, quotes, record, previous, now=now)
+            previous = view
+            account = root.update(snapshot, view, lambda pairs: {p: quotes[p] for p in pairs}, quotes=quotes)
+            atomic(control / 'entry_gate.json', dict(view, account_gate=account), mode=0o444)
+            return snapshot, view, account
+
+        poll()
+        self.assertFalse(bot.execute_entry(pair, 20., 100., enter_tag=tag, is_short=is_short))
+        with closing(sqlite3.connect(guard.db.as_uri() + '?mode=ro', uri=True)) as conn:
+            self.assertEqual(conn.execute('SELECT count(*) FROM account_native_paper_permits').fetchone(), (0,))
+        _, _, authorized = poll()
+        self.assertEqual(authorized['permit_state'], 'AUTHORIZED',
+                         json.loads((control / 'account_permit.json').read_bytes()))
+        with (control / 'account_permit.json').open('rb') as f:
+            permit_original = f.read()
+        self.assertTrue(bot.execute_entry(pair, 20., 100., enter_tag=tag, is_short=is_short))
+        Trade.commit()
+        trade, = Trade.get_open_trades()
+        self.assertEqual(trade.is_short, is_short)
+        entry_id = trade.orders[0].order_id
+        self.assertFalse(bot.execute_entry(pair, 20., 100., enter_tag=tag, is_short=is_short))
+        _, _, returned = poll()
+        self.assertEqual(returned['last_intent_id'], authorized['last_intent_id'])
+
+        exit_rate = 97. if is_short else 103.
+        self.rates[pair] = exit_rate
+        reason = bot.strategy.custom_exit(pair, trade, trade.open_date_utc + timedelta(hours=1), exit_rate, 0.)
+        self.assertEqual(reason, 'freqai_horizon_due')
+        self.assertTrue(bot.execute_trade_exit(trade, exit_rate, ExitCheckTuple(ExitType.CUSTOM_EXIT, reason)))
+        Trade.commit()
+
+        snapshot, view, final_account = poll()
+        snapshot = retain_entry_request_originals(state, record, snapshot)
+        self.assertEqual(snapshot['entry_request_evidence_status'], 'AVAILABLE', snapshot)
+        request, = snapshot['entry_request_originals']
+        self.assertEqual(request['order_id'], entry_id)
+        _, closed = rounds(record, snapshot, view)
+        closed_round, = closed
+        self.assertEqual((closed_round['entry_order_id'], closed_round['reconcile']), (entry_id, 'PASS'))
+        self.assertEqual(closed_round['mode'], 'DRYRUN')
+        self.assertEqual(snapshot['completed_rounds'], 1)
+        with closing(sqlite3.connect(guard.db.as_uri() + '?mode=ro', uri=True)) as conn:
+            original_row, = conn.execute('SELECT phase,order_id FROM account_native_requests')
+            client, permit_sha, permit_raw, consumed_at = conn.execute(
+                'SELECT client_id,permit_sha256,permit_body,consumed_at FROM account_native_paper_permits'
+            ).fetchone()
+            self.assertEqual(conn.execute('SELECT count(*) FROM account_native_paper_permits').fetchone(), (1,))
+        self.assertEqual(original_row, ('ORDER_RETURNED', entry_id))
+        self.assertEqual((client, permit_sha, permit_raw), (request['client_id'], P.S.digest(permit_original), permit_original))
+        self.assertNotEqual((control / 'account_permit.json').read_bytes(), permit_raw)
+        checked = json.loads(permit_raw)
+        self.assertLessEqual(boot.parsed(checked['observed_at']), boot.parsed(consumed_at))
+        self.assertLess(boot.parsed(consumed_at), boot.parsed(checked['valid_until']))
+        print('NR_PAPER_NATIVE_BRIDGE ' + json.dumps(dict(
+            loaded=loaded, permit_sha256=permit_sha, consumed_at=consumed_at, request_sha256=request['body_sha256'],
+            request_id=request['client_id'], round=closed_round, control_sha256=P.S.file_hash(guard.control),
+            direction=self.entry_side, native_order_count=len(snapshot['orders']), final_account=final_account, network='NONE',
+            scope='ISOLATED_OFFICIAL_ARM64_TEST_WITH_FIXTURE_MARKET_DATA'), sort_keys=True), flush=True)
 
 if __name__ == '__main__':
     import sys
