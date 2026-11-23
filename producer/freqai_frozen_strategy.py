@@ -7,9 +7,29 @@ import ast
 import inspect
 import json
 import keyword
+import math
 from pathlib import Path
 import textwrap
 from producer import freqai_research as F
+
+
+def signal_costs_observed(costs, decision_at):
+    """Require a measured bilateral cost before interpreting no entry as a result."""
+    import pandas as pd
+    try:
+        at = pd.Timestamp(decision_at)
+        if (costs["complete"] is not True or not costs["source_ref"]
+                or not pd.Timestamp(costs["observed_at"]) <= at <= pd.Timestamp(costs["valid_until"])):
+            return False
+        for side in ("long", "short"):
+            entry, exit_, funding = (float(costs[side][key]) for key in
+                ("entry_fee_rate", "exit_fee_rate", "funding_cost_rate"))
+            if not (math.isfinite(entry) and math.isfinite(exit_) and math.isfinite(funding)
+                    and min(entry, exit_) >= 0):
+                return False
+        return True
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
 
 
 def _checked_exports(exports):
@@ -190,7 +210,7 @@ def render(exports, commission_observations=None, *, strategy_class="QFThinNRFro
     if type(observations) is not dict:
         raise ValueError("frozen_commission_pair_map")
     # Original public pure functions, not a new numerical implementation. Hub imports no producer module.
-    embedded_methods = (F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction,F.signal_costs_observed)
+    embedded_methods = (F.digest,F.indexed,F.features,F.affine_predict,F.signal_direction,signal_costs_observed)
     embedded = [textwrap.dedent(inspect.getsource(fn)) for fn in embedded_methods]
     header = ('"""Explicit frozen FreqAI numerical export, not Hub retraining or promotion evidence."""\n'
         'from freqtrade.strategy import IStrategy\nimport numpy as np\nimport pandas as pd\n'

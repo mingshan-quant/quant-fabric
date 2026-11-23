@@ -2019,6 +2019,7 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
     not identify this comparison. No live cash field is used to value the replay.
     """
     from feedback_state import _json
+    from producer.freqai_frozen_strategy import signal_costs_observed
 
     def need(ok, reason):
         if not ok:
@@ -2158,7 +2159,7 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
         direction = F.signal_direction(pred, ctx['do_predict'], costs, ctx['decision_observed_at'])
         need(type(cb['flags']) is list and len(cb['flags']) == 2 and all(type(v) is int for v in cb['flags']), 'PEER_FLAGS')
         if cb['refusal'] is None:
-            need(F.signal_costs_observed(costs, ctx['decision_observed_at']), 'PEER_NO_SIGNAL_COSTS_UNKNOWN')
+            need(signal_costs_observed(costs, ctx['decision_observed_at']), 'PEER_NO_SIGNAL_COSTS_UNKNOWN')
             need(set(signals) == {pair} and ctx['entry_side'] is None and cb['flags'] == [0, 0],
                  'PEER_NO_SIGNAL_ORIGINAL')
             expected = 0
