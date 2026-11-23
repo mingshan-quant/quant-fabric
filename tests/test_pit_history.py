@@ -219,6 +219,83 @@ class Acquisition(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'export_incomplete'):
             P.export_native(self.root,['BTC/USDT:USDT'])
 
+    def monthly_mark_with_gap(self):
+        root = self.root.parent/'monthly'
+        self.source = PublicFixture(symbols=('BTCUSDT',))
+        P.initialize(root, '2025-01-01T00:00:00Z', '2025-01-03T00:00:00Z')
+        P.discover(root, requests=100, read=self.source.read)
+        month = 'data/futures/um/monthly/markPriceKlines/BTCUSDT/1h/BTCUSDT-1h-2025-01.zip'
+        day = 'data/futures/um/daily/markPriceKlines/BTCUSDT/1h/BTCUSDT-1h-2025-01-01.zip'
+        raw = self.source.archive(month)
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            name, = z.namelist()
+            lines = z.read(name).splitlines()
+        del lines[6:8]
+        storage = io.BytesIO()
+        with zipfile.ZipFile(storage, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr(name, b'\n'.join(lines)+b'\n')
+        self.source.zips[month] = storage.getvalue()
+        P.collect(root, files=3, read=self.source.read)
+        return root, month, day
+
+    def test_monthly_missing_hours_use_one_daily_archive_with_originals_and_same_budget(self):
+        root, month, day = self.monthly_mark_with_gap()
+        start = P.clock('2025-01-01T00:00:00Z')
+        until = P.clock('2025-01-03T00:00:00Z')
+        entries = P.load_manifest(root)['tasks']
+        self.assertEqual(entries[day]['repairs_monthly'], month)
+        self.assertEqual(entries[day]['state'], 'PENDING')
+        pins = deepcopy(entries[month])
+        self.assertEqual(pins['coverage']['rows'], 46)
+        with self.assertRaisesRegex(ValueError, 'export_incomplete'):
+            P.export_native(root, ['BTC/USDT:USDT'])
+        old_calls = self.source.calls.copy()
+        P.collect(root, files=1, read=self.source.read)
+        self.assertEqual(self.source.calls-old_calls,
+                         Counter({P.ARCHIVE+day:1, P.ARCHIVE+day+'.CHECKSUM':1}))
+        available = P.load_manifest(root)
+        self.assertEqual(available['tasks'][month], pins)
+        self.assertEqual(available['tasks'][day]['state'], 'ACQUIRED')
+        self.assertEqual(available['tasks'][day]['coverage']['rows'], 24)
+        output = P.export_native(root, ['BTC/USDT:USDT'])
+        exported = Path(output['datadir'])/'futures'/'BTC_USDT_USDT-1h-mark.json.gz'
+        rows = json.loads(gzip.decompress(exported.read_bytes()))
+        self.assertEqual([row[0] for row in rows], list(range(start, until, 3600000)))
+        self.assertEqual(rows[5][1:], [100.,110.,90.,101.,5.])
+        self.assertEqual(output['settlement_mark'], 'UNKNOWN')
+        cutoff = P.export_native(root, ['BTC/USDT:USDT'], cutoff_ms=start+5*3600000)
+        limited = Path(cutoff['datadir'])/'futures'/exported.name
+        frozen = json.loads(gzip.decompress(limited.read_bytes()))
+        self.assertEqual(frozen[-1], [start+5*3600000, 100.,100.,100.,100.,0])
+        proof = json.loads(P.pinned(output['evidence']))
+        self.assertEqual(proof['tasks'][day]['originals'], available['tasks'][day]['originals'])
+        old_calls = self.source.calls.copy()
+        self.assertEqual(P.collect(root, files=8, read=self.source.read)['tasks'], {'ACQUIRED':4})
+        self.assertEqual(self.source.calls, old_calls)
+        self.assertEqual(P.export_native(root, ['BTC/USDT:USDT']), output)
+
+    def test_missing_daily_object_and_divergent_overlap_keep_export_incomplete(self):
+        root, month, day = self.monthly_mark_with_gap()
+        url = P.ARCHIVE+day+'.CHECKSUM'
+        self.source.failures[url] = HTTPError(url, 404, 'fixture absent', None, None)
+        result = P.collect(root, files=1, read=self.source.read)
+        self.assertEqual(result['tasks'], {'ACQUIRED':3, 'MISSING':1})
+        with self.assertRaisesRegex(ValueError, 'export_incomplete'):
+            P.export_native(root, ['BTC/USDT:USDT'])
+        raw = self.source.archive(day)
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            name, = z.namelist()
+            header, first, tail = z.read(name).split(b'\n', 2)
+        storage = io.BytesIO()
+        with zipfile.ZipFile(storage, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr(name, header+b'\n'+first.replace(b',101,', b',102,')+b'\n'+tail)
+        self.source.failures.clear()
+        self.source.zips[day] = storage.getvalue()
+        P.collect(root, files=1, retry=True, read=self.source.read)
+        self.assertEqual(P.load_manifest(root)['tasks'][day]['failed_attempts'], 1)
+        with self.assertRaisesRegex(ValueError, 'pit_native_daily_overlap_conflict'):
+            P.export_native(root, ['BTC/USDT:USDT'])
+
     def test_current_exchange_info_451_does_not_erase_retired_denominator(self):
         self.discover()
         before=deepcopy(self.state()['symbols'])

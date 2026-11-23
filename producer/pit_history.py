@@ -11,6 +11,7 @@ Official format: https://github.com/binance/binance-public-data
 from contextlib import contextmanager
 import csv
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import fcntl
 import gzip
 import hashlib
@@ -116,8 +117,8 @@ def recover_task(folder, key, task):
     path = folder / 'receipts' / (digest(key.encode()) + '.json')
     if path.exists():
         saved = json.loads(path.read_bytes())
-        if (saved['key'] != key or any(saved['task'][k] != task[k]
-                for k in ('symbol', 'kind', 'start_ms', 'end_ms'))):
+        if (saved['key'] != key or any(saved['task'].get(k) != task.get(k)
+                for k in ('symbol', 'kind', 'start_ms', 'end_ms', 'repairs_monthly'))):
             raise ValueError('pit_checkpoint_identity')
         task.update(saved['task'])
     return path
@@ -276,6 +277,24 @@ def plan_tasks(state):
     return tasks
 
 
+def daily_repairs(key, task):
+    """Only day objects touched by gaps in an observed, nonempty monthly candle file."""
+    if (not key.startswith('data/futures/um/monthly/') or task['kind'] == 'fundingRate'
+            or task['state'] != 'ACQUIRED' or not task['coverage']['rows']):
+        return {}
+    symbol, kind = task['symbol'], task['kind']
+    repairs = {}
+    for left, right in task['coverage']['gaps']:
+        first_day = left - left % 86400000
+        for stamp, start, _ in periods(first_day, right, 'daily'):
+            daily = f'data/futures/um/daily/{kind}/{symbol}/1h/{symbol}-1h-{stamp}.zip'
+            # Keep the whole day in range, including the existing hours needed
+            # to check that archive overlaps still agree.
+            repairs[daily] = dict(symbol=symbol, kind=kind, state='PENDING', repairs_monthly=key,
+                start_ms=max(start, task['start_ms']), end_ms=min(start + 86400000, task['end_ms']))
+    return repairs
+
+
 def decode_archive(raw, key, task):
     """Validate actual CSV rows; no fake empty data and no fixed funding clock."""
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -366,6 +385,12 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url):
                 task['failed_attempts'] = task.get('failed_attempts', 0) + 1
                 task['last_failure'] = task['error']
             atomic(receipt, dict(key=key, task=task))
+        # Leave replacement originals and counters in the same task ledger.
+        repairs = {daily: candidate for key, task in state['tasks'].items()
+                   if not selected or task['symbol'] in selected
+                   for daily, candidate in daily_repairs(key, task).items()}
+        for key, task in repairs.items():
+            state['tasks'].setdefault(key, task)
         # Rehash completed data at export/consumer use, not before every next
         # download batch. Rewrite this potentially large index only once/batch.
         atomic(path, state)
@@ -385,11 +410,50 @@ def summary(state):
                 settlement_mark='REQUIRES_EXACT_FUNDING_API_OR_OTHER_ORIGINAL')
 
 
+def archive_rows(task):
+    for pin in task['originals'].values():
+        pinned(pin)
+    return json.loads(pinned(task['selected']))
+
+
+def native_archive_rows(key, task, all_tasks, failure):
+    if task['state'] != 'ACQUIRED' or not task['coverage']['rows']:
+        raise ValueError(failure)
+    rows = archive_rows(task)
+    if not task['coverage']['gaps']:
+        return rows
+    # The monthly payload and its gap report remain untouched. Only its
+    # declared daily alternates may complete the requested hours.
+    by_hour = {row[0]: row for row in rows}
+    if len(by_hour) != len(rows):
+        raise ValueError('pit_native_duplicate_timestamp')
+    repairs = daily_repairs(key, task)
+    if not repairs:
+        raise ValueError(failure)
+    for daily, expected in repairs.items():
+        alternate = all_tasks.get(daily)
+        if (alternate is None or alternate['state'] != 'ACQUIRED'
+                or any(alternate.get(k) != expected[k] for k in
+                       ('symbol', 'kind', 'repairs_monthly', 'start_ms', 'end_ms'))):
+            raise ValueError(failure)
+        for row in archive_rows(alternate):
+            hour = row[0]
+            if hour not in by_hour:
+                by_hour[hour] = row
+            elif tuple(map(Decimal, by_hour[hour])) != tuple(map(Decimal, row)):
+                raise ValueError('pit_native_daily_overlap_conflict')
+    needed = range(task['start_ms'], task['end_ms'], 3600000)
+    if len(by_hour) != len(needed) or any(hour not in by_hour for hour in needed):
+        raise ValueError(failure)
+    return [by_hour[hour] for hour in needed]
+
+
 def export_native(root, pairs, *, cutoff_ms=None):
     """Project actual collected data into the existing native history input names.
 
-    All selected symbols stay in the denominator. Missing files/gaps block this
-    projection; no zero funding or imputed candles. Native funding flooring is
+    All selected symbols stay in the denominator. Verified daily candles can
+    fill holes in a monthly archive. Untouched gaps block the projection.
+    Native funding flooring is
     disclosed while exact event clocks remain in the hash-bound originals.
     """
     if not pairs or len(pairs) != len(set(pairs)):
@@ -406,14 +470,14 @@ def export_native(root, pairs, *, cutoff_ms=None):
             if symbol not in state['symbols']:
                 raise ValueError('pit_export_unknown_symbol')
             for kind, suffix in zip(KINDS, ('1h-futures', '1h-mark', '1h-funding_rate')):
-                tasks = [t for t in state['tasks'].values() if t['symbol']==symbol and t['kind']==kind]
-                if (not tasks or any(t['state'] != 'ACQUIRED' or t['coverage']['gaps'] or not t['coverage']['rows'] for t in tasks)):
-                    raise ValueError('pit_export_incomplete:' + symbol + ':' + kind)
+                tasks = [(key, task) for key, task in state['tasks'].items()
+                         if task['symbol'] == symbol and task['kind'] == kind and 'repairs_monthly' not in task]
+                failure = 'pit_export_incomplete:' + symbol + ':' + kind
+                if not tasks:
+                    raise ValueError(failure)
                 values = {}
-                for task in tasks:
-                    for pin in task['originals'].values():
-                        pinned(pin)
-                    for row in json.loads(pinned(task['selected'])):
+                for key, task in tasks:
+                    for row in native_archive_rows(key, task, state['tasks'], failure):
                         stamp = row[0]
                         if cutoff_ms is not None and stamp > cutoff_ms:
                             continue
