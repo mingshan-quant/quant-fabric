@@ -45,7 +45,7 @@ class CurrentPredecessor(unittest.TestCase):
             'manifest_sha256':'6'*64,'profile_sha256':'8'*64,'standby_profile_sha256':'9'*64,
             'old_release':str(base/'parent'),'old_manifest_sha256':'a'*64,
             'old_financial_source_commit':'4'*40,'old_policy_hash':'7'*64,
-            'commission_source':{'account_scope':['LIVE','binance','synthetic-account']}}
+            'commission_source':{'account_scope':['LIVE','binance','synthetic-account'],'max_age_seconds':600}}
         raw=self.o.wire(self.plan);(self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json').write_bytes(raw)
         self.h.CURRENT_PREDECESSOR_PLAN_SHA256=self.h.sha(raw)
         with sqlite3.connect(self.o.ROOT/'consumer.sqlite3')as c:
@@ -77,6 +77,7 @@ class CurrentPredecessor(unittest.TestCase):
         meta,actual=self.o.before_post_meta()
         self.assertEqual((actual,meta['old_run_id']),(pin,'live-'+'2'*32))
         self.assertNotIn('_READONLY_BEFORE_POST_META',g)
+        self.assertTrue(g['_CURRENT_ADOPT_META_WRITTEN'])
         self.assertEqual(meta['source_commit'],self.plan['source_commit'])
 
     def test_race_after_fresh_precheck_refuses_before_any_metadata_or_hold(self):
@@ -258,6 +259,31 @@ class CurrentPredecessor(unittest.TestCase):
         self.assertEqual(wait.call_args.kwargs,{'timeout':570})
         ready=json.loads((self.h.WORK/'R187_CURRENT_PUBLICATION_READY.json').read_bytes())
         self.assertEqual(ready['publication_until'],p0['publication_until'])
+
+    def test_known_short_fee_lifetime_refuses_before_any_metadata_or_hold(self):
+        g=vars(self.o)
+        hold=Mock()
+        g['hold_before_post']=hold
+        context={'m':{'commission_source':{'max_age_seconds':60}}}
+        with patch.object(self.h,'prepare_checked',return_value=context), \
+             patch.object(self.h,'freeze_current_predecessor')as freeze:
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_FEE_MAX_AGE_TOO_SHORT_BEFORE_HOLD'):
+                self.h.adopt(g)
+        freeze.assert_not_called()
+        hold.assert_not_called()
+
+    def test_losing_adopt_cannot_write_owner_transport_failure(self):
+        g=vars(self.o)
+        original=self.h.WORK/self.o.BEFORE_POST_META_NAME
+        original.write_text('immutable intent from the other invocation')
+        event=Mock()
+        g['event']=event
+        with patch.object(self.h,'load_operator',return_value=g), \
+             patch.object(self.h.sys,'argv',['entry','--adopt']),patch('builtins.print'):
+            self.assertEqual(self.h.main(),1)
+        event.assert_not_called()
+        self.assertNotIn('_CURRENT_ADOPT_META_WRITTEN',g)
+        self.assertEqual(original.read_text(),'immutable intent from the other invocation')
 
     def test_mini_publication_budget_uses_durable_absolute_deadline(self):
         local=load('OWNER_R187_COORDINATED_ADOPT')

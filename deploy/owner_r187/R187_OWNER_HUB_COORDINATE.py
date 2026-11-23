@@ -120,6 +120,7 @@ def freeze_current_predecessor(g,p0):
     g['sync_directory'](WORK)
     need(g['read'](path,maximum=100000)==raw,'CURRENT_FROZEN_META_READBACK_CHANGED')
     del g['_READONLY_BEFORE_POST_META']
+    g['_CURRENT_ADOPT_META_WRITTEN']=True
 
 
 def prepare_checked(g,*,allow_exposure=False):
@@ -744,7 +745,10 @@ def adopt(g):
     p0=prepare_checked(g)
     need(p0['m'].get('uninitialized_predecessor')is None,'COMMITTED_SELECTION_REQUIRES_RESUME')
     current=CURRENT_PREDECESSOR_PLAN_SHA256 is not None
-    if current:freeze_current_predecessor(g,p0)
+    if current:
+        need(p0['m']['commission_source']['max_age_seconds']>2*PUBLICATION_RECOVERY_RESERVE_SECONDS,
+             'CURRENT_FEE_MAX_AGE_TOO_SHORT_BEFORE_HOLD')
+        freeze_current_predecessor(g,p0)
     with g['hold_before_post'](p0):
         api=api_adopt(g,p0)
         if 'commission_source'in p0['m']:
@@ -805,7 +809,8 @@ def main():
     except BaseException as error:
         code=str(error)if re.fullmatch('[A-Z0-9_]{1,160}',str(error))else type(error).__name__
         # The original hold/finish functions retain their fence and original events.
-        if g is not None and sys.argv[1:]==['--adopt']:
+        if (g is not None and sys.argv[1:]==['--adopt']
+                and (CURRENT_PREDECESSOR_PLAN_SHA256 is None or g.get('_CURRENT_ADOPT_META_WRITTEN')is True)):
             try:g['event'](WORK,'R187_HUB_COORDINATION_FAILED_INSPECT_ONLY',{'error_code':code,'old_parent_auto_restart':False})
             except BaseException:pass
         if g is not None and sys.argv[1:]==['--resume'] and CURRENT_PREDECESSOR_PLAN_SHA256 is not None:
