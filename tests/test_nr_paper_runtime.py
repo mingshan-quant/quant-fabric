@@ -1,0 +1,437 @@
+"""ARM64 TEST installation with real Root and worker credentials."""
+
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import errno
+import json
+import os
+from pathlib import Path
+import platform
+import selectors
+import sqlite3
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+from tests import test_nr_paper_process as fixtures
+
+
+def _child():
+    from freqtrade.enums import ExitCheckTuple, ExitType
+    from freqtrade.persistence import Trade
+    from producer.nr_paper_runtime import native_worker
+
+    receipt = json.loads(sys.stdin.readline())
+    case = fixtures.PaperProcess()
+    case.now = datetime.fromisoformat(receipt['generated_at'])
+    case.pairs, case.run_id, case.digest = receipt['pairs'], receipt['run_id'], receipt['package_sha256']
+    inputs = Path(receipt['input_dir'])
+    case.state_root = inputs.parent.parent
+    case.files = {'strategy.py': (inputs/'strategies/strategy.py').read_bytes()}
+
+    def publish(value):
+        print(json.dumps(value), flush=True)
+
+    try:
+        case.enterContext(patch('socket.socket.connect', side_effect=AssertionError('NETWORK_FORBIDDEN')))
+        with native_worker(receipt):
+            db = case.state_root/'consumer.sqlite3'
+            with closing(sqlite3.connect(db.as_uri()+'?mode=ro', uri=True)) as read:
+                status, = read.execute('SELECT status FROM runs').fetchone()
+            for path in (inputs/'config.json', inputs.parent/'control', db):
+                if os.access(path, os.W_OK):
+                    raise AssertionError('protected_paper_path_writable')
+            bot = case.make_bot(receipt)
+            frames = case.analyze(bot)
+            pair = case.pairs[0]
+            tag = frames[pair].iloc[-1]['enter_tag']
+            publish(dict(stage=status, uid=os.geteuid(), gid=os.getegid(), pid=os.getpid()))
+            op = None
+            for line in sys.stdin:
+                op = line.strip()
+                if op in ('stop','release'):
+                    break
+                if op == 'enter':
+                    result = bot.execute_entry(pair, 20., 100., enter_tag=tag)
+                elif op == 'gate':
+                    result = bot._qf_guard.allow()
+                elif op == 'gate_at_expiry':
+                    result = bot._qf_guard.allow(now=datetime.fromisoformat(receipt['expires_at']))
+                elif op == 'close':
+                    trade, = Trade.get_open_trades()
+                    case.rates[pair] = 103.
+                    reason = bot.strategy.custom_exit(pair, trade, trade.open_date_utc+timedelta(hours=1), 103., 0.)
+                    assert reason == 'freqai_horizon_due'
+                    result = bot.execute_trade_exit(trade, 103., ExitCheckTuple(ExitType.CUSTOM_EXIT, reason))
+                else:
+                    raise AssertionError(op)
+                Trade.commit()
+                publish(dict(op=op, result=result))
+        if op == 'release':
+            publish(dict(op=op, result=True))
+            sys.stdin.readline()
+    finally:
+        case.doCleanups()
+
+
+@unittest.skipUnless(platform.machine() == 'aarch64' and os.geteuid() == 0,
+                     'ARM64 fixture with isolated SETUID/SETGID and CHOWN')
+class NativePaperRuntime(unittest.TestCase):
+    def test_split_process_install_reopen_and_real_sdk_round(self):
+        self._run_round(dynamic_fees=False)
+
+    @unittest.skipUnless(os.environ.get('QF_TEST_PAPER_WRITE') and os.environ.get('QF_TEST_FEE_READONLY'),
+                         'requires isolated named paper and fee volumes')
+    def test_real_fee_original_and_signer_mount(self):
+        self._run_round(dynamic_fees=True)
+
+    def _run_round(self, *, dynamic_fees):
+        from executor.account_native_client import atomic
+        from executor.account_native_root import NativeAccountRoot
+        from executor.daily_probe_ctl import stamp
+        from producer import nr_paper_outcome
+        from producer.nr_paper_custody import custody_tick
+        from producer.nr_paper_outcome import read_retained_round
+        from producer import nr_paper_process, nr_paper_runtime
+        from producer.nr_paper_runtime import confirm_native_load, observe_native, prepare_native
+
+        case = fixtures.PaperProcess('test_reference_fee_native_eth') if dynamic_fees else fixtures.PaperProcess()
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        case.state_root.parent.chmod(0o755)
+        share = (Path(os.environ['QF_TEST_PAPER_WRITE'])/'native_frozen_rounds'
+                 if dynamic_fees else case.state_root.parent/'shared_paper')
+        share.mkdir(mode=0o755)
+        case.state_root = share/case.digest
+        case.state_root.mkdir(mode=0o700)
+        self.enterContext(patch.object(nr_paper_outcome, 'PAPER_SHARED_STATE', share))
+        receipt = case.stage()
+        params = dict(account_policy=case.position_policy(), simulation_wallet=500, source_commit='5'*40,
+                      worker_uid=1000, worker_gid=1000)
+        if dynamic_fees:
+            case.fee_publish.chmod(0o755)
+            params['paper_commission'] = case.fee_spec
+        unrelated = Path(receipt['input_dir'])/'not-published.json'
+        unrelated.write_text('{}')
+        unrelated.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, 'runtime_input_members'):
+            prepare_native(receipt, **params)
+        self.assertEqual((unrelated.stat().st_mode&0o777, unrelated.stat().st_gid), (0o600,os.getegid()))
+        unrelated.unlink()
+        consumer, binding = prepare_native(receipt, **params)
+        _, same = prepare_native(receipt, **params)
+        self.assertEqual(same, binding)
+        self.assertEqual((consumer.db.stat().st_uid, consumer.db.stat().st_gid, consumer.db.stat().st_mode&0o777),
+                         (0,1000,0o640))
+        with self.assertRaisesRegex(ValueError, 'runtime_registry_conflict'):
+            prepare_native(receipt, **dict(params, source_commit='6'*40))
+        pins = {k:receipt[k] for k in ('run_id','package_sha256','prepared_sha256','public_config_sha256')}
+        expired_at = datetime.fromisoformat(receipt['expires_at']) + timedelta(seconds=1)
+
+        def expired_stage():
+            with (patch.object(nr_paper_process,'datetime',wraps=datetime) as environment,
+                  patch.object(nr_paper_runtime,'datetime',wraps=datetime) as runtime):
+                environment.now.return_value = runtime.now.return_value = expired_at
+                with self.assertRaisesRegex(ValueError,'expired_or_future'):
+                    nr_paper_process.read_stage(case.state_root,**pins)
+                return nr_paper_runtime.read_native_stage(case.state_root,**pins)
+
+        with self.assertRaisesRegex(ValueError,'expired_registered_book'):
+            expired_stage()
+
+        work = case.state_root/case.digest
+        log = self.enterContext((case.state_root.parent/'worker.stderr').open('w+'))
+        worker = subprocess.Popen([sys.executable, '-B', '-m', 'tests.test_nr_paper_runtime', 'child'], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=log, text=True, user=1000, group=1000, extra_groups=[])
+        def cleanup():
+            worker.stdin.close()
+            try:
+                worker.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait(timeout=5)
+            worker.stdout.close()
+        self.addCleanup(cleanup)
+        selector = self.enterContext(selectors.DefaultSelector())
+        selector.register(worker.stdout, selectors.EVENT_READ)
+
+        def output():
+            if not selector.select(20):
+                self.fail('paper worker did not report')
+            line = worker.stdout.readline()
+            if not line:
+                log.seek(0)
+                self.fail(log.read()[-5000:])
+            return json.loads(line)
+
+        def send(line):
+            worker.stdin.write(line+'\n')
+            worker.stdin.flush()
+
+        def order(op):
+            send(op)
+            value = output()
+            self.assertEqual(value['op'], op)
+            return value['result']
+
+        send(json.dumps(receipt))
+        self.assertEqual(output(), dict(stage='PREPARED', uid=1000, gid=1000, pid=worker.pid))
+        self.assertFalse(order('enter'))
+        with self.assertRaises(BlockingIOError):
+            prepare_native(receipt, **params)
+        self.assertEqual(consumer.db.stat().st_mode&0o777, 0o640)
+        loaded = confirm_native_load(consumer, binding, pid=worker.pid)
+        self.assertFalse(loaded['exchange_credentials_present'])
+
+        control = work/'control/entry_gate.json'
+        root = NativeAccountRoot(consumer, binding, worker_uid=1000)
+        exported = set()
+
+        def poll(first_pair_price=100., *, custody=False, at=None):
+            def quotes(pairs):
+                now = at or datetime.now(timezone.utc)
+                return {p:dict(mark=Decimal(str(first_pair_price if i==0 else 100.)), observed_at=stamp(now))
+                        for i,p in enumerate(pairs)}
+            from executor import freqtrade_supervisor as supervisor
+            risk = supervisor.risk_control
+            now = lambda: at or datetime.now(timezone.utc)
+            with (patch.object(supervisor, 'risk_control', side_effect=lambda *args:risk(*args, now=at)),
+                  patch.object(root, 'clock', side_effect=now),
+                  patch.object(root.gate, 'clock', side_effect=now)):
+                if custody:
+                    readback, notices = custody_tick(consumer,binding,root,pid=worker.pid,exported=exported,
+                        quote_source=quotes)
+                    return readback['account_gate'], notices
+                return observe_native(consumer, binding, root, pid=worker.pid, quote_source=quotes,
+                                      capture_plan=None)
+
+        selected = work/'control/worker_selected.json'
+        identity = json.loads(selected.read_bytes())
+        atomic(selected, dict(identity, start_ticks=identity['start_ticks']+1), mode=0o440)
+        with self.assertRaisesRegex(ValueError, 'observer_unselected_worker'):
+            poll(custody=True)
+        self.assertFalse(control.exists())
+        ready = control.with_name('shadow_ready.json')
+        self.assertFalse(ready.exists())
+        atomic(selected, identity, mode=0o440)
+        if dynamic_fees:
+            case.publish_fees(('-.0001','.00035'),('.00022','.00047'))
+            poll(custody=True)
+            self.assertFalse(ready.exists())
+            self.assertEqual(case.publish_fees(('.00015','.00035'),('.00022','.00047')),case.entry_fee_sha)
+            current = case.fee_publish/'CURRENT.json'
+            current.chmod(0o600)
+            poll(custody=True)
+            self.assertFalse(ready.exists())
+            current.chmod(0o644)
+        _, pending = poll(custody=True)
+        self.assertEqual(pending, [])
+        proof = json.loads(ready.read_bytes())
+        self.assertEqual(proof['state'], 'RUNNING_KEYLESS_TEST')
+        self.assertEqual(proof['control_sha256'], fixtures.P.S.file_hash(control))
+        self.assertFalse(proof['exchange_credentials_present'])
+        self.assertEqual((proof['package_sha256'],proof['prepared_sha256']),
+                         (receipt['package_sha256'],receipt['prepared_sha256']))
+        self.assertEqual((ready.stat().st_uid,ready.stat().st_mode&0o777), (0,0o444))
+        if dynamic_fees:
+            query = ("import json,os,sys\n"
+                     "from tests.test_nr_selected_shadow import IO\n"
+                     "assert os.statvfs('/papers').f_flag & os.ST_RDONLY\n"
+                     "reading = IO._native_shadow_ready(sys.argv[1].encode(),sys.argv[2],sys.argv[3])\n"
+                     "assert reading == json.loads(sys.argv[4]), reading\n")
+            subprocess.run([sys.executable,'-B','-c',query,case.unsigned.decode(),case.digest,
+                            receipt['prepared_sha256'],json.dumps({k:proof[k] for k in ('run_id','public_config_sha256')})],
+                           user=1000,group=1000,extra_groups=[],check=True,timeout=10)
+        previous = json.loads(control.read_bytes())
+        previous['paper_process']['start_ticks'] += 1
+        atomic(control, previous, mode=0o444)
+        self.assertEqual(order('gate'), [False, 'paper_process_unobserved'])
+        poll()
+        self.assertFalse(order('enter'))
+        self.assertEqual(poll()[0]['permit_state'], 'AUTHORIZED')
+        self.assertTrue(order('enter'))
+        before_fill = json.loads(control.read_bytes())
+        poll()
+        after_fill = json.loads(control.read_bytes())
+        self.assertEqual(after_fill['reconciliation'], 'PASS')
+        self.assertNotEqual(after_fill['snapshot_sha256'], before_fill['snapshot_sha256'])
+        self.assertEqual(expired_stage(),receipt)
+        self.assertEqual(order('gate_at_expiry'),[False,'entry_control_closed'])
+        self.assertFalse(order('enter'))
+        if dynamic_fees:
+            exit_fee_sha = case.publish_fees(('.00017','.00033'),('.00024','.00043'))
+        self.assertTrue(order('close'))
+        plan, = (work/'state/paper_entry_plans').glob('*.json')
+        context = json.loads(json.loads(plan.read_bytes())['opportunities'][case.pairs[0]])
+        slot = datetime.fromisoformat(context['candle_closed_at'])
+        cutoff = slot+timedelta(seconds=params['account_policy']['signal_ttl_seconds'])
+        archive = work/'paper_closed_rounds'/(plan.stem+'.json')
+        if dynamic_fees:
+            failure = OSError(errno.EIO,'isolated temporary read failure')
+            with patch.object(nr_paper_outcome,'_paper_fee_originals',side_effect=failure):
+                _, retry = poll(103.,custody=True)
+            self.assertEqual([(x['state'],x['plan_sha256']) for x in retry],[('INCOMPLETE',plan.stem)])
+            self.assertFalse(archive.exists())
+        early_wait = datetime.now(timezone.utc) < cutoff
+        if early_wait:
+            _, pending = poll(103., custody=True)
+            self.assertEqual(pending,[dict(plan_sha256=plan.stem,state='WAIT_ORIGINAL_SIGNAL_WINDOW')])
+            saved_archive = archive.read_bytes()
+            self.assertFalse((archive.parent/'slots').exists())
+        observed = max(datetime.now(timezone.utc), cutoff)+timedelta(seconds=1)
+        with patch.object(nr_paper_outcome, 'read_closed_round', wraps=nr_paper_outcome.read_closed_round) as capture:
+            _, sealed = poll(103., custody=True, at=observed)
+        loc, = sealed
+        self.assertEqual(loc.pop('state'),'RETAINED')
+        self.assertEqual(exported,{plan.stem})
+        self.assertEqual(capture.call_count, 0 if early_wait else 1)
+        if early_wait:
+            self.assertEqual(saved_archive, archive.read_bytes())
+        control_pin = fixtures.P.S.file_hash(control)
+        self.assertEqual(poll(103., custody=True, at=observed+timedelta(seconds=1))[1],[])
+        self.assertNotEqual(fixtures.P.S.file_hash(control), control_pin)
+        closed = read_retained_round(case.state_root, **loc)
+        execution = closed['round_execution']
+        self.assertEqual(closed['state'],'CLOSED')
+        charges = tuple(Decimal(execution['fees'][leg]['amount']) for leg in ('open','close'))
+        quantity = Decimal(execution['fills'][0]['quantity'])
+        net = quantity*3-sum(charges)+Decimal(execution['funding_fees'])
+        self.assertEqual(Decimal(execution['net_profit']),net.quantize(Decimal('.00000001')))
+        if dynamic_fees:
+            import ast
+            from tests.test_nr_selected_shadow import nr
+
+            parsed = ast.parse(case.files['strategy.py'])
+            names = {'EXECUTION_COMMISSION_READ','COMMISSION_OBSERVATIONS'}
+            frozen = {node.targets[0].id:ast.literal_eval(node.value) for node in parsed.body
+                      if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name)
+                      and node.targets[0].id in names}
+            request, = closed['round_execution']['entry_request_evidence']['requests']
+            body = json.loads(request['body'])
+            _, quotes, ref = nr.F._nr_paper_reference(closed,request,body,frozen)
+            self.assertEqual(ref['request_sha256'], request['body_sha256'])
+            self.assertNotIn('commission_quote',body)
+            self.assertEqual(quotes[case.pairs[0]]['fee_rate'],'0.00035')
+            self.assertEqual(quotes[case.pairs[1]]['fee_rate'],'0.00047')
+            fee_originals = json.loads(closed['originals']['reference_fees'])
+            self.assertEqual(fee_originals['fills']['EXIT']['source_sha256'],exit_fee_sha)
+            self.assertEqual(fee_originals['fills']['EXIT']['order']['fee']['rate'],.00033)
+            self.assertEqual(tuple(n.quantize(Decimal('.00000001')) for n in charges),
+                             (Decimal('.01526'),Decimal('.01481964')))
+            revisions = dict(fee_originals['sources'],**{exit_fee_sha:'{}'})
+            changed = dict(closed, originals=dict(closed['originals'],
+                reference_fees=json.dumps(dict(fee_originals,sources=revisions))))
+            with self.assertRaisesRegex(ValueError,'NR_PAPER_REFERENCE_FEE_ORIGINAL'):
+                nr.F._nr_paper_reference(changed,request,body,frozen)
+            exit_fill = dict(fee_originals['fills']['EXIT'],role='maker')
+            wrong_role = dict(fee_originals['fills'],EXIT=exit_fill)
+            changed['originals']['reference_fees'] = json.dumps(dict(fee_originals,fills=wrong_role))
+            with self.assertRaisesRegex(ValueError,'NR_PAPER_REFERENCE_FEE_ORIGINAL'):
+                nr.F._nr_paper_reference(changed,request,body,frozen)
+        else:
+            self.assertEqual(execution['net_profit'],'1.2371936')
+        locator, = (archive.parent/'slots').glob('*/*.json')
+        query = ("import hashlib,json,os,pathlib,sys\n"
+                 "from producer.paper_forward_comparison import read_retained_paper_slot\n"
+                 "archive, locator, root = map(pathlib.Path, sys.argv[1:4])\n"
+                 "assert not any(os.access(p, os.W_OK) for p in (archive, locator, locator.parent))\n"
+                 "assert hashlib.sha256(archive.read_bytes()).hexdigest() == json.loads(locator.read_bytes())['archive_sha256']\n"
+                 "result = read_retained_paper_slot(root, **json.loads(sys.argv[4]), owner=0)\n"
+                 "assert result['state'] == 'CLOSED' and result['event']['reconcile'] == 'PASS'\n")
+        slot_query = dict(run_id=receipt['run_id'], package_sha256=case.digest,
+                          public_config_sha256=receipt['public_config_sha256'], pair=case.pairs[0],
+                          signal_at=context['candle_closed_at'])
+        read_root, read_archive, read_locator = case.state_root, archive, locator
+        if dynamic_fees:
+            read_root = Path('/papers')/read_root.relative_to(share.parent)
+            read_archive = read_root/archive.relative_to(case.state_root)
+            read_locator = read_root/locator.relative_to(case.state_root)
+        subprocess.run([sys.executable, '-B', '-c', query, str(read_archive), str(read_locator),
+                        str(read_root), json.dumps(slot_query)], check=True,
+            user=1000, group=1000, extra_groups=[], text=True, timeout=10)
+        for original in (archive, locator):
+            self.assertEqual((original.stat().st_uid,original.stat().st_gid,original.stat().st_mode&0o777), (0,1000,0o440))
+        self.assertTrue(order('release'))
+        self.assertIsNone(worker.poll())
+        with self.assertRaisesRegex(ValueError, 'load_process_binding'):
+            poll(103.)
+        send('stop')
+        self.assertEqual(worker.wait(timeout=20), 0)
+        with self.assertRaises(FileNotFoundError):
+            confirm_native_load(consumer, binding, pid=worker.pid)
+        original_db = consumer.db.read_bytes()
+        aborted = subprocess.run([sys.executable, '-B', '-c',
+                                  "import os,sqlite3,sys\n"
+                                  "db=sqlite3.connect(sys.argv[1])\n"
+                                  "db.execute('PRAGMA cache_size=1')\n"
+                                  "db.execute('BEGIN IMMEDIATE')\n"
+                                  "db.execute('UPDATE runs SET record=?,status=?',(b'broken'*90000,'TEST_UNCOMMITTED'))\n"
+                                  "os._exit(23)", str(consumer.db)], check=False, timeout=10)
+        self.assertEqual(aborted.returncode, 23)
+        self.assertTrue(consumer.db.with_name('consumer.sqlite3-journal').is_file())
+        self.assertNotEqual(consumer.db.read_bytes(), original_db)
+        with self.assertRaises(sqlite3.OperationalError):
+            expired_stage()
+        with self.assertRaisesRegex(ValueError,'expired_book_recovery_identity'):
+            nr_paper_runtime.expired_native_binding(receipt,restore_as=dict(binding,run_id='different'))
+        self.assertEqual(nr_paper_runtime.expired_native_binding(receipt,restore_as=binding),binding)
+        self.assertEqual(expired_stage(),receipt)
+        _, reopened = prepare_native(receipt, **params)
+        self.assertEqual(reopened, binding)
+        self.assertEqual(consumer.db.stat().st_mode&0o777, 0o640)
+        self.assertEqual(consumer.db.read_bytes(), original_db)
+        self.assertEqual(read_retained_round(case.state_root, **loc), closed)
+        print('NR_PAPER_SPLIT_ROUND '+json.dumps(dict(
+            root_uid=os.geteuid(), worker_uid=1000, worker_pid=worker.pid, package=case.digest,
+            plan=plan.stem, event=closed['event']['event_id'], source=closed['source_sha256'],
+            archive=loc['archive_sha256'], reconcile=closed['event']['reconcile'],
+            net_profit=closed['round_execution']['net_profit'],
+            registry_mode=oct(consumer.db.stat().st_mode&0o777), image=loaded['engine_image'],
+            early_wait_verified=early_wait,
+            custody_auto_capture=True, signer_readonly_mount=dynamic_fees,
+            reference_fee_archive_verified=dynamic_fees, readiness_sha256=fixtures.P.S.file_hash(ready),
+            scope='KEYLESS_ISOLATED_TEST_WITH_FIXTURE_MARKET')),flush=True)
+
+
+class PaperTerminalSelection(unittest.TestCase):
+    def test_original_zero_fill_cancel_is_not_a_closed_round(self):
+        from executor.freqtrade_supervisor import collect_native
+        from producer.nr_paper_custody import _settled_plans, _terminal_without_fill
+
+        with patch.object(sys,'path',[str(Path(__file__).resolve().parent),*sys.path]):
+            from test_r40_cancel_terminal import Cancel
+
+        case = Cancel('test_cancel_durable_before_delete_settles_and_repeat_preserves_receipt')
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        oid, before = case.cancel_delete()
+        case.now += timedelta(seconds=1)
+        case.poll()
+        self.assertEqual(case.roots(),[('SETTLED',oid)])
+        snapshot = collect_native(case.state,case.record)
+        with closing(sqlite3.connect(case.consumer.db)) as db:
+            body, receipt = map(json.loads,db.execute('SELECT body,receipt FROM account_gate_intents').fetchone())
+
+        def selection():
+            return _settled_plans(case.consumer,case.peer,case.base,set(),snapshot_sha256=snapshot['snapshot_sha256'])
+
+        self.assertEqual(selection(),[])
+        with patch.object(case.peer,'terminal_cancel',return_value=None):
+            with self.assertRaisesRegex(ValueError,'custody_settled_plan_missing'):
+                selection()
+        item = dict(state_path=case.state,record=case.record)
+        order = dict(order_id=oid,ft_pair=body['pair'],status='canceled',ft_is_open=0,
+                     ft_trade_id=1,amount=before['amount'],remaining=before['amount'],filled=0)
+        retained = dict(orders=[order],trades=[dict(id=1,is_open=0)])
+        self.assertTrue(_terminal_without_fill(case.peer,item,body,receipt,retained))
+        retained['orders'][0] = dict(order,filled='.001')
+        self.assertFalse(_terminal_without_fill(case.peer,item,body,receipt,retained))
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['child']:
+        _child()
+    else:
+        unittest.main()

@@ -1,0 +1,198 @@
+"""Original Host monitor; injected Docker outcomes and a separately runnable offline mount test."""
+from copy import deepcopy
+from datetime import datetime,timedelta,timezone
+import hashlib,io,json,os
+from pathlib import Path
+import subprocess,sys,tarfile,tempfile,unittest,uuid
+from unittest.mock import patch
+
+from producer import macos_resident_host as host, native_paper_host as paper
+
+
+def fixture_state():
+    parent=dict(Id='1'*64,HostConfig=dict(Mounts=[
+        paper.volume('qf-application',paper.ROOT),paper.volume('qf-paper','/papers'),
+        *(paper.volume('qf-data',paper.ROOT+'/'+area,'runtime/'+area,False) for area in ('state','freeze'))]))
+    spec=dict(code_volume='qf-test-code',code_sha256='a'*64,policy_volume='qf-policy',policy_sha256='b'*64,source_commit='c'*40)
+    view=dict(selection_id='d'*64,package_id='research-01-forward-'+'f'*32,checkpoint_id='f'*64,
+        prepared_sha256='e'*64,package_sha256='2'*64,origin_trial_record_id='a'*64,
+        expires_at=(datetime.now(timezone.utc)+timedelta(minutes=10)).isoformat())
+    return parent,spec,view
+
+
+class Engine:
+    def __init__(self,parent,spec,view):
+        self.parent,self.spec,self.view=parent,spec,view
+        self.calls=[];self.ids=[];self.last_object=None;self.count=0;self.lose=None
+        self.terminal=None
+    def call(self,args,timeout=20):
+        self.calls.append(list(args))
+        op=args[0];result=''
+        if op=='exec':result=json.dumps(self.terminal if args[-4]==paper.PAPERS else self.view)
+        elif op=='ps':result='\n'.join(self.ids)
+        elif op=='image':result='{"Env":["PATH=/bin"]}'
+        elif op=='run':result='"PAPER_INPUTS_AND_DIRECTORY_VERIFIED"'
+        elif op=='create':
+            self.count+=1;cid='8'*64;self.ids=[cid];result=cid
+            opts=lambda k:[args[i+1] for i,v in enumerate(args) if v==k]
+            mounts=[]
+            for raw in opts('--mount'):
+                fields=dict(p.split('=',1) for p in raw.split(',') if '=' in p)
+                m=dict(Type='volume',Source=fields['src'],Target=fields['dst'],VolumeOptions={'NoCopy':True})
+                if 'volume-subpath' in fields:m['VolumeOptions']['Subpath']=fields['volume-subpath']
+                if 'readonly' in raw.split(','):m['ReadOnly']=True
+                mounts.append(m)
+            self.last_object=dict(Id=cid,Image=host.IMAGE,Name='/'+opts('--name')[0],Config=dict(Image=host.IMAGE,User='0:0',WorkingDir=paper.CODE,
+                Entrypoint=[paper.PYTHON],Cmd=args[args.index(host.IMAGE)+1:],Env=['PATH=/bin',*opts('--env')],
+                Labels=dict(x.split('=',1) for x in opts('--label'))),
+                HostConfig=dict(NetworkMode=paper.NETWORK,ReadonlyRootfs=True,Privileged=False,CapDrop=['ALL'],CapAdd=['CAP_'+c for c in opts('--cap-add')],
+                    SecurityOpt=['no-new-privileges'],Memory=1024**3,MemorySwap=1024**3,NanoCpus=10**9,PidsLimit=128,
+                    AutoRemove=False,RestartPolicy=dict(Name='no',MaximumRetryCount=0),IpcMode='private',Runtime='runc',Mounts=mounts,
+                    Tmpfs={'/tmp':'rw,nosuid,nodev,size=128m'}),Mounts=[dict(Type='volume',Destination=m['Target'],Name=m['Source'],
+                    RW=not m.get('ReadOnly',False)) for m in mounts],State=dict(Status='created',Running=False,StartedAt='0001-01-01T00:00:00Z'))
+        elif op=='start':
+            self.last_object['State']=dict(Status='running',Running=True,StartedAt='2026-01-01T10:00:00Z')
+        else:raise AssertionError(args)
+        if op==self.lose:
+            self.lose=None
+            raise subprocess.TimeoutExpired(op,timeout)
+        return subprocess.CompletedProcess(args,0,result.encode(),b'')
+    def inspect(self,_):
+        return deepcopy(self.last_object)
+
+
+class HostPaper(unittest.TestCase):
+    def setUp(self):
+        self.parent,self.spec,self.view=fixture_state()
+        self.engine=Engine(self.parent,self.spec,self.view);self.state={'native_history':{'phase':'old-four-arms'}}
+        self.saved=[]
+        self.module=Path(paper.__file__).read_bytes()
+        self.mon=paper.Monitor(config=self.spec,forward_sha='a'*64,parent=self.parent,image=host.IMAGE,
+            call=self.engine.call,inspect=self.engine.inspect,state=self.state,persist=lambda s:self.saved.append(deepcopy(s)),module_bytes=self.module)
+    def tick(self):
+        self.mon.next_read=0;self.mon.tick()
+    def test_absence_expiry_foreign_and_descriptor_mismatch_preserve_parent(self):
+        self.engine.view=None;self.tick()
+        self.engine.view=dict(self.view,expires_at='2001-01-01T00:00:00Z');self.tick()
+        self.engine.view=self.view;self.engine.ids=['6'*64];self.tick()
+        self.assertEqual(self.engine.count,0)
+        self.assertEqual(self.state['native_paper']['reason'],'paper_exact_name_without_host_intent')
+        self.assertEqual(self.state['native_history'],{'phase':'old-four-arms'})
+        self.assertNotIn('start',[r[0] for r in self.engine.calls])
+    def test_lost_create_and_start_recover_same_cid_and_known_failure_restarts_same(self):
+        self.engine.lose='create';self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'CREATE_INTENT')
+        self.engine.lose='start';self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'START_INTENT')
+        self.tick();self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
+        tested=len(self.engine.calls);self.mon.tick();self.assertEqual(len(self.engine.calls),tested)
+        self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=23)
+        self.tick();self.tick()
+        self.assertEqual(self.engine.count,1)
+        self.assertEqual([cmd[1] for cmd in self.engine.calls if cmd[0]=='start'],['8'*64]*2)
+        self.engine.last_object['HostConfig']['Mounts'][-1]['VolumeOptions']['Subpath']=''
+        self.tick();self.assertEqual(self.state['native_paper']['reason'],'paper_child_mount_options')
+        self.engine.ids=[];self.tick();self.assertEqual(self.state['native_paper']['reason'],'paper_original_container_missing')
+        self.assertEqual(self.engine.count,1)
+    def test_definite_daemon_rejection_retries_one_original_and_timeout_does_not(self):
+        original=self.mon.call
+        def refuse(args,timeout=20):
+            if args[0]!='start':
+                return original(args,timeout=timeout)
+            self.engine.calls.append(args)
+            self.engine.last_object['State'].update(Error='OCI runtime refused this start',ExitCode=127,Pid=0)
+            return subprocess.CompletedProcess(args,1,b'',b'refused')
+        self.mon.call=refuse
+        for _ in range(10):
+            self.tick()
+        state=self.state['native_paper']
+        self.assertEqual(state['phase'],'START_REJECTED')
+        self.assertEqual(state['reason'],'paper_same_container_restart_budget')
+        self.assertEqual(self.engine.count,1)
+        self.assertEqual([r[1] for r in self.engine.calls if r[0]=='start'],['8'*64]*4)
+
+        self.setUp()
+        original=self.mon.call
+        def before_daemon(args,timeout=20):
+            if args[0]!='start':
+                return original(args,timeout=timeout)
+            self.engine.calls.append(args)
+            raise subprocess.TimeoutExpired(args,timeout)
+        self.mon.call=before_daemon
+        self.tick();self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'START_INTENT')
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+            self.tick();self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'HOLD_UNKNOWN_START')
+        self.assertEqual([r[1] for r in self.engine.calls if r[0]=='start'],['8'*64])
+
+    def test_orderly_restart_preserves_failure_budget_and_verified_expiry_allows_next_pin(self):
+        self.tick();self.tick()
+        for _ in range(5):
+            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+            self.tick();self.tick()
+            self.assertEqual(self.state['native_paper']['start_attempts'],1)
+        self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+        self.engine.terminal=dict(state='EXPIRED_FLAT')
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+            self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'FINISHED')
+        self.assertEqual(self.state['native_paper']['observation'],'ORIGINAL_EXPIRED_FLAT_PROOF')
+        self.mon.forward='f'*64
+        self.mon.config_sha='f'*64
+        self.engine.view=dict(self.view,selection_id='e'*64,package_sha256='3'*64)
+        self.engine.ids=[]
+        self.tick()
+        self.assertEqual(self.engine.count,2)
+        self.assertEqual(self.state['native_paper']['view'],self.engine.view)
+
+    def test_exact_created_container_expiring_before_first_start(self):
+        self.engine.lose='create';self.tick()
+        before=self.state['native_paper']['view']['expires_at']
+        later=datetime.fromisoformat(before)+timedelta(seconds=1)
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=later
+            self.tick()
+        self.assertEqual(self.state['native_paper']['observation'],'EXPIRED_BEFORE_FIRST_START')
+        self.assertEqual(self.engine.count,1)
+        self.assertNotIn('start',[r[0] for r in self.engine.calls])
+
+    def test_exit_zero_reopens_same_registered_cid_once_after_expiry_without_flat_claim(self):
+        self.tick();self.tick()
+        cid=self.state['native_paper']['container_id']
+        later=datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value=later
+            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+            self.tick();self.tick()
+            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+            self.tick();self.tick()
+        self.assertEqual(self.state['native_paper']['phase'],'EXITED_ZERO_REVIEW')
+        self.assertEqual(self.engine.count,1)
+        self.assertEqual([r[1] for r in self.engine.calls if r[0]=='start'],[cid,cid])
+    def test_no_durable_intent_means_no_create(self):
+        with patch.object(self.mon,'persist',side_effect=OSError('isolated full disk')):
+            self.tick()
+        self.assertEqual(self.engine.count,0)
+        self.assertEqual(self.state,{'native_history':{'phase':'old-four-arms'}})
+
+    def test_disabled_no_calls_and_code_is_pinned(self):
+        self.assertIsNone(host.paper_monitor({},None,None,None,{},None))
+        pin=dict(filename='native_paper_host.py',bytes=len(self.module),sha256='0'*64)
+        with self.assertRaisesRegex(ValueError,'paper_Host_source_changed'):
+            host.paper_monitor({'native_paper':dict(self.spec,module=pin)},self.parent,None,None,{},None)
+    def test_missing_original_hash_is_never_a_selection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder).resolve();p=root/'config/forward_prepare.json';p.parent.mkdir()
+            p.write_text(json.dumps(dict(paper_shadow={'selection_id':self.view['selection_id']})))
+            h=hashlib.sha256(p.read_bytes()).hexdigest()
+            self.assertIsNone(paper.selection_view(root,h))
+            with self.assertRaisesRegex(ValueError,'config_pin'):
+                paper.selection_view(root,'1'*64)
+            sel=root/'state/native_paper_selections'/(self.view['selection_id']+'.json');sel.parent.mkdir(parents=True)
+            sel.write_text(json.dumps({'selection_id':self.view['selection_id'],'package_id':self.view['package_id'],
+                                       'checkpoint_id':self.view['checkpoint_id']}))
+            with self.assertRaisesRegex(ValueError,'selection_changed'):
+                paper.selection_view(root,h)

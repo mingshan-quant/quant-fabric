@@ -123,6 +123,23 @@ class Papers(unittest.TestCase):
         with patch.dict(B.MINI_LIMITS, file=8), self.assertRaises(B.Refusal):
             self.capture()
 
+    def test_large_funding_source_is_streamed_and_an_unrelated_file_stays_bounded(self):
+        source = self.model.parent.parent / "qf_forward_dd_sources_107f2cfafb2bf974.json"
+        source.write_bytes(b'{"original_funding_pages":"' + b'a' * (1 << 20) + b'"}')
+        name = "papers/" + str(source.relative_to(self.papers))
+        restored = self.root / "funding-restore"
+        restored.mkdir()
+        with patch.dict(B.MINI_LIMITS, file=32768):
+            raw, meta = self.capture()
+            proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+            self.assertEqual(proof["state"], "RESTORE_VERIFIED")
+            self.assertEqual(meta["files"][name]["bytes"], source.stat().st_size)
+            self.assertEqual((restored / name).read_bytes(), source.read_bytes())
+            unrelated = source.with_name("unrelated-large.json")
+            source.rename(unrelated)
+            with self.assertRaisesRegex(B.Refusal, "REGULAR_BOUND"):
+                self.capture()
+
     def test_nested_rule_arms_and_top_minute_wal_restore_with_all_parents(self):
         expected = {"papers/freqai/trades.dryrun.sqlite"}
         for scope in ("rules/fade", "rules/follow", "minute-baseline"):

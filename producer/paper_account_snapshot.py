@@ -40,6 +40,163 @@ def _component(value):
     except (TypeError, ValueError, OverflowError):return UNKNOWN
 
 
+def flat_wallet_before_entry(wallets, *, registry, binding):
+    """Save the pre-plan original for one dedicated, flat native paper account.
+
+    Call in the paper writer before native_plan. Wallet refresh uses the native
+    ORM, while independent readonly SQLite queries verify the same committed
+    state and check the paper gate for reservations the wallet cannot see.
+    """
+    import json
+    import platform
+    import re
+    from executor.position_policy import policy_for
+    from freqtrade import __version__
+    from freqtrade.enums import RunMode, TradingMode
+    from freqtrade.persistence import Trade
+    from freqtrade.wallets import Wallets
+    from producer.freqai_research import _core_supply
+    from producer.node_runtime_v1 import LOCAL_IMAGE
+
+    core = _core_supply()
+    registry = Path(registry)
+    run_id, package_sha256 = binding['run_id'], binding['package_sha256']
+    scope = binding['account_gate_scope']
+    account_scope = [scope[k] for k in ('environment', 'exchange', 'account_id')]
+    scope_key = core.canonical(account_scope).decode()
+    policy_hash = core.digest(policy_for(scope))
+    if (type(wallets) is not Wallets or wallets._is_backtest or not Trade.use_db
+            or platform.system() != 'Linux' or platform.machine() not in ('arm64', 'aarch64')
+            or __version__ != '2026.10' or wallets._config.get('dry_run') is not True
+            or wallets._config.get('runmode') is not RunMode.DRY_RUN or account_scope[:2] != ['TEST','binance']
+            or wallets._config.get('trading_mode') != TradingMode.FUTURES
+            or wallets._config.get('margin_mode') != 'isolated'
+            or wallets._config.get('stake_currency') != 'USDT'
+            or not re.fullmatch('[0-9a-f]{64}', package_sha256)):
+        raise ValueError('independent_native_dryrun_wallet_required')
+    directory = registry.parent / package_sha256 / 'state'
+    trades = directory / 'trades.dryrun.sqlite'
+    journal = directory / 'entry_attempts.sqlite3'
+    session = Trade.session()
+    if session.new or session.dirty or session.deleted:
+        raise ValueError('paper_wallet_uncommitted_orm_state')
+    orm = session.get_bind().url
+    if (orm.drivername != 'sqlite' or orm.database != str(trades)
+            or wallets._config.get('db_url') != 'sqlite:///' + str(trades)
+            or any(p != p.resolve() or not p.is_file() or p.stat().st_nlink != 1 for p in (registry, trades, journal))
+            or registry.stat().st_mode & 0o022):
+        raise ValueError('paper_wallet_run_database_binding')
+
+    with closing(sqlite3.connect(registry.as_uri() + '?mode=ro', uri=True)) as db:
+        for alias, path in (('native', trades), ('worker', journal)):
+            db.execute('ATTACH DATABASE ? AS '+alias, (path.as_uri() + '?mode=ro',))
+        db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA trusted_schema=OFF')
+
+        def versions():
+            return tuple(db.execute('PRAGMA '+name+'.data_version').fetchone()[0]
+                         for name in ('main', 'native', 'worker'))
+        before = versions()
+        db.execute('BEGIN')
+        run = db.execute('SELECT record FROM runs WHERE run_id=? AND digest=? AND status=?',
+                         (run_id, package_sha256, 'RUNNING')).fetchone()
+        if run is None:
+            raise ValueError('paper_wallet_active_run_required')
+        record = json.loads(run[0])
+        engine = record['execution_profile']['engine']
+        if (record != binding or record['run_id'] != run_id or record['package_sha256'] != package_sha256
+                or record['mode'] != 'DRYRUN' or record['freqtrade_version_required'] != __version__
+                or engine['platform'] != 'linux/arm64' or engine['image'] != LOCAL_IMAGE
+                or core.digest(record['execution_profile']) != record['execution_profile_sha256']
+                or scope['execution_profile_sha256'] != record['execution_profile_sha256']
+                or core.digest(scope) != record['account_gate_config_sha256']
+                or scope['run_id'] != run_id or scope['package_sha256'] != package_sha256
+                or scope['live_enabled'] is not False or scope['legacy_run_ids']
+                or db.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',
+                              (scope_key,)).fetchone() != (policy_hash,)):
+            raise ValueError('paper_wallet_scope_binding')
+        if db.execute("""SELECT 1 FROM runs WHERE run_id != ? AND
+                json_extract(record,'$.account_gate_scope.environment')='TEST' AND
+                json_extract(record,'$.account_gate_scope.exchange')='binance' AND
+                json_extract(record,'$.account_gate_scope.account_id')=? LIMIT 1""",
+                      (run_id, scope['account_id'])).fetchone():
+            raise ValueError('paper_wallet_dedicated_account_required')
+        held = db.execute("""SELECT intent_id FROM account_gate_intents WHERE scope=? AND
+            (state IS NULL OR state NOT IN ('SETTLED','REJECTED','EXPIRED','NO_CREATE')) LIMIT 1""",
+                          (scope_key,)).fetchall()
+        pending = db.execute("""SELECT client_id FROM worker.account_native_requests AS r
+            WHERE phase IS NULL OR (phase != 'ABORTED_BEFORE_CREATE' AND
+              (phase != 'ORDER_RETURNED' OR NOT EXISTS (
+                SELECT 1 FROM account_gate_intents AS i WHERE i.scope=? AND i.client_order_id=r.client_id
+                  AND i.state='SETTLED'))) LIMIT 1""", (scope_key,)).fetchall()
+        if held or pending:
+            raise ValueError('paper_wallet_pending_reservation_or_dispatch')
+        open_trades = db.execute('SELECT id FROM native.trades WHERE is_open IS NOT 0 LIMIT 1').fetchall()
+        open_orders = db.execute("""SELECT o.order_id FROM native.orders AS o
+            LEFT JOIN native.trades AS t ON t.id=o.ft_trade_id WHERE t.id IS NULL
+            OR o.ft_is_open IS NOT 0 OR o.status IS NULL OR o.status NOT IN
+            ('closed','canceled','cancelled','expired','rejected') LIMIT 1""").fetchall()
+        if open_trades or open_orders:
+            raise ValueError('paper_wallet_position_or_order_open')
+        # The native trade stores one fee per side. Multiple fills need a
+        # separate reconciliation before those columns can describe all fees.
+        incomplete = db.execute("""SELECT 1 FROM native.trades t WHERE
+            (SELECT count(*) FROM native.orders o WHERE o.ft_trade_id=t.id AND o.filled>0) != 2 OR
+            (SELECT count(DISTINCT o.ft_order_side) FROM native.orders o
+                WHERE o.ft_trade_id=t.id AND o.ft_order_side IN ('buy','sell') AND
+                  o.status='closed' AND o.filled=t.amount AND o.filled>0 AND o.remaining=0) != 2 LIMIT 1""")
+        if incomplete.fetchone():
+            raise ValueError('paper_wallet_original_full_fills_required')
+        count, settled, net, entry_fees, exit_fees, funding = db.execute(
+            """SELECT count(*), count(CASE WHEN typeof(close_profit_abs) IN ('integer','real')
+                 AND typeof(fee_open_cost) IN ('integer','real') AND fee_open_currency='USDT'
+                 AND typeof(fee_close_cost) IN ('integer','real') AND fee_close_currency='USDT'
+                 AND typeof(funding_fees) IN ('integer','real') THEN 1 END),
+                 sum(close_profit_abs), sum(fee_open_cost), sum(fee_close_cost),
+                 sum(funding_fees) FROM native.trades""").fetchone()
+        if count != settled:
+            raise ValueError('paper_wallet_native_fee_funding_or_profit_unknown')
+        net, entry_fees, exit_fees, funding = (
+            _number(value) if count else 0 for value in (net, entry_fees, exit_fees, funding))
+        # The SDK credits closed profit net of both fees. With no open trades or
+        # orders, the set of filled entries whose fees remain unpaid is empty.
+        with session.no_autoflush:
+            wallets.update(require_update=True)
+            available = _number(wallets.get_available_stake_amount())
+        row = wallets.get_all_balances()['USDT']
+        seed = _number(wallets._start_cap['USDT'])
+        free = _number(row.free)
+        if (row.currency != 'USDT' or wallets.get_all_positions() or _number(row.used) != 0
+                or not free > 0 or free != _number(row.total) or free != seed + net
+                or available != free):
+            raise ValueError('paper_wallet_balance_or_allocation_differs')
+        db.rollback()
+        if versions() != before:
+            raise ValueError('paper_wallet_source_changed')
+
+    observed = wallets._last_wallet_refresh
+    if observed is None or observed.tzinfo is None:
+        raise ValueError('paper_wallet_observation_clock')
+    source = dict(source='NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS', run_id=run_id,
+        package_sha256=package_sha256, engine=__version__, engine_platform='linux/arm64',
+        registered_engine_image=engine['image'], account_scope=account_scope,
+        account_policy_sha256=policy_hash, run_record_sha256=core.digest(record),
+        observed_at=observed.astimezone(timezone.utc).isoformat().replace('+00:00','Z'),
+        dry_run_wallet_seed=str(seed), closed_trade_count=count, native_closed_profit_abs=str(net),
+        native_closed_entry_fees_usdt=str(entry_fees), native_closed_exit_fees_usdt=str(exit_fees),
+        native_closed_funding_usdt=str(funding), open_trade_ids=open_trades, open_order_ids=open_orders,
+        unreflected_intent_ids=held,
+        pending_worker_request_ids=pending, raw_paper_wallet_free=str(free), raw_paper_wallet_used=str(row.used),
+        filled_entry_fees_not_yet_debited='0', unreflected_reservations='0',
+        equity=str(free), available_balance=str(free))
+    source['source_sha256'] = core.digest(source)
+    folder = directory / 'paper_wallet_before_entry'
+    if folder != folder.resolve():
+        raise ValueError('paper_wallet_receipt_directory')
+    core.exclusive(folder / (source['source_sha256'] + '.json'), core.canonical(source))
+    return source
+
+
 def native_profit(row, rate):
     """Use the installed native SDK; SQLite stores SQLAlchemy enum names."""
     from freqtrade.persistence import Trade

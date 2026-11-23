@@ -44,7 +44,10 @@ def read_fixed_bytes(path,owner,limit=MAX_MESSAGE_BYTES):
 
 
 def read_fixed(path,owner,limit=MAX_MESSAGE_BYTES):
-    raw=read_fixed_bytes(path,owner,limit)
+    return _protected_document(read_fixed_bytes(path,owner,limit))
+
+
+def _protected_document(raw):
     def pairs(rows):
         value={}
         for k,v in rows:need(k not in value,'account_duplicate_key');value[k]=v
@@ -100,6 +103,10 @@ class WorkerPermit:
         self.scope=encoded([self.cfg[k] for k in ('environment','exchange','account_id')])
         self.owner=control_owner;self.db=Path(guard.db);self.request=Path(guard.state)/'account_request.json'
         self.permit=Path(guard.control).parent/'account_permit.json'
+        profile=binding.get('execution_profile')
+        self.retain_paper_permit=type(profile) is dict and profile.get('scope')==MINI_PAPER_PROFILE
+        if self.retain_paper_permit:
+            need(native_ft10_engine(binding)==MINI_TEST_FT10_ENGINE,'mini_paper_fixed_worker_required')
         need(self.db.name=='entry_attempts.sqlite3' and self.db.resolve()==self.db and self.db.is_file(),'account_existing_EntryGuard_DB_required')
         with closing(sqlite3.connect(self.db)) as c,c:
             tables={r[0] for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
@@ -111,6 +118,10 @@ class WorkerPermit:
             if self.environment=='LIVE':
                 c.execute("CREATE UNIQUE INDEX IF NOT EXISTS live_request_pair_order ON account_native_requests(json_extract(body,'$.pair'),order_id)")
             c.execute('CREATE TABLE IF NOT EXISTS account_native_cancel_terminal(order_id TEXT PRIMARY KEY,client_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)')
+            if self.retain_paper_permit:
+                c.execute('CREATE TABLE IF NOT EXISTS account_native_paper_permits('
+                          'client_id TEXT PRIMARY KEY,permit_sha256 TEXT NOT NULL,'
+                          'permit_body BLOB NOT NULL,consumed_at TEXT NOT NULL)')
             if is_dynamic(self.cfg):
                 c.execute('CREATE TABLE IF NOT EXISTS account_native_peer_inputs('
                           'client_id TEXT PRIMARY KEY,body_sha256 TEXT NOT NULL,observation TEXT NOT NULL)')
@@ -162,8 +173,12 @@ class WorkerPermit:
             if len(encoded({'schema_version':1,'intent':result}).encode()) > MAX_MESSAGE_BYTES:
                 result = _without_signal_context(result)
         return result
-    def _permit(self,body):
-        value=read_fixed(self.permit,self.owner)
+    def _permit(self,body,*,retain_original=False):
+        if retain_original:
+            raw=read_fixed_bytes(self.permit,self.owner)
+            value=_protected_document(raw)
+        else:
+            value=read_fixed(self.permit,self.owner)
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope
              and value.get('intent_sha256')==h(body) and value.get('intent_id')==body['intent_id']
              and value.get('run_id')==body['run_id'] and value.get('package_sha256')==body['package_sha256']
@@ -199,6 +214,8 @@ class WorkerPermit:
         need(0<=(now-at).total_seconds()<=15 and now<end<=at+timedelta(seconds=15)
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
+        if retain_original:
+            return raw, stamp(now)
         return value
     def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None,commission_quote=None,entry_source=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
@@ -270,7 +287,14 @@ class WorkerPermit:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             row=self.row(c,client_id)
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
-            need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')in (('buy','sell') if self.environment=='LIVE' else ('buy',))
+            position=row['body'].get('position_plan')
+            if self.retain_paper_permit:
+                side={'long':'buy','short':'sell'}.get(position.get('side')) if type(position) is dict else None
+                need(side is not None and kwargs.get('side')==side,'account_paper_order_direction_binding')
+            else:
+                need(kwargs.get('side') in (('buy','sell') if self.environment=='LIVE' else ('buy',)),
+                     'account_final_native_order_bound')
+            need(kwargs.get('pair')==row['body']['pair']
                  and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
                  and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
             plan=row['body'].get('order_plan')
@@ -279,13 +303,20 @@ class WorkerPermit:
                      and (dec(kwargs['rate'])==dec(plan['price']) if plan['ordertype']=='limit' else
                           0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(plan['notional'])), 'account_final_frozen_plan_changed')
                 if is_dynamic(self.cfg):
-                    position=row['body']['position_plan'];current=dec(kwargs['amount'])*dec(kwargs['rate'])
+                    current=dec(kwargs['amount'])*dec(kwargs['rate'])
                     need(dec(kwargs['amount'])==dec(position['amount'])
                          and dec(kwargs['leverage'])==dec(position['leverage'])
                          and current<=dec(position['notional'])
                          and current/dec(kwargs['leverage'])<=dec(position['margin']),
                          'account_final_frozen_position_changed')
-            self._permit(row['body'])
+            if self.retain_paper_permit:
+                # The mutable Root handoff can be overwritten after this call.
+                # Keep the exact checked bytes in the original create transition.
+                raw,consumed_at=self._permit(row['body'],retain_original=True)
+                c.execute('INSERT INTO account_native_paper_permits VALUES(?,?,?,?)',
+                          (client_id,hashlib.sha256(raw).hexdigest(),raw,consumed_at))
+            else:
+                self._permit(row['body'])
             c.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED',reason='BEFORE_ORIGINAL_CREATE' WHERE client_id=?",(client_id,))
     def returned(self,client_id,order,*,recovered=False):
         from executor.execution_environment import order_id_valid
@@ -422,15 +453,47 @@ MODEL_DELETE_SDK_FILES={'exchange/binance.py': '22e7176a1edaae626fa818c9d295a0e0
 OFFICIAL_FT10_ENGINE = {'freqtrade_version': '2026.10', 'platform': 'linux/amd64', 'image': 'freqtradeorg/freqtrade@sha256:956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e', 'image_id': 'sha256:54ea0bc1080f6d2fc970c5b40a7842318ace9924496bf84365938c7df9843bbd', 'rootfs': '/opt/quant-fabric/06_services/freqtrade/official-2026.10-linux-amd64-956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e/rootfs', 'python_entry': '/usr/local/bin/python3.14', 'python_entry_sha256': '30a7def0b3e8d24a36d3829202717542bef124c0a40608b2232b7c837b271bc9', 'sdk_sha256': {'exchange/binance.py': '0ce3cb6e8a7a567546d4d06c460e5c2ba166c37768289ccdc83f6a6e838c8cc3', 'exchange/exchange.py': '78d0485b0ce4298e7ff9f2804362e7f421665eaadb25ac969f654a642d7bf9c0', 'freqtradebot.py': 'fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f', 'persistence/trade_model.py': 'a011ca8686a205fd279ef665a2a3d5a1a4e3fb8cec9cbbac7f429eed0da85c2d', 'persistence/wallet_history.py': '5973dbb7aa483015034b3a04a083b6b8ec553066d89bb23239b2315cf875d0a5', 'rpc/rpc_manager.py': '4df51ad98738b537e2f25fc5c869be666516b0863e4aac6fada88c0c691e4157', 'strategy/interface.py': '87f06f0f2df0c3298949002a250d99cf801b9cee794f332deffcc875c2c6f4a1', 'wallets.py': '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370', 'worker.py': '9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65'}, 'sdk_bytes': {'exchange/binance.py': 23376, 'exchange/exchange.py': 189663, 'freqtradebot.py': 122532, 'persistence/trade_model.py': 87483, 'persistence/wallet_history.py': 2083, 'rpc/rpc_manager.py': 9201, 'strategy/interface.py': 81629, 'wallets.py': 21612, 'worker.py': 8733}}
 MODEL_DELETE_SDK_FILES_2026_10 = dict(OFFICIAL_FT10_ENGINE['sdk_sha256'])
 
+# Fixed Mini paper SDK and interpreter. The nine SDK sources are byte-identical
+# to the official amd64 runtime. Hub preparation still requires its own profile.
+MINI_TEST_FT10_ENGINE = {
+    'freqtrade_version': '2026.10',
+    'platform': 'linux/arm64',
+    'image': 'freqtradeorg/freqtrade@sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c',
+    'python_entry': '/usr/local/bin/python3.14',
+    'python_entry_sha256': 'c73c526e9bfa0d217b548ce27c576f1628a55fa0f4b65b1f6f0a142e2cd530a1',
+    'sdk_sha256': MODEL_DELETE_SDK_FILES_2026_10,
+}
+MINI_PAPER_PROFILE = 'MINI_UNSIGNED_PAPER_TEST_V1'
+
+
+def native_ft10_engine(binding):
+    """Resolve the pinned engine from a prepared run, scoped to its execution role."""
+    profile = binding.get('execution_profile')
+    need(binding.get('freqtrade_version_required') == '2026.10' and type(profile) is dict
+         and binding.get('execution_profile_sha256') == h(profile), 'account_fixed_engine_profile_required')
+    if profile.get('engine') == OFFICIAL_FT10_ENGINE:
+        return OFFICIAL_FT10_ENGINE
+    scope = binding.get('account_gate_scope')
+    run_id = binding.get('run_id')
+    package = binding.get('package_sha256')
+    need(profile.get('engine') == MINI_TEST_FT10_ENGINE and profile.get('scope') == MINI_PAPER_PROFILE
+         and binding.get('mode') == 'DRYRUN' and binding.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+         and type(run_id) is str and re.fullmatch(r'paper-[0-9a-f]{32}', run_id)
+         and type(package) is str and re.fullmatch(r'[0-9a-f]{64}', package)
+         and type(scope) is dict and scope.get('environment') == 'TEST' and scope.get('live_enabled') is False
+         and scope.get('entry_mode') == 'STRATEGY' and scope.get('run_id') == run_id
+         and scope.get('package_sha256') == package
+         and scope.get('execution_profile_sha256') == binding['execution_profile_sha256'],
+         'account_fixed_engine_profile_required')
+    return MINI_TEST_FT10_ENGINE
+
+
 def model_sdk_files(binding=None):
     """Select by the immutable run, never by a worker's proof or current Main."""
-    binding=binding or {}
-    version=binding.get('freqtrade_version_required','2026.9')
-    if version=='2026.9':return dict(MODEL_DELETE_SDK_FILES)
-    profile=binding.get('execution_profile')
-    need(version=='2026.10' and type(profile) is dict and profile.get('engine')==OFFICIAL_FT10_ENGINE
-         and binding.get('execution_profile_sha256')==h(profile),'account_fixed_engine_profile_required')
-    return dict(MODEL_DELETE_SDK_FILES_2026_10)
+    binding = binding or {}
+    if binding.get('freqtrade_version_required', '2026.9') == '2026.9':
+        return dict(MODEL_DELETE_SDK_FILES)
+    return dict(native_ft10_engine(binding)['sdk_sha256'])
 
 
 def model_projection(trade,order):

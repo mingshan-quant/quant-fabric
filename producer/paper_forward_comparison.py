@@ -8,13 +8,15 @@ is calculate_profit(rate).total_profit, including partial exits; closed_profit_a
 sums fully closed trades only. The pure comparison never reconstructs an earlier
 account; the opt-in runtime observer captures the current readonly native ledgers.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import math
 import json
 from pathlib import Path
 
 ARMS = ("FreqAI_R160_rolling", "PAST_5M_RETURN_SIGN_V1")
 UNKNOWN = "UNKNOWN"
+PAPER_ARCHIVE_BYTES = 8_200_000
+PAPER_SHARED_STATE = Path('/papers/native_frozen_rounds')
 
 
 def _number(value):
@@ -31,6 +33,121 @@ def _time(value):
     if result.tzinfo is None:
         raise ValueError("timezone_required")
     return result.astimezone(timezone.utc)
+
+
+def paper_slot_directory(archive_dir, pair, signal_at):
+    import re
+    from producer.freqai_research import _core_supply
+    slot = _time(signal_at)
+    if (type(pair) is not str or not re.fullmatch(r'[A-Z0-9]+/USDT:USDT', pair)
+            or slot.second or slot.microsecond):
+        raise ValueError('nr_paper_slot_identity')
+    key = _core_supply().digest([pair, slot.isoformat()])
+    directory = archive_dir/'slots'/key
+    if directory != directory.resolve():
+        raise ValueError('nr_paper_slot_path')
+    return directory
+
+
+def _protected_paper_bytes(path, owner, limit):
+    import os
+    import stat
+    if path.parent != path.parent.resolve():
+        raise ValueError('nr_paper_slot_path')
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != owner or info.st_nlink != 1
+                or info.st_mode & 0o022 or not 0 < info.st_size <= limit):
+            raise ValueError('nr_paper_protected_file')
+        raw = stream.read(limit+1)
+        if len(raw) != info.st_size:
+            raise ValueError('nr_paper_original_size')
+    return raw
+
+
+def read_retained_paper_slot(state_root, *, run_id, package_sha256, public_config_sha256, pair, signal_at, owner):
+    """Read the closed TEST archive without opening either worker's order database."""
+    import re
+    from stat import S_ISDIR
+    from producer.freqai_research import _core_supply
+    core = _core_supply()
+    root = Path(state_root)
+    if (not root.is_absolute() or root != root.resolve()
+            or not re.fullmatch(r'[0-9a-f]{64}', package_sha256)):
+        raise ValueError('nr_paper_slot_root')
+    archive_dir = root/package_sha256/'paper_closed_rounds'
+    slot = paper_slot_directory(archive_dir, pair, signal_at)
+    try:
+        directory = slot.stat()
+    except FileNotFoundError:
+        return None
+    if not S_ISDIR(directory.st_mode):
+        raise ValueError('nr_paper_slot_not_directory')
+    for path in (root, archive_dir.parent, archive_dir, slot.parent, slot):
+        info = path.stat()
+        if info.st_uid != owner or info.st_mode & 0o022:
+            raise ValueError('nr_paper_slot_owner')
+
+    def unique_locator():
+        selected = None
+        for path in slot.iterdir():
+            if path.name.startswith('.core-freeze-'):
+                continue
+            if selected is not None or not re.fullmatch(r'[0-9a-f]{64}\.json', path.name):
+                raise ValueError('nr_paper_slot_ambiguous')
+            selected = path
+        return selected
+
+    path = unique_locator()
+    if path is None:
+        return None
+    raw = _protected_paper_bytes(path, owner, 4096)
+    locator = json.loads(raw)
+    if (set(locator)-{'coverage'} != {'run_id','package_sha256','plan_sha256','source_sha256','archive_sha256'}
+            or (locator['run_id'], locator['package_sha256'], locator['plan_sha256']) != (run_id, package_sha256, path.stem)
+            or raw != core.canonical(locator)):
+        raise ValueError('nr_paper_slot_locator')
+    raw = _protected_paper_bytes(archive_dir/path.name, owner, PAPER_ARCHIVE_BYTES)
+    archive = json.loads(raw)
+    result = archive['outcome']
+    original = result['source']
+    event = result['event']
+    record = original['record']
+    scope = record['account_gate_scope']
+    if (archive['schema'] != 'qf.mini-paper-closed-round/1' or core.digest(raw) != locator['archive_sha256']
+            or raw != core.canonical(archive) or core.digest(result) != archive['outcome_sha256']
+            or result['state'] != 'CLOSED' or result['settlement']['reconciled'] is not True
+            or scope['environment'] != 'TEST' or scope['live_enabled'] is not False
+            or record['mode'] != 'DRYRUN' or event['mode'] != 'DRYRUN' or event['reconcile'] != 'PASS'
+            or any((r['run_id'],r['package_sha256']) != (run_id,package_sha256) for r in (record,event,result))
+            or result['plan_sha256'] != path.stem or result['public_config_sha256'] != public_config_sha256
+            or core.digest(original) != locator['source_sha256'] or result['source_ref']['sha256'] != locator['source_sha256']):
+        raise ValueError('nr_paper_slot_binding')
+    signal = _time(signal_at)
+    cutoff = signal + timedelta(seconds=scope['signal_ttl_seconds'])
+    coverage = locator.get('coverage')
+    if coverage is None:
+        snapshot = original['snapshot']
+        complete = (_time(original['control']['observed_at']) >= cutoff
+                    and snapshot['entry_request_evidence_status'] == 'AVAILABLE')
+        matches = [row['order_id'] for row in snapshot['entry_request_originals']
+                   if row['pair'] == pair and _time(json.loads(row['body'])['signal_at']) == signal]
+    else:
+        request, = result['round_execution']['entry_request_evidence']['requests']
+        body = json.loads(request['body'])
+        complete = (set(coverage) == {'observed_at','control_sha256','request_sha256','order_id'}
+                    and re.fullmatch(r'[0-9a-f]{64}', coverage['control_sha256'])
+                    and _time(coverage['observed_at']) >= cutoff
+                    and request['body_sha256'] == coverage['request_sha256']
+                    and request['order_id'] == coverage['order_id'] and body['pair'] == pair
+                    and _time(body['signal_at']) == signal)
+        matches = [coverage['order_id']]
+    if not complete:
+        raise ValueError('nr_paper_slot_coverage')
+    if event['pair'] != pair or matches != event['entry_order_ids'] or unique_locator() != path:
+        raise ValueError('nr_paper_slot_ambiguous')
+    return result
 
 
 def _source(value):

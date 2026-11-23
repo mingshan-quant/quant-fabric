@@ -64,7 +64,7 @@ class NRReplay(unittest.TestCase):
                 bytes=len(raw),sha256=S.digest(raw),body_base64=base64.b64encode(raw).decode())
         path.write_bytes(S.canonical(doc));return path
 
-    def publish(self, runtime=False):
+    def publish(self, runtime=False, *, shadow_provider=None):
         if runtime:
             path=self.commission_packet(10,13)
             costs=P.execution_commission_projection(path.read_bytes(),self.fixture.costs,
@@ -73,7 +73,7 @@ class NRReplay(unittest.TestCase):
             cfg=S.load(self.root/'config/forward_prepare.json')
             cfg.update(execution_commission_path=str(path),commission_observations=costs,runtime_commission=True)
             S.atomic(self.root/'config/forward_prepare.json',cfg)
-        result=IO.native_prepare_forward_paper(self.root,signer=self.key)
+        result=IO.native_prepare_forward_paper(self.root,signer=self.key,shadow_provider=shadow_provider)
         self.assertEqual(result['state'],'FORWARD_PACKAGE_QUEUED',result)
         self.row=S.load(self.root/'outbox'/(result['package_id']+'.queued'))
         self.package=self.row['manifest_sha256']
@@ -151,6 +151,33 @@ class NRReplay(unittest.TestCase):
         self.assertEqual(result['replay_registration']['reason'],'EXISTING_OUTBOX_NOT_RETROACTIVE')
         self.assertFalse(F._bar_rule_path(self.root,self.package).exists())
         self.assertEqual((self.root/'outbox'/(self.row['package_id']+'.queued')).read_bytes(),prior)
+
+    def test_invalid_prospective_arm_leaves_no_signed_package_and_can_resume(self):
+        manifests = []
+
+        def invalid(raw_manifest, manifest_sha256):
+            manifests.append((raw_manifest, manifest_sha256))
+            self.assertNotIn('signature', json.loads(raw_manifest))
+            return dict(run_id='contains a space', public_config_sha256='a'*64)
+
+        result = IO.native_prepare_forward_paper(self.root, signer=self.key, shadow_provider=invalid)
+        self.assertEqual((result['state'], result['missing']), ('NEEDS_EVIDENCE', ['ValueError']))
+        package_id = result['package_id']
+        pending = self.root/'freeze'/'forward_signing'/(package_id+'.json')
+        self.assertIsNone(S.load(pending)['shadow_arm'])
+        self.assertFalse((self.root/'packages'/package_id).exists())
+        self.assertFalse((self.root/'outbox'/(package_id+'.queued')).exists())
+
+        arm = dict(run_id='isolated-shadow-run', public_config_sha256='a'*64)
+
+        def ready(raw_manifest, manifest_sha256):
+            self.assertEqual((raw_manifest, manifest_sha256), manifests[0])
+            return arm
+
+        self.publish(shadow_provider=ready)
+        self.assertEqual(self.package, manifests[0][1])
+        self.assertEqual(self.rule['comparison_scope'], F.NR_TWO_PAIR)
+        self.assertEqual(self.rule['shadow_arm'], arm)
 
     def test_real_frozen_numerics_do_not_claim_whole_round_match_or_followup(self):
         self.publish();payload,_=self.event();before=S.canonical(payload)

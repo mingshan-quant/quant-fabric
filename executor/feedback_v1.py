@@ -260,6 +260,121 @@ def entry_request_evidence(record, snapshot, event):
     return result
 
 
+FLAT_ACCEPT = b'application/json; profile="qf-flat-entry-account-v1"'
+FLAT_RECEIPT = 'qf.flat-entry-account.v1'
+# Native sources are JSON objects. Only this typed receipt prefix enters the
+# small index. The native source bytes and old GET responses stay identical.
+_FLAT_PREFIX = canonical([FLAT_RECEIPT])[:-1] + b',"'
+_FLAT_WHERE = f"substr(body,1,{len(_FLAT_PREFIX)})=X'{_FLAT_PREFIX.hex()}'"
+_FLAT_LOOKUP = f'substr(body,{len(_FLAT_PREFIX)+1},64)'
+_FLAT_INDEX = 'research_feedback_flat_entry_source_v1'
+
+
+def _flat_binding(owner, source_sha, event, request_sha):
+    return sha256(canonical([FLAT_RECEIPT,owner,source_sha,event['run_id'],event['event_id'],request_sha]))
+
+
+
+def _flat_entry_accounts(directory, record, snapshot, control, events):
+    """The original observer checks a bounded batch before the intake write lock."""
+    from executor.account_native_client import read_fixed_bytes
+    from executor.position_policy import decimal, validate_policy
+
+    checks = {}
+    remaining = 4_000_000
+    for event in events:
+        try:
+            evidence = entry_request_evidence(record, snapshot, event)
+            if not evidence or evidence['status'] != 'AVAILABLE' or len(evidence['requests']) != 1:
+                continue
+            request, = evidence['requests']
+            body = native_document(request['body'].encode(), limit=16384)
+            plan = body['position_plan']
+            policy = validate_policy(record['account_gate_scope']['account_policy'])
+            if (plan['policy'] != policy or plan['algorithm'] != policy['algorithm']
+                    or policy['algorithm'] != 'FORECAST_HORIZON_EXPOSURE_V1' or policy['horizon_minutes'] != 60
+                    or decimal(plan['unreflected_reservations']) != 0):
+                continue
+            source = plan['source_sha256']
+            if type(source) is not str or HEX.fullmatch(source) is None:
+                continue
+            path = directory/(source + '.json')
+            size = path.lstat().st_size
+            if not 0 < size <= remaining:
+                continue
+            remaining -= size
+            raw = read_fixed_bytes(path, os.geteuid(), limit=size)
+            if sha256(raw) != source:
+                continue
+            original = native_document(raw)
+            if set(original) != {'venue','permissions','permission_sources','reconciliation','no_order_queries','no_order_proofs'}:
+                continue
+            venue = original['venue']
+            if (original['reconciliation']['reconciled'] is not True or venue['positions'] != []
+                    or venue['open_orders'] != [] or venue['observed_at'] != plan['observed_at']
+                    or not decimal(plan['equity']) == decimal(venue['equity']) == decimal(venue['account']['totalMarginBalance']) > 0
+                    or not decimal(plan['available_before']) == decimal(venue['available_balance']) == decimal(venue['account']['availableBalance']) > 0):
+                continue
+            slot, observed = utc(body['signal_at']), utc(venue['observed_at'])
+            orders = control['live_venue']['rounds'][str(event['trade_id'])]['orders']
+            filled = datetime.fromtimestamp(min(int(f['time']) for f in orders[request['order_id']]['fills'])/1000, timezone.utc)
+            if not (-20 <= (observed-slot).total_seconds() < policy['signal_ttl_seconds']
+                    and observed <= filled and 0 <= (filled-slot).total_seconds() <= 60):
+                continue
+            checks[event['event_id']] = dict(request_sha256=request['body_sha256'], source_sha256=source,
+                source_bytes=len(raw), observed_at=venue['observed_at'], signal_at=body['signal_at'],
+                reconciled=original['reconciliation']['reconciled'],
+                open_positions=len(venue['positions']), open_orders=len(venue['open_orders']))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError, RuntimeError, RecursionError):
+            continue
+    return checks
+
+
+def _attach_flat_account(c, payload, result):
+    """A future or malformed stored object must not add private fields to the wire."""
+    evidence = result.get('entry_request_evidence', {})
+    if evidence.get('status') != 'AVAILABLE' or len(evidence['requests']) != 1:
+        return
+    request, = evidence['requests']
+    binding = _flat_binding(payload['owner_producer_id'],payload['source_ref']['sha256'],payload['event'],request['body_sha256'])
+    try:
+        found = c.execute(f'SELECT digest,body FROM research_feedback_sources_v1 INDEXED BY {_FLAT_INDEX} '
+                          f'WHERE {_FLAT_WHERE} AND {_FLAT_LOOKUP}=? AND length(body)<=1024',
+                          (binding.encode(),)).fetchone()
+    except sqlite3.DatabaseError:  # Unavailable optional index cannot suppress a stored native event.
+        return
+    if found is None or sha256(found[1]) != found[0]:
+        return
+    try:
+        receipt = native_document(found[1],limit=1024)
+    except (ValueError, TypeError, UnicodeError, RecursionError):
+        return
+    if type(receipt) is not list or len(receipt) != 3 or receipt[:2] != [FLAT_RECEIPT, binding]:
+        return
+    check = receipt[2]
+    if type(check) is not dict:
+        return
+    body = native_document(request['body'].encode(),limit=16384)
+    plan = body.get('position_plan')
+    if type(plan) is not dict:
+        return
+    size = check.get('source_bytes')
+    # Reconstruct the finite public assertion from the bound request and compare
+    # the exact stored bytes, including JSON types. No arbitrary object is forwarded.
+    expected = dict(request_sha256=request['body_sha256'],source_sha256=plan.get('source_sha256'),
+        observed_at=plan.get('observed_at'),signal_at=body['signal_at'],source_bytes=size,
+        reconciled=True,open_positions=0,open_orders=0)
+    try:
+        utc(expected['observed_at'])
+    except ContractError:
+        return
+    if (type(size) is int and 0<size<=4_000_000 and type(expected['source_sha256']) is str
+            and HEX.fullmatch(expected['source_sha256']) and native_bytes(check)==native_bytes(expected)):
+        evidence['flat_entry_account_v1'] = expected
+        if len(canonical(result)) > 12000:
+            del evidence['flat_entry_account_v1']
+
+
 def round_execution(payload, raw):
     """Read-only projection of the retained native original; no PnL estimate.
 
@@ -379,6 +494,8 @@ def round_execution(payload, raw):
 
 class Feedback:
     """One finite intake ledger. No deletion path, including for ACKed events."""
+    flat_account_accept = FLAT_ACCEPT
+
     def __init__(self, store, owners, *, clock=None, capacity=None, execution_after_cursor=None):
         self.store, self.owners = store, owners
         self.clock = clock or (lambda:datetime.now(timezone.utc))
@@ -477,7 +594,7 @@ class Feedback:
             need(physical_usage(c,cap.backup_paths)+cap.write_reserve_bytes+2*added <= cap.physical_bytes,
                  'feedback_physical_capacity_reached')
 
-    def publish(self, record, snapshot, control):
+    def publish(self, record, snapshot, control, *, live_sources=None):
         raw, events = rounds(record,snapshot,control)
         if not events:
             with self.connect() as c:self._retention_warning(c)
@@ -590,7 +707,33 @@ class Feedback:
                     c.execute('INSERT INTO research_feedback_events_v1(owner,source,run_id,event_id,payload,first_seen_at) VALUES(?,?,?,?,?,?)',
                         (owner,source,record['run_id'],event['event_id'],body,now));added+=1
             self._retention_warning(c)
+        if (new_native and live_sources is not None and owner == ACK_ACTOR and record['mode'] == 'LIVE'
+                and self.execution_after_cursor is not None and len(record['pairs']) == 2):
+            native_events = [event for source,event,_ in pending if source == 'native_round_v1']
+            self._retain_flat_receipts(live_sources, record, document['snapshot'], control, native_events, digest, now)
         return {'persisted':added,'duplicates':duplicates,'source_sha256':digest}
+
+    def _retain_flat_receipts(self, directory, record, snapshot, control, events, digest, now):
+        """The committed event and its source survive loss of optional custody."""
+        try:
+            checks = _flat_entry_accounts(directory, record, snapshot, control, events)
+            receipts = []
+            for event in events:
+                check = checks.get(event['event_id'])
+                if check is not None:
+                    binding = _flat_binding(record['producer_id'], digest, event, check['request_sha256'])
+                    receipts.append(canonical([FLAT_RECEIPT, binding, check]))
+            if not receipts:
+                return
+            with self.connect() as c:
+                c.execute('BEGIN IMMEDIATE')
+                self._usage(c, sum(map(len, receipts)))
+                c.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS {_FLAT_INDEX} ON research_feedback_sources_v1 '
+                          f'({_FLAT_LOOKUP}) WHERE {_FLAT_WHERE}')
+                c.executemany('INSERT OR IGNORE INTO research_feedback_sources_v1(digest,body,created_at) VALUES(?,?,?)',
+                              [(sha256(body), body, now) for body in receipts])
+        except (sqlite3.Error, ContractError, OSError) as error:
+            LOG.debug('flat_entry_account_receipt_unavailable type=%s', type(error).__name__)
 
     def _retention_warning(self,c):
         for actor in (ACK_ACTOR,) if ACK_ACTOR in self.owners else ():
@@ -609,12 +752,19 @@ class Feedback:
         return c.execute('SELECT seq,payload FROM research_feedback_events_v1 WHERE owner IN ('+marks+') AND seq>? ORDER BY seq LIMIT ?',
                          (*owners,after,limit)).fetchall()
 
-    def page(self, actor, after, limit):
+    def page(self, actor, after, limit, *, flat_account=False):
         need(type(after) is int and 0<=after<2**63 and type(limit) is int and 1<=limit<=MAX_PAGE,'feedback_cursor')
         self.scope(actor)
         with self.connect() as c:
             c.execute('BEGIN'); rows=self._rows(c,actor,after,limit+1)
-            events=[]
+            events=[];checks=[]
+            flat_ready = False
+            if flat_account and actor == ACK_ACTOR:
+                try:
+                    flat_ready = c.execute(
+                        "SELECT 1 FROM sqlite_schema WHERE type='index' AND name=?",(_FLAT_INDEX,)).fetchone() is not None
+                except sqlite3.DatabaseError:
+                    pass
             for seq,raw in rows[:limit]:
                 item={'sequence':seq,'payload':json.loads(raw)}
                 if self.execution_after_cursor is not None and seq>self.execution_after_cursor:
@@ -622,9 +772,19 @@ class Feedback:
                     source=c.execute('SELECT body FROM research_feedback_sources_v1 WHERE digest=? AND length(body)<=?',
                                      (ref['sha256'],MAX_SOURCE_DOCUMENT)).fetchone()
                     need(source is not None,'feedback_execution_source_missing')
-                    item['payload']['round_execution']=round_execution(item['payload'],source[0])
+                    payload=item['payload']
+                    payload['round_execution']=round_execution(payload,source[0])
+                    if (flat_ready and payload['owner_producer_id']==actor
+                            and payload['source']=='native_round_v1' and payload['event']['mode']=='LIVE'):
+                        _attach_flat_account(c,payload,payload['round_execution'])
+                evidence=item['payload'].get('round_execution',{}).get('entry_request_evidence',{})
+                check=evidence.pop('flat_entry_account_v1',None)
                 if len(canonical(events+[item]))>40000:break
                 events.append(item)
+                if check is not None:checks.append((evidence,check))
+            for evidence,check in checks:
+                evidence['flat_entry_account_v1']=check
+                if len(canonical(events))>40000:del evidence['flat_entry_account_v1']
             need(not rows or events,'feedback_page_byte_limit')
             ack=c.execute('SELECT cursor FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone()
             pending=self._rows(c,actor,ack[0] if ack else 0,1)

@@ -117,6 +117,111 @@ class FrozenPublication(unittest.TestCase):
         self.assertEqual(archive.read_bytes(),raw);self.assertEqual(self.key.calls,1)
         self.assertEqual(len(list(S.journal_rows(journal))),1)
 
+    def test_shadow_wait_reuses_unsigned_identity_and_precedes_first_signature(self):
+        now = datetime(2026, 11, 23, tzinfo=timezone.utc)
+        marker = self.root/'freeze/forward_signing'/(self.pid+'.json')
+        arm = {'run_id': 'synthetic-paper', 'public_config_sha256': 'a'*64}
+        observed = []
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        def provider(raw, digest):
+            self.assertEqual(self.key.calls, 0)
+            self.assertFalse((self.root/'packages'/self.pid).exists())
+            self.assertFalse(self.out.exists())
+            self.assertEqual(P.C.canonical_bytes(S.load(marker)['unsigned_manifest']), raw)
+            observed.append((raw, digest))
+            return arm if len(observed) == 2 else None
+
+        def bind(directory, manifest, digest, *, shadow_arm):
+            self.assertEqual(self.key.calls, 1)
+            self.assertFalse(self.out.exists())
+            self.assertEqual(S.load(marker)['shadow_arm'], shadow_arm)
+            self.assertEqual((digest, shadow_arm), (observed[0][1], arm))
+            self.assertTrue(P.C.verify_hex(self.key.public_key(), manifest['signature'], observed[0][0]))
+
+        with patch.object(P, 'datetime', Clock):
+            self.assertEqual(self.publish(shadow_provider=provider, before_outbox=bind)['status'], 'WAIT_SHADOW')
+            self.assertEqual(self.key.calls, 0)
+            now += timedelta(minutes=1)
+            row = self.publish(shadow_provider=provider, before_outbox=bind)
+        self.assertEqual(observed[0], observed[1])
+        self.assertEqual(row['manifest_sha256'], observed[0][1])
+        self.assertEqual(row['status'], 'QUEUED')
+
+    def test_shadow_recovery_never_creates_a_second_arm_or_resigns(self):
+        arm = {'run_id': 'synthetic-paper', 'public_config_sha256': 'a'*64}
+        seen = []
+
+        def bind(directory, manifest, digest, *, shadow_arm):
+            self.assertEqual(arm, shadow_arm)
+            seen.append(digest)
+            if len(seen) == 1:
+                raise RuntimeError('synthetic interruption after signing')
+
+        def forbidden(*args):
+            self.fail('signed recovery must not invoke a pre-sign provider')
+
+        with self.assertRaisesRegex(RuntimeError, 'after signing'):
+            self.publish(shadow_provider=lambda *_: arm, before_outbox=bind)
+        row = self.publish(before_outbox=bind)
+        self.assertEqual(self.publish(shadow_provider=forbidden, before_outbox=bind), row)
+        self.assertEqual(seen, [row['manifest_sha256']]*3)
+        self.assertEqual(self.key.calls, 1)
+
+    def test_signed_recovery_cannot_replace_a_missing_original(self):
+        with self.assertRaisesRegex(ValueError,'signed_package_original_missing'):
+            self.publish(recover_only=True)
+        self.assertEqual(self.key.calls,0)
+        self.assertFalse(self.out.exists())
+
+    def test_pending_unsigned_shadow_cannot_be_bypassed_by_disabling_the_provider(self):
+        report = self.publish(shadow_provider=lambda *_: None, before_outbox=lambda *_: None)
+        self.assertEqual(report['status'], 'WAIT_SHADOW')
+        with self.assertRaisesRegex(ValueError, 'frozen_shadow_signing_context'):
+            self.publish(before_outbox=lambda *_: None)
+        self.assertEqual(self.key.calls, 0)
+        self.assertFalse(self.out.exists())
+
+    def test_published_package_cannot_gain_a_prospective_arm_on_retry(self):
+        row = self.publish()
+        before = self.out.read_bytes()
+
+        def forbidden(*args):
+            self.fail('an old signed package cannot start a prospective arm')
+
+        def bind(directory, manifest, digest, *, shadow_arm=None):
+            self.assertIsNone(shadow_arm)
+            self.assertEqual(digest, row['manifest_sha256'])
+
+        self.assertEqual(row, self.publish(shadow_provider=forbidden, before_outbox=bind))
+        self.assertEqual(self.out.read_bytes(), before)
+        self.assertEqual(self.key.calls, 1)
+        self.assertFalse((self.root/'freeze/forward_signing').exists())
+
+    def test_expiry_while_waiting_for_shadow_prevents_signature(self):
+        now = datetime(2026, 11, 23, tzinfo=timezone.utc)
+        deadline = (now + timedelta(seconds=5)).isoformat().replace('+00:00', 'Z')
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        def late(*args):
+            nonlocal now
+            now += timedelta(seconds=6)
+            return {'run_id': 'synthetic-paper', 'public_config_sha256': 'a'*64}
+
+        with patch.object(P, 'datetime', Clock):
+            with self.assertRaisesRegex(ValueError, 'checkpoint_expired_before_sign'):
+                self.publish(not_after=deadline, shadow_provider=late, before_outbox=lambda *args, **kw: None)
+        self.assertEqual(self.key.calls, 0)
+        self.assertFalse(self.out.exists())
+
     def test_orphan_original_and_wrong_signer_never_regenerate(self):
         for signer in (None,CountedKey()):
             with self.assertRaisesRegex(ValueError,'RAM_registered_signer'):self.publish(signer=signer)
