@@ -10,12 +10,12 @@ from datetime import datetime,timedelta,timezone
 import hashlib,json,os,re,runpy,select,shlex,subprocess,sys,time
 SOURCES=Path(__file__).resolve().parent
 OUT=Path('/Users/macmini/.local/state/quant-fabric/R51-20261029/working/owner-live-20261106/OWNER_DIRECT_P0_20261108/R106_BOOT_RECOVERY_READBACK')
-PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '2e0cb237e8ac48664dca18bff070d06937bd99fe4a0f0f988a597c5e02acf29d', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '9c510879f8bd5c8b811a207088d7a1b6fbee7a8f4f5f1264b9c3289c8b49473a'}
+PINS={'R187_MINI_OWNER_SWITCH_DRAFT.py': '2e0cb237e8ac48664dca18bff070d06937bd99fe4a0f0f988a597c5e02acf29d', 'R187_ORIGINAL_FORWARD_RECEIPT_READ.py': '10eaa0359f71ee1dbee7af8ed8dfe0b6df35863e25f0b445cc8ca688e9d1da9f'}
 HUB_DRIVER_SHA256='f2824659d5bb70b70dcada62227d97a4b6e84bd729d5e6293311d4f893cad634'
 HUB_RESUME_DRIVER_SHA256='8b8c66fc3da1761dcb8241473e28947e372a488b79e329adcec07051b861064d'
 HUB_RESUME_DRIVER_NAME='R187_OWNER_HUB_RESUME.py'
 MINI_REPAIR_SOURCE='8326901647634a2e8e0ff9b5197802d9ad5dc168'
-PINS['R187_MINI_SOURCE_REPAIR.py']='0f011b7729fc91918453a246f4e30f3ceb838676229dfd972e368fdace520772'
+PINS['R187_MINI_SOURCE_REPAIR.py']='73fc12bdc36b3e7aceb17f9211743fac3dd04528d627d73ca6d4f11bbac751e5'
 SOURCE='df6a8593828941eb58a8693c9ca04b83b562b893'
 WORK='/var/lib/quant-fabric-r51-engineering/candidates/r187-failed-selected-r359'
 OLD_RUN='live-8dca95d18e72df5902097e1eaaa79ef8'
@@ -328,7 +328,9 @@ def current_resume_precheck(intent):
     original_path=OUT/'OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json'
     previous={r['digest'] for r in intent['forward_outbox_before']['rows']}
     publisher=original('R187_ORIGINAL_FORWARD_RECEIPT_READ.py')
-    rows=publisher['read_original_forward_rows'](mini['new_container_id'],previous)['rows']
+    paper_config = mini.get('paper_forward_config_sha256')
+    options = {'paper_config_sha256': paper_config} if paper_config is not None else {}
+    rows=publisher['read_original_forward_rows'](mini['new_container_id'],previous,**options)['rows']
     viable=[row for row in rows if row['status']=='VERIFIED' and not row['expired']
             and row['digest'] not in previous]
     if original_path.exists():
@@ -507,7 +509,10 @@ def adopt(*,continuation=False):
             before=check['consumed_digests']if published else[r['digest']for r in check['forward_outbox_before']['rows']]
             remaining=publication_until-time.monotonic()
             if remaining<=0:raise RuntimeError('PUBLICATION_BUDGET_EXHAUSTED_INSPECT_ORIGINAL_OUTBOX')
-            receipt=pub['wait_original_unique_receipt'](result['new_container_id'],before,deadline_seconds=remaining)
+            paper_config = (partial or refresh or {}).get('paper_forward_config_sha256')
+            options = {'paper_config_sha256': paper_config} if paper_config is not None else {}
+            receipt=pub['wait_original_unique_receipt'](
+                result['new_container_id'],before,deadline_seconds=remaining,**options)
             record('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json',receipt,folder=folder)
             if current and time.monotonic()>=publication_until:
                 raise RuntimeError('PUBLICATION_BUDGET_EXHAUSTED_INSPECT_ORIGINAL_OUTBOX')

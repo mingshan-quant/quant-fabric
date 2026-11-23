@@ -3,6 +3,7 @@ import base64
 from datetime import datetime, timezone, timedelta
 import io
 import json
+import runpy
 import zipfile
 import os
 from pathlib import Path
@@ -318,6 +319,12 @@ class SelectedPaper(unittest.TestCase):
         self.hub.commission = self.scenario.commission_packet(14,16,'.0007').read_bytes()
         arm = None
         calls = []
+        receipt_reader = Path(__file__).resolve().parents[1]/'deploy/owner_r187/R187_ORIGINAL_FORWARD_RECEIPT_READ.py'
+        resolver = runpy.run_path(str(receipt_reader))
+        guest = {'__name__': 'readonly_paper_receipt_fixture'}
+        exec(resolver['READ'], guest)
+        guest['datetime'] = Clock
+        read = guest['read_rows']
         with patch.object(IO,'_native_shadow_ready',side_effect=lambda *args: calls.append(args) or arm):
             self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
             record = S.load(control)
@@ -338,12 +345,39 @@ class SelectedPaper(unittest.TestCase):
             self.assertNotIn(self.last_prepare['package_id'],(old_name,record['package_id']))
             self.assertEqual(original,(control.read_bytes(),pending.read_bytes()))
             self.assertFalse((self.root/'packages'/record['package_id']).exists())
+            ordinary_id = self.last_prepare['package_id']
+            self.assertIn(ordinary_id, [row['package_id'] for row in read(self.root, [])['rows']
+                if row['status'] == 'VERIFIED' and not row['expired']])
+            self.assertEqual(read(self.root, [], pin)['rows'], [])
+            wait = resolver['wait_original_unique_receipt']
+            def fixture_read(_container, excluded, *, paper_config_sha256=None):
+                return read(self.root, excluded, paper_config_sha256)
+            with patch.dict(wait.__globals__,read_original_forward_rows=fixture_read):
+                self.assertEqual(wait('fixture', [], deadline_seconds=0)['package_id'], ordinary_id)
+                with self.assertRaisesRegex(RuntimeError, 'ORIGINAL_FORWARD_RECEIPT_NOT_READY_INSPECT'):
+                    wait('fixture', [], deadline_seconds=0, paper_config_sha256=pin)
             arm = dict(run_id='paper-'+digest[:32],public_config_sha256='c'*64)
             self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
         self.assertEqual(calls,[calls[0]]*3)
         self.assertEqual(S.load(pending)['shadow_arm'],arm)
         self.assertEqual(pending.stat().st_nlink,1)
         self.assertEqual(native_paper_host.selection_view(self.root,pin),view)
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),3)
+        with patch.dict(wait.__globals__,read_original_forward_rows=fixture_read):
+            chosen = wait('fixture', [], deadline_seconds=0, paper_config_sha256=pin)
+        self.assertEqual((chosen['digest'], chosen['paper_selection_id']), (digest, selection_id))
+        self.assertEqual(read(self.root, [digest], pin)['rows'], [])
+        with self.assertRaisesRegex(ValueError, 'SELECTED_PAPER_FORWARD_CONFIG_CHANGED'):
+            read(self.root, [], '0'*64)
+        local_rule = self.root/'freeze/feedback_replay_rules'/(digest+'.json')
+        original = local_rule.read_bytes()
+        local_rule.unlink()
+        with self.assertRaisesRegex(ValueError, 'SELECTED_PAPER_REPLAY_ORIGINAL_REQUIRED'):
+            read(self.root, [], pin)
+        local_rule.write_bytes(original)
+        S.atomic(pending, dict(S.load(pending), shadow_arm=dict(arm, public_config_sha256='d'*64)))
+        with self.assertRaisesRegex(ValueError, 'SELECTED_PAPER_SIGNING_ORIGINAL_CHANGED'):
+            read(self.root, [], pin)
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),3)
 
     def test_original_signed_before_selecting_is_recovered_without_a_new_signature(self):

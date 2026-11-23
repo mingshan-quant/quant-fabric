@@ -260,9 +260,10 @@ class HealthyRefreshContinuation(unittest.TestCase):
         from types import SimpleNamespace as NS
         check=dict(healthy_refresh=self.refresh,mini={},forward_outbox_before={'rows':[]},
             hub={'public':dict(source_commit='e'*40,old_run='healthy-current',api_loaded_source_required_later='d'*40)})
-        for scenario in ('valid','wrong-receiver','late-receipt'):
+        for scenario in ('valid','wrong-receiver','selected-paper','late-receipt'):
             with self.subTest(scenario=scenario):
                 folder=self.f.root/('initial-'+scenario);folder.mkdir()
+                check['healthy_refresh']=dict(self.refresh, paper_forward_config_sha256='c'*64) if scenario=='selected-paper' else self.refresh
                 frame=dict(state='HUB_HELD_READY_FOR_MINI',source_commit='e'*40,old_run_id='healthy-current',
                     receiver_source_commit=('f'*40 if scenario=='wrong-receiver'else'd'*40),parent_stopped=True,
                     child_managing=True,entries_closed=True,start_fence_armed=True,api_candidate_loaded=True,
@@ -295,7 +296,10 @@ class HealthyRefreshContinuation(unittest.TestCase):
                                          self.f.receipt)
                         switch.assert_called_once();wait.assert_called_once()
                     else:
-                        self.o.adopt();switch.assert_called_once();wait.assert_called_once_with('cold-target',[],deadline_seconds=unittest.mock.ANY)
+                        self.o.adopt()
+                        switch.assert_called_once()
+                        options = {'paper_config_sha256': 'c'*64} if scenario=='selected-paper' else {}
+                        wait.assert_called_once_with('cold-target',[],deadline_seconds=unittest.mock.ANY,**options)
 
     def test_absent_receipt_can_prepare_only_the_fixed_original_refresh_without_any_action(self):
         check=self.check()
