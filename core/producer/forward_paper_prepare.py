@@ -182,7 +182,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
 
 
-def resume_selected(root, selection, *, package_version, strategy_class='QFThinNRFrozenRidge'):
+def resume_selected(root, selection, *, package_version, strategy_class='QFThinNRFrozenRidge',
+                    execution_probe=None, runtime_commission=False, execution_commission_path=None):
     """Continue an explicitly selected freeze while the current fee data rolls forward."""
     root = Path(root).absolute()
     E._need(root.resolve() == root, 'prepare_root')
@@ -200,6 +201,17 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
         result = _completed(root, directory, package_version, strategy_class, producer,
                             checkpoint, marker_sha256=marker)
     E._need(result is not None, 'prepare_selected_freeze_missing')
+    if result['state'] == 'PREPARED_UNSIGNED':
+        evidence = json.loads(result['publish_kwargs']['files']['evidence.json'])
+        carrier = evidence.get('execution_commission_read')
+        E._need(evidence.get('execution_probe') == E.probe_scope(execution_probe)
+            and (carrier is not None) is runtime_commission
+            and ('execution_fee_basis' in evidence) == (execution_commission_path is not None),
+            'prepare_selected_profile_changed')
+        if carrier is not None:
+            current = _commission_document(_raw(execution_commission_path)[1])
+            E._need(all(carrier[k] == current[k] for k in ('account_scope','reader_source_commit')),
+                    'prepare_selected_commission_scope_changed')
     return result
 
 

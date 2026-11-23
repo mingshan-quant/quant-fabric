@@ -60,7 +60,8 @@ class SelectedPaper(unittest.TestCase):
     def tick(self):
         report = nr.cycle(self.root, self.key, self.hub)
         self.assertEqual(report['state'], 'SIGNED_CURSOR_SYNCHRONIZED', report)
-        return report['forward_prepare']['state']
+        self.last_prepare = report['forward_prepare']
+        return self.last_prepare['state']
 
     def test_wait_ready_and_reopen_use_same_unsigned_bytes(self):
         arm = None
@@ -155,8 +156,13 @@ class SelectedPaper(unittest.TestCase):
         arm = dict(run_id='paper-'+S.digest(calls[0])[:32],public_config_sha256='a'*64)
         self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
         self.assertEqual(calls,[calls[0]]*3)
-        self.assertEqual(self.tick(),'FORWARD_PACKAGE_VERIFIED')
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        self.assertEqual(self.last_prepare['paper_selection']['state'],'FORWARD_PACKAGE_VERIFIED')
+        self.assertEqual(self.last_prepare['package_id'],b['package_id'])
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_VERIFIED')
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),2)
+        self.assertEqual(calls,[calls[0]]*3)
         self.assertEqual(S.file_hash(marker),selection['prepared_sha256'])
         row = S.load(self.root/'outbox'/(name+'.queued'))
         self.assertEqual(row['manifest_sha256'],S.digest(calls[0]))
@@ -174,10 +180,73 @@ class SelectedPaper(unittest.TestCase):
         selected = dict(self.selector,checkpoint_id=checkpoint)
         S.atomic(self.config,dict(self.inputs,paper_shadow=selected))
         target = self.root/kw['outbox_metadata']['deployment_ref']['path']
+        marker = target.with_name('PREPARED.json')
+        relocated = marker.with_name('tmp-original.json')
+        marker.rename(relocated)
+        marker.symlink_to(relocated)
+        self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+        marker.unlink()
+        relocated.rename(marker)
         with patch.object(S,'now',return_value=kw['not_after']):
             self.assertEqual(self.tick(),'EXPIRED_UNSIGNED')
         target.write_bytes(target.read_bytes()+b'\n')
         self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+        self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
+
+    def test_exact_selection_cannot_claim_an_already_signed_ordinary_package(self):
+        checkpoint = P.prepare(self.root,**self.inputs)['publish_kwargs']['outbox_metadata']['checkpoint_id']
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        originals = (self.outbox.read_bytes(),self.manifest.read_bytes())
+        S.atomic(self.config,dict(self.inputs,paper_shadow=dict(self.selector,checkpoint_id=checkpoint)))
+        with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('already signed')):
+            self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+        self.assertEqual(originals,(self.outbox.read_bytes(),self.manifest.read_bytes()))
+        self.assertFalse(self.signing.exists())
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+
+    def test_expired_selection_cannot_block_a_distinct_current_package(self):
+        now = P.E._time(nr.stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        self.enterContext(patch.object(S,'now',side_effect=lambda:now.isoformat()))
+        self.enterContext(patch.object(IO,'datetime',Clock))
+        self.enterContext(patch.object(nr.pack_new,'datetime',Clock))
+        inputs = dict(self.inputs,execution_commission_read=dict(
+            account_scope=['LIVE','binance','SYNTHETIC'],reader_source_commit='5'*40))
+        self.hub.commission = self.scenario.commission_packet(10,13).read_bytes()
+        fresh = IO._native_execution_commission_inputs(self.root,dict(inputs),signer=self.key,
+            opener_factory=lambda:self.hub)
+        old = P.prepare(self.root,**fresh)['publish_kwargs']
+        name = old['package_id']
+        marker = (self.root/old['outbox_metadata']['deployment_ref']['path']).with_name('PREPARED.json')
+        selection = dict(package_id=name,prepared_sha256=S.file_hash(marker),
+            checkpoint_id=old['outbox_metadata']['checkpoint_id'])
+        S.atomic(self.config,dict(inputs,paper_shadow=selection))
+        with patch.object(IO,'_native_shadow_ready',return_value=None):
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+        pending = self.root/'freeze/forward_signing'/(name+'.json')
+        original = pending.read_bytes()
+        now = P.E._time(nr.stamp(15))
+        self.hub.commission = self.scenario.commission_packet(14,20,'.0007').read_bytes()
+        self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+        self.assertEqual(self.last_prepare['paper_selection']['state'],'EXPIRED_UNSIGNED')
+        self.assertNotEqual(self.last_prepare['package_id'],name)
+        self.assertFalse((self.root/'packages'/name).exists())
+        self.assertEqual(pending.read_bytes(),original)
+        self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+
+    def test_exact_selection_rejects_a_different_frozen_purpose_or_fee_mode(self):
+        checkpoint = P.prepare(self.root,**self.inputs)['publish_kwargs']['outbox_metadata']['checkpoint_id']
+        selected = dict(self.selector,checkpoint_id=checkpoint)
+        probe = dict(purpose=P.E.PROBE_KIND,experiment_id=P.E.EXPERIMENT,
+            origin_trial_record_id=P.E.ORIGIN,source='SYNTHETIC')
+        for profile in (dict(execution_probe=probe),dict(runtime_commission=True)):
+            with self.subTest(profile=profile),self.assertRaisesRegex(ValueError,'prepare_selected_profile_changed'):
+                P.resume_selected(self.root,selected,package_version=self.inputs['package_version'],**profile)
         self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
 
     def test_other_selected_package_leaves_ordinary_publication_available(self):

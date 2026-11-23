@@ -451,7 +451,7 @@ def _prepare_shadow_signing(path, proposed, deadline, provider):
 def publish_frozen(root, package_id, *, producer_id, package_version, strategy_class,
                    files, signer, outbox_metadata=None, prepare=None,
                    before_outbox=None, recorded=None, legacy=False, not_after=None,
-                   shadow_provider=None):
+                   shadow_provider=None, require_prospective=False):
     """Publish four frozen files through the original pack/capacity transaction.
 
     No research qualification or transport occurs here. Callbacks keep the old
@@ -464,6 +464,8 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
     root=Path(root)
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',package_id):
         raise ValueError('frozen_package_id')
+    if require_prospective and (legacy or not callable(shadow_provider)):
+        raise ValueError('frozen_prospective_provider_required')
     if not legacy:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         if (not isinstance(signer,Ed25519PrivateKey)
@@ -476,6 +478,8 @@ def publish_frozen(root, package_id, *, producer_id, package_version, strategy_c
             raise ValueError('existing_package_changed')
         if not pdir.exists() and (outpath.exists() or pdir.with_suffix('.zip').exists()):
             raise ValueError('existing_package_original_requires_reconciliation')
+        if require_prospective and pdir.exists() and not shadow_path.exists():
+            raise ValueError('existing_package_has_no_prospective_paper_arm')
         if shadow_provider is not None or os.path.lexists(shadow_path):
             if (legacy or before_outbox is None
                     or not callable(shadow_provider) and (shadow_provider is not None or not pdir.exists())
