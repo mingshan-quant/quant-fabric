@@ -1439,8 +1439,8 @@ def main():
    os.environ['QF_NATIVE_TEST_OFFLINE_ONCE']='1'
   _inside_local_check(v.root)
   if v.inside_native_research:
-   _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1',
-    'native_explicit_research_entry_required')
+   # The keyless loop and its frozen cache can both use the existing offline network check.
+   _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1','native_explicit_research_entry_required')
    return _inside_native_research(v.root)
   if v.inside_native_resident:
    _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1'
