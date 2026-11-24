@@ -354,6 +354,8 @@ def _native_history(record, target_ids, chains):
 
 def _history(records, target_ids):
     known, unmapped, total, statuses, chains = set(), 0, 0, {}, {}
+    isolated = {"records": 0, "examples": [], "scope": "NON_TARGET_GENERATED_TRIALS_ONLY"}
+    flat_with_native_fields = 0
     for record in records:
         total += 1
         if not isinstance(record, dict):
@@ -365,15 +367,30 @@ def _history(records, target_ids):
         native = (str(record.get("classification", "")).startswith("FREQAI_EXPERIMENT")
                   or not explicit_flat and ({"experiment_id", "result", "record_id"} <= set(record)
                                            or "experiment_id" in record and "correction_of" in record))
+        if explicit_flat and not native and {"classification", "experiment_id", "result", "record_id", "correction_of"} & set(record):
+            flat_with_native_fields += 1
         identity = (record.get("experiment_id") if native else
                     flat_identity)
         mapped = isinstance(identity, str) and re.fullmatch(r"rg1_[0-9a-f]{64}", identity)
+        body = record.get("result")
+        status = str(body.get("state", "UNKNOWN") if native and isinstance(body, dict)
+                     else record.get("status", "UNKNOWN"))
         if native and mapped:
-            status = _native_history(record, target_ids, chains)
-        else:
-            body = record.get("result")
-            status = str(body.get("state", "UNKNOWN") if native and isinstance(body, dict)
-                         else record.get("status", "UNKNOWN"))
+            try:
+                status = _native_history(record, target_ids, chains)
+            except (ValueError, TypeError, KeyError, AttributeError) as error:
+                if identity in target_ids:
+                    raise
+                # Match F._offline_records' isolation of unrelated bad originals.
+                # Keep the row and its declared state in the coverage denominator;
+                # it is not a verified mapping and cannot suppress a page target.
+                isolated["records"] += 1
+                if len(isolated["examples"]) < 3:
+                    isolated["examples"].append({"record_number": total, "experiment_id": identity,
+                        "record_id": record.get("record_id"), "declared_state": status,
+                        "reason": str(error)[:256]})
+                statuses[status] = statuses.get(status, 0) + 1
+                continue
         statuses[status] = statuses.get(status, 0) + 1
         if mapped:
             if identity in target_ids:
@@ -384,9 +401,10 @@ def _history(records, target_ids):
     for chain in chains.values():
         state = chain["state"]
         latest_states[state] = latest_states.get(state, 0) + 1
-    return known, {"status": "UNKNOWN" if unmapped else "MAPPED", "records": total,
-                   "mapped_records": total - unmapped, "unmapped_records": unmapped,
+    return known, {"status": "UNKNOWN" if unmapped or isolated["records"] else "MAPPED", "records": total,
+                   "mapped_records": total - unmapped - isolated["records"], "unmapped_records": unmapped,
                    "matched_unique_trials": len(known), "status_counts": statuses,
+                   "isolated_native": isolated, "flat_rows_with_native_fields": flat_with_native_fields,
                    "scope": "provided_original_ledger_export_only",
                    "native_current_page": {"registered_unique": len(chains),
                        "latest_state_counts": latest_states,

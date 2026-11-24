@@ -22,10 +22,16 @@ JSONL history is streamed, including failures. ``--history`` can read the origin
 generated trials must use the full ``rg1_`` trial identity as ``experiment_id``.
 Native record digests are checked; this page's READY/RUNNING/RESULT/DECIDED/FAILED
 origin and correction links are checked before suppressing repeat proposals.
+An invalid native row with a different, explicit generated identity is isolated
+with its original row count, declared state and up to three locating examples.
+Coverage stays UNKNOWN; independent page candidates can still be proposed. The
+same bad row is rejected when its identity becomes a target on a later page.
 Repeated original exports reuse the same identities. Native lifecycle counts are
 only journal declarations: READY does not prove admission, RESULT does not prove
 a verified durable conclusion, and interrupted RUNNING is not completion.
 Flat exports with ``generator_trial_id`` or ``trial_id`` remain supported.
+Flat rows carrying native-looking metadata are counted separately as
+``flat_rows_with_native_fields``; this count does not assert native verification.
 Unmapped legacy identities remain UNKNOWN. An empty provided export does not
 establish that the complete production ledger is empty. This reader neither
 registers a candidate nor changes the original ledger or its execution rules.
