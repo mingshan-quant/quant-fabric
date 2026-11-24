@@ -12,16 +12,26 @@ Mac mini研究、评价并签包，Hub按规则执行币安U本位合约并回�
 
 ```mermaid
 flowchart LR
-  mini[Mini研究程序] -->|签名HTTPS结果与策略| hub[Hub规则执行与对账]
-  mini -->|签名GET游标及持久处置后ACK| hub
-  hub -->|持久反馈页| mini
-  codex[施工Codex] -.维护.-> mini
-  codex -.维护.-> hub
-  claude[审计Claude] -.代码与现场核证.-> mini
-  claude -.代码与现场核证.-> hub
-  gpt[独立审议GPT] -.原件互审.-> codex
-  hermes[见证Hermes] -.巡查与日报.-> hub
-  dot[守望dot] -.活性守望.-> codex
+  owner[明山：目标与授权] -.-> main
+  subgraph M[Mac mini 研究机]
+    gen[出题生成器] --> ready[原账登记READY] --> coarse[粗筛] --> fine[细测] --> sign[签名策略包]
+    sign --> paper[同包纸盘]
+    ledger[(Mini原账：试验与反馈，失败保留)]
+    coarse -->|结果| ledger
+    fine -->|结果| ledger
+    ledger -->|去重、存活率、成本| gen
+  end
+  sign -->|签名HTTPS| hub[Hub：验签、执行、风控对账]
+  hub -->|成交、费用、资金费回执| ledger
+  ledger -->|持久处置后ACK| hub
+  main[Main：Mini上Codex，施工、合入、现场采用] -.维护.-> M
+  main -.维护.-> hub
+  local[本机Claude：Main按需调用] -.代码审查.-> main
+  local -.只读现场核证.-> M
+  gpt[GPT：复核、供题、写域内PR] -.原件互审.-> main
+  cloud[云端Claude：独立审计，每6小时] -.原件互审.-> main
+  hermes[Hermes：Hub巡查与日报] -.-> hub
+  dot[dot：各席活性守望] -.-> main
 ```
 
 工程从[AGENTS](AGENTS.md)续接；规则读[根SOP](SOP.md)，分工见[职责](ROLES_SCOREBOARD.md)，运行关系见[流水线](PIPELINE.md)。各席互审具体改动与结论，范围以职责为准；不增GPT放行或现场权限。
