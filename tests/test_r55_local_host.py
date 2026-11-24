@@ -105,20 +105,27 @@ class LocalHost(unittest.TestCase):
   old_plan=dict(plan,identity=dict(plan['identity'],engine='2026.9'))
   old_record={'engine_version':'2026.9','actual_engine':dict(observed,freqtrade='2026.9')}
   with self.assertRaisesRegex(ValueError,'local_result_engine_binding'):N._check_local_result_engine(old_plan,old_record,observed)
- def test_offline_native_mode_routes_only_to_keyless_research(self):
-  env={'QF_NATIVE_TEST_RESIDENT':'1','QF_NATIVE_TEST_OFFLINE_ONCE':'1'}
+ def test_native_research_routes_with_either_supported_network(self):
   args=['node_runtime_v1.py','--root',str(self.root)]
-  with patch.dict(os.environ,env,clear=True),patch.object(sys,'path',list(sys.path)), \
-       patch.object(N,'_inside_local_check')as check, \
-       patch.object(N,'_inside_native_research',return_value=0)as research, \
-       patch.object(N,'_inside_native_resident',side_effect=AssertionError('signed entry'))as signed:
-   with patch.object(sys,'argv',args+['--inside-native-research']):
-    self.assertEqual(N.main(),0)
-   research.assert_called_once_with(str(self.root))
-   with patch.object(sys,'argv',args+['--inside-native-resident','--ca-file','/inert.pem']):
-    with self.assertRaisesRegex(ValueError,'native_explicit_entry_and_CA_required'):N.main()
-   self.assertEqual(check.call_count,2)
-   signed.assert_not_called()
+  for offline in (False,True):
+   with self.subTest(offline=offline):
+    env={'QF_NATIVE_TEST_RESIDENT':'1'}
+    if offline:env['QF_NATIVE_TEST_OFFLINE_ONCE']='1'
+    with patch.dict(os.environ,env,clear=True),patch.object(sys,'path',list(sys.path)), \
+         patch.object(N,'_inside_local_check')as check, \
+         patch.object(N,'_inside_native_research',return_value=0)as research, \
+         patch.object(N,'_inside_native_resident',return_value=0)as signed:
+     with patch.object(sys,'argv',args+['--inside-native-research']):
+      self.assertEqual(N.main(),0)
+     research.assert_called_once_with(str(self.root))
+     with patch.object(sys,'argv',args+['--inside-native-resident','--ca-file','/inert.pem']):
+      if offline:
+       with self.assertRaisesRegex(ValueError,'native_explicit_entry_and_CA_required'):N.main()
+       signed.assert_not_called()
+      else:
+       self.assertEqual(N.main(),0)
+       signed.assert_called_once_with(str(self.root),'/inert.pem')
+     self.assertEqual(check.call_count,2)
 
  def test_cache_server_uses_real_cache_and_access_logging_handler(self):
   self.fixture()
