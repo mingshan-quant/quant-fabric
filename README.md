@@ -14,20 +14,22 @@ Mac mini研究、评价并签包，Hub按规则执行币安U本位合约并回�
 flowchart LR
   owner[明山：目标与授权] -.-> main
   subgraph M[Mac mini 研究机]
-    gen[出题生成器] --> ready[原账登记READY] --> coarse[粗筛] --> fine[细测] --> sign[签名策略包]
-    sign --> paper[同包纸盘]
+    gen[出题生成器] --> ready[原账登记READY] --> coarse[粗筛] --> fine[细测] --> frozen[冻结未签包] --> paper[同包纸盘就绪] --> sign[签名策略包]
     ledger[(Mini原账：试验与反馈，失败保留)]
     coarse -->|结果| ledger
     fine -->|结果| ledger
     ledger -->|去重、存活率、成本| gen
+    fb[反馈消费] -->|持久处置| ledger
   end
   sign -->|签名HTTPS| hub[Hub：验签、执行、风控对账]
-  hub -->|成交、费用、资金费回执| ledger
-  ledger -->|持久处置后ACK| hub
+  fb -->|签名GET游标| hub
+  hub -->|原反馈页：成交、费用、资金费| fb
+  fb -->|持久处置后ACK| hub
   main[Main：Mini上Codex，施工、合入、现场采用] -.维护.-> M
   main -.维护.-> hub
   local[本机Claude：Main按需调用] -.代码审查.-> main
   local -.只读现场核证.-> M
+  local -.只读现场核证.-> hub
   gpt[GPT：复核、供题、写域内PR] -.原件互审.-> main
   cloud[云端Claude：独立审计，每6小时] -.原件互审.-> main
   hermes[Hermes：Hub巡查与日报] -.-> hub
