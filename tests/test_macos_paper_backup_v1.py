@@ -1,6 +1,6 @@
 """Existing helper/restore path plus live WAL and opaque paper artifacts; no Docker."""
 from pathlib import Path
-import contextlib, io, json, sqlite3, subprocess, sys, tarfile, tempfile, unittest
+import contextlib, io, json, os, sqlite3, stat, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -181,6 +181,72 @@ class Papers(unittest.TestCase):
             self.assertFalse(B.paper_path(name), name)
         self.assertEqual(set(B.validate_archive(raw)["paper_databases"]), set(meta["paper_databases"]))
 
+    @unittest.skipUnless(os.geteuid() == 0, "Linux numeric ownership fixture")
+    def test_frozen_paper_readable_owners_and_open_wal_survive_restore(self):
+        package, plan, signal = "a" * 64, "b" * 64, "c" * 64
+        root = self.papers / "native_frozen_rounds" / package
+        state = root / package / "state"
+        archive = root / package / "paper_closed_rounds"
+        slot = archive / "slots" / signal
+        state.mkdir(parents=True)
+        slot.mkdir(parents=True)
+        filenames = [root / "consumer.sqlite3", state / "trades.dryrun.sqlite",
+                     state / "entry_attempts.sqlite3"]
+        connections = {}
+        for path in filenames:
+            conn = sqlite3.connect(path)
+            connections[path] = conn
+            self.addCleanup(conn.close)
+            if path.parent == state:
+                conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("CREATE TABLE evidence(id INTEGER)")
+            conn.execute("INSERT INTO evidence VALUES (1)")
+            conn.commit()
+        (state / "entry_gate.json").write_text("synthetic transient state")
+        lock = state / "worker.lock"
+        lock.touch(mode=0o600)
+        os.chown(lock, 1000, 1000)
+        (archive / f"{plan}.json").write_text("sealed original")
+        (slot / f"{plan}.json").write_text("protected locator")
+        scope = root.parent
+        staged = scope / ("d" * 64)
+        staged.mkdir(mode=0o700)
+        expected = {}
+        for path in (scope, *scope.rglob("*")):
+            if path == staged:
+                continue
+            name = "papers/" + str(path.relative_to(self.papers))
+            spec = B.frozen_paper_spec(name)
+            if spec:
+                _, uid, gid, mode = spec
+                os.chown(path, uid, gid)
+                os.chmod(path, mode)
+                expected[name] = (uid, gid, mode)
+        raw, meta = self.capture()
+        recovered = self.root / "frozen-restored"
+        recovered.mkdir()
+        proof = B.restore_tree(raw, recovered, modules=(existing.S, existing.F))
+        self.assertEqual(B.restore_frozen_paper_owners(recovered), len(expected))
+        for name, fields in expected.items():
+            info = (recovered / name).stat()
+            self.assertEqual((info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode)), fields)
+        for path in filenames:
+            self.assertEqual(proof["paper_databases"]["papers/" + str(path.relative_to(self.papers))], {"evidence": 1})
+        self.assertFalse(any(n.endswith(("-wal", "-shm", "/entry_gate.json")) for n in meta["files"]))
+        self.assertNotIn("papers/" + str(staged.relative_to(self.papers)), meta["directories"])
+        archive.chmod(0o700)
+        with self.assertRaisesRegex(B.Refusal, "PAPER_FROZEN_OWNER"):
+            self.capture()
+        archive.chmod(0o750)
+        native = filenames[1]
+        with self.assertRaisesRegex(B.Refusal, "PAPER_FROZEN_DATABASE_SIDECAR"):
+            B.cold_frozen_paper_database(native, 262144)
+        connections[native].close()
+        self.assertEqual(B.cold_frozen_paper_database(native, 262144), native.read_bytes())
+        (archive / f"{plan}.json").unlink()
+        with self.assertRaisesRegex(B.Refusal, "PAPER_FROZEN_OUTCOME_MISSING"):
+            self.capture()
+
     def test_named_rule_scope_refuses_links_and_missing_database(self):
         rules = self.papers / "rules"; outside = self.root / "unselected"; outside.mkdir()
         rules.symlink_to(outside, target_is_directory=True)
@@ -216,6 +282,11 @@ class Papers(unittest.TestCase):
         self.assertNotIn("volume create", " ".join(" ".join(x) for x in calls))
         compile(B.helper_source("capture", paper_volume=VOLUME), "paper-capture", "exec")
         compile(B.helper_source("restore"), "paper-restore", "exec")
+        compile(B.helper_source("paper-owners"), "paper-owners", "exec")
+        with self.assertRaisesRegex(B.Refusal, "RESTORE_ROOT_SCOPE"):
+            docker.helper("a" * 32, "paper-owners", B.ENGINE_DIGEST,
+                mounts, B.helper_source("paper-owners"), root=True)
+        self.assertEqual(len(calls), 2)
 
     def test_once_uses_existing_three_helpers_and_restores_both_scopes(self):
         plist, cfg, value = existing.selector_fixture(self.root)
