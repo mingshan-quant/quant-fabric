@@ -24,7 +24,7 @@ def need(ok, reason):
         raise ValueError(reason)
 
 
-def selection_view(root, config_sha):
+def selection_view(root, config_sha, active_checkpoint=None):
     """This fixed reader runs as the original signer's UID, with no key access."""
     import hashlib,json,os,re,stat
     from pathlib import Path
@@ -44,14 +44,23 @@ def selection_view(root, config_sha):
     config = read(root/'config/forward_prepare.json',32768)
     if digest(config) != config_sha:
         raise ValueError('paper_forward_config_pin')
-    selected = json.loads(config).get('paper_shadow')
+    config = json.loads(config)
+    selected = config.get('paper_shadow')
     if not isinstance(selected,dict) or set(selected) != {'selection_id'} or not re.fullmatch('[0-9a-f]{64}',selected['selection_id']):
         raise ValueError('paper_fixed_selection_required')
     selector = selected['selection_id']
+    rollover = config.get('paper_shadow_rollover',False)
+    if type(rollover) is not bool or (active_checkpoint is not None
+            and (not rollover or not re.fullmatch('[0-9a-f]{64}',active_checkpoint))):
+        raise ValueError('paper_rollover_binding')
     try:
-        item = json.loads(read(root/'state/native_paper_selections'/(selector+'.json'),4096))
+        directory = root/'state/native_paper_selections'
+        item = json.loads(read(directory/(selector+'.json'),4096))
+        if active_checkpoint is not None and item.get('checkpoint_id') != active_checkpoint:
+            item = json.loads(read(directory/(selector+'.'+active_checkpoint+'.json'),4096))
         if (set(item) != {'selection_id','package_id','checkpoint_id','prepared_sha256','origin_trial_record_id'}
-                or item['selection_id'] != selector):
+                or item['selection_id'] != selector
+                or active_checkpoint is not None and item['checkpoint_id'] != active_checkpoint):
             raise ValueError('paper_selection_changed')
         name, origin, checkpoint = item['package_id'],item['origin_trial_record_id'],item['checkpoint_id']
         if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,179}',name)
@@ -67,7 +76,8 @@ def selection_view(root, config_sha):
         if digest(read(root/'freeze/forward'/(origin+'-'+checkpoint)/'PREPARED.json',524288)) != item['prepared_sha256']:
             raise ValueError('paper_prepared_changed')
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-        return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'])
+        return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],
+                    **({'rollover':True} if rollover else {}))
     except FileNotFoundError:
         return None
 
@@ -108,6 +118,105 @@ def terminal_view(parent, package, prepared, expiry):
         return proof
     except FileNotFoundError:
         return None
+
+
+def expired_unresolved_view(parent, package, prepared, expiry):
+    """Read the original keyless paper process for custody retirement only."""
+    from contextlib import closing
+    from datetime import datetime, timezone
+    from hashlib import sha256
+    from pathlib import Path
+    from types import SimpleNamespace
+    import json
+    import re
+    import sqlite3
+    import sys
+
+    # The Host has verified this running container's exact pinned code mount.
+    sys.path[:0] = ['/runtime/code', '/runtime/code/core/producer']
+    from executor.account_native_client import encoded, h, read_fixed, read_fixed_bytes
+    from executor.freqtrade_supervisor import collect_native
+    from producer.nr_paper_custody import _registry_readonly
+    from producer.nr_paper_runtime import _loaded_worker, _selected_worker
+    from producer.nr_paper_process import _time
+
+    if not all(re.fullmatch('[a-f0-9]{64}', value) for value in (package, prepared)):
+        raise ValueError('paper_retirement_identity')
+    root = Path(parent)/package
+    base = root/package
+    run = 'paper-'+package[:32]
+    binding = read_fixed(base/'input/binding.json', 0, limit=32000)
+    staged = read_fixed(base/'input/staged.json', 0)
+    scope = binding['account_gate_scope']
+    if ((binding['run_id'], binding['package_sha256'], binding['mode']) != (run,package,'DRYRUN')
+            or scope['environment'] != 'TEST' or scope['live_enabled'] is not False
+            or (staged['run_id'],staged['package_sha256'],staged['prepared_sha256']) != (run,package,prepared)
+            or _time(binding['expires_at']) != _time(expiry) or _time(staged['expires_at']) != _time(expiry)
+            or h(staged) != binding['paper_stage_sha256']):
+        raise ValueError('paper_retirement_binding')
+    key = encoded([scope[field] for field in ('environment','exchange','account_id')])
+    gate = base/'control/entry_gate.json'
+    original = read_fixed_bytes(gate, 0, limit=50000)
+    report = json.loads(original)
+    account = report['account_gate']
+    observed, until = _time(report['observed_at']), _time(report['valid_until'])
+    if ((report['package_sha256'],report['run_id']) != (package,run)
+            or report['new_entries_allowed'] is not False or report['reconciliation'] != 'PASS'
+            or account['live_enabled'] is not False or account['scope'] != key or account['scope_run_ids'] != [run]
+            or not _time(expiry) <= observed <= datetime.now(timezone.utc) < until
+            or not 0 < (until-observed).total_seconds() <= 15):
+        return None
+
+    consumer = SimpleNamespace(directory=root, db=root/'consumer.sqlite3')
+    loaded = _loaded_worker(consumer,binding,report['paper_process']['pid'])
+    if (report['paper_process'] != {'pid':loaded['pid'],'start_ticks':loaded['process_start_ticks']}
+            or read_fixed(base/'control/worker_selected.json',0) != _selected_worker(binding,loaded)):
+        return None
+    snapshot = collect_native(base/'state',binding)
+    if snapshot['snapshot_sha256'] != report['snapshot_sha256'] or snapshot['trades'] or snapshot['orders']:
+        return None
+
+    with closing(_registry_readonly(consumer)) as ledger:
+        ledger.execute('BEGIN')
+        row = ledger.execute('SELECT body FROM account_gate_scope WHERE scope=?',(key,)).fetchone()
+        if row is None:
+            return None
+        observation = json.loads(row[0])['observation']
+        if (observation['reconciled'] is not True or observation['unknown_orders'] != 0
+                or any(observation[field] != account[field] for field in ('observed_at','source_sha256'))):
+            return None
+        unresolved = ledger.execute("""SELECT intent_id,body,state,reason,receipt FROM account_gate_intents
+            WHERE scope=? AND state NOT IN ('NO_CREATE','REJECTED','EXPIRED') LIMIT 5001""",(key,)).fetchall()
+        # A settled row may still owe the original exporter an evidenced close.
+        if not 0 < len(unresolved) <= 5000:
+            return None
+        attempts = base/'state/entry_attempts.sqlite3'
+        if attempts.resolve() != attempts or not attempts.is_file() or attempts.stat().st_nlink != 1:
+            return None
+        with closing(sqlite3.connect(attempts.as_uri()+'?mode=ro',uri=True,timeout=1)) as worker:
+            worker.execute('PRAGMA query_only=ON')
+            worker.execute('BEGIN')
+            for intent,body,state,reason,receipt in unresolved:
+                if (state,reason) != ('UNKNOWN','UNKNOWN_ORDER_RESERVATION_HELD'):
+                    return None
+                request = json.loads(body)
+                retained = json.loads(receipt)
+                if ((request['intent_id'],request['scope'],request['run_id'],request['package_sha256'])
+                    != (intent,key,run,package) or retained['intent_id'] != intent
+                    or retained['source'] != 'ORIGINAL_ENTRY_EXPOSURE' or not retained['order_id']):
+                    return None
+                worker_row = worker.execute('SELECT phase,order_id FROM account_native_requests WHERE client_id=?',
+                                            (request['client_order_id'],)).fetchone()
+                terminal = worker.execute('SELECT 1 FROM account_native_cancel_terminal WHERE client_id=?',
+                                          (request['client_order_id'],)).fetchone()
+                if worker_row != ('ORDER_RETURNED', retained['order_id']) or terminal is not None:
+                    return None
+    if read_fixed_bytes(gate,0,limit=50000) != original or datetime.now(timezone.utc) >= until:
+        return None
+    return dict(state='EXPIRED_EMPTY_ORIGINAL_UNKNOWN',run_id=run,package_sha256=package,
+                prepared_sha256=prepared,observed_at=report['observed_at'],valid_until=report['valid_until'],
+                snapshot_sha256=snapshot['snapshot_sha256'],gate_sha256=sha256(original).hexdigest(),
+                unresolved_count=len(unresolved),unresolved_sha256=h(sorted(unresolved)))
 
 
 def prepare_output(package,code_sha,policy_sha):
@@ -190,6 +299,7 @@ class Monitor:
         self.next_read = 0
         self.reader = program(module_bytes,'selection_view')
         self.terminal = program(module_bytes,'terminal_view')
+        self.retirement_reader = program(module_bytes,'expired_unresolved_view')
         self.preparer = program(module_bytes,'prepare_output')
         self.image_config = None
         need(set(config)=={'code_volume','policy_volume','code_sha256','policy_sha256','source_commit'}
@@ -235,25 +345,74 @@ class Monitor:
         need(result.returncode==0,'paper_'+args[0]+'_unconfirmed')
         return result.stdout
 
+    def expiry_proof(self, view):
+        return json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
+            self.terminal,PAPERS,view['package_sha256'],view['prepared_sha256'],view['expires_at']]))
+
+    def retire_expired_unresolved(self, view, cid, local, status, expired):
+        pending = local.get('phase') == 'RETIRE_UNRESOLVED_INTENT'
+        started = status.get('StartedAt')
+        if pending:
+            need(started == local['retirement_started_at'],'paper_retirement_container_changed')
+            if not status['Running']:
+                # Only the stopped custody process is retired. Its order and
+                # comparison remain UNKNOWN and its paper directory is kept.
+                need(status['Status']=='exited' and status['ExitCode']==0,'paper_retirement_exit_unconfirmed')
+                terminal = self.expiry_proof(view)
+                if terminal is not None:
+                    self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
+                              terminal=terminal,reason=None)
+                else:
+                    self.save(phase='FINISHED',forward_sha=self.forward,
+                              observation='ORIGINAL_EXPIRED_UNRESOLVED_RETAINED',reason=None)
+                return True
+        if not expired or status['Status']!='running' or not status['Running']:
+            return pending
+        proof = json.loads(self.checked(['exec','--user','0:0',cid,PYTHON,'-I','-B','-c',
+            self.retirement_reader,PAPERS,view['package_sha256'],view['prepared_sha256'],view['expires_at']]))
+        if proof is None:
+            return pending
+        need((proof['state'],proof['package_sha256'],proof['prepared_sha256']) ==
+             ('EXPIRED_EMPTY_ORIGINAL_UNKNOWN',view['package_sha256'],view['prepared_sha256']),
+             'paper_retirement_probe_identity')
+        valid_until = datetime.fromisoformat(proof['valid_until'].replace('Z','+00:00'))
+        need(started and datetime.now(timezone.utc) < valid_until,'paper_retirement_probe_expired')
+        self.save(phase='RETIRE_UNRESOLVED_INTENT',retirement=proof,retirement_started_at=started,
+                  observation='STOP_SAME_EXPIRED_UNRESOLVED_PAPER',reason=None)
+        # Fsync can cross the proof deadline. Reobserve the same container next tick.
+        if datetime.now(timezone.utc) >= valid_until:
+            return True
+        result = self.call(['stop','--time','45',cid],timeout=55)
+        if result.returncode:
+            self.save(observation='STOP_RETURNED_ERROR_AWAIT_INSPECT')
+        return True
+
     def observe(self):
         local = self.state.get('native_paper',{})
-        if local.get('phase') == 'FINISHED' and local.get('forward_sha')==self.forward:
+        original = local.get('view') or {}
+        finished = local.get('phase') == 'FINISHED'
+        if finished and local.get('forward_sha') == self.forward and not original.get('rollover'):
             return
+        # While the prior runner is owned, read its immutable selection even
+        # if the publisher is preparing a later checkpoint.
+        active = [original['checkpoint_id']] if original.get('rollover') and not finished else []
         view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-            self.reader,ROOT,self.forward]))
+            self.reader,ROOT,self.forward,*active]))
         if view is None:
             reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
             self.save(observation=reason)
             return
-        if local.get('phase')=='FINISHED' and local.get('view')!=view:
+        expiry = datetime.fromisoformat(view['expires_at'].replace('Z','+00:00'))
+        need(expiry.tzinfo is not None,'paper_expiry')
+        if finished:
+            if original == view or (view.get('rollover') and expiry <= datetime.now(timezone.utc)):
+                return
             local = {}
             self.persist(dict(self.state,native_paper=local))
             self.state['native_paper'] = local
         need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
-        expiry = datetime.fromisoformat(view['expires_at'].replace('Z','+00:00'))
-        need(expiry.tzinfo is not None,'paper_expiry')
         name = 'qf-mini-nr-paper-'+package
         d = self.spec
         directory = 'runtime/freeze/forward/'+view['origin_trial_record_id']+'-'+view['checkpoint_id']
@@ -271,7 +430,11 @@ class Monitor:
         need(cid is None or ids==[cid],'paper_original_container_missing')
         if not ids:
             if expiry<=datetime.now(timezone.utc):
-                self.save(observation='EXPIRED_NO_NEW_BOOK')
+                if view.get('rollover'):
+                    self.save(view=view,phase='FINISHED',forward_sha=self.forward,
+                              observation='EXPIRED_NO_NEW_BOOK',reason=None)
+                else:
+                    self.save(observation='EXPIRED_NO_NEW_BOOK')
                 return
             self.save(view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
             self.prepare_directory(package)
@@ -292,13 +455,15 @@ class Monitor:
         self.verify(obj,cid,name,rows,cmd,labels)
         status=obj['State']
         phase=local.get('phase')
+        expired = datetime.now(timezone.utc)>=expiry
+        if self.retire_expired_unresolved(view,cid,local,status,expired):
+            return
         if status['Status']=='running' and status['Running']:
             self.save(view=view,container_id=cid,phase='RUNNING',observation='EXACT_CUSTODY_RUNNING',reason=None)
             return
         need(not any(status.get(k) for k in ('Paused','Restarting','Dead','Running')),'paper_container_transition')
         need(status['Status'] in ('created','exited'),'paper_container_not_restartable')
         started = status.get('StartedAt')
-        expired = datetime.now(timezone.utc)>=expiry
         daemon_error = status.get('Error') or ''
         error_sha = hashlib.sha256(daemon_error.encode()).hexdigest()
         if phase in ('START_INTENT','HOLD_UNKNOWN_START') and local.get('prior_started_at')==started:
@@ -313,8 +478,7 @@ class Monitor:
                       observation='EXPIRED_BEFORE_FIRST_START',reason=None)
             return
         if status['Status']=='exited' and status['ExitCode']==0 and expired:
-            terminal = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-                self.terminal,PAPERS,package,view['prepared_sha256'],view['expires_at']]))
+            terminal = self.expiry_proof(view)
             if terminal is not None:
                 self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
                           terminal=terminal,reason=None)

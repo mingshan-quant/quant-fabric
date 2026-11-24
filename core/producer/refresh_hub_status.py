@@ -568,7 +568,7 @@ def _native_shadow_ready(manifest, package, prepared_sha256):
         return None
 
 
-def _next_native_paper_selection(root, inputs, selection_id):
+def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
     """Reserve one not-yet-signed checkpoint before its original publisher runs."""
     import forward_paper_prepare as P
     from continuing_plan import _safe
@@ -578,15 +578,22 @@ def _next_native_paper_selection(root, inputs, selection_id):
     if path.parent.resolve() != path.parent or path.is_symlink():
         raise ValueError('native_paper_selection_path')
     prior = S.load(path)
+    if prior is None and previous is not None:
+        raise ValueError('native_paper_selection_changed')
     if prior is not None:
         selection_keys = {'package_id','checkpoint_id','prepared_sha256'}
         if (type(prior) is not dict or set(prior) != selection_keys|{'selection_id','origin_trial_record_id'}
                 or prior['selection_id'] != selection_id
                 or type(prior['package_id']) is not str
                 or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',prior['package_id'])
-                or not re.fullmatch('[0-9a-f]{64}',prior['origin_trial_record_id'])):
+                or not all(isinstance(prior[key], str) and re.fullmatch('[0-9a-f]{64}', prior[key])
+                           for key in ('checkpoint_id','prepared_sha256','origin_trial_record_id'))):
             raise ValueError('native_paper_selection_identity')
-        return {key:prior[key] for key in selection_keys}, None
+        current = {key:prior[key] for key in selection_keys}
+        if previous is None:
+            return current, None
+        if current != previous:
+            raise ValueError('native_paper_selection_changed')
 
     prepared = P.prepare(root, **inputs)
     kw = prepared.get('publish_kwargs')
@@ -596,6 +603,8 @@ def _next_native_paper_selection(root, inputs, selection_id):
     metadata = kw['outbox_metadata']
     marker = _safe(root,metadata['deployment_ref']['path']).with_name('PREPARED.json')
     with S.lock(root/'state/.core-pack.lock'):
+        if S.load(path) != prior:
+            raise ValueError('native_paper_selection_changed')
         directory = root/'packages'/package
         receipt = root/'outbox'/(package+'.queued')
         shadow = root/'freeze'/'forward_signing'/(package+'.json')
@@ -612,9 +621,19 @@ def _next_native_paper_selection(root, inputs, selection_id):
                 or marker != root/'freeze'/'forward'/(origin+'-'+checkpoint)/'PREPARED.json'
                 or marker.is_symlink() or marker.parent.resolve() != marker.parent):
             raise ValueError('native_paper_selection_marker')
+        history = path.with_name(selection_id+'.'+checkpoint+'.json')
+        if os.path.lexists(history) or (prior is not None and prior['checkpoint_id'] == checkpoint):
+            return None, dict(state='WAIT_NEXT_UNSIGNED_FREEZE',package_id=package,
+                missing=['current_candidate_was_already_selected'])
         selected = dict(package_id=package,checkpoint_id=checkpoint,prepared_sha256=S.file_hash(marker))
         record = dict(selected,selection_id=selection_id,origin_trial_record_id=origin)
-        S.exclusive(path,S.canonical(record))
+        if prior is None:
+            S.exclusive(path,S.canonical(record))
+        else:
+            # The Host may still be draining the prior runner. Its copied
+            # selection must be durable before the publisher points ahead.
+            S.exclusive(path.with_name(selection_id+'.'+prior['checkpoint_id']+'.json'),path.read_bytes())
+            S.atomic(path,record)
     return selected, None
 
 
@@ -626,6 +645,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        rollover = inputs.pop('paper_shadow_rollover',False)
         if 'paper_shadow' in inputs:
             selection = inputs.pop('paper_shadow')
             if type(selection) is not dict:
@@ -639,6 +659,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 raise ValueError('native_paper_shadow_selection')
         else:
             selection = None
+        automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
+        if type(rollover) is not bool or rollover and not automatic_paper_selection:
+            raise ValueError('native_paper_rollover_selection')
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
         if inputs.get('execution_probe')is not None:
             P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
@@ -676,7 +699,6 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 report['missing']=['independent_pre_sign_paper_arm']
             return row
 
-        automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
         if automatic_paper_selection:
             if signer is None:
                 return dict(report,state='WAIT_NATIVE_PAPER_SIGNER')
@@ -709,7 +731,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[type(error).__name__])
                 # A read or profile failure must not discard an original attempt whose
                 # signature or receipt could still be recovered.
-                if any(os.path.lexists(file) for file in (*signed_files, pending)) and not terminal(S.load(receipt)):
+                if (rollover or any(os.path.lexists(file) for file in (*signed_files, pending))) and not terminal(S.load(receipt)):
                     return report
             else:
                 # A publication error may leave an original signature or receipt.
@@ -717,6 +739,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 row = publish(selected, marker=selection['prepared_sha256'])
                 awaiting_unsigned_paper = (automatic_paper_selection and row is not None
                     and row['status']=='WAIT_SHADOW' and not any(os.path.lexists(file) for file in signed_files))
+                if rollover and awaiting_unsigned_paper:
+                    return report
                 if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row) and not awaiting_unsigned_paper:
                     return report
                 if selected['state'] == 'EXPIRED_UNSIGNED' and any(os.path.lexists(file) for file in signed_files):
@@ -725,6 +749,16 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                         report.update(state='WAIT_ORIGINAL_PACKAGE_RECEIPT', missing=['original_package_receipt'])
                         return report
                     report.update(state='FORWARD_PACKAGE_'+old['status'], missing=[])
+            if rollover:
+                # Only native terminal delivery or an unsigned expiry reaches
+                # here. Every fresh package in this lane needs its own paper.
+                replacement, waiting = _next_native_paper_selection(root,inputs,request_id,previous=selection)
+                if waiting is not None:
+                    publish(waiting)
+                else:
+                    refreshed = P.resume_selected(root,replacement,**{key:inputs[key] for key in fields if key in inputs})
+                    publish(refreshed,marker=replacement['prepared_sha256'])
+                return report
             # A known unsigned selection may await its arm while an unrelated
             # rolling candidate proceeds. An unknown signed receipt still holds.
             report['paper_selection'] = {key: report[key] for key in ('state','package_id','missing')}
