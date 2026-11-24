@@ -12,7 +12,7 @@ import re
 import sqlite3
 import stat
 
-from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, atomic, h, read_fixed
+from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, atomic, h, read_fixed, read_fixed_bytes
 from executor.freqtrade_consumer import Consumer, _json, parameter_mode
 from producer.nr_paper_process import (
     _check_stage, _engine, _loaded_fields, _need, _paper_minimum_opening, _private, _raw, _time,
@@ -149,9 +149,9 @@ def expired_native_binding(receipt, *, restore_as=None):
     binding_path = inputs/'binding.json'
     record = read_fixed(binding_path,0,limit=32000)
     scope = record['account_gate_scope']
-    public = read_fixed(inputs/'public_config.json', 0)
-    _need(h(public) == receipt['public_config_sha256'], 'expired_paper_public_config')
-    check_paper_opening(public, scope)
+    public = read_fixed_bytes(inputs/'public_config.json', 0, 32000)
+    _need(core.digest(public) == receipt['public_config_sha256'], 'expired_paper_public_config')
+    check_paper_opening(json.loads(public), scope)
     native = inputs.parent/'state/trades.dryrun.sqlite'
     _need(record['mode'] == 'DRYRUN' and scope['environment'] == 'TEST'
           and scope['live_enabled'] is False and scope['legacy_run_ids'] == []

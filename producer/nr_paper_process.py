@@ -80,7 +80,7 @@ def _paper_minimum_opening(entry_sizing, simulation_wallet):
     try:
         wallet = Decimal(str(simulation_wallet))
     except InvalidOperation:
-        raise ValueError('simulation_wallet') from None
+        raise ValueError('nr_paper_simulation_wallet') from None
     _need(wallet.is_finite() and wallet > 0, 'simulation_wallet')
     return dict(entry_sizing=entry_sizing, simulation_wallet=str(simulation_wallet))
 
