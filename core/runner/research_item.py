@@ -96,6 +96,28 @@ def parse_metrics(stdout):
 
 def observation_command(args, item_dir, binding):
     """Source-pinned observer inside this same child, not another job lifecycle."""
+    funding = binding.get('research_funding_clock')
+    if funding is not None:
+        allowed = ('backtesting', 'lookahead-analysis', 'recursive-analysis')
+        if (type(funding) is not dict or set(funding) != {'path','bytes','sha256','contract'}
+                or binding.get('backtest_observation') is not None
+                or args[:2] != ['-m','freqtrade'] or len(args) < 3 or args[2] not in allowed
+                or args[2] == 'backtesting' and (args.count('--cache') != 1
+                    or args.index('--cache')+1 >= len(args)
+                    or args[args.index('--cache')+1] != 'none')
+                or type(funding['contract']) is not dict
+                or funding['contract'].get('method') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'):
+            raise ValueError('research_funding_runner_contract')
+        module = Path(funding['path'])
+        if (not module.is_absolute() or module.resolve() != module or module.is_symlink()
+                or module.name != 'research_funding_clock.py' or module.stat().st_size != funding['bytes']
+                or sha256_file(module) != funding['sha256']):
+            raise ValueError('research_funding_runner_source_changed')
+        code = ('import importlib.util,json;'
+            's=importlib.util.spec_from_file_location("_qf_research_funding_clock",'+repr(str(module))+');'
+            'm=importlib.util.module_from_spec(s);s.loader.exec_module(m);'
+            'm.run(json.loads('+repr(S.canonical(funding['contract']).decode())+'))')
+        return ['-c',code]+args[2:]
     pin = binding.get('backtest_observation')
     if pin is None:
         return args

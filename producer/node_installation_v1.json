@@ -45,6 +45,7 @@
     "producer/paired_backtest.py",
     "producer/research_evaluation.py",
     "producer/backtest_observation.py",
+    "producer/research_funding_clock.py",
     "producer/freqai_historical_strategy.py",
     "producer/freqai_multi_target_strategy.py",
     "producer/freqai/QFMultiTargetRegressor.py",

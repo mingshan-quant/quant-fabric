@@ -23,6 +23,70 @@ NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 LEADER_PAIRS = {"CSMLBTC": "BTC/USDT:USDT", "CSMLETH": "ETH/USDT:USDT"}
 
+MARK_PRICE_DEVIATION = '''"""Frozen same-perpetual traded/mark-price deviation study."""
+from datetime import timedelta
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = {preheat}
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = {stop}
+
+    def informative_pairs(self):
+        return {informative}
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.to_datetime(dataframe["date"], utc=True)
+        marks = self.dp.get_pair_dataframe(pair=metadata["pair"], timeframe="1h", candle_type="mark")
+        marks = marks.reindex(columns=["date", "close"]).copy()
+        marks["date"] = pd.to_datetime(marks["date"], utc=True)
+        # A missing/duplicate mark is unavailable; never fill or join a later price.
+        marks = marks.loc[~marks["date"].duplicated(keep=False)].set_index("date")
+        mark = pd.Series(pd.to_numeric(marks["close"], errors="coerce")
+                         .reindex(pd.DatetimeIndex(dates)).to_numpy(), index=dataframe.index)
+        prices = dataframe[["open", "high", "low", "close"]]
+        valid = (np.isfinite(prices).all(axis=1) & prices.gt(0).all(axis=1)
+                 & prices["high"].ge(prices[["open", "close"]].max(axis=1))
+                 & prices["low"].le(prices[["open", "close"]].min(axis=1))
+                 & np.isfinite(dataframe["volume"]) & dataframe["volume"].gt(0)
+                 & np.isfinite(mark) & mark.gt(0) & ~dates.duplicated(keep=False)
+                 & dates.eq(dates.dt.floor("h")))
+        complete = (valid.rolling({window_plus_one}).sum().eq({window_plus_one})
+                    & dates.diff().eq(pd.Timedelta(hours=1)).rolling({window}).sum().eq({window}))
+        basis = np.log((prices["close"] / mark).where(valid))
+        prior = basis.shift(1).rolling({window})
+        scale = prior.std(ddof=0)
+        zscore = ((basis - prior.mean()) / scale).where(complete & scale.gt(0))
+        event = complete & np.isfinite(zscore) & zscore.abs().ge({entry_z})
+        dataframe["mark_deviation_zscore"] = zscore
+        dataframe["mark_deviation_event"] = event
+        # Bar t closes at t+1. Shift one extra hour; the SDK executes at t+2 open.
+        delay_complete = dates.diff({delay}).eq(pd.Timedelta(hours={delay}))
+        dataframe["mark_deviation_positive"] = (event & zscore.gt(0)).shift({delay}, fill_value=False) & delay_complete
+        dataframe["mark_deviation_negative"] = (event & zscore.lt(0)).shift({delay}, fill_value=False) & delay_complete
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["{long_event}"].astype(int)
+        dataframe["enter_short"] = dataframe["{short_event}"].astype(int)
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        dataframe["exit_short"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        expired = current_time - trade.open_date_utc >= timedelta(hours={hold})
+        return expired and "mark_deviation_horizon" or None
+'''
+
 RANGE_COMPRESSION = '''"""Paired development study of a range break after a quiet day."""
 from datetime import timedelta
 from freqtrade.strategy import IStrategy
@@ -363,7 +427,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     # This metadata is read by the existing offline evaluator, not a new node
@@ -449,6 +513,24 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    if "mark_price_deviation" in value:
+        deviation = value["mark_price_deviation"]
+        if (type(deviation) is not dict or set(deviation) != {
+                "arm", "lookback_hours", "entry_z", "holding_hours", "signal_delay_hours", "funding_contract"}
+                or deviation.get("arm") not in ("MEAN_REVERSION", "CONTINUATION")
+                or type(deviation.get("lookback_hours")) is not int
+                or not 24 <= deviation["lookback_hours"] < value["preheat_hours"]
+                or type(deviation.get("entry_z")) not in (int, float)
+                or not math.isfinite(deviation["entry_z"]) or not 0 < deviation["entry_z"] <= 10
+                or type(deviation.get("holding_hours")) is not int or not 1 <= deviation["holding_hours"] <= 24
+                or type(deviation.get("signal_delay_hours")) is not int or deviation["signal_delay_hours"] != 1
+                or deviation.get("funding_contract") != "RAW_MS_FUNDING_EXIT_ENTRY_V1"
+                or value.get("execution_pairs") != value["pairs"]
+                or len(rows) != 1 or rows[0] != ["mean_reversion", "MRMarkDeviation",
+                    deviation["lookback_hours"], deviation["holding_hours"], "0", "-0.035"]
+                or any(k in value for k in ("range_compression", "liquidity_wick", "leader_following",
+                    "cross_sectional_funding", "cross_sectional_momentum"))):
+            raise ValueError("research_mark_price_deviation_profile")
     if "range_compression" in value:
         if (value["range_compression"] not in ("CONTINUATION", "FADE")
                 or rows != [["breakout", "BORangeCompression", 24, 48, "0", "-0.035"]]
@@ -522,6 +604,17 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"] == "MRMarkDeviation":
+        deviation = configuration.get("mark_price_deviation")
+        if type(deviation) is not dict or deviation.get("arm") not in ("MEAN_REVERSION", "CONTINUATION"):
+            raise ValueError("research_mark_price_deviation_profile")
+        fade = deviation["arm"] == "MEAN_REVERSION"
+        return MARK_PRICE_DEVIATION.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],
+            stop=row["stoploss"], informative=repr([(pair, "1h", "mark") for pair in configuration["pairs"]]),
+            window=deviation["lookback_hours"], window_plus_one=deviation["lookback_hours"]+1,
+            entry_z=deviation["entry_z"], delay=deviation["signal_delay_hours"], hold=deviation["holding_hours"],
+            long_event="mark_deviation_negative" if fade else "mark_deviation_positive",
+            short_event="mark_deviation_positive" if fade else "mark_deviation_negative")
     if row["param_id"] == "BORangeCompression":
         mode = configuration.get("range_compression")
         if mode not in ("CONTINUATION", "FADE"):
@@ -931,6 +1024,16 @@ def research_result_fields(record, job):
                              else "CROSS_SECTIONAL_FUNDING" if job.get("research_panel_kind")=="funding_rate"
                              else "CROSS_SECTIONAL_MOMENTUM"),
             research_panel_pairs=job["research_panel_pairs"])
+    if job.get("research_funding_contract") == "RAW_MS_FUNDING_EXIT_ENTRY_V1":
+        stages = list(record.get("runs", [])) + [record.get(tag, {}) for tag in ("lookahead", "recursive")]
+        pins = [stage.get("research_funding_clock_sha256") for stage in stages]
+        applied = complete and len(stages) == expected + 2 and all(
+            type(pin) is str and H.HEX.fullmatch(pin) for pin in pins) and len(set(pins)) == 1
+        fields.update(funding_evidence="UNKNOWN", research_funding_contract=job["research_funding_contract"],
+            research_funding_execution="SIMULATED_RAW_SETTLEMENT_MODEL" if applied else "RAW_SETTLEMENT_REPLAY_REQUIRED")
+        if not applied:
+            fields.update(economic_evidence="UNKNOWN", economic_candidate_criteria_passed=False,
+                          counts_as_effective_research=False)
     return fields
 
 
@@ -964,6 +1067,12 @@ def research_followup(root, state, parent_id):
     if (type(n) is not int or n < 0 or type(net) not in (int,float) or not math.isfinite(net)
             or doubled is not None and (type(doubled) not in (int,float) or not math.isfinite(doubled))):
         raise ValueError("research_parent_metrics")
+    if (job.get("research_funding_contract") == "RAW_MS_FUNDING_EXIT_ENTRY_V1"
+            and research_result_fields(record, job).get("research_funding_execution") != "SIMULATED_RAW_SETTLEMENT_MODEL"):
+        # A real SDK baseline may complete and unblock the next frozen arm,
+        # but its projected funding cannot establish an economic loss or gain.
+        return dict(value, reason="RAW_SETTLEMENT_REPLAY_REQUIRED", sdk_baseline_only=True,
+                    denominator_retained=True, family_elimination=False)
     minimum = job.get("research_criteria", {}).get("minimum_trades", 30)
     reason = ("INSUFFICIENT_SAMPLE" if n < minimum else "NET_LOSS" if net <= 0 else
               "COST_SENSITIVE_LOSS" if doubled is not None and doubled <= 0 else "UNQUALIFIED_DEVELOPMENT_RESULT")

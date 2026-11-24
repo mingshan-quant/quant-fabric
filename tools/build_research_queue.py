@@ -24,9 +24,18 @@ RANGE_COMPRESSION_PROFILES = (
 )
 
 
-def build(directory, *, with_range_compression=False):
+MARK_PRICE_DEVIATION_PROFILES = (
+    ("mark_price_deviation_reversion.json", "1f3539b38831e647b1a633787b2d948ead9273a280b9b412f93d33906148a30b"),
+    ("mark_price_deviation_continuation.json", "42a263f4474faec2ea021ee4b24cb32a76a7eaa95348130bc1ae80095e43d7f6"),
+)
+
+
+def build(directory, *, with_range_compression=False, with_mark_price_deviation=False):
     entries = []
-    profiles = REVIEWED_PROFILES + (RANGE_COMPRESSION_PROFILES if with_range_compression else ())
+    profiles = REVIEWED_PROFILES + (
+        RANGE_COMPRESSION_PROFILES if with_range_compression or with_mark_price_deviation else ())
+    if with_mark_price_deviation:
+        profiles += MARK_PRICE_DEVIATION_PROFILES
     for name, pin in profiles:
         raw = (directory / name).read_bytes()
         if S.digest(raw) != pin:
@@ -46,8 +55,11 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path, help="release build output; an existing different file is refused")
     parser.add_argument("--with-range-compression", action="store_true",
                         help="append the two preregistered compression arms to the original four")
+    parser.add_argument("--with-mark-price-deviation", action="store_true",
+                        help="append traded/mark deviation arms after the unchanged six")
     args = parser.parse_args()
     output = args.output
-    raw = build(ROOT / "producer/research_profiles", with_range_compression=args.with_range_compression)
+    raw = build(ROOT / "producer/research_profiles", with_range_compression=args.with_range_compression,
+                with_mark_price_deviation=args.with_mark_price_deviation)
     S.exclusive(output, raw)
     print(S.digest(raw), output)

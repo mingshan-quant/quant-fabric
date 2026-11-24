@@ -828,6 +828,14 @@ def _fresh_input(context):
         economic['public_market_metadata_sha256']=common['public_market_metadata_sha256']
     if context.get('research_configuration') is not None:
         configuration=context['research_configuration']
+        if 'mark_price_deviation' in configuration:
+            from producer import research_funding_clock as Funding
+            original=Funding.make_binding(Path(context['config']['datadir']),context['manifest'],
+                                          configuration['execution_pairs'])
+            economic['research_funding']={'method':original['method'],
+                'model_sha256':S.file_hash(Path(Funding.__file__).resolve()),
+                'pages':{pair:[{k:page[k] for k in ('bytes','sha256','rows')} for page in selected['pages']]
+                         for pair,selected in original['pairs'].items()}}
         return economic, {'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
             'criteria':configuration['criteria'],'folds':C.research_folds(configuration),
             'budget':{'single_job':True,'stages_per_candidate':2+len(C.research_folds(configuration)),
@@ -991,6 +999,7 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
               'timerange':economic['timerange'],'data_sha256':economic['data_sha256'],'engine':economic['engine'],
               'engine_manifest_digest':economic['engine_manifest_digest'],'rule':evaluation}
     if context.get('public_market_metadata_sha256'):identity['public_market_metadata_sha256']=context['public_market_metadata_sha256']
+    if 'research_funding' in economic:identity['research_funding']=economic['research_funding']
     if configured:
         identity.update(version=C.NODE_RESEARCH_VERSION,pair=member['pair'])
         if 'execution_pairs' in member:identity['execution_pairs']=member['execution_pairs']
@@ -1005,7 +1014,8 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
     legacy_source=(C.research_strategy(member['row'],'FrozenIdentity',context['research_configuration'])
                    if configured and (member['row']['param_id'].startswith(('BOCR','CSM'))
                                       or 'liquidity_wick' in context['research_configuration']
-                                      or 'range_compression' in context['research_configuration'])
+                                      or 'range_compression' in context['research_configuration']
+                                      or 'mark_price_deviation' in context['research_configuration'])
                    else S.render(member['row'],'FrozenIdentity'))
     legacy={'strategy_semantic_sha256':S.semantic_hash(legacy_source),
             'stage':'IS','timerange':identity['timerange'],'data_sha256':identity['data_sha256'],
@@ -1200,7 +1210,8 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/historical_research_v1.py":"historical_research_v1",
     "producer/input_versions.py":"input_versions", "producer/throughput.py":"throughput",
     "producer/semantic_ast_v1.py":"semantic_ast_v1", "producer/closed_jobs_v1.py":"producer.closed_jobs_v1",
-    "producer/public_market_proxy_v1.py":"public_market_proxy_v1"}
+    "producer/public_market_proxy_v1.py":"public_market_proxy_v1",
+    "producer/research_funding_clock.py":"producer.research_funding_clock"}
 
 
 def loaded_execution(root, runner, *, native_h9=False):
@@ -1270,6 +1281,7 @@ def loaded_execution(root, runner, *, native_h9=False):
     modules = {"producer/runtime_context_v1.py":self_module,"producer/__init__.py":sys.modules.get("producer"),"producer/supply_core.py":S,
         "producer/continuing_plan.py":C,"producer/historical_research_v1.py":H,"producer/input_versions.py":I,
         "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public}
+    modules["producer/research_funding_clock.py"] = importlib.import_module("producer.research_funding_clock")
     modules["runner/research_item.py"] = runner
     active=local_pointer(S.state_locked(root)) if native_mode() else None
     active_plan=S.load(C._safe(root,active.get('manifest','invalid'))) if type(active)is dict else {}
@@ -1468,6 +1480,8 @@ def _local_fields(root,state,*,plan=None):
             research_question_sha256=plan['research_question_sha256'],
             research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
         if 'execution_pairs' in plan:expected['execution_pairs']=plan['execution_pairs']
+        deviation=plan['research_configuration']['value'].get('mark_price_deviation')
+        if deviation is not None:expected['research_funding_contract']=deviation['funding_contract']
         if plan.get('research_panel'):
             expected.update(research_panel=True,research_panel_pairs=plan['research_configuration']['value']['pairs'])
         if 'research_panel_kind' in plan:expected['research_panel_kind']=plan['research_panel_kind']

@@ -142,6 +142,18 @@ else:raise AssertionError('invalid installed source accepted')
     def test_missing_dynamic_backend_cannot_fall_back_to_repository(self):
         self.refusal("(r/'producer/paired_backtest.py').unlink()\n", 'local_source_extra_or_missing_files')
 
+    def test_raw_funding_model_is_in_the_install_contract_and_flat_runtime(self):
+        policy = json.loads((ROOT/'producer/node_installation_v1.json').read_bytes())
+        self.assertEqual(policy['source_files'], list(Node.SOURCE_FILES))
+        result = self.isolated("""
+from producer import node_runtime_v1 as N, research_funding_clock as C
+N._local_source_contract(r)
+assert pathlib.Path(C.__file__).resolve()==r/'producer/research_funding_clock.py'
+print(json.dumps({'method':C.CONTRACT,'flat':True}))
+""")
+        self.assertEqual(result,dict(method='RAW_MS_FUNDING_EXIT_ENTRY_V1',flat=True))
+        self.refusal("(r/'producer/research_funding_clock.py').unlink()\n", 'local_source_extra_or_missing_files')
+
     def test_manifest_origin_mismatch_is_rejected_even_with_recomputed_manifest_pin(self):
         self.manifest['files']['runner/research_item.py']['git_path']='unrelated/research_item.py'
         self.write_manifest()
