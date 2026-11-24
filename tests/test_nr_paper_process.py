@@ -97,11 +97,11 @@ class PaperProcess(unittest.TestCase):
         from executor.position_policy import dynamic_policy
         return dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)
 
-    def stage(self, *, account_policy=None):
+    def stage(self, *, account_policy=None, **opening):
         from producer.nr_paper_process import stage
         return stage(self.prepared, P.S.file_hash(self.prepared), self.unsigned, self.digest,
                      pairs=self.pairs, state_root=self.state_root, run_id=self.run_id,
-                     account_policy=self.position_policy() if account_policy is None else account_policy)
+                     account_policy=self.position_policy() if account_policy is None else account_policy, **opening)
 
     def make_bot(self, receipt):
         from freqtrade.configuration import Configuration
