@@ -187,6 +187,59 @@ class GeneratorBehaviorTests(unittest.TestCase):
         self.assertEqual(page["history_coverage"]["records"], 2)
         self.assertEqual(page["history_coverage"]["status_counts"]["FAILED"], 1)
 
+    def test_survivor_capacity_changes_reuse_trials_and_invalidate_cursor(self):
+        original = G.generate_page(self.spec, self.universe, [], limit=1)
+        before = G.generate_page(self.spec, self.universe, [], limit=100)["candidates"]
+        self.spec["selection"]["maximum_survivors"] += 1
+        after = G.generate_page(self.spec, self.universe, [], limit=100)["candidates"]
+        self.assertEqual([row["trial_id"] for row in before], [row["trial_id"] for row in after])
+        history = [{"trial_id": row["trial_id"], "status": "FAILED"} for row in before]
+        replay = G.generate_page(self.spec, self.universe, iter(history), limit=100)
+        self.assertEqual(replay["candidates"], [])
+        self.assertEqual(replay["history_coverage"]["status_counts"], {"FAILED": len(history)})
+        self.assertEqual(replay["counts"]["duplicate_reused"], len(history))
+        with self.assertRaises(ValueError):
+            G.generate_page(self.spec, self.universe, [], cursor=original["next_cursor"])
+
+    def test_legacy_failed_trials_match_from_original_proposals_or_frozen_caps(self):
+        original = G.generate_page(self.spec, self.universe, [], limit=100)["candidates"]
+        old_records = [
+            {**row, "trial_id": "rg1_" + G._hash({
+                "candidate_id": row["candidate_id"], "frozen_context": row["frozen_context"]}),
+             "status": "FAILED"}
+            for row in original
+        ]
+        old_cap = self.spec["selection"]["maximum_survivors"]
+        self.spec["selection"]["maximum_survivors"] += 1
+        proof = G.generate_page(self.spec, self.universe, iter(old_records), limit=100)
+        self.assertEqual(proof["candidates"], [])
+        self.assertEqual(proof["history_coverage"]["matched_unique_trials"], len(old_records))
+
+        self.spec["historical_survivor_caps"] = [old_cap]
+        flat = [{"trial_id": row["trial_id"], "status": "FAILED"} for row in old_records]
+        proof = G.generate_page(self.spec, self.universe, iter(flat), limit=100)
+        self.assertEqual(proof["candidates"], [])
+        self.assertEqual(proof["legacy_history_survivor_caps_checked"], [old_cap, old_cap + 1])
+        self.assertEqual(proof["history_coverage"]["status_counts"], {"FAILED": len(flat)})
+
+    def test_legacy_native_failure_keeps_original_registration_and_failure(self):
+        row = G.generate_page(self.spec, self.universe, [], limit=1)["candidates"][0]
+        old_id = "rg1_" + G._hash({
+            "candidate_id": row["candidate_id"], "frozen_context": row["frozen_context"]})
+        old_cap = self.spec["selection"]["maximum_survivors"]
+        self.spec["selection"]["maximum_survivors"] += 1
+        self.spec["historical_survivor_caps"] = [old_cap]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            chain = native_chain(root, old_id, final_state="FAILED")
+            journal = root / "records/qfthin_research.jsonl"
+            original = journal.read_bytes()
+            page = G.generate_page(self.spec, self.universe, chain, limit=100)
+            self.assertNotIn(row["trial_id"], identifiers(page))
+            self.assertEqual(page["history_coverage"]["native_current_page"]["latest_state_counts"],
+                             {"FAILED": 1})
+            self.assertEqual(journal.read_bytes(), original)
+
     def test_unmapped_legacy_history_remains_unknown(self):
         page = G.generate_page(self.spec, self.universe,
                                iter([{"item": 14954, "status": "FAILED",

@@ -386,6 +386,34 @@ def _native_history(record, target_ids, chains):
     return state
 
 
+def _trial_id(candidate_id, frozen_context, *, legacy_cap=None):
+    selection = dict(frozen_context["selection"])
+    if legacy_cap is None:
+        selection.pop("maximum_survivors", None)
+    else:
+        selection["maximum_survivors"] = legacy_cap
+    context = {**frozen_context, "selection": selection}
+    return "rg1_" + _hash({"candidate_id": candidate_id, "frozen_context": context})
+
+
+def _legacy_flat_trial(record, identity, targets):
+    """Use a retained proposal only when its full old identity recomputes."""
+    candidate = record.get("candidate_id")
+    context = record.get("frozen_context")
+    if (not isinstance(candidate, str) or not re.fullmatch(r"cg1_[0-9a-f]{64}", candidate)
+            or not isinstance(context, dict) or not isinstance(context.get("selection"), dict)):
+        return None
+    cap = context["selection"].get("maximum_survivors")
+    if type(cap) is not int or cap < 1:
+        return None
+    try:
+        if _trial_id(candidate, context, legacy_cap=cap) == identity:
+            return targets.get(_trial_id(candidate, context))
+    except (TypeError, ValueError):
+        return None
+    return None
+
+
 def _history(records, target_ids):
     known, unmapped, total, statuses, chains = set(), 0, 0, {}, {}
     isolated = {"records": 0, "examples": [], "scope": "NON_TARGET_GENERATED_TRIALS_ONLY"}
@@ -427,8 +455,11 @@ def _history(records, target_ids):
                 continue
         statuses[status] = statuses.get(status, 0) + 1
         if mapped:
-            if identity in target_ids:
-                known.add(identity)
+            evaluation = target_ids.get(identity)
+            if evaluation is None and not native:
+                evaluation = _legacy_flat_trial(record, identity, target_ids)
+            if evaluation is not None:
+                known.add(evaluation)
         else:
             unmapped += 1
     latest_states = {}
@@ -535,6 +566,12 @@ def _prepare(spec, universe):
                 "bounds": bounds, "budget": budget, "delay": _seconds(spec["decision_delay"])}
     if symbol_coverage:
         identity["symbol_coverage"] = symbol_coverage
+    historical_caps = spec.get("historical_survivor_caps", [])
+    if not isinstance(historical_caps, list):
+        raise ValueError("historical survivor caps must be a list from frozen campaigns")
+    if historical_caps:
+        identity["historical_survivor_caps"] = sorted({
+            _positive_int(cap, "historical survivor cap") for cap in historical_caps})
     return families, bounds, budget, rule, frozen, intervals, coverage, _hash(identity)
 
 
@@ -593,7 +630,7 @@ def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverag
     identity_context = {k: v for k, v in frozen.items() if k != "source_cutoff"}
     identity_context["universe_content_sha256"] = _hash({"membership_intervals": dependency_membership,
                                                          "coverage": coverage["status"]})
-    trial_id = "rg1_" + _hash({"candidate_id": candidate_id, "frozen_context": identity_context})
+    trial_id = _trial_id(candidate_id, identity_context)
     pending = []
     scoped_receipts = []
     if coverage["status"] != "DECLARED_COMPLETE":
@@ -638,6 +675,10 @@ single-symbol receipt can resolve only its own proposal's coverage and does
 not create a fresh trial identity. Changes in source labels
 and campaign names are provenance only. Actual data/cost/evaluator changes may
 create new trials of the same candidate; they never create a new mechanism.
+Survivor capacity changes allocation only. Preserve pre-change records by
+matching original proposals or, for old digest-only exports, by supplying
+historical_survivor_caps from those frozen campaigns. Unknown caps cannot
+be recovered from the digest.
 """
     _positive_int(limit, "limit")
     scan_limit = max(limit, limit * 10) if scan_limit is None else _positive_int(scan_limit, "scan_limit")
@@ -659,14 +700,21 @@ create new trials of the same candidate; they never create a new mechanism.
     # streamed. The coordinate range is regenerated after coverage is known;
     # this avoids materializing the Cartesian product or a million-record set.
     stop_index = min(size, index + scan_limit, index + budget["max_scanned_candidates"] - scanned_total)
-    target_ids = set()
+    caps = {frozen["selection"]["maximum_survivors"], *spec.get("historical_survivor_caps", [])}
+    target_ids = {}
     for target_index in range(index, stop_index):
         entry, coordinate = _at(target_index, families)
         try:
-            target_ids.add(_candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage,
-                                      {"status": "UNKNOWN"}, universe)["trial_id"])
+            proposed = _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage,
+                                  {"status": "UNKNOWN"}, universe)
         except (ValueError, TypeError, KeyError):
-            pass
+            continue
+        identity = proposed["trial_id"]
+        target_ids[identity] = identity
+        for cap in caps:
+            old_id = _trial_id(proposed["candidate_id"], proposed["frozen_context"], legacy_cap=cap)
+            target_ids[old_id] = identity
+    already_emitted = {target_ids.get(trial, trial) for trial in seen}
     historical, history_coverage = _history(history_iterable, target_ids)
     candidates, invalids = [], []
     counts = {"proposed": 0, "invalid": 0, "duplicate_reused": 0, "emitted": 0, "registered_unique": 0}
@@ -684,10 +732,11 @@ create new trials of the same candidate; they never create a new mechanism.
             counts["invalid"] += 1
             continue
         identity = candidate["trial_id"]
-        if identity in historical or identity in seen:
+        if identity in historical or identity in already_emitted:
             counts["duplicate_reused"] += 1
             continue
         seen.add(identity)
+        already_emitted.add(identity)
         candidates.append(candidate)
         emitted_total += 1
         counts["emitted"] += 1
@@ -701,5 +750,6 @@ create new trials of the same candidate; they never create a new mechanism.
             "space_size": size, "exhausted": exhausted, "budget_exhausted": budget_exhausted,
             "scanned_total": scanned_total, "emitted_total": emitted_total, "next_cursor": next_cursor,
             "registration_status": "NOT_REGISTERED", "evaluation_status": "NOT_EVALUATED",
-            "history_denominator_policy": "retain all original statuses; proposed pages are not observed trials"}
+            "history_denominator_policy": "retain all original statuses; proposed pages are not observed trials",
+            "legacy_history_survivor_caps_checked": sorted(caps)}
 
