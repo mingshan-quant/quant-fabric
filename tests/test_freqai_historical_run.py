@@ -144,6 +144,23 @@ class NativeRegistered(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'historical_input_changed'):
             F._offline_spec_key(self.spec)
 
+    def test_historical_raw_funding_requires_a_paired_data_identity(self):
+        original = N.recipe_key(self.spec)
+        self.body['raw_funding_manifest'] = dict(path=str(self.base/'MANIFEST.json'), bytes=1, sha256='f'*64)
+        self.write_plan()
+        with self.assertRaisesRegex(ValueError, 'historical_raw_funding_identity'):
+            N.recipe_key(self.spec)
+        self.body['recipe_identity']['raw_funding_manifest_sha256'] = 'f'*64
+        self.write_plan()
+        self.assertNotEqual(original, N.recipe_key(self.spec))
+        del self.body['raw_funding_manifest']
+        self.write_plan()
+        with self.assertRaisesRegex(ValueError, 'historical_raw_funding_identity'):
+            N.recipe_key(self.spec)
+        del self.body['recipe_identity']['raw_funding_manifest_sha256']
+        self.write_plan()
+        self.assertEqual(original, N.recipe_key(self.spec))
+
     def test_rule_backend_uses_same_journal_without_a_model_or_economic_promotion(self):
         self.body=dict(schema='QF_NATIVE_RULE_HISTORY_V1',recipe_identity=dict(
             pair='BTC/USDT:USDT',timeframe='4h',fast=20,slow=80))

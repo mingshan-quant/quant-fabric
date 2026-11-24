@@ -114,6 +114,13 @@ def recipe_key(spec):
     if plan.get('schema') != expected_schema:
         raise ValueError('historical_plan_schema')
     identity = dict(plan['recipe_identity'])
+    raw_funding = plan.get('raw_funding_manifest')
+    if raw_funding is not None:
+        if (type(raw_funding) is not dict or not re.fullmatch('[a-f0-9]{64}', str(raw_funding.get('sha256')))
+                or identity.get('raw_funding_manifest_sha256') != raw_funding['sha256']):
+            raise ValueError('historical_raw_funding_identity')
+    elif 'raw_funding_manifest_sha256' in identity:
+        raise ValueError('historical_raw_funding_identity')
     if spec['backend']=='NATIVE_FREQAI_BACKTEST':
         identity['model_recipe'] = {k:v for k,v in identity['model_recipe'].items() if k != 'identifier'}
     scientific = F.digest(dict(backend=spec['backend'], recipe=identity))
@@ -434,6 +441,10 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         'producer/freqai/QFMultiTargetRegressor.py'))+(strategy_file,)
     if 'prediction_cache' in plan:
         names += ('producer/freqai/QFCachedPredictionReader.py',)
+    funding_source = 'producer/research_funding_clock.py'
+    funding_manifest = plan.get('raw_funding_manifest')
+    if funding_manifest is not None:
+        names += (funding_source,)
     if set(plan['source_files']) != set(names):
         raise ValueError('historical_sources')
     sources = pinned_sources(source, plan['source_files'])
@@ -470,6 +481,14 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         pinned(dict(pin, path=str(data/'futures'/name)), limit=2_000_000_000)
     if identity['data_sha256'] != {k:v['sha256'] for k,v in plan['data_files'].items()}:
         raise ValueError('historical_recipe_data')
+    raw_funding = None
+    if funding_manifest is not None:
+        from producer import research_funding_clock as Funding
+        captured = pinned(funding_manifest, limit=S.MAX_STATE)
+        if captured != data/'MANIFEST.json' or Path(Funding.__file__).resolve() != sources[funding_source]:
+            raise ValueError('historical_raw_funding_source')
+        raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
+                           contract=Funding.make_binding(data, json.loads(captured.read_bytes()), pairs))
     if (identity['timerange'] != '20250101-20260101'
             or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
@@ -544,6 +563,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         backtest_observation=dict(path=str(sources['producer/backtest_observation.py']),
             **plan['source_files']['producer/backtest_observation.py'], codec='gzip'),
         backtest_valuation_grid=plan['backtest_valuation_grid'])
+    if raw_funding is not None:
+        binding['research_funding_clock'] = raw_funding
     if cache_pins:
         binding['prediction_cache'] = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
             parent_result_record_id=plan['prediction_cache']['result_record_id'],
