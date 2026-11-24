@@ -17,10 +17,18 @@ cost, selection and evaluator identities before use. ``--universe`` consumes a
 market, quote, known_at, effective_at and eligible. It is not the acquisition
 manifest produced by ``producer.pit_history``; Main must project and verify the
 original listing/delisting evidence. A current exchange snapshot is refused.
-JSONL original trial exports are streamed, including failures. Recognized fields
-are ``generator_trial_id`` or ``trial_id`` with the generated ``rg1_`` identity;
-unmapped legacy identities remain UNKNOWN. An empty provided export does not
-establish that the complete production ledger is empty.
+JSONL history is streamed, including failures. ``--history`` can read the original
+``records/qfthin_research.jsonl`` (use a consistent readonly snapshot) directly:
+generated trials must use the full ``rg1_`` trial identity as ``experiment_id``.
+Native record digests are checked; this page's READY/RUNNING/RESULT/DECIDED/FAILED
+origin and correction links are checked before suppressing repeat proposals.
+Repeated original exports reuse the same identities. Native lifecycle counts are
+only journal declarations: READY does not prove admission, RESULT does not prove
+a verified durable conclusion, and interrupted RUNNING is not completion.
+Flat exports with ``generator_trial_id`` or ``trial_id`` remain supported.
+Unmapped legacy identities remain UNKNOWN. An empty provided export does not
+establish that the complete production ledger is empty. This reader neither
+registers a candidate nor changes the original ledger or its execution rules.
 
 Output is a candidate manifest, not the existing Freqtrade queue, a screening
 result or a new trial ledger. Main consumes its typed expressions in the coarse
@@ -118,7 +126,7 @@ def main(argv=None):
     parser.add_argument("--spec", type=Path, help="frozen campaign grammar JSON")
     parser.add_argument("--universe", type=Path, help="historical point-in-time symbol catalogue JSON")
     parser.add_argument("--history", type=Path, action="append", default=[],
-                        help="original trial export (.jsonl/.ndjson streamed, or JSON); repeat to combine")
+                        help="native qfthin_research.jsonl or flat trial export; repeat to combine originals")
     parser.add_argument("--cursor", type=Path, help="previous page manifest or its next_cursor object")
     parser.add_argument("--limit", type=int, default=100, help="maximum records in this page")
     parser.add_argument("--scan-limit", type=int, help="maximum raw combinations inspected this call")
@@ -147,3 +155,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
