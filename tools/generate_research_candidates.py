@@ -1,0 +1,149 @@
+"""Emit a bounded candidate page from one frozen research grammar.
+
+Example (run from the repository root)::
+
+    python tools/generate_research_candidates.py --example-spec > campaign.json
+    python tools/generate_research_candidates.py --spec campaign.json \
+        --universe pit-history.json --history original-trials.jsonl \
+        --limit 1000 --output candidates-0001.json
+    python tools/generate_research_candidates.py --spec campaign.json \
+        --universe pit-history.json --history original-trials.jsonl \
+        --cursor candidates-0001.json --limit 1000 --output candidates-0002.json
+
+The example spec is illustrative, not an approved experiment. Freeze real data,
+cost, selection and evaluator identities before use. ``--universe`` consumes a
+``pit_universe/v1`` projection with ``source_kind: historical_events``, declared
+``coverage: complete|incomplete``, and ``events`` containing symbol, exchange,
+market, quote, known_at, effective_at and eligible. It is not the acquisition
+manifest produced by ``producer.pit_history``; Main must project and verify the
+original listing/delisting evidence. A current exchange snapshot is refused.
+JSONL original trial exports are streamed, including failures. Recognized fields
+are ``generator_trial_id`` or ``trial_id`` with the generated ``rg1_`` identity;
+unmapped legacy identities remain UNKNOWN. An empty provided export does not
+establish that the complete production ledger is empty.
+
+Output is a candidate manifest, not the existing Freqtrade queue, a screening
+result or a new trial ledger. Main consumes its typed expressions in the coarse
+screener and sends survivors to the existing fine tests; only actual attempts
+are recorded in the original trial ledger. No execution or network call occurs.
+"""
+
+import argparse
+import itertools
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "core/producer"))
+from research_generator import example_spec, generate_page
+
+
+def _json(path):
+    with path.open(encoding="utf-8") as stream:
+        return json.load(stream)
+
+
+def _history(path):
+    """Read all original records; status is deliberately not filtered here."""
+    if path.suffix.lower() in {".jsonl", ".ndjson"}:
+        with path.open(encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as error:
+                    raise ValueError(f"{path}:{line_number}: invalid trial JSON") from error
+                if not isinstance(record, dict):
+                    raise ValueError(f"{path}:{line_number}: trial record must be an object")
+                yield record
+        return
+    value = _json(path)
+    records = value.get("records", [value]) if isinstance(value, dict) else value
+    if not isinstance(records, list) or any(not isinstance(item, dict) for item in records):
+        raise ValueError(f"{path}: expected a trial object, array or records array")
+    yield from records
+
+
+def _cursor(path):
+    value = _json(path)
+    if isinstance(value, dict) and "next_cursor" in value:
+        value = value["next_cursor"]
+        if value is None:
+            raise ValueError(f"{path}: candidate space already exhausted; do not restart it")
+    if not isinstance(value, dict):
+        raise ValueError(f"{path}: expected a cursor object or a previous manifest")
+    return value
+
+
+def _write(path, value, inputs):
+    """Publish complete JSON atomically; never overwrite an input or old result."""
+    raw = (json.dumps(value, sort_keys=True, ensure_ascii=False, indent=2,
+                      allow_nan=False) + "\n").encode("utf-8")
+    if path is None:
+        sys.stdout.buffer.write(raw)
+        return
+    target = path.resolve()
+    if any(target == source.resolve() or
+           (target.exists() and source.exists() and os.path.samefile(target, source))
+           for source in inputs):
+        raise ValueError("output must not replace a spec, universe, history or cursor input")
+    if target.exists():
+        if target.read_bytes() == raw:
+            return  # A replay may confirm the same immutable page without rewriting it.
+        raise ValueError(f"{path}: existing output differs; use a new output path")
+    descriptor, temporary = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp",
+                                             dir=target.parent)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temporary, target)  # Atomic publication and exclusive creation.
+        except FileExistsError:
+            if target.read_bytes() != raw:
+                raise ValueError(f"{path}: concurrent output differs")
+    finally:
+        os.unlink(temporary)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--example-spec", action="store_true", help="print the grammar example, then exit")
+    parser.add_argument("--spec", type=Path, help="frozen campaign grammar JSON")
+    parser.add_argument("--universe", type=Path, help="historical point-in-time symbol catalogue JSON")
+    parser.add_argument("--history", type=Path, action="append", default=[],
+                        help="original trial export (.jsonl/.ndjson streamed, or JSON); repeat to combine")
+    parser.add_argument("--cursor", type=Path, help="previous page manifest or its next_cursor object")
+    parser.add_argument("--limit", type=int, default=100, help="maximum records in this page")
+    parser.add_argument("--scan-limit", type=int, help="maximum raw combinations inspected this call")
+    parser.add_argument("--output", type=Path, help="immutable output page; omitted means stdout")
+    args = parser.parse_args(argv)
+    try:
+        inputs = [p for p in (args.spec, args.universe, args.cursor) if p] + args.history
+        if args.example_spec:
+            if inputs:
+                parser.error("--example-spec cannot be combined with generation inputs")
+            _write(args.output, example_spec(), ())
+            return 0
+        if args.spec is None or args.universe is None:
+            parser.error("--spec and --universe are required")
+        if args.limit < 1 or (args.scan_limit is not None and args.scan_limit < 1):
+            parser.error("--limit and --scan-limit must be positive")
+        result = generate_page(_json(args.spec), _json(args.universe),
+                               itertools.chain.from_iterable(_history(path) for path in args.history),
+                               cursor=_cursor(args.cursor) if args.cursor else None,
+                               limit=args.limit, scan_limit=args.scan_limit)
+        _write(args.output, result, inputs)
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        parser.exit(2, f"candidate generation failed: {error}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
