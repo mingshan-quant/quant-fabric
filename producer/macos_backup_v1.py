@@ -16,6 +16,7 @@ ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
 JOURNAL = "runtime/records/qfthin_research.jsonl"
+FROZEN_PAPER = "papers/native_frozen_rounds"
 RW = ("freeze", "handoff", "inbox", "items", "outbox", "packages", "records", "state", "strategies")
 NODE_CMD = ["-I","-B","-X","pycache_prefix=/qf/runtime/tmp/fresh-pycache",
  "/qf/runtime/producer/node_runtime_v1.py","--inside-native-resident","--root","/qf/runtime",
@@ -272,7 +273,105 @@ def verify_source(root,pin,commit,image):
   read_file(root/"producer/loop.py",262144,False),"SNAPSHOT_PROTOCOL_REQUIRED")
  return dict(source=commit,manifest=pin,members=len(v["files"]))
 
+def frozen_paper_spec(name):
+    """The public TEST evidence, excluding live control, config and leases."""
+    if name == FROZEN_PAPER:
+        return ("directory", 0, 0, 0o755)
+    if not name.startswith(FROZEN_PAPER + "/"):
+        return None
+    package, *rest = name[len(FROZEN_PAPER) + 1:].split("/")
+    if not hexval(package):
+        return None
+    protected_dir = ("directory", 0, 1000, 0o750)
+    protected_json = ("file", 0, 1000, 0o440)
+    if not rest:
+        return protected_dir
+    if rest == ["consumer.sqlite3"]:
+        return ("database", 0, 1000, 0o640)
+    if rest[0] != package:
+        return None
+    suffix = rest[1:]
+    if suffix in ([], ["paper_closed_rounds"], ["paper_closed_rounds", "slots"]):
+        return protected_dir
+    if suffix == ["state"]:
+        return ("directory", 1000, 1000, 0o700)
+    if suffix in (["state", "trades.dryrun.sqlite"], ["state", "entry_attempts.sqlite3"]):
+        return ("database", 1000, 1000, 0o644)
+    if not suffix or suffix[0] != "paper_closed_rounds":
+        return None
+    if len(suffix) == 2 and suffix[1].endswith(".json") and hexval(suffix[1][:-5]):
+        return protected_json
+    if len(suffix) >= 3 and suffix[1] == "slots" and hexval(suffix[2]):
+        if len(suffix) == 3:
+            return protected_dir
+        if len(suffix) == 4 and suffix[3].endswith(".json") and hexval(suffix[3][:-5]):
+            return protected_json
+    return None
+
+
+def frozen_paper_inventory(root, paths, dirs, ids, databases):
+    def include(path):
+        name = 'papers/' + str(path.relative_to(root))
+        spec = frozen_paper_spec(name)
+        if spec is None:
+            return False
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return False
+        kind, uid, gid, mode = spec
+        directory = kind == 'directory'
+        need(stat.S_ISDIR(info.st_mode) if directory else
+             stat.S_ISREG(info.st_mode) and info.st_nlink == 1, 'PAPER_FROZEN_PATH')
+        actual = (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode))
+        if actual != (uid, gid, mode):
+            # The root producer exposes a new file or subtree only after it is sealed.
+            if info.st_uid == 0 and actual[2] == (0o700 if directory else 0o600):
+                return False
+            raise Refusal('PAPER_FROZEN_OWNER')
+        if directory:
+            dirs[name] = mode
+        else:
+            paths[name] = path
+            if kind == 'database':
+                databases.add(name)
+                ids[name] = (info.st_dev, info.st_ino, mode)
+            else:
+                ids[name] = ident(info)
+        return True
+
+    scope = root / 'native_frozen_rounds'
+    if not include(scope):
+        return
+    for package in sorted(scope.iterdir()):
+        if not include(package):
+            continue
+        include(package / 'consumer.sqlite3')
+        run = package / package.name
+        if not include(run):
+            continue
+        state = run / 'state'
+        if include(state):
+            include(state / 'trades.dryrun.sqlite')
+            include(state / 'entry_attempts.sqlite3')
+        archive = run / 'paper_closed_rounds'
+        if not include(archive):
+            continue
+        for outcome in sorted(archive.glob('*.json')):
+            include(outcome)
+        slots = archive / 'slots'
+        if not include(slots):
+            continue
+        for slot in sorted(slots.iterdir()):
+            if include(slot):
+                for locator in sorted(slot.glob('*.json')):
+                    if include(locator):
+                        need(include(archive / locator.name), 'PAPER_FROZEN_OUTCOME_MISSING')
+
+
 def paper_path(name):
+ spec=frozen_paper_spec(name)
+ if name.startswith(FROZEN_PAPER+'/'):return spec is not None and spec[0]!='directory'
  parts=PurePosixPath(name).parts
  return (len(parts)==4 and parts[:2]==('papers','rules') and parts[2]in('fade','follow')
   and parts[3]=='trades.dryrun.sqlite' or len(parts)>=3 and parts[0]=='papers' and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',parts[1])
@@ -290,6 +389,7 @@ def paper_inventory(root):
    if os.path.lexists(child):
     need(not child.is_symlink()and child.is_dir(),'PAPER_DIRECTORY');groups.append(child)
  for group in groups:
+  if group.name=='native_frozen_rounds'and group.parent==root:continue
   if not group.is_dir():continue
   need(not group.is_symlink()and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',group.name),'PAPER_DIRECTORY')
   nested=group.parent!=root;db=group/'trades.dryrun.sqlite';models=group/'user_data/models'
@@ -312,6 +412,7 @@ def paper_inventory(root):
    paths[name]=path
    if path==db:databases.add(name);ids[name]=(st.st_dev,st.st_ino,stat.S_IMODE(st.st_mode))
    else:ids[name]=ident(st)
+ frozen_paper_inventory(root,paths,dirs,ids,databases)
  need('papers/freqai/trades.dryrun.sqlite'in databases and any(n.startswith('papers/freqai/user_data/models/')for n in paths),'PAPER_NATIVE_MODELS_REQUIRED')
  return paths,dirs,ids,databases
 
@@ -330,6 +431,26 @@ def data_bound(total,count,limits,namespace):
   raise Refusal('DATA_BOUND',diagnostic=dict(namespace=namespace,trigger_total=total,
    trigger_count=count,limits={k:limits[k]for k in('data','files')}))
 
+def cold_frozen_paper_database(path, limit):
+    """A closed WAL database can lack both sidecars on a read-only mount."""
+    lock = physical(path.with_name('worker.lock'))
+    with os.fdopen(os.open(lock, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as lease:
+        info = os.fstat(lease.fileno())
+        need(stat.S_ISREG(info.st_mode) and info.st_uid == 1000 and info.st_nlink == 1
+             and not info.st_mode & 0o022, 'PAPER_FROZEN_WORKER_LOCK')
+        try:
+            fcntl.flock(lease.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Refusal('WAIT_BUSY') from None
+        sidecars = [path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal')]
+        need(not any(os.path.lexists(n) for n in sidecars), 'PAPER_FROZEN_DATABASE_SIDECAR')
+        original = read_file(path, limit, False)
+        locked = lock.lstat()
+        need((info.st_dev, info.st_ino) == (locked.st_dev, locked.st_ino)
+             and not any(os.path.lexists(n) for n in sidecars), 'PAPER_FROZEN_DATABASE_CHANGED')
+    return original
+
+
 def capture_papers(archive,root,volume,meta,limits):
  paths,dirs,ids,databases=paper_inventory(root)
  data_bound(0,len(paths),limits,'papers');meta['directories'].update(dirs)
@@ -337,7 +458,9 @@ def capture_papers(archive,root,volume,meta,limits):
  for name,path in sorted(paths.items()):
   mode=stat.S_IMODE(path.stat().st_mode)
   namespace='/'.join(name.split('/')[:2])
-  info=tarfile.TarInfo(name);info.mode,info.uid,info.gid=mode,1000,1000
+  spec=frozen_paper_spec(name)
+  uid,gid=spec[1:3]if spec else(1000,1000)
+  info=tarfile.TarInfo(name);info.mode,info.uid,info.gid=mode,uid,gid
   if streamed_data_file(name):
    # This report retains original funding pages, so it grows with the observation window.
    paper_unchanged(ids[name],ident(path.lstat()),'file_before_read',name)
@@ -354,12 +477,22 @@ def capture_papers(archive,root,volume,meta,limits):
    # One bounded scratch DB at a time. No source checkpoint, freeze or raw WAL copy.
    with tempfile.TemporaryDirectory(prefix='qf-paper-',dir=Path(tempfile.gettempdir()).resolve())as tmp:
     target=Path(tmp)/'snapshot.sqlite';deadline=time.monotonic()+240
-    with contextlib.closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=3))as src,contextlib.closing(sqlite3.connect(target))as dst:
+    with contextlib.closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=3))as src:
      src.execute('PRAGMA query_only=ON')
-     if src.execute('PRAGMA journal_mode').fetchone()[0]=='wal':src.execute('BEGIN');src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
-     def progress(*_):
-      need(time.monotonic()<=deadline,'PAPER_SQLITE_TIMEOUT');need(target.stat().st_size<=limits['file'],'FILE_BOUND')
-     src.backup(dst,pages=1024,progress=progress,sleep=.05)
+     try:
+      journal_mode=src.execute('PRAGMA journal_mode').fetchone()[0]
+     except sqlite3.OperationalError as error:
+      if not (spec and path.name=='trades.dryrun.sqlite'
+       and error.sqlite_errorcode==sqlite3.SQLITE_CANTOPEN):raise
+      target.write_bytes(cold_frozen_paper_database(path,limits['file']))
+     else:
+      if journal_mode=='wal':
+       src.execute('BEGIN')
+       src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
+      def progress(*_):
+       need(time.monotonic()<=deadline,'PAPER_SQLITE_TIMEOUT');need(target.stat().st_size<=limits['file'],'FILE_BOUND')
+      with contextlib.closing(sqlite3.connect(target))as dst:
+       src.backup(dst,pages=1024,progress=progress,sleep=.05)
     meta['paper_databases'][name]=hub_sql_summary(target,deadline)
     raw=read_file(target,limits['file'],False)
   else:
@@ -371,11 +504,15 @@ def capture_papers(archive,root,volume,meta,limits):
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root)
- paper_unchanged(ids,after_ids,'inventory_identity')
- paper_unchanged(dirs,after_dirs,'inventory_directory')
- paper_unchanged(databases,after_db,'inventory_database')
+ # New frozen rounds are append-only. They can be included by the next capture.
+ # Losing or replacing anything in this capture's initial view still fails.
+ paper_unchanged(ids,{n:v for n,v in after_ids.items()if n in ids or frozen_paper_spec(n)is None},'inventory_identity')
+ paper_unchanged(dirs,{n:v for n,v in after_dirs.items()if n in dirs or frozen_paper_spec(n)is None},'inventory_directory')
+ paper_unchanged(databases,{n for n in after_db if n in databases or frozen_paper_spec(n)is None},'inventory_database')
  for name,mode in dirs.items():
-  info=tarfile.TarInfo(name);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,1000,1000;archive.addfile(info)
+  spec=frozen_paper_spec(name)
+  uid,gid=spec[1:3]if spec else(1000,1000)
+  info=tarfile.TarInfo(name);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,uid,gid;archive.addfile(info)
 
 def file_snapshot(root,limits):
  files,dirs,ids,total={},{},{},0
@@ -467,6 +604,11 @@ def validate_archive(data,limits=None):
   need(0<len(files)<=limits["files"]and not files.keys()&dirs.keys()
    and set(names)==files.keys()|dirs.keys()|{MANIFEST},"ARCHIVE_EXACT_SET");total=0
   for m in members[:-1]:
+   if m.name==FROZEN_PAPER or m.name.startswith(FROZEN_PAPER+'/'):
+    spec=frozen_paper_spec(m.name)
+    need(spec is not None and (m.uid,m.gid,m.mode)==spec[1:]
+      and (m.name in dirs)==(spec[0]=='directory'),'PAPER_FROZEN_ARCHIVE_OWNER')
+    need(str(PurePosixPath(m.name).parent) in dirs,'PAPER_FROZEN_ARCHIVE_PARENT')
    if m.name in dirs:
     need(m.isdir()and m.mode==dirs[m.name]and not m.mode&~0o777,"ARCHIVE_DIRECTORY");continue
    pin=files[m.name]
@@ -485,9 +627,14 @@ def validate_archive(data,limits=None):
   paper={n for n in files if n.startswith('papers/')}
   if paper:
    need(type(meta.get('paper_volume'))is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',meta['paper_volume']),'PAPER_VOLUME')
-   need(set(meta.get('paper_databases',{}))=={n for n in paper if n.endswith('/trades.dryrun.sqlite')}
+   need(set(meta.get('paper_databases',{}))=={n for n in paper
+    if n.endswith('/trades.dryrun.sqlite') or (frozen_paper_spec(n) or (None,))[0]=='database'}
     and 'papers/freqai/trades.dryrun.sqlite'in meta['paper_databases']
     and any(n.startswith('papers/freqai/user_data/models/')for n in paper),'PAPER_DATABASE_SET')
+   for n in paper:
+    if n.startswith(FROZEN_PAPER+'/') and '/slots/' in n:
+     archive,locator=n.split('/slots/',1)
+     need(archive+'/'+PurePosixPath(locator).name in paper,'PAPER_FROZEN_OUTCOME_MISSING')
   need(total==meta["logical_bytes"],"ARCHIVE_TOTAL")
   end=max(m.offset_data+((m.size+511)//512)*512 for m in members)
   need(not tf.pax_headers and all(pax_path_matches(m)for m in members),"UNDECLARED_TAR_HEADERS")
@@ -613,19 +760,51 @@ def restore_stream(source,dest,limits=None,modules=None):
   archive.flush();archive.seek(0)
   return restore_tree(archive,dest,limits,modules)
 
+
+def restore_frozen_paper_owners(dest):
+    """Restore the fixed Linux ownership only in the disposable restore volume."""
+    dest = Path(dest)
+    scope = physical(dest / FROZEN_PAPER)
+    count = 0
+    for path in sorted((scope, *scope.rglob('*')), reverse=True):
+        spec = frozen_paper_spec(str(path.relative_to(dest)))
+        need(spec is not None, 'PAPER_FROZEN_RESTORE_PATH')
+        kind, uid, gid, mode = spec
+        st = path.lstat()
+        need(stat.S_ISDIR(st.st_mode) if kind == 'directory' else
+             stat.S_ISREG(st.st_mode) and st.st_nlink == 1, 'PAPER_FROZEN_RESTORE_TYPE')
+        need(stat.S_IMODE(st.st_mode) == mode, 'PAPER_FROZEN_RESTORE_MODE')
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            if (st.st_uid, st.st_gid) != (uid, gid):
+                os.fchown(fd, uid, gid)
+                os.fsync(fd)
+            st = os.fstat(fd)
+            need((st.st_uid, st.st_gid, stat.S_IMODE(st.st_mode)) == (uid, gid, mode),
+                 'PAPER_FROZEN_RESTORE_OWNER')
+        finally:
+            os.close(fd)
+        count += 1
+    return count
+
+
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_path,paper_inventory,paper_unchanged,data_bound,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
-  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream)
+  verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,paper_inventory,paper_unchanged,data_bound,
+  cold_frozen_paper_database,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
 
 def helper_source(action,expected=None,paper_volume=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
+  +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
  elif action=="capture":
   tail="capture_consistent(Path('/backup'),sys.stdout.buffer"+(",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)if paper_volume else "")+")"
+ elif action=="paper-owners":
+  tail="print(json.dumps(restore_frozen_paper_owners(Path('/restore'))))"
  else:
   need(action=="restore","HELPER_ACTION")
   tail="print(json.dumps(restore_stream(sys.stdin.buffer,Path('/restore')),sort_keys=True))"
@@ -656,7 +835,7 @@ def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  return value
 
 def phase_stderr(directory,run,phase,diagnostic):
- need(hexval(run,32)and phase in("capture","init","restore"),"DIAGNOSTIC_SLOT_SCOPE")
+ need(hexval(run,32)and phase in("capture","init","restore","paper-owners"),"DIAGNOSTIC_SLOT_SCOPE")
  raw=diagnostic["raw"];need(type(raw)is bytes and len(raw)<=65536,"DIAGNOSTIC_BOUND")
  path=directory/(phase+".stderr.raw");meta=directory/(phase+".stderr.json")
  cas(path,raw,sha(read_file(path,65536))if path.exists()else None)
@@ -720,6 +899,10 @@ class Docker:
   value=decode(result.stdout);need(value.get('Name')==volume and value.get('Driver')=='local'and type(value.get('CreatedAt'))is str,'PAPER_VOLUME_IDENTITY')
   return value
  def helper(self,run,purpose,image,mounts,code,input=None,stdout=None,root=False,paper=False):
+  if root:
+   need(purpose in ("init","paper-owners") and mounts==["type=volume,src=qf-backup-restore-"+run+",dst=/restore"],
+    "RESTORE_ROOT_SCOPE")
+  if purpose=="paper-owners":need(root,"RESTORE_ROOT_SCOPE")
   a=["run","--rm","--name","qf-backup-"+purpose+"-"+run,"--label","qf.backup.run_id="+run,
    "--label","qf.backup.purpose="+purpose,"--pull","never","--platform","linux/arm64","--network","none",
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
@@ -736,6 +919,7 @@ class Docker:
    # Never use a TTY, which would alter the archive byte stream.
    a+=["--interactive"]
   if root:a+=["--cap-add","CHOWN"]
+  if purpose=="paper-owners":a+=["--cap-add","DAC_READ_SEARCH"]
   for m in mounts:a+=["--mount",m]
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
@@ -933,6 +1117,12 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
      helper_source("restore",source_check),input=source)
    need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume,"FULL_RESTORE_REQUIRED")
+   frozen_members=sum(frozen_paper_spec(n)is not None for ns in (meta["directories"],meta["files"]) for n in ns)
+   if frozen_members:
+    r=docker.helper(run,"paper-owners",before["image"],["type=volume,src="+volume+",dst=/restore"],
+     helper_source("paper-owners"),root=True)
+    need(r.returncode==0 and decode(r.stdout)==frozen_members,"PAPER_FROZEN_RESTORE_OWNERS")
+    proof["frozen_paper_members_with_verified_owners"]=frozen_members
    docker.remove_volume(volume,run);volume_known=False
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
