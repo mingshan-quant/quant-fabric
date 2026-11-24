@@ -380,8 +380,29 @@ def compose_current_daily_summary(snapshot, source):
     need({'collect_research_operating_v1', 'project_research_operating_v1', '_current_capacity',
           '_owner_scale_markdown', '_ri_count', '_ri_dump', '_ri_json', '_ri_time', '_ri_z', '_ri_readonly'} <= functions,
          'CURRENT_SUMMARY_BASE_HELPERS_REQUIRED')
-    need(b'_summary_previous_collect' not in snapshot and b'_account_previous_render' in snapshot,
-         'CURRENT_SUMMARY_ACCOUNT_PREIMAGE')
+    need(b'_account_previous_render' in snapshot, 'CURRENT_SUMMARY_ACCOUNT_PREIMAGE')
+    if b'_summary_previous_collect' in snapshot:
+        # Only the known previously shipped block, or these same new bytes,
+        # may be replaced. Main still supplies the actual five-source closure.
+        starts = [node for node in tree.body if isinstance(node, ast.FunctionDef)
+                  and node.name in ('_current_signed_summary', '_current_queue_wait')]
+        need(len([node for node in starts if node.name == '_current_signed_summary']) == 1,
+             'CURRENT_SUMMARY_BLOCK_AMBIGUOUS')
+        first = min(node.lineno for node in starts)
+        renderers = [node for node in tree.body if isinstance(node, ast.FunctionDef)
+                     and node.name == '_owner_scale_markdown' and node.lineno > first]
+        need(len(renderers) == 1, 'CURRENT_SUMMARY_BLOCK_AMBIGUOUS')
+        lines = snapshot.splitlines(keepends=True)
+        start, end = sum(map(len, lines[:first-1])), sum(map(len, lines[:renderers[0].end_lineno]))
+        previous = snapshot[start:end].rstrip(b'\n')
+        if previous == source.rstrip(b'\n'):
+            return snapshot
+        need(hashlib.sha256(previous).hexdigest() ==
+             'b015f32f0bb2fa6780b945134ddb0b684f523004f3f6e19b3e016063eac2ce42',
+             'CURRENT_SUMMARY_PREVIOUS_BLOCK_UNKNOWN')
+        result = snapshot[:start] + source.rstrip(b'\n') + b'\n' + snapshot[end:]
+        compile(result, 'reporting_snapshot.py', 'exec')
+        return result
     result = snapshot + b'\n\n' + source
     compile(result, 'reporting_snapshot.py', 'exec')
     return result

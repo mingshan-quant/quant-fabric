@@ -162,11 +162,12 @@ _snapshot_scopes=threading.local()
 
 
 @contextmanager
-def snapshot_writes(root):
+def snapshot_writes(root, *, wait=True):
     """Nested writes in the same thread reuse their already-held reader fence.
 
     Reacquiring the gate under a reader fence can deadlock a waiting backup.
     A different thread or root must still acquire its own original fence.
+    Optional observations may use wait=False and leave a busy interval unknown.
     """
     key=str(Path(root).resolve())
     active=getattr(_snapshot_scopes,'active',None)
@@ -174,14 +175,14 @@ def snapshot_writes(root):
     if key in active:
         yield
         return
-    with _snapshot_write_fence(root):
+    with _snapshot_write_fence(root, wait=wait):
         active.add(key)
         try:yield
         finally:active.remove(key)
 
 
 @contextmanager
-def _snapshot_write_fence(root):
+def _snapshot_write_fence(root, *, wait=True):
     """Research and transport share a fence; the existing backup takes it alone."""
     import fcntl
     import stat
@@ -194,7 +195,11 @@ def _snapshot_write_fence(root):
             st = os.fstat(fd)
             if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():
                 raise OSError("snapshot_fence_owner_or_type")
-            fcntl.flock(fd, fcntl.LOCK_SH)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_SH | (0 if wait else fcntl.LOCK_NB))
+            except BlockingIOError as error:
+                if wait: raise
+                raise LockBusy(path.name, error.errno) from None
             if (st.st_dev, st.st_ino) != (path.stat().st_dev, path.stat().st_ino):
                 raise OSError("snapshot_fence_changed")
             descriptors.append(fd)
