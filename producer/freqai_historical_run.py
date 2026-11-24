@@ -582,6 +582,9 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     if cache.sha256 != identity['public_metadata_sha256']:
         raise ValueError('historical_public_source')
     if not host:F._joint_once_loopback()
+    # The direct runner can share the resident's namespace and its cache already owns 8080.
+    # Hosted children keep their original config in their separate namespace.
+    cache_port = 8080 if host else 8081
     stage = root/'records'/experiment_id/'native_history'
     userdir = stage/'user_data'
     cache_pins, cache_metadata = [], {}
@@ -600,6 +603,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
                 elif _regular(path,65_536) != raw:raise ValueError('historical_cache_metadata_changed')
         # The userdir model cache belongs to this recipe, not a paper/live model.
         config = Node.local_backtest_config(dict(config=plan['base_config']))
+        endpoints = config['exchange']['ccxt_config']['urls']['api']
+        endpoints['fapiPublic'] = Public.ENDPOINT.replace(':8080/', f':{cache_port}/', 1)
         if freqai:config.update(F.render())
         if cache_pins:
             config['freqai'] = identity['model_recipe']
@@ -662,7 +667,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         elif _regular(stage/'REQUEST.json', 65_536) != raw:
             raise ValueError('historical_host_request_changed')
     return dict(root=root, source=source, sources=sources, plan=plan, spec=spec, stage=stage,
-        userdir=userdir, guard=guard, cache=cache, cache_pins=cache_pins, freqai=freqai, request=request)
+        userdir=userdir, guard=guard, cache=cache, cache_port=cache_port,
+        cache_pins=cache_pins, freqai=freqai, request=request)
 
 
 def _run(context, *, readonly=False):
@@ -681,7 +687,7 @@ def _run(context, *, readonly=False):
                  if readonly else [os.environ.get('PYTHONPATH','')])
     threads['PYTHONPATH'] = os.pathsep.join(paths)
     environment = {k:os.environ.get(k) for k in threads}
-    server = Public.Server(('127.0.0.1', 8080), context['cache'])
+    server = Public.Server(('127.0.0.1', context['cache_port']), context['cache'])
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:

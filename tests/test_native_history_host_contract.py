@@ -27,6 +27,9 @@ from producer import node_runtime_v1 as Node, runtime_context_v1 as R, public_ma
 import research_item as Core
 
 
+LoopbackServer = Public.Server
+
+
 class NoNetworkServer:
     def __init__(self, *args):pass
     def serve_forever(self):pass
@@ -575,6 +578,49 @@ class HostContract(unittest.TestCase):
         self.assertFalse(N._frozen_history_window(self.plan, 'NATIVE_FREQAI_BACKTEST'))
         self.assertFalse(N._frozen_history_window(dict(self.plan,warmup_bars=100), backend))
         self.assertFalse(N._frozen_history_window(dict(self.plan,counts_as_new_hypothesis=True), backend))
+
+    def test_direct_history_cache_coexists_with_resident_frozen_cache(self):
+        from http.client import HTTPConnection
+        from threading import Thread
+        from urllib.parse import urlsplit
+
+        self.register(running=False)
+        resident_cache = SimpleNamespace(fetch=lambda _: b'{"source":"resident"}')
+        direct_cache = SimpleNamespace(sha256='c'*64, fetch=lambda _: b'{"source":"trial"}')
+
+        def read(port, path):
+            connection = HTTPConnection('127.0.0.1', port, timeout=3)
+            try:
+                connection.request('GET', path + '/exchangeInfo')
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader("X-QF-Public-Cache"), "HIT")
+                return response.read()
+            finally:
+                connection.close()
+
+        def run(args, label, stage):
+            config = json.loads(Path(args[args.index('--config')+1]).read_bytes())
+            endpoint = urlsplit(config['exchange']['ccxt_config']['urls']['api']['fapiPublic'])
+            self.assertEqual(endpoint.hostname, 'qf-public-egress')
+            self.assertNotEqual(endpoint.port, 8080)
+            self.assertEqual(read(endpoint.port, endpoint.path), b'{"source":"trial"}')
+            self.assertEqual(read(8080, endpoint.path), b'{"source":"resident"}')
+            return 'finite trial runner'
+
+        with LoopbackServer(('127.0.0.1', 8080), resident_cache) as resident:
+            server = Thread(target=resident.serve_forever)
+            server.start()
+            try:
+                with patch.object(Public, 'Server', LoopbackServer), patch.object(
+                        Public, 'FrozenPublicCache', return_value=direct_cache), patch.object(
+                        Core, 'run_freqtrade', side_effect=run):
+                    context = N._build(self.root, self.name, self.spec)
+                    self.assertEqual(N._run(context), 'finite trial runner')
+                self.assertEqual(read(8080, urlsplit(Public.ENDPOINT).path), b'{"source":"resident"}')
+            finally:
+                resident.shutdown()
+                server.join()
 
     def test_prepare_and_reader_bind_real_origin_running_and_full_sources(self):
         running = self.register(); journal = (self.root/'records/qfthin_research.jsonl').read_bytes()
