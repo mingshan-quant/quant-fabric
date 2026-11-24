@@ -175,6 +175,34 @@ class MarkPriceDeviation(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'research_funding_runner_contract'):
                 runner.observation_command(command, '/unused', {'research_funding_clock':pin})
 
+    def test_raw_funding_and_wallet_observation_share_one_validated_child(self):
+        sys.path.insert(0, str(ROOT/'core/runner'))
+        import research_item as runner
+        import supply_core as supply
+
+        def pin(name):
+            path = ROOT/'producer'/name
+            return dict(path=str(path), bytes=path.stat().st_size, sha256=supply.file_hash(path))
+
+        funding = dict(pin('research_funding_clock.py'), contract={'method': 'RAW_MS_FUNDING_EXIT_ENTRY_V1'})
+        observer = dict(pin('backtest_observation.py'), codec='gzip')
+        command = ['-m', 'freqtrade', 'backtesting', '--cache', 'none']
+        binding = dict(research_funding_clock=funding, backtest_observation=observer)
+        actual = runner.observation_command(command, '/unused', binding)
+        self.assertEqual(actual[0], '-c')
+        self.assertEqual(actual[2:], command[2:])
+        compile(actual[1], '<combined runner>', 'exec')
+        self.assertLess(actual[1].index('funding_state=m.install'), actual[1].index('_qf_backtest_observation'))
+        self.assertIn("funding_state['restore']()", actual[1])
+        with self.assertRaisesRegex(ValueError, 'backtest_observer_source_changed'):
+            runner.observation_command(command, '/unused',
+                dict(binding, backtest_observation=dict(observer, sha256='0'*64)))
+        with self.assertRaisesRegex(ValueError, 'research_funding_runner_source_changed'):
+            runner.observation_command(command, '/unused',
+                dict(binding, research_funding_clock=dict(funding, sha256='0'*64)))
+        with self.assertRaisesRegex(ValueError, 'backtest_observer_contract'):
+            runner.observation_command(['-m', 'freqtrade', 'recursive-analysis'], '/unused', binding)
+
     def test_worker_result_validator_journal_and_followup_consume_raw_model(self):
         """Real queue/worker/ZIP reader/validator/journal; synthetic engine only."""
         import types

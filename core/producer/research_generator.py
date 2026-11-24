@@ -242,6 +242,40 @@ def _merge_windows(windows):
     return merged
 
 
+def _symbol_coverage(value, data, cutoff):
+    # A receipt may cover one contract against one frozen input. It does not
+    # certify the market catalogue or a cross-sectional decision.
+    receipts = value.get("symbol_coverage", [])
+    if type(receipts) is not list:
+        raise ValueError("symbol_coverage must be a list of historical receipt bindings")
+    matched = {}
+    for row in receipts:
+        if (type(row) is not dict
+                or set(row) != {"symbol", "start", "end", "known_at", "data_sha256", "receipt_sha256"}
+                or not isinstance(row["symbol"], str)
+                or re.fullmatch(r"[A-Z0-9]{1,30}USDT", row["symbol"]) is None):
+            raise ValueError("symbol coverage receipt shape")
+        start, end, known = (_time(row[key]) for key in ("start", "end", "known_at"))
+        data_sha, receipt_sha = (_sha(row[key]) for key in ("data_sha256", "receipt_sha256"))
+        if known > start or start >= end:
+            raise ValueError("symbol coverage requires historical knowledge and an ordered interval")
+        if (data_sha != data["sha256"] or start < _time(data["available_start"])
+                or end > min(cutoff, _time(data["available_end"]))):
+            continue
+        record = {"start": _iso(start), "end": _iso(end), "known_at": _iso(known),
+                  "receipt_sha256": receipt_sha}
+        matched.setdefault(row["symbol"], {})[_json(record)] = record
+    return {symbol: [values[key] for key in sorted(values)] for symbol, values in sorted(matched.items())}
+
+
+def _covering_symbol_receipts(coverage, symbol, dependency_windows):
+    receipts = coverage.get("symbol_coverage", {}).get(symbol, [])
+    intervals = _merge_windows([(_time(row["start"]), _time(row["end"])) for row in receipts])
+    if all(any(a <= start and end <= b for a, b in intervals) for start, end in dependency_windows):
+        return sorted({row["receipt_sha256"] for row in receipts})
+    return []
+
+
 def _universe(value, rule, windows, cutoff):
     if value.get("schema") != "pit_universe/v1" or value.get("source_kind") != "historical_events":
         raise ValueError("historical PIT events required; current exchangeInfo is not historical eligibility")
@@ -464,6 +498,9 @@ def _prepare(spec, universe):
         raise ValueError("selection must freeze development net, a positive-net screen and survivor capacity")
     selection = {**selection, **{k: _positive_int(selection[k], k) for k in ("minimum_trades", "maximum_survivors")}}
     intervals, coverage = _universe(universe, rule, windows, cutoff)
+    symbol_coverage = _symbol_coverage(universe, frozen_data, cutoff)
+    if symbol_coverage:
+        coverage["symbol_coverage"] = symbol_coverage
     symbols = sorted({row["symbol"] for row in intervals})
     evaluator = {"sha256": _sha(spec["evaluator"]["sha256"]), "config": spec["evaluator"].get("config", {})}
     frozen = {"data_snapshot": frozen_data, "evaluator": evaluator, "costs": costs,
@@ -496,6 +533,8 @@ def _prepare(spec, universe):
                 "clocks": clocks, "holdings": holdings, "frozen": frozen, "rule": rule,
                 "universe_source_facts_sha256": coverage["source_facts_sha256"],
                 "bounds": bounds, "budget": budget, "delay": _seconds(spec["decision_delay"])}
+    if symbol_coverage:
+        identity["symbol_coverage"] = symbol_coverage
     return families, bounds, budget, rule, frozen, intervals, coverage, _hash(identity)
 
 
@@ -556,8 +595,12 @@ def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverag
                                                          "coverage": coverage["status"]})
     trial_id = "rg1_" + _hash({"candidate_id": candidate_id, "frozen_context": identity_context})
     pending = []
+    scoped_receipts = []
     if coverage["status"] != "DECLARED_COMPLETE":
-        pending.append("INCOMPLETE_HISTORICAL_UNIVERSE")
+        if not xs:
+            scoped_receipts = _covering_symbol_receipts(coverage, symbol, dependency_windows)
+        if not scoped_receipts:
+            pending.append("INCOMPLETE_HISTORICAL_UNIVERSE")
     if not membership:
         pending.append("NO_POINT_IN_TIME_MEMBERS")
     data = frozen["data_snapshot"]
@@ -581,7 +624,8 @@ def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverag
             "data_pending_reasons": sorted(set(pending)), "frozen_context": identity_context,
             "provenance": {"source_cutoff": frozen["source_cutoff"],
                            "universe_source_facts_sha256": coverage["source_facts_sha256"],
-                           "declared_universe_snapshot_sha256": coverage["declared_snapshot_sha256"]},
+                           "declared_universe_snapshot_sha256": coverage["declared_snapshot_sha256"],
+                           **({"single_symbol_coverage_receipts": scoped_receipts} if scoped_receipts else {})},
             "registration_status": "NOT_REGISTERED", "stage": "PROPOSED"}
 
 
@@ -589,7 +633,9 @@ def generate_page(spec, universe, history_iterable, *, cursor=None, limit=100, s
     """Return one deterministic page, with a frozen finite-budget continuation.
 
 Failed/retired original trials suppress duplicates exactly like successes.
-Unmappable legacy records preserve UNKNOWN coverage. Changes in source labels
+Unmappable legacy records preserve UNKNOWN coverage. A bound historical
+single-symbol receipt can resolve only its own proposal's coverage and does
+not create a fresh trial identity. Changes in source labels
 and campaign names are provenance only. Actual data/cost/evaluator changes may
 create new trials of the same candidate; they never create a new mechanism.
 """
