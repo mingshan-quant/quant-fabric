@@ -2,6 +2,7 @@
 import copy,json,sqlite3,tempfile,unittest,sys
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 from executor.feedback_v1 import Feedback,native_bytes,retain_entry_request_originals
@@ -67,6 +68,11 @@ class EntryInputProjection(unittest.TestCase):
         retained=retain_entry_request_originals(state,record,snapshot)
         self.assertEqual(retained['entry_request_originals'],[original])
         self.assertEqual(retained['nr_peer_inputs'],[extra])
+        with patch('executor.feedback_v1._peer_inputs', side_effect=ValueError('invalid optional observation')):
+            without_peer=retain_entry_request_originals(state,record,snapshot)
+        self.assertEqual(without_peer['entry_request_originals'],[original])
+        self.assertEqual(without_peer['entry_request_evidence_status'],'AVAILABLE')
+        self.assertNotIn('nr_peer_inputs',without_peer)
         response=self.project(record,retained,control)
         evidence=response['entry_request_evidence']
         self.assertEqual(evidence['nr_peer_inputs'],[extra])
