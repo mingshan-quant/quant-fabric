@@ -1,5 +1,7 @@
 """Original NR evaluator and native dispatch; synthetic inputs, no venue or keys."""
+from collections import Counter
 import copy
+import gc
 from contextlib import ExitStack
 from datetime import datetime
 import json
@@ -7,6 +9,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tracemalloc
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -99,6 +103,43 @@ print(json.dumps({'state':r['result']['state'],'same_module':True,'core_package_
         self.assertEqual(F.next_registered_evaluation(self.root)['experiment_id'],'e8')
         self.assertEqual(self.native(),'PROGRESS')
         self.assertIsNone(F.next_registered_evaluation(self.root))
+
+    def test_selector_releases_the_bounded_parse_cache_without_waiting_for_gc(self):
+        for i in range(17):
+            self.register(f'future{i}', f'COIN{i}/USDT:USDT', ready_at='2099-01-01T00:00:00Z')
+        journal = self.root / 'records/qfthin_research.jsonl'
+        with journal.open('ab') as stream:
+            block = 'x' * 131072
+            for i in range(320):
+                stream.write(S.canonical({'filler': i, 'block': block}) + b'\n')
+        counts = Counter()
+
+        def loads(raw):
+            row = json.loads(raw)
+            if 'filler' in row:
+                counts[row['filler']] += 1
+            return row
+
+        was_enabled = gc.isenabled()
+        gc.collect()
+        gc.disable()
+        tracemalloc.start()
+        try:
+            original_memory = tracemalloc.get_traced_memory()[0]
+            with patch.object(F, 'json', SimpleNamespace(loads=loads, dumps=json.dumps)):
+                notes = []
+                self.assertIsNone(F.next_registered_evaluation(self.root, observations=notes))
+            retained = tracemalloc.get_traced_memory()[0] - original_memory
+        finally:
+            tracemalloc.stop()
+            if was_enabled:
+                gc.enable()
+        self.assertEqual(len(notes), 3)
+        self.assertTrue(all(row['state'] == 'WAIT_MATURITY' for row in notes))
+        self.assertEqual(len(counts), 320)
+        self.assertEqual(counts[0], 1)
+        self.assertGreater(counts[319], 1)
+        self.assertLess(retained, 1024 * 1024)
 
     def test_shared_research_lock_prevents_any_claim_and_keeps_ready_originals(self):
         self.register('ready');before=(self.root/'records/qfthin_research.jsonl').read_bytes()
