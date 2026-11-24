@@ -24,7 +24,7 @@ def need(ok, reason):
         raise ValueError(reason)
 
 
-def selection_view(root, config_sha):
+def selection_view(root, config_sha, active_checkpoint=None):
     """This fixed reader runs as the original signer's UID, with no key access."""
     import hashlib,json,os,re,stat
     from pathlib import Path
@@ -44,14 +44,23 @@ def selection_view(root, config_sha):
     config = read(root/'config/forward_prepare.json',32768)
     if digest(config) != config_sha:
         raise ValueError('paper_forward_config_pin')
-    selected = json.loads(config).get('paper_shadow')
+    config = json.loads(config)
+    selected = config.get('paper_shadow')
     if not isinstance(selected,dict) or set(selected) != {'selection_id'} or not re.fullmatch('[0-9a-f]{64}',selected['selection_id']):
         raise ValueError('paper_fixed_selection_required')
     selector = selected['selection_id']
+    rollover = config.get('paper_shadow_rollover',False)
+    if type(rollover) is not bool or (active_checkpoint is not None
+            and (not rollover or not re.fullmatch('[0-9a-f]{64}',active_checkpoint))):
+        raise ValueError('paper_rollover_binding')
     try:
-        item = json.loads(read(root/'state/native_paper_selections'/(selector+'.json'),4096))
+        directory = root/'state/native_paper_selections'
+        item = json.loads(read(directory/(selector+'.json'),4096))
+        if active_checkpoint is not None and item.get('checkpoint_id') != active_checkpoint:
+            item = json.loads(read(directory/(selector+'.'+active_checkpoint+'.json'),4096))
         if (set(item) != {'selection_id','package_id','checkpoint_id','prepared_sha256','origin_trial_record_id'}
-                or item['selection_id'] != selector):
+                or item['selection_id'] != selector
+                or active_checkpoint is not None and item['checkpoint_id'] != active_checkpoint):
             raise ValueError('paper_selection_changed')
         name, origin, checkpoint = item['package_id'],item['origin_trial_record_id'],item['checkpoint_id']
         if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,179}',name)
@@ -67,7 +76,8 @@ def selection_view(root, config_sha):
         if digest(read(root/'freeze/forward'/(origin+'-'+checkpoint)/'PREPARED.json',524288)) != item['prepared_sha256']:
             raise ValueError('paper_prepared_changed')
         raw = json.dumps(unsigned,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-        return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'])
+        return dict(item,package_sha256=digest(raw),expires_at=unsigned['expires_at'],
+                    **({'rollover':True} if rollover else {}))
     except FileNotFoundError:
         return None
 
@@ -379,23 +389,30 @@ class Monitor:
 
     def observe(self):
         local = self.state.get('native_paper',{})
-        if local.get('phase') == 'FINISHED' and local.get('forward_sha')==self.forward:
+        original = local.get('view') or {}
+        finished = local.get('phase') == 'FINISHED'
+        if finished and local.get('forward_sha') == self.forward and not original.get('rollover'):
             return
+        # While the prior runner is owned, read its immutable selection even
+        # if the publisher is preparing a later checkpoint.
+        active = [original['checkpoint_id']] if original.get('rollover') and not finished else []
         view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-            self.reader,ROOT,self.forward]))
+            self.reader,ROOT,self.forward,*active]))
         if view is None:
             reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
             self.save(observation=reason)
             return
-        if local.get('phase')=='FINISHED' and local.get('view')!=view:
+        expiry = datetime.fromisoformat(view['expires_at'].replace('Z','+00:00'))
+        need(expiry.tzinfo is not None,'paper_expiry')
+        if finished:
+            if original == view or (view.get('rollover') and expiry <= datetime.now(timezone.utc)):
+                return
             local = {}
             self.persist(dict(self.state,native_paper=local))
             self.state['native_paper'] = local
         need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
-        expiry = datetime.fromisoformat(view['expires_at'].replace('Z','+00:00'))
-        need(expiry.tzinfo is not None,'paper_expiry')
         name = 'qf-mini-nr-paper-'+package
         d = self.spec
         directory = 'runtime/freeze/forward/'+view['origin_trial_record_id']+'-'+view['checkpoint_id']
@@ -413,7 +430,11 @@ class Monitor:
         need(cid is None or ids==[cid],'paper_original_container_missing')
         if not ids:
             if expiry<=datetime.now(timezone.utc):
-                self.save(observation='EXPIRED_NO_NEW_BOOK')
+                if view.get('rollover'):
+                    self.save(view=view,phase='FINISHED',forward_sha=self.forward,
+                              observation='EXPIRED_NO_NEW_BOOK',reason=None)
+                else:
+                    self.save(observation='EXPIRED_NO_NEW_BOOK')
                 return
             self.save(view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
             self.prepare_directory(package)

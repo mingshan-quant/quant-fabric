@@ -244,6 +244,41 @@ class HostPaper(unittest.TestCase):
         self.assertEqual(self.engine.count,0)
         self.assertEqual(self.state,{'native_history':{'phase':'old-four-arms'}})
 
+    def test_rollover_keeps_the_original_container_until_proven_finished(self):
+        original_forward = self.mon.forward
+        self.view['rollover'] = True
+        self.tick();self.tick()
+        later = datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
+        following = dict(self.view,package_sha256='3'*64,package_id='research-01-forward-'+'4'*32,
+            checkpoint_id='4'*64,expires_at=(later+timedelta(minutes=15)).isoformat())
+        self.engine.view = following
+        original = self.mon.call
+
+        def archived_view(args,timeout=20):
+            if args[0] == 'exec' and args[-1] == self.view['checkpoint_id']:
+                self.engine.calls.append(args)
+                return subprocess.CompletedProcess(args,0,json.dumps(self.view).encode(),b'')
+            return original(args,timeout)
+
+        self.mon.call = archived_view
+        self.tick()
+        self.assertEqual(self.state['native_paper']['view'],self.view)
+        self.assertEqual(self.engine.count,1)
+        with patch.object(paper,'datetime',wraps=datetime) as clock:
+            clock.now.return_value = later
+            self.tick()
+            self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
+            self.assertEqual(self.engine.count,1)
+            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
+            self.engine.terminal = dict(state='EXPIRED_FLAT')
+            self.tick()
+            self.assertEqual(self.state['native_paper']['phase'],'FINISHED')
+            self.engine.ids=[]
+            self.tick()
+        self.assertEqual(self.engine.count,2)
+        self.assertEqual(self.state['native_paper']['view'],following)
+        self.assertEqual(self.mon.forward,original_forward)
+
     def test_disabled_no_calls_and_code_is_pinned(self):
         self.assertIsNone(host.paper_monitor({},None,None,None,{},None))
         pin=dict(filename='native_paper_host.py',bytes=len(self.module),sha256='0'*64)

@@ -401,6 +401,71 @@ class SelectedPaper(unittest.TestCase):
         self.assertFalse((self.root/'state/native_paper_selections'/(selector+'.json')).exists())
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
 
+    def test_rollover_waits_for_each_paper_and_preserves_the_previous_selection(self):
+        now = P.E._time(nr.stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        self.enterContext(patch.object(S,'now',side_effect=lambda:now.isoformat()))
+        self.enterContext(patch.object(IO,'datetime',Clock))
+        self.enterContext(patch.object(nr.pack_new,'datetime',Clock))
+        selector = 'c'*64
+        S.atomic(self.config,dict(self.inputs,paper_shadow=dict(selection_id=selector),
+            paper_shadow_rollover=True,runtime_commission=True,execution_commission_read=dict(
+                account_scope=['LIVE','binance','SYNTHETIC'],reader_source_commit='5'*40)))
+        slot = self.root/'state/native_paper_selections'/(selector+'.json')
+        self.hub.commission = self.scenario.commission_packet(10,16).read_bytes()
+        eligible = set()
+
+        def ready(_raw,digest,_prepared):
+            if digest in eligible:
+                return dict(run_id='paper-'+digest[:32],public_config_sha256='d'*64)
+
+        with patch.object(IO,'_native_shadow_ready',side_effect=ready):
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+            pin = S.file_hash(self.config)
+            first = native_paper_host.selection_view(self.root,pin)
+            first_slot = slot.read_bytes()
+            self.assertTrue(first['rollover'])
+
+            now = P.E._time(nr.stamp(14))
+            self.hub.commission = self.scenario.commission_packet(13,26,'.0007').read_bytes()
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+            self.assertEqual(slot.read_bytes(),first_slot)
+            self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),0)
+            eligible.add(first['package_sha256'])
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+            receipt = self.root/'outbox'/(first['package_id']+'.queued')
+            signed = self.root/'packages'/first['package_id']/'manifest.json'
+            originals = signed.read_bytes(),receipt.read_bytes()
+            now = P.E._time(nr.stamp(18))
+            self.hub.commission = self.scenario.commission_packet(17,26,'.0007').read_bytes()
+
+            atomic = S.atomic
+            def interrupted_replace(path,value):
+                if path == slot:
+                    raise OSError('SIMULATED_CRASH_AFTER_ARCHIVING_BEFORE_POINTER_REPLACE')
+                return atomic(path,value)
+
+            with patch.object(S,'atomic',side_effect=interrupted_replace):
+                self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+            archive = slot.with_name(selector+'.'+first['checkpoint_id']+'.json')
+            self.assertEqual((slot.read_bytes(),archive.read_bytes()),(first_slot,first_slot))
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
+            second = native_paper_host.selection_view(self.root,pin)
+            self.assertNotEqual(second['package_sha256'],first['package_sha256'])
+            self.assertEqual(native_paper_host.selection_view(self.root,pin,first['checkpoint_id']),first)
+            self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+            eligible.add(second['package_sha256'])
+            self.assertEqual(self.tick(),'FORWARD_PACKAGE_QUEUED')
+            self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),2)
+            rule = S.load(self.root/'freeze/feedback_replay_rules'/(second['package_sha256']+'.json'))
+            self.assertEqual(rule['shadow_arm']['run_id'],'paper-'+second['package_sha256'][:32])
+            self.assertEqual((signed.read_bytes(),receipt.read_bytes()),originals)
+
     def test_other_selected_package_leaves_ordinary_publication_available(self):
         S.atomic(self.config,dict(self.inputs,paper_shadow=dict(self.selector,package_id='other')))
         with patch.object(IO,'_native_shadow_ready',side_effect=AssertionError('unexpected reader')):
