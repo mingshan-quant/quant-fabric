@@ -77,6 +77,26 @@ class Papers(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM trades").fetchone()[0], 2)
             self.assertEqual(conn.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
 
+    def test_unchanged_model_members_with_a_directory_timestamp_change_still_restore(self):
+        addfile = tarfile.TarFile.addfile
+        def change_directory_clock(archive, info, source=None):
+            result = addfile(archive, info, source)
+            if info.name.endswith("/model.bin"):
+                parent = self.model.parent.parent
+                previous = parent.stat()
+                os.utime(parent, ns=(previous.st_atime_ns, previous.st_mtime_ns+1_000_000))
+            return result
+
+        with patch.object(tarfile.TarFile, "addfile", change_directory_clock):
+            original, manifest = self.capture()
+        restored = self.root / "restored"
+        restored.mkdir()
+        proof = B.restore_tree(original, restored, modules=(existing.S, existing.F))
+        self.assertEqual(proof["state"], "RESTORE_VERIFIED")
+        name = "papers/" + str(self.model.relative_to(self.papers))
+        self.assertIn(name, manifest["files"])
+        self.assertEqual((restored / name).read_bytes(), self.model.read_bytes())
+
     def test_native_artifact_mutation_refuses_instead_of_publishing_partial_model(self):
         original = tarfile.TarFile.addfile
         def mutate(archive, info, fileobj=None):
