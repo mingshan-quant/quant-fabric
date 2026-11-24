@@ -209,8 +209,12 @@ class Papers(unittest.TestCase):
         (archive / f"{plan}.json").write_text("sealed original")
         (slot / f"{plan}.json").write_text("protected locator")
         scope = root.parent
+        staged = scope / ("d" * 64)
+        staged.mkdir(mode=0o700)
         expected = {}
         for path in (scope, *scope.rglob("*")):
+            if path == staged:
+                continue
             name = "papers/" + str(path.relative_to(self.papers))
             spec = B.frozen_paper_spec(name)
             if spec:
@@ -229,6 +233,11 @@ class Papers(unittest.TestCase):
         for path in filenames:
             self.assertEqual(proof["paper_databases"]["papers/" + str(path.relative_to(self.papers))], {"evidence": 1})
         self.assertFalse(any(n.endswith(("-wal", "-shm", "/entry_gate.json")) for n in meta["files"]))
+        self.assertNotIn("papers/" + str(staged.relative_to(self.papers)), meta["directories"])
+        archive.chmod(0o700)
+        with self.assertRaisesRegex(B.Refusal, "PAPER_FROZEN_OWNER"):
+            self.capture()
+        archive.chmod(0o750)
         native = filenames[1]
         with self.assertRaisesRegex(B.Refusal, "PAPER_FROZEN_DATABASE_SIDECAR"):
             B.cold_frozen_paper_database(native, 262144)

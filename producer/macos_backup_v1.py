@@ -11,6 +11,7 @@ LIMITS = dict(HUB_LIMITS, data=18000000000, gzip=20000000000, archive=1800000000
 # Mini's research and paper data share one capture/restore envelope.
 MINI_LIMITS = dict(LIMITS, data=32_000_000_000, files=680_000, manifest=224_000_000, gzip=35_000_000_000)
 MINI_PHASE_TIMEOUT = {"capture":840, "restore":1200}
+MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
@@ -326,7 +327,7 @@ def frozen_paper_inventory(root, paths, dirs, ids, databases):
         actual = (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode))
         if actual != (uid, gid, mode):
             # The root producer exposes a new file or subtree only after it is sealed.
-            if info.st_uid == 0 and actual[2] == (0o700 if directory else 0o600):
+            if name != FROZEN_PAPER and actual == (0, 0, 0o700 if directory else 0o600):
                 return False
             raise Refusal('PAPER_FROZEN_OWNER')
         if directory:
@@ -482,7 +483,7 @@ def capture_papers(archive,root,volume,meta,limits):
      try:
       journal_mode=src.execute('PRAGMA journal_mode').fetchone()[0]
      except sqlite3.OperationalError as error:
-      if not (spec and path.name=='trades.dryrun.sqlite'
+      if not (spec and path.name in ('trades.dryrun.sqlite','entry_attempts.sqlite3')
        and error.sqlite_errorcode==sqlite3.SQLITE_CANTOPEN):raise
       target.write_bytes(cold_frozen_paper_database(path,limits['file']))
      else:
@@ -835,7 +836,7 @@ def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  return value
 
 def phase_stderr(directory,run,phase,diagnostic):
- need(hexval(run,32)and phase in("capture","init","restore","paper-owners"),"DIAGNOSTIC_SLOT_SCOPE")
+ need(hexval(run,32)and phase in MINI_PHASES,"DIAGNOSTIC_SLOT_SCOPE")
  raw=diagnostic["raw"];need(type(raw)is bytes and len(raw)<=65536,"DIAGNOSTIC_BOUND")
  path=directory/(phase+".stderr.raw");meta=directory/(phase+".stderr.json")
  cas(path,raw,sha(read_file(path,65536))if path.exists()else None)
@@ -900,7 +901,8 @@ class Docker:
   return value
  def helper(self,run,purpose,image,mounts,code,input=None,stdout=None,root=False,paper=False):
   if root:
-   need(purpose in ("init","paper-owners") and mounts==["type=volume,src=qf-backup-restore-"+run+",dst=/restore"],
+   need(hexval(run,32) and purpose in ("init","paper-owners")
+    and mounts==["type=volume,src=qf-backup-restore-"+run+",dst=/restore"],
     "RESTORE_ROOT_SCOPE")
   if purpose=="paper-owners":need(root,"RESTORE_ROOT_SCOPE")
   a=["run","--rm","--name","qf-backup-"+purpose+"-"+run,"--label","qf.backup.run_id="+run,
@@ -924,7 +926,8 @@ class Docker:
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
    # Restore includes a durable flush of every file and the normal Core reader.
-   result=self.call(a,timeout=MINI_PHASE_TIMEOUT.get(purpose,35),input=input,stdout=stdout)
+   budget=MINI_PHASE_TIMEOUT.get("restore" if purpose=="paper-owners" else purpose,35)
+   result=self.call(a,timeout=budget,input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
@@ -1009,7 +1012,7 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None):
    if state.get("state")not in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"):
     result["state"]="INSPECT_REQUIRED";result["helpers"]=[]
     need(hexval(state.get("run_id"),32),"RUN_ID_SCOPE")
-    for purpose in("capture","init","restore"):
+    for purpose in MINI_PHASES:
      # The restore volume shares this name. Generic inspect can return a volume
      # after --rm removed the container, falsely suggesting an unknown helper.
      r=docker.call(["inspect","--type","container","qf-backup-"+purpose+"-"+state["run_id"]])
@@ -1024,7 +1027,7 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None):
      v=decode(r.stdout)[0];result["restore_volume"]["matches_run_labels"]=v.get("Labels")=={
       "qf.backup.run_id":state["run_id"],"qf.backup.purpose":"restore"}
   result["phase_diagnostics"]=[]
-  for phase in("capture","init","restore"):
+  for phase in MINI_PHASES:
    meta=directory/(phase+".stderr.json");raw=directory/(phase+".stderr.raw")
    if meta.exists():
     value=decode(read_file(meta,65536));body=read_file(raw,65536)
@@ -1183,7 +1186,7 @@ def record_source_failure(directory,source,code,run,*,hub):
   value["source"]="hub"if hub else"mini"
   # A mutable phase slot is evidence only for the explicitly supplied run.
   if hexval(run,32):
-   for phase in("restore","init","capture"):
+   for phase in reversed(MINI_PHASES):
     meta=source/(phase+".stderr.json")
     if not meta.exists():continue
     try:
