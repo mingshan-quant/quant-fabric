@@ -2144,8 +2144,10 @@ def _nr_read_paper_originals(payload, rule, frozen, witness):
     request, = _entry_request_evidence(payload)['requests']
     body = json.loads(request['body'])
     live_peer = _nr_request_peer(payload, request, body, frozen, rule)
-    if live_peer is None or live_peer['flags'] != [0, 0]:
+    if live_peer is None:
         raise ValueError('NR_LIVE_PEER_NO_SIGNAL_ORIGINAL_MISSING')
+    if live_peer['flags'] != [0, 0]:
+        raise ValueError('NR_LIVE_ACTIVE_PEER_REQUIRES_BOUND_OUTCOME')
     package, pair = event['package_sha256'], event['pair']
     arm = rule['shadow_arm']
     paper_root = PAPER_SHARED_STATE/package

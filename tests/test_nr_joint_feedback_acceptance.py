@@ -402,6 +402,21 @@ class JointRound(unittest.TestCase):
                 self.assertEqual(decision['economic_qualification'],'NOT_GRANTED')
                 self.assertEqual(self.hub.ack,ack)
 
+    def test_default_reader_distinguishes_active_live_peer_from_absent_peer(self):
+        self._hub_flat_case()
+        self.close_and_receive()
+        reception, = S.load(self.consumed)['receptions'].values()
+        active = dict(pair=self.peer, flags=[0, 1], analysis_sha256='4'*64)
+        for peer, gap in ((None, 'NR_LIVE_PEER_NO_SIGNAL_ORIGINAL_MISSING'),
+                          (active, 'NR_LIVE_ACTIVE_PEER_REQUIRES_BOUND_OUTCOME')):
+            with self.subTest(gap=gap), patch.object(F, '_nr_request_peer', return_value=peer):
+                result = F._perform_bar_replay(self.root, reception, self.rule, self.work, 'unused')
+                self.assertEqual(result['joint_input_gap'], gap, result)
+                self.assertEqual((result['status'], result['joint_state']), ('INCOMPLETE', 'UNKNOWN'))
+                self.assertEqual(result['economic_qualification'], 'NOT_GRANTED')
+                self.assertFalse(result['counts_as_OOS'])
+        self.assertEqual(self.hub.ack, 1)
+
     def test_empty_projection_cannot_replace_bound_position_or_order_originals(self):
         originals = self.shadow_originals()
         for name, field in [('observed_account','positions'), ('observed_account','open_orders'),
