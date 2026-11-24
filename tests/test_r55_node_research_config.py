@@ -328,7 +328,7 @@ class ConfiguredQueue(unittest.TestCase):
 
     def test_installed_configured_node_is_in_the_real_loaded_source_closure(self):
         R.preregister_fresh(self.root,self.version)
-        for name in ('node_runtime_v1.py','public_market_proxy_v1.py'):
+        for name in ('node_runtime_v1.py','public_market_proxy_v1.py','research_funding_clock.py'):
             (self.root/'producer'/name).write_bytes((ROOT/'producer'/name).read_bytes())
         (self.root/'producer/analysis_gate_v1.py').write_bytes((ROOT/'core/producer/analysis_gate_v1.py').read_bytes())
         names=set(R.EXECUTION_MODULES)|{'producer/__init__.py','runner/research_item.py','producer/node_runtime_v1.py','producer/analysis_gate_v1.py'}
@@ -347,6 +347,7 @@ import research_item as core
 loaded=R.loaded_execution(root,core)
 if 'producer/node_runtime_v1.py'not in loaded['loaded_files']:raise AssertionError('Node not measured')
 if 'producer/analysis_gate_v1.py'not in loaded['loaded_files']:raise AssertionError('Analysis dependency not measured')
+if 'producer/research_funding_clock.py'not in loaded['loaded_files']:raise AssertionError('Funding clock not measured')
 print(json.dumps({'loaded_node':True,'source_manifest_sha256':loaded['manifest_sha256']}))
 """
         result=subprocess.run([sys.executable,'-B','-c',code,str(self.root)],capture_output=True,timeout=30)
