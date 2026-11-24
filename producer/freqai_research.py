@@ -1085,8 +1085,9 @@ def _offline_registration_key(row, *, replacement_plan=None):
     return _offline_spec_key(spec)
 
 
-def _offline_records(root, experiment_ids):
-    journal_rows=_core_supply(root).journal_rows
+def _offline_records(root, experiment_ids, *, journal_rows=None):
+    if journal_rows is None:
+        journal_rows = _core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
     records = {}
     if not path.exists():
@@ -1464,13 +1465,34 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     """
     core=_core_supply(root);path=Path(root)/'records/qfthin_research.jsonl'
     if not path.exists():return None
+
+    # Pages revisit the same original rows. Reuse decoding only for identical
+    # bytes in this call and continue reading new or uncached bytes normally.
+    decoded = {}
+    remaining = 24 * 1024 * 1024
+
+    def decode_line(raw):
+        nonlocal remaining
+        row = decoded.get(raw)
+        if row is not None:
+            return row
+        row = json.loads(raw)
+        charge = len(raw) + 128
+        if charge <= remaining:
+            decoded[raw] = row
+            remaining -= charge
+        return row
+
+    def read_rows(journal):
+        return core.journal_rows(journal, decode=decode_line)
+
     now=datetime.now(timezone.utc)if at is None else datetime.fromisoformat(at.replace('Z','+00:00'))
     source=digest(Path(__file__).read_bytes());names=[];ready=None;previous=None
     observations=[]if observations is None else observations
     def note(value):
         if len(observations)<3:observations.append(value)
     def eligible(ids):
-        try:records,_=_offline_records(root,ids)
+        try:records,_=_offline_records(root, ids, journal_rows=read_rows)
         except (ValueError,KeyError,TypeError,AttributeError)as error:
             if len(ids)==1:
                 note(dict(experiment_id=ids[0],state='INSPECT',reason=str(error)[:256]))
@@ -1533,7 +1555,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                         continue
                 note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
         return candidate
-    for row in core.journal_rows(path):
+    for row in read_rows(path):
         body=row.get('result',{})
         if (type(body)is dict and body.get('kind')==OFFLINE_BATCH_KIND and body.get('state')=='DECIDED'
                 and row.get('classification')=='FREQAI_EXPERIMENT_CORRECTION'):
@@ -1553,7 +1575,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     if (selected is not None and selected['state']=='READY' and previous is not None
             and 'parent_decision_record_id' not in selected):
         try:
-            records,_=_offline_records(root,[previous['experiment_id']]);latest=records[previous['experiment_id']]['latest']
+            records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows);latest=records[previous['experiment_id']]['latest']
             if latest==previous:selected['parent_decision_record_id']=previous['record_id']
         except (ValueError,KeyError,TypeError,AttributeError):
             note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
