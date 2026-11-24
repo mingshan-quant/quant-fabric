@@ -513,6 +513,18 @@ class PaperSignalWiring(unittest.TestCase):
             self.strategy.populate_indicators(bars.copy(),dict(pair=self.pair))
 
 
+def legacy_offline_ready(root, name, spec):
+    """Create a historical READY fixture that predates the shared writer check."""
+    path = root / "records/qfthin_research.jsonl"
+    path.parent.mkdir(exist_ok=True)
+    row = dict(classification="FREQAI_EXPERIMENT", experiment_id=name,
+               result=dict(kind=F.OFFLINE_BATCH_KIND, state="READY", spec=spec))
+    row["record_id"] = F.digest(row)
+    with path.open("ab") as stream:
+        stream.write(json.dumps(row, sort_keys=True).encode() + b"\n")
+    return row
+
+
 class OfflineBatch(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
@@ -598,12 +610,43 @@ class OfflineBatch(unittest.TestCase):
         for role, pin in other["inputs"].items():
             path = self.root / ("copy_" + role + ".json"); path.write_bytes(Path(pin["path"]).read_bytes()); pin["path"] = str(path)
         self.assertEqual(F._offline_spec_key(first), F._offline_spec_key(other))
-        self.register("original", first); self.register("renamed", other)
+        self.register("original", first)
         with self.assertRaisesRegex(ValueError, "offline_recipe_already_registered"):
-            F.run_registered_batch(self.root, ["renamed"])
-        self.assertEqual([r["result"]["state"] for r in self.rows()], ["READY", "READY"])
+            self.register("renamed", other)
+        self.assertEqual([r["result"]["state"] for r in self.rows()], ["READY"])
         other["source_sha256"] = "0"*64
         self.assertNotEqual(F._offline_spec_key(first), F._offline_spec_key(other))
+        self.register("source-correction", other)
+
+    def test_legacy_unclaimed_alias_preserves_terminal_original(self):
+        self.register("original")
+        F.run_registered_batch(self.root, ["original"])
+        legacy_offline_ready(self.root, "alias", self.spec())
+        before = self.rows()
+        records, isolated = F._offline_records(self.root, ["original"])
+        self.assertEqual(records["original"]["latest"], before[-2])
+        self.assertEqual(records["original"]["latest"]["result"]["state"], "DECIDED")
+        self.assertEqual(isolated["examples"], [
+            {"experiment_id": "alias", "error": "offline_unclaimed_recipe_alias"}])
+        with self.assertRaisesRegex(ValueError, "offline_recipe_already_registered"):
+            F.run_registered_batch(self.root, ["alias"])
+        with patch.object(F, "evaluate", side_effect=AssertionError("terminal must not rerun")):
+            F.run_registered_batch(self.root, ["original"])
+        self.assertEqual(self.rows(), before)
+
+    def test_legacy_alias_with_an_attempt_keeps_collision_unresolved(self):
+        spec = self.spec()
+        self.register("original", spec)
+        F.run_registered_batch(self.root, ["original"])
+        alias = legacy_offline_ready(self.root, "alias", spec)
+        F.append_trial(self.root, "alias", dict(kind=F.OFFLINE_BATCH_KIND, state="RUNNING",
+            registration_record_id=alias["record_id"], recipe_key=F._offline_spec_key(spec)),
+            correction_of=alias["record_id"])
+        before = self.rows()
+        for name in ("original", "alias"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "offline_recipe_already_registered"):
+                F._offline_records(self.root, [name])
+        self.assertEqual(self.rows(), before)
 
     def test_unready_or_old_source_does_not_block_independent_ready_work(self):
         for state in ("WAIT_MATURITY", "INSPECT_SOURCE_CHANGED"):
@@ -617,7 +660,10 @@ class OfflineBatch(unittest.TestCase):
                 self.assertEqual([r["state"] for r in result["experiments"]], [state, "DECIDED"])
 
     def test_unrelated_bad_registration_is_reported_without_global_halt(self):
-        F.append_trial(self.root, "other", dict(kind=F.OFFLINE_BATCH_KIND, state="READY", spec={}))
+        with self.assertRaisesRegex(ValueError, "offline_evaluation_spec"):
+            F.append_trial(self.root, "other", dict(kind=F.OFFLINE_BATCH_KIND, state="READY", spec={}))
+        self.assertFalse((self.root / "records/qfthin_research.jsonl").exists())
+        legacy_offline_ready(self.root, "other", {})
         self.register("eth")
         result = F.run_registered_batch(self.root, ["eth"])
         self.assertEqual(result["isolated_registrations"]["count"], 1)

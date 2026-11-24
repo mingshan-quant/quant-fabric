@@ -1160,9 +1160,11 @@ class FreshFreqAIHost(unittest.TestCase):
         c.plan['ignored_note']='a different timestamp';self.repin_verification()
         c.spec['hypothesis']='different prose'
         self.assertEqual(N.recipe_key(c.spec),key)
-        c.register(running=False)
+        journal=c.root/'records/qfthin_research.jsonl'
+        before=journal.read_bytes()
         with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
-            F._offline_records(c.root,[c.name])
+            c.register(running=False)
+        self.assertEqual(journal.read_bytes(),before)
 
     def test_corrected_execution_wiring_is_verification_not_a_new_scientific_trial(self):
         parent=self.verification_case();c=self.case;key=N.recipe_key(c.spec)
@@ -1171,9 +1173,11 @@ class FreshFreqAIHost(unittest.TestCase):
         c.plan.pop('verification');self.repin_verification()
         # A flag by itself is not permission to repeat a scientific recipe.
         self.assertEqual(N.recipe_key(c.spec),N.recipe_key(parent['origin']['result']['spec']))
-        c.register(running=False)
+        journal=c.root/'records/qfthin_research.jsonl'
+        before=journal.read_bytes()
         with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
-            F._offline_records(c.root,[c.name])
+            c.register(running=False)
+        self.assertEqual(journal.read_bytes(),before)
 
     def test_reproduction_key_uses_only_effective_base_config(self):
         self.verification_case();c=self.case;key=N.recipe_key(c.spec)

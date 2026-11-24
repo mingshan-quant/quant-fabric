@@ -137,12 +137,38 @@ class NativeRegistered(unittest.TestCase):
         self.body['recipe_identity']['model_recipe']['identifier']='a different runtime cache name'
         self.write_plan()
         self.assertEqual(F._offline_spec_key(self.spec),key)
-        self.register('first'); self.register('renamed')
-        with self.assertRaisesRegex(ValueError,'duplicate_recipe'):
-            F.run_registered_batch(self.root,['first','renamed'])
+        first=self.register('first')
+        with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
+            self.register('renamed')
+        self.assertEqual(F._offline_records(self.root,['first'])[0]['first']['origin'],first)
         self.plan.write_text('unbound mutation')
         with self.assertRaisesRegex(ValueError,'historical_input_changed'):
             F._offline_spec_key(self.spec)
+
+    def test_unreadable_prior_plan_still_blocks_exact_bytes_and_attempted_recipe(self):
+        original = self.register('first')
+        key = F._offline_spec_key(self.spec)
+        frozen = self.plan.read_bytes()
+        relocated = self.base/'relocated.json'
+        relocated.write_bytes(frozen)
+        alias = deepcopy(self.spec)
+        alias['inputs']['plan'] = dict(path=str(relocated), bytes=len(frozen), sha256=F.digest(frozen))
+        self.plan.unlink()
+        with self.assertRaisesRegex(ValueError, 'offline_recipe_already_registered'):
+            self.register('same-plan-other-path', alias)
+        running = F.append_trial(self.root, 'first', dict(kind=F.OFFLINE_BATCH_KIND,
+            state='RUNNING', registration_record_id=original['record_id'], recipe_key=key),
+            correction_of=original['record_id'])
+        F.append_trial(self.root, 'first', dict(running['result'], state='FAILED'),
+            correction_of=running['record_id'])
+        decorated = json.loads(frozen)
+        decorated['ignored_note'] = 'new description, identical scientific recipe'
+        raw = json.dumps(decorated).encode()
+        relocated.write_bytes(raw)
+        alias['inputs']['plan'] = dict(path=str(relocated), bytes=len(raw), sha256=F.digest(raw))
+        self.assertEqual(F._offline_spec_key(alias), key)
+        with self.assertRaisesRegex(ValueError, 'offline_recipe_already_registered'):
+            self.register('same-attempted-recipe-other-bytes', alias)
 
     def test_historical_raw_funding_requires_a_paired_data_identity(self):
         original = N.recipe_key(self.spec)

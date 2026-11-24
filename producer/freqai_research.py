@@ -466,12 +466,26 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
     with core.snapshot_writes(root), core.lock(Path(root) / "state/.core-write.lock"):
         path.parent.mkdir(parents=True, exist_ok=True)
         first = latest = None
+        registration_key = None
+        if (type(value) is dict and value.get("kind") == OFFLINE_BATCH_KIND
+                and (correction_of is None or value.get("state") == "READY")):
+            if (correction_of is not None or stamp_decided_at or value.get("state") != "READY"
+                    or set(value) != {"kind", "state", "spec"}):
+                raise ValueError("offline_registration_state")
+            registration_key = _offline_spec_key(value["spec"])
+        collision = False
         if path.exists():
             for row in core.journal_rows(path):
                 if row.get("experiment_id") == experiment_id:
                     if first is None:
                         first = row
                     latest = row
+                elif registration_key is not None and not collision:
+                    try:
+                        collision = _offline_record_matches_recipe(row, value["spec"], registration_key)
+                    except (KeyError, TypeError, ValueError, AttributeError, OSError):
+                        # A damaged historical recipe stays a reader inspection item.
+                        continue
         body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
         if correction_of is not None:
             if latest is None or latest["record_id"] != correction_of:
@@ -481,6 +495,8 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
             if first["result"] == value:
                 return first
             raise ValueError("freqai_changed_result_requires_correction")
+        elif collision:
+            raise ValueError("offline_recipe_already_registered")
         if stamp_decided_at:
             # The daily reader holds this same lock while sealing its window.
             body["result"] = dict(value, decided_at=core.now())
@@ -1023,6 +1039,52 @@ def _offline_spec_key(spec):
         inputs={k:{n:v for n,v in p.items() if n != "path"} for k,p in inputs.items()}))
 
 
+def _offline_record_digest_valid(row):
+    return row.get("record_id") == digest({k: v for k, v in row.items() if k != "record_id"})
+
+
+def _offline_claimed_recipe(row, keys):
+    body = row.get("result")
+    if (row.get("classification") != "FREQAI_EXPERIMENT_CORRECTION"
+            or type(body) is not dict or body.get("kind") != OFFLINE_BATCH_KIND):
+        return None
+    key = body.get("recipe_key")
+    if type(key) is str and key in keys and _offline_record_digest_valid(row):
+        return key
+    return None
+
+
+def _offline_record_matches_recipe(row, spec, key):
+    # A previously claimed recipe remains known after its plan is no longer readable.
+    if _offline_claimed_recipe(row, (key,)) is not None:
+        return True
+    body = row.get("result")
+    previous = body.get("spec") if type(body) is dict else None
+    if type(previous) is not dict or previous.get("backend") != spec.get("backend"):
+        return False
+    return _offline_registration_key(row, replacement_plan=spec.get("inputs", {}).get("plan")) == key
+
+
+def _offline_registration_key(row, *, replacement_plan=None):
+    body = row.get("result")
+    if (row.get("classification") != "FREQAI_EXPERIMENT"
+            or type(body) is not dict or body.get("kind") != OFFLINE_BATCH_KIND):
+        return None
+    if not _offline_record_digest_valid(row):
+        raise ValueError("offline_registration_digest")
+    if body.get("state") != "READY" or set(body) != {"kind", "state", "spec"}:
+        raise ValueError("offline_registration_state")
+    spec = body["spec"]
+    if replacement_plan is not None:
+        original = spec.get("inputs", {}).get("plan")
+        if (type(original) is dict and set(original) == {"path", "bytes", "sha256"}
+                and all(original[k] == replacement_plan[k] for k in ("bytes", "sha256"))):
+            # Validate the old specification using the same frozen plan bytes.
+            # The original pin and missing path remain unchanged in the journal.
+            spec = dict(spec, inputs=dict(spec["inputs"], plan=replacement_plan))
+    return _offline_spec_key(spec)
+
+
 def _offline_records(root, experiment_ids):
     journal_rows=_core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
@@ -1062,20 +1124,35 @@ def _offline_records(root, experiment_ids):
     if len(keys) != len(records):
         raise ValueError("offline_duplicate_recipe")
     isolated = dict(count=0, examples=[])
+    seen_keys = set()
+
+    def note(name, error):
+        isolated["count"] += 1
+        if len(isolated["examples"]) < 3:
+            isolated["examples"].append(dict(experiment_id=name, error=str(error)[:256]))
+
     for row in journal_rows(path):
-        body = row.get("result", {})
-        if row.get("classification") == "FREQAI_EXPERIMENT" and type(body) is dict and body.get("kind") == OFFLINE_BATCH_KIND:
-            try:
-                if row.get("record_id") != digest({k:v for k,v in row.items() if k != "record_id"}):
-                    raise ValueError("offline_registration_digest")
-                key = _offline_spec_key(body["spec"])
-            except (KeyError, TypeError, ValueError, AttributeError) as error:
-                isolated["count"] += 1
-                if len(isolated["examples"]) < 3:
-                    isolated["examples"].append(dict(experiment_id=row.get("experiment_id"), error=str(error)[:256]))
-                continue
-            if key in keys and row["experiment_id"] != keys[key]:
-                raise ValueError("offline_recipe_already_registered")
+        name = row.get("experiment_id")
+        claimed = _offline_claimed_recipe(row, keys)
+        if claimed is not None and name != keys[claimed]:
+            raise ValueError("offline_recipe_already_registered")
+        try:
+            key = _offline_registration_key(row)
+        except (KeyError, TypeError, ValueError, AttributeError, OSError) as error:
+            note(name, error)
+            continue
+        if key not in keys:
+            continue
+        owner = keys[key]
+        if name == owner:
+            seen_keys.add(key)
+            continue
+        # Only recover the first registration's terminal read. A later row
+        # of any shape on the alias means the claim outcome still needs inspection.
+        if (key not in seen_keys or records[owner]["latest"]["result"]["state"] not in ("FAILED", "DECIDED")
+                or sum(item.get("experiment_id") == name for item in journal_rows(path)) != 1):
+            raise ValueError("offline_recipe_already_registered")
+        note(name, "offline_unclaimed_recipe_alias")
     return records, isolated
 
 

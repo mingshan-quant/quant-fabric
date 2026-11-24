@@ -84,7 +84,7 @@ print(json.dumps({'state':r['result']['state'],'same_module':True,'core_package_
     def test_future_labels_source_mismatch_and_bad_registration_do_not_hide_ready_work(self):
         self.register('future',ready_at='2099-01-01T00:00:00Z')
         self.register('old-source','BNB/USDT:USDT',source_sha256='0'*64)
-        F.append_trial(self.root,'bad',dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec={}))
+        fixtures.legacy_offline_ready(self.root, 'bad', {})
         self.register('ready','SOL/USDT:USDT')
         notes=[];selected=F.next_registered_evaluation(self.root,observations=notes)
         self.assertEqual(selected['experiment_id'],'ready')

@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core" / "producer"))
 import research_generator as G
 from producer import freqai_research as F
+from tests.test_freqai_research import legacy_offline_ready
 
 
 def catalogue():
@@ -47,14 +48,19 @@ def pages(spec, universe, history=(), *, limit=1, scan_limit=3):
     raise AssertionError("pagination did not terminate")
 
 
-def native_chain(root, identity, *, final_state="DECIDED"):
-    """Use the real producer writer; the supplied evaluation is synthetic only."""
+def native_chain(root, identity, *, final_state="DECIDED", legacy_alias_of=None):
+    """Record synthetic native lifecycle rows with distinct recipe pins by default."""
+    recipe_id = identity if legacy_alias_of is None else legacy_alias_of
     spec = {"hypothesis": "合成原账 fixture ASCII", "data_use": "SEEN_DEVELOPMENT",
             "source_sha256": F.digest(Path(F.__file__).read_bytes()), "pair": "BTC/USDT:USDT",
             "selected": [60], "as_of": "2026-11-20T00:00:00Z", "ready_at": "2026-11-20T00:00:00Z",
-            "inputs": {role: {"path": str(root / (role + ".json")), "bytes": 2, "sha256": "d" * 64}
+            "inputs": {role: {"path": str(root / (role + ".json")), "bytes": 2,
+                              "sha256": F.digest([role, recipe_id])}
                        for role in ("predictions", "candles")}}
-    origin = F.append_trial(root, identity, {"kind": F.OFFLINE_BATCH_KIND, "state": "READY", "spec": spec})
+    if legacy_alias_of is None:
+        origin = F.append_trial(root, identity, {"kind": F.OFFLINE_BATCH_KIND, "state": "READY", "spec": spec})
+    else:
+        origin = legacy_offline_ready(root, identity, spec)
     rows = [origin]
     if final_state != "READY":
         binding = {"kind": F.OFFLINE_BATCH_KIND, "registration_record_id": origin["record_id"],
@@ -286,7 +292,8 @@ class GeneratorBehaviorTests(unittest.TestCase):
             for row, state in zip(before["candidates"], states, strict=True):
                 old_id = G._trial_id(row["candidate_id"], row["frozen_context"], legacy_selection=old_selection)
                 history.extend(native_chain(root, old_id, final_state=state))
-            history.extend(native_chain(root, before["candidates"][0]["trial_id"], final_state="FAILED"))
+            history.extend(native_chain(root, before["candidates"][0]["trial_id"], final_state="FAILED",
+                                        legacy_alias_of=history[0]["experiment_id"]))
             page = G.generate_page(self.spec, self.universe, history, limit=10)
             self.assertEqual(page["candidates"], [])
             lifecycle = page["history_coverage"]["native_current_page"]
