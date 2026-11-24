@@ -1,0 +1,129 @@
+"""Single-market delayed closed-return rules for the native research backtester."""
+
+from datetime import datetime, timedelta
+from decimal import Decimal
+import math
+
+from freqtrade.enums import RunMode
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+
+def from_candidate(candidate):
+    """Translate this expression exactly. Leave other typed rules unsupported."""
+    if (candidate["grammar_version"] != "typed_expression/v1"
+            or candidate["cross_sectional"] is not False or candidate["baseline"] != "flat"
+            or candidate["observation_clock_seconds"] != 3600
+            or candidate["decision_delay_seconds"] != 3600
+            or candidate["data_visibility_policy"] != "closed_and_available_at_decision_no_future_revisions"):
+        raise ValueError("historical_return_candidate_clock")
+    expression = candidate["expression"]
+    observed, threshold = expression["args"]
+    seconds = observed["duration_seconds"]
+    level = threshold["value"]
+    if (expression["op"] != "gt"
+            or observed != {"op": "past_return", "duration_seconds": seconds,
+                            "args": [{"op": "field", "name": "close"}]}
+            or threshold != {"op": "const", "type": "ratio", "value": level}
+            or type(level) not in (int, float) or not math.isfinite(level)):
+        raise ValueError("historical_return_candidate_expression")
+    holding = candidate["holding_rule"]
+    duration = holding["duration_seconds"]
+    if (holding != {"kind": "elapsed_duration", "duration_seconds": duration,
+                    "label_window_seconds": duration, "expiry_policy": "censor",
+                    "unfilled_exit_policy": "unresolved"}
+            or any(type(n) is not int or n < 3600 or n % 3600 for n in (seconds, duration))):
+        raise ValueError("historical_return_candidate_holding")
+    return {"lookback_hours": seconds // 3600, "hold_hours": duration // 3600, "threshold": level}
+
+
+def cost_breakdown(trades, net_profit, costs, config):
+    """Check the documented fill approximation against the original report."""
+    decimal = lambda value: Decimal(str(value))
+    commission_rate = decimal(costs["commission_bps"]) / 10000
+    slippage_rate = decimal(costs["slippage_bps"]) / 10000
+    fee = commission_rate + slippage_rate
+    hold_ms = config["hold_hours"] * 3_600_000
+    cutoff_ms = int(datetime.fromisoformat(config["end"].replace("Z", "+00:00")).timestamp() * 1000)
+    gross = notional = funding = Decimal(0)
+    for trade in trades:
+        amount, opened, closed = (decimal(trade[k]) for k in ("amount", "open_rate", "close_rate"))
+        orders = trade["orders"]
+        if (trade["is_open"] is not False or trade["is_short"] is not False or trade["leverage"] != 1
+                or trade["exit_reason"] != "historical_return_duration"
+                or trade["close_timestamp"] - trade["open_timestamp"] != hold_ms
+                or trade["close_timestamp"] >= cutoff_ms
+                or len(orders) != 2 or [o["ft_is_entry"] for o in orders] != [True, False]
+                or any(decimal(o["amount"]) != amount for o in orders)
+                or [decimal(o["safe_price"]) for o in orders] != [opened, closed]
+                or any(decimal(trade[k]) != fee for k in ("fee_open", "fee_close"))):
+            raise ValueError("historical_return_unmodelled_trade")
+        gross += amount * (closed - opened)
+        notional += amount * (opened + closed)
+        funding += decimal(trade["funding_fees"])
+    commission, slippage = notional * commission_rate, notional * slippage_rate
+    residual = gross - commission - slippage + funding - decimal(net_profit)
+    # SDK profit_abs is rounded to 8 decimal places before aggregation.
+    if abs(residual) > Decimal("0.00000001") * max(1, len(trades)):
+        raise ValueError("historical_return_net_reconciliation")
+    return dict(gross_price_usdt=str(gross), commission_usdt=str(commission),
+                slippage_cost_usdt=str(slippage), signed_funding_usdt=str(funding),
+                net_usdt=str(net_profit), residual_usdt=str(residual),
+                fill_assumption=costs["fill_assumption"])
+
+
+class QFHistoricalReturn(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    process_only_new_candles = True
+    can_short = False
+    minimal_roi = {}
+    stoploss = -.99
+
+    def __init__(self, config):
+        super().__init__(config)
+        if (config.get("dry_run") is not True or config.get("runmode") is not RunMode.BACKTEST
+                or config.get("timeframe") != self.timeframe):
+            raise ValueError("historical_return_backtest_only")
+        settings = config.get("qf_return_history", {})
+        if set(settings) != {"lookback_hours", "hold_hours", "threshold", "end"}:
+            raise ValueError("historical_return_configuration")
+        self.lookback_hours = settings["lookback_hours"]
+        self.hold_hours = settings["hold_hours"]
+        self.threshold = settings["threshold"]
+        self.end = datetime.fromisoformat(settings["end"].replace("Z", "+00:00"))
+        self.startup_candle_count = self.lookback_hours + 2
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.DatetimeIndex(dataframe["date"])
+        if dates.tz is None or dates.has_duplicates or not dates.is_monotonic_increasing:
+            raise ValueError("historical_return_candle_clock")
+        close = pd.to_numeric(dataframe["close"], errors="coerce")
+        # Volume is absent from the frozen price expression, including on
+        # a valid closed bar whose volume is zero.
+        recent, past = close.shift(1), close.shift(1 + self.lookback_hours)
+        clocks = dataframe["date"]
+        contiguous = (clocks - clocks.shift(1)).eq(pd.Timedelta(hours=1))
+        contiguous &= (clocks.shift(1) - clocks.shift(1 + self.lookback_hours)).eq(
+            pd.Timedelta(hours=self.lookback_hours))
+        valid = contiguous & np.isfinite(recent) & np.isfinite(past) & recent.gt(0) & past.gt(0)
+        dataframe["closed_return"] = (recent / past - 1).where(valid)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        # Freqtrade consumes the signal on the next bar. An opportunity whose
+        # fixed exit cannot be observed inside the window is censored.
+        known_exit = dataframe["date"] + pd.Timedelta(hours=1 + self.hold_hours) < self.end
+        dataframe["enter_long"] = (known_exit & dataframe["closed_return"].gt(self.threshold)).astype(int)
+        dataframe["enter_tag"] = "historical_delayed_closed_return"
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        if current_time >= trade.open_date_utc + timedelta(hours=self.hold_hours):
+            return "historical_return_duration"
+        return None

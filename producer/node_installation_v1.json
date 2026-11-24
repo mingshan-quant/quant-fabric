@@ -51,7 +51,8 @@
     "producer/freqai/QFMultiTargetRegressor.py",
     "producer/freqai/QFCachedPredictionReader.py",
     "producer/historical_trend_strategy.py",
-    "producer/historical_panel_strategy.py"
+    "producer/historical_panel_strategy.py",
+    "producer/historical_return_strategy.py"
   ],
   "excluded": [
     "adapters/windows/",

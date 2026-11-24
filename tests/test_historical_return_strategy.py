@@ -1,0 +1,83 @@
+"""The generated return subset keeps the requested clock and cost assumptions."""
+
+from copy import deepcopy
+from datetime import datetime, timezone
+import unittest
+
+from freqtrade.enums import RunMode
+import pandas as pd
+
+from producer.historical_return_strategy import QFHistoricalReturn, cost_breakdown, from_candidate
+
+
+def fixture_candidate():
+    return dict(grammar_version="typed_expression/v1", cross_sectional=False, baseline="flat",
+                observation_clock_seconds=3600, decision_delay_seconds=3600,
+                data_visibility_policy="closed_and_available_at_decision_no_future_revisions",
+                expression=dict(op="gt", args=[
+                    dict(op="past_return", duration_seconds=3600, args=[dict(op="field", name="close")]),
+                    dict(op="const", type="ratio", value=0.2)]),
+                holding_rule=dict(kind="elapsed_duration", duration_seconds=3600, label_window_seconds=3600,
+                                  expiry_policy="censor", unfilled_exit_policy="unresolved"))
+
+
+class GeneratedReturnTests(unittest.TestCase):
+    def test_exact_expression_rejects_an_unsupported_exit_or_clock(self):
+        original = fixture_candidate()
+        self.assertEqual(from_candidate(original), dict(lookback_hours=1, hold_hours=1, threshold=0.2))
+        changed = deepcopy(original)
+        changed["holding_rule"]["duration_seconds"] = 7200
+        with self.assertRaisesRegex(ValueError, "historical_return_candidate_holding"):
+            from_candidate(changed)
+        original["decision_delay_seconds"] = 0
+        with self.assertRaisesRegex(ValueError, "historical_return_candidate_clock"):
+            from_candidate(original)
+
+    def test_uses_only_closed_input_and_censors_an_exit_outside_the_window(self):
+        clocks = pd.date_range("2025-01-01", periods=5, freq="h", tz="UTC")
+        settings = dict(from_candidate(fixture_candidate()), end="2025-01-01T05:00:00Z")
+        config = dict(dry_run=True, runmode=RunMode.BACKTEST, timeframe="1h", qf_return_history=settings)
+        strategy = QFHistoricalReturn(config)
+        bars = pd.DataFrame(dict(date=clocks, close=[100, 150, 210, 420, 840], volume=1))
+        observed = strategy.populate_indicators(bars, {})
+        result = strategy.populate_entry_trend(observed, {})
+        self.assertEqual(result["enter_long"].tolist(), [0, 0, 1, 0, 0])
+        self.assertAlmostEqual(result["closed_return"].iloc[2], 0.5)
+        with self.assertRaisesRegex(ValueError, "historical_return_backtest_only"):
+            QFHistoricalReturn(dict(config, dry_run=False))
+
+    def test_zero_volume_on_a_closed_endpoint_does_not_change_a_price_expression(self):
+        candidate = fixture_candidate()
+        candidate["expression"]["args"][0]["duration_seconds"] = 7200
+        candidate["expression"]["args"][1]["value"] = 0.05
+        settings = dict(from_candidate(candidate), end="2025-01-02T00:00:00Z")
+        strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                           timeframe="1h", qf_return_history=settings))
+        clocks = pd.date_range("2025-01-01", periods=6, freq="h", tz="UTC")
+        for endpoint_volume in (1, 0):
+            with self.subTest(endpoint_volume=endpoint_volume):
+                bars = pd.DataFrame(dict(date=clocks, close=[100, 110, 110, 109, 111, 112],
+                                         volume=[1, 1, endpoint_volume, 1, 1, 1]))
+                signals = strategy.populate_entry_trend(strategy.populate_indicators(bars, {}), {})
+                self.assertAlmostEqual(signals["closed_return"].iloc[3], 0.1)
+                self.assertEqual(signals["enter_long"].iloc[3], 1)
+
+    def test_separates_exchange_fee_assumption_from_slippage_and_funding(self):
+        start = int(datetime(2025, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
+        original = dict(is_open=False, is_short=False, leverage=1, exit_reason="historical_return_duration",
+                        open_timestamp=start, close_timestamp=start+3_600_000, amount=1,
+                        open_rate=100, close_rate=110, fee_open=.0015, fee_close=.0015, funding_fees=-.1,
+                        orders=[dict(ft_is_entry=True, amount=1, safe_price=100),
+                                dict(ft_is_entry=False, amount=1, safe_price=110)])
+        costs = dict(commission_bps="14", slippage_bps="1",
+                     fill_assumption="FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST")
+        cfg = dict(hold_hours=1, end="2025-01-02T00:00:00Z")
+        observed = cost_breakdown([original], "9.585", costs, cfg)
+        self.assertEqual(observed["commission_usdt"], "0.2940")
+        self.assertEqual(observed["slippage_cost_usdt"], "0.0210")
+        self.assertEqual(observed["signed_funding_usdt"], "-0.1")
+        with self.assertRaisesRegex(ValueError, "historical_return_net_reconciliation"):
+            cost_breakdown([original], "10", costs, cfg)
+        forced = dict(original, exit_reason="force_exit")
+        with self.assertRaisesRegex(ValueError, "historical_return_unmodelled_trade"):
+            cost_breakdown([forced], "9.585", costs, cfg)
