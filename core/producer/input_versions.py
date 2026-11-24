@@ -7,6 +7,7 @@ Two complete days are needed by the existing two chronological date-only folds.
 from datetime import datetime, timedelta, timezone
 import json
 import math
+from decimal import Decimal
 import os
 from pathlib import Path
 import re
@@ -20,6 +21,7 @@ ANCHOR = "20260901"
 DOWNLOAD_LIMIT = 2_000_000_000
 FILE_LIMIT = 64 * 1024**2
 FUNDING_PAGE_LIMIT = 1000
+FUNDING_EVENT_IDENTITY = "SYMBOL_TIME_RATE_TYPE_V1"
 PAIR_NAMES = ("BTC_USDT_USDT", "ETH_USDT_USDT", "BNB_USDT_USDT")
 KINDS = ("futures", "mark", "funding_rate")
 NAMES = tuple(p + "-1h-" + k + ".json" for p in PAIR_NAMES for k in KINDS)
@@ -630,10 +632,21 @@ def publish(root, plan, receipt):
             raise ValueError("download_source_changed")
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
+    sources = receipt.get('funding_completion', {})
+    typed_sources = {name:source for name,source in sources.items()
+                     if source.get('event_identity') == FUNDING_EVENT_IDENTITY}
+    if typed_sources and not _complete_reviewed_funding(stage, typed_sources, plan['download_timerange']):
+        raise ValueError('input_funding_source_mismatch')
+    configuration=plan['identity'].get('research_configuration',{}).get('value',{})
+    if (any(source.get('raw_replay_required') for source in typed_sources.values())
+            and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1'):
+        # The adoption point also covers a reviewed snapshot reused by the
+        # next profile; having a raw-capable predecessor is not sufficient.
+        raise ValueError('input_typed_funding_requires_raw_replay')
     variable = [name for name,pin in files.items()
-                if native and "funding_rate" in name and pin['step_ms'] != 8*3600000]
+                if native and "funding_rate" in name
+                and (pin['step_ms'] != 8*3600000 or name in typed_sources)]
     if variable:
-        sources = receipt.get('funding_completion', {})
         for name in variable:
             source = sources.get(name, {})
             rows = json.loads((stage/'futures'/name).read_bytes())
@@ -707,10 +720,48 @@ def publish(root, plan, receipt):
     return _adopt(root, plan, version)
 
 
-def _project_funding_page(raw, symbol, cursor, right, rows):
+def _funding_type(event, *, legacy):
+    if "rateType" not in event:
+        if legacy:return "LEGACY_UNTYPED"
+        raise ValueError("input_funding_rate_type_missing")
+    if event["rateType"] not in ("Regular", "Special"):
+        raise ValueError("input_funding_rate_type_unknown")
+    return event["rateType"]
+
+
+def _project_funding_page(raw, symbol, cursor, right, rows, *, event_state=None):
     page = json.loads(raw)
     if type(page) is not list or len(page) > FUNDING_PAGE_LIMIT:
         raise ValueError("input_funding_schema")
+    if event_state is not None:
+        # New acquisitions use inclusive boundary replay. A fee identity is
+        # not just its timestamp: a stock dividend can coincide with Regular.
+        previous = cursor
+        for event in page:
+            if (type(event) is not dict or event.get("symbol") != symbol
+                    or type(event.get("fundingTime")) is not int
+                    or not previous <= event["fundingTime"] < right
+                    or type(event.get("fundingRate")) not in (str, int, float)):
+                raise ValueError("input_funding_schema")
+            kind = _funding_type(event, legacy=False)
+            rate = float(event["fundingRate"])
+            if not math.isfinite(rate):raise ValueError("input_funding_schema")
+            previous = event["fundingTime"]
+            key = (previous, kind)
+            if key in event_state and event_state[key] != event:
+                raise ValueError("input_funding_conflicting_event")
+            event_state[key] = event
+        if len(page) == FUNDING_PAGE_LIMIT and previous <= cursor:
+            # No type/page token exists in this API. Do not guess that every
+            # event at a saturated timestamp was observed, or skip it by +1.
+            raise ValueError("input_funding_boundary_not_complete")
+        hours = {}
+        for event in event_state.values():
+            hour = event["fundingTime"] // 3600000 * 3600000
+            hours[hour] = hours.get(hour, Decimal(0)) + Decimal(str(event["fundingRate"]))
+        rows[:] = [[stamp, float(hours[stamp])] for stamp in sorted(hours)]
+        return len(page), previous
+    # Frozen pre-typed original pages retain their old projection and cursor.
     previous = cursor - 1
     for event in page:
         if (type(event) is not dict or event.get("symbol") != symbol
@@ -718,6 +769,8 @@ def _project_funding_page(raw, symbol, cursor, right, rows):
                 or not previous < event["fundingTime"] < right
                 or type(event.get("fundingRate")) not in (str, int, float)):
             raise ValueError("input_funding_schema")
+        if _funding_type(event, legacy=True) == "Special":
+            raise ValueError("input_funding_typed_contract_required")
         rate = float(event["fundingRate"])
         if not math.isfinite(rate):
             raise ValueError("input_funding_schema")
@@ -731,6 +784,10 @@ def _complete_reviewed_funding(base, funding, timerange):
     for name, source in funding.items():
         symbol = name.removesuffix("_USDT_USDT-1h-funding_rate.json") + "USDT"
         rows = []
+        typed = source.get("event_identity") == FUNDING_EVENT_IDENTITY
+        if source.get("event_identity") not in (None, FUNDING_EVENT_IDENTITY):return False
+        events = {} if typed else None
+        if typed and (source.get("start_ms") != left or source.get("end_ms") != right):return False
         cursor = left
         for page in source["pages"]:
             expected = f"public-funding/{symbol}/{cursor}.json"
@@ -739,7 +796,8 @@ def _complete_reviewed_funding(base, funding, timerange):
             original = safe(base, expected)
             if not original.is_file() or not 0 < original.stat().st_size == page["bytes"] <= FILE_LIMIT:
                 return False
-            count, cursor = _project_funding_page(original.read_bytes(), symbol, cursor, right, rows)
+            count, cursor = _project_funding_page(original.read_bytes(), symbol, cursor, right, rows,
+                                                  event_state=events)
             if count != page["rows"]:
                 return False
             if count < FUNDING_PAGE_LIMIT:
@@ -749,6 +807,16 @@ def _complete_reviewed_funding(base, funding, timerange):
         if (cursor < right or len(rows) != source["rows"] or rows != selected
                 or S.digest(S.canonical(rows) + b"\n") != source["sha256"]):
             return False
+        if typed and (source.get("event_count") != len(events)
+                or source.get("rate_types") != sorted({e["rateType"] for e in events.values()})
+                or source.get("raw_replay_required") != (
+                    any(e["rateType"] == "Special" for e in events.values()) or len(events) != len(rows))):
+            return False
+        sdk = source.get("original_sdk_projection")
+        if sdk is not None:
+            path = safe(base, sdk["path"])
+            if path.stat().st_size != sdk["bytes"] or S.file_hash(path) != sdk["sha256"]:
+                return False
     return True
 
 
@@ -786,6 +854,9 @@ def seed_reviewed_snapshot(root, plan, prior):
     for value in funding.values():
         for page in value["pages"]:
             copies[page["path"]] = (page["bytes"], page["sha256"])
+        if value.get("original_sdk_projection"):
+            pin = value["original_sdk_projection"]
+            copies[pin["path"]] = (pin["bytes"], pin["sha256"])
     if managed_bytes(root) + sum(size for size, _ in copies.values()) > DOWNLOAD_LIMIT:
         raise ValueError("download_new_data_limit")
 
@@ -916,8 +987,9 @@ def complete_public_funding(
 ):
     """Fill missing public files, never missing events, via the same official API.
 
-    FT can exit zero after a per-pair HTTP error. Page by the last real event,
-    retain each response, and apply FT2026.10's hourly timestamp flooring only.
+    FT can exit zero after a per-pair HTTP error. Replay each last timestamp
+    inclusively, preserve fee types/originals, and never skip an unseen same-ms
+    Special event. The hourly projection is not the raw settlement model.
     The existing closed-snapshot check still rejects gaps or changed intervals.
     """
     from urllib.error import HTTPError
@@ -931,7 +1003,7 @@ def complete_public_funding(
         path=stage/'futures'/name
         if not name.endswith('-funding_rate.json') or path.exists() and not verify_existing:continue
         symbol=name.removesuffix('_USDT_USDT-1h-funding_rate.json')+'USDT'
-        cursor=left;rows=[];pages=[]
+        cursor=left;rows=[];pages=[];events={}
         while cursor<right:
             if time.monotonic()>deadline:raise ValueError('input_funding_timeout')
             url='https://fapi.binance.com/fapi/v1/fundingRate?'+urllib.parse.urlencode(
@@ -945,28 +1017,54 @@ def complete_public_funding(
                         failure_detail['http_status'] = exc.code
                 raise
             if not 0<len(raw)<=FILE_LIMIT:raise ValueError('input_file_bound')
-            count, next_cursor = _project_funding_page(raw, symbol, cursor, right, rows)
+            count, next_cursor = _project_funding_page(raw, symbol, cursor, right, rows,
+                                                     event_state=events)
             relative='public-funding/'+symbol+'/'+str(cursor)+'.json'
             if managed_bytes(root)+len(raw)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
             S.exclusive(stage/relative,raw)
             pages.append({'url':url,'path':relative,'bytes':len(raw),'sha256':S.digest(raw),'rows':count})
-            if len(rows)>500000:raise ValueError('input_rows')
+            if len(events)>500000:raise ValueError('input_rows')
             # Binance truncates the bounded interval only when it exceeds the limit.
             if count < FUNDING_PAGE_LIMIT:
                 break
             cursor=next_cursor
             if cursor<right:time.sleep(1)
+        raw_required = any(e['rateType']=='Special' for e in events.values()) or len(events)!=len(rows)
+        configuration=plan['identity'].get('research_configuration',{}).get('value',{})
+        if raw_required and configuration.get('mark_price_deviation',{}).get('funding_contract') != 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
+            raise ValueError('input_typed_funding_requires_raw_replay')
         body=S.canonical(rows)+b'\n'
         if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
         existing = path.exists()
+        original_sdk = None
         if existing:
-            original = json.loads(path.read_bytes())
+            original_bytes = path.read_bytes()
+            original = json.loads(original_bytes)
             projected = [[row[0],row[1]] for row in original if left <= row[0] < right]
-            if projected != rows:raise ValueError('input_funding_source_mismatch')
+            if projected != rows:
+                if not raw_required:raise ValueError('input_funding_source_mismatch')
+                # Only this new, not-yet-published stage is normalized. Preserve
+                # the SDK download verbatim; actual fees use the typed raw pages.
+                relative='original-sdk-funding/'+name
+                if managed_bytes(root)+len(original_bytes)>DOWNLOAD_LIMIT:
+                    raise ValueError('download_new_data_limit')
+                S.exclusive(stage/relative, original_bytes)
+                original_sdk={'path':relative,'bytes':len(original_bytes),'sha256':S.digest(original_bytes)}
+                S.atomic(path, rows)
         else:S.exclusive(path,body)
-        records[name]={'pages':pages,'normalization':'FT2026.10_HOURLY_FLOOR_NO_EVENT_FILL',
+        # A restart after normalization must retain the same SDK preimage pin.
+        preserved=stage/'original-sdk-funding'/name
+        if original_sdk is None and preserved.exists():
+            if not raw_required:raise ValueError('input_funding_source_mismatch')
+            original_sdk={'path':str(preserved.relative_to(stage)),
+                          'bytes':preserved.stat().st_size,'sha256':S.file_hash(preserved)}
+        records[name]={'pages':pages,'normalization':'FT2026.10_HOURLY_SUM_TYPED_EVENTS_NO_FILL',
                        'rows':len(rows),'bytes':len(body),'sha256':S.digest(body),
-                       'matched_existing':existing,'verified_original_events':True}
+                       'matched_existing':existing,'verified_original_events':True,
+                       'event_identity':FUNDING_EVENT_IDENTITY,'start_ms':left,'end_ms':right,
+                       'event_count':len(events),'rate_types':sorted({e['rateType'] for e in events.values()}),
+                       'raw_replay_required':raw_required}
+        if original_sdk is not None:records[name]['original_sdk_projection']=original_sdk
     return records
 
 
@@ -1159,7 +1257,10 @@ def child(root, plan, python):
         # Preserve classification, never exception text/argv/URLs or reflected output.
         allowed = {"input_seed_internal_gap","input_file_bound","input_rows","input_candle_schema",
                    "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit",
-                   "input_funding_schema","input_funding_timeout","input_funding_source_mismatch"}
+                   "input_funding_schema","input_funding_timeout","input_funding_source_mismatch",
+                   "input_funding_rate_type_missing","input_funding_rate_type_unknown",
+                   "input_funding_conflicting_event","input_funding_boundary_not_complete",
+                   "input_funding_typed_contract_required","input_typed_funding_requires_raw_replay"}
         reason = (str(exc) if type(exc) is ValueError and str(exc) in allowed else
                   "download_subprocess_timeout" if isinstance(exc,subprocess.TimeoutExpired) else
                   "download_file_not_found" if isinstance(exc,FileNotFoundError) else "download_wrapper_error")

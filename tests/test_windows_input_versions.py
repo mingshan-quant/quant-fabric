@@ -93,7 +93,7 @@ class InputTests(unittest.TestCase):
         plan=self.plan();receipt=self.stage(plan);stage=I.stage_path(self.root,plan)
         path=stage/'futures'/'BTC_USDT_USDT-1h-funding_rate.json';path.unlink()
         left,right=[int(I.day(v).timestamp()*1000)for v in plan['download_timerange'].split('-')]
-        events=[dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='-0.0001')
+        events=[dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='-0.0001',rateType='Regular')
                 for t in range(left,right,8*3600000)];calls=[]
         def read(url):
             from urllib.parse import urlparse,parse_qs
@@ -103,7 +103,7 @@ class InputTests(unittest.TestCase):
         with patch.object(I, "FUNDING_PAGE_LIMIT", 50):
             completed = I.complete_public_funding(self.root, plan, deadline=time.monotonic()+10, read=read)
         self.assertEqual(json.loads(path.read_bytes()),[[x['fundingTime']//3600000*3600000,-.0001]for x in events])
-        self.assertEqual(calls, [left] + [event["fundingTime"]+1 for event in events[49::50]])
+        self.assertEqual(calls, [left] + [event["fundingTime"] for event in events[49::49]])
         self.assertLess(completed[path.name]["pages"][-1]["rows"], 50)
         self.assertEqual(completed[path.name]['rows'],len(events))
         original=path.read_bytes();I.freeze_closed_snapshot(self.root,plan)
@@ -124,7 +124,7 @@ class InputTests(unittest.TestCase):
         def read(url):
             from urllib.parse import urlparse,parse_qs
             q=parse_qs(urlparse(url).query);cursor=int(q['startTime'][0])
-            return S.canonical([dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='0.0001')
+            return S.canonical([dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='0.0001',rateType='Regular')
                                 for t in stamps if t+4>=cursor][:1000])
         with patch.object(I,'input_names',return_value=(name,)):
             result=I.complete_public_funding(self.root,plan,deadline=time.monotonic()+10,

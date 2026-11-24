@@ -14,6 +14,8 @@ import re
 import sys
 
 CONTRACT = "RAW_MS_FUNDING_EXIT_ENTRY_V1"
+EVENT_IDENTITY = "SYMBOL_TIME_RATE_TYPE_V1"
+PAGE_LIMIT = 1000
 
 
 def _canonical(value):
@@ -69,6 +71,16 @@ def make_binding(data_root, manifest, pairs):
         selected[pair] = {"source_name": name, "rows": source["rows"], "pages": [
             {key: page[key] for key in ("path", "bytes", "sha256", "rows")}
             for page in source["pages"]]}
+        if source.get("event_identity") is not None:
+            if source["event_identity"] != EVENT_IDENTITY:
+                raise ValueError("research_funding_event_identity")
+            selected[pair].update({key: source[key] for key in (
+                "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")})
+            selected[pair]["rate_type_coverage"] = "EXPLICIT_REGULAR_SPECIAL"
+        else:
+            # Old pages stay legal/readable, but their time-only pagination
+            # and missing type never establish a stock-dividend contract.
+            selected[pair]["rate_type_coverage"] = "LEGACY_NOT_STOCK_VERIFIED"
     binding = {"method": CONTRACT, "data_root": str(root), "pairs": selected,
                "manifest": {"path": "MANIFEST.json", "bytes": len(raw),
                             "sha256": sha256(raw).hexdigest()}}
@@ -99,23 +111,65 @@ def load_events(binding):
                 or selected["pages"] != expected or selected["rows"] != source["rows"]):
             raise ValueError("research_funding_original_binding")
         symbol = pair.split("/")[0] + "USDT"
-        events = []
+        typed = source.get("event_identity") == EVENT_IDENTITY
+        if source.get("event_identity") not in (None, EVENT_IDENTITY):
+            raise ValueError("research_funding_event_identity")
+        if typed and any(selected.get(key) != source.get(key) for key in (
+                "event_identity", "event_count", "start_ms", "end_ms", "rate_types", "raw_replay_required")):
+            raise ValueError("research_funding_original_binding")
+        expected_coverage = "EXPLICIT_REGULAR_SPECIAL" if typed else "LEGACY_NOT_STOCK_VERIFIED"
+        if selected.get("rate_type_coverage", expected_coverage) != expected_coverage:
+            raise ValueError("research_funding_rate_type_coverage")
+        events = []; unique = {}; types = set()
         previous = -1
+        cursor = source.get("start_ms") if typed else None
+        if typed and (type(cursor) is not int or type(source.get("end_ms")) is not int
+                      or cursor >= source["end_ms"]):
+            raise ValueError("research_funding_page_interval")
+        complete = False
         for pin in selected["pages"]:
             if not re.fullmatch(r"public-funding/" + symbol + r"/[0-9]+\.json", pin["path"]):
                 raise ValueError("research_funding_page_path")
             page = json.loads(_read_pin(root, pin))
             if type(page) is not list or len(page) != pin["rows"]:
                 raise ValueError("research_funding_page_rows")
+            if typed:
+                if (complete or pin["path"] != f"public-funding/{symbol}/{cursor}.json"
+                        or len(page) > PAGE_LIMIT):
+                    raise ValueError("research_funding_page_cursor")
+                previous = cursor
             for event in page:
                 if (event.get("symbol") != symbol or type(event.get("fundingTime")) is not int
-                        or event["fundingTime"] <= previous):
+                        or (event["fundingTime"] < previous if typed else event["fundingTime"] <= previous)
+                        or typed and event["fundingTime"] >= source["end_ms"]):
                     raise ValueError("research_funding_event_order")
                 previous = event["fundingTime"]
+                kind = event.get("rateType", "LEGACY_UNTYPED")
+                if (kind not in ("Regular", "Special", "LEGACY_UNTYPED")
+                        or "rateType" in event and kind == "LEGACY_UNTYPED"):
+                    raise ValueError("research_funding_rate_type_unknown")
+                if typed and kind == "LEGACY_UNTYPED":
+                    raise ValueError("research_funding_rate_type_missing")
+                if not typed and kind == "Special":
+                    raise ValueError("research_funding_typed_contract_required")
                 rate = _number(event.get("fundingRate"), "rate")
                 mark = _number(event.get("markPrice"), "settlement_mark", positive=True)
-                events.append((previous, rate, mark))
-        if len(events) != selected["rows"]:
+                key = (previous, kind)
+                if key in unique and unique[key][0] != event:
+                    raise ValueError("research_funding_conflicting_event")
+                unique[key] = (event, (previous, rate, mark))
+                types.add(kind)
+            if typed:
+                complete = len(page) < PAGE_LIMIT
+                if not complete and previous <= cursor:
+                    raise ValueError("research_funding_boundary_not_complete")
+                cursor = previous
+        events = [unique[key][1] for key in sorted(unique)]
+        if typed and (not complete or source["rate_types"] != sorted(types)
+                or source["raw_replay_required"] != (
+                    "Special" in types or len(events) != len({row[0]//3600000 for row in events}))):
+            raise ValueError("research_funding_type_or_coverage")
+        if len(events) != (selected["event_count"] if typed else selected["rows"]):
             raise ValueError("research_funding_event_rows")
         result[pair] = events
     if not result:

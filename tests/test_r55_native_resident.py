@@ -106,7 +106,7 @@ class NativeInput(NativeFixture):
         plan,receipt,folder=self.stage(extra=False)
         name='BTC_USDT_USDT-1h-funding_rate.json'
         left,right=[int(I.day(v).timestamp()*1000)for v in plan['download_timerange'].split('-')]
-        events=[dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='0.0001')
+        events=[dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='0.0001',rateType='Regular')
                 for t in range(left,right,4*3600000)]
         (folder/name).write_bytes(S.canonical([[x['fundingTime']//3600000*3600000,.0001]for x in events])+b'\n')
         def read(url):
