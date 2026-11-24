@@ -36,6 +36,6 @@ Main依SOP补缺/验证/去冗余；外部验必要约束，内部复用类型�
 计分与输出：日指标、周复盘与发帖格式见[CLAUDE_AUDIT](docs/CLAUDE_AUDIT.md)第4—6节，不代G1/O1/G2结果。
 ## 反例的使用
 
-Main施工、独立席复核时按变化读[SOP](SOP.md)：反馈身份与游标S7/S32，真实执行与并行S8/S9/S27，现场采用S11/S14，密钥与账户S13/S25/S26，原文与有效等待总则/S17/S19，退旧及一致性恢复S28。传输游标与交易事件身份分开；目标平台与消费者按实际入口核，历史节点名不代用途。旧案例按需查[经验与沿革](https://drive.google.com/file/d/1ywzmGtVeIOKkNcM9x5lkdovsGlawJF_j/view)及Git历史，不把旧页长、金额或Windows标签延续成现行限制。
+Main施工、独立席复核时按变化读[SOP](SOP.md)：反馈身份与游标S7/S32，真实执行与并行S8/S9/S27，现场采用S11/S14，密钥与账户S13/S25/S26，原文与有效等待总则/S17/S19，退旧与必要恢复S28。传输游标与交易事件身份分开；目标平台与消费者按实际入口核，历史节点名不代用途。旧案例按需查[经验与沿革](https://drive.google.com/file/d/1ywzmGtVeIOKkNcM9x5lkdovsGlawJF_j/view)及Git历史，不把旧页长、金额延续成现行限制。
 
 模型身份分记provider/base_url、请求与response.model、原effort/映射、实际版本、源时刻及费用；xhigh与Ultra不等同。成绩按SOP的G1/O1/G2取原证，缺源UNKNOWN，不重置原计时。

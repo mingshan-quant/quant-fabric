@@ -386,10 +386,46 @@ def _native_history(record, target_ids, chains):
     return state
 
 
+def _trial_id(candidate_id, frozen_context, *, legacy_selection=None):
+    context = {k:v for k,v in frozen_context.items() if k != "selection"}
+    if legacy_selection is not None:
+        context["selection"] = {**frozen_context["selection"], **legacy_selection}
+    return "rg1_" + _hash({"candidate_id": candidate_id, "frozen_context": context})
+
+
+def _historical_selections(spec, current):
+    supplied = spec.get("historical_selections", [])
+    fields = ("minimum_trades", "maximum_survivors")
+    if not isinstance(supplied, list) or any(
+            not isinstance(row, dict) or set(row) != set(fields) for row in supplied):
+        raise ValueError("historical selections must be pairs from frozen campaigns")
+    values = {tuple(_positive_int(row[k], k) for k in fields) for row in supplied}
+    values.add(tuple(current[k] for k in fields))
+    return [dict(zip(fields, values)) for values in sorted(values)]
+
+
+def _legacy_flat_trial(record, identity):
+    """Use a retained proposal only when its full old identity recomputes."""
+    candidate = record.get("candidate_id")
+    context = record.get("frozen_context")
+    if (not isinstance(candidate, str) or not re.fullmatch(r"cg1_[0-9a-f]{64}", candidate)
+            or not isinstance(context, dict) or not isinstance(context.get("selection"), dict)):
+        return None
+    try:
+        selection = context["selection"]
+        for field in ("minimum_trades", "maximum_survivors"):
+            _positive_int(selection[field], field)
+        if _trial_id(candidate, context, legacy_selection=selection) == identity:
+            return _trial_id(candidate, context)
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
 def _history(records, target_ids):
     known, unmapped, total, statuses, chains = set(), 0, 0, {}, {}
     isolated = {"records": 0, "examples": [], "scope": "NON_TARGET_GENERATED_TRIALS_ONLY"}
-    flat_with_native_fields = 0
+    flat_with_native_fields = unmatched_digest_only = 0
     for record in records:
         total += 1
         if not isinstance(record, dict):
@@ -427,20 +463,32 @@ def _history(records, target_ids):
                 continue
         statuses[status] = statuses.get(status, 0) + 1
         if mapped:
-            if identity in target_ids:
-                known.add(identity)
+            evaluation = target_ids.get(identity)
+            if evaluation is None:
+                reconstructed = None if native else _legacy_flat_trial(record, identity)
+                if reconstructed is None:
+                    # An unmatched digest may be for another page or an
+                    # original allocation whose cap was not supplied.
+                    unmatched_digest_only += 1
+                else:
+                    evaluation = target_ids.get(reconstructed)
+            if evaluation is not None:
+                known.add(evaluation)
         else:
             unmapped += 1
     latest_states = {}
     for chain in chains.values():
         state = chain["state"]
         latest_states[state] = latest_states.get(state, 0) + 1
-    return known, {"status": "UNKNOWN" if unmapped or isolated["records"] else "MAPPED", "records": total,
+    status = "UNKNOWN" if unmapped or isolated["records"] or unmatched_digest_only else "MAPPED"
+    return known, {"status": status, "records": total,
+                   "unmatched_digest_only_records": unmatched_digest_only,
                    "mapped_records": total - unmapped - isolated["records"], "unmapped_records": unmapped,
                    "matched_unique_trials": len(known), "status_counts": statuses,
                    "isolated_native": isolated, "flat_rows_with_native_fields": flat_with_native_fields,
                    "scope": "provided_original_ledger_export_only",
                    "native_current_page": {"registered_unique": len(chains),
+                       "normalized_evaluation_count": len({target_ids[identity] for identity in chains}),
                        "latest_state_counts": latest_states,
                        "integrity": "RECORD_DIGEST_AND_LIFECYCLE_LINKS_ONLY",
                        "admission_and_result_artifacts": "NOT_VERIFIED",
@@ -535,7 +583,10 @@ def _prepare(spec, universe):
                 "bounds": bounds, "budget": budget, "delay": _seconds(spec["decision_delay"])}
     if symbol_coverage:
         identity["symbol_coverage"] = symbol_coverage
-    return families, bounds, budget, rule, frozen, intervals, coverage, _hash(identity)
+    historical_selections = _historical_selections(spec, selection)
+    if len(historical_selections) > 1:
+        identity["historical_selections"] = historical_selections
+    return families, bounds, budget, rule, frozen, intervals, coverage, _hash(identity), historical_selections
 
 
 def _at(index, families):
@@ -593,7 +644,7 @@ def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverag
     identity_context = {k: v for k, v in frozen.items() if k != "source_cutoff"}
     identity_context["universe_content_sha256"] = _hash({"membership_intervals": dependency_membership,
                                                          "coverage": coverage["status"]})
-    trial_id = "rg1_" + _hash({"candidate_id": candidate_id, "frozen_context": identity_context})
+    trial_id = _trial_id(candidate_id, identity_context)
     pending = []
     scoped_receipts = []
     if coverage["status"] != "DECLARED_COMPLETE":
@@ -638,10 +689,16 @@ single-symbol receipt can resolve only its own proposal's coverage and does
 not create a fresh trial identity. Changes in source labels
 and campaign names are provenance only. Actual data/cost/evaluator changes may
 create new trials of the same candidate; they never create a new mechanism.
+Selection applies to existing evaluations. Preserve pre-change records
+by matching original proposals or, for old digest-only exports, by supplying
+historical_selections from those frozen campaigns. An unmatched digest can be
+outside the page or need an original selection. Report UNKNOWN coverage when
+neither can be confirmed.
 """
     _positive_int(limit, "limit")
     scan_limit = max(limit, limit * 10) if scan_limit is None else _positive_int(scan_limit, "scan_limit")
-    families, bounds, budget, rule, frozen, intervals, coverage, fingerprint = _prepare(spec, universe)
+    (families, bounds, budget, rule, frozen, intervals, coverage, fingerprint,
+     historical_selections) = _prepare(spec, universe)
     size = sum(f["size"] for f in families)
     index, scanned_total, emitted_total, seen = 0, 0, 0, set()
     if cursor is not None:
@@ -659,14 +716,20 @@ create new trials of the same candidate; they never create a new mechanism.
     # streamed. The coordinate range is regenerated after coverage is known;
     # this avoids materializing the Cartesian product or a million-record set.
     stop_index = min(size, index + scan_limit, index + budget["max_scanned_candidates"] - scanned_total)
-    target_ids = set()
+    target_ids = {}
     for target_index in range(index, stop_index):
         entry, coordinate = _at(target_index, families)
         try:
-            target_ids.add(_candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage,
-                                      {"status": "UNKNOWN"}, universe)["trial_id"])
+            proposed = _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage,
+                                  {"status": "UNKNOWN"}, universe)
         except (ValueError, TypeError, KeyError):
-            pass
+            continue
+        identity = proposed["trial_id"]
+        target_ids[identity] = identity
+        for selection in historical_selections:
+            old_id = _trial_id(proposed["candidate_id"], proposed["frozen_context"], legacy_selection=selection)
+            target_ids[old_id] = identity
+    already_emitted = {target_ids.get(trial, trial) for trial in seen}
     historical, history_coverage = _history(history_iterable, target_ids)
     candidates, invalids = [], []
     counts = {"proposed": 0, "invalid": 0, "duplicate_reused": 0, "emitted": 0, "registered_unique": 0}
@@ -684,10 +747,11 @@ create new trials of the same candidate; they never create a new mechanism.
             counts["invalid"] += 1
             continue
         identity = candidate["trial_id"]
-        if identity in historical or identity in seen:
+        if identity in historical or identity in already_emitted:
             counts["duplicate_reused"] += 1
             continue
         seen.add(identity)
+        already_emitted.add(identity)
         candidates.append(candidate)
         emitted_total += 1
         counts["emitted"] += 1
@@ -701,5 +765,6 @@ create new trials of the same candidate; they never create a new mechanism.
             "space_size": size, "exhausted": exhausted, "budget_exhausted": budget_exhausted,
             "scanned_total": scanned_total, "emitted_total": emitted_total, "next_cursor": next_cursor,
             "registration_status": "NOT_REGISTERED", "evaluation_status": "NOT_EVALUATED",
-            "history_denominator_policy": "retain all original statuses; proposed pages are not observed trials"}
+            "history_denominator_policy": "retain all original statuses; proposed pages are not observed trials",
+            "legacy_history_selections_checked": historical_selections}
 

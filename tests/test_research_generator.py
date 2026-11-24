@@ -187,6 +187,120 @@ class GeneratorBehaviorTests(unittest.TestCase):
         self.assertEqual(page["history_coverage"]["records"], 2)
         self.assertEqual(page["history_coverage"]["status_counts"]["FAILED"], 1)
 
+    def test_selection_changes_reuse_trials_and_invalidate_cursor(self):
+        original = G.generate_page(self.spec, self.universe, [], limit=1)
+        before = G.generate_page(self.spec, self.universe, [], limit=100)
+        history = [{"trial_id": row["trial_id"], "status": "FAILED"} for row in before["candidates"]]
+        for field in ("maximum_survivors", "minimum_trades"):
+            with self.subTest(field=field):
+                changed = deepcopy(self.spec)
+                changed["selection"][field] += 1
+                after = G.generate_page(changed, self.universe, [], limit=100)
+                self.assertEqual(identifiers(after), identifiers(before))
+                replay = G.generate_page(changed, self.universe, history, limit=100)
+                self.assertEqual(replay["candidates"], [])
+                self.assertEqual(replay["history_coverage"]["status_counts"], {"FAILED": len(history)})
+                self.assertEqual(replay["counts"]["duplicate_reused"], len(history))
+                with self.assertRaises(ValueError):
+                    G.generate_page(changed, self.universe, [], cursor=original["next_cursor"])
+
+    def test_legacy_failed_trials_match_original_proposals_or_frozen_selection(self):
+        original = G.generate_page(self.spec, self.universe, [], limit=100)["candidates"]
+        old_records = [
+            {**row, "trial_id": "rg1_" + G._hash({
+                "candidate_id": row["candidate_id"], "frozen_context": row["frozen_context"]}),
+             "status": "FAILED"}
+            for row in original
+        ]
+        old_selection = {k:self.spec["selection"][k] for k in ("minimum_trades", "maximum_survivors")}
+        self.spec["selection"]["maximum_survivors"] += 1
+        proof = G.generate_page(self.spec, self.universe, iter(old_records), limit=100)
+        self.assertEqual(proof["candidates"], [])
+        self.assertEqual(proof["history_coverage"]["matched_unique_trials"], len(old_records))
+
+        self.spec["historical_selections"] = [old_selection]
+        flat = [{"trial_id": row["trial_id"], "status": "FAILED"} for row in old_records]
+        proof = G.generate_page(self.spec, self.universe, iter(flat), limit=100)
+        self.assertEqual(proof["candidates"], [])
+        self.assertEqual(proof["legacy_history_selections_checked"], [
+            old_selection, dict(old_selection, maximum_survivors=old_selection["maximum_survivors"] + 1)])
+        self.assertEqual(proof["history_coverage"]["status_counts"], {"FAILED": len(flat)})
+
+    def test_legacy_native_failure_keeps_original_registration_and_failure(self):
+        row = G.generate_page(self.spec, self.universe, [], limit=1)["candidates"][0]
+        old_id = "rg1_" + G._hash({
+            "candidate_id": row["candidate_id"], "frozen_context": row["frozen_context"]})
+        old_selection = {k:self.spec["selection"][k] for k in ("minimum_trades", "maximum_survivors")}
+        self.spec["selection"]["minimum_trades"] += 1
+        self.spec["historical_selections"] = [old_selection]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            chain = native_chain(root, old_id, final_state="FAILED")
+            journal = root / "records/qfthin_research.jsonl"
+            original = journal.read_bytes()
+            page = G.generate_page(self.spec, self.universe, chain, limit=100)
+            self.assertNotIn(row["trial_id"], identifiers(page))
+            self.assertEqual(page["history_coverage"]["native_current_page"]["latest_state_counts"],
+                             {"FAILED": 1})
+            self.assertEqual(journal.read_bytes(), original)
+
+    def test_old_cursor_still_filters_equivalent_durations_across_pages(self):
+        self.spec["families"][0]["parameter_grid"]["lookback"] = ["1d", "24h"]
+        first = G.generate_page(self.spec, self.universe, [], limit=1, scan_limit=1)
+        row = first["candidates"][0]
+        cursor = first["next_cursor"]
+        cursor["seen_trial_ids"] = [
+            G._trial_id(row["candidate_id"], row["frozen_context"],
+                        legacy_selection=self.spec["selection"])
+        ]
+        emitted = [row["trial_id"]]
+        while cursor is not None:
+            page = G.generate_page(self.spec, self.universe, [], cursor=cursor, limit=1, scan_limit=1)
+            emitted.extend(item["trial_id"] for item in page["candidates"])
+            cursor = page["next_cursor"]
+        self.assertEqual(len(emitted), len(set(emitted)))
+        self.assertEqual(set(emitted), identifiers(G.generate_page(self.spec, self.universe, [], limit=10)))
+
+    def test_missing_legacy_selection_keeps_digest_coverage_unknown(self):
+        row = G.generate_page(self.spec, self.universe, [], limit=1)["candidates"][0]
+        old_selection = {k:self.spec["selection"][k] for k in ("minimum_trades", "maximum_survivors")}
+        old_id = G._trial_id(row["candidate_id"], row["frozen_context"], legacy_selection=old_selection)
+        history = [{"trial_id": old_id, "status": "FAILED"}]
+        self.spec["selection"]["maximum_survivors"] += 1
+        page = G.generate_page(self.spec, self.universe, history, limit=10)
+        self.assertEqual(page["history_coverage"]["unmatched_digest_only_records"], 1)
+        self.assertEqual(page["history_coverage"]["status"], "UNKNOWN")
+        self.assertEqual(page["candidates"][0]["dedup_status"], "UNVERIFIED_LEGACY")
+        self.spec["historical_selections"] = [old_selection]
+        page = G.generate_page(self.spec, self.universe, history, limit=10)
+        self.assertNotIn(row["trial_id"], identifiers(page))
+        self.assertEqual(page["history_coverage"]["status"], "MAPPED")
+
+    def test_native_aliases_preserve_original_attempts_but_normalize_evaluations(self):
+        before = G.generate_page(self.spec, self.universe, [], limit=10)
+        old_selection = {k:self.spec["selection"][k] for k in ("minimum_trades", "maximum_survivors")}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            history = []
+            states = ("READY", "RUNNING", "RESULT", "DECIDED")
+            for row, state in zip(before["candidates"], states, strict=True):
+                old_id = G._trial_id(row["candidate_id"], row["frozen_context"], legacy_selection=old_selection)
+                history.extend(native_chain(root, old_id, final_state=state))
+            history.extend(native_chain(root, before["candidates"][0]["trial_id"], final_state="FAILED"))
+            page = G.generate_page(self.spec, self.universe, history, limit=10)
+            self.assertEqual(page["candidates"], [])
+            lifecycle = page["history_coverage"]["native_current_page"]
+            self.assertEqual(lifecycle["registered_unique"], 5)
+            self.assertEqual(lifecycle["normalized_evaluation_count"], 4)
+            self.assertEqual(set(lifecycle["latest_state_counts"]), {*states, "FAILED"})
+            self.spec["historical_selections"] = [old_selection]
+            self.spec["selection"]["maximum_survivors"] += 1
+            self.spec["costs"]["commission_bps"] += 1
+            page = G.generate_page(self.spec, self.universe, history, limit=10)
+            self.assertEqual(len(page["candidates"]), 4)
+            self.assertFalse(identifiers(page) & identifiers(before))
+            self.assertEqual(page["history_coverage"]["matched_unique_trials"], 0)
+
     def test_unmapped_legacy_history_remains_unknown(self):
         page = G.generate_page(self.spec, self.universe,
                                iter([{"item": 14954, "status": "FAILED",
