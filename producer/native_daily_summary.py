@@ -94,50 +94,53 @@ def record_queue_wait(root, *, session, action, classification, started_at, ende
                          "started_at": started_at, "ended_at": ended_at, "elapsed_ms": elapsed_ms})
     stat = root.stat()
     queue_id = S.digest({"root": str(root.resolve()), "device": stat.st_dev, "inode": stat.st_ino})
-    with S.snapshot_writes(root), S.lock(root / "state/.core-write.lock"):
-        if queue_source is None or queue_wait_source(root) != queue_source or elapsed_ms > 31_000:
-            classification = "UNKNOWN"
-        state = S.state_locked(root)
-        measured = state.get("research_queue_wait_v1", {})
-        if type(measured) is not dict:
-            return False
-        if measured.get("queue_id") != queue_id:
-            if not _archive_queue_days(root, measured.get("queue_id"), measured.get("days", {})):
+    try:
+        with S.snapshot_writes(root, wait=False), S.lock(root / "state/.core-write.lock", wait=False):
+            if queue_source is None or queue_wait_source(root) != queue_source or elapsed_ms > 31_000:
+                classification = "UNKNOWN"
+            state = S.state_locked(root)
+            measured = state.get("research_queue_wait_v1", {})
+            if type(measured) is not dict:
                 return False
-            measured = {"scope": QUEUE_SCOPE, "queue_id": queue_id, "days": {}}
-        previous = measured.get("last_closed")
-        if previous:
-            if previous["identity"] == identity:
+            if measured.get("queue_id") != queue_id:
+                if not _archive_queue_days(root, measured.get("queue_id"), measured.get("days", {})):
+                    return False
+                measured = {"scope": QUEUE_SCOPE, "queue_id": queue_id, "days": {}}
+            previous = measured.get("last_closed")
+            if previous:
+                if previous["identity"] == identity:
+                    return False
+                if start < _utc(previous["ended_at"]):
+                    return False  # Overlap/replay/clock reversal does not add hours.
+            left = start
+            while left < end:
+                day, window_start, window_end = closed_window(left + timedelta(days=1))
+                right = min(end, window_end)
+                duration = int((right - left).total_seconds() * 1000)
+                bucket = measured["days"].setdefault(day, {
+                    "window_start": _wire_time(window_start), "window_end": _wire_time(window_end),
+                    "duration_ms": {key: 0 for key in QUEUE_CLASSES}, "interval_count": 0,
+                    "first_started_at": _wire_time(left), "last_ended_at": _wire_time(right),
+                    "instance_ids": [], "chain_sha256": ""})
+                if session not in bucket["instance_ids"]:
+                    if len(bucket["instance_ids"]) == 64:
+                        return False  # Keep the unrecorded remainder UNKNOWN.
+                    bucket["instance_ids"].append(session)
+                bucket["duration_ms"][classification] += duration
+                bucket["interval_count"] += 1
+                bucket["last_ended_at"] = _wire_time(right)
+                bucket["chain_sha256"] = S.digest([bucket["chain_sha256"], identity,
+                                                   _wire_time(left), _wire_time(right), duration])
+                left = right
+            measured["last_closed"] = {"identity": identity, "ended_at": ended_at}
+            retired = {day: measured["days"][day] for day in sorted(measured["days"])[:-3]}
+            if not _archive_queue_days(root, queue_id, retired):
                 return False
-            if start < _utc(previous["ended_at"]):
-                return False  # Overlap/replay/clock reversal does not add hours.
-        left = start
-        while left < end:
-            day, window_start, window_end = closed_window(left + timedelta(days=1))
-            right = min(end, window_end)
-            duration = int((right - left).total_seconds() * 1000)
-            bucket = measured["days"].setdefault(day, {
-                "window_start": _wire_time(window_start), "window_end": _wire_time(window_end),
-                "duration_ms": {key: 0 for key in QUEUE_CLASSES}, "interval_count": 0,
-                "first_started_at": _wire_time(left), "last_ended_at": _wire_time(right),
-                "instance_ids": [], "chain_sha256": ""})
-            if session not in bucket["instance_ids"]:
-                if len(bucket["instance_ids"]) == 64:
-                    return False  # Keep the unrecorded remainder UNKNOWN.
-                bucket["instance_ids"].append(session)
-            bucket["duration_ms"][classification] += duration
-            bucket["interval_count"] += 1
-            bucket["last_ended_at"] = _wire_time(right)
-            bucket["chain_sha256"] = S.digest([bucket["chain_sha256"], identity,
-                                               _wire_time(left), _wire_time(right), duration])
-            left = right
-        measured["last_closed"] = {"identity": identity, "ended_at": ended_at}
-        retired = {day: measured["days"][day] for day in sorted(measured["days"])[:-3]}
-        if not _archive_queue_days(root, queue_id, retired):
-            return False
-        measured["days"] = {day: measured["days"][day] for day in sorted(measured["days"])[-3:]}
-        state["research_queue_wait_v1"] = measured
-        S.save_state(root, state)
+            measured["days"] = {day: measured["days"][day] for day in sorted(measured["days"])[-3:]}
+            state["research_queue_wait_v1"] = measured
+            S.save_state(root, state)
+    except S.LockBusy:
+        return False  # Unrecorded interval stays in the report's UNKNOWN complement.
     return True
 
 

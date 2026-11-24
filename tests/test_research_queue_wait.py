@@ -1,10 +1,12 @@
 """Measured original-resident waits, signed receipt and existing report consumer."""
 from datetime import timedelta
+from contextlib import contextmanager
 from pathlib import Path
 import copy
 import json
 import os
 import shutil
+import selectors
 import subprocess
 import sys
 import tempfile
@@ -129,18 +131,20 @@ class QueueWaitTests(unittest.TestCase):
         self.assertEqual(value["observed_ms"],90000)
         self.assertEqual(value["unknown_ms"],D.DAY_MS)
 
-    def run_resident_wait(self):
+    def run_resident_wait(self, *, waits=1):
         import loop as L
         from producer import runtime_context_v1 as R
         outer=self
         class Stop:
             done=False
+            calls=0
             at=outer.start
             def is_set(self):return self.done
             def wait(self, seconds):
                 outer.assertEqual(seconds,30)
                 self.at += timedelta(seconds=seconds)
-                self.done=True
+                self.calls+=1
+                self.done=self.calls >= waits
         stop=Stop()
         def iteration(*args,**kwargs):
             S.observe(self.root,nr_evaluation={"state":"NO_READY_EVALUATION","bounded_observations":[]})
@@ -148,8 +152,88 @@ class QueueWaitTests(unittest.TestCase):
         with patch.object(R,"native_mode",return_value=True),patch.object(R,"bootstrap_native"), \
                 patch.object(L,"native_iteration",side_effect=iteration), \
                 patch.object(S,"now",side_effect=lambda:D._wire_time(stop.at)), \
-                patch.object(L.time,"monotonic_ns",side_effect=[1_000_000_000,31_000_000_000]):
+                patch.object(L.time,"monotonic_ns",side_effect=[tick for i in range(waits)
+                    for tick in ((30*i+1)*1_000_000_000,(30*i+31)*1_000_000_000)]):
             L.native_resident(self.root,research_only=True,stop=stop)
+        return stop.calls
+
+    def test_optional_prepare_and_record_exceptions_leave_resident_running(self):
+        for operation in ("queue_wait_source", "queue_wait_class", "record_queue_wait"):
+            for error in (IndexError, RuntimeError, ZeroDivisionError):
+                with self.subTest(operation=operation,error=error.__name__), \
+                        patch.object(D,operation,side_effect=error("optional metric")):
+                    self.assertEqual(self.run_resident_wait(waits=2),2)
+        self.assertEqual(self.view()["unknown_ms"],D.DAY_MS)
+
+    def test_optional_measurement_does_not_swallow_process_exit(self):
+        for operation in ("queue_wait_source", "record_queue_wait"):
+            for error in (KeyboardInterrupt, SystemExit):
+                with self.subTest(operation=operation,error=error.__name__), \
+                        patch.object(D,operation,side_effect=error()), self.assertRaises(error):
+                    self.run_resident_wait()
+
+    @contextmanager
+    def held_lock(self, name):
+        """A separate process owns the actual advisory lock until stdin closes."""
+        script="""
+import fcntl, pathlib, sys
+path=pathlib.Path(sys.argv[1])/'state'/sys.argv[2]
+with path.open('a+b') as stream:
+    fcntl.flock(stream,fcntl.LOCK_EX)
+    print('LOCKED',flush=True)
+    sys.stdin.read()
+"""
+        holder=subprocess.Popen([sys.executable,"-B","-c",script,str(self.root),name],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        try:
+            with selectors.DefaultSelector() as ready:
+                ready.register(holder.stdout,selectors.EVENT_READ)
+                self.assertTrue(ready.select(timeout=3),"lock holder failed to report readiness")
+            self.assertEqual(holder.stdout.readline().strip(),"LOCKED")
+            yield
+        finally:
+            try:
+                _,err=holder.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                holder.kill(); _,err=holder.communicate()
+            self.assertEqual(holder.returncode,0,err)
+
+    def test_busy_write_and_snapshot_locks_leave_only_that_interval_unknown(self):
+        script="""
+import json, pathlib, sys
+sys.path[:0]=['core/producer','.']
+from producer import native_daily_summary as D
+root=pathlib.Path(sys.argv[1])
+left,right=sys.argv[2:4]
+recorded=D.record_queue_wait(root,session='b'*32,action='fixture_closed_wait',
+    classification='EMPTY_QUEUE',started_at=left,ended_at=right,elapsed_ms=30000,
+    queue_source=D.queue_wait_source(root))
+print(json.dumps({'recorded':recorded}))
+"""
+        self.assertTrue(self.add(self.start,self.start+timedelta(seconds=30)))
+        initial=S.state_locked(self.root)["research_queue_wait_v1"]
+        for name in (".core-write.lock", ".core-snapshot-gate.lock", ".core-snapshot.lock"):
+            with self.subTest(name=name),self.held_lock(name):
+                done=subprocess.run([sys.executable,"-B","-c",script,str(self.root),
+                    D._wire_time(self.start+timedelta(seconds=30)),
+                    D._wire_time(self.start+timedelta(seconds=60))],cwd=ROOT,
+                    text=True,capture_output=True,timeout=2)
+                self.assertEqual(done.returncode,0,done.stderr)
+                self.assertFalse(json.loads(done.stdout)["recorded"])
+                self.assertEqual(S.state_locked(self.root)["research_queue_wait_v1"],initial)
+        self.assertEqual(self.view()["empty_queue_ms"],30000)
+        self.assertEqual(self.view()["unknown_ms"],D.DAY_MS-30000)
+        # Every failed acquisition released its already-held earlier fence.
+        # The later measured interval cannot fill the missing middle interval.
+        self.assertTrue(self.add(self.start+timedelta(seconds=60),self.start+timedelta(seconds=90)))
+        self.assertEqual(self.view()["observed_ms"],60000)
+        self.assertEqual(self.view()["unknown_ms"],D.DAY_MS-60000)
+
+    def test_optional_nested_snapshot_reuses_held_fence_without_reacquiring_gate(self):
+        with S.snapshot_writes(self.root):
+            with self.held_lock(".core-snapshot-gate.lock"):
+                self.assertTrue(self.add(self.start,self.start+timedelta(seconds=30)))
+        self.assertEqual(self.view()["empty_queue_ms"],30000)
 
     def test_original_resident_wait_records_closed_interval_without_new_scheduler(self):
         self.run_resident_wait()

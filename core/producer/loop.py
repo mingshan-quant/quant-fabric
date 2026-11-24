@@ -940,7 +940,7 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                     try:
                         queue_source=daily.queue_wait_source(root)
                         classification=daily.queue_wait_class(root,result)
-                    except (ValueError,OSError,KeyError,TypeError,AttributeError):
+                    except Exception:
                         queue_source=None;classification="UNKNOWN"
                     started_at=S.now();started_tick=time.monotonic_ns()
                     stop.wait(30)
@@ -950,7 +950,7 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                         daily.record_queue_wait(root,session=measurement_session,action=result,
                             classification=classification,started_at=started_at,ended_at=ended_at,
                             elapsed_ms=elapsed_ms,queue_source=queue_source)
-                    except (ValueError,OSError,KeyError,TypeError,AttributeError):
+                    except Exception:
                         pass  # Optional measurement never stops the existing research owner.
         finally:
             if worker is not None:worker.close()
