@@ -11,8 +11,10 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core" / "producer"))
 import research_generator as G
+from producer import freqai_research as F
 
 
 def catalogue():
@@ -43,6 +45,41 @@ def pages(spec, universe, history=(), *, limit=1, scan_limit=3):
         if cursor is None:
             return output, page
     raise AssertionError("pagination did not terminate")
+
+
+def native_chain(root, identity, *, final_state="DECIDED"):
+    """Use the real producer writer; the supplied evaluation is synthetic only."""
+    spec = {"hypothesis": "合成原账 fixture ASCII", "data_use": "SEEN_DEVELOPMENT",
+            "source_sha256": F.digest(Path(F.__file__).read_bytes()), "pair": "BTC/USDT:USDT",
+            "selected": [60], "as_of": "2026-11-20T00:00:00Z", "ready_at": "2026-11-20T00:00:00Z",
+            "inputs": {role: {"path": str(root / (role + ".json")), "bytes": 2, "sha256": "d" * 64}
+                       for role in ("predictions", "candles")}}
+    origin = F.append_trial(root, identity, {"kind": F.OFFLINE_BATCH_KIND, "state": "READY", "spec": spec})
+    rows = [origin]
+    if final_state != "READY":
+        binding = {"kind": F.OFFLINE_BATCH_KIND, "registration_record_id": origin["record_id"],
+                   "recipe_key": F._offline_spec_key(spec)}
+        sequence = ["RUNNING"]
+        if final_state == "FAILED":
+            sequence.append("FAILED")
+        elif final_state in {"RESULT", "DECIDED"}:
+            sequence.append("RESULT")
+            if final_state == "DECIDED":
+                sequence.append("DECIDED")
+        for state in sequence:
+            body = dict(binding, state=state)
+            if state == "RESULT":
+                body["output"] = {"scope": "SYNTHETIC_FIXTURE_NOT_EVALUATION"}
+            if state == "DECIDED":
+                body.update(result_record_id=rows[-1]["record_id"], decision={"observation": "SYNTHETIC"})
+            rows.append(F.append_trial(root, identity, body, correction_of=rows[-1]["record_id"],
+                                       stamp_decided_at=state == "DECIDED"))
+    return rows
+
+
+def rehash_original(record):
+    record["record_id"] = F.digest({key: value for key, value in record.items() if key != "record_id"})
+    return record
 
 
 class GeneratorBehaviorTests(unittest.TestCase):
@@ -326,6 +363,209 @@ class GeneratorBehaviorTests(unittest.TestCase):
         self.assertEqual(page["history_coverage"]["records"], 1)
 
 
+class NativeJournalHistoryTests(unittest.TestCase):
+    def setUp(self):
+        self.spec, self.universe = G.example_spec(), catalogue()
+        self.original = G.generate_page(self.spec, self.universe, [], limit=100)
+        self.ids = [row["trial_id"] for row in self.original["candidates"]]
+
+    def page(self, rows):
+        return G.generate_page(self.spec, self.universe, iter(rows), limit=100)
+
+    def foreign_trial(self):
+        other = deepcopy(self.spec)
+        other["costs"]["commission_bps"] += 1
+        return G.generate_page(other, self.universe, [], limit=1)["candidates"][0]["trial_id"]
+
+    def test_same_journal_isolates_foreign_bad_digest_like_the_producer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            native_chain(root, "independent-native-control", final_state="READY")
+            foreign = self.foreign_trial()
+            native_chain(root, foreign, final_state="READY")
+            ledger = root / "records/qfthin_research.jsonl"
+            rows = [json.loads(line) for line in ledger.read_text().splitlines()]
+            rows[-1]["record_id"] = "0" * 64
+            ledger.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows))
+            before = ledger.read_bytes()
+            records, original_isolation = F._offline_records(root, ["independent-native-control"])
+            self.assertEqual(records["independent-native-control"]["latest"]["result"]["state"], "READY")
+            self.assertEqual(original_isolation["count"], 1)
+            with self.assertRaisesRegex(ValueError, "offline_journal_chain"):
+                F._offline_records(root, [foreign])
+            page = self.page(rows)
+            self.assertEqual(identifiers(page), set(self.ids))
+            coverage = page["history_coverage"]
+            self.assertEqual(coverage["status"], "UNKNOWN")
+            self.assertEqual(coverage["records"], 2)
+            self.assertEqual(coverage["mapped_records"], 0)
+            self.assertEqual(coverage["unmapped_records"], 1)
+            self.assertEqual(coverage["isolated_native"]["records"], 1)
+            example = coverage["isolated_native"]["examples"][0]
+            self.assertEqual((example["record_number"], example["experiment_id"], example["record_id"]),
+                             (2, foreign, "0" * 64))
+            self.assertEqual(example["declared_state"], "READY")
+            self.assertIn("native record digest changed", example["reason"])
+            self.assertEqual(coverage["native_current_page"]["registered_unique"], 0)
+            self.assertEqual(ledger.read_bytes(), before)
+
+    def test_bad_foreign_row_still_fails_when_next_page_targets_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = native_chain(Path(directory), self.ids[-1], final_state="READY")
+            rows[0]["record_id"] = "0" * 64
+            cursor, proposed = None, set()
+            for _ in self.ids[:-1]:
+                page = G.generate_page(self.spec, self.universe, iter(rows), cursor=cursor,
+                                       limit=1, scan_limit=1)
+                proposed.update(identifiers(page))
+                self.assertEqual(page["history_coverage"]["isolated_native"]["records"], 1)
+                self.assertEqual(page["history_coverage"]["status"], "UNKNOWN")
+                cursor = page["next_cursor"]
+            self.assertEqual(proposed, set(self.ids[:-1]))
+            with self.assertRaisesRegex(ValueError, "native record digest changed"):
+                G.generate_page(self.spec, self.universe, iter(rows), cursor=cursor,
+                                limit=1, scan_limit=1)
+
+    def test_isolated_failed_rows_remain_in_raw_denominator_with_bounded_examples(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = native_chain(Path(directory), self.foreign_trial(), final_state="FAILED")
+            rows[-1]["record_id"] = "0" * 64
+            # Repeated exports repeat raw observations, not the count of trials.
+            page = self.page(rows * 4)
+            self.assertEqual(identifiers(page), set(self.ids))
+            coverage = page["history_coverage"]
+            self.assertEqual(coverage["records"], 12)
+            self.assertEqual(coverage["mapped_records"], 8)
+            self.assertEqual(coverage["unmapped_records"], 0)
+            self.assertEqual(coverage["isolated_native"]["records"], 4)
+            self.assertEqual(coverage["status_counts"], {"READY": 4, "RUNNING": 4, "FAILED": 4})
+            self.assertEqual(len(coverage["isolated_native"]["examples"]), 3)
+            self.assertEqual(coverage["matched_unique_trials"], 0)
+            self.assertEqual(coverage["native_current_page"]["registered_unique"], 0)
+            self.assertEqual(coverage["native_current_page"]["durable_conclusions"], "UNKNOWN")
+
+    def test_real_writer_states_suppress_duplicates_without_asserting_execution(self):
+        for state in ("READY", "RUNNING", "RESULT", "DECIDED", "FAILED"):
+            with self.subTest(state=state), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                native_chain(root, self.ids[0], final_state=state)
+                rows = [json.loads(line) for line in (root / "records/qfthin_research.jsonl").read_text().splitlines()]
+                page = self.page(rows)
+                self.assertEqual(identifiers(page), set(self.ids[1:]))
+                self.assertEqual(page["counts"]["duplicate_reused"], 1)
+                self.assertEqual(page["counts"]["registered_unique"], 0)
+                lifecycle = page["history_coverage"]["native_current_page"]
+                self.assertEqual(lifecycle["registered_unique"], 1)
+                self.assertEqual(lifecycle["latest_state_counts"], {state: 1})
+                self.assertEqual(lifecycle["admission_and_result_artifacts"], "NOT_VERIFIED")
+                self.assertEqual(lifecycle["durable_conclusions"], "UNKNOWN")
+
+    def test_real_writer_hash_is_not_the_generator_compact_hash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = native_chain(Path(directory), self.ids[0], final_state="READY")
+            body = {key: value for key, value in rows[0].items() if key != "record_id"}
+            self.assertIn("合成", body["result"]["spec"]["hypothesis"])
+            self.assertEqual(rows[0]["record_id"], F.digest(body))
+            self.assertNotEqual(rows[0]["record_id"], G._hash(body))
+            self.assertEqual(self.page(rows)["counts"]["duplicate_reused"], 1)
+            rows[0]["record_id"] = G._hash(body)
+            with self.assertRaisesRegex(ValueError, "native record digest"):
+                self.page(rows)
+
+    def test_changed_digest_or_missing_origin_cannot_reopen_a_trial(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = native_chain(Path(directory), self.ids[0], final_state="FAILED")
+            changed = deepcopy(original)
+            changed[-1]["result"]["state"] = "RESULT"
+            with self.assertRaisesRegex(ValueError, "native record digest"):
+                self.page(changed)
+            with self.assertRaisesRegex(ValueError, "READY origin missing"):
+                self.page(original[1:])
+
+    def test_rehashed_invalid_corrections_do_not_claim_a_valid_lifecycle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = native_chain(Path(directory), self.ids[0])
+            for label, index, change in (
+                ("parent", 1, lambda r: r.update(correction_of="f" * 64)),
+                ("registration", 1, lambda r: r["result"].update(registration_record_id="f" * 64)),
+                ("recipe", 2, lambda r: r["result"].update(recipe_key="f" * 64)),
+                ("decision-result", 3, lambda r: r["result"].update(result_record_id="f" * 64)),
+                ("skipped-running", 1, lambda r: r["result"].update(state="RESULT")),
+            ):
+                with self.subTest(label=label):
+                    rows = deepcopy(original)
+                    change(rows[index])
+                    rehash_original(rows[index])
+                    with self.assertRaisesRegex(ValueError, "native lifecycle link"):
+                        self.page(rows[:index + 1])
+
+    def test_unknown_or_forked_state_cannot_masquerade_as_completion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = native_chain(Path(directory), self.ids[0], final_state="RUNNING")
+            rows = deepcopy(original)
+            rows[-1]["result"]["state"] = "UNKNOWN"
+            rehash_original(rows[-1])
+            with self.assertRaisesRegex(ValueError, "invalid native trial record"):
+                self.page(rows)
+            # Rename only a continuation into another generated trial. Rehashing
+            # does not make its missing registration or old parent valid.
+            rows = deepcopy(original)
+            rows[-1]["experiment_id"] = self.ids[1]
+            rehash_original(rows[-1])
+            with self.assertRaisesRegex(ValueError, "READY origin missing"):
+                self.page(rows)
+
+    def test_failed_original_stays_deduplicated_after_campaign_rename_and_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = native_chain(Path(directory), self.ids[0], final_state="FAILED")
+            self.spec["campaign_id"] = "重新开会话"
+            self.spec["revision"] = 99
+            self.spec["families"][0]["family_id"] = "renamed-again"
+            first = G.generate_page(self.spec, self.universe, iter(rows), limit=1)
+            remainder = G.generate_page(self.spec, self.universe, iter(rows),
+                                        cursor=first["next_cursor"], limit=100)
+            fresh = self.page(rows)
+            self.assertEqual(identifiers(first) | identifiers(remainder), set(self.ids[1:]))
+            self.assertEqual(identifiers(fresh), set(self.ids[1:]))
+            self.assertEqual(fresh["history_coverage"]["native_current_page"]["latest_state_counts"], {"FAILED": 1})
+
+    def test_repeated_exports_and_legacy_records_preserve_distinct_denominators(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = native_chain(Path(directory), self.ids[0], final_state="FAILED")
+            legacy = native_chain(Path(directory), "legacy-unmappable", final_state="READY")
+            flat = [{"trial_id": self.ids[1], "status": "FAILED", "experiment_id": "flat-export-label"},
+                    {"generator_trial_id": self.ids[2], "status": "RUNNING"}]
+            page = self.page(rows + rows + legacy + flat)
+            self.assertEqual(identifiers(page), {self.ids[3]})
+            history = page["history_coverage"]
+            self.assertEqual(history["status"], "UNKNOWN")
+            self.assertEqual(history["records"], len(rows) * 2 + len(legacy) + len(flat))
+            self.assertEqual(history["unmapped_records"], 1)
+            self.assertEqual(history["matched_unique_trials"], 3)
+            self.assertEqual(history["native_current_page"]["registered_unique"], 1)
+            self.assertEqual(history["native_current_page"]["latest_state_counts"], {"FAILED": 1})
+            self.assertEqual(history["flat_rows_with_native_fields"], 1)
+
+    def test_explicit_flat_identity_survives_native_looking_metadata(self):
+        for field in ("generator_trial_id", "trial_id"):
+            with self.subTest(field=field):
+                flat = {field: self.ids[0], "experiment_id": "legacy-native-name",
+                        "record_id": "a" * 64, "result": {"state": "FAILED"}, "status": "FAILED"}
+                page = self.page([flat])
+                self.assertEqual(identifiers(page), set(self.ids[1:]))
+                self.assertEqual(page["history_coverage"]["matched_unique_trials"], 1)
+                self.assertEqual(page["history_coverage"]["unmapped_records"], 0)
+                self.assertEqual(page["history_coverage"]["native_current_page"]["registered_unique"], 0)
+                self.assertEqual(page["history_coverage"]["flat_rows_with_native_fields"], 1)
+
+    def test_explicit_native_classification_cannot_bypass_validation_with_flat_id(self):
+        with tempfile.TemporaryDirectory() as directory:
+            rows = native_chain(Path(directory), self.ids[0], final_state="READY")
+            rows[0].update(generator_trial_id=self.ids[0], record_id="a" * 64)
+            with self.assertRaises(ValueError):
+                self.page(rows)
+
+
 class GeneratorCliTests(unittest.TestCase):
     def run_cli(self, *args):
         return subprocess.run([sys.executable, "-B", str(ROOT / "tools" /
@@ -369,6 +609,53 @@ class GeneratorCliTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("invalid trial JSON", result.stderr)
 
+    def test_cli_reads_real_native_journal_without_writing_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            spec = G.example_spec()
+            initial = G.generate_page(spec, catalogue(), [], limit=100)
+            identity = initial["candidates"][0]["trial_id"]
+            native_chain(root, identity, final_state="FAILED")
+            history = root / "records/qfthin_research.jsonl"
+            before = history.read_bytes()
+            sp, up = root / "spec.json", root / "universe.json"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            up.write_text(json.dumps(catalogue()), encoding="utf-8")
+            result = self.run_cli("--spec", sp, "--universe", up, "--history", history, "--limit", 100)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            page = json.loads(result.stdout)
+            self.assertNotIn(identity, identifiers(page))
+            self.assertEqual(page["history_coverage"]["native_current_page"]["latest_state_counts"], {"FAILED": 1})
+            self.assertEqual(history.read_bytes(), before)
+
+    def test_cli_isolates_foreign_digest_failure_without_erasing_originals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            spec = G.example_spec()
+            other = deepcopy(spec)
+            other["costs"]["commission_bps"] += 1
+            foreign = G.generate_page(other, catalogue(), [], limit=1)["candidates"][0]["trial_id"]
+            rows = native_chain(root, foreign, final_state="READY")
+            rows[0]["record_id"] = "0" * 64
+            history = root / "records/qfthin_research.jsonl"
+            history.write_text(json.dumps(rows[0]) + "\n")
+            before = history.read_bytes()
+            sp, up = root / "spec.json", root / "universe.json"
+            sp.write_text(json.dumps(spec))
+            up.write_text(json.dumps(catalogue()))
+            result = self.run_cli("--spec", sp, "--universe", up, "--history", history)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            page = json.loads(result.stdout)
+            self.assertEqual(len(page["candidates"]), 4)
+            self.assertEqual(page["history_coverage"]["isolated_native"]["records"], 1)
+            self.assertEqual(page["history_coverage"]["status"], "UNKNOWN")
+            sp.write_text(json.dumps(other))
+            target = self.run_cli("--spec", sp, "--universe", up, "--history", history)
+            self.assertNotEqual(target.returncode, 0)
+            self.assertIn("native record digest changed", target.stderr)
+            self.assertEqual(history.read_bytes(), before)
+
 
 if __name__ == "__main__":
     unittest.main()
+
