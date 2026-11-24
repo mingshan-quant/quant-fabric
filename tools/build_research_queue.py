@@ -39,9 +39,16 @@ MULTISCALE_BRIDGE_PROFILES = (
     ("multiscale_bridge_batch.json", "b8276b75e6ab211504bf344809964ce005387153fedcef7cc2f70f0d230549a4"),
 )
 
+MULTI_ASSET_HORIZON_BUNDLE = (
+    "multi_asset_horizon_supply.json",
+    "1b9ba8c7c540840a1159532425a994cb3a9cffa82af1dd3515ecdcd1ad9e2edc",
+)
+
 
 def build(directory, *, with_range_compression=False, with_mark_price_deviation=False,
-          with_utc_hour=False, with_multiscale_bridge=False):
+          with_utc_hour=False, with_multiscale_bridge=False, with_multi_asset_horizon=False,
+          retain_from=None):
+    with_multiscale_bridge = with_multiscale_bridge or with_multi_asset_horizon
     with_utc_hour = with_utc_hour or with_multiscale_bridge
     entries = []
     profiles = REVIEWED_PROFILES + (
@@ -58,7 +65,19 @@ def build(directory, *, with_range_compression=False, with_mark_price_deviation=
             raise ValueError("reviewed_profile_bytes_changed: " + name)
         value = C.research_configuration(json.loads(raw))
         entries.append({"value": value, "sha256": S.digest(S.canonical(value) + b"\n")})
+    if with_multi_asset_horizon:
+        name, pin = MULTI_ASSET_HORIZON_BUNDLE
+        raw = (directory / name).read_bytes()
+        if S.digest(raw) != pin:
+            raise ValueError("reviewed_profile_bytes_changed: " + name)
+        entries.extend(C._profile_queue(json.loads(raw)))
     bundle = {"schema": "fixed_development_queue_v1", "profiles": entries}
+    if retain_from is not None:
+        order = [entry["sha256"] for entry in entries]
+        if retain_from not in order:
+            raise ValueError("reviewed_profile_rotation_anchor_required")
+        bundle = {"schema": "fixed_development_queue_tail_v1",
+                  "profiles": entries[order.index(retain_from):]}
     C._profile_queue(bundle)
     raw = S.canonical(bundle) + b"\n"
     if len(raw) > 32768:
@@ -77,10 +96,15 @@ if __name__ == "__main__":
                         help="append paired prior-day same-UTC-hour study after the unchanged eight")
     parser.add_argument("--with-multiscale-bridge", action="store_true",
                         help="append the frozen multiscale study after the unchanged ten")
+    parser.add_argument("--with-multi-asset-horizon", action="store_true",
+                        help="append the reviewed multi-asset studies to the prior declared order")
+    parser.add_argument("--retain-from", metavar="PROFILE_SHA256",
+                        help="emit a queue tail from a profile in the prior published order")
     args = parser.parse_args()
     output = args.output
     raw = build(ROOT / "producer/research_profiles", with_range_compression=args.with_range_compression,
                 with_mark_price_deviation=args.with_mark_price_deviation, with_utc_hour=args.with_utc_hour,
-                with_multiscale_bridge=args.with_multiscale_bridge)
+                with_multiscale_bridge=args.with_multiscale_bridge,
+                with_multi_asset_horizon=args.with_multi_asset_horizon, retain_from=args.retain_from)
     S.exclusive(output, raw)
     print(S.digest(raw), output)

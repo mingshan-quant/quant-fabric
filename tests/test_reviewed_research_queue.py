@@ -26,6 +26,9 @@ class ReviewedQueue(unittest.TestCase):
     def test_settled_queue_accepts_a_reviewed_extension_without_replaying(self):
         self.exercise_queue(append_compression=True)
 
+    def test_compact_queue_keeps_cursor_and_predeclared_successors(self):
+        self.exercise_queue(append_compression=True, compact_prefix=True)
+
     def test_six_settled_arms_accept_mark_deviation_without_replaying(self):
         self.exercise_queue(append_compression=True, append_deviation=True)
 
@@ -36,7 +39,7 @@ class ReviewedQueue(unittest.TestCase):
         self.exercise_queue(append_compression=False, typed_special=True)
 
     def exercise_queue(self, *, append_compression, append_deviation=False,
-                       append_utc_hour=False, typed_special=False):
+                       append_utc_hour=False, typed_special=False, compact_prefix=False):
         base = fixtures.FreshCatalogue('test_complete16_frozen_once_with_one_preheat_wait')
         base.setUp()
         self.addCleanup(base.doCleanups)
@@ -70,6 +73,7 @@ class ReviewedQueue(unittest.TestCase):
         acquired = []
         download_attempts = []
         jobs = []
+        retired_profiles = {}
         real_advance = I.advance
 
         def acquire(root, plan, python):
@@ -161,12 +165,34 @@ class ReviewedQueue(unittest.TestCase):
                     self.assertEqual(L._native_after_registered(root,None,sys.executable,run),
                                      'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
                     raw = extended
+                    if compact_prefix:
+                        profiles = ROOT/'producer/research_profiles'
+                        raw = builder.build(profiles, with_range_compression=True,
+                                            retain_from=expected[position-1]['sha256'])
+                        tail = json.loads(raw)
+                        self.assertLess(len(raw), len(extended))
+                        self.assertEqual(tail['profiles'], expected[position-1:])
+                        retired_profiles = {
+                            root/'freeze/research_configs'/(item['sha256']+'.json'):
+                            S.canonical(item['value'])+b'\n' for item in expected[:position-1]}
+                        for omitted in (expected[position:], [expected[position-2], *expected[position:]]):
+                            slot.write_bytes(S.canonical(dict(tail, profiles=omitted))+b'\n')
+                            with self.assertRaisesRegex(ValueError, 'reviewed_profile_rotation_(anchor|cursor)_required'):
+                                I.make_native_plan(root)
                     slot.write_bytes(raw)
                     entries = C.research_queue(root)
                 self.assertEqual(L._native_after_registered(root,None,sys.executable,run),'PROGRESS')
                 self.assertEqual(jobs[-1]['research_config_sha256'],entry['sha256'])
                 self.assertEqual(I.current(root)['research_configuration'],entry['value'])
                 self.assertEqual(slot.read_bytes(),raw)
+                if compact_prefix and position == original_count:
+                    order = I.current(root)['manifest']['identity']['reviewed_profile_order']
+                    self.assertEqual(order, [item['sha256'] for item in expected])
+                    tail = json.loads(raw)
+                    slot.write_bytes(S.canonical(dict(tail, profiles=tail['profiles'][:-1]))+b'\n')
+                    with self.assertRaisesRegex(ValueError, 'reviewed_profile_order_changed'):
+                        I.make_native_plan(root)
+                    slot.write_bytes(raw)
                 if len(jobs) > 1:
                     self.assertEqual(jobs[-1]["research_decision"]["parent_item"],jobs[-2]["item"])
                 if len(jobs) == 1:
@@ -187,7 +213,8 @@ class ReviewedQueue(unittest.TestCase):
             for _ in range(2):  # no in-memory cursor; simulate the next/restarted poll
                 self.assertEqual(L._native_after_registered(root,None,sys.executable,run),
                                  'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
-        self.assertEqual(acquired,[entry['sha256'] for entry in entries])
+        self.assertEqual(acquired,[entry['sha256'] for entry in expected])
+        self.assertTrue(all(path.read_bytes() == original for path, original in retired_profiles.items()))
         self.assertEqual(len(download_attempts),1)
         self.assertEqual(len({job['research_question_sha256'] for job in jobs}),len(expected))
         if append_deviation:

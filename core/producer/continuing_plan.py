@@ -860,7 +860,8 @@ def _read_research_slot(root):
 
 
 def _profile_queue(value):
-    if not isinstance(value, dict) or value.get("schema") != "fixed_development_queue_v1":
+    if not isinstance(value, dict) or value.get("schema") not in (
+            "fixed_development_queue_v1", "fixed_development_queue_tail_v1"):
         return None
     entries = value.get("profiles")
     if set(value) != {"schema", "profiles"} or not isinstance(entries, list) or not entries:

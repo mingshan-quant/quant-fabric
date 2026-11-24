@@ -414,6 +414,14 @@ def make_native_plan(root, at=None, attempt=1):
         if queue is not None:
             order = [entry["sha256"] for entry in queue]
             previous_order = old["manifest"]["identity"].get("reviewed_profile_order", [])
+            if slot["schema"] == "fixed_development_queue_tail_v1":
+                if not isinstance(previous_order, list) or order[0] not in previous_order:
+                    raise ValueError("reviewed_profile_rotation_anchor_required")
+                if previous_configuration not in queue:
+                    raise ValueError("reviewed_profile_rotation_cursor_required")
+                # The prior immutable input owns the omitted prefix. The
+                # current profile and every already declared successor stay.
+                order = previous_order[:previous_order.index(order[0])] + order
             if order[:len(previous_order)] != previous_order:
                 raise ValueError("reviewed_profile_order_changed")
             configuration = C.queued_successor(queue, previous_configuration)
