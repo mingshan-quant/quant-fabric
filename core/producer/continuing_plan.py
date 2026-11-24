@@ -427,7 +427,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     # This metadata is read by the existing offline evaluator, not a new node
@@ -465,8 +465,17 @@ def research_configuration(value):
         return left, right
     left, right = interval(value["training_interval"])
     holdouts = value["reserved_intervals"]
+    # A reviewed fixed development recipe may declare shorter listed history.
+    # Leave the field absent for every existing recipe: its bytes, identity and
+    # 365-day default stay unchanged. This does not waive observed input cover.
+    minimum_days = value.get("minimum_training_days", 365)
+    if "minimum_training_days" in value and (
+            value["schema_version"] != 2
+            or value.get("training_clock") != "FIXED_CLOSED_UTC_WINDOW"
+            or type(minimum_days) is not int or not 1 <= minimum_days <= 3650):
+        raise ValueError("research_configuration_minimum_training_days")
     if (type(holdouts) is not list or not holdouts or len(holdouts) != len(set(holdouts))
-            or not 365 <= (right-left).days <= 3650
+            or not minimum_days <= (right-left).days <= 3650
             or right > datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)):
         raise ValueError("research_configuration_training_or_holdout")
     if value["schema_version"] == 1:
@@ -510,6 +519,11 @@ def research_configuration(value):
             or any(criteria[k] is not True for k in ("positive_doubled_cost_required", "positive_folds_required",
                 "funding_required", "lookahead_required", "recursive_required"))):
         raise ValueError("research_configuration_criteria")
+    # research_folds reserves the first segment for training, then emits the
+    # declared validation folds. Every segment must contain a whole UTC day;
+    # this structural lower bound grants no sample or economic qualification.
+    if minimum_days < criteria["walk_forward_folds"] + 1:
+        raise ValueError("research_configuration_training_folds")
     rows = value["coordinates"]
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
