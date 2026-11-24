@@ -171,7 +171,10 @@ class Assembly(unittest.TestCase):
   snapshot=oldpath.read_bytes()+b'\nimport re\n'+hook.encode()
   captured={n:(snapshot if n=='reporting_snapshot.py'else ('retained-'+n).encode())for n in self.a.EXPECTED}
   expected={n:self.a.pin(b)for n,b in captured.items()};helper=SOURCE.read_bytes()
-  with patch.object(self.a,'EXPECTED',expected):out=self.a.build(captured,helper)
+  with patch.object(self.a,'EXPECTED',expected),patch.object(self.a,'HELPER_SHA256',sha(helper)):
+   out=self.a.build(captured,helper)
+   with self.assertRaisesRegex(ValueError,'FIXED_SOURCE_PIN'):
+    self.a.build(captured,helper+b'\n')
   for n in captured:
    if n!='reporting_snapshot.py':self.assertEqual(out[n],captured[n])
   before=self.a.funcs(snapshot);after=self.a.funcs(out['reporting_snapshot.py'])
@@ -188,7 +191,7 @@ class Assembly(unittest.TestCase):
    root=Path(temp);(root/'inputs/current').mkdir(parents=True);(root/'source/executor').mkdir(parents=True)
    for n,data in captured.items():(root/'inputs/current'/n).write_bytes(data)
    (root/'source/executor/reporting_intake_v1.py').write_bytes(helper)
-   with patch.object(self.a,'__file__',str(root/'assemble_snapshot.py')),patch.object(self.a,'EXPECTED',expected),patch.object(self.a,'MAIN_CURRENT_CLOSURE_PINS',expected),patch.object(self.a.os,'geteuid',return_value=501),patch.object(self.a.sys,'argv',['assemble_snapshot.py']):
+   with patch.object(self.a,'__file__',str(root/'assemble_snapshot.py')),patch.object(self.a,'EXPECTED',expected),patch.object(self.a,'HELPER_SHA256',sha(helper)),patch.object(self.a,'MAIN_CURRENT_CLOSURE_PINS',expected),patch.object(self.a.os,'geteuid',return_value=501),patch.object(self.a.sys,'argv',['assemble_snapshot.py']):
     reply=self.a.main();generated=Path(reply['output']);self.assertFalse(reply['published'])
     self.assertEqual({p.name for p in generated.iterdir()},set(captured)|{'BUILD_RECEIPT.json'})
     for n,data in out.items():self.assertEqual((generated/n).read_bytes(),data)
