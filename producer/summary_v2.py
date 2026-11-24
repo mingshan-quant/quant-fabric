@@ -26,6 +26,41 @@ SUMMARY_KEYS = frozenset(("research_count", "keep_count", "reject_count",
     "effective_bytes", "first_blocker", "next_step"))
 
 
+def validate_queue_wait(value):
+    keys = {"scope", "status", "queue_id", "empty_queue_ms", "valid_wait_ms", "blocked_ms",
+            "observed_ms", "unknown_ms", "window_complete", "interval_count", "instance_ids", "source_sha256"}
+    if (type(value) is not dict or set(value) != keys
+            or value["scope"] != "NATIVE_RESIDENT_CLOSED_WAITS_ONLY"
+            or type(value["window_complete"]) is not bool):
+        raise ContractError("summary_v2_queue_wait_fields")
+    for key in ("observed_ms", "unknown_ms", "interval_count"):
+        if type(value[key]) is not int or value[key] < 0:
+            raise ContractError("summary_v2_queue_wait_counter")
+    identities = value["instance_ids"]
+    if (type(identities) is not list or len(identities) > 64
+            or any(type(item) is not str or not re.fullmatch(r"[0-9a-f]{32}", item) for item in identities)
+            or len(set(identities)) != len(identities)):
+        raise ContractError("summary_v2_queue_wait_instances")
+    numbers = [value[key] for key in ("empty_queue_ms", "valid_wait_ms", "blocked_ms")]
+    if value["status"] == "UNKNOWN":
+        if (numbers != ["UNKNOWN"]*3 or value["queue_id"] != "UNKNOWN" or value["source_sha256"] != "UNKNOWN"
+                or value["observed_ms"] != 0 or value["unknown_ms"] != 86_400_000
+                or value["window_complete"] or value["interval_count"] or identities):
+            raise ContractError("summary_v2_queue_wait_unknown")
+    elif value["status"] == "OBSERVED_LOWER_BOUND":
+        if (any(type(item) is not int or item < 0 for item in numbers)
+                or not sum(numbers) <= value["observed_ms"] <= 86_400_000
+                or value["unknown_ms"] != 86_400_000-sum(numbers)
+                or value["window_complete"] != (value["unknown_ms"] == 0)
+                or not identities or not value["interval_count"]
+                or any(type(value[k]) is not str or not HEX64.fullmatch(value[k])
+                       for k in ("queue_id", "source_sha256"))):
+            raise ContractError("summary_v2_queue_wait_coverage")
+    else:
+        raise ContractError("summary_v2_queue_wait_status")
+    return value
+
+
 def stamp(value):
     return value.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
@@ -69,8 +104,10 @@ def validate_summary_v2(value):
             (revision > 1 and (type(previous) is not str or not HEX64.fullmatch(previous)))):
         raise ContractError("summary_v2_previous_hash")
     summary = report["summary"]
-    if type(summary) is not dict or set(summary) != SUMMARY_KEYS:
+    if type(summary) is not dict or set(summary) not in (SUMMARY_KEYS, SUMMARY_KEYS | {"queue_wait"}):
         raise ContractError("summary_v2_body_fields")
+    if "queue_wait" in summary:
+        validate_queue_wait(summary["queue_wait"])
     for key in ("research_count", "keep_count", "reject_count", "effective_bytes"):
         if type(summary[key]) is not int or summary[key] < 0:
             raise ContractError("summary_v2_counter")

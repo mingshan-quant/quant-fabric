@@ -1,3 +1,35 @@
+def _current_queue_wait(value):
+    """Validate the optional signed queue duration, retaining old v2 receipts."""
+    keys = {'scope','status','queue_id','empty_queue_ms','valid_wait_ms','blocked_ms',
+            'observed_ms','unknown_ms','window_complete','interval_count','instance_ids','source_sha256'}
+    if (type(value) is not dict or set(value) != keys
+            or value['scope'] != 'NATIVE_RESIDENT_CLOSED_WAITS_ONLY'
+            or type(value['window_complete']) is not bool):
+        raise ValueError('CURRENT_QUEUE_FIELDS')
+    for name in ('observed_ms','unknown_ms','interval_count'):
+        if type(value[name]) is not int or value[name] < 0:raise ValueError('CURRENT_QUEUE_COUNT')
+    ids = value['instance_ids']
+    if (type(ids) is not list or len(ids)>64
+            or any(type(i) is not str or not re.fullmatch(r'[0-9a-f]{32}',i) for i in ids)
+            or len(set(ids)) != len(ids)):raise ValueError('CURRENT_QUEUE_INSTANCES')
+    values = [value[name] for name in ('empty_queue_ms','valid_wait_ms','blocked_ms')]
+    if value['status'] == 'UNKNOWN':
+        if (values != ['UNKNOWN']*3 or value['queue_id'] != 'UNKNOWN' or value['source_sha256'] != 'UNKNOWN'
+                or value['observed_ms'] != 0 or value['unknown_ms'] != 86400000
+                or value['window_complete'] or value['interval_count'] or ids):
+            raise ValueError('CURRENT_QUEUE_UNKNOWN')
+    elif value['status'] == 'OBSERVED_LOWER_BOUND':
+        if (any(type(v) is not int or v<0 for v in values)
+                or not sum(values)<=value['observed_ms']<=86400000
+                or value['unknown_ms'] != 86400000-sum(values)
+                or value['window_complete'] != (value['unknown_ms']==0)
+                or not ids or not value['interval_count']
+                or any(type(value[k]) is not str or not re.fullmatch(r'[0-9a-f]{64}',value[k])
+                       for k in ('queue_id','source_sha256'))):raise ValueError('CURRENT_QUEUE_COVERAGE')
+    else:raise ValueError('CURRENT_QUEUE_STATUS')
+    return value
+
+
 def _current_signed_summary(path, *, window_start, window_end, observed_at, result_capacity=False):
     from datetime import timedelta
     import sqlite3
@@ -71,8 +103,8 @@ def _current_signed_summary(path, *, window_start, window_end, observed_at, resu
             except InvalidSignature as exc:
                 raise ValueError("CURRENT_SUMMARY_SIGNATURE") from exc
             counts = report["summary"]
-            if not isinstance(counts, dict) or set(counts) != {"research_count", "keep_count",
-                    "reject_count", "effective_bytes", "first_blocker", "next_step"}:
+            required = {"research_count", "keep_count", "reject_count", "effective_bytes", "first_blocker", "next_step"}
+            if not isinstance(counts, dict) or set(counts) not in (required, required | {"queue_wait"}):
                 raise ValueError("CURRENT_SUMMARY_FIELDS")
             numeric = {name: _ri_count(counts[name]) for name in
                        ("research_count", "keep_count", "reject_count", "effective_bytes")}
@@ -80,8 +112,10 @@ def _current_signed_summary(path, *, window_start, window_end, observed_at, resu
                 raise ValueError("CURRENT_SUMMARY_COUNTS")
             available = max(available, received, event)
             if available <= observed:
-                eligible.append({"revision": revision, "receipt_id": receipt, "received_at": first_received,
-                                 "available_at": _ri_z(available), "body_sha256": digest, "counts": numeric})
+                selected = {"revision": revision, "receipt_id": receipt, "received_at": first_received,
+                            "available_at": _ri_z(available), "body_sha256": digest, "counts": numeric}
+                if "queue_wait" in counts:selected["queue_wait"] = _current_queue_wait(counts["queue_wait"])
+                eligible.append(selected)
             previous_hash, previous_received = digest, received
         if future is None:
             heads = connection.execute(
@@ -174,6 +208,16 @@ def _owner_scale_markdown(report, current, view, test_draft):
             label += "（前一账日 %s 封口后可验，不计入本期）" % item["business_date"]
         line = "%s｜research-01 自报研究 %s 项，修订 %s。\n" % (
             label, doc["counts"]["research_count"], doc["revision"])
+        if 'queue_wait' in doc:
+            queue = doc['queue_wait']
+            if queue['status'] == 'UNKNOWN':
+                line += '研究队列观测空转 UNKNOWN（本队列缺连续区间源；不推算全Mini）。\n'
+            else:
+                hours = [queue[k]/3600000 for k in
+                         ('empty_queue_ms','valid_wait_ms','blocked_ms','unknown_ms')]
+                hours[0] = (queue['empty_queue_ms']//3600)/1000  # Display a lower bound, never round it up.
+                line += ('研究队列观测空转下界 %.3f 小时；有效等待 %.3f／阻塞 %.3f 小时；'
+                         '未知覆盖 %.3f／24 小时；仅本队列已闭合等待，不代表全Mini或有效产量。\n') % tuple(hours)
         if len(rendered) + len(line) <= 4000:
             rendered += line
     return rendered

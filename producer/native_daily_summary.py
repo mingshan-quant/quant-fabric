@@ -3,6 +3,7 @@ from datetime import date, datetime, time, timedelta, timezone
 import hashlib
 import os
 from pathlib import Path
+import re
 from urllib.error import HTTPError
 
 import supply_core as S
@@ -16,6 +17,195 @@ RETRY_SECONDS = (60, 120, 240)  # Final exact replay is at least 420s after the 
 MAX_SENDS = 1 + len(RETRY_SECONDS)
 TRANSPORT_EXPIRED = "summary_v2_transport_time_window"
 TRANSPORT_FIELDS = ("sent_at", "nonce", "signature")
+QUEUE_SCOPE = "NATIVE_RESIDENT_CLOSED_WAITS_ONLY"
+QUEUE_CLASSES = ("EMPTY_QUEUE", "VALID_WAIT", "BLOCKED", "UNKNOWN")
+DAY_MS = 86_400_000
+
+
+def queue_wait_source(root):
+    """Pin the original queue inputs before and after its wait, not a heartbeat."""
+    root = Path(root)
+    state = S.state_locked(root)
+    inputs = {key: state.get(key) for key in
+              ("supply", "native_test", "nr_evaluation", "input_version_current", "input_update")}
+    for relative in ("records/qfthin_research.jsonl", "config/node_research.json", "state/research_control.json"):
+        path = root / relative
+        if path.exists():
+            if path.is_symlink() or not path.is_file():raise ValueError("queue_source_boundary")
+            stat = path.stat()
+            inputs[relative] = [stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns]
+        else:
+            inputs[relative] = None
+    return S.digest(inputs)
+
+
+def queue_wait_class(root, action):
+    """Classify this original loop's completed sweep, never a feedback-only WAIT."""
+    state = S.state_locked(root)
+    registered = state.get("nr_evaluation", {})
+    native = state.get("native_test", {})
+    if (registered.get("state") != "NO_READY_EVALUATION"
+            or registered.get("bounded_observations") != []
+            or native.get("fresh_waits") or native.get("feedback_followup_wait")):
+        return "UNKNOWN"
+    if action == "WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED":
+        return "EMPTY_QUEUE"
+    if action in {"WAIT_NEXT_PREREGISTERED_CLOSED_UTC_DAY", "WAIT_INPUT_RECOVERY",
+                  "WAIT_NATIVE_HISTORY_RUNNING"}:
+        return "VALID_WAIT"
+    if action in {"WAIT_PAUSE", "WAIT_RESULT_CAPACITY_POLICY", "WAIT_RESULT_DELIVERY_POLICY",
+                  "WAIT_NATIVE_REPAIR", "WAIT_RECOVERY"}:
+        return "BLOCKED"
+    return "UNKNOWN"
+
+
+def _archive_queue_days(root, queue_id, days):
+    """One final day row in the existing journal, never one row per poll."""
+    if not days:
+        return True
+    journal = Path(root) / "records/qfthin_research.jsonl"
+    if journal.is_symlink() or not journal.is_file():
+        return False  # Do not create a research journal or fabricate a zero trial count.
+    for day, bucket in days.items():
+        body = {"classification": "NATIVE_QUEUE_WAIT_DAY", "business_date": day,
+                "queue_id": queue_id, "bucket": bucket}
+        body["record_id"] = S.digest(body)
+        S.append_once(journal, body, "record_id", body["record_id"])
+    return True
+
+
+def record_queue_wait(root, *, session, action, classification, started_at, ended_at,
+                      elapsed_ms, queue_source=None):
+    """Accumulate actual closed waits in the original state; no per-poll journal.
+
+    The loop owns its original exclusive slot. Unmeasured execution/checking,
+    crash tails and restart gaps are never extended from a last WAIT snapshot.
+    Live state retains three closing days. Retired final day totals go once to
+    the existing research journal; sealed reports preserve their original cutoff.
+    """
+    root = Path(root)
+    start, end = _utc(started_at), _utc(ended_at)
+    wall_ms = int((end - start).total_seconds() * 1000)
+    if (classification not in QUEUE_CLASSES or type(session) is not str or len(session) != 32
+            or type(elapsed_ms) is not int or elapsed_ms < 0 or wall_ms <= 0
+            or abs(wall_ms - elapsed_ms) > 1000):
+        return False
+    identity = S.digest({"session": session, "action": action, "classification": classification,
+                         "started_at": started_at, "ended_at": ended_at, "elapsed_ms": elapsed_ms})
+    stat = root.stat()
+    queue_id = S.digest({"root": str(root.resolve()), "device": stat.st_dev, "inode": stat.st_ino})
+    with S.snapshot_writes(root), S.lock(root / "state/.core-write.lock"):
+        if queue_source is None or queue_wait_source(root) != queue_source or elapsed_ms > 31_000:
+            classification = "UNKNOWN"
+        state = S.state_locked(root)
+        measured = state.get("research_queue_wait_v1", {})
+        if type(measured) is not dict:
+            return False
+        if measured.get("queue_id") != queue_id:
+            if not _archive_queue_days(root, measured.get("queue_id"), measured.get("days", {})):
+                return False
+            measured = {"scope": QUEUE_SCOPE, "queue_id": queue_id, "days": {}}
+        previous = measured.get("last_closed")
+        if previous:
+            if previous["identity"] == identity:
+                return False
+            if start < _utc(previous["ended_at"]):
+                return False  # Overlap/replay/clock reversal does not add hours.
+        left = start
+        while left < end:
+            day, window_start, window_end = closed_window(left + timedelta(days=1))
+            right = min(end, window_end)
+            duration = int((right - left).total_seconds() * 1000)
+            bucket = measured["days"].setdefault(day, {
+                "window_start": _wire_time(window_start), "window_end": _wire_time(window_end),
+                "duration_ms": {key: 0 for key in QUEUE_CLASSES}, "interval_count": 0,
+                "first_started_at": _wire_time(left), "last_ended_at": _wire_time(right),
+                "instance_ids": [], "chain_sha256": ""})
+            if session not in bucket["instance_ids"]:
+                if len(bucket["instance_ids"]) == 64:
+                    return False  # Keep the unrecorded remainder UNKNOWN.
+                bucket["instance_ids"].append(session)
+            bucket["duration_ms"][classification] += duration
+            bucket["interval_count"] += 1
+            bucket["last_ended_at"] = _wire_time(right)
+            bucket["chain_sha256"] = S.digest([bucket["chain_sha256"], identity,
+                                               _wire_time(left), _wire_time(right), duration])
+            left = right
+        measured["last_closed"] = {"identity": identity, "ended_at": ended_at}
+        retired = {day: measured["days"][day] for day in sorted(measured["days"])[:-3]}
+        if not _archive_queue_days(root, queue_id, retired):
+            return False
+        measured["days"] = {day: measured["days"][day] for day in sorted(measured["days"])[-3:]}
+        state["research_queue_wait_v1"] = measured
+        S.save_state(root, state)
+    return True
+
+
+def _unknown_queue_wait():
+    return {"scope": QUEUE_SCOPE, "status": "UNKNOWN", "queue_id": "UNKNOWN",
+              "empty_queue_ms": "UNKNOWN", "valid_wait_ms": "UNKNOWN", "blocked_ms": "UNKNOWN",
+              "observed_ms": 0, "unknown_ms": DAY_MS, "window_complete": False,
+              "interval_count": 0, "instance_ids": [], "source_sha256": "UNKNOWN"}
+
+
+def _queue_wait_bucket(root, end):
+    measured = S.state_locked(root).get("research_queue_wait_v1", {})
+    day = end.astimezone(JST).date().isoformat()
+    bucket = measured.get("days", {}).get(day)
+    if bucket is not None:
+        if measured.get("scope") != QUEUE_SCOPE:raise ValueError("daily_queue_wait_scope")
+        return measured["queue_id"], bucket
+    journal = Path(root) / "records/qfthin_research.jsonl"
+    archived = {}
+    if journal.is_file() and not journal.is_symlink():
+        for row in S.journal_rows(journal):
+            if row.get("classification") != "NATIVE_QUEUE_WAIT_DAY" or row.get("business_date") != day:
+                continue
+            original = {key: value for key, value in row.items() if key != "record_id"}
+            if S.digest(original) != row["record_id"]:raise ValueError("daily_queue_archive_identity")
+            archived[row["record_id"]] = row
+    if len(archived) > 1:raise ValueError("daily_queue_multiple_scopes")
+    if archived:
+        row = next(iter(archived.values()))
+        return row["queue_id"], row["bucket"]
+    return None, None
+
+
+def _queue_wait_scope(root, start, end):
+    queue_id, bucket = _queue_wait_bucket(root, end)
+    result = _unknown_queue_wait()
+    if bucket is None:
+        return result
+    if (bucket["window_start"] != _wire_time(start)
+            or bucket["window_end"] != _wire_time(end)):
+        raise ValueError("daily_queue_wait_scope")
+    durations = bucket["duration_ms"]
+    if (set(durations) != set(QUEUE_CLASSES) or any(type(v) is not int or v < 0 for v in durations.values())
+            or sum(durations.values()) > DAY_MS):
+        raise ValueError("daily_queue_wait_duration")
+    instances = bucket["instance_ids"]
+    if (type(instances) is not list or not 1 <= len(instances) <= 64
+            or any(type(item) is not str or not re.fullmatch(r"[0-9a-f]{32}", item) for item in instances)
+            or len(set(instances)) != len(instances)
+            or type(bucket["interval_count"]) is not int or bucket["interval_count"] <= 0
+            or type(queue_id) is not str or not re.fullmatch(r"[0-9a-f]{64}", queue_id)):
+        raise ValueError("daily_queue_wait_identity")
+    classified = sum(durations[key] for key in QUEUE_CLASSES if key != "UNKNOWN")
+    result.update(status="OBSERVED_LOWER_BOUND", queue_id=queue_id,
+                  empty_queue_ms=durations["EMPTY_QUEUE"], valid_wait_ms=durations["VALID_WAIT"],
+                  blocked_ms=durations["BLOCKED"], observed_ms=sum(durations.values()),
+                  unknown_ms=DAY_MS-classified, window_complete=classified == DAY_MS,
+                  interval_count=bucket["interval_count"], instance_ids=bucket["instance_ids"],
+                  source_sha256=S.digest(bucket))
+    return result
+
+
+def queue_wait_scope(root, start, end):
+    """A damaged optional measurement never suppresses the original research report."""
+    try:
+        return _queue_wait_scope(root, start, end)
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
+        return _unknown_queue_wait()
 
 
 def _utc(value):
@@ -127,6 +317,9 @@ def _freeze(root, path, *, day, start, end, now, signer):
         if path.exists():
             return S.load(path)
         summary, proof = registered_scope(root, start, end)
+        summary["queue_wait"] = queue_wait_scope(root, start, end)
+        proof["queue_wait_source"] = (None if summary["queue_wait"]["status"] == "UNKNOWN" else
+            _queue_wait_bucket(root, end)[1])
         report = {"business_date": day, "window_start": _wire_time(start),
                   "window_end": _wire_time(end), "event_at": _wire_time(now),
                   "revision": 1, "previous_report_sha256": "", "summary": summary}

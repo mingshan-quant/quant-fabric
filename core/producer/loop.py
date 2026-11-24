@@ -908,7 +908,9 @@ def native_iteration(root, *, python=PY, run=run_research):
 
 def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, research_only=False):
     from producer import runtime_context_v1 as R
+    from producer import native_daily_summary as daily
     root=Path(root);stop=stop or threading.Event()
+    measurement_session=os.urandom(16).hex()
     invalid_transport = (signer is not None or opener is not None) if research_only else (signer is None or opener is None)
     if not R.native_mode() or invalid_transport:
         raise ValueError("native_explicit_TEST_node_entry_required")
@@ -935,7 +937,21 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                     else:
                         S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
                 if result!="PROGRESS":
+                    try:
+                        queue_source=daily.queue_wait_source(root)
+                        classification=daily.queue_wait_class(root,result)
+                    except (ValueError,OSError,KeyError,TypeError,AttributeError):
+                        queue_source=None;classification="UNKNOWN"
+                    started_at=S.now();started_tick=time.monotonic_ns()
                     stop.wait(30)
+                    elapsed_ms=(time.monotonic_ns()-started_tick)//1_000_000
+                    ended_at=S.now()
+                    try:
+                        daily.record_queue_wait(root,session=measurement_session,action=result,
+                            classification=classification,started_at=started_at,ended_at=ended_at,
+                            elapsed_ms=elapsed_ms,queue_source=queue_source)
+                    except (ValueError,OSError,KeyError,TypeError,AttributeError):
+                        pass  # Optional measurement never stops the existing research owner.
         finally:
             if worker is not None:worker.close()
 
