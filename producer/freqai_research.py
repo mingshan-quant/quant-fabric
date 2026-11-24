@@ -1555,31 +1555,34 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                         continue
                 note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
         return candidate
-    for row in read_rows(path):
-        body=row.get('result',{})
-        if (type(body)is dict and body.get('kind')==OFFLINE_BATCH_KIND and body.get('state')=='DECIDED'
-                and row.get('classification')=='FREQAI_EXPERIMENT_CORRECTION'):
-            previous=row
-        if (row.get('classification')!='FREQAI_EXPERIMENT'or type(body)is not dict
-                or body.get('kind')!=OFFLINE_BATCH_KIND):continue
-        name=row.get('experiment_id')
-        if type(name)is not str:continue
-        names.append(name)
-        if len(names)==8:
-            found=eligible(names)
-            if found is not None and found['state']in('RESULT','RUNNING'):return found
-            if ready is None:ready=found
-            names=[]
-    found=eligible(names)if names else None
-    selected=found if found is not None and found['state']in('RESULT','RUNNING')else ready or found
-    if (selected is not None and selected['state']=='READY' and previous is not None
-            and 'parent_decision_record_id' not in selected):
-        try:
-            records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows);latest=records[previous['experiment_id']]['latest']
-            if latest==previous:selected['parent_decision_record_id']=previous['record_id']
-        except (ValueError,KeyError,TypeError,AttributeError):
-            note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
-    return selected
+    try:
+        for row in read_rows(path):
+            body=row.get('result',{})
+            if (type(body)is dict and body.get('kind')==OFFLINE_BATCH_KIND and body.get('state')=='DECIDED'
+                    and row.get('classification')=='FREQAI_EXPERIMENT_CORRECTION'):
+                previous=row
+            if (row.get('classification')!='FREQAI_EXPERIMENT'or type(body)is not dict
+                    or body.get('kind')!=OFFLINE_BATCH_KIND):continue
+            name=row.get('experiment_id')
+            if type(name)is not str:continue
+            names.append(name)
+            if len(names)==8:
+                found=eligible(names)
+                if found is not None and found['state']in('RESULT','RUNNING'):return found
+                if ready is None:ready=found
+                names=[]
+        found=eligible(names)if names else None
+        selected=found if found is not None and found['state']in('RESULT','RUNNING')else ready or found
+        if (selected is not None and selected['state']=='READY' and previous is not None
+                and 'parent_decision_record_id' not in selected):
+            try:
+                records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows);latest=records[previous['experiment_id']]['latest']
+                if latest==previous:selected['parent_decision_record_id']=previous['record_id']
+            except (ValueError,KeyError,TypeError,AttributeError):
+                note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
+        return selected
+    finally:
+        decoded.clear()
 
 
 def _native_history_host_mode():
