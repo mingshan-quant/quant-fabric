@@ -906,6 +906,23 @@ def native_iteration(root, *, python=PY, run=run_research):
         return _native_after_registered(root,delivery_wait,python,run)
 
 
+def _observe_native_failure(root, error, *, research_only):
+    with snapshot_writes(root):
+        if research_only and isinstance(error, ValueError) and str(error) == S._job_store().CONTROL_BOUND:
+            try:
+                with S.lock(root / "state/.core-write.lock"):
+                    state = S.state_locked(root)
+                    previous = state["supply"].get(S._job_store().KEY, {}).get("archived_count", 0)
+                    recovery = S.save_state(root, state, allow_unsigned_queued=True)
+                if recovery["archived_jobs"] > previous:
+                    return "PROGRESS"
+            except (BlockingIOError, ValueError, OSError) as repair_error:
+                error = repair_error
+        action = "WAIT_NATIVE_REPAIR"
+        S.observe(root, action=action, native_error=type(error).__name__, native_reason=str(error)[:256])
+        return action
+
+
 def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, research_only=False):
     from producer import runtime_context_v1 as R
     from producer import native_daily_summary as daily
@@ -927,9 +944,7 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                 try:
                     result=native_iteration(root,python=python)
                 except (BlockingIOError,ValueError,OSError) as exc:
-                    result="WAIT_NATIVE_REPAIR"
-                    with snapshot_writes(root):
-                        S.observe(root,action=result,native_error=type(exc).__name__,native_reason=str(exc)[:256])
+                    result=_observe_native_failure(root,exc,research_only=research_only)
                 with snapshot_writes(root):
                     if result=="PROGRESS":
                         S.observe(root,action=result,native_error=None,native_reason=None,

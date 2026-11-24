@@ -481,7 +481,7 @@ def _job_store():
     return store
 
 
-def save_state(root, state):
+def save_state(root, state, *, allow_unsigned_queued=False):
     """Caller retains original core-write ownership; upload lock is try-only."""
     store = _job_store()
     with ExitStack() as stack:
@@ -490,6 +490,17 @@ def save_state(root, state):
         except BlockingIOError:
             eligible = None
         else:
+            # The transport is written before the outbox attempt counter. Only
+            # the research-only volume without a transport store proves this
+            # is local queued work, even after an interrupted send elsewhere.
+            if allow_unsigned_queued:
+                try:
+                    (Path(root) / "outbox/result_transports").lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    allow_unsigned_queued = False
+
             def eligible(job):
                 import result_delivery as delivery
                 import contract_v1 as contract
@@ -500,7 +511,8 @@ def save_state(root, state):
                     allowed = delivery._allowed_receipt_producers(policy.get("allowed_receipt_producers", []))
                     delivery.validate_receipt(receipt, row, allowed_receipt_producers=allowed)
                 return store.accepted_light_result(root, job, process_alive=process_alive,
-                    receipt_validator=receipt_validator, canonical_bytes=contract.canonical_bytes)
+                    receipt_validator=receipt_validator, canonical_bytes=contract.canonical_bytes,
+                    allow_unsigned_queued=allow_unsigned_queued)
         return store.save(root, state, atomic=atomic, exclusive=exclusive, eligible=eligible)
 
 def _finish_intent(root, state):
