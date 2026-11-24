@@ -825,7 +825,10 @@ def seed_reviewed_snapshot(root, plan, prior):
     identity = plan["identity"]
     previous = prior["manifest"]["identity"]
     order = identity.get("reviewed_profile_order")
-    if (not order or order != previous.get("reviewed_profile_order")
+    previous_order = previous.get("reviewed_profile_order")
+    # Appending frozen questions changes the queue, not its closed market input.
+    # The original order must remain intact; all data/coverage pins below remain.
+    if (not order or not previous_order or order[:len(previous_order)] != previous_order
             or any(identity[key] != previous[key] for key in ("timerange", "preheat_days", "native_profile"))):
         return None
 

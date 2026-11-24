@@ -1015,6 +1015,7 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
                    if configured and (member['row']['param_id'].startswith(('BOCR','CSM'))
                                       or 'liquidity_wick' in context['research_configuration']
                                       or 'range_compression' in context['research_configuration']
+                                      or 'utc_hour_seasonality' in context['research_configuration']
                                       or 'mark_price_deviation' in context['research_configuration'])
                    else S.render(member['row'],'FrozenIdentity'))
     legacy={'strategy_semantic_sha256':S.semantic_hash(legacy_source),

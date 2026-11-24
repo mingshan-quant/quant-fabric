@@ -30,12 +30,21 @@ MARK_PRICE_DEVIATION_PROFILES = (
 )
 
 
-def build(directory, *, with_range_compression=False, with_mark_price_deviation=False):
+UTC_HOUR_PROFILES = (
+    ('utc_hour_follow.json', '2ccc6290a8cda0879938f58b539b0e55285cd65a5b6d01a7c006d9a7d2c2220d'),
+    ('utc_hour_fade.json', 'ca354ad78b7fd029718f4d7a052eb10746f67424e4c36d72b10996019c77a036'),
+)
+
+
+def build(directory, *, with_range_compression=False, with_mark_price_deviation=False,
+          with_utc_hour=False):
     entries = []
     profiles = REVIEWED_PROFILES + (
-        RANGE_COMPRESSION_PROFILES if with_range_compression or with_mark_price_deviation else ())
-    if with_mark_price_deviation:
+        RANGE_COMPRESSION_PROFILES if with_range_compression or with_mark_price_deviation or with_utc_hour else ())
+    if with_mark_price_deviation or with_utc_hour:
         profiles += MARK_PRICE_DEVIATION_PROFILES
+    if with_utc_hour:
+        profiles += UTC_HOUR_PROFILES
     for name, pin in profiles:
         raw = (directory / name).read_bytes()
         if S.digest(raw) != pin:
@@ -57,9 +66,11 @@ if __name__ == "__main__":
                         help="append the two preregistered compression arms to the original four")
     parser.add_argument("--with-mark-price-deviation", action="store_true",
                         help="append traded/mark deviation arms after the unchanged six")
+    parser.add_argument("--with-utc-hour", action="store_true",
+                        help="append paired prior-day same-UTC-hour study after the unchanged eight")
     args = parser.parse_args()
     output = args.output
     raw = build(ROOT / "producer/research_profiles", with_range_compression=args.with_range_compression,
-                with_mark_price_deviation=args.with_mark_price_deviation)
+                with_mark_price_deviation=args.with_mark_price_deviation, with_utc_hour=args.with_utc_hour)
     S.exclusive(output, raw)
     print(S.digest(raw), output)
