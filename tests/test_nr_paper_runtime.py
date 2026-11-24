@@ -87,7 +87,15 @@ class NativePaperRuntime(unittest.TestCase):
     def test_real_fee_original_and_signer_mount(self):
         self._run_round(dynamic_fees=True)
 
-    def _run_round(self, *, dynamic_fees):
+    def test_same_engine_TEST_minimum_quantity(self):
+        self._run_round(dynamic_fees=False, minimum=True)
+
+    @unittest.skipUnless(os.environ.get('QF_TEST_PAPER_WRITE') and os.environ.get('QF_TEST_FEE_READONLY'),
+                         'requires isolated named paper and fee volumes')
+    def test_real_fee_original_at_minimum_quantity(self):
+        self._run_round(dynamic_fees=True, minimum=True)
+
+    def _run_round(self, *, dynamic_fees, minimum=False):
         from executor.account_native_client import atomic
         from executor.account_native_root import NativeAccountRoot
         from executor.daily_probe_ctl import stamp
@@ -107,9 +115,29 @@ class NativePaperRuntime(unittest.TestCase):
         case.state_root = share/case.digest
         case.state_root.mkdir(mode=0o700)
         self.enterContext(patch.object(nr_paper_outcome, 'PAPER_SHARED_STATE', share))
-        receipt = case.stage()
+        from executor.position_policy import MINIMUM_ENTRY_SIZING
+        opening = dict(entry_sizing=MINIMUM_ENTRY_SIZING, simulation_wallet=500) if minimum else {}
+        receipt = case.stage(**opening)
         params = dict(account_policy=case.position_policy(), simulation_wallet=500, source_commit='5'*40,
                       worker_uid=1000, worker_gid=1000)
+        if minimum:
+            params['entry_sizing'] = MINIMUM_ENTRY_SIZING
+            public_path = Path(receipt['input_dir'])/'public_config.json'
+            public_raw = public_path.read_bytes()
+            public = json.loads(public_raw)
+            with self.assertRaisesRegex(ValueError, 'exclusive_output_conflict:public_config.json'):
+                case.stage(entry_sizing=MINIMUM_ENTRY_SIZING, simulation_wallet=501)
+            self.assertEqual(public_path.read_bytes(), public_raw)
+            self.assertEqual(public['simulation_wallet'], '500')
+            self.assertEqual(public['entry_sizing'], MINIMUM_ENTRY_SIZING)
+            for candidate, reason in (
+                (dict(params, entry_sizing='INVALID'), 'paper_entry_sizing'),
+                (dict(params, entry_sizing=None), 'paper_opening_config_changed'),
+                (dict(params, simulation_wallet=501), 'paper_opening_config_changed'),
+            ):
+                with self.assertRaisesRegex(ValueError, reason):
+                    prepare_native(receipt, **candidate)
+            self.assertFalse((case.state_root/'consumer.sqlite3').exists())
         if dynamic_fees:
             case.fee_publish.chmod(0o755)
             params['paper_commission'] = case.fee_spec
@@ -264,7 +292,19 @@ class NativePaperRuntime(unittest.TestCase):
             exit_fee_sha = case.publish_fees(('.00017','.00033'),('.00024','.00043'))
         self.assertTrue(order('close'))
         plan, = (work/'state/paper_entry_plans').glob('*.json')
-        context = json.loads(json.loads(plan.read_bytes())['opportunities'][case.pairs[0]])
+        original = json.loads(plan.read_bytes())
+        if minimum:
+            self.assertEqual(binding['account_gate_scope']['entry_sizing'], MINIMUM_ENTRY_SIZING)
+            position = original['position_plan']
+            self.assertEqual(position['entry_sizing'],MINIMUM_ENTRY_SIZING)
+            self.assertGreater(Decimal(position['original_allocation_notional']),Decimal(position['notional']))
+            self.assertEqual(Decimal(original['order_plan']['amount']),Decimal(position['amount']))
+            print(json.dumps(dict(scope='OFFICIAL_ARM64_TEST_WITHOUT_VENUE',engine='2026.10',
+                source_amount=position['amount'],notional=position['notional'],
+                uncapped_signal_allocation=position['original_allocation_notional'],
+                selected_sizing=position['entry_sizing'],fills_reconciled=after_fill['reconciliation'],
+                no_real_order=True),sort_keys=True),flush=True)
+        context = json.loads(original['opportunities'][case.pairs[0]])
         slot = datetime.fromisoformat(context['candle_closed_at'])
         cutoff = slot+timedelta(seconds=params['account_policy']['signal_ttl_seconds'])
         archive = work/'paper_closed_rounds'/(plan.stem+'.json')
@@ -318,8 +358,11 @@ class NativePaperRuntime(unittest.TestCase):
             fee_originals = json.loads(closed['originals']['reference_fees'])
             self.assertEqual(fee_originals['fills']['EXIT']['source_sha256'],exit_fee_sha)
             self.assertEqual(fee_originals['fills']['EXIT']['order']['fee']['rate'],.00033)
-            self.assertEqual(tuple(n.quantize(Decimal('.00000001')) for n in charges),
-                             (Decimal('.01526'),Decimal('.01481964')))
+            fee_expectation = ((Decimal('.002625'), Decimal('.00254925')) if minimum else
+                               (Decimal('.01526'), Decimal('.01481964')))
+            if minimum:
+                self.assertEqual(quantity, Decimal('0.075'))
+            self.assertEqual(tuple(n.quantize(Decimal('.00000001')) for n in charges), fee_expectation)
             revisions = dict(fee_originals['sources'],**{exit_fee_sha:'{}'})
             changed = dict(closed, originals=dict(closed['originals'],
                 reference_fees=json.dumps(dict(fee_originals,sources=revisions))))
@@ -330,6 +373,13 @@ class NativePaperRuntime(unittest.TestCase):
             changed['originals']['reference_fees'] = json.dumps(dict(fee_originals,fills=wrong_role))
             with self.assertRaisesRegex(ValueError,'NR_PAPER_REFERENCE_FEE_ORIGINAL'):
                 nr.F._nr_paper_reference(changed,request,body,frozen)
+        elif minimum:
+            quantity = Decimal(position['amount'])
+            open_rate, close_rate = Decimal('100'), Decimal('103')
+            fixture_fee = Decimal('0.0008')
+            self.assertEqual(quantity, Decimal('0.075'))
+            expected_net = quantity * ((close_rate - open_rate) - (open_rate + close_rate) * fixture_fee)
+            self.assertEqual(Decimal(execution['net_profit']), expected_net)
         else:
             self.assertEqual(execution['net_profit'],'1.2371936')
         locator, = (archive.parent/'slots').glob('*/*.json')

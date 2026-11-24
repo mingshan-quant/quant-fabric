@@ -8,7 +8,7 @@ import argparse
 import ast
 from contextlib import nullcontext
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import json
 from numbers import Integral
 import os
@@ -71,13 +71,35 @@ def _private(root):
           'private_state_root')
 
 
-def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, state_root, run_id, account_policy):
+def _paper_minimum_opening(entry_sizing, simulation_wallet):
+    from executor.position_policy import MINIMUM_ENTRY_SIZING
+
+    if entry_sizing is None:
+        return {}
+    _need(entry_sizing == MINIMUM_ENTRY_SIZING, 'paper_entry_sizing')
+    try:
+        wallet = Decimal(str(simulation_wallet))
+    except InvalidOperation:
+        raise ValueError('simulation_wallet') from None
+    _need(wallet.is_finite() and wallet > 0, 'simulation_wallet')
+    return dict(entry_sizing=entry_sizing, simulation_wallet=str(simulation_wallet))
+
+
+def check_paper_opening(public_config, scope):
+    expected = _paper_minimum_opening(scope.get('entry_sizing'), scope.get('simulation_wallet'))
+    actual = {k: public_config[k] for k in ('entry_sizing', 'simulation_wallet') if k in public_config}
+    _need(actual == expected, 'paper_opening_config_changed')
+
+
+def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, state_root, run_id, account_policy,
+          entry_sizing=None, simulation_wallet=None):
     """Consume the exact PREPARED and unsigned bytes chosen externally. No latest lookup."""
     from executor.position_policy import validate_policy
     _engine()
     _need(type(account_policy) is dict and account_policy.get('algorithm') == 'FORECAST_HORIZON_EXPOSURE_V1'
           and account_policy.get('horizon_minutes') == 60, 'position_policy')
     policy_sha = core.digest(validate_policy(account_policy))
+    opening = _paper_minimum_opening(entry_sizing, simulation_wallet)
     prepared, state_root = Path(prepared), Path(state_root)
     _private(state_root)
     _need(not (state_root.is_relative_to(prepared.parent) or prepared.is_relative_to(state_root)),
@@ -191,6 +213,7 @@ def stage(prepared, prepared_sha256, manifest_raw, manifest_sha256, *, pairs, st
                   configuration_sha256={p:models[p]['configuration_sha256'] for p in pairs},
                   execution_commission_sha256=core.digest(fee_raw), fee_rates={p:str(rates[p]) for p in pairs},
                   execution_commission_read=current_policy, timeframe='1m', trading_mode='futures', margin_mode='isolated')
+    public.update(opening)
     receipt = dict(state='STAGED_UNSIGNED', run_id=run_id, package_sha256=manifest_sha256,
                    prepared_sha256=prepared_sha256, public_config_sha256=core.digest(public), input_dir=str(input_dir),
                    strategy_class=kw['strategy_class'], pairs=pairs, generated_at=manifest['generated_at'],
@@ -370,6 +393,7 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     _need(len(closed) == 1, 'same_bar_opportunity')
     run_id = stage_receipt['run_id']
     package = stage_receipt['package_sha256']
+    check_paper_opening(public, binding['account_gate_scope'])
     policy = policy_for(binding['account_gate_scope'])
     _need(0 <= (datetime.now(timezone.utc)-closed.pop()).total_seconds() < policy['signal_ttl_seconds'],
           'signal_ttl')

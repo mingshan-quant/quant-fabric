@@ -15,7 +15,8 @@ import stat
 from executor.account_native_client import MINI_PAPER_PROFILE, MINI_TEST_FT10_ENGINE, atomic, h, read_fixed
 from executor.freqtrade_consumer import Consumer, _json, parameter_mode
 from producer.nr_paper_process import (
-    _check_stage, _engine, _loaded_fields, _need, _private, _raw, _time, config_for_worker, core, read_stage,
+    _check_stage, _engine, _loaded_fields, _need, _paper_minimum_opening, _private, _raw, _time,
+    check_paper_opening, config_for_worker, core, read_stage,
 )
 
 
@@ -60,12 +61,14 @@ def _registry_rows(store, binding_path, binding, *, restore):
         return db.execute('SELECT digest,run_id,status,record FROM runs LIMIT 2').fetchall()
 
 
-def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit, worker_uid, worker_gid, paper_commission=None):
+def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit, worker_uid, worker_gid, paper_commission=None, entry_sizing=None):
     """Prepare a private registry before the worker starts. A reopen keeps the same record."""
     _engine()
     _need(os.geteuid() == 0 and all(type(i) is int and 0 < i < 2**31 for i in (worker_uid, worker_gid))
           and re.fullmatch('[0-9a-f]{40}', source_commit), 'runtime_installer_identity')
     inputs, public = _check_stage(receipt)
+    opening = _paper_minimum_opening(entry_sizing, simulation_wallet)
+    check_paper_opening(public, opening)
     base, root = inputs.parent, inputs.parent.parent
     _private(root)
     if paper_commission is not None:
@@ -96,6 +99,7 @@ def prepare_native(receipt, *, account_policy, simulation_wallet, source_commit,
                          signal_ttl_seconds=account_policy['signal_ttl_seconds'],
                          simulation_wallet=str(simulation_wallet), adapter_status='TEST_NATIVE_SHARED_BRIDGE_V2',
                          entry_mode='STRATEGY', source_commit=source_commit)
+            scope.update(opening)
             params = _raw(inputs/'params.json')
             params_mode = parameter_mode(params, receipt['strategy_class'], _raw(inputs/'strategies/strategy.py'))
             _need(params_mode == 'DEFAULTS', 'runtime_parameter_mode')
@@ -145,6 +149,9 @@ def expired_native_binding(receipt, *, restore_as=None):
     binding_path = inputs/'binding.json'
     record = read_fixed(binding_path,0,limit=32000)
     scope = record['account_gate_scope']
+    public = read_fixed(inputs/'public_config.json', 0)
+    _need(h(public) == receipt['public_config_sha256'], 'expired_paper_public_config')
+    check_paper_opening(public, scope)
     native = inputs.parent/'state/trades.dryrun.sqlite'
     _need(record['mode'] == 'DRYRUN' and scope['environment'] == 'TEST'
           and scope['live_enabled'] is False and scope['legacy_run_ids'] == []
@@ -185,6 +192,7 @@ def native_worker(receipt):
     state, gate = base/'state', base/'control/entry_gate.json'
     binding = read_fixed(inputs/'binding.json', 0, limit=32000)
     scope = binding['account_gate_scope']
+    check_paper_opening(read_fixed(inputs/'public_config.json', 0), scope)
     worker_uid, worker_gid = binding['paper_worker_uid'], binding['paper_worker_gid']
     _need(os.geteuid() == worker_uid != 0 and os.getegid() == worker_gid != 0
           and scope['environment'] == 'TEST' and scope['live_enabled'] is False
