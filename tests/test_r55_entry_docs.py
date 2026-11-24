@@ -109,8 +109,6 @@ class CurrentEntry(unittest.TestCase):
             ('[交班区](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7111109122）。区内留两行。','link_unclosed'),
             # GPT 6029661170 (2): leading space, full-width end; plain text in GFM.
             ('[交班]( https://example.org/handoff）','link_unclosed'),
-            # Swallows prose up to a later ASCII ')': renders, but to a wrong target.
-            ('[交班区](https://example.org/handoff）。见下文)','link_fullwidth_close'),
         ]
         for line,reason in cases:
             with self.subTest(line=line):
@@ -124,6 +122,11 @@ class CurrentEntry(unittest.TestCase):
             'Markdown 的链接写成 `[说明](路径`。',
             '\\[说明](只是示例）',
             '[取原件](https://example.org/2024-11）)',
+            # Main 7116497380 / 7119851630: closed GFM links whose target holds
+            # '）' plus punctuation or prose, and an escaped quote in a title.
+            '[原件](https://example.org/报告（上）。)',
+            '[章节](https://example.org/报告（上）。正文)',
+            '[章节](https://example.org/reference "含 \\"双引\\" 的标题")',
             '（见[交班区](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7111109122)）。',
         ):
             with self.subTest(line=line):

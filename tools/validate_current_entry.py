@@ -59,9 +59,10 @@ def link_closure_issues(plain):
     """Scan each inline link destination the way GFM does (CommonMark 6.3).
 
     Only a ']' that closes an unescaped '[' outside inline code starts a link.
-    A full-width '）' is an ordinary destination character: a pointer ending
-    in it either never closes (no link at all) or swallows the prose behind
-    it. A '）' that is merely the last character of a closed URL stays legal.
+    A full-width '）' is an ordinary destination character, so a pointer
+    ending in it may never close and then renders as plain text. Only that
+    unclosed case is reported; a closed destination is never judged by its
+    content (legal URLs may hold '）' followed by any text).
     """
     found=[]
     plain=re.sub(r'(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)',lambda m:' '*len(m.group(0)),plain)
@@ -87,7 +88,7 @@ def link_closure_issues(plain):
             k=j+1
             while k<n and plain[k] not in '<>\n':k+=2 if plain[k]=='\\' else 1
             if k>=n or plain[k]!='>':found.append('link_unclosed');continue
-            dest=plain[j+1:k];j=k+1
+            j=k+1
         else:
             k=j;depth=0
             while k<n:
@@ -99,15 +100,14 @@ def link_closure_issues(plain):
                     if not depth:break
                     depth-=1
                 k+=1
-            dest=plain[j:k];j=k
+            j=k
         j=ws.match(plain,j).end()
         if j<n and plain[j] in '"\'(':
-            close={'"':'"',"'":"'",'(':')'}[plain[j]];k=plain.find(close,j+1)
-            j=k+1 if k>=0 else n
+            close={'"':'"',"'":"'",'(':')'}[plain[j]];k=j+1
+            while k<n and plain[k]!=close:k+=2 if plain[k]=='\\' else 1
+            j=k+1 if k<n else n
             j=ws.match(plain,j).end()
-        if j>=n or plain[j]!=')':found.append('link_unclosed');continue
-        # Closed, yet sentence punctuation follows a '）' inside the target.
-        if re.search(r'）[。，；：、]',dest):found.append('link_fullwidth_close')
+        if j>=n or plain[j]!=')':found.append('link_unclosed')
     return sorted(set(found))
 
 def validate(root,check_record=True):
