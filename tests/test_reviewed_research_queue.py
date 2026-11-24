@@ -1,4 +1,5 @@
 """Drive the original resident, input publisher, reservation and restart cursor."""
+import copy
 import json
 from pathlib import Path
 import sys
@@ -29,7 +30,10 @@ class ReviewedQueue(unittest.TestCase):
     def test_six_settled_arms_accept_mark_deviation_without_replaying(self):
         self.exercise_queue(append_compression=True, append_deviation=True)
 
-    def exercise_queue(self, *, append_compression, append_deviation=False):
+    def test_typed_special_publishes_resolves_and_reuses_for_next_arm(self):
+        self.exercise_queue(append_compression=True, append_deviation=True, typed_special=True)
+
+    def exercise_queue(self, *, append_compression, append_deviation=False, typed_special=False):
         base = fixtures.FreshCatalogue('test_complete16_frozen_once_with_one_preheat_wait')
         base.setUp()
         self.addCleanup(base.doCleanups)
@@ -81,6 +85,22 @@ class ReviewedQueue(unittest.TestCase):
                 self.assertEqual(receipt['seed']['source_input_version'], prior['input_version'])
                 self.assertEqual(receipt['closed_snapshot'], prior['manifest']['download_receipt']['closed_snapshot'])
                 self.assertEqual(receipt['funding_completion'], prior['manifest']['download_receipt']['funding_completion'])
+                if typed_special and any(source.get('raw_replay_required')
+                                         for source in receipt['funding_completion'].values()):
+                    # A different, legal non-RAW profile can reuse these same
+                    # files, but must not adopt Special as ordinary SDK fees.
+                    other=copy.deepcopy(plan)
+                    other['identity']['research_configuration']=copy.deepcopy(entries[0])
+                    C.research_configuration(other['identity']['research_configuration']['value'])
+                    other['plan_id']=S.digest(other['identity'])
+                    other['execution_id']=other['plan_id']+'-%04d'%other['attempt']
+                    self.assertIsNotNone(I.seed_reviewed_snapshot(root,other,prior))
+                    other_receipt=dict(receipt,plan_id=other['plan_id'],execution_id=other['execution_id'],
+                        closed_snapshot=I.freeze_closed_snapshot(root,other))
+                    before=S.state_locked(root)['input_version_current']
+                    with self.assertRaisesRegex(ValueError,'input_typed_funding_requires_raw_replay'):
+                        I.publish(root,other,other_receipt)
+                    self.assertEqual(S.state_locked(root)['input_version_current'],before)
                 return
 
             stage = I.stage_path(root, plan)/'futures'
@@ -98,8 +118,13 @@ class ReviewedQueue(unittest.TestCase):
                 cursor = int(query['startTime'][0])
                 symbol = query['symbol'][0]
                 stamps = [t for t in range(left, right, 4*3600000) if t >= cursor]
-                return S.canonical([{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001','markPrice':'100'}
-                                    for t in stamps[:int(query['limit'][0])]])
+                events=[{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001','markPrice':'100','rateType':'Regular'} for t in stamps]
+                if typed_special and plan['identity']['research_configuration']['value'].get('mark_price_deviation'):
+                    at=left+4*3600000
+                    if at>=cursor:
+                        events.append({'symbol':symbol,'fundingTime':at,'fundingRate':'0.0003','markPrice':'110','rateType':'Special'})
+                    events.sort(key=lambda event:event['fundingTime'])
+                return S.canonical(events[:int(query['limit'][0])])
 
             with patch.object(I.time, 'sleep'):
                 funding = I.complete_public_funding(root, plan, deadline=I.time.monotonic()+20, read=public_funding)
