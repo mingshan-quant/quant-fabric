@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 from contextlib import contextmanager, nullcontext
+from decimal import Decimal
 from datetime import datetime, timedelta, timezone
 
 from producer import freqai_research as F
@@ -26,6 +27,7 @@ SOURCES = ('producer/freqai_research.py', 'producer/freqai_historical_run.py',
 HOST_SCHEMA = 'QF_NATIVE_HISTORY_HOST_V1'
 HOST_POINTER = 'native_history_request'
 FREQAI_DEPS = Path('/deps')
+RETURN_STRATEGY = 'QFHistoricalReturn'
 
 
 class InspectRunning(RuntimeError):
@@ -159,6 +161,64 @@ def recipe_key(spec):
         parent_result_record_id=v['parent_result_record_id'],execution=execution))
 
 
+def _generated_digest(value):
+    raw = json.dumps(value, sort_keys=True, separators=(',', ':'),
+                     ensure_ascii=False, allow_nan=False).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _generated_return(plan, experiment_id):
+    """Bind the proposed mechanism, actual data and costs before preparing it."""
+    from producer.historical_return_strategy import from_candidate
+    candidate = json.loads(pinned(plan['generated_candidate'], limit=500_000).read_bytes())
+    settings = from_candidate(candidate)
+    identity = plan['recipe_identity']
+    mech = {k:candidate[k] for k in (
+        'grammar_version','expression','observation_clock_seconds','holding_rule','baseline',
+        'universe_rule','symbol','decision_delay_seconds','data_visibility_policy')}
+    mechanism = 'cg1_' + _generated_digest(mech)
+    context = candidate['frozen_context']
+    identity_payload = dict(candidate_id=mechanism, frozen_context=context)
+    original_trial = 'rg1_' + _generated_digest(identity_payload)
+    evaluation_context = {k:v for k,v in context.items() if k != 'selection'}
+    allocation_free_trial = 'rg1_' + _generated_digest(
+        dict(identity_payload, frozen_context=evaluation_context))
+    if (candidate['trial_id'] != experiment_id or experiment_id not in (original_trial, allocation_free_trial)
+            or candidate['candidate_id'] != mechanism or identity.get('generator_mechanism') != mechanism
+            or candidate['status'] != 'PROPOSED' or candidate['data_pending_reasons']
+            or type(plan.get('counts_as_new_hypothesis')) is not bool
+            or identity['pair'].replace('/', '').replace(':USDT','') != candidate['symbol']
+            or identity['timeframe'] != '1h' or identity['return_settings'] != settings):
+        raise ValueError('historical_return_trial_binding')
+    windows = context['split']['windows']
+    if len(windows) != 1 or windows[0]['role'] != 'development':
+        raise ValueError('historical_return_development_window')
+    window = windows[0]
+    time_range = '-'.join(datetime.strptime(window[k], '%Y-%m-%dT00:00:00Z').strftime('%Y%m%d')
+                          for k in ('start','end'))
+    if (time_range != identity['timerange'] or plan.get('warmup_bars') != settings['lookback_hours']+2):
+        raise ValueError('historical_return_clock_binding')
+    costs = context['costs']
+    commission = Decimal(str(costs['commission_bps'])) * costs['commission_multiplier']
+    slippage = Decimal(str(costs['slippage_bps']))
+    # Both charges use simulated filled quote notional; the price path is unchanged.
+    expected_fee = (commission + slippage) / 10000
+    evaluation = dict(sources=plan['source_files'], capital=identity['capital'],
+        stake_amount=identity['stake_amount'], public_metadata_sha256=identity['public_metadata_sha256'],
+        raw_funding_manifest=plan['raw_funding_manifest']['sha256'],
+        fill_assumption='FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST')
+    if (context['data_snapshot']['sha256'] != _generated_digest(identity['data_sha256'])
+            or context['evaluator']['sha256'] != _generated_digest(evaluation)
+            or costs['funding'] != 'actual_signed' or costs['commission_multiplier'] != 2
+            or not commission.is_finite() or not slippage.is_finite()
+            or commission < 0 or slippage < 0
+            or Decimal(str(identity['fee_per_side'])) != expected_fee):
+        raise ValueError('historical_return_cost_and_source_binding')
+    return dict(settings,end=window['end']), dict(
+        commission_bps=str(commission), slippage_bps=str(slippage),
+        fill_assumption=evaluation['fill_assumption'], funding=costs['funding'])
+
+
 def _frozen_history_window(plan, backend):
     identity = plan['recipe_identity']
     if identity['timerange'] == '20250101-20260101':
@@ -180,7 +240,7 @@ def _frozen_history_window(plan, backend):
             and type(grid['step_seconds']) is int and grid['step_seconds'] == 86400)
 
 
-def _trend_history_coverage(datadir, plan, as_of):
+def _trend_history_coverage(datadir, plan, as_of, *, required_warmup=1500):
     """Check the selected market's frozen UTC rows before SDK resampling."""
     import gzip
     identity = plan['recipe_identity']
@@ -192,7 +252,7 @@ def _trend_history_coverage(datadir, plan, as_of):
             or type(grid['step_seconds']) is not int or grid['step_seconds'] != 86400
             or grid['start'] not in (start.isoformat(), start.strftime('%Y-%m-%dT%H:%M:%SZ'))
             or grid['end'] not in (end.isoformat(), end.strftime('%Y-%m-%dT%H:%M:%SZ'))
-            or type(warmup) is not int or warmup != 1500):
+            or type(warmup) is not int or warmup != required_warmup):
         raise ValueError('historical_trend_window')
     if datetime.fromisoformat(as_of.replace('Z', '+00:00')) < end:
         raise ValueError('historical_window_not_mature')
@@ -200,7 +260,7 @@ def _trend_history_coverage(datadir, plan, as_of):
     hour = 3_600_000
     pair = identity['pair'].replace('/', '_').replace(':', '_')
     timeframe = identity['timeframe']
-    bar = {'4h': 4, '1d': 24}[timeframe] * hour
+    bar = {'1h': 1, '4h': 4, '1d': 24}[timeframe] * hour
 
     def series(suffix, max_rows):
         # Bound decompression by the frozen row budget, including warm-up and cutoff.
@@ -433,8 +493,11 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     freqai = spec['backend']=='NATIVE_FREQAI_BACKTEST'
     identity = plan['recipe_identity']
     panel = not freqai and identity.get('strategy') == 'QFHistoricalPanel'
+    generated = not freqai and identity.get('strategy') == RETURN_STRATEGY
+    return_config, return_costs = _generated_return(plan, experiment_id) if generated else (None,None)
     strategy_file = ('producer/freqai_historical_strategy.py' if freqai
         else 'producer/historical_panel_strategy.py' if panel
+        else 'producer/historical_return_strategy.py' if generated
         else 'producer/historical_trend_strategy.py')
     names = SOURCES if freqai else tuple(n for n in SOURCES if n not in (
         'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
@@ -458,17 +521,19 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
             or identity['rebalance_hours'] not in (24,168))):
         raise ValueError('historical_panel_recipe')
     if (identity['strategy'] != ('QFMinuteHistorical' if freqai else
-                'QFHistoricalPanel' if panel else 'QFHistoricalTrend')
-            or not _frozen_history_window(plan, spec['backend'])
+                'QFHistoricalPanel' if panel else RETURN_STRATEGY if generated else 'QFHistoricalTrend')
+            or (not generated and not _frozen_history_window(plan, spec['backend']))
             or (not panel and not re.fullmatch('[A-Z0-9]{1,24}/USDT:USDT', str(identity['pair'])))
-            or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel else ('4h','1d'))
+            or identity['timeframe'] not in (('1m',) if freqai else ('1h',) if panel or generated else ('4h','1d'))
             or identity['capital'] != 2500 or identity['stake_amount'] <= 0
             or not math.isfinite(identity['stake_amount']) or identity['stake_amount'] > identity['capital']
             or (freqai and (identity['threshold_multiple'] not in (1, 2)
                 or identity['holding_mode'] not in ('fixed', 'opposite_or_time')))
-            or (not freqai and not panel and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
+            or (not freqai and not panel and not generated
+                and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
-    _validate_fee(plan, backend=spec['backend'])
+    if not generated:
+        _validate_fee(plan, backend=spec['backend'])
     data = Path(plan['datadir'])
     if not data.is_absolute() or data.resolve() != data:
         raise ValueError('historical_datadir')
@@ -489,7 +554,10 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
             raise ValueError('historical_raw_funding_source')
         raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
                            contract=Funding.make_binding(data, json.loads(captured.read_bytes()), pairs))
-    if (identity['timerange'] != '20250101-20260101'
+    if generated:
+        _trend_history_coverage(data, plan, spec['as_of'],
+                                required_warmup=return_config['lookback_hours']+2)
+    elif (identity['timerange'] != '20250101-20260101'
             or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
@@ -549,6 +617,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         elif panel:
             config['qf_panel_history']=dict(lookback_hours=identity['lookback_hours'],
                 rebalance_hours=identity['rebalance_hours'],pairs=pairs)
+        elif generated:
+            config['qf_return_history']=return_config
         else:
             config['qf_trend_history']=dict(fast=identity['fast'],slow=identity['slow'])
         config['exchange']['pair_whitelist'] = pairs
@@ -565,6 +635,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         backtest_valuation_grid=plan['backtest_valuation_grid'])
     if raw_funding is not None:
         binding['research_funding_clock'] = raw_funding
+    if generated:
+        binding['generated_return_costs'] = return_costs
     if cache_pins:
         binding['prediction_cache'] = dict(parent_experiment_id=plan['prediction_cache']['experiment_id'],
             parent_result_record_id=plan['prediction_cache']['result_record_id'],
@@ -652,6 +724,10 @@ def _output(context, runner):
     purpose = (dict(verification=verification, counts_as_new_hypothesis=False)
                if verification is not None else {})
     identity = context['plan']['recipe_identity']
+    if 'generated_return_costs' in binding:
+        purpose['generated_return_costs'] = binding['generated_return_costs']
+        purpose['generation_trial_id'] = binding['experiment_id']
+        purpose['counts_as_new_hypothesis'] = context['plan']['counts_as_new_hypothesis']
     if context['freqai'] and not context['cache_pins'] and identity['pair'] != 'BTC/USDT:USDT':
         coin = identity['pair'].split('/')[0]
         modeldir = userdir/'models'/identity['model_recipe']['identifier']

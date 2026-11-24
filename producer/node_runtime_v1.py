@@ -15,7 +15,7 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
  'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
- 'producer/historical_panel_strategy.py')
+ 'producer/historical_panel_strategy.py','producer/historical_return_strategy.py')
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -268,6 +268,10 @@ def exact_backtest_metrics(artifacts, invocation):
             "export_config_sha256":Core.sha256_bytes(export_raw),
             "parameter_files":{n:Core.sha256_bytes(archive.read(n))for n in parameters},
             "input_binding":frozen,"timerange":interval}
+        if 'generated_return_costs' in frozen:
+            from producer.historical_return_strategy import cost_breakdown
+            evidence['generated_return_execution'] = cost_breakdown(
+                trades, values["Absolute profit"], frozen['generated_return_costs'], cfg['qf_return_history'])
         if 'backtest_observation' in frozen:
             if (exported.get('available_capital') != cfg.get('available_capital')
                     or cfg['available_capital'] != cfg['dry_run_wallet']
