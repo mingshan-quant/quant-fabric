@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "purpose": "DEVELOPMENT_ONLY",
+  "training_clock": "FIXED_CLOSED_UTC_WINDOW",
+  "training_interval": "20250101-20260101",
+  "reserved_intervals": [
+    "20260301-20260731"
+  ],
+  "preheat_hours": 240,
+  "pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT"
+  ],
+  "execution_pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT"
+  ],
+  "timeframe": "1h",
+  "concurrency": 1,
+  "fee_per_side": 0.0005,
+  "coordinates": [
+    [
+      "mean_reversion",
+      "MRMarkDeviation",
+      168,
+      1,
+      "0",
+      "-0.035"
+    ]
+  ],
+  "comparison_sprint": {
+    "state": "FROZEN_METHOD_NOT_RANKING",
+    "execution_scope": "OFFLINE_EVALUATOR_ONLY",
+    "rankings_enabled": false,
+    "comparison_id": "TRADED_MARK_DEVIATION_V1",
+    "arm": "mark_price_deviation_reversion",
+    "question": "同一永续合约的成交价对标记价偏离，在闭K后再等待完整1小时后，随后1小时是否出现扣费后的均值回归？这不是现货-永续双腿套利，也不利用未来资金费生成信号。",
+    "compare": "每币每个已收盘小时计算log(trade_close/mark_close)，相对此前168个完整小时的均值和总体标准差，|z|>=2形成机会。主臂取-sign(z)，反例臂取+sign(z)；零标准差、缺配对、非正或非有限价格、缺小时和无成交量均不可用，不填充。无日内挑时，不搜索阈值或持有期。",
+    "clock": "原K线标签t，收盘可见于t+1；另等待完整1小时，入场仅取t+2的trade open。mark close只作信号，资金结算mark只用于费用；不得作为可成交价或更早信号。计划在实际入场满1小时的下一可执行节点退出；共同3.5%止损可提前退出。按实际退出时刻核费用；退出失败和缺后续价格保留。",
+    "denominator": "两臂共享完整机会集合、数据、资本、执行模型和退出规则，只反转方向。逐臂保留有效/无效信号、占仓冲突、未成交、实际模拟成交、失败和全窗净额。新增一个假说、两个名义试验，旧六臂与留出不改；重启不重计，不能只比双方成交子集。",
+    "cost": "同资本500 USDT、每仓20 USDT及同原引擎。每侧5bp与双倍10bp各跑一次，五个开发折沿原入口；保留本次原毫秒资金费模型下的引擎原费用、净额、成交及资本路径。基线无滑点不代表实际可成交；缺滑点证据不授经济资格。",
+    "funding": "原交易所fundingTime毫秒、原rate及真实结算mark绑定原页hash，不做小时取整。模型同刻顺序FUNDING→EXIT→ENTRY，对单笔持仓为entry<t_f<=exit；这是事前模型约定，不是交易所同毫秒排序事实，需另报告端点敏感性。原SDK小时投影输入原样保留；只有本研究子进程在交易及钱包路径计算前载入原结算，不以事后改PnL冒重算。",
+    "retain_if": "事前主张是均值回归。两臂原费用与资本路径可比且资金费精确重放后，主臂在基础及双费全窗净额均大于反例臂及空仓0，样本、五折、前视及递归都通过，才保留供独立前向复核；不能用同窗较优的反例臂事后改立主张。",
+    "disposition": "可判而未达条件即淘汰；任一臂欠样、缺原件、费用/机会/资本路径未齐记缺证。2025只作开发；20260301-20260731旧留出封存，不读不重置，不据本批改实盘。",
+    "funding_execution_model": "RAW_MS_FUNDING_EXIT_ENTRY_V1：main、cost2x、五个开发折、lookahead及recursive均走同一source-pinned研究费用适配；缺原结算mark、原页或hash不匹配直接拒绝，不回退小时费。每阶段原调用/回执绑定方法及原件。代码与合成SDK验证不代现场ARM采用、真实收益或经济资格。"
+  },
+  "criteria": {
+    "cost_multiplier": 2,
+    "funding_required": true,
+    "lookahead_required": true,
+    "minimum_trades": 30,
+    "positive_doubled_cost_required": true,
+    "positive_folds_required": true,
+    "recursive_required": true,
+    "walk_forward_folds": 5
+  },
+  "mark_price_deviation": {
+    "arm": "MEAN_REVERSION",
+    "lookback_hours": 168,
+    "entry_z": 2.0,
+    "holding_hours": 1,
+    "signal_delay_hours": 1,
+    "funding_contract": "RAW_MS_FUNDING_EXIT_ENTRY_V1"
+  }
+}

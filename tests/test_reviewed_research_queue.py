@@ -26,7 +26,10 @@ class ReviewedQueue(unittest.TestCase):
     def test_settled_queue_accepts_a_reviewed_extension_without_replaying(self):
         self.exercise_queue(append_compression=True)
 
-    def exercise_queue(self, *, append_compression):
+    def test_six_settled_arms_accept_mark_deviation_without_replaying(self):
+        self.exercise_queue(append_compression=True, append_deviation=True)
+
+    def exercise_queue(self, *, append_compression, append_deviation=False):
         base = fixtures.FreshCatalogue('test_complete16_frozen_once_with_one_preheat_wait')
         base.setUp()
         self.addCleanup(base.doCleanups)
@@ -40,11 +43,12 @@ class ReviewedQueue(unittest.TestCase):
         originals = S.jobs(root)
         slot = root / C.NODE_RESEARCH_PATH
         slot.parent.mkdir(exist_ok=True)
-        raw = builder.build(ROOT/'producer/research_profiles')
+        raw = builder.build(ROOT/'producer/research_profiles', with_range_compression=append_deviation)
         slot.write_bytes(raw)
         entries = C.research_queue(root)
         original_count = len(entries)
-        extended = builder.build(ROOT/'producer/research_profiles', with_range_compression=True)
+        extended = builder.build(ROOT/'producer/research_profiles', with_range_compression=True,
+                                 with_mark_price_deviation=append_deviation)
         expected = json.loads(extended)['profiles'] if append_compression else entries
         with self.assertRaisesRegex(ValueError,"requires_unsigned"):
             L.native_resident(root,signer=object(),opener=object())
@@ -94,7 +98,7 @@ class ReviewedQueue(unittest.TestCase):
                 cursor = int(query['startTime'][0])
                 symbol = query['symbol'][0]
                 stamps = [t for t in range(left, right, 4*3600000) if t >= cursor]
-                return S.canonical([{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001'}
+                return S.canonical([{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001','markPrice':'100'}
                                     for t in stamps[:int(query['limit'][0])]])
 
             with patch.object(I.time, 'sleep'):
@@ -109,10 +113,15 @@ class ReviewedQueue(unittest.TestCase):
 
         def run(root, job, python):
             jobs.append(job)
-            if len(jobs) == 2:
+            if len(jobs) == 2 or job.get('research_funding_contract'):
                 result = dict(item=job['item'], attempt_id=job['attempt_id'],
                               candidate_hash=job['candidate_hash'], research_status='LOCAL_UNSIGNED_COMPLETE',
                               runs=[{'metrics':{'trades':0, 'Absolute profit':0.}}])
+                if job.get('research_funding_contract'):
+                    # Even all-positive projected SDK stages cannot certify the
+                    # raw settlement contract or stop the next declared arm.
+                    result['runs'] = [{'metrics':{'trades':40, 'Absolute profit':10.}} for _ in range(7)]
+                    result.update(C.research_result_fields(result, job))
                 path = root/'items'/job['item']/'result.json'
                 S.atomic(path,result)
                 S.update_job(root,job['candidate_hash'],status='LOCAL_RESULT_READY',result_sha256=S.file_hash(path))
@@ -157,10 +166,21 @@ class ReviewedQueue(unittest.TestCase):
                                  'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
         self.assertEqual(acquired,[entry['sha256'] for entry in entries])
         self.assertEqual(len(download_attempts),2 if append_compression else 1)
-        self.assertEqual(len({job['research_question_sha256'] for job in jobs}),6 if append_compression else 4)
+        self.assertEqual(len({job['research_question_sha256'] for job in jobs}),len(expected))
+        if append_deviation:
+            self.assertTrue(all('research_funding_contract' not in job for job in jobs[:-2]))
+            first, second = jobs[-2:]
+            self.assertEqual(second['research_decision']['parent_item'],first['item'])
+            self.assertEqual(second['research_decision']['reason'],'RAW_SETTLEMENT_REPLAY_REQUIRED')
+            self.assertTrue(second['research_decision']['sdk_baseline_only'])
+            for job in (first,second):
+                result = S.load(root/'items'/job['item']/'result.json')
+                self.assertEqual(result['economic_evidence'],'UNKNOWN')
+                self.assertFalse(result['counts_as_effective_research'])
+                self.assertFalse(result['economic_candidate_criteria_passed'])
         self.assertEqual(S.jobs(root)[:len(originals)], originals)
         broken = json.loads(raw)
         broken['profiles'][0]['value']['fee_per_side'] = .001
-        slot.write_text(json.dumps(broken))
+        slot.write_bytes(S.canonical(broken)+b'\n')
         with self.assertRaisesRegex(ValueError,'changed_or_repeated'):
             C.next_node_research(root,None)

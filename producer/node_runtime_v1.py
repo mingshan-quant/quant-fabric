@@ -12,7 +12,7 @@ SOURCE_FILES=SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/ana
 # Registered native history and paired-cost jobs are consumers of this same
 # installed runtime, including their dynamically loaded strategies and model.
 SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_backtest.py',
- 'producer/research_evaluation.py','producer/backtest_observation.py',
+ 'producer/research_evaluation.py','producer/backtest_observation.py','producer/research_funding_clock.py',
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py')
@@ -430,6 +430,12 @@ def _stage_spec(root,job,execution,tag,interval):
   config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
+ if job.get('research_funding_contract') == 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
+  from producer import research_funding_clock as Funding
+  module=Path(Funding.__file__).resolve()
+  binding['research_funding_clock']={'path':str(module),'bytes':module.stat().st_size,
+   'sha256':S.file_hash(module),'contract':Funding.make_binding(
+    Path(cfg['datadir']),execution['context']['manifest'],cfg['exchange']['pair_whitelist'])}
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
   '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
@@ -534,6 +540,8 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  row={'tag':tag,'interval':interval,'core_result':copy.deepcopy(original),'core_receipt_sha256':S.file_hash(checkpoint),
   'intent_sha256':S.file_hash(intent),'cpu_seconds':(after.ru_utime-usage.ru_utime)+(after.ru_stime-usage.ru_stime),
   'cpu_source':'kernel waited children delta; one sequential core child','metrics':None}
+ if 'research_funding_clock' in spec['core_invocation']['input_binding']:
+  row['research_funding_clock_sha256']=S.digest(spec['core_invocation']['input_binding']['research_funding_clock'])
  if h9 and tag.startswith('wf'):
   row.update(copy.deepcopy(execution['plan']['identity']['folds'][int(tag[2:])-1]))
  for stream in('stdout','stderr'):
@@ -836,6 +844,9 @@ def validate_local_result(root,job):
   intent=item/(tag+'.local_intent.json');checkpoint=item/(tag+'.execution.json')
   _need(row.get('tag')==tag and row.get('interval')==interval and S.load(intent)==expected
    and S.file_hash(intent)==row['intent_sha256']and S.file_hash(checkpoint)==row['core_receipt_sha256'],'local_stage_original_pins')
+  funding=expected['core_invocation']['input_binding'].get('research_funding_clock')
+  if funding is not None:
+   _need(row.get('research_funding_clock_sha256')==S.digest(funding),'research_funding_stage_binding')
   receipt=S.load(checkpoint);original=row['core_result']
   _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(expected['core_invocation'])and receipt.get('result')==original,'local_stage_exit_binding')
   for stream in('stdout','stderr'):_need(S.file_hash(item/(tag+'.'+stream+'.txt'))==row[stream+'_sha256'],'local_stage_log_changed')
@@ -899,6 +910,9 @@ def validate_local_result(root,job):
 def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
  import supply_core as S
  expected=_stage_spec(root,job,execution,tag,interval);item=Path(root)/'items'/job['item']
+ funding=expected['core_invocation']['input_binding'].get('research_funding_clock')
+ if funding is not None:
+  _need(row.get('research_funding_clock_sha256')==S.digest(funding),'research_funding_stage_binding')
  intent=item/(tag+'.local_intent.json');checkpoint=item/(tag+'.execution.json')
  _need(type(row)is dict and row.get('tag')==tag and row.get('interval')==interval
   and not intent.is_symlink()and not checkpoint.is_symlink()
