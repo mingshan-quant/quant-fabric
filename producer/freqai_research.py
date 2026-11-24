@@ -482,7 +482,7 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
                     latest = row
                 elif registration_key is not None and not collision:
                     try:
-                        collision = _offline_registration_key(row) == registration_key
+                        collision = _offline_record_matches_recipe(row, value["spec"], registration_key)
                     except (KeyError, TypeError, ValueError, AttributeError, OSError):
                         # A damaged historical recipe stays a reader inspection item.
                         continue
@@ -1039,16 +1039,50 @@ def _offline_spec_key(spec):
         inputs={k:{n:v for n,v in p.items() if n != "path"} for k,p in inputs.items()}))
 
 
-def _offline_registration_key(row):
+def _offline_record_digest_valid(row):
+    return row.get("record_id") == digest({k: v for k, v in row.items() if k != "record_id"})
+
+
+def _offline_claimed_recipe(row, keys):
+    body = row.get("result")
+    if (row.get("classification") != "FREQAI_EXPERIMENT_CORRECTION"
+            or type(body) is not dict or body.get("kind") != OFFLINE_BATCH_KIND):
+        return None
+    key = body.get("recipe_key")
+    if type(key) is str and key in keys and _offline_record_digest_valid(row):
+        return key
+    return None
+
+
+def _offline_record_matches_recipe(row, spec, key):
+    # A previously claimed recipe remains known after its plan is no longer readable.
+    if _offline_claimed_recipe(row, (key,)) is not None:
+        return True
+    body = row.get("result")
+    previous = body.get("spec") if type(body) is dict else None
+    if type(previous) is not dict or previous.get("backend") != spec.get("backend"):
+        return False
+    return _offline_registration_key(row, replacement_plan=spec.get("inputs", {}).get("plan")) == key
+
+
+def _offline_registration_key(row, *, replacement_plan=None):
     body = row.get("result")
     if (row.get("classification") != "FREQAI_EXPERIMENT"
             or type(body) is not dict or body.get("kind") != OFFLINE_BATCH_KIND):
         return None
-    if row.get("record_id") != digest({k: v for k, v in row.items() if k != "record_id"}):
+    if not _offline_record_digest_valid(row):
         raise ValueError("offline_registration_digest")
     if body.get("state") != "READY" or set(body) != {"kind", "state", "spec"}:
         raise ValueError("offline_registration_state")
-    return _offline_spec_key(body["spec"])
+    spec = body["spec"]
+    if replacement_plan is not None:
+        original = spec.get("inputs", {}).get("plan")
+        if (type(original) is dict and set(original) == {"path", "bytes", "sha256"}
+                and all(original[k] == replacement_plan[k] for k in ("bytes", "sha256"))):
+            # Validate the old specification using the same frozen plan bytes.
+            # The original pin and missing path remain unchanged in the journal.
+            spec = dict(spec, inputs=dict(spec["inputs"], plan=replacement_plan))
+    return _offline_spec_key(spec)
 
 
 def _offline_records(root, experiment_ids):
@@ -1099,6 +1133,9 @@ def _offline_records(root, experiment_ids):
 
     for row in journal_rows(path):
         name = row.get("experiment_id")
+        claimed = _offline_claimed_recipe(row, keys)
+        if claimed is not None and name != keys[claimed]:
+            raise ValueError("offline_recipe_already_registered")
         try:
             key = _offline_registration_key(row)
         except (KeyError, TypeError, ValueError, AttributeError, OSError) as error:
