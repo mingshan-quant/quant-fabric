@@ -396,7 +396,7 @@ def _trial_id(candidate_id, frozen_context, *, legacy_cap=None):
     return "rg1_" + _hash({"candidate_id": candidate_id, "frozen_context": context})
 
 
-def _legacy_flat_trial(record, identity, targets):
+def _legacy_flat_trial(record, identity):
     """Use a retained proposal only when its full old identity recomputes."""
     candidate = record.get("candidate_id")
     context = record.get("frozen_context")
@@ -408,7 +408,7 @@ def _legacy_flat_trial(record, identity, targets):
         return None
     try:
         if _trial_id(candidate, context, legacy_cap=cap) == identity:
-            return targets.get(_trial_id(candidate, context))
+            return _trial_id(candidate, context)
     except (TypeError, ValueError):
         return None
     return None
@@ -417,7 +417,7 @@ def _legacy_flat_trial(record, identity, targets):
 def _history(records, target_ids):
     known, unmapped, total, statuses, chains = set(), 0, 0, {}, {}
     isolated = {"records": 0, "examples": [], "scope": "NON_TARGET_GENERATED_TRIALS_ONLY"}
-    flat_with_native_fields = 0
+    flat_with_native_fields = unmatched_digest_only = 0
     for record in records:
         total += 1
         if not isinstance(record, dict):
@@ -456,8 +456,14 @@ def _history(records, target_ids):
         statuses[status] = statuses.get(status, 0) + 1
         if mapped:
             evaluation = target_ids.get(identity)
-            if evaluation is None and not native:
-                evaluation = _legacy_flat_trial(record, identity, target_ids)
+            if evaluation is None:
+                reconstructed = None if native else _legacy_flat_trial(record, identity)
+                if reconstructed is None:
+                    # An unmatched digest may be for another page or an
+                    # original allocation whose cap was not supplied.
+                    unmatched_digest_only += 1
+                else:
+                    evaluation = target_ids.get(reconstructed)
             if evaluation is not None:
                 known.add(evaluation)
         else:
@@ -466,12 +472,15 @@ def _history(records, target_ids):
     for chain in chains.values():
         state = chain["state"]
         latest_states[state] = latest_states.get(state, 0) + 1
-    return known, {"status": "UNKNOWN" if unmapped or isolated["records"] else "MAPPED", "records": total,
+    status = "UNKNOWN" if unmapped or isolated["records"] or unmatched_digest_only else "MAPPED"
+    return known, {"status": status, "records": total,
+                   "unmatched_digest_only_records": unmatched_digest_only,
                    "mapped_records": total - unmapped - isolated["records"], "unmapped_records": unmapped,
                    "matched_unique_trials": len(known), "status_counts": statuses,
                    "isolated_native": isolated, "flat_rows_with_native_fields": flat_with_native_fields,
                    "scope": "provided_original_ledger_export_only",
                    "native_current_page": {"registered_unique": len(chains),
+                       "normalized_evaluation_count": len({target_ids[identity] for identity in chains}),
                        "latest_state_counts": latest_states,
                        "integrity": "RECORD_DIGEST_AND_LIFECYCLE_LINKS_ONLY",
                        "admission_and_result_artifacts": "NOT_VERIFIED",
@@ -677,8 +686,9 @@ and campaign names are provenance only. Actual data/cost/evaluator changes may
 create new trials of the same candidate; they never create a new mechanism.
 Survivor capacity changes allocation only. Preserve pre-change records by
 matching original proposals or, for old digest-only exports, by supplying
-historical_survivor_caps from those frozen campaigns. Unknown caps cannot
-be recovered from the digest.
+historical_survivor_caps from those frozen campaigns. An unmatched digest
+without its original proposal may be outside the page or may lack a cap.
+In either case report UNKNOWN coverage without inventing an identity.
 """
     _positive_int(limit, "limit")
     scan_limit = max(limit, limit * 10) if scan_limit is None else _positive_int(scan_limit, "scan_limit")
