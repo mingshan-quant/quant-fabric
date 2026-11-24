@@ -20,7 +20,7 @@ from executor.freqtrade_consumer import Consumer
 from producer.nr_paper_outcome import retain_closed_round
 from producer.nr_paper_process import _engine, _need, _raw, _time, core, read_stage, stage
 from producer.nr_paper_runtime import (
-    _lease, _loaded_worker, _selected_worker, _selection_path,
+    _access, _lease, _loaded_worker, _selected_worker, _selection_path,
     confirm_native_load, expired_native_binding, observe_native, prepare_native,
 )
 from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
@@ -378,7 +378,9 @@ def main():
               and original.get('paper_commission') == policy.get('paper_commission')
               and (original['paper_worker_uid'],original['paper_worker_gid']) == (1000,1000),'custody_resume_binding')
         binding = expired_native_binding(receipt,restore_as=original)
-        consumer = Consumer(None,root)
+        with _lease(root/'single_bot.lock'), _lease(Path(receipt['input_dir']).parent/'state/worker.lock'):
+            consumer = Consumer(None,root)
+            _access(consumer.db,0,binding['paper_worker_gid'],0o640)
     else:
         consumer,binding = prepare_native(receipt,source_commit=args.source_commit,worker_uid=1000,worker_gid=1000,**policy)
     raise SystemExit(run(consumer,binding,receipt))
