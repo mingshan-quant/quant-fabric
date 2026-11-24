@@ -1,5 +1,4 @@
 """Drive the original resident, input publisher, reservation and restart cursor."""
-import copy
 import json
 from pathlib import Path
 import sys
@@ -30,10 +29,14 @@ class ReviewedQueue(unittest.TestCase):
     def test_six_settled_arms_accept_mark_deviation_without_replaying(self):
         self.exercise_queue(append_compression=True, append_deviation=True)
 
-    def test_typed_special_publishes_resolves_and_reuses_for_next_arm(self):
-        self.exercise_queue(append_compression=True, append_deviation=True, typed_special=True)
+    def test_eight_settled_arms_resume_utc_hour_study_without_new_download(self):
+        self.exercise_queue(append_compression=True, append_deviation=True, append_utc_hour=True)
 
-    def exercise_queue(self, *, append_compression, append_deviation=False, typed_special=False):
+    def test_typed_special_publishes_resolves_reuses_and_refuses_nonraw_successor(self):
+        self.exercise_queue(append_compression=False, typed_special=True)
+
+    def exercise_queue(self, *, append_compression, append_deviation=False,
+                       append_utc_hour=False, typed_special=False):
         base = fixtures.FreshCatalogue('test_complete16_frozen_once_with_one_preheat_wait')
         base.setUp()
         self.addCleanup(base.doCleanups)
@@ -47,12 +50,19 @@ class ReviewedQueue(unittest.TestCase):
         originals = S.jobs(root)
         slot = root / C.NODE_RESEARCH_PATH
         slot.parent.mkdir(exist_ok=True)
-        raw = builder.build(ROOT/'producer/research_profiles', with_range_compression=append_deviation)
+        raw = builder.build(ROOT/'producer/research_profiles', with_range_compression=append_deviation,
+                            with_mark_price_deviation=append_utc_hour or typed_special)
+        if typed_special:
+            # Start with two legal RAW consumers; no non-RAW predecessor is
+            # allowed to adopt a Special fee merely to prepare this fixture.
+            bundle = json.loads(raw)
+            bundle['profiles'] = bundle['profiles'][-2:]
+            raw = S.canonical(bundle)+b'\n'
         slot.write_bytes(raw)
         entries = C.research_queue(root)
         original_count = len(entries)
         extended = builder.build(ROOT/'producer/research_profiles', with_range_compression=True,
-                                 with_mark_price_deviation=append_deviation)
+                                 with_mark_price_deviation=append_deviation, with_utc_hour=append_utc_hour)
         expected = json.loads(extended)['profiles'] if append_compression else entries
         with self.assertRaisesRegex(ValueError,"requires_unsigned"):
             L.native_resident(root,signer=object(),opener=object())
@@ -65,18 +75,20 @@ class ReviewedQueue(unittest.TestCase):
         def acquire(root, plan, python):
             path = root/'state/input_download'/(plan['execution_id']+'.receipt.json')
             acquired.append(plan['identity']['research_configuration']['sha256'])
-            # The first member of an appended order starts a fresh snapshot.
+            # Appending reviewed questions retains the exact frozen market snapshot.
             boundary = append_compression and len(acquired) == original_count + 1
-            if boundary:
-                prior = I.resolve(root, {'input_version':plan['identity']['previous_input_version']})
-                self.assertIsNone(I.seed_reviewed_snapshot(root, plan, prior))
-            if download_attempts and not boundary:
+            if download_attempts:
                 prior = I.resolve(root, {'input_version':plan['identity']['previous_input_version']})
                 shifted = dict(plan, download_timerange='20241223-20260101')
                 self.assertIsNone(I.seed_reviewed_snapshot(root, shifted, prior))
+                if boundary:
+                    order = plan['identity']['reviewed_profile_order']
+                    for wrong_order in (order[1:], list(reversed(order)), order[:original_count-1]):
+                        changed = dict(plan, identity=dict(plan['identity'], reviewed_profile_order=wrong_order))
+                        self.assertIsNone(I.seed_reviewed_snapshot(root, changed, prior))
                 version = CompletedProcess([], 0, '2026.10\n', '')
                 with patch.object(I.subprocess, 'run', return_value=version), \
-                     patch.object(I.subprocess, 'Popen') as download, \
+                     patch.object(I.subprocess, 'Popen', side_effect=AssertionError('snapshot_reuse_must_not_download')) as download, \
                      patch.object(I, 'complete_public_funding') as funding:
                     self.assertEqual(I.child(root, plan, python), 0)
                     self.assertFalse(download.called or funding.called)
@@ -85,22 +97,6 @@ class ReviewedQueue(unittest.TestCase):
                 self.assertEqual(receipt['seed']['source_input_version'], prior['input_version'])
                 self.assertEqual(receipt['closed_snapshot'], prior['manifest']['download_receipt']['closed_snapshot'])
                 self.assertEqual(receipt['funding_completion'], prior['manifest']['download_receipt']['funding_completion'])
-                if typed_special and any(source.get('raw_replay_required')
-                                         for source in receipt['funding_completion'].values()):
-                    # A different, legal non-RAW profile can reuse these same
-                    # files, but must not adopt Special as ordinary SDK fees.
-                    other=copy.deepcopy(plan)
-                    other['identity']['research_configuration']=copy.deepcopy(entries[0])
-                    C.research_configuration(other['identity']['research_configuration']['value'])
-                    other['plan_id']=S.digest(other['identity'])
-                    other['execution_id']=other['plan_id']+'-%04d'%other['attempt']
-                    self.assertIsNotNone(I.seed_reviewed_snapshot(root,other,prior))
-                    other_receipt=dict(receipt,plan_id=other['plan_id'],execution_id=other['execution_id'],
-                        closed_snapshot=I.freeze_closed_snapshot(root,other))
-                    before=S.state_locked(root)['input_version_current']
-                    with self.assertRaisesRegex(ValueError,'input_typed_funding_requires_raw_replay'):
-                        I.publish(root,other,other_receipt)
-                    self.assertEqual(S.state_locked(root)['input_version_current'],before)
                 return
 
             stage = I.stage_path(root, plan)/'futures'
@@ -118,11 +114,13 @@ class ReviewedQueue(unittest.TestCase):
                 cursor = int(query['startTime'][0])
                 symbol = query['symbol'][0]
                 stamps = [t for t in range(left, right, 4*3600000) if t >= cursor]
-                events=[{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001','markPrice':'100','rateType':'Regular'} for t in stamps]
-                if typed_special and plan['identity']['research_configuration']['value'].get('mark_price_deviation'):
-                    at=left+4*3600000
-                    if at>=cursor:
-                        events.append({'symbol':symbol,'fundingTime':at,'fundingRate':'0.0003','markPrice':'110','rateType':'Special'})
+                events = [{'symbol':symbol,'fundingTime':t,'fundingRate':'0.0001',
+                           'markPrice':'100','rateType':'Regular'} for t in stamps]
+                if typed_special:
+                    at = left+4*3600000
+                    if at >= cursor:
+                        events.append({'symbol':symbol,'fundingTime':at,'fundingRate':'0.0003',
+                                       'markPrice':'110','rateType':'Special'})
                     events.sort(key=lambda event:event['fundingTime'])
                 return S.canonical(events[:int(query['limit'][0])])
 
@@ -190,11 +188,11 @@ class ReviewedQueue(unittest.TestCase):
                 self.assertEqual(L._native_after_registered(root,None,sys.executable,run),
                                  'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
         self.assertEqual(acquired,[entry['sha256'] for entry in entries])
-        self.assertEqual(len(download_attempts),2 if append_compression else 1)
+        self.assertEqual(len(download_attempts),1)
         self.assertEqual(len({job['research_question_sha256'] for job in jobs}),len(expected))
         if append_deviation:
-            self.assertTrue(all('research_funding_contract' not in job for job in jobs[:-2]))
-            first, second = jobs[-2:]
+            self.assertTrue(all('research_funding_contract' not in job for job in jobs[:6]+jobs[8:]))
+            first, second = jobs[6:8]
             self.assertEqual(second['research_decision']['parent_item'],first['item'])
             self.assertEqual(second['research_decision']['reason'],'RAW_SETTLEMENT_REPLAY_REQUIRED')
             self.assertTrue(second['research_decision']['sdk_baseline_only'])
@@ -203,6 +201,50 @@ class ReviewedQueue(unittest.TestCase):
                 self.assertEqual(result['economic_evidence'],'UNKNOWN')
                 self.assertFalse(result['counts_as_effective_research'])
                 self.assertFalse(result['economic_candidate_criteria_passed'])
+        if append_utc_hour:
+            self.assertEqual(original_count, 8)
+            self.assertEqual(len(jobs), 10)
+            for job in jobs[8:]:
+                self.assertEqual(job['execution_pairs'], ['BTC/USDT:USDT', 'ETH/USDT:USDT'])
+                record = {'research_status':'LOCAL_UNSIGNED_COMPLETE', 'runs':[
+                    {'metrics':{'trades':0, 'Absolute profit':0.}} for _ in range(7)]}
+                fields = C.research_result_fields(record, job)
+                self.assertTrue(fields['counts_as_trial'])
+                self.assertFalse(fields['counts_as_effective_research'])
+                self.assertEqual(fields['economic_evidence'], 'INSUFFICIENT')
+            self.assertEqual(jobs[8]['research_decision']['parent_item'], jobs[7]['item'])
+            self.assertEqual(jobs[9]['research_decision']['parent_item'], jobs[8]['item'])
+        if typed_special:
+            self.assertEqual(len(jobs), 2)
+            self.assertTrue(all(job.get('research_funding_contract') == 'RAW_MS_FUNDING_EXIT_ENTRY_V1'
+                                for job in jobs))
+            prior = I.current(root)
+            typed_sources = prior['manifest']['download_receipt']['funding_completion']
+            self.assertTrue(typed_sources)
+            self.assertTrue(all(source['raw_replay_required'] and 'Special' in source['rate_types']
+                                for source in typed_sources.values()))
+            nonraw = json.loads(builder.build(ROOT/'producer/research_profiles'))['profiles'][0]
+            C.research_configuration(nonraw['value'])
+            slot.write_bytes(S.canonical({'schema':'fixed_development_queue_v1',
+                                          'profiles':entries+[nonraw]})+b'\n')
+            plan = I.make_native_plan(root, at=base.at)
+            self.assertTrue(plan['ready'])
+            self.assertEqual(plan['identity']['research_configuration'], nonraw)
+            version = CompletedProcess([], 0, '2026.10\n', '')
+            with patch.object(I.subprocess, 'run', return_value=version), \
+                 patch.object(I.subprocess, 'Popen', side_effect=AssertionError('typed_reuse_must_not_download')) as download, \
+                 patch.object(I, 'complete_public_funding', side_effect=AssertionError('typed_reuse_must_not_refetch')) as funding:
+                self.assertEqual(I.child(root, plan, sys.executable), 0)
+                self.assertFalse(download.called or funding.called)
+            receipt = S.load(root/'state/input_download'/(plan['execution_id']+'.receipt.json'))
+            self.assertEqual(receipt['seed']['state'], 'REUSED_REVIEWED_CLOSED_SNAPSHOT')
+            self.assertEqual(receipt['seed']['source_input_version'], prior['input_version'])
+            self.assertEqual(receipt['funding_completion'], typed_sources)
+            self.assertEqual(receipt['closed_snapshot'], prior['manifest']['download_receipt']['closed_snapshot'])
+            before = S.state_locked(root)['input_version_current']
+            with self.assertRaisesRegex(ValueError, '^input_typed_funding_requires_raw_replay$'):
+                I.publish(root, plan, receipt)
+            self.assertEqual(S.state_locked(root)['input_version_current'], before)
         self.assertEqual(S.jobs(root)[:len(originals)], originals)
         broken = json.loads(raw)
         broken['profiles'][0]['value']['fee_per_side'] = .001

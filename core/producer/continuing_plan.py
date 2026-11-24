@@ -23,6 +23,54 @@ NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 LEADER_PAIRS = {"CSMLBTC": "BTC/USDT:USDT", "CSMLETH": "ETH/USDT:USDT"}
 
+UTC_HOUR_SEASONALITY = '''"""Previous natural days' same-entry-UTC-hour response; no hour selection."""
+from datetime import timedelta
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = {preheat}
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = {stop}
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.DatetimeIndex(pd.to_datetime(dataframe["date"], utc=True))
+        opens = pd.to_numeric(dataframe["open"], errors="coerce")
+        volumes = pd.to_numeric(dataframe["volume"], errors="coerce")
+        valid = (np.isfinite(opens) & opens.gt(0) & np.isfinite(volumes)
+                 & volumes.gt(0) & (dates.floor("h") == dates))
+        prices = pd.Series(opens.where(valid).to_numpy(), index=dates)
+        # Signal row t closes at t+1; trade opens at t+1, exits at t+2.
+        # Historical observations use the SAME UTC entry hour, not row offsets.
+        samples = []
+{sample_lines}
+        history = np.column_stack(samples)
+        complete = np.isfinite(history).all(axis=1) & valid.to_numpy()
+        estimate = history.mean(axis=1)
+        dataframe["utc_hour_positive"] = complete & (estimate > {threshold})
+        dataframe["utc_hour_negative"] = complete & (estimate < -{threshold})
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["{long_event}"].astype(int)
+        dataframe["enter_short"] = dataframe["{short_event}"].astype(int)
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        dataframe["exit_short"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        return (current_time - trade.open_date_utc >= timedelta(hours={hold})
+                and "utc_hour_fixed_horizon" or None)
+'''
+
 MARK_PRICE_DEVIATION = '''"""Frozen same-perpetual traded/mark-price deviation study."""
 from datetime import timedelta
 from freqtrade.strategy import IStrategy
@@ -427,7 +475,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "minimum_training_days", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding", "leader_following", "liquidity_wick", "range_compression", "mark_price_deviation", "utc_hour_seasonality", "execution_pairs", "trend_direction", "trend_entry_mode", "comparison_sprint"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     # This metadata is read by the existing offline evaluator, not a new node
@@ -527,6 +575,20 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not (1 if "execution_pairs" in value else 3) <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    if "utc_hour_seasonality" in value:
+        season = value["utc_hour_seasonality"]
+        if (type(season) is not dict or set(season) != {"arm", "lookback_days", "entry_return", "holding_hours"}
+                or season.get("arm") not in ("FOLLOW", "FADE")
+                or type(season.get("lookback_days")) is not int
+                or not 1 <= season["lookback_days"] * 24 <= value["preheat_hours"]
+                or type(season.get("entry_return")) not in (int, float)
+                or not math.isfinite(season["entry_return"]) or not 0 < season["entry_return"] < 1
+                or type(season.get("holding_hours")) is not int or season["holding_hours"] != 1
+                or value.get("execution_pairs") != pairs
+                or rows != [["trend", "UtcHourSeasonality", season["lookback_days"], season["holding_hours"], "0", "-0.035"]]
+                or any(k in value for k in ("range_compression", "liquidity_wick", "leader_following",
+                    "cross_sectional_funding", "cross_sectional_momentum", "mark_price_deviation"))):
+            raise ValueError("research_utc_hour_seasonality_profile")
     if "mark_price_deviation" in value:
         deviation = value["mark_price_deviation"]
         if (type(deviation) is not dict or set(deviation) != {
@@ -618,6 +680,20 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"] == "UtcHourSeasonality":
+        season = configuration.get("utc_hour_seasonality")
+        if type(season) is not dict or season.get("arm") not in ("FOLLOW", "FADE"):
+            raise ValueError("research_utc_hour_seasonality_profile")
+        follow = season["arm"] == "FOLLOW"
+        sample_lines = "\n".join(
+            "        starts = dates + pd.Timedelta(hours="+str(1-24*day)+")\n"
+            "        ends = starts + pd.Timedelta(hours=1)\n"
+            "        samples.append(prices.reindex(ends).to_numpy() / prices.reindex(starts).to_numpy() - 1)"
+            for day in range(1, season["lookback_days"]+1))
+        return UTC_HOUR_SEASONALITY.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],
+            stop=row["stoploss"], sample_lines=sample_lines, threshold=season["entry_return"],
+            hold=season["holding_hours"], long_event="utc_hour_positive" if follow else "utc_hour_negative",
+            short_event="utc_hour_negative" if follow else "utc_hour_positive")
     if row["param_id"] == "MRMarkDeviation":
         deviation = configuration.get("mark_price_deviation")
         if type(deviation) is not dict or deviation.get("arm") not in ("MEAN_REVERSION", "CONTINUATION"):

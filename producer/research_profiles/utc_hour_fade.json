@@ -1,0 +1,61 @@
+{
+  "schema_version": 2,
+  "purpose": "DEVELOPMENT_ONLY",
+  "training_clock": "FIXED_CLOSED_UTC_WINDOW",
+  "training_interval": "20250101-20260101",
+  "reserved_intervals": [
+    "20260301-20260731"
+  ],
+  "preheat_hours": 240,
+  "pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT"
+  ],
+  "execution_pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT"
+  ],
+  "timeframe": "1h",
+  "concurrency": 1,
+  "fee_per_side": 0.0005,
+  "coordinates": [
+    [
+      "trend",
+      "UtcHourSeasonality",
+      7,
+      1,
+      "0",
+      "-0.035"
+    ]
+  ],
+  "comparison_sprint": {
+    "state": "FROZEN_METHOD_NOT_RANKING",
+    "execution_scope": "OFFLINE_EVALUATOR_ONLY",
+    "rankings_enabled": false,
+    "comparison_id": "UTC_HOUR_REPEAT_V1",
+    "arm": "utc_hour_fade",
+    "question": "同一UTC入场小时在前7个自然日的收益方向，能否预测次日同小时扣费后收益？这不是领涨/跟随、两日横截面排序、影线、压缩或标记价偏离；所有UTC小时一起检验，不挑小时。",
+    "compare": "已收盘K线t给下一小时t+1 open入场。第d个样本为open[t+2−24d]/open[t+1−24d]−1，d=1..7，按UTC时间戳取键，非行号压缩。7样本齐全且收益均值的绝对值>0.001才形成事件。主臂依均值符号，反例臂同事件反向。实入场满1小时退出或共同3.5%止损。",
+    "clock": "最近引用是t−22小时，最早t−167小时，现240小时预热足够；缺时点、零成交量、非正/非有限open使该事件不可用，不填充，不拿当前/未来小时补样本。",
+    "denominator": "追加1个待证机制、2个名义试验，旧8臂原序、hash及失败均保留；全历史初发现UNKNOWN，沿原机制/试验身份去重。两臂共享全部机会，保留占仓冲突、未成交、欠样、失败与全窗净额；重启不重计。",
+    "cost": "同2025 BTC/ETH既存冻结行情、500 USDT共用账户、每仓20 USDT、原引擎执行与费用模型；每侧5bp及双倍10bp分别跑。资金费按原带符号现金流一次计入，必要原件缺失记缺证不猜0；不申请新数据。",
+    "retain_if": "主臂在基础费和双费全窗净额均严格大于反例臂及空仓0，且通过原样本、五折、前视和递归检查，才保留供独立前向复核。反例较优不能同窗改立；缺事件/费用/滑点/资本路径不可授经济资格。",
+    "disposition": "2025只作开发，原20260301-20260731留出封存，不重开为新OOS，不据本批改实盘。未达条件淘汰，欠样/缺件仍计试验；不得以改变小时、天数或阈值掩盖本批失败。"
+  },
+  "criteria": {
+    "cost_multiplier": 2,
+    "funding_required": true,
+    "lookahead_required": true,
+    "minimum_trades": 30,
+    "positive_doubled_cost_required": true,
+    "positive_folds_required": true,
+    "recursive_required": true,
+    "walk_forward_folds": 5
+  },
+  "utc_hour_seasonality": {
+    "arm": "FADE",
+    "lookback_days": 7,
+    "entry_return": 0.001,
+    "holding_hours": 1
+  }
+}
