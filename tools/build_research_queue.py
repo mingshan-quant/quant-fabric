@@ -35,9 +35,14 @@ UTC_HOUR_PROFILES = (
     ('utc_hour_fade.json', 'ca354ad78b7fd029718f4d7a052eb10746f67424e4c36d72b10996019c77a036'),
 )
 
+MULTISCALE_BRIDGE_PROFILES = (
+    ("multiscale_bridge_batch.json", "b8276b75e6ab211504bf344809964ce005387153fedcef7cc2f70f0d230549a4"),
+)
+
 
 def build(directory, *, with_range_compression=False, with_mark_price_deviation=False,
-          with_utc_hour=False):
+          with_utc_hour=False, with_multiscale_bridge=False):
+    with_utc_hour = with_utc_hour or with_multiscale_bridge
     entries = []
     profiles = REVIEWED_PROFILES + (
         RANGE_COMPRESSION_PROFILES if with_range_compression or with_mark_price_deviation or with_utc_hour else ())
@@ -45,6 +50,8 @@ def build(directory, *, with_range_compression=False, with_mark_price_deviation=
         profiles += MARK_PRICE_DEVIATION_PROFILES
     if with_utc_hour:
         profiles += UTC_HOUR_PROFILES
+    if with_multiscale_bridge:
+        profiles += MULTISCALE_BRIDGE_PROFILES
     for name, pin in profiles:
         raw = (directory / name).read_bytes()
         if S.digest(raw) != pin:
@@ -68,9 +75,12 @@ if __name__ == "__main__":
                         help="append traded/mark deviation arms after the unchanged six")
     parser.add_argument("--with-utc-hour", action="store_true",
                         help="append paired prior-day same-UTC-hour study after the unchanged eight")
+    parser.add_argument("--with-multiscale-bridge", action="store_true",
+                        help="append the frozen multiscale study after the unchanged ten")
     args = parser.parse_args()
     output = args.output
     raw = build(ROOT / "producer/research_profiles", with_range_compression=args.with_range_compression,
-                with_mark_price_deviation=args.with_mark_price_deviation, with_utc_hour=args.with_utc_hour)
+                with_mark_price_deviation=args.with_mark_price_deviation, with_utc_hour=args.with_utc_hour,
+                with_multiscale_bridge=args.with_multiscale_bridge)
     S.exclusive(output, raw)
     print(S.digest(raw), output)
