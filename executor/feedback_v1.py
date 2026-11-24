@@ -124,7 +124,7 @@ def retain_entry_request_originals(state, record, snapshot):
                         evidence['entry_request_originals'].append(item);found.add((pair,oid))
                 try:
                     peers = _peer_inputs(c, evidence['entry_request_originals'], budget-used)
-                except sqlite3.Error:
+                except (sqlite3.Error, ValueError):
                     pass  # Optional evidence cannot displace an original request.
             evidence.update(entry_request_evidence_status='AVAILABLE' if found==set(required) else 'PARTIAL' if found else 'UNKNOWN',
                             entry_request_evidence_reason=None if found==set(required) else missing_reason,
