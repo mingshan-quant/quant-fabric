@@ -100,14 +100,14 @@ class QFHistoricalReturn(IStrategy):
         if dates.tz is None or dates.has_duplicates or not dates.is_monotonic_increasing:
             raise ValueError("historical_return_candle_clock")
         close = pd.to_numeric(dataframe["close"], errors="coerce")
-        volume = pd.to_numeric(dataframe["volume"], errors="coerce")
+        # Volume is absent from the frozen price expression, including on
+        # a valid closed bar whose volume is zero.
         recent, past = close.shift(1), close.shift(1 + self.lookback_hours)
         clocks = dataframe["date"]
         contiguous = (clocks - clocks.shift(1)).eq(pd.Timedelta(hours=1))
         contiguous &= (clocks.shift(1) - clocks.shift(1 + self.lookback_hours)).eq(
             pd.Timedelta(hours=self.lookback_hours))
-        valid = (contiguous & np.isfinite(recent) & np.isfinite(past) & recent.gt(0) & past.gt(0)
-                 & volume.shift(1).gt(0) & volume.shift(1 + self.lookback_hours).gt(0))
+        valid = contiguous & np.isfinite(recent) & np.isfinite(past) & recent.gt(0) & past.gt(0)
         dataframe["closed_return"] = (recent / past - 1).where(valid)
         return dataframe
 

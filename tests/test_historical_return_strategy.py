@@ -46,6 +46,22 @@ class GeneratedReturnTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "historical_return_backtest_only"):
             QFHistoricalReturn(dict(config, dry_run=False))
 
+    def test_zero_volume_on_a_closed_endpoint_does_not_change_a_price_expression(self):
+        candidate = fixture_candidate()
+        candidate["expression"]["args"][0]["duration_seconds"] = 7200
+        candidate["expression"]["args"][1]["value"] = 0.05
+        settings = dict(from_candidate(candidate), end="2025-01-02T00:00:00Z")
+        strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                           timeframe="1h", qf_return_history=settings))
+        clocks = pd.date_range("2025-01-01", periods=6, freq="h", tz="UTC")
+        for endpoint_volume in (1, 0):
+            with self.subTest(endpoint_volume=endpoint_volume):
+                bars = pd.DataFrame(dict(date=clocks, close=[100, 110, 110, 109, 111, 112],
+                                         volume=[1, 1, endpoint_volume, 1, 1, 1]))
+                signals = strategy.populate_entry_trend(strategy.populate_indicators(bars, {}), {})
+                self.assertAlmostEqual(signals["closed_return"].iloc[3], 0.1)
+                self.assertEqual(signals["enter_long"].iloc[3], 1)
+
     def test_separates_exchange_fee_assumption_from_slippage_and_funding(self):
         start = int(datetime(2025, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
         original = dict(is_open=False, is_short=False, leverage=1, exit_reason="historical_return_duration",
