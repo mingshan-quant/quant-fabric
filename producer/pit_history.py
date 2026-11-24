@@ -513,53 +513,16 @@ def export_native(root, pairs, *, cutoff_ms=None):
 
 
 def _register_ready(runtime, name, spec):
-    """Preflight identity and every valid recipe under the original write lock.
-
-    F.append_trial acquires this non-reentrant lock itself. Reuse its journal
-    format and Core append_once here, not a nested lock or a rewritten journal.
-    This protects this entry; other callers still own their registration rules.
-    """
+    """Register through the existing Core writer, then read back its lifecycle."""
     from producer import freqai_research as F
-    runtime = Path(runtime)
-    core = F._core_supply(runtime)
-    (runtime / 'state').mkdir(exist_ok=True)
-    journal = runtime / 'records/qfthin_research.jsonl'
-    value = dict(kind=F.OFFLINE_BATCH_KIND, state='READY', spec=spec)
-    with core.snapshot_writes(runtime), core.lock(runtime / 'state/.core-write.lock'):
-        key = F._offline_spec_key(spec)
-        found = False
-        if journal.exists():
-            for row in core.journal_rows(journal):
-                found = found or row.get('experiment_id') == name
-                body = row.get('result', {})
-                if (row.get('classification') != 'FREQAI_EXPERIMENT'
-                        or type(body) is not dict or body.get('kind') != F.OFFLINE_BATCH_KIND):
-                    continue
-                # Match the existing reader's isolation of unrelated damaged
-                # registrations. A collision on this ID is never isolated away.
-                try:
-                    if row.get('record_id') != F.digest({k:v for k,v in row.items() if k != 'record_id'}):
-                        raise ValueError('offline_registration_digest')
-                    prior_key = F._offline_spec_key(body['spec'])
-                except (KeyError, TypeError, ValueError, AttributeError):
-                    if row.get('experiment_id') == name:
-                        raise ValueError('pit_registration_identity_conflict')
-                    continue
-                if prior_key == key and row.get('experiment_id') != name:
-                    raise ValueError('offline_recipe_already_registered')
-        if found:
-            records, _ = F._offline_records(runtime, [name])
-            old = records[name]
-            if old['origin']['result'] != value:
-                raise ValueError('freqai_changed_result_requires_correction')
-        else:
-            receipt = dict(classification='FREQAI_EXPERIMENT', experiment_id=name, result=value)
-            receipt['record_id'] = F.digest(receipt)
-            core.append_once(journal, receipt, 'record_id', receipt['record_id'])
-            records, _ = F._offline_records(runtime, [name])
-            old = records[name]
-        return dict(experiment_id=name, recipe_key=key, registration_record_id=old['origin']['record_id'],
-                    state=old['latest']['result']['state'], qualification='NOT_GRANTED', pit_eligibility='DEFER_NOT_FAILED')
+    runtime = Path(runtime).resolve()
+    (runtime / 'state').mkdir(parents=True, exist_ok=True)
+    key = F._offline_spec_key(spec)
+    F.append_trial(runtime, name, dict(kind=F.OFFLINE_BATCH_KIND, state='READY', spec=spec))
+    records, _ = F._offline_records(runtime, [name])
+    old = records[name]
+    return dict(experiment_id=name, recipe_key=key, registration_record_id=old['origin']['record_id'],
+                state=old['latest']['result']['state'], qualification='NOT_GRANTED', pit_eligibility='DEFER_NOT_FAILED')
 
 
 def register_native(root, runtime, template, *, hypothesis, as_of):

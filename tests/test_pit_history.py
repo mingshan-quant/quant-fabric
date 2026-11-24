@@ -30,11 +30,13 @@ from producer import freqai_historical_run as N
 from producer import public_market_proxy_v1 as Public
 
 
-def registration_worker(queue, barrier, runtime, name, spec, actual_entry=None):
+def registration_worker(queue, barrier, runtime, name, spec, actual_entry=None, direct=False):
     """Separate processes use the real Core flock and append-only file."""
     try:
         barrier.wait(timeout=15)
-        if actual_entry is None:
+        if direct:
+            result=F.append_trial(runtime,name,dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=spec))
+        elif actual_entry is None:
             result=P._register_ready(runtime,name,spec)
         else:
             root,template,args=actual_entry
@@ -392,11 +394,11 @@ class Acquisition(unittest.TestCase):
         records,_=F._offline_records(runtime,[receipt['experiment_id']])
         return records[receipt['experiment_id']]['origin']['result']['spec']
 
-    def competitors(self,runtime,requests,actual_entry=None):
+    def competitors(self,runtime,requests,actual_entry=None,*,direct=False):
         context=multiprocessing.get_context('spawn')
         queue=context.Queue();barrier=context.Barrier(len(requests))
         workers=[context.Process(target=registration_worker,
-            args=(queue,barrier,str(runtime),name,spec,actual_entry)) for name,spec in requests]
+            args=(queue,barrier,str(runtime),name,spec,actual_entry,direct)) for name,spec in requests]
         for worker in workers:worker.start()
         for worker in workers:
             worker.join(timeout=25)
@@ -512,6 +514,27 @@ class Acquisition(unittest.TestCase):
         journal=runtime/'records/qfthin_research.jsonl'
         self.assertEqual(len(list(F._core_supply(runtime).journal_rows(journal))),1)
         F._offline_records(runtime,[results[0]['result']['experiment_id']])
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_shared_writer_blocks_two_real_processes_and_keeps_distinct_cost(self):
+        template,seed,args=self.full_input()
+        first=P.register_native(self.root,seed,template,**args)
+        spec=self.origin_spec(seed,first)
+        runtime=self.root/'shared-writer'; (runtime/'state').mkdir(parents=True)
+        results=self.competitors(runtime,[('one',spec),('two',spec)],direct=True)
+        self.assertEqual([r['reason'] for r in results if not r['ok']],['offline_recipe_already_registered'])
+        original,=[r['result'] for r in results if r['ok']]
+        journal=runtime/'records/qfthin_research.jsonl'
+        self.assertEqual(list(F._core_supply(runtime).journal_rows(journal)),[original])
+        stressed=deepcopy(spec)
+        plan=json.loads(P.pinned(spec['inputs']['plan']))
+        plan['recipe_identity']['fee_per_side']=.0014
+        plan.update(commission_stress_base=spec['inputs']['plan'],validation_stage='IS_COMMISSION_STRESS_2X')
+        N._validate_fee(plan,backend='NATIVE_RULE_BACKTEST')
+        stressed['inputs']['plan']=P.original(self.root,P.canonical(plan),'.json')
+        changed=F.append_trial(runtime,'two-times-fee',dict(kind=F.OFFLINE_BATCH_KIND,state='READY',spec=stressed))
+        self.assertNotEqual(changed['record_id'],original['record_id'])
+        F._offline_records(runtime,[original['experiment_id'],'two-times-fee'])
 
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_exact_retry_of_running_id_reuses_original_without_resetting_it(self):

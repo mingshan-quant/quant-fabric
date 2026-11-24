@@ -211,7 +211,8 @@ class NRReplay(unittest.TestCase):
         parent = first['result']['spec']['parent_feedback']
         damaged = dict(parent, round_identity='0'*64)
         name = 'nr_feedback_' + evaluator.digest([evaluator.NR_ROUND_DIAGNOSTIC, damaged['round_identity']])
-        evaluator.append_trial(self.root, name, dict(kind=evaluator.OFFLINE_BATCH_KIND, state='READY', spec={}))
+        from tests.test_freqai_research import legacy_offline_ready
+        legacy_offline_ready(self.root, name, {})
         original_rows = journal.read_bytes().splitlines()
         observations = []
         with patch.object(F, '_replay_followup_requests', return_value=[damaged, parent]):

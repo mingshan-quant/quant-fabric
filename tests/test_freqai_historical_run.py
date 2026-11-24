@@ -137,9 +137,10 @@ class NativeRegistered(unittest.TestCase):
         self.body['recipe_identity']['model_recipe']['identifier']='a different runtime cache name'
         self.write_plan()
         self.assertEqual(F._offline_spec_key(self.spec),key)
-        self.register('first'); self.register('renamed')
-        with self.assertRaisesRegex(ValueError,'duplicate_recipe'):
-            F.run_registered_batch(self.root,['first','renamed'])
+        first=self.register('first')
+        with self.assertRaisesRegex(ValueError,'offline_recipe_already_registered'):
+            self.register('renamed')
+        self.assertEqual(F._offline_records(self.root,['first'])[0]['first']['origin'],first)
         self.plan.write_text('unbound mutation')
         with self.assertRaisesRegex(ValueError,'historical_input_changed'):
             F._offline_spec_key(self.spec)
