@@ -408,7 +408,12 @@ def paper_inventory(root):
   for path in selected:
    name='papers/'+str(path.relative_to(root));safe_name(name);st=path.lstat()
    need(not stat.S_ISLNK(st.st_mode),'DATA_SYMLINK')
-   if stat.S_ISDIR(st.st_mode):dirs[name]=stat.S_IMODE(st.st_mode);ids[name]=ident(st);continue
+   if stat.S_ISDIR(st.st_mode):
+    mode=stat.S_IMODE(st.st_mode)
+    # The final inventory already verifies descendants and every selected file.
+    # A transient directory timestamp is not a change to its restored contents.
+    dirs[name]=mode;ids[name]=(st.st_dev,st.st_ino,mode)
+    continue
    need(stat.S_ISREG(st.st_mode)and st.st_nlink==1 and paper_path(name),'PAPER_FILE_SCOPE')
    paths[name]=path
    if path==db:databases.add(name);ids[name]=(st.st_dev,st.st_ino,stat.S_IMODE(st.st_mode))
