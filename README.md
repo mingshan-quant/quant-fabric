@@ -31,7 +31,7 @@ flowchart LR
   local -.只读现场核证.-> M
   local -.只读现场核证.-> hub
   gpt[GPT：复核、供题、写域内PR] -.原件互审.-> main
-  cloud[云端Claude：独立审计，每6小时] -.原件互审.-> main
+  cloud[云端Claude：独立审计，每3小时] -.原件互审.-> main
   hermes[Hermes：Hub巡查与日报] -.-> hub
   dot[dot：各席活性守望] -.-> main
 ```
