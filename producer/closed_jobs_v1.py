@@ -16,6 +16,10 @@ import stat
 LAYOUT="QF_CLOSED_JOB_SHARDS_V1"
 KEY="closed_jobs_v1"
 STATUS="closed_jobs_status"
+CONTROL_BOUND="closed_jobs_control_bound_no_truncation"
+ACCEPTED_RESULT="ACCEPTED_DEVELOPMENT_LIGHT_RESULT_V1"
+UNSIGNED_QUEUED_RESULT="DURABLE_UNSIGNED_QUEUED_RESULT_V1"
+CLOSURE_POLICIES=(ACCEPTED_RESULT,UNSIGNED_QUEUED_RESULT)
 CONTEXT="__closed_jobs_control_sha256"
 MAX_FILE=524288
 MAX_JOBS=65536
@@ -133,7 +137,7 @@ def _manifest(root,pointer):
             if (type(record) is not dict or set(record)!={"position","job","closure"}
                 or type(record.get("position")) is not int or record["position"]//BUCKET_SIZE!=descriptor["bucket"]
                 or record["position"] in records or type(record.get("closure")) is not dict
-                or record["closure"].get("policy")!="ACCEPTED_DEVELOPMENT_LIGHT_RESULT_V1"):
+                or record["closure"].get("policy") not in CLOSURE_POLICIES):
                 raise ValueError("closed_jobs_record_schema")
             _identity(record["job"]);records[record["position"]]=record
     return body,records
@@ -257,11 +261,13 @@ def _native_transport_identity(root,job,canonical_bytes):
     return digest(canonical_bytes(doc)),doc
 
 
-def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_bytes):
+def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_bytes,allow_unsigned_queued):
     """Conservative first policy: other terminal/UNKNOWN/full-payload jobs stay inline.
 
     Caller holds ORIGINAL core-write AND original core-result-upload locks.
-    No private key is read. The receipt validator is the original D validator.
+    The receipt validator is the original D validator. The explicitly
+    unsigned recovery path can also archive the complete job while retaining
+    its durable local queue row for the original delivery path.
     """
     if (not _closed_candidate(job)
         or type(job.get("pid")) is not int or type(job.get("born")) not in (int,float)
@@ -275,8 +281,12 @@ def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_
     except FileNotFoundError:return None
     handoff=decoded(_read(_path(root,"handoff/HANDOFF.json")))
     document=row.get("result",{})
+    verified=row.get("status")=="VERIFIED"
+    queued=(allow_unsigned_queued and native and row.get("status")=="QUEUED"
+        and type(row.get("attempts")) is int and row["attempts"]==0
+        and not ({"receipt","receipt_ref","receipt_sha256","transport_ref","transport_sha256","pending_transport"} & row.keys()))
     if (row.get("schema_version")!=1 or type(row["schema_version"]) is not int
-        or row.get("status")!="VERIFIED" or row.get("delivery_kind")!="RESEARCH_RESULT"
+        or not (verified or queued) or row.get("delivery_kind")!="RESEARCH_RESULT"
         or row.get("item")!=job["item"] or row.get("param_id")!=job["param_id"]
         or type(handoff.get("producer_id")) is not str or not handoff["producer_id"]
         or row.get("producer_id")!=handoff["producer_id"] or type(document) is not dict
@@ -285,27 +295,30 @@ def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_
         or document.get("original_ref")!="items/"+job["item"]+"/result.json"
         or digest(canonical_bytes(document))!=transport
         or native and document!=expected):return None
-    sha=row.get("receipt_sha256")
-    ref="outbox/result_receipts/"+str(sha)+".json"
-    if not _hex(sha) or row.get("receipt_ref") not in (ref,ref.replace("/","\\")):return None
-    receipt_path=_path(root,ref)
-    try:receipt_raw=_read(receipt_path)
-    except FileNotFoundError:return None
-    if digest(receipt_raw)!=sha or decoded(receipt_raw)!=row.get("receipt"):
-        raise ValueError("closed_jobs_accepted_receipt_identity")
-    receipt_validator(row["receipt"],row)
-    result_path=_path(root,"items/"+job["item"]+"/result.json")
-    result_raw=_read(result_path)
-    if digest(result_raw)!=row["result"].get("result_file_sha256"):
+    proof={"policy":ACCEPTED_RESULT if verified else UNSIGNED_QUEUED_RESULT,
+        "outbox_ref":str(row_path.relative_to(Path(root).resolve())),"outbox_sha256":digest(row_raw),
+        "result_ref":document["original_ref"]}
+    if verified:
+        sha=row.get("receipt_sha256")
+        ref="outbox/result_receipts/"+str(sha)+".json"
+        if not _hex(sha) or row.get("receipt_ref") not in (ref,ref.replace("/","\\")):return None
+        try:receipt_raw=_read(_path(root,ref))
+        except FileNotFoundError:return None
+        if digest(receipt_raw)!=sha or decoded(receipt_raw)!=row.get("receipt"):
+            raise ValueError("closed_jobs_accepted_receipt_identity")
+        receipt_validator(row["receipt"],row)
+        proof.update(receipt_ref=ref,receipt_sha256=sha)
+    result_raw=_read(_path(root,proof["result_ref"]))
+    if digest(result_raw)!=document.get("result_file_sha256"):
         raise ValueError("closed_jobs_original_result_identity")
     if _read(row_path)!=row_raw:raise ValueError("closed_jobs_outbox_changed")
-    return {"policy":"ACCEPTED_DEVELOPMENT_LIGHT_RESULT_V1","outbox_ref":str(row_path.relative_to(Path(root).resolve())),
-        "outbox_sha256":digest(row_raw),"receipt_ref":ref,"receipt_sha256":sha,
-        "result_ref":"items/"+job["item"]+"/result.json","result_file_sha256":digest(result_raw)}
+    proof["result_file_sha256"]=digest(result_raw)
+    return proof
 
 
-def accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_bytes):
-    try:return _accepted_light_result(root,job,process_alive=process_alive,receipt_validator=receipt_validator,canonical_bytes=canonical_bytes)
+def accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_bytes,allow_unsigned_queued=False):
+    try:return _accepted_light_result(root,job,process_alive=process_alive,receipt_validator=receipt_validator,
+        canonical_bytes=canonical_bytes,allow_unsigned_queued=allow_unsigned_queued)
     except (ValueError,KeyError,TypeError,AttributeError,OSError) as error:
         allowed={"closed_jobs_accepted_receipt_identity","closed_jobs_original_result_identity",
             "closed_jobs_outbox_changed","closed_jobs_job_identity","closed_jobs_file_boundary",
@@ -340,7 +353,7 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
     pending={row.get("candidate_hash") for row in supply.get("pending_batch",{}).get("jobs",[])} if supply.get("pending_batch") else set()
     legacy=current.get("supply",{}).get(KEY)
     estimated=len(encoded({**result,"supply":{**supply,"jobs":[job for index,job in enumerate(jobs) if index not in records]}}))
-    protected=[];protected_count=0;new_count=0;capacity=[];capacity_count=0
+    protected=[];protected_count=0;new_count=0;unsigned_count=0;capacity=[];capacity_count=0
     # Exact canonical container bytes, including its header/list punctuation/LF.
     # Individual-record bounds cannot prove a complete 64-record file fits.
     bucket_sizes={};bucket_counts={}
@@ -360,7 +373,7 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
                 if len(protected)<16:protected.append({"candidate_hash":job["candidate_hash"],"reason":str(error)})
                 continue
             if proof is None:continue
-            if type(proof) is not dict or proof.get("policy")!="ACCEPTED_DEVELOPMENT_LIGHT_RESULT_V1":
+            if type(proof) is not dict or proof.get("policy") not in CLOSURE_POLICIES:
                 raise ValueError("closed_jobs_closure_proof_schema")
             record={"position":position,"job":job,"closure":proof}
             bucket=position//BUCKET_SIZE;count=bucket_counts.get(bucket,0)
@@ -373,10 +386,13 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
             records[position]=record
             bucket_sizes[bucket]=proposed;bucket_counts[bucket]=count+1
             new_count+=1
-        supply[STATUS]={"policy":"ACCEPTED_DEVELOPMENT_LIGHT_RESULT_V1","new_archived_jobs":new_count,
+            unsigned_count+=proof["policy"]==UNSIGNED_QUEUED_RESULT
+        supply[STATUS]={"policy":ACCEPTED_RESULT,"new_archived_jobs":new_count,
             "protected_evidence_unknown_count":protected_count,"protected_evidence_unknown":protected,
             "protected_chunk_capacity_count":capacity_count,"protected_chunk_capacity":capacity,
             "scope":"LAST_ELIGIBILITY_CHECK_NOT_BUSINESS_COMPLETION"}
+        if unsigned_count:
+            supply[STATUS]["unsigned_queued_archived_jobs"]=unsigned_count
     if records or legacy:
         if legacy:
             legacy_ref=manifest["legacy"]
@@ -406,7 +422,7 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
     else:supply.pop(KEY,None)
     supply["jobs"]=[job for position,job in enumerate(jobs) if position not in records]
     output=encoded(result)
-    if len(output)>MAX_FILE:raise ValueError("closed_jobs_control_bound_no_truncation")
+    if len(output)>MAX_FILE:raise ValueError(CONTROL_BOUND)
     path=_path(root,"state/continuation.json")
     if (raw is None and path.exists()) or raw is not None and _read(path)!=raw:
         raise ValueError("closed_jobs_control_cas_changed")

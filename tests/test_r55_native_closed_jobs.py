@@ -2,6 +2,7 @@
 from pathlib import Path
 from copy import deepcopy
 import json,sys,unittest
+from unittest.mock import patch
 HERE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(HERE/'tests'),str(HERE),str(HERE/'producer'),str(HERE/'core/producer')]
 import test_r41_closed_jobs_v1 as fixture
@@ -9,6 +10,8 @@ sys.path.insert(0,str(HERE/'core/producer'))
 import closed_jobs_v1 as J
 import result_delivery as D
 import contract_v1 as C
+import supply_core as S
+import loop
 
 
 class NativeAcceptance(unittest.TestCase):
@@ -71,5 +74,60 @@ class NativeAcceptance(unittest.TestCase):
         restored=J.load(self.root,p.read_bytes());self.assertEqual(restored['supply']['jobs'],before['supply']['jobs'])
         self.assertEqual((self.root/'items/50/result.json').read_bytes(),original)
         self.assertNotIn('50',{j['item']for j in json.loads(p.read_bytes())['supply']['jobs']})
+
+    def test_unsigned_capacity_repair_preserves_originals_and_delivery_state(self):
+        pending = {k: v for k, v in self.row.items() if not k.startswith('receipt')}
+        pending.update(status='QUEUED', attempts=0)
+        self.files.atomic(self.path, pending)
+        result_path = self.root / 'items/50/result.json'
+        before_delivery, before_result = self.path.read_bytes(), result_path.read_bytes()
+        path = self.root / 'state/continuation.json'
+        state = J.load(self.root, path.read_bytes())
+        state['supply']['version'] = S.VERSION
+        self.target['opaque_original_metadata'] = 'x' * J.COMPACT_AT
+        state['supply']['jobs'].append(deepcopy(self.target))
+        J.save(self.root, state, atomic=self.files.atomic, exclusive=self.files.exclusive)
+        self.assertIsNone(self.accepted())
+        before = S.jobs(self.root)
+        before_size = path.stat().st_size
+
+        error = ValueError('closed_jobs_control_bound_no_truncation')
+        with patch.object(S, 'process_alive', return_value=False):
+            self.assertEqual(loop._observe_native_failure(self.root, error, research_only=True), 'PROGRESS')
+        self.assertEqual(S.jobs(self.root), before)
+        self.assertLess(path.stat().st_size, before_size - 100000)
+        self.assertEqual(self.path.read_bytes(), before_delivery)
+        self.assertEqual(result_path.read_bytes(), before_result)
+
+        _, _, records = J._current(self.root)
+        self.assertEqual(len(records), 1)
+        closure = records[max(records)]['closure']
+        self.assertEqual(closure['policy'], 'DURABLE_UNSIGNED_QUEUED_RESULT_V1')
+        self.assertNotIn('receipt_sha256', closure)
+        self.assertEqual(closure['outbox_sha256'], J.digest(before_delivery))
+        self.assertEqual(closure['result_file_sha256'], J.digest(before_result))
+        with patch.object(S, 'process_alive', return_value=False):
+            self.assertEqual(loop._observe_native_failure(self.root, error, research_only=True), 'WAIT_NATIVE_REPAIR')
+        self.assertEqual(S.jobs(self.root), before)
+
+    def test_capacity_repair_does_not_archive_delivery_scope_or_attempted_result(self):
+        for research_only, attempts in ((False, 0), (True, 1)):
+            with self.subTest(research_only=research_only, attempts=attempts):
+                pending = {k: v for k, v in self.row.items() if not k.startswith('receipt')}
+                self.files.atomic(self.path, dict(pending, status='QUEUED', attempts=attempts))
+                path = self.root / 'state/continuation.json'
+                state = J.load(self.root, path.read_bytes())
+                state['supply']['version'] = S.VERSION
+                if not any(job['item'] == self.target['item'] for job in state['supply']['jobs']):
+                    self.target['opaque_original_metadata'] = 'x' * J.COMPACT_AT
+                    state['supply']['jobs'].append(deepcopy(self.target))
+                    J.save(self.root, state, atomic=self.files.atomic, exclusive=self.files.exclusive)
+                with patch.object(S, 'process_alive', return_value=False):
+                    self.assertEqual(loop._observe_native_failure(
+                        self.root, ValueError('closed_jobs_control_bound_no_truncation'),
+                        research_only=research_only), 'WAIT_NATIVE_REPAIR')
+                self.assertEqual(J._current(self.root)[2], {})
+                self.assertEqual(J.decoded(self.path.read_bytes())['attempts'], attempts)
+
 
 if __name__=='__main__':unittest.main()
