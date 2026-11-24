@@ -98,6 +98,62 @@ class GeneratorBehaviorTests(unittest.TestCase):
             self.assertNotIn(row["status"], ("READY", "PASS", "QUALIFIED"))
         self.assertEqual((self.spec, self.universe), before)
 
+    def test_single_symbol_receipt_only_resolves_the_covered_proposal(self):
+        self.universe["coverage"] = "incomplete"
+        before = G.generate_page(self.spec, self.universe, [])
+        self.universe["symbol_coverage"] = [{
+            "symbol": "BTCUSDT", "start": "2026-09-28T00:00:00Z", "end": "2026-10-16T00:00:00Z",
+            "known_at": "2026-08-01T00:00:00Z", "data_sha256": self.spec["data_snapshot"]["sha256"],
+            "receipt_sha256": "f" * 64,
+        }]
+        result = G.generate_page(self.spec, self.universe, [])
+        self.assertEqual(before["universe_coverage"]["status"], result["universe_coverage"]["status"])
+        self.assertEqual(result["universe_coverage"]["status"], "UNKNOWN")
+        self.assertEqual(identifiers(before), identifiers(result))
+        for row in result["candidates"]:
+            if row["symbol"] == "BTCUSDT":
+                self.assertEqual(row["status"], "PROPOSED")
+                self.assertEqual(row["provenance"]["single_symbol_coverage_receipts"], ["f" * 64])
+                self.assertEqual(row["registration_status"], "NOT_REGISTERED")
+            else:
+                self.assertIn("INCOMPLETE_HISTORICAL_UNIVERSE", row["data_pending_reasons"])
+        failed = next(row for row in before["candidates"] if row["symbol"] == "BTCUSDT")
+        dedup = G.generate_page(self.spec, self.universe, [{"trial_id": failed["trial_id"], "status": "FAILED"}])
+        self.assertNotIn(failed["trial_id"], identifiers(dedup))
+        self.assertEqual(dedup["counts"]["registered_unique"], 0)
+
+    def test_symbol_evidence_respects_full_dependency_span_and_frozen_data(self):
+        self.universe["coverage"] = "incomplete"
+        self.universe["symbol_coverage"] = [{
+            "symbol": "BTCUSDT", "start": "2026-10-01T00:00:00Z", "end": "2026-10-15T00:00:00Z",
+            "known_at": "2026-08-01T00:00:00Z", "data_sha256": self.spec["data_snapshot"]["sha256"],
+            "receipt_sha256": "f" * 64,
+        }]
+        before = G.generate_page(self.spec, self.universe, [], limit=1)
+        self.assertTrue(all(row["status"] == "DATA_PENDING" for row in before["candidates"]))
+        receipt = self.universe["symbol_coverage"][0]
+        receipt.update(start="2026-09-28T00:00:00Z", end="2026-10-16T00:00:00Z")
+        with self.assertRaises(ValueError):
+            G.generate_page(self.spec, self.universe, [], cursor=before["next_cursor"])
+        self.spec["data_snapshot"]["sha256"] = "d" * 64
+        result = G.generate_page(self.spec, self.universe, [])
+        self.assertTrue(all(row["status"] == "DATA_PENDING" for row in result["candidates"]))
+
+    def test_symbol_receipts_do_not_supply_cross_sectional_coverage(self):
+        self.universe["coverage"] = "incomplete"
+        self.universe["symbol_coverage"] = [
+            {"symbol": symbol, "start": "2026-09-28T00:00:00Z", "end": "2026-10-16T00:00:00Z",
+             "known_at": "2026-08-01T00:00:00Z", "data_sha256": self.spec["data_snapshot"]["sha256"],
+             "receipt_sha256": "f" * 64}
+            for symbol in ("BTCUSDT", "ETHUSDT")
+        ]
+        family = self.spec["families"][0]
+        target = family["expression"]["args"][0]
+        family["expression"]["args"][0] = {"op": "rank_at_same_time", "scope": "full_point_in_time_universe", "args": [target]}
+        page = G.generate_page(self.spec, self.universe, [])
+        self.assertTrue(page["candidates"])
+        self.assertTrue(all(row["cross_sectional"] and row["status"] == "DATA_PENDING" for row in page["candidates"]))
+
     def test_renaming_and_reordering_do_not_create_new_trials(self):
         initial = G.generate_page(self.spec, self.universe, [], limit=100)
         self.spec["campaign_id"] = "another-name"
