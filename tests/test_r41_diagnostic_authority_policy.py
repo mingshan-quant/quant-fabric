@@ -37,12 +37,18 @@ class ExactDiagnosticPolicy(unittest.TestCase):
   first=F.consume(self.root,document([row,other]),self.wait)
   self.assertEqual(first['diagnostic_no_action'],1)
   self.assertEqual(self.state()['successor_followups'][key]['status'],'NO_ACTION_DIAGNOSTIC')
-  self.assertEqual(self.state()['successor_followups'][other_key],reserved)
+  observed=self.state()['successor_followups'][other_key]
+  self.assertEqual({k:observed[k] for k in reserved},reserved)
+  self.assertEqual(observed['successor_observation'],{'state':'UNKNOWN','reason':'reservation_candidates'})
+  self.assertEqual(observed['successor_completion'],'UNKNOWN')
+  self.assertIsInstance(observed['completion_observed_at'],str)
+  self.assertEqual(set(observed)-set(reserved),{'successor_observation','successor_completion','completion_observed_at'})
+  first_observation=observed
   self.assertEqual(self.state()['result_events'][key],old)
   second=F.consume(self.root,document([other,row,row]),self.wait)
   self.assertEqual(second['diagnostic_no_action'],0)
   self.assertNotIn('pending_result',self.state())
-  self.assertEqual(self.state()['successor_followups'][other_key],reserved)
+  self.assertEqual(self.state()['successor_followups'][other_key],first_observation)
   self.assertEqual(second['applied_results'],0)
   self.assertEqual(S.jobs(self.root),[])
  def test_wrong_package_or_class_not_diagnostic(self):

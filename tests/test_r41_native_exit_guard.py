@@ -143,7 +143,7 @@ class NativeExitGuardTests(unittest.TestCase):
         with patch.object(boot, "process_start_ticks", return_value=123):
             self.assertEqual(self.bot.process(), "original_result")
         path, heartbeat = boot.atomic.call_args.args
-        self.assertEqual(path, "/state/guardian_heartbeat.json")
+        self.assertEqual(Path(path), Path("/state/guardian_heartbeat.json"))
         cursor = heartbeat["analysis_cursor"]
         self.assertEqual((cursor["state"], cursor["timeframe"]), ("CACHED_AFTER_PROCESS", "1m"))
         self.assertEqual(cursor["pairs"][PAIR], dict(state="OBSERVED",
