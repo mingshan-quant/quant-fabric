@@ -54,4 +54,3 @@ Main依SOP补缺/验证/去冗余；外部验必要约束，内部复用类型�
 - 等待类失败写终态、直拷在用SQLite→分可重试，用一致性快照。
 
 模型身份分记provider/base_url、请求与response.model、原effort/映射、实际版本、源时刻及费用；xhigh与Ultra不等同。成绩按SOP的G1/O1/G2取原证，缺源UNKNOWN，不重置原计时。
-
