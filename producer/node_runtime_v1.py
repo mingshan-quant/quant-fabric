@@ -431,11 +431,23 @@ def _stage_spec(root,job,execution,tag,interval):
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
  if job.get('research_funding_contract') == 'RAW_MS_FUNDING_EXIT_ENTRY_V1':
+  from producer import runtime_context_v1 as R
   from producer import research_funding_clock as Funding
   module=Path(Funding.__file__).resolve()
-  binding['research_funding_clock']={'path':str(module),'bytes':module.stat().st_size,
-   'sha256':S.file_hash(module),'contract':Funding.make_binding(
-    Path(cfg['datadir']),execution['context']['manifest'],cfg['exchange']['pair_whitelist'])}
+  source={'bytes':module.stat().st_size,'sha256':S.file_hash(module)}
+  contract=Funding.make_binding(Path(cfg['datadir']),execution['context']['manifest'],
+                                cfg['exchange']['pair_whitelist'])
+  retained=execution['loaded']['loaded_files'].get('producer/research_funding_clock.py')
+  if retained is not None and retained['sha256']!=source['sha256']:
+   # The result reader already validated the retained manifest and old plan.
+   # Reconstruct the old receipt shape; never run a stage with these pins.
+   old_sha=R._ORIGINAL_MARK_FUNDING_SHA256
+   _need(retained['sha256']==old_sha==execution['plan']['identity']['research_funding']['model_sha256']
+    and all(p['rate_type_coverage']=='LEGACY_NOT_STOCK_VERIFIED' for p in contract['pairs'].values()),
+    'local_original_funding_stage_binding')
+   source={k:retained[k] for k in ('bytes','sha256')}
+   for p in contract['pairs'].values():del p['rate_type_coverage']
+  binding['research_funding_clock']={'path':str(module),**source,'contract':contract}
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
   '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]

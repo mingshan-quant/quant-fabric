@@ -819,7 +819,11 @@ def _fresh_coordinate(family,row):
     return [family,row['param_id'],row['ema_fast'],row['ema_slow'],*values]
 
 
-def _fresh_input(context):
+# The original untyped mark-deviation replay source, for reading settled plans.
+_ORIGINAL_MARK_FUNDING_SHA256 = 'd27dfe063041aa226d1296374bb8827126091a39965c1ee7f919f48b9ef56419'
+
+
+def _fresh_input(context, *, settled_original_funding=False):
     common=_local_identity(context)
     # Input aliases, filesystem paths and engineering releases cannot create a
     # second economic trial. The outer frozen binding still pins the real bytes.
@@ -832,8 +836,13 @@ def _fresh_input(context):
             from producer import research_funding_clock as Funding
             original=Funding.make_binding(Path(context['config']['datadir']),context['manifest'],
                                           configuration['execution_pairs'])
+            model_sha256=S.file_hash(Path(Funding.__file__).resolve())
+            if settled_original_funding:
+                if any(p['rate_type_coverage']!='LEGACY_NOT_STOCK_VERIFIED' for p in original['pairs'].values()):
+                    raise ValueError('fresh_original_funding_requires_untyped_pages')
+                model_sha256=_ORIGINAL_MARK_FUNDING_SHA256
             economic['research_funding']={'method':original['method'],
-                'model_sha256':S.file_hash(Path(Funding.__file__).resolve()),
+                'model_sha256':model_sha256,
                 'pages':{pair:[{k:page[k] for k in ('bytes','sha256','rows')} for page in selected['pages']]
                          for pair,selected in original['pairs'].items()}}
         return economic, {'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
@@ -989,11 +998,11 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
     return I.make_native_preheat_plan(root,input_version,target,attempt)
 
 
-def _fresh_candidate(root,context,catalogue,member,state,index):
+def _fresh_candidate(root,context,catalogue,member,state,index,*,settled_original_funding=False):
     configured=context.get('research_configuration') is not None
     if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False),
                                         panel_kind=member.get('research_panel_kind','futures'))
-    economic,evaluation=_fresh_input(context)
+    economic,evaluation=_fresh_input(context,settled_original_funding=settled_original_funding)
     identity={'version':FRESH_VERSION,'catalogue_id':catalogue['catalogue_id'],'member_id':member['member_id'],
               'mechanism_semantic_sha256':member['mechanism_semantic_sha256'],'execution_config':economic['execution_config'],
               'timerange':economic['timerange'],'data_sha256':economic['data_sha256'],'engine':economic['engine'],
@@ -1055,7 +1064,17 @@ def _read_fresh_plan(root,state,pointer,plan,context):
         raise ValueError('fresh_catalogue_original_changed')
     members=[m for m in expected_catalogue['identity']['members']if m['member_id']==plan.get('member_id')]
     if len(members)!=1 or members[0]['eligible']is not True:raise ValueError('fresh_member_not_eligible')
-    expected=_fresh_candidate(root,context,expected_catalogue,members[0],state,_fresh_history(root))
+    history=_fresh_history(root)
+    expected=_fresh_candidate(root,context,expected_catalogue,members[0],state,history)
+    if (expected['plan_id']!=pointer['plan_id']
+            and plan['identity'].get('research_funding',{}).get('model_sha256')==_ORIGINAL_MARK_FUNDING_SHA256):
+        # Resolve the immutable result before reconstructing the old identity.
+        # An unstarted or in-flight plan must use its original running release.
+        settled=C.research_followup(root,state,pointer['plan_id'])
+        if not settled['parent_result_sha256']:
+            raise ValueError('fresh_original_funding_result_required')
+        expected=_fresh_candidate(root,context,expected_catalogue,members[0],state,history,
+                                  settled_original_funding=True)
     if 'parent_feedback'in plan:
         from consume_feedback import validate_native_parent
         parent=validate_native_parent(root,plan['parent_feedback'],members[0]['family'],members[0].get('pair'))
@@ -1119,6 +1138,8 @@ def preregister_fresh(root,input_version):
             if not jobs or any(j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in jobs):
                 return {'state':'EXISTING_NATIVE_PLAN','plan_id':previous['plan_id'],'reserved':False}
             if len(jobs)!=1:raise ValueError('fresh_previous_plan_not_unique')
+        previous_original_funding=(previous is not None and previous['binding']['input_version']==input_version
+            and previous['identity'].get('research_funding',{}).get('model_sha256')==_ORIGINAL_MARK_FUNDING_SHA256)
         target=C._safe(root,relative)
         if target.exists()and S.load(target)!=catalogue:raise ValueError('fresh_input_alias_or_catalogue_conflict')
         S.exclusive(target,S.canonical(catalogue)+b'\n')
@@ -1154,6 +1175,10 @@ def preregister_fresh(root,input_version):
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
             if plan['plan_id']in seen:continue
             if plan.get('research_question_sha256')in questions:continue
+            if previous_original_funding and member['member_id']==previous['member_id']:
+                # A reader upgrade alone does not give this exercised input a
+                # new trial. Advance the existing profile cursor instead.
+                continue
             local_matches=[{k:j.get(k)for k in ('item','candidate_hash','param_id','stage','timerange',
                 'result_sha256','status')}for j in state['supply']['jobs']
                 if any(j.get('candidate_hash')==q[0] and type(j.get('data_sha256'))is dict

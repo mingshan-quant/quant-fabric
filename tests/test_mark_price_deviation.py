@@ -186,6 +186,8 @@ class MarkPriceDeviation(unittest.TestCase):
         import node_runtime_v1 as node
         import input_versions as inputs
         import research_item as runner
+        import result_delivery as delivery
+        from producer import runtime_context_v1 as runtime
 
         cfg = profile("reversion")
         # The reusable original-receipt fixture anchors ETH first.
@@ -217,7 +219,12 @@ class MarkPriceDeviation(unittest.TestCase):
             value = dict(supply.load(path), candidate_hash=prior["candidate_hash"])
             supply.atomic(path, value)
             supply.update_job(self_case.root, prior["candidate_hash"], result_sha256=supply.file_hash(path))
-        with patch.object(configured, "configuration", return_value=cfg), \
+        current_input = runtime._fresh_input
+        def original_input(context, **kwargs):
+            return current_input(context, settled_original_funding=True)
+
+        with patch.object(runtime, "_fresh_input", side_effect=original_input), \
+             patch.object(configured, "configuration", return_value=cfg), \
              patch.object(configured.ConfiguredQueue, "setUp", setup_schema2), \
              patch.object(inputs, "publish", side_effect=publish_original_pages):
             case.setUp()
@@ -255,13 +262,16 @@ class MarkPriceDeviation(unittest.TestCase):
 
         case.engine = types.MethodType(joint_engine, case)
         with case.scope():
-            self.assertEqual(node._inside_worker(case.root, case.job["item"]), 0)
-            validated = node.validate_local_result(case.root, case.job)
+            with self.assertRaisesRegex(ValueError, "research_parent_unsettled"):
+                runtime.native_active_plan(case.root, supply.state_locked(case.root))
+            with patch.object(runtime, "_fresh_input", side_effect=original_input):
+                self.assertEqual(node._inside_worker(case.root, case.job["item"]), 0)
+                validated = node.validate_local_result(case.root, case.job)
+                completed = loop.finish_research(case.root, case.job, 0)
             self.assertEqual(validated["funding_evidence"], "UNKNOWN")
             self.assertEqual(validated["research_funding_execution"], "SIMULATED_RAW_SETTLEMENT_MODEL")
             self.assertEqual(validated["formal_qualification"], "NOT_EVALUATED")
             self.assertTrue(validated["counts_as_effective_research"])
-            completed = loop.finish_research(case.root, case.job, 0)
             self.assertEqual(completed["status"], "LOCAL_RESULT_READY")
             rows = [r for r in supply.journal_rows(case.root / "records/qfthin_research.jsonl")
                     if r.get("item") == case.job["item"] and r.get("classification") == "RESEARCH_ITEM"]
@@ -271,12 +281,39 @@ class MarkPriceDeviation(unittest.TestCase):
             self.assertEqual(decision["reason"], "UNQUALIFIED_DEVELOPMENT_RESULT")
             self.assertEqual(decision["parent_result_sha256"], completed["result_sha256"])
             C.validate_research_followup(case.root, supply.state_locked(case.root), decision)
+            state = supply.state_locked(case.root)
+            pointer = runtime.local_pointer(state)
+            plan_path = case.root / pointer["manifest"]
+            plan_bytes = plan_path.read_bytes()
+            plan = runtime.native_active_plan(case.root, state)
+            self.assertEqual(plan["plan_id"], case.job["local_plan_id"])
+            self.assertEqual(plan_path.read_bytes(), plan_bytes)
+
+            context = runtime.local_context(case.root, case.job["input_version"])
+            new_input, _ = current_input(context)
+            self.assertNotEqual(new_input["research_funding"]["model_sha256"],
+                                plan["identity"]["research_funding"]["model_sha256"])
 
             path = case.item / "result.json"
             original = path.read_bytes()
+            result = json.loads(original)
+            queued = delivery.queue(case.root, case.job["item"], case.job["param_id"], result, "TEST")
+            self.assertEqual(queued, delivery.queue(
+                case.root, case.job["item"], case.job["param_id"], result, "TEST"))
+            self.assertEqual(queued["result"]["result_file_sha256"], completed["result_sha256"])
+
+            registration = runtime.preregister_fresh(case.root, case.job["input_version"])
+            self.assertTrue(registration["state"].startswith("WAIT_"))
+            after = supply.state_locked(case.root)
+            self.assertEqual(runtime.local_pointer(after), pointer)
+            self.assertEqual(after["supply"]["jobs"], state["supply"]["jobs"])
+
             changed = json.loads(original);changed["funding_evidence"] = "RAW_SETTLEMENT_REPLAY_REQUIRED"
             supply.atomic(path, changed)
-            with self.assertRaisesRegex(ValueError, "local_result_scope"):
+            with self.assertRaisesRegex(ValueError, "research_parent_result_changed"):
+                runtime.native_active_plan(case.root, state)
+            with patch.object(runtime, "_fresh_input", side_effect=original_input), \
+                 self.assertRaisesRegex(ValueError, "local_result_scope"):
                 node.validate_local_result(case.root, completed)
             path.write_bytes(original)
 
