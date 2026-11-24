@@ -109,12 +109,20 @@ class NativeAcceptance(unittest.TestCase):
         with patch.object(S, 'process_alive', return_value=False):
             self.assertEqual(loop._observe_native_failure(self.root, error, research_only=True), 'WAIT_NATIVE_REPAIR')
         self.assertEqual(S.jobs(self.root), before)
+        self.files.atomic(self.path, self.row)
+        self.assertEqual(S.jobs(self.root), before)
+        self.assertEqual(J.decoded(self.path.read_bytes())['status'], 'VERIFIED')
+        self.assertEqual(J._current(self.root)[2][max(records)]['closure'], closure)
 
     def test_capacity_repair_does_not_archive_delivery_scope_or_attempted_result(self):
-        for research_only, attempts in ((False, 0), (True, 1)):
-            with self.subTest(research_only=research_only, attempts=attempts):
+        for research_only, attempts, has_transport in ((False, 0, False), (True, 1, False), (True, 0, True)):
+            with self.subTest(research_only=research_only, attempts=attempts, has_transport=has_transport):
                 pending = {k: v for k, v in self.row.items() if not k.startswith('receipt')}
                 self.files.atomic(self.path, dict(pending, status='QUEUED', attempts=attempts))
+                if has_transport:
+                    transport = J.encoded({'kind': 'RESEARCH_RESULT', 'result_sha256': self.row['result_sha256']})
+                    ref = 'outbox/result_transports/' + J.digest(transport) + '.json'
+                    self.files.exclusive(self.root / ref, transport)
                 path = self.root / 'state/continuation.json'
                 state = J.load(self.root, path.read_bytes())
                 state['supply']['version'] = S.VERSION

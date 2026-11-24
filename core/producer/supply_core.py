@@ -490,6 +490,17 @@ def save_state(root, state, *, allow_unsigned_queued=False):
         except BlockingIOError:
             eligible = None
         else:
+            # The transport is written before the outbox attempt counter. Only
+            # the research-only volume without a transport store proves this
+            # is local queued work, even after an interrupted send elsewhere.
+            if allow_unsigned_queued:
+                try:
+                    (Path(root) / "outbox/result_transports").lstat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    allow_unsigned_queued = False
+
             def eligible(job):
                 import result_delivery as delivery
                 import contract_v1 as contract
