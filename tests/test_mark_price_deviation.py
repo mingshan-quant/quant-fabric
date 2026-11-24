@@ -186,6 +186,7 @@ class MarkPriceDeviation(unittest.TestCase):
         import node_runtime_v1 as node
         import input_versions as inputs
         import research_item as runner
+        import result_delivery as delivery
         from producer import runtime_context_v1 as runtime
 
         cfg = profile("reversion")
@@ -295,6 +296,18 @@ class MarkPriceDeviation(unittest.TestCase):
 
             path = case.item / "result.json"
             original = path.read_bytes()
+            result = json.loads(original)
+            queued = delivery.queue(case.root, case.job["item"], case.job["param_id"], result, "TEST")
+            self.assertEqual(queued, delivery.queue(
+                case.root, case.job["item"], case.job["param_id"], result, "TEST"))
+            self.assertEqual(queued["result"]["result_file_sha256"], completed["result_sha256"])
+
+            registration = runtime.preregister_fresh(case.root, case.job["input_version"])
+            self.assertTrue(registration["state"].startswith("WAIT_"))
+            after = supply.state_locked(case.root)
+            self.assertEqual(runtime.local_pointer(after), pointer)
+            self.assertEqual(after["supply"]["jobs"], state["supply"]["jobs"])
+
             changed = json.loads(original);changed["funding_evidence"] = "RAW_SETTLEMENT_REPLAY_REQUIRED"
             supply.atomic(path, changed)
             with self.assertRaisesRegex(ValueError, "research_parent_result_changed"):

@@ -1138,6 +1138,8 @@ def preregister_fresh(root,input_version):
             if not jobs or any(j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in jobs):
                 return {'state':'EXISTING_NATIVE_PLAN','plan_id':previous['plan_id'],'reserved':False}
             if len(jobs)!=1:raise ValueError('fresh_previous_plan_not_unique')
+        previous_original_funding=(previous is not None and previous['binding']['input_version']==input_version
+            and previous['identity'].get('research_funding',{}).get('model_sha256')==_ORIGINAL_MARK_FUNDING_SHA256)
         target=C._safe(root,relative)
         if target.exists()and S.load(target)!=catalogue:raise ValueError('fresh_input_alias_or_catalogue_conflict')
         S.exclusive(target,S.canonical(catalogue)+b'\n')
@@ -1173,6 +1175,10 @@ def preregister_fresh(root,input_version):
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
             if plan['plan_id']in seen:continue
             if plan.get('research_question_sha256')in questions:continue
+            if previous_original_funding and member['member_id']==previous['member_id']:
+                # A reader upgrade alone does not give this exercised input a
+                # new trial. Advance the existing profile cursor instead.
+                continue
             local_matches=[{k:j.get(k)for k in ('item','candidate_hash','param_id','stage','timerange',
                 'result_sha256','status')}for j in state['supply']['jobs']
                 if any(j.get('candidate_hash')==q[0] and type(j.get('data_sha256'))is dict
