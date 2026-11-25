@@ -16,6 +16,7 @@ from producer.historical_return_strategy import from_candidate
 
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
+SCAN_ADVANCED = "SCAN_ADVANCED"
 
 
 class _Paused(Exception):
@@ -152,7 +153,7 @@ def _register(root, trial, spec):
 
 
 def refill(root):
-    """Offer one original READY item, without a new queue or process."""
+    """Offer one READY item or report that a nonterminal scan page was saved."""
     if not (os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1"
             and os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") == "1"):
         return None
@@ -274,4 +275,6 @@ def _refill_locked(root, raw, request_sha):
         if len(core.canonical(state)) + 1 > core.MAX_STATE:
             state.update(stop="FROZEN_CURSOR_BOUND", cursor=None)
         core.atomic(root / SCAN_STATE, state)
+    if result is None and state["cursor"] is not None:
+        return SCAN_ADVANCED
     return result

@@ -803,6 +803,8 @@ def _native_registered_once(root,revisited):
                     with snapshot_writes(root):S.observe_changed(root,nr_evaluation={
                         "state":"WAIT_GENERATED_INPUT","file":Path(exc.filename).name if exc.filename else None})
                     return None
+                if supplied==generated_history_supply.SCAN_ADVANCED:
+                    return 'PROGRESS'
                 if supplied is not None:
                     registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):

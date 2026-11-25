@@ -230,6 +230,39 @@ class NativeGeneratedSupply(unittest.TestCase):
                 prepare.assert_not_called()
                 self.assertFalse((self.root/supply.SCAN_STATE).exists())
 
+    def test_resident_reaches_supported_later_page_before_waiting(self):
+        import loop
+        from producer import runtime_context_v1
+
+        campaign_path = self.root/"campaign.json"
+        spec = json.loads(campaign_path.read_bytes())
+        spec["families"][0]["parameter_grid"]["lookback"] = ["12h", "6h"]
+        self.request["campaign"] = self.pin(campaign_path, spec)
+        self.pin(self.root/supply.REQUEST, self.request)
+        waits = []
+        self_test = self
+
+        class StopAfterFirstWait:
+            def is_set(self):
+                return bool(waits)
+
+            def wait(self, seconds):
+                # The first legitimate wait is resource admission after the supported page.
+                ready = research.next_registered_evaluation(self_test.root)
+                self_test.assertIsNotNone(ready)
+                waits.append(seconds)
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                research, "register_nr_feedback_diagnostic", return_value=None), patch.object(
+                runtime_context_v1, "native_mode", return_value=True), patch.object(
+                runtime_context_v1, "bootstrap_native"), patch.object(
+                loop, "native_iteration", side_effect=lambda root, **_: loop._native_registered_evaluation(root)), patch.object(
+                loop, "guardrails", return_value={"ok":False}):
+            loop.native_resident(self.root, research_only=True, stop=StopAfterFirstWait())
+        self.assertEqual(waits, [30])
+        final = supply.core.load(self.root/supply.SCAN_STATE, {})
+        self.assertEqual((final["scanned"],final["unmatched_count"],final["stop"]), (2,1,"SOURCE_SPACE_SCANNED"))
+
     def test_paused_or_signing_loop_cannot_offer_a_candidate(self):
         with patch.object(research, "_joint_once_loopback"):
             with patch.dict(os.environ, QF_LOCAL_RESEARCH_ONLY="0"):
