@@ -61,6 +61,13 @@ class Classification(unittest.TestCase):
   self.assertEqual(self.classify()['status'],'NOT_APPLICABLE')
   with sqlite3.connect(target)as c:c.execute('INSERT INTO signals VALUES("late","fact")')
   self.assertEqual(self.classify()['status'],'UNKNOWN')
+ def test_original_packet_without_journal_cannot_exclude_an_empty_journal_on_disk(self):
+  self.fixture('FAILED_UNINITIALIZED_START')
+  other=F.HubBackupTests();other.setUp();self.addCleanup(other.doCleanups)
+  _,_,journal=other.initialized_retired_fixture()
+  self.f.missing.with_name('entry_attempts.sqlite3').write_bytes(journal.read_bytes())
+  result=self.classify()
+  self.assertEqual((result['status'],result['reason']),('UNKNOWN','HUB_MISSING_TRADES_LOAD_EVIDENCE'))
  def test_unloaded_binding_success_for_prepared_is_not_retirement(self):
   self.fixture()
   with sqlite3.connect(self.f.paths[1])as c:
@@ -87,11 +94,16 @@ class Classification(unittest.TestCase):
   bad='0'*64;run='live-'+'0'*32
   with sqlite3.connect(self.f.paths[1])as c:c.execute('INSERT INTO runs VALUES(?,?,?,?)',(run,B.wire(dict(run_id=run,package_sha256=bad,mode='LIVE',loaded_runtime='UNKNOWN')),bad,'STOPPED'))
   v=self.money();self.assertEqual(v['status'],'UNKNOWN');self.assertIsNone(v['filled_orders']);self.assertIsNone(v['fees']);self.assertIsNone(v['funding']);self.assertIsNone(v['net_profit'])
-  self.assertEqual(v['never_loaded_not_applicable'][0]['package_sha256'],self.digest)
+  retired={row['run_id']:row for row in v['never_loaded_not_applicable']}
+  self.assertEqual(set(retired),{self.run})
+  self.assertEqual((retired[self.run]['package_sha256'],retired[self.run]['reason']),
+                   (self.digest,'HISTORICAL_COMPLETE_NEVER_LOADED_RETIREMENT'))
   gaps={g['package_sha256']:g for g in v['cost_gaps']};self.assertIn(bad,gaps);self.assertEqual(gaps[bad]['run_id'],run)
+  self.assertEqual(gaps[bad]['retirement_classification']['status'],'UNKNOWN')
+  self.assertNotIn(self.digest,gaps)
   self.assertIn(self.f.digest,gaps);self.assertEqual(v['databases'],[str(self.f.paths[-1])])
   text=self.ns['_owner_scale_markdown']({'scheduled_at':'2026-11-17T00:00:00Z'},{'owner_scale_v1':{'LIVE':v,'TEST':dict(v,never_loaded_not_applicable=[])},'engine':{},'feedback':{}},{'window':{'start':'2026-11-16T00:00:00Z','end':'2026-11-17T00:00:00Z'}},False)
-  self.assertIn('LIVE已证不适用：历史未加载即退役run '+self.run,text);self.assertIn('LIVE缺证：run '+run,text);self.assertIn('不补零',text)
+  self.assertIn('全日净额 UNKNOWN USDT',text);self.assertIn('不补零',text)
  def test_rejected_retirement_does_not_discard_its_gap_or_later_valid_database(self):
   self.fixture();self.money_fixture();self.path.unlink();v=self.money()
   self.assertEqual(v['status'],'UNKNOWN');self.assertEqual(v['never_loaded_not_applicable'],[])
