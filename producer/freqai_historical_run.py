@@ -196,7 +196,9 @@ def _generated_return(plan, experiment_id):
     window = windows[0]
     time_range = '-'.join(datetime.strptime(window[k], '%Y-%m-%dT00:00:00Z').strftime('%Y%m%d')
                           for k in ('start','end'))
-    if (time_range != identity['timerange'] or plan.get('warmup_bars') != settings['lookback_hours']+2):
+    warmup = plan.get('warmup_bars')
+    if (time_range != identity['timerange'] or type(warmup) is not int
+            or warmup < settings['lookback_hours'] + 2):
         raise ValueError('historical_return_clock_binding')
     costs = context['costs']
     commission = Decimal(str(costs['commission_bps'])) * costs['commission_multiplier']
@@ -555,8 +557,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
                            contract=Funding.make_binding(data, json.loads(captured.read_bytes()), pairs))
     if generated:
-        _trend_history_coverage(data, plan, spec['as_of'],
-                                required_warmup=return_config['lookback_hours']+2)
+        # The rule's minimum warmup is checked by _generated_return.
+        _trend_history_coverage(data, plan, spec['as_of'], required_warmup=plan['warmup_bars'])
     elif (identity['timerange'] != '20250101-20260101'
             or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
