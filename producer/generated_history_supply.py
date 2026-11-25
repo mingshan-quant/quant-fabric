@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from decimal import Decimal
 from hashlib import sha256
+from heapq import nsmallest
 from pathlib import Path
 import json
 import math
@@ -591,19 +592,25 @@ def _coarse_plan(root, origin):
     return base, value
 
 
+def _coarse_link(origin, previous, row):
+    body = row["result"]
+    transitions = {"READY": ("RUNNING",), "RUNNING": ("RESULT", "FAILED"),
+                   "RESULT": ("DECIDED",)}
+    if (row.get("correction_of") != previous["record_id"]
+            or not research._offline_record_digest_valid(row)
+            or body["kind"] != COARSE_KIND
+            or body["registration_record_id"] != origin["record_id"]
+            or body["state"] not in transitions.get(previous["result"]["state"], ())
+            or (body["state"] == "DECIDED" and body["result"] != previous["record_id"])):
+        raise ValueError("coarse_lifecycle_changed")
+
+
 def _coarse_latest(root, origin):
     state = origin
     for row in _coarse_scan(root):
         if row.get("experiment_id") != origin["experiment_id"] or row == origin:
             continue
-        body = row["result"]
-        next_state = {"READY": "RUNNING", "RUNNING": "RESULT"}.get(state["result"]["state"])
-        if (row.get("correction_of") != state["record_id"]
-                or not research._offline_record_digest_valid(row)
-                or body["kind"] != COARSE_KIND
-                or body["registration_record_id"] != origin["record_id"]
-                or body["state"] != next_state):
-            raise ValueError("coarse_lifecycle_changed")
+        _coarse_link(origin, state, row)
         state = row
     return state
 
@@ -611,6 +618,8 @@ def _coarse_latest(root, origin):
 def _coarse_result(root, origin, base, plan):
     """Resume only the missing members of the same READY, using the original SDK."""
     state = _coarse_latest(root, origin)
+    if state["result"]["state"] in ("DECIDED", "FAILED"):
+        return state
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
     if state["result"]["state"] == "READY":
@@ -704,6 +713,100 @@ def _coarse_result(root, origin, base, plan):
     return decide(state)
 
 
+def _coarse_survivors(root, scope, block_counts):
+    """Read only positive outcomes from intact, terminal blocks of this scope."""
+    open_blocks = {}
+    for row in _coarse_scan(root):
+        body = row.get("result")
+        if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
+            continue
+        block, state = row["experiment_id"], body["state"]
+        if state == "READY" and body["scope"] == scope:
+            if block in open_blocks or not research._offline_record_digest_valid(row):
+                raise ValueError("coarse_fine_origin")
+            open_blocks[block] = row, row
+        elif block in open_blocks:
+            origin, previous = open_blocks[block]
+            _coarse_link(origin, previous, row)
+            if state == "DECIDED":
+                summary = _read(root, previous["result"]["output"])
+                members = {item["trial"]: item for item in summary["members"]}
+                for trial in summary["advance"]:
+                    member = members[trial]
+                    net = Decimal(str(member["costs"]["net_usdt"]))
+                    if member["state"] != "ADVANCE" or not net.is_finite() or net <= 0:
+                        raise ValueError("coarse_fine_survivor")
+                    yield -net, trial, origin, row, member
+            if state in ("DECIDED", "FAILED"):
+                block_counts[state] += 1
+                del open_blocks[block]
+            else:
+                open_blocks[block] = origin, row
+    if open_blocks:
+        raise ValueError("coarse_fine_scope_unsettled")
+
+
+def _coarse_fine_plan(root, trial, origin, decided, member):
+    base, ready = _coarse_plan(root, origin)
+    member_path = base / "members" / (trial + ".json")
+    if member["path"] != str(member_path) or member["trades"] < ready["minimum_trades"]:
+        raise ValueError("coarse_fine_member_binding")
+    evidence = history.pinned(dict(path=str(member_path), bytes=member_path.stat().st_size,
+                                   sha256=member["sha256"]), limit=64_000_000)
+    with evidence.open("rb") as stream:
+        raw = stream.read(64_000_001)
+    if len(raw) > 64_000_000 or core.digest(raw) != member["sha256"]:
+        raise ValueError("historical_input_changed")
+    finished = json.loads(raw)
+    value = finished["value"]
+    if (finished["registration_record_id"] != origin["record_id"]
+            or finished["sha256"] != core.digest(value) or value["candidate"] != trial
+            or value["state"] != "ADVANCE" or len(value["trades"]) != member["trades"]
+            or value["costs"] != member["costs"]):
+        raise ValueError("coarse_fine_member_result")
+    spec = ready["members"][trial]
+    plan = _read(root, spec["inputs"]["plan"])
+    plan["counts_as_new_hypothesis"] = False
+    return trial, spec, plan, decided["record_id"], member
+
+
+def _coarse_register_fine(root, trial, spec, plan, parent, member):
+    recipe = history.recipe_key(spec)
+    for row in _coarse_scan(root):
+        if row.get("experiment_id") == trial:
+            if (row["result"].get("state") != "READY" or not research._offline_record_digest_valid(row)
+                    or history.recipe_key(row["result"]["spec"]) != recipe):
+                raise ValueError("coarse_fine_existing_registration")
+            return "EXISTING"
+    directory = paths._safe(root, f"records/{trial}/fine_from_coarse/{parent}")
+    pin = _coarse_seal(root, directory / "PLAN.json", plan)
+    new = dict(spec, inputs={"plan": pin}, hypothesis=f"Fine repeat of coarse decision {parent}")
+    if history.recipe_key(new) != recipe:
+        raise ValueError("coarse_fine_recipe_changed")
+    _coarse_seal(root, directory / "FINE_SOURCE.json",
+                 dict(block_decision=parent, member=member, plan=pin))
+    return "REGISTERED" if _register(root, trial, new) is not None else "RECIPE_EXISTS"
+
+
+def _coarse_fine_handoff(root, scope, current, campaign):
+    # Rank only within the frozen development scope, and use its existing
+    # survivor budget. Fine repetitions do not create new hypotheses.
+    limit = campaign["selection"]["maximum_survivors"]
+    if type(limit) is not int or limit < 1:
+        raise ValueError("coarse_fine_selection_limit")
+    block_counts = {"DECIDED": 0, "FAILED": 0}
+    winners = nsmallest(limit, _coarse_survivors(root, scope, block_counts), key=lambda item: item[:2])
+    plans = [_coarse_fine_plan(root, trial, origin, decided, member)
+             for _, trial, origin, decided, member in winners]
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        count = sum(_coarse_register_fine(root, *plan) == "REGISTERED" for plan in plans)
+        core.atomic(root / SCAN_STATE, dict(current, fine_handoff_complete=True))
+        core.observe(root, nr_evaluation=dict(state="COARSE_FINE_HANDOFF",
+            selected=len(winners), registered=count, settled_blocks=block_counts, ranking_eligible=False))
+    return SCAN_ADVANCED
+
+
 def _coarse_locked(root, request, request_sha):
     """Keep at most one prepared successor while the current block runs."""
     from producer import runtime_context_v1
@@ -729,14 +832,17 @@ def _coarse_locked(root, request, request_sha):
             current = ready["cursor"]
     if (root / "records/qfthin_research.jsonl").is_file() and history.other_running(root, None):
         return None
-    if not pending and current.get("stop"):
+    settled = not pending and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED"
+    if settled and current.get("fine_handoff_complete") is True:
         return None
     if not runtime_context_v1.execution_guard(root)["ok"]:
         return None
     campaign = _read(root, request["campaign"])
-    universe = _read(root, request["universe"])
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
         return None
+    if settled:
+        return _coarse_fine_handoff(root, scope, current, campaign)
+    universe = _read(root, request["universe"])
     next_block = None
     if not pending:
         origin = _coarse_next(root, request, scope, request_sha, current, campaign, universe)
