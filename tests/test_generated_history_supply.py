@@ -98,6 +98,44 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)), [])
         self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_GENERATED_INPUT")
 
+    def _coarse_campaign_with_label_gap(self, hours):
+        request = dict(self.request, coarse={"block_size": 2})
+        campaign = supply._read(self.root, request["campaign"])
+        campaign["data_snapshot"]["available_end"] = "2026-10-15T09:00:00Z"
+        campaign["holding_rules"] = [
+            dict(campaign["holding_rules"][0], duration=f"{hold}h", label_window=f"{hold}h")
+            for hold in hours
+        ]
+        request["campaign"] = self.pin(self.root/"campaign.json", campaign)
+        return request, campaign, supply._read(self.root, request["universe"])
+
+    def test_coarse_frozen_label_gap_keeps_independent_member_and_original_pins(self):
+        request, campaign, universe = self._coarse_campaign_with_label_gap([12, 6])
+        pending, ready = supply.generator.generate_page(campaign, universe, [])["candidates"]
+        self.assertEqual((pending["status"], ready["status"]), ("DATA_PENDING", "PROPOSED"))
+        origin = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
+        _, plan = supply._coarse_plan(self.root, origin)
+        self.assertEqual(list(plan["members"]), [ready["trial_id"]])
+        self.assertEqual(plan["rejected"], [dict(trial=pending["trial_id"],
+            reason="FROZEN_DATA_GAP", reasons=["FINITE_LABEL_END_NOT_COVERED"])])
+        self.assertEqual(plan["cursor"]["stop"], "FROZEN_CAMPAIGN_SCANNED")
+        rows = supply._coarse_rows(supply._coarse_scan(self.root), {})
+        self.assertEqual([row["trial_id"] for row in rows if "trial_id" in row], [ready["trial_id"]])
+
+    def test_coarse_frozen_gap_page_settles_without_economic_result(self):
+        request, campaign, universe = self._coarse_campaign_with_label_gap([12])
+        origin = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
+        base, plan = supply._coarse_plan(self.root, origin)
+        with patch.object(supply, "_evaluate_block", side_effect=AssertionError("no eligible members")):
+            decision = supply._coarse_result(self.root, origin, base, plan)
+        self.assertEqual(decision["result"]["state"], "DECIDED")
+        result, = [row["result"] for row in supply._coarse_scan(self.root)
+                   if row["result"]["state"] == "RESULT"]
+        summary = supply._read(self.root, result["output"])
+        self.assertEqual((summary["members"], summary["advance"], summary["rejected"]),
+                         ([], [], plan["rejected"]))
+        self.assertFalse(summary["ranking_eligible"])
+
     def test_coarse_manifest_change_waits_without_touching_the_pending_origin(self):
         trial = "cb1_" + "e"*64
         row = research.append_trial(self.root, trial, dict(kind=supply.COARSE_KIND, state="READY",

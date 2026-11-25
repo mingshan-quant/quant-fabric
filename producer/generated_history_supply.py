@@ -545,6 +545,13 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     rejected = []
     for candidate in page["candidates"]:
         trial = candidate["trial_id"]
+        if candidate["status"] == "DATA_PENDING":
+            # These gaps are properties of this frozen campaign. A later
+            # evidenced campaign can still offer this ID, since only members
+            # admitted below enter the trial dedup reader.
+            rejected.append(dict(trial=trial, reason="FROZEN_DATA_GAP",
+                                 reasons=candidate["data_pending_reasons"]))
+            continue
         if candidate["status"] != "PROPOSED":
             _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=candidate["data_pending_reasons"])
             return COARSE_WAIT
