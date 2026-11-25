@@ -62,6 +62,18 @@ class GeneratedReturnTests(unittest.TestCase):
                 self.assertAlmostEqual(signals["closed_return"].iloc[3], 0.1)
                 self.assertEqual(signals["enter_long"].iloc[3], 1)
 
+    def test_sdk_analysis_can_load_the_strategy_but_trading_cannot(self):
+        settings = dict(from_candidate(fixture_candidate()), end="2025-01-02T00:00:00Z")
+        config = dict(dry_run=True, runmode=RunMode.UTIL_NO_EXCHANGE, timeframe="1h",
+                      qf_return_history=settings)
+        self.assertEqual(QFHistoricalReturn(config).startup_candle_count, 3)
+        for mode in (RunMode.DRY_RUN, RunMode.LIVE, RunMode.UTIL_EXCHANGE, "util_no_exchange"):
+            with self.subTest(mode=mode):
+                with self.assertRaisesRegex(ValueError, "historical_return_backtest_only"):
+                    QFHistoricalReturn(dict(config, runmode=mode))
+        with self.assertRaisesRegex(ValueError, "historical_return_backtest_only"):
+            QFHistoricalReturn(dict(config, dry_run=False))
+
     def test_separates_exchange_fee_assumption_from_slippage_and_funding(self):
         start = int(datetime(2025, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
         original = dict(is_open=False, is_short=False, leverage=1, exit_reason="historical_return_duration",

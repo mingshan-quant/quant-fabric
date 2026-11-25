@@ -83,7 +83,10 @@ class QFHistoricalReturn(IStrategy):
 
     def __init__(self, config):
         super().__init__(config)
-        if (config.get("dry_run") is not True or config.get("runmode") is not RunMode.BACKTEST
+        runmode = config.get("runmode")
+        # Freqtrade lookahead-analysis and recursive-analysis use UTIL_NO_EXCHANGE.
+        if (config.get("dry_run") is not True
+                or (runmode is not RunMode.BACKTEST and runmode is not RunMode.UTIL_NO_EXCHANGE)
                 or config.get("timeframe") != self.timeframe):
             raise ValueError("historical_return_backtest_only")
         settings = config.get("qf_return_history", {})
