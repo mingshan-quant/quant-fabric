@@ -2058,6 +2058,7 @@ def _nr_paper_reference(outcome, request, body, frozen):
     """Reproduce a TEST decision quote from the retained original without changing its request."""
     from feedback_state import _json
     from producer import freqai_research as F
+    from producer.paper_forward_comparison import paper_fee_amount_matches
 
     originals = outcome['originals']
     raw = originals.get('reference_fees', '').encode()
@@ -2123,7 +2124,7 @@ def _nr_paper_reference(outcome, request, body, frozen):
              and float(role_rates[saved['role']]) == order['fee']['rate']
              and order['fee']['cost'] == order['cost']*order['fee']['rate']
              and order['cost'] == order['average']*order['filled']
-             and Decimal(str(order['fee']['cost'])) == Decimal(fee['amount'])
+             and paper_fee_amount_matches(order, fee['amount'])
              and order['fee']['currency'] == fee['currency'] == 'USDT')
     need(pins == set(sources) and Decimal(quotes[body['pair']]['fee_rate']) == Decimal(str(body['fee_rate'])))
     return plan, quotes, dict(original_sha256=S.digest(raw),request_sha256=request['body_sha256'],

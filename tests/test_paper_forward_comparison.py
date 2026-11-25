@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from producer.paper_forward_comparison import ARMS, compare
+from producer.paper_forward_comparison import ARMS, compare, paper_fee_amount_matches
 
 START="2026-11-12T00:15:00+00:00"
 END="2026-11-12T01:15:00+00:00"
@@ -26,6 +26,16 @@ def position(total,*,rate=2400.):
 
 
 class PaperComparison(unittest.TestCase):
+    def test_paper_fee_amount_allows_only_the_observed_exact_representations(self):
+        order = {'average': 1670.65, 'filled': 0.034,
+                 'fee': {'rate': 0.0005, 'cost': 0.028401050000000004}}
+        self.assertTrue(paper_fee_amount_matches(order, 0.02840105))
+        self.assertTrue(paper_fee_amount_matches(order, '0.028401050000000004'))
+        self.assertFalse(paper_fee_amount_matches(order, '0.028401050000000001'))
+        self.assertFalse(paper_fee_amount_matches(order, '0.02840106'))
+        self.assertFalse(paper_fee_amount_matches(order, 'NaN'))
+        self.assertFalse(paper_fee_amount_matches(order, None))
+
     def test_observer_current_signal_quote_does_not_replace_DB_fees_or_old_boundary(self):
         import json, tempfile
         from types import SimpleNamespace

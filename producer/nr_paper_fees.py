@@ -261,6 +261,7 @@ def read_paper_plan_fees(state_root, binding, *, plan_sha256):
 def read_paper_fill_fee(state_root, binding, *, pair, order_id):
     """Verify one simulation fee against its retained tariff and FT's settled leg."""
     from executor.account_native_root import native_time
+    from producer.paper_forward_comparison import paper_fee_amount_matches
     state, policy, _ = _registered_sources(state_root, binding)
     _need(pair in binding['pairs'], 'paper_fee_pair')
     path = _fill_path(state, order_id)
@@ -297,5 +298,7 @@ def read_paper_fill_fee(state_root, binding, *, pair, order_id):
           and created <= _time(fill['observed_at']) <= _time(fill['confirmed_at']) < filled+timedelta(milliseconds=1),
           'paper_fee_native_fill_time')
     leg = r[8:11] if order['side'] == ('sell' if r[7] else 'buy') else r[11:14]
-    _need(leg == (order['fee']['rate'],order['fee']['cost'],'USDT'), 'paper_fee_native_charge')
+    rate, charge, currency = leg
+    _need(rate == order['fee']['rate'] and currency == 'USDT'
+          and paper_fee_amount_matches(order, charge), 'paper_fee_native_charge')
     return dict(fill=fill, source_raw=raw.decode('utf-8'))
