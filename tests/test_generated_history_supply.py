@@ -119,6 +119,28 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(lookbacks, {2, 4})
         self.assertEqual(block["rejected"], [])
 
+    def test_coarse_page_retains_supported_member_beside_unsupported_expression(self):
+        request = dict(self.request, coarse={"block_size": 2})
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        original, = campaign["families"]
+        expression = original["expression"]
+        campaign["families"].append(dict(original, family_id="reverse_observation",
+            expression=dict(expression, args=list(reversed(expression["args"])))))
+        valid, unsupported = supply.generator.generate_page(campaign, universe, [])["candidates"]
+        self.assertEqual((valid["status"], unsupported["status"]), ("PROPOSED", "PROPOSED"))
+
+        origin = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
+        _, block = supply._coarse_plan(self.root, origin)
+        self.assertEqual(list(block["members"]), [valid["trial_id"]])
+        self.assertEqual(block["rejected"], [
+            dict(trial=unsupported["trial_id"], reason="UNSUPPORTED_FROZEN_RECIPE")])
+        self.assertEqual(block["cursor"]["stop"], "FROZEN_CAMPAIGN_SCANNED")
+        before = list(supply._coarse_scan(self.root))
+        self.assertIsNone(supply._coarse_next(
+            self.root, request, "a"*64, "b"*64, block["cursor"], campaign, universe))
+        self.assertEqual(list(supply._coarse_scan(self.root)), before)
+
     def _coarse_campaign_with_label_gap(self, hours):
         request = dict(self.request, coarse={"block_size": 2})
         campaign = supply._read(self.root, request["campaign"])
