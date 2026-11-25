@@ -117,13 +117,13 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(prefix), [])
         self.assertEqual(list(supply._coarse_scan(self.root)), [original, final])
 
-    def _closed_coarse_scope(self):
+    def _closed_coarse_scope(self, survivors=1):
         request = dict(self.request, coarse={"block_size": 2})
         campaign = supply._read(self.root, request["campaign"])
         settings = campaign["families"][0]["parameter_grid"]
         settings.update(threshold=[.01,.02,.03,.04])
         campaign["families"][0]["expression"]["args"][1]["value"] = {"param":"threshold"}
-        campaign["selection"].update(minimum_trades=2, maximum_survivors=1)
+        campaign["selection"].update(minimum_trades=2, maximum_survivors=survivors)
         request["campaign"] = self.pin(self.root/"campaign.json", campaign)
         universe = supply._read(self.root, request["universe"])
         request_sha = "e"*64
@@ -153,12 +153,12 @@ class NativeGeneratedSupply(unittest.TestCase):
             decision = research.append_trial(self.root,name,dict(binding,state="DECIDED",result=result["record_id"]),
                                              correction_of=result["record_id"])
             candidates.extend((member,decision) for member in members)
-        winner, = [(m, d) for m,d in candidates if m["costs"]["net_usdt"]=="4"]
-        return request, request_sha, winner
+        return request, request_sha, sorted(candidates, key=lambda item: int(item[0]["costs"]["net_usdt"]),
+                                            reverse=True)[:survivors]
 
     def test_terminal_coarse_rank_registers_one_original_fine_repeat_and_recovers(self):
         from producer import runtime_context_v1
-        request, request_sha, (winner, decision) = self._closed_coarse_scope()
+        request, request_sha, [(winner, decision)] = self._closed_coarse_scope()
         atomic = supply.core.atomic
         def fail_marker(path,value):
             if path == self.root/supply.SCAN_STATE:
@@ -187,13 +187,15 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)),rows)
         note = supply.core.state_locked(self.root)["nr_evaluation"]
         self.assertEqual((note["selected"],note["registered"],note["ranking_eligible"]),(1,0,False))
+        self.assertEqual(note["settled_blocks"], {"DECIDED": 2, "FAILED": 0})
 
     def test_changed_coarse_member_cannot_publish_a_fine_READY(self):
         from producer import runtime_context_v1
-        request, request_sha, (winner, _decision) = self._closed_coarse_scope()
-        body = Path(winner["path"])
+        request, request_sha, winners = self._closed_coarse_scope(survivors=2)
+        body = Path(winners[1][0]["path"])
         original = body.read_bytes()
-        body.write_bytes(original.replace(b'4',b'5',1))
+        body.write_bytes(original.replace(b'"net_usdt":"3"',b'"net_usdt":"5"',1))
+        self.assertNotEqual(body.read_bytes(), original)
         before = list(supply._coarse_scan(self.root))
         with patch.object(runtime_context_v1,"execution_guard",return_value={"ok":True}):
             with self.assertRaisesRegex(ValueError,"historical_input_changed"):

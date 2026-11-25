@@ -713,7 +713,7 @@ def _coarse_result(root, origin, base, plan):
     return decide(state)
 
 
-def _coarse_survivors(root, scope):
+def _coarse_survivors(root, scope, block_counts):
     """Read only positive outcomes from intact, terminal blocks of this scope."""
     open_blocks = {}
     for row in _coarse_scan(root):
@@ -738,6 +738,7 @@ def _coarse_survivors(root, scope):
                         raise ValueError("coarse_fine_survivor")
                     yield -net, trial, origin, row, member
             if state in ("DECIDED", "FAILED"):
+                block_counts[state] += 1
                 del open_blocks[block]
             else:
                 open_blocks[block] = origin, row
@@ -745,14 +746,18 @@ def _coarse_survivors(root, scope):
         raise ValueError("coarse_fine_scope_unsettled")
 
 
-def _coarse_register_fine(root, trial, origin, decided, member):
+def _coarse_fine_plan(root, trial, origin, decided, member):
     base, ready = _coarse_plan(root, origin)
     member_path = base / "members" / (trial + ".json")
     if member["path"] != str(member_path) or member["trades"] < ready["minimum_trades"]:
         raise ValueError("coarse_fine_member_binding")
     evidence = history.pinned(dict(path=str(member_path), bytes=member_path.stat().st_size,
                                    sha256=member["sha256"]), limit=64_000_000)
-    finished = json.loads(evidence.read_bytes())
+    with evidence.open("rb") as stream:
+        raw = stream.read(64_000_001)
+    if len(raw) > 64_000_000 or core.digest(raw) != member["sha256"]:
+        raise ValueError("historical_input_changed")
+    finished = json.loads(raw)
     value = finished["value"]
     if (finished["registration_record_id"] != origin["record_id"]
             or finished["sha256"] != core.digest(value) or value["candidate"] != trial
@@ -760,6 +765,12 @@ def _coarse_register_fine(root, trial, origin, decided, member):
             or value["costs"] != member["costs"]):
         raise ValueError("coarse_fine_member_result")
     spec = ready["members"][trial]
+    plan = _read(root, spec["inputs"]["plan"])
+    plan["counts_as_new_hypothesis"] = False
+    return trial, spec, plan, decided["record_id"], member
+
+
+def _coarse_register_fine(root, trial, spec, plan, parent, member):
     recipe = history.recipe_key(spec)
     for row in _coarse_scan(root):
         if row.get("experiment_id") == trial:
@@ -767,9 +778,6 @@ def _coarse_register_fine(root, trial, origin, decided, member):
                     or history.recipe_key(row["result"]["spec"]) != recipe):
                 raise ValueError("coarse_fine_existing_registration")
             return "EXISTING"
-    plan = _read(root, spec["inputs"]["plan"])
-    plan["counts_as_new_hypothesis"] = False
-    parent = decided["record_id"]
     directory = paths._safe(root, f"records/{trial}/fine_from_coarse/{parent}")
     pin = _coarse_seal(root, directory / "PLAN.json", plan)
     new = dict(spec, inputs={"plan": pin}, hypothesis=f"Fine repeat of coarse decision {parent}")
@@ -786,14 +794,16 @@ def _coarse_fine_handoff(root, scope, current, campaign):
     limit = campaign["selection"]["maximum_survivors"]
     if type(limit) is not int or limit < 1:
         raise ValueError("coarse_fine_selection_limit")
-    winners = nsmallest(limit, _coarse_survivors(root, scope), key=lambda item: item[:2])
+    block_counts = {"DECIDED": 0, "FAILED": 0}
+    winners = nsmallest(limit, _coarse_survivors(root, scope, block_counts), key=lambda item: item[:2])
+    plans = [_coarse_fine_plan(root, trial, origin, decided, member)
+             for _, trial, origin, decided, member in winners]
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
-        count = sum(_coarse_register_fine(root, trial, origin, decided, member) == "REGISTERED"
-                    for _, trial, origin, decided, member in winners)
+        count = sum(_coarse_register_fine(root, *plan) == "REGISTERED" for plan in plans)
         core.atomic(root / SCAN_STATE, dict(current, fine_handoff_complete=True))
         core.observe(root, nr_evaluation=dict(state="COARSE_FINE_HANDOFF",
-            selected=len(winners), registered=count, ranking_eligible=False))
+            selected=len(winners), registered=count, settled_blocks=block_counts, ranking_eligible=False))
     return SCAN_ADVANCED
 
 
