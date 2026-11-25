@@ -110,7 +110,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         next_campaign = self.pin(self.root / "following-campaign.json", dict(campaign, campaign_id="different"))
         following = self.pin(self.root / "following.json", dict(current, campaign=next_campaign))
         pointer = (self.root / supply.REQUEST).read_bytes()
-        with patch.object(supply.paths, "research_queue", return_value=profiles), patch.object(
+        with patch.object(supply.paths, "_profile_queue", return_value=profiles), patch.object(
                 supply.generator, "generate_page", wraps=supply.generator.generate_page) as generate:
             self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
             self.assertEqual(supply._coarse_next(
@@ -126,7 +126,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertFalse((self.root / supply.SCAN_STATE).exists())
         self.assertEqual(list(supply._coarse_scan(self.root)), [])
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
-        with patch.object(supply.paths, "research_queue", return_value=profiles[:1]):
+        with patch.object(supply.paths, "_profile_queue", return_value=profiles[:1]):
             origin = supply._coarse_next(self.root, current, "a" * 64, "b" * 64, {}, campaign, universe)
         self.assertEqual(origin["result"]["state"], "READY")
 
@@ -136,7 +136,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         request = dict(self.request, coarse={"block_size": 2})
         for interval in ("20260930-20261001", "20261015-20261016"):
             with self.subTest(interval=interval), patch.object(
-                    supply.paths, "research_queue", return_value=[{"value": {"reserved_intervals": [interval]}}]
+                    supply.paths, "_profile_queue", return_value=[{"value": {"reserved_intervals": [interval]}}]
             ), patch.object(history, "_trend_history_coverage") as coverage, patch.object(
                     supply.research_funding_clock, "make_binding") as funding:
                 self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
@@ -147,7 +147,7 @@ class NativeGeneratedSupply(unittest.TestCase):
                 self.assertEqual(list(supply._coarse_scan(self.root)), [])
                 coverage.assert_not_called()
                 funding.assert_not_called()
-        with patch.object(supply.paths, "research_queue", return_value=[{
+        with patch.object(supply.paths, "_profile_queue", return_value=[{
                 "value": {"reserved_intervals": ["20260929-20260930", "20261016-20261017"]}}]):
             row = supply.refill(self.root)
         self.assertEqual(row["result"]["state"], "READY")
@@ -159,7 +159,7 @@ class NativeGeneratedSupply(unittest.TestCase):
                                  "state": "FROZEN_METHOD_NOT_RANKING",
                                  "data": {"sealed_interval_utc": interval},
                              }}}
-        with patch.object(supply.paths, "research_queue", return_value=[profile]), patch.object(
+        with patch.object(supply.paths, "_profile_queue", return_value=[profile]), patch.object(
                 history, "_trend_history_coverage") as coverage, patch.object(
                 supply.research_funding_clock, "make_binding") as funding:
             self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
@@ -170,7 +170,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             coverage.assert_not_called()
             funding.assert_not_called()
         profile["value"]["comparison_sprint"].pop("data")
-        with patch.object(supply.paths, "research_queue", return_value=[profile]):
+        with patch.object(supply.paths, "_profile_queue", return_value=[profile]):
             self.assertEqual(supply.refill(self.root)["result"]["state"], "READY")
 
     def test_declared_sprint_seal_rejects_a_malformed_interval(self):
@@ -178,7 +178,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             "state": "FROZEN_METHOD_NOT_RANKING",
             "data": {"sealed_interval_utc": ["2026-10-15T00:00:00", "2026-10-21T19:43:00Z"]},
         }}}
-        with patch.object(supply.paths, "research_queue", return_value=[profile]):
+        with patch.object(supply.paths, "_profile_queue", return_value=[profile]):
             with self.assertRaisesRegex(ValueError, "research_sprint_sealed_interval"):
                 supply.refill(self.root)
         self.assertFalse((self.root / supply.SCAN_STATE).exists())
@@ -193,7 +193,7 @@ class NativeGeneratedSupply(unittest.TestCase):
                                  "data": {"sealed_interval_utc": [
                                      "2026-10-07T19:43:00Z", "2026-10-08T19:43:00Z"]},
                              }}}
-        with patch.object(supply.paths, "research_queue", return_value=[profile]), patch.object(
+        with patch.object(supply.paths, "_profile_queue", return_value=[profile]), patch.object(
                 history, "pinned_sources") as sources:
             with self.assertRaisesRegex(ValueError, "historical_generated_reserved_window"):
                 history._build(self.root, origin["experiment_id"], origin["result"]["spec"], write=False)
@@ -332,7 +332,7 @@ class NativeGeneratedSupply(unittest.TestCase):
     def _check_reserved_pending_ready_replay(self, change_reservation):
         from producer import runtime_context_v1
         request, request_sha, origin, base, plan, profile = self._coarse_pending_before_seal()
-        with (patch.object(supply.paths, "research_queue", return_value=[profile]),
+        with (patch.object(supply.paths, "_profile_queue", return_value=[profile]),
               patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}),
               patch.object(history, "_build") as build):
             with patch.object(research, "append_trial", side_effect=OSError("before FAILED append")):
@@ -385,7 +385,7 @@ class NativeGeneratedSupply(unittest.TestCase):
                 reserved, [history.generated_input_span(next_plan)]))
             raise RuntimeError("legal successor reached before market read")
 
-        with (patch.object(supply.paths, "research_queue", return_value=[profile]),
+        with (patch.object(supply.paths, "_profile_queue", return_value=[profile]),
               patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}),
               patch.object(history, "_build", side_effect=stop_at_legal_member) as build):
             reserved.update(supply.paths.research_reserved_windows(self.root))

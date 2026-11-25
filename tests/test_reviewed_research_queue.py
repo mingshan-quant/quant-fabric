@@ -175,6 +175,19 @@ class ReviewedQueue(unittest.TestCase):
                         retired_profiles = {
                             root/'freeze/research_configs'/(item['sha256']+'.json'):
                             S.canonical(item['value'])+b'\n' for item in expected[:position-1]}
+                        # An updated holdout protects the queue without replacing its
+                        # committed cursor or treating old recipes as new attempts.
+                        seal = ["2026-08-19T19:43:00Z", "2026-11-17T19:43:00Z"]
+                        with_seal = dict(tail, sealed_interval_utc=seal)
+                        slot.write_bytes(S.canonical(with_seal)+b'\n')
+                        self.assertEqual(C.research_queue(root), tail["profiles"])
+                        self.assertIn("/".join(seal), C.research_reserved_windows(root))
+                        self.assertEqual(I.make_native_plan(root)["identity"]["research_configuration"],
+                                         expected[position])
+                        slot.write_bytes(S.canonical(dict(tail, sealed_interval_utc=seal[::-1]))+b'\n')
+                        with self.assertRaisesRegex(ValueError, "research_sprint_sealed_interval"):
+                            I.make_native_plan(root)
+                        raw = S.canonical(with_seal)+b'\n'
                         for omitted in (expected[position:], [expected[position-2], *expected[position:]]):
                             slot.write_bytes(S.canonical(dict(tail, profiles=omitted))+b'\n')
                             with self.assertRaisesRegex(ValueError, 'reviewed_profile_rotation_(anchor|cursor)_required'):
