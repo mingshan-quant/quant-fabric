@@ -14,15 +14,16 @@ Mac mini研究、评价并签包，Hub按规则执行币安U本位合约并回�
 flowchart LR
   owner[明山：目标与授权] -.-> main
   subgraph M[Mac mini 研究机]
-    data[数据：点时K线、资金费、标记价] --> gen[出题：按块生成、原账去重] --> coarse[粗筛：整块批量] --> fine[细测：完整回放与留出窗] --> frozen[冻结未签包] --> paper[同包纸盘就绪] --> sign[签名策略包]
-    ledger[(Mini原账：每题一行，失败保留)]
+    data[数据：点时K线、资金费、标记价] --> gen[出题：按块生成、去重，块READY绑定成员清单] --> coarse[粗筛：整块批量] --> fine[细测：完整回放与留出窗] --> frozen[冻结未签包] --> paper[同包纸盘就绪] --> sign[签名策略包]
+    ledger[(Mini原账：按块登记、逐题结果、失败保留)]
     coarse -->|结果| ledger
     fine -->|结果| ledger
     ledger -->|去重、存活率、实测成本| gen
-    fwd[前向对照：与在役同窗比较] -->|加码、替换、退役的证据| ledger
+    frozen -->|合格冻结候选，与首次最小额并行| fwd[前向对照：与在役同窗比较]
+    fwd -->|加码、替换、退役的证据| ledger
     fb[反馈消费] -->|持久处置| ledger
   end
-  sign -->|签名HTTPS| hub[Hub：验签、最小额实盘、风控对账]
+  sign -->|签名HTTPS| hub[Hub：验签、规则实盘、风控对账]
   fb -->|签名GET游标| hub
   hub -->|原反馈页：成交、费用、资金费| fb
   fb -->|持久处置后ACK| hub
