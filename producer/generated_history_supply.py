@@ -827,6 +827,8 @@ def _coarse_register_fine(root, trial, spec, plan, parent, member):
 def _coarse_fine_handoff(root, scope, current, campaign):
     # Rank only within the frozen development scope, and use its existing
     # survivor budget. Fine repetitions do not create new hypotheses.
+    if _reserved_window_wait(root, campaign, scope):
+        return COARSE_WAIT
     limit = campaign["selection"]["maximum_survivors"]
     if type(limit) is not int or limit < 1:
         raise ValueError("coarse_fine_selection_limit")

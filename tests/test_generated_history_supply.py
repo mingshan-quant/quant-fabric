@@ -117,6 +117,8 @@ class NativeGeneratedSupply(unittest.TestCase):
                 self.root, current, "a" * 64, "b" * 64, {}, campaign, universe), supply.COARSE_WAIT)
             self.assertEqual(supply._coarse_advance_scope(
                 self.root, dict(current, successor_request=following), "b" * 64, "a" * 64), supply.COARSE_WAIT)
+            self.assertEqual(supply._coarse_fine_handoff(
+                self.root, "a" * 64, {"stop": "FROZEN_CAMPAIGN_SCANNED"}, campaign), supply.COARSE_WAIT)
             generate.assert_not_called()
         evaluation = supply.core.state_locked(self.root)["nr_evaluation"]
         self.assertEqual((evaluation["state"], evaluation["reserved_interval"]),
