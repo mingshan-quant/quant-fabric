@@ -296,7 +296,7 @@ def _funding_projection(pages, symbol, left):
 
 
 def _dd_analysis_sources(drawer, config, settings, result, current, target):
-    """Existing canonical prices plus real native tail; at most one public page/pair."""
+    """Use closed native history with any canonical prefix; one public page/pair."""
     import base64, hashlib, io
     import pandas as pd
     import urllib.request, urllib.error
@@ -314,12 +314,21 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
         datadir=Path(config.get("datadir")or Path(config["user_data_dir"])/"data/binance")/"futures"
         for pair in original["pairs"]:
             path=datadir/(pair.replace("/","_").replace(":","_")+"-1m-futures.feather")
-            raw=path.read_bytes();frame=pd.read_feather(io.BytesIO(raw));frame["date"]=pd.to_datetime(frame["date"],utc=True)
-            if frame.empty:raise ValueError("dd_canonical_empty")
-            if frame["date"].max()+pd.Timedelta(minutes=1)<end:
+            try:
+                raw=path.read_bytes()
+            except FileNotFoundError:
+                raw=None
+            frame=None
+            if raw is not None:
+                frame=pd.read_feather(io.BytesIO(raw))
+                if frame.empty:raise ValueError("dd_canonical_empty")
+                frame["date"]=pd.to_datetime(frame["date"],utc=True)
+            native_tail=None
+            if frame is None or frame["date"].max()+pd.Timedelta(minutes=1)<end:
                 with drawer.history_lock:tail=drawer.historic_data[pair]["1m"].copy()
                 tail["date"]=pd.to_datetime(tail["date"],utc=True)
-                frame=pd.concat([frame,tail.loc[tail["date"]>frame["date"].max()]],ignore_index=True)
+                frame=tail if frame is None else pd.concat([frame,tail.loc[tail["date"]>frame["date"].max()]],ignore_index=True)
+                native_tail="drawer.historic_data[PAIR][1m]"
             frame=frame.loc[(frame["date"]>=first)&(frame["date"]+pd.Timedelta(minutes=1)<=end)]
             if list(frame["date"])!=list(pd.date_range(first,end-pd.Timedelta(minutes=1),freq="min")):
                 raise ValueError("dd_price_gap_duplicate_or_unclosed")
@@ -329,8 +338,9 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
                 if not 0<low<=high:raise ValueError("dd_placeholder_or_invalid_extrema")
                 bars.append(dict(date=row.date.isoformat(),low=low,high=high))
             output["pairs"][pair]=bars
-            output["price_sources"][pair]=dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
-                native_tail="drawer.historic_data[PAIR][1m]",closed_before=end.isoformat())
+            output["price_sources"][pair]=dict(path=str(path),bytes=len(raw) if raw is not None else None,
+                sha256=hashlib.sha256(raw).hexdigest() if raw is not None else None,
+                native_tail=native_tail,closed_before=end.isoformat())
             symbol=pair.split("/")[0]+"USDT";prior=old.get(pair)
             verified=_funding_projection(prior["pages"]if prior else[],symbol,left)
             if prior and any(prior.get(k)!=verified[k]for k in("query","result","projection")):
