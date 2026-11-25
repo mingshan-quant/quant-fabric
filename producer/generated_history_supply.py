@@ -807,14 +807,46 @@ def _coarse_fine_handoff(root, scope, current, campaign):
     return SCAN_ADVANCED
 
 
+def _validate_coarse_request(request):
+    if (type(request) is not dict
+            or set(request) - {"successor_request"} != {"campaign", "universe", "templates", "coarse"}
+            or type(request["coarse"]) is not dict
+            or set(request["coarse"]) != {"block_size"}
+            or type(request["templates"]) is not dict
+            or type(request["coarse"]["block_size"]) is not int or request["coarse"]["block_size"] < 2):
+        raise ValueError("coarse_campaign_fields")
+
+
+def _coarse_advance_scope(root, request, request_sha, scope):
+    if research.next_registered_evaluation(root) is not None:
+        return None  # Finish the original fine work before using the next frozen scope.
+    following = _read(root, request["successor_request"])
+    _validate_coarse_request(following)
+    if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
+        raise ValueError("coarse_successor_unchanged_campaign")
+    campaign = _read(root, following["campaign"])
+    if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+        _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
+        return COARSE_WAIT
+    _read(root, following["universe"])
+    for template in following["templates"].values():
+        _read(root, template)
+    pointer = paths._safe(root, REQUEST)
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        if core.file_hash(pointer) != request_sha:
+            raise ValueError("coarse_successor_request_changed")
+        core.atomic(pointer, following)
+        core.observe(root, nr_evaluation=dict(state="COARSE_SUCCESSOR_ACTIVATED", previous_scope=scope,
+            request_sha256=core.file_hash(pointer)))
+    return SCAN_ADVANCED
+
+
 def _coarse_locked(root, request, request_sha):
     """Keep at most one prepared successor while the current block runs."""
     from producer import runtime_context_v1
 
-    if (set(request) != {"campaign", "universe", "templates", "coarse"}
-            or set(request["coarse"]) != {"block_size"}
-            or type(request["coarse"]["block_size"]) is not int or request["coarse"]["block_size"] < 2):
-        raise ValueError("coarse_campaign_fields")
+    _validate_coarse_request(request)
     scope = core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
     current = core.load(root / SCAN_STATE, {})
     pending = {}
@@ -833,10 +865,13 @@ def _coarse_locked(root, request, request_sha):
     if (root / "records/qfthin_research.jsonl").is_file() and history.other_running(root, None):
         return None
     settled = not pending and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED"
-    if settled and current.get("fine_handoff_complete") is True:
+    completed = settled and current.get("fine_handoff_complete") is True
+    if completed and "successor_request" not in request:
         return None
     if not runtime_context_v1.execution_guard(root)["ok"]:
         return None
+    if completed:
+        return _coarse_advance_scope(root, request, request_sha, scope)
     campaign = _read(root, request["campaign"])
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
         return None
