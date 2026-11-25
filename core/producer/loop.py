@@ -805,6 +805,8 @@ def _native_registered_once(root,revisited):
                     return None
                 if supplied==generated_history_supply.SCAN_ADVANCED:
                     return supplied
+                if supplied==generated_history_supply.COARSE_WAIT:
+                    return None  # The supply reader persisted this specific wait.
                 if supplied is not None:
                     registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):

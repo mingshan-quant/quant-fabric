@@ -458,6 +458,7 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
 
 
 COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
+COARSE_WAIT = "WAIT_COARSE_PREPARATION"
 
 
 def _coarse_rows(rows, pending):
@@ -481,8 +482,30 @@ def _coarse_rows(rows, pending):
 
 
 def _coarse_scan(root):
+    """Capture a complete append-only prefix without holding the writer lock to parse it."""
     journal = root / "records/qfthin_research.jsonl"
-    return core.journal_rows(journal) if journal.is_file() else ()
+    with core.lock(root / "state/.core-write.lock"):
+        try:
+            stream = journal.open("rb")
+        except FileNotFoundError:
+            return
+        limit = os.fstat(stream.fileno()).st_size
+    with stream:
+        remaining = limit
+        while remaining:
+            raw = stream.readline(min(remaining, core.MAX_STATE + 1))
+            if not raw.endswith(b"\n") or len(raw) > core.MAX_STATE:
+                raise ValueError("coarse_journal_prefix_incomplete")
+            row = json.loads(raw)
+            if type(row) is not dict:
+                raise ValueError("journal_record_object")
+            remaining -= len(raw)
+            yield row
+
+
+def _coarse_wait(root, state, **details):
+    with core.snapshot_writes(root, wait=False):
+        core.observe_changed(root, nr_evaluation=dict(state=state, **details))
 
 
 def _coarse_seal(root, path, value):
@@ -498,25 +521,29 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         return None
     prior = current.get("cursor")
     cursor = _restore_cursor(root, scope, prior)
-    # The other thread can append a block result while the generator scans.
-    # Read original records under their existing writer mutex.
-    with core.lock(root / "state/.core-write.lock"):
-        rows = _coarse_rows(_coarse_scan(root), {})
-        page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=request["coarse"]["block_size"])
+    rows = _coarse_rows(_coarse_scan(root), {})
+    page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=request["coarse"]["block_size"])
     specs = {}
     rejected = []
     for candidate in page["candidates"]:
+        trial = candidate["trial_id"]
+        if candidate["status"] != "PROPOSED":
+            _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=candidate["data_pending_reasons"])
+            return COARSE_WAIT
         template = request["templates"].get(candidate["symbol"])
-        if template is not None:
-            try:
-                spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha)
-            except (ValueError, KeyError, TypeError) as error:
-                rejected.append(dict(trial=candidate["trial_id"], reason=str(error)[:180]))
-                continue
-            if spec is not None:
-                specs[candidate["trial_id"]] = spec
-                continue
-        rejected.append(dict(trial=candidate["trial_id"], reason="UNSUPPORTED_OR_INPUT_PENDING"))
+        if template is None:
+            rejected.append(dict(trial=trial, reason="NO_TEMPLATE_IN_FROZEN_SCOPE"))
+            continue
+        try:
+            from_candidate(candidate)
+        except ValueError:
+            rejected.append(dict(trial=trial, reason="UNSUPPORTED_FROZEN_RECIPE"))
+            continue
+        spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha)
+        if spec is None:
+            _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=["PREPARATION_UNREADY"])
+            return COARSE_WAIT
+        specs[trial] = spec
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         scanned = page["scanned_total"]
@@ -553,19 +580,18 @@ def _coarse_plan(root, origin):
 
 def _coarse_latest(root, origin):
     state = origin
-    with core.lock(root / "state/.core-write.lock"):
-        for row in _coarse_scan(root):
-            if row.get("experiment_id") != origin["experiment_id"] or row == origin:
-                continue
-            body = row["result"]
-            next_state = {"READY": "RUNNING", "RUNNING": "RESULT"}.get(state["result"]["state"])
-            if (row.get("correction_of") != state["record_id"]
-                    or not research._offline_record_digest_valid(row)
-                    or body["kind"] != COARSE_KIND
-                    or body["registration_record_id"] != origin["record_id"]
-                    or body["state"] != next_state):
-                raise ValueError("coarse_lifecycle_changed")
-            state = row
+    for row in _coarse_scan(root):
+        if row.get("experiment_id") != origin["experiment_id"] or row == origin:
+            continue
+        body = row["result"]
+        next_state = {"READY": "RUNNING", "RUNNING": "RESULT"}.get(state["result"]["state"])
+        if (row.get("correction_of") != state["record_id"]
+                or not research._offline_record_digest_valid(row)
+                or body["kind"] != COARSE_KIND
+                or body["registration_record_id"] != origin["record_id"]
+                or body["state"] != next_state):
+            raise ValueError("coarse_lifecycle_changed")
+        state = row
     return state
 
 
@@ -669,7 +695,8 @@ def _coarse_locked(root, request, request_sha):
     for _ in _coarse_rows(_coarse_scan(root), pending):
         pass
     if any(row["result"]["scope"] != scope for row in pending.values()):
-        raise ValueError("coarse_pending_scope_changed")
+        _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
+        return COARSE_WAIT
     if current.get("scope") != scope:
         current = {}
     if pending:
@@ -690,6 +717,8 @@ def _coarse_locked(root, request, request_sha):
     next_block = None
     if not pending:
         origin = _coarse_next(root, request, scope, request_sha, current, campaign, universe)
+        if origin == COARSE_WAIT:
+            return COARSE_WAIT
         if origin is None:
             return SCAN_ADVANCED
         base, ready = _coarse_plan(root, origin)
@@ -704,7 +733,8 @@ def _coarse_locked(root, request, request_sha):
         following = next_block.result() if next_block is not None else None
     observation = dict(state="COARSE_BLOCK_DECIDED", decision=final["record_id"],
         block=origin["experiment_id"], ready_members=len(ready["members"]),
-        prepared_successor=following["experiment_id"] if following is not None else None)
+        prepared_successor=following["experiment_id"] if isinstance(following, dict) else None,
+        successor_state=following if following == COARSE_WAIT else None)
     with core.snapshot_writes(root):
         core.observe(root, nr_evaluation=observation)
     return SCAN_ADVANCED
