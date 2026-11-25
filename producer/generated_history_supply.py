@@ -81,7 +81,7 @@ def _prepare(root, candidate, template, as_of, campaign_sha):
     if not re.fullmatch(r"[A-Z0-9]{1,24}/USDT:USDT", pair) or pair.split("/")[0] + "USDT" != candidate["symbol"]:
         raise ValueError("generated_history_template_pair")
     warmup = plan["warmup_bars"]
-    if type(warmup) is not int or warmup < settings["lookback_hours"] + 2:
+    if not history._generated_warmup_valid(warmup, settings, candidate["frozen_context"]):
         return None
     unused_sources = {"producer/freqai_historical_strategy.py",
                       "producer/freqai_multi_target_strategy.py", "producer/freqai/QFMultiTargetRegressor.py"}

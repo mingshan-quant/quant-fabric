@@ -113,8 +113,9 @@ class NativeGeneratedSupply(unittest.TestCase):
             settings, _ = history._generated_return(plan, trial)
             lookbacks.add(settings["lookback_hours"])
             self.assertEqual(plan["warmup_bars"], 8)
-            with self.assertRaisesRegex(ValueError, "historical_return_clock_binding"):
-                history._generated_return(dict(plan, warmup_bars=settings["lookback_hours"] + 1), trial)
+            for invalid in (settings["lookback_hours"] + 1, 1_000_000, 8.0):
+                with self.assertRaisesRegex(ValueError, "historical_return_clock_binding"):
+                    history._generated_return(dict(plan, warmup_bars=invalid), trial)
         self.assertEqual(lookbacks, {2, 4})
         self.assertEqual(block["rejected"], [])
 
