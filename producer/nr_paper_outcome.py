@@ -14,7 +14,9 @@ from executor.account_native_root import native_time
 from executor.freqtrade_supervisor import collect_native
 from producer.nr_paper_process import core, _raw, _time
 from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
-from producer.paper_forward_comparison import PAPER_ARCHIVE_BYTES, PAPER_SHARED_STATE, paper_slot_directory
+from producer.paper_forward_comparison import (
+    PAPER_ARCHIVE_BYTES, PAPER_SHARED_STATE, paper_fee_amount_matches, paper_slot_directory,
+)
 
 
 def _need(ok, reason):
@@ -47,7 +49,7 @@ def _paper_fee_originals(root, record, execution, plan_sha256, pair):
         fee = execution['fees'][charge]
         _need(Decimal(str(order['average'])) == Decimal(leg['price'])
               and Decimal(str(order['filled'])) == Decimal(leg['quantity'])
-              and Decimal(str(order['fee']['cost'])) == Decimal(fee['amount'])
+              and paper_fee_amount_matches(order, fee['amount'])
               and order['fee']['currency'] == fee['currency'],'fee_execution')
         sources[core.digest(raw.encode())] = raw
         fills[leg['leg']] = original
