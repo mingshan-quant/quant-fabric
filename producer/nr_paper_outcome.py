@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import timedelta
 from decimal import Decimal
+from itertools import islice
 import json
 from pathlib import Path
 import re
@@ -17,6 +18,8 @@ from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
 from producer.paper_forward_comparison import (
     PAPER_ARCHIVE_BYTES, PAPER_SHARED_STATE, paper_fee_amount_matches, paper_slot_directory,
 )
+
+PEER_REFUSAL_LIMIT = 16
 
 
 def _need(ok, reason):
@@ -54,6 +57,56 @@ def _paper_fee_originals(root, record, execution, plan_sha256, pair):
         sources[core.digest(raw.encode())] = raw
         fills[leg['leg']] = original
     return dict(state='COMPLETE',planning=planning,fills=fills,sources=sources)
+
+
+def _paper_peer_refusals(state, plan, body, entry_at):
+    """Keep callback originals that can be attributed to this paper opportunity."""
+    flags = plan.get('opportunity_flags', {})
+    peers = [pair for pair, value in flags.items() if pair != body['pair'] and value in ([0, 1], [1, 0])]
+    if len(flags) != 2 or len(peers) != 1:
+        return None
+    peer, = peers
+    side = 'short' if flags[peer] == [0, 1] else 'long'
+    signal_at = _time(body['signal_at'])
+    directory = paper_slot_directory(state/'paper_entry_refusals', peer, body['signal_at'])
+    try:
+        paths = list(islice(directory.iterdir(), PEER_REFUSAL_LIMIT + 1))
+    except FileNotFoundError:
+        return None
+    _need(len(paths) <= PEER_REFUSAL_LIMIT, 'peer_refusal_capture_bound')
+    results, wallets = {}, {}
+    for path in sorted(paths):
+        if path.name.startswith('.core-freeze-'):
+            continue
+        raw = _raw(path, 8192)
+        receipt = json.loads(raw)
+        _need(path.suffix == '.json' and core.digest(raw) == path.stem
+              and all(receipt[k] == plan[k] for k in ('run_id','package_sha256','public_config_sha256'))
+              and receipt['pair'] == peer and receipt['side'] == side
+              and _time(receipt['signal_at']) == signal_at
+              and receipt['context_sha256'] == core.digest(plan['opportunities'][peer].encode()),
+              'peer_refusal_capture_identity')
+        refusal = receipt['refusal']
+        at = _time(receipt['at'])
+        if at >= entry_at:
+            continue  # The accepted entry may already have changed the available wallet.
+        pin = refusal['account_source_sha256']
+        if pin not in wallets:
+            _need(feedback.HEX.fullmatch(pin), 'peer_refusal_wallet_pin')
+            value = _raw(state/'paper_wallet_before_entry'/(pin+'.json'), 32768)
+            wallet = json.loads(value)
+            _need(wallet.pop('source_sha256') == pin == core.digest(wallet)
+                  and wallet['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
+                  and wallet['run_id'] == plan['run_id'] and wallet['package_sha256'] == plan['package_sha256']
+                  and wallet['observed_at'] == refusal['account_observed_at']
+                  and signal_at <= _time(wallet['observed_at']), 'peer_refusal_wallet_pin')
+            wallets[pin] = value.decode('utf-8')
+        _need(json.loads(wallets[pin])['observed_at'] == refusal['account_observed_at']
+              and _time(refusal['account_observed_at']) <= at, 'peer_refusal_capture_time')
+        results[path.stem] = raw.decode('utf-8')
+    if results:
+        return dict(state='OBSERVED', receipts=results, wallets=wallets)
+    return None
 
 
 def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha256, plan_sha256, control_sha256,
@@ -238,6 +291,12 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         originals.update(staged=staged_raw.decode('utf-8'), wallet=wallet_raw.decode('utf-8'),
                          permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1],
                          worker_db_inode=list(before[2][:2]))
+        try:
+            refusals = _paper_peer_refusals(state, plan, body, order_at)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            refusals = dict(state='INCOMPLETE', reason=str(error)[:120])
+        if refusals is not None:
+            originals['peer_refusals'] = core.canonical(refusals).decode()
         if record.get('paper_commission') is not None:
             try:
                 fees = _paper_fee_originals(root,record,execution,plan_sha256,event['pair'])
@@ -349,8 +408,12 @@ def retain_closed_round(state_root, *, run_id, package_sha256, public_config_sha
         result = read_closed_round(state_root, run_id=run_id, package_sha256=package_sha256, plan_sha256=plan_sha256,
                                    public_config_sha256=public_config_sha256, control_sha256=control_sha256,
                                    include_originals=True)
-        raw = feedback.native_bytes(dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result),
-                                        outcome=result))
+        archive = dict(schema='qf.mini-paper-closed-round/1', outcome_sha256=core.digest(result), outcome=result)
+        raw = feedback.native_bytes(archive)
+        if len(raw) > PAPER_ARCHIVE_BYTES and result['originals'].pop('peer_refusals', None) is not None:
+            # Optional observations cannot displace the reconciled trade archive.
+            archive['outcome_sha256'] = core.digest(result)
+            raw = feedback.native_bytes(archive)
         _need(len(raw) <= PAPER_ARCHIVE_BYTES, 'archive_size')
         path.parent.mkdir(mode=0o700, exist_ok=True)
         core.exclusive(_archive_path(state_root, package_sha256, plan_sha256), raw)

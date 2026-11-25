@@ -21,6 +21,7 @@ P = original.P
                      'fixed Mini ARM64 Freqtrade 2026.10')
 class PaperProcess(unittest.TestCase):
     entry_side = 'long'
+    peer_signal = False
 
     def setUp(self):
         self.reference_fees = self._testMethodName.startswith('test_reference_fee_native_')
@@ -38,7 +39,7 @@ class PaperProcess(unittest.TestCase):
                 # Synthetic fitted fixtures; all predictions still come from rendered inference.
                 idx = model['targets'].index('&-return_60m')
                 model['coefficients'][idx] = [0.] * len(model['coefficients'][idx])
-                forecast = {'long': .004, 'short': -.004}[self.entry_side] if i == self.selected_index else 0.
+                forecast = {'long': .004, 'short': -.004}[self.entry_side] if self.peer_signal or i == self.selected_index else 0.
                 model['intercept'][idx] = model['label_scaler']['min'][idx] + forecast * model['label_scaler']['scale'][idx]
             return exported
         f = self.f = original.ForwardPrepare()
@@ -168,7 +169,8 @@ class PaperProcess(unittest.TestCase):
         for flag, side in (('enter_long', 'long'), ('enter_short', 'short')):
             selected = getattr(self, 'selected_index', 0)
             self.assertEqual(int(frames[self.pairs[selected]].iloc[-1][flag]), int(self.entry_side == side))
-            self.assertEqual(int(frames[self.pairs[1-selected]].iloc[-1][flag]), 0)
+            self.assertEqual(int(frames[self.pairs[1-selected]].iloc[-1][flag]),
+                             int(self.peer_signal and self.entry_side == side))
         for frame in frames.values():
             self.assertEqual(int(frame.iloc[-1]['do_predict']), 1)
         self.enterContext(patch.object(bot.dataprovider, 'get_analyzed_dataframe',
