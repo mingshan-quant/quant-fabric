@@ -80,7 +80,8 @@ def _prepare(root, candidate, template, as_of, campaign_sha):
         raise ValueError("generated_history_template_recipe")
     if not re.fullmatch(r"[A-Z0-9]{1,24}/USDT:USDT", pair) or pair.split("/")[0] + "USDT" != candidate["symbol"]:
         raise ValueError("generated_history_template_pair")
-    if plan["warmup_bars"] != settings["lookback_hours"] + 2:
+    warmup = plan["warmup_bars"]
+    if not history._generated_warmup_valid(warmup, settings, candidate["frozen_context"]):
         return None
     unused_sources = {"producer/freqai_historical_strategy.py",
                       "producer/freqai_multi_target_strategy.py", "producer/freqai/QFMultiTargetRegressor.py"}
@@ -122,8 +123,7 @@ def _prepare(root, candidate, template, as_of, campaign_sha):
             for path in funding_pages:
                 path.stat()
         raise
-    history._trend_history_coverage(data, plan, as_of,
-                                    required_warmup=settings["lookback_hours"] + 2)
+    history._trend_history_coverage(data, plan, as_of, required_warmup=warmup)
     cache = public_market_proxy_v1.FrozenPublicCache(plan["public_cache_dir"], plan["public_freeze"],
         ledger_sha256=plan["public_ledger_sha256"], freeze_sha256=plan["public_freeze_sha256"])
     if cache.sha256 != identity["public_metadata_sha256"]:

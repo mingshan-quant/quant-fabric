@@ -167,6 +167,17 @@ def _generated_digest(value):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _generated_warmup_valid(warmup, settings, context):
+    required = settings['lookback_hours'] + 2
+    if type(warmup) is not int or warmup < required:
+        return False
+    if warmup == required:
+        return True
+    start = F.datetime.fromisoformat(context['split']['windows'][0]['start'].replace('Z', '+00:00'))
+    available = F.datetime.fromisoformat(context['data_snapshot']['available_start'].replace('Z', '+00:00'))
+    return warmup * 3600 <= (start - available).total_seconds()
+
+
 def _generated_return(plan, experiment_id):
     """Bind the proposed mechanism, actual data and costs before preparing it."""
     from producer.historical_return_strategy import from_candidate
@@ -196,7 +207,8 @@ def _generated_return(plan, experiment_id):
     window = windows[0]
     time_range = '-'.join(datetime.strptime(window[k], '%Y-%m-%dT00:00:00Z').strftime('%Y%m%d')
                           for k in ('start','end'))
-    if (time_range != identity['timerange'] or plan.get('warmup_bars') != settings['lookback_hours']+2):
+    if (time_range != identity['timerange']
+            or not _generated_warmup_valid(plan.get('warmup_bars'), settings, context)):
         raise ValueError('historical_return_clock_binding')
     costs = context['costs']
     commission = Decimal(str(costs['commission_bps'])) * costs['commission_multiplier']
@@ -555,8 +567,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
                            contract=Funding.make_binding(data, json.loads(captured.read_bytes()), pairs))
     if generated:
-        _trend_history_coverage(data, plan, spec['as_of'],
-                                required_warmup=return_config['lookback_hours']+2)
+        # The rule's minimum warmup is checked by _generated_return.
+        _trend_history_coverage(data, plan, spec['as_of'], required_warmup=plan['warmup_bars'])
     elif (identity['timerange'] != '20250101-20260101'
             or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])

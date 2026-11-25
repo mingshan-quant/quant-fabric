@@ -98,6 +98,27 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)), [])
         self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_GENERATED_INPUT")
 
+    def test_coarse_short_lookbacks_share_the_same_frozen_warmup(self):
+        request = dict(self.request, coarse={"block_size": 2})
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        campaign["families"][0]["parameter_grid"]["lookback"] = ["2h", "4h"]
+        with patch.object(history, "_trend_history_coverage") as coverage:
+            origin = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
+            self.assertEqual([c.kwargs["required_warmup"] for c in coverage.call_args_list], [8, 8])
+        _, block = supply._coarse_plan(self.root, origin)
+        lookbacks = set()
+        for trial, spec in block["members"].items():
+            plan = supply._read(self.root, spec["inputs"]["plan"])
+            settings, _ = history._generated_return(plan, trial)
+            lookbacks.add(settings["lookback_hours"])
+            self.assertEqual(plan["warmup_bars"], 8)
+            for invalid in (settings["lookback_hours"] + 1, 1_000_000, 8.0):
+                with self.assertRaisesRegex(ValueError, "historical_return_clock_binding"):
+                    history._generated_return(dict(plan, warmup_bars=invalid), trial)
+        self.assertEqual(lookbacks, {2, 4})
+        self.assertEqual(block["rejected"], [])
+
     def _coarse_campaign_with_label_gap(self, hours):
         request = dict(self.request, coarse={"block_size": 2})
         campaign = supply._read(self.root, request["campaign"])
