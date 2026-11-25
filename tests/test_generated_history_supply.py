@@ -109,46 +109,131 @@ class NativeGeneratedSupply(unittest.TestCase):
         request["campaign"] = self.pin(self.root/"campaign.json", campaign)
         return request, campaign, supply._read(self.root, request["universe"])
 
-    def test_coarse_worker_budget_uses_the_current_container_sample(self):
+    def test_coarse_worker_budget_preserves_cpu_target_and_memory_reserves(self):
         request = {"coarse": {"block_size": 16, "workers": 4, "worker_memory_bytes": 100}}
-        sample = dict(ok=True, effective_level="中", cpu_capacity=3.0,
-                      resource_sources={"container": {"memory_headroom_bytes": 250}})
+        container = dict(state="OBSERVED", memory_headroom_bytes=450, memory_max_bytes=1000)
+        sources = dict(container=container, system_memory_available_bytes=3700,
+                       system_memory_total_bytes=4000, cpu=dict(visible_cores=8), system_cpu_pct=10.)
+        sample = dict(ok=True, effective_level="中", cpu_capacity=4., cpu_pct=0.,
+                      disk_free_bytes=100*1024**3, disk_total_bytes=200*1024**3,
+                      resource_sources=sources)
         with patch("throughput.guard", return_value=sample):
             self.assertEqual(supply._coarse_worker_limit(self.root, request), 2)
-            sample["resource_sources"]["container"] = "UNKNOWN"
+            sample["cpu_capacity"] = 2.
             self.assertEqual(supply._coarse_worker_limit(self.root, request), 1)
+            sample["effective_level"] = "满"
+            self.assertEqual(supply._coarse_worker_limit(self.root, request), 2)
+            sources["system_memory_available_bytes"] = 1100
+            self.assertEqual(supply._coarse_worker_limit(self.root, request), 1)
+            sources["system_memory_available_bytes"] = 3700
+            sources["system_cpu_pct"] = 80.
+            self.assertEqual(supply._coarse_worker_limit(self.root, request), 1)
+            sources["system_cpu_pct"] = 10.
+            for reason in ("低", "unavailable", "max"):
+                with self.subTest(reason=reason):
+                    sample["effective_level"] = "低" if reason == "低" else "满"
+                    sample["ok"] = reason != "unavailable"
+                    container["memory_max_bytes"] = "max" if reason == "max" else 1000
+                    self.assertEqual(supply._coarse_worker_limit(self.root, request), 1)
         self.assertEqual(supply._coarse_worker_limit(self.root, {"coarse": {"block_size": 16}}), 1)
 
-    def test_coarse_child_failure_preserves_accepted_members_and_allows_a_peer_to_finish(self):
-        import multiprocessing
+    def _coarse_test_bootstrap(self, implementation):
         import sys
         if sys.platform != "linux":
-            self.skipTest("The tested process transport is the Linux research runtime")
-        context = multiprocessing.get_context("fork")
+            self.skipTest("The coarse worker is a Linux research process")
+        original = "from producer.generated_history_supply import _coarse_child"
+        injected = ("from producer import generated_history_supply as supply\n" + implementation
+                    + "\nsupply._evaluate_block = evaluate\n_coarse_child = supply._coarse_child")
+        self.assertIn(original, supply._COARSE_CHILD_BOOTSTRAP)
+        return supply._COARSE_CHILD_BOOTSTRAP.replace(original, injected)
 
-        def evaluate(requests, *, minimum_trades, has_result, emit):
-            for request in requests:
-                trial = request["binding"]["experiment_id"]
-                emit(trial, {"candidate": trial, "trades": []})
-                if trial == "a":
-                    os._exit(77)
+    def test_coarse_child_failure_preserves_accepted_members_and_allows_a_peer_to_finish(self):
+        bootstrap = self._coarse_test_bootstrap("""
+def evaluate(requests, *, minimum_trades, has_result, emit):
+    assert all(os.environ[name] == "1" for name in supply._COARSE_THREAD_LIMITS)
+    for request in requests:
+        trial = request["binding"]["experiment_id"]
+        emit(trial, dict(candidate=trial, trades=[]))
+        if trial == "a":
+            os._exit(77)
+""")
 
         def request(trial):
             return {"binding": {"experiment_id": trial}}
 
         accepted = {}
-        with patch.object(multiprocessing, "get_context", return_value=context), \
-             patch.object(supply, "_evaluate_block", side_effect=evaluate):
-            with self.assertRaisesRegex(OSError, "coarse_worker_interrupted"):
+        with patch.object(supply, "_COARSE_CHILD_BOOTSTRAP", bootstrap):
+            with self.assertRaisesRegex(OSError, "coarse_worker_interrupted:terminal_missing"):
                 supply._evaluate_parallel([list(map(request, ("a", "b", "c", "d")))],
                                           minimum_trades=1, emit=accepted.__setitem__, workers=2)
             self.assertEqual(set(accepted), {"a", "b", "d"})
             before = dict(accepted)
-            # The coordinator derives missing work from its durable member index.
             supply._evaluate_parallel([[request("c")]], minimum_trades=1,
                                       emit=accepted.__setitem__, workers=2)
             self.assertEqual({trial: accepted[trial] for trial in before}, before)
             self.assertEqual(set(accepted), {"a", "b", "c", "d"})
+
+    def test_coarse_worker_known_error_stays_nonterminal(self):
+        bootstrap = self._coarse_test_bootstrap("""
+def evaluate(requests, *, minimum_trades, has_result, emit):
+    raise OSError("child fixture failure")
+""")
+        request = {"binding": {"experiment_id": "a"}}
+        with patch.object(supply, "_COARSE_CHILD_BOOTSTRAP", bootstrap):
+            with self.assertRaisesRegex(OSError, "coarse_worker_interrupted:OSError"):
+                supply._evaluate_parallel([[request]], minimum_trades=1, emit=self.fail, workers=2)
+
+    def test_coarse_worker_dies_with_its_coordinator_after_ack(self):
+        import signal
+        import subprocess
+        import sys
+        import time
+
+        marker = self.root / "acknowledged"
+        result = self.root / "durable"
+        bootstrap = self._coarse_test_bootstrap(f"""
+def evaluate(requests, *, minimum_trades, has_result, emit):
+    from pathlib import Path
+    trial = requests[0]["binding"]["experiment_id"]
+    emit(trial, dict(candidate=trial, trades=[]))
+    Path({str(marker)!r}).write_text(str(os.getpid()))
+    signal.pause()
+""")
+        program = f"""
+from pathlib import Path
+from producer import generated_history_supply as S
+S._COARSE_CHILD_BOOTSTRAP = {bootstrap!r}
+def retain(trial, value):
+    S.core.exclusive(Path({str(result)!r}), S.core.canonical(value))
+S._evaluate_parallel([[dict(binding=dict(experiment_id="only"))]], minimum_trades=1, emit=retain, workers=2)
+"""
+        coordinator = subprocess.Popen([sys.executable, "-B", "-c", program])
+        try:
+            deadline = time.monotonic() + 10
+            while not marker.exists() or not marker.stat().st_size:
+                self.assertIsNone(coordinator.poll())
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(.025)
+            worker_pid = int(marker.read_text())
+            before = (result.stat().st_ino, result.stat().st_mtime_ns, result.read_bytes())
+            coordinator.kill()
+            self.assertEqual(coordinator.wait(timeout=5), -signal.SIGKILL)
+            status = Path(f"/proc/{worker_pid}/stat")
+            deadline = time.monotonic() + 5
+            while status.exists():
+                try:
+                    if status.read_text().split(")", 1)[1].split()[0] == "Z":
+                        break
+                except FileNotFoundError:
+                    break
+                self.assertLess(time.monotonic(), deadline, "worker survived coordinator exit")
+                time.sleep(.025)
+            self.assertEqual((result.stat().st_ino, result.stat().st_mtime_ns, result.read_bytes()), before)
+            self.assertEqual(json.loads(before[2]), dict(candidate="only", trades=[]))
+        finally:
+            if coordinator.poll() is None:
+                coordinator.kill()
+                coordinator.wait(timeout=5)
 
     def test_coarse_frozen_label_gap_keeps_independent_member_and_original_pins(self):
         request, campaign, universe = self._coarse_campaign_with_label_gap([12, 6])

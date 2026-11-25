@@ -476,43 +476,76 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
 
 
 _COARSE_MEMBER_BYTES = 64_000_000
+_COARSE_THREAD_LIMITS = dict(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
+                             MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
+_COARSE_CHILD_BOOTSTRAP = """
+import ctypes, os, signal, sys
+owner = int(sys.argv[2])
+if (os.getppid() != owner or ctypes.CDLL(None).prctl(
+        1, signal.SIGKILL, 0, 0, 0) != 0 or os.getppid() != owner):
+    raise SystemExit("coarse_worker_owner_changed")
+from producer.generated_history_supply import _coarse_child
+_coarse_child(int(sys.argv[1]))
+"""
 
 
-def _coarse_child(connection, batches, minimum_trades):
-    """A fresh SDK process returns one member at a time to the original writer."""
-    cpu = time.process_time()
-    def deliver(trial, payload):
-        raw = core.canonical(dict(trial=trial, result=payload))
-        if len(raw) > _COARSE_MEMBER_BYTES:
-            raise ValueError("coarse_worker_member_bound")
-        connection.send_bytes(raw)
-        if connection.recv_bytes(64) != core.digest(payload).encode():
-            raise ValueError("coarse_worker_ack_changed")
+def _coarse_child(descriptor):
+    """A finite SDK process returns members to the original writer."""
+    from multiprocessing.connection import Connection
 
-    with connection:
+    with Connection(descriptor) as connection:
+        batches, minimum_trades = json.loads(connection.recv_bytes(_COARSE_MEMBER_BYTES))
+
+        def deliver(trial, payload):
+            raw = core.canonical(dict(trial=trial, result=payload))
+            if len(raw) > _COARSE_MEMBER_BYTES:
+                raise _CoarseFrozenFailure("coarse_worker_member_bound")
+            connection.send_bytes(raw)
+            if connection.recv_bytes(64) != core.digest(payload).encode():
+                raise OSError("coarse_worker_ack_changed")
+
         try:
             for requests in batches:
                 _evaluate_block(requests, minimum_trades=minimum_trades,
                                 has_result=lambda trial: False, emit=deliver)
         except _CoarseFrozenFailure as error:
             terminal = dict(frozen_failure=str(error))
+        except Exception as error:
+            terminal = dict(error=type(error).__name__)
         else:
             terminal = dict(done=True)
-        connection.send_bytes(core.canonical(dict(terminal, cpu=time.process_time()-cpu)))
+        connection.send_bytes(core.canonical(dict(terminal, cpu=time.process_time())))
+
+
+def _open_coarse_worker(batches, minimum_trades):
+    import subprocess
+    import sys
+    from multiprocessing import Pipe
+
+    payload = core.canonical((batches, minimum_trades))
+    if len(payload) > _COARSE_MEMBER_BYTES:
+        raise ValueError("coarse_worker_request_bound")
+    parent, child = Pipe()
+    with child:
+        descriptor = child.fileno()
+        try:
+            process = subprocess.Popen(
+                [sys.executable, "-B", "-c", _COARSE_CHILD_BOOTSTRAP, str(descriptor), str(os.getpid())],
+                pass_fds=(descriptor,), env=dict(os.environ, **_COARSE_THREAD_LIMITS))
+        except BaseException:
+            parent.close()
+            raise
+    return parent, process, payload
 
 
 def _evaluate_parallel(batches, *, minimum_trades, emit, workers):
-    """Share one pinned loopback. Keep compatible SDK batches intact where possible."""
-    import multiprocessing
+    """Only the original parent writes, using one verified loopback per cache."""
+    import subprocess
     from multiprocessing.connection import wait
 
-    # Fork a clean preloader, not the coordinator or its SDK globals.
-    multiprocessing.set_forkserver_preload(["numpy", "pandas", "freqtrade.optimize.backtesting",
-                                          "producer.generated_history_supply"])
-    context = multiprocessing.get_context("forkserver")
     children = {}
     failures = []
-    interrupted = False
+    interrupted = []
     child_cpu = 0.0
     if len(batches) == 1:
         requests, = batches
@@ -522,76 +555,93 @@ def _evaluate_parallel(batches, *, minimum_trades, emit, workers):
     try:
         for index in range(width):
             subset = batches[index::width]
-            parent, child = context.Pipe()
-            process = context.Process(target=_coarse_child, args=(child, subset, minimum_trades))
-            try:
-                process.start()
-            except BaseException:
-                parent.close()
-                raise
-            finally:
-                child.close()
+            pipe, process, payload = _open_coarse_worker(subset, minimum_trades)
             trials = {request["binding"]["experiment_id"] for batch in subset for request in batch}
-            children[parent] = (process, trials)
+            children[pipe] = (process, trials)
+            pipe.send_bytes(payload)
         pending = dict(children)
         while pending:
             for pipe in wait(pending):
                 process, trials = pending[pipe]
                 try:
                     message = json.loads(pipe.recv_bytes(_COARSE_MEMBER_BYTES))
-                except EOFError:
-                    # A missing terminal message never classifies economics.
-                    interrupted = True
+                except (EOFError, OSError):
+                    interrupted.append("terminal_missing")
                     del pending[pipe]
                     continue
-                if set(message) in ({"done", "cpu"}, {"frozen_failure", "cpu"}):
-                    process.join(timeout=5)
+                terminal = set(message)
+                if terminal in ({"done", "cpu"}, {"frozen_failure", "cpu"}, {"error", "cpu"}):
                     cpu = message["cpu"]
-                    if (process.exitcode != 0 or ("done" in message and (message["done"] is not True or trials))
+                    try:
+                        exit_code = process.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        exit_code = None
+                    if (exit_code != 0 or ("done" in message and (message["done"] is not True or trials))
                             or type(cpu) not in (int, float) or not math.isfinite(cpu) or cpu < 0):
-                        interrupted = True
+                        interrupted.append("terminal_incomplete")
                     else:
                         child_cpu += cpu
-                    if "frozen_failure" in message:
-                        failures.append(message["frozen_failure"])
+                        if "error" in message:
+                            interrupted.append(message["error"])
+                        elif "frozen_failure" in message:
+                            failures.append(message["frozen_failure"])
                     del pending[pipe]
                     continue
-                if set(message) != {"trial", "result"} or message["trial"] not in trials:
-                    raise _CoarseFrozenFailure("coarse_worker_member_identity")
+                if terminal != {"trial", "result"} or message["trial"] not in trials:
+                    raise OSError("coarse_worker_member_identity")
                 trial, result = message["trial"], message["result"]
                 if result["candidate"] != trial:
-                    raise _CoarseFrozenFailure("coarse_worker_result_identity")
+                    raise OSError("coarse_worker_result_identity")
                 emit(trial, result)
                 trials.remove(trial)
                 pipe.send_bytes(core.digest(result).encode())
         if interrupted:
-            raise OSError("coarse_worker_interrupted")
+            raise OSError("coarse_worker_interrupted:" + ",".join(sorted(set(interrupted))))
         if failures:
             raise _CoarseFrozenFailure(sorted(failures)[0])
         return child_cpu
     finally:
         for pipe, (process, _) in children.items():
             pipe.close()
-            if process.is_alive():
-                process.terminate()
-            process.join()
-            process.close()
+            if process.poll() is None:
+                process.kill()
+            process.wait()
 
 
 def _coarse_worker_limit(root, request):
     coarse = request["coarse"]
     if "workers" not in coarse:
         return 1
-    import throughput
+    try:
+        import throughput
+    except ImportError:
+        return 1
     current = throughput.guard(root)
-    if current["ok"] is not True or current["effective_level"] == "低":
+    level = current.get("effective_level")
+    if current["ok"] is not True or level not in ("中", "满"):
         return 1
-    container = current["resource_sources"]["container"]
-    room = container.get("memory_headroom_bytes") if isinstance(container, dict) else None
-    if type(room) is not int:
+    sources = current["resource_sources"]
+    container = sources["container"]
+    if not isinstance(container, dict) or container.get("state") != "OBSERVED":
         return 1
-    return max(1, min(coarse["workers"], int(current["cpu_capacity"]),
-                      room // coarse["worker_memory_bytes"]))
+    room, maximum = (container.get(k) for k in ("memory_headroom_bytes", "memory_max_bytes"))
+    vm_room, vm_total = (sources.get(k) for k in ("system_memory_available_bytes", "system_memory_total_bytes"))
+    if any(type(value) is not int or value <= 0 for value in (room, maximum, vm_room, vm_total)):
+        return 1
+    budget = math.floor(current["cpu_capacity"] * throughput.LEVELS[level]["cpu_target_pct"] / 100)
+    vm_cpus, vm_cpu = sources.get("cpu", {}).get("visible_cores"), sources.get("system_cpu_pct")
+    if not all(type(value) in (int, float) and math.isfinite(value) for value in (vm_cpus, vm_cpu)):
+        return 1
+    spare = math.floor(vm_cpus * (1 - vm_cpu / 100))
+    per_worker = coarse["worker_memory_bytes"]
+    limit = min(coarse["workers"], budget, spare, min(room, vm_room) // per_worker)
+    for workers in range(limit, 1, -1):
+        cost = workers * per_worker
+        fraction = min((room - cost) / maximum, (vm_room - cost) / vm_total)
+        projected = dict(current, memory_available_fraction=fraction)
+        if throughput.decide(projected, level=level)["ok"]:
+            return workers
+    return 1
 
 
 COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
@@ -949,6 +999,8 @@ def _coarse_fine_handoff(root, scope, current, campaign):
 
 
 def _validate_coarse_request(request):
+    # The request digest belongs to the original coarse scope. Set worker
+    # options only on a new frozen scope or a successor, after old claims settle.
     if (type(request) is not dict
             or set(request) - {"successor_request"} != {"campaign", "universe", "templates", "coarse"}
             or type(request["coarse"]) is not dict
