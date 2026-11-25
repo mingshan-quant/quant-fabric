@@ -12,7 +12,7 @@ from freqtrade.enums import RunMode
 import pandas as pd
 
 from producer.historical_return_strategy import QFHistoricalReturn, cost_breakdown, from_candidate
-from producer.generated_coarse_block import _configured_member
+from producer.generated_history_supply import _configured_member
 
 
 def fixture_candidate():
