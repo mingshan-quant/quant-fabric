@@ -535,20 +535,44 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
         'account_commission_strategy_reader')
     models=deepcopy(strategy.model_exports);limits=deepcopy(strategy.model_valid_until)
     costs=deepcopy(strategy.commission_observations);original=strategy.populate_entry_trend
+    original_analysis=getattr(strategy,'_analyze_ticker_internal',None)
+    pending_quotes={}
     clock=clock or(lambda:datetime.now(timezone.utc))
+
+    def slot_identity(self,frame,metadata):
+        from freqtrade.exchange import timeframe_to_seconds
+        closed=frame.iloc[-1]['date'].to_pydatetime()+timedelta(seconds=timeframe_to_seconds(self.timeframe))
+        return metadata['pair'],closed.isoformat().replace('+00:00','Z')
+
+    def read_control():
+        control=client.read_fixed(guard.control,guard.control_owner,50_000)
+        client.check_entry_control(guard.binding,control,now=clock())
+        return control
+
+    def read_quote(control,pair,signal):
+        quote=dict(control.get('commission_quotes',{})[pair],decided_at=clock().isoformat().replace('+00:00','Z'))
+        check_quote(guard.binding,quote,pair,signal,now=clock())
+        return quote
+
+    def suppress(frame,status):
+        result=frame.copy();result['enter_long']=0;result['enter_short']=0
+        result['qf_commission_quote_json']='';result['qf_commission_quote_status']=status
+        return result
+
     def populate(self,frame,metadata):
         prior=self.commission_observations
         try:
             client.need(self.model_exports==models and self.model_valid_until==limits,
                         'account_commission_checkpoint_changed')
             if frame.empty:return original(frame,metadata)
-            from freqtrade.exchange import timeframe_to_seconds
-            closed=frame.iloc[-1]['date'].to_pydatetime()+timedelta(seconds=timeframe_to_seconds(self.timeframe))
-            signal=closed.isoformat().replace('+00:00','Z');pair=metadata['pair']
-            control=client.read_fixed(guard.control,guard.control_owner,50_000)
-            client.check_entry_control(guard.binding,control,now=clock())
-            quote=dict(control.get('commission_quotes',{})[pair],decided_at=clock().isoformat().replace('+00:00','Z'))
-            check_quote(guard.binding,quote,pair,signal,now=clock())
+            pair,signal=slot_identity(self,frame,metadata)
+            control=read_control()
+            available=control.get('commission_quotes',{})
+            if type(available) is dict and pair in policy['model_valid_until'] and pair not in available:
+                if frame.iloc[-1].get('do_predict')==1:
+                    pending_quotes[pair]=signal
+                return suppress(frame,'commission_quote_missing')
+            quote=read_quote(control,pair,signal)
             updated=deepcopy(costs);row=updated[pair]['60']
             row.update(observed_at=quote['observed_at'],valid_until=quote['valid_until'],
                        source_ref='CURRENT_ACCOUNT_COMMISSION#'+quote['source_sha256'])
@@ -568,11 +592,38 @@ def install_current_commission_reader(strategy,guard,*,clock=None):
                 result.loc[result.index[-1],'qf_commission_quote_json']=client.encoded(quote)
             return result
         except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError) as exc:
-            result=frame.copy();result['enter_long']=0;result['enter_short']=0
-            result['qf_commission_quote_json']='';result['qf_commission_quote_status']=type(exc).__name__
-            return result
+            return suppress(frame,type(exc).__name__)
         finally:self.commission_observations=prior
+
+    def retry_pair(self,frame,metadata):
+        if frame.empty or not pending_quotes:return None
+        try:
+            pair,signal=slot_identity(self,frame,metadata)
+            if pending_quotes.get(pair)!=signal:
+                pending_quotes.pop(pair,None)
+                return None
+            if guard.allow(now=clock())[0]:
+                read_quote(read_control(),pair,signal)
+                return pair
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,ArithmeticError):
+            pass
+        return None
+
+    def analyze(self,frame,metadata):
+        pair=retry_pair(self,frame,metadata)
+        if pair is None:return original_analysis(frame,metadata)
+        # The first callback emitted no entry. Refresh the SDK cache once when
+        # the exact same candle's original fee evidence becomes usable.
+        previous=self.process_only_new_candles
+        self.process_only_new_candles=False
+        try:return original_analysis(frame,metadata)
+        finally:
+            self.process_only_new_candles=previous
+            pending_quotes.pop(pair,None)
+
     strategy.populate_entry_trend=MethodType(populate,strategy)
+    if callable(original_analysis):
+        strategy._analyze_ticker_internal=MethodType(analyze,strategy)
     return True
 
 
