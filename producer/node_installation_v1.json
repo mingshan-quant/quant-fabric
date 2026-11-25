@@ -52,7 +52,9 @@
     "producer/freqai/QFCachedPredictionReader.py",
     "producer/historical_trend_strategy.py",
     "producer/historical_panel_strategy.py",
-    "producer/historical_return_strategy.py"
+    "producer/historical_return_strategy.py",
+    "producer/generated_history_supply.py",
+    "core/producer/research_generator.py"
   ],
   "excluded": [
     "adapters/windows/",
