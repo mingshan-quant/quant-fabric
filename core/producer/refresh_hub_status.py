@@ -577,6 +577,8 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
     path = root/'state'/'native_paper_selections'/(selection_id+'.json')
     if path.parent.resolve() != path.parent or path.is_symlink():
         raise ValueError('native_paper_selection_path')
+    registration_identity = (inputs.get('eligibility_inputs') or {}).get('registration_identity')
+    _, expected_origin, _ = P.E._registration(registration_identity)
     prior = S.load(path)
     if prior is None and previous is not None:
         raise ValueError('native_paper_selection_changed')
@@ -589,6 +591,9 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
                 or not all(isinstance(prior[key], str) and re.fullmatch('[0-9a-f]{64}', prior[key])
                            for key in ('checkpoint_id','prepared_sha256','origin_trial_record_id'))):
             raise ValueError('native_paper_selection_identity')
+        if prior['origin_trial_record_id'] != expected_origin:
+            return None, dict(state='WAIT_PRIOR_PAPER_REGISTRATION', package_id=prior['package_id'],
+                missing=['finish_prior_selection_under_original_configuration_then_use_distinct_selection'])
         current = {key:prior[key] for key in selection_keys}
         if previous is None:
             return current, None
@@ -617,7 +622,8 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
             return None, dict(state='WAIT_NEXT_UNSIGNED_FREEZE',package_id=package,
                 missing=['current_candidate_has_original_publication'])
         origin, checkpoint = metadata['origin_trial_record_id'],metadata['checkpoint_id']
-        if (not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
+        if (origin != expected_origin
+                or not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
                 or marker != root/'freeze'/'forward'/(origin+'-'+checkpoint)/'PREPARED.json'
                 or marker.is_symlink() or marker.parent.resolve() != marker.parent):
             raise ValueError('native_paper_selection_marker')

@@ -12,6 +12,9 @@ from producer.paper_forward_comparison import ARMS, compare, _equity
 EXPERIMENT="FREQAI_R160_RIDGE_FORWARD_20261112"
 ORIGIN="8f36a12b78cc095dcc8d00add209075ff5f05a443915d4030e9cfdee03c57b03"
 BASELINE="BASELINE_b659b8cb8c02ffb0a775"
+# Exact end of the original R160 COMPARISON_PREREGISTER. A successor may not
+# relabel any part of that already observed comparison.
+R160_COMPARISON_END = datetime(2026, 11, 25, 17, 9, 57, 722688, tzinfo=timezone.utc)
 UNKNOWN="UNKNOWN"
 PROBE_KIND="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC"
 # Owner-authorized execution/cost validation is not the preregistered promotion.
@@ -252,17 +255,23 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         _need(chains[baseline][0]["result"]["parent_experiment"]==experiment,"baseline_parent_changed")
         _need(_time(method["registered_at"])<=_time(method["start"])and _time(method["end"])==_time(original["at"])+timedelta(days=14),"registered_window_changed")
         first_trade_at = _time(original["at"])
+        comparison_record = None
         if registration_identity is not None:
             registered_at, registered_start = (_time(method[key]) for key in ("registered_at", "start"))
-            _need(first_trade_at <= registered_at, "registered_window_changed")
+            _need(R160_COMPARISON_END <= first_trade_at <= registered_at, "successor_registration_window")
             _need(policy["kind"] == "TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION", "registration_policy")
+            comparison_record = row["record_id"]
+            _need(registration.get("record_id") == comparison_record, "registration_capture_identity")
             first_trade_at = registered_start
+            report["comparison_start"] = method["start"]
         commission=_read(commission_path,refs);commission_sha=refs[-1]["sha256"];rates={}
         for source in commission["original_sources"]:
             raw=base64.b64decode(source["body_base64"],validate=True)
             _need(len(raw)==source["bytes"]and hashlib.sha256(raw).hexdigest()==source["sha256"],"commission_raw_missing")
             c=json.loads(raw);rates[c["symbol"].replace("USDT","/USDT:USDT")]=set(_number(c[k])for k in("makerCommissionRate","takerCommissionRate"))
         public=_read(public_sources_path,refs);observed=_time(public["at"]);records={}
+        if comparison_record is not None:
+            _need(public.get("registration_record_id") == comparison_record, "registration_capture_identity")
         budget=chains[baseline][0]["result"]["budget"];horizon=chains[baseline][0]["result"]["hold_minutes"]
         _need(horizon in original["targets_minutes"],"original_horizon_changed")
         for arm in ARMS:
@@ -280,6 +289,9 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         if active:report.update(mutable=True,not_frozen=True,signing_authorization="NOT_GRANTED")
         start=_costs(_boundary(_read(start_path,refs)),commission_sha,pairs)
         end=_costs(_boundary(_read(end_path,refs)),commission_sha,pairs)
+        if comparison_record is not None:
+            _need(all(boundary.get("registration_record_id") == comparison_record for boundary in (start, end)),
+                  "registration_capture_identity")
         if active:_need(_time(end["as_of"])==observed,"active_source_asof_mismatch")
         _need(_time(method["start"])<=_time(start["as_of"])<_time(end["as_of"])<=_time(method["end"]),"comparison_outside_original_window")
         if active and not checks["sample_sufficient"]and execution_probe is None:
@@ -301,7 +313,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             _need(0<limit<1,"original_drawdown_limit_missing")
             prices=_read(price_path,refs);funding=_read(funding_history_path,refs)
             bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
-                wallet=_number(original["simulation_seed"]["equity"]),start=original["at"],end=end["price_at"],profit_for=profit_for)
+                wallet=_number(original["simulation_seed"]["equity"]),start=first_trade_at.isoformat(),end=end["price_at"],profit_for=profit_for)
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
             metrics.update(drawdown_upper_bound=bound["drawdown_upper_bound"],drawdown_limit=limit,
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])
@@ -310,8 +322,11 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
             _need(0<limit<1,"original_drawdown_limit_missing")
             history=_read(equity_history_path,refs)["observations"];peak=maximum=0.;previous=None
-            _need(_time(history[0]["as_of"])<=_time(original["at"])and history[-1]==end,"full_equity_coverage_missing")
+            first_mark = "as_of" if comparison_record is None else "price_at"
+            _need(_time(history[0][first_mark]) <= first_trade_at and history[-1] == end, "full_equity_coverage_missing")
             for raw in history:
+                if comparison_record is not None:
+                    _need(raw.get("registration_record_id") == comparison_record, "registration_capture_identity")
                 snapshot=_costs(raw,commission_sha,pairs);mark=_time(snapshot["price_at"])
                 _need(previous is None or(mark-previous).total_seconds()==60,"equity_minute_missing")
                 equity=_equity(snapshot,ARMS[0])["net_equity"];_need(equity>0,"nonpositive_equity")

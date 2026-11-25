@@ -389,7 +389,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 origin_trial_record_id=origin,qualification=frozen['validation']['kind'],formal_qualification='NOT_GRANTED',
                 trade_count=frozen['metrics']['completed_paper_rounds'],double_cost='UNKNOWN',walk_forward='NOT_PERFORMED_FORWARD_PAPER_ONLY',
                 lookahead='UNKNOWN',recursive='UNKNOWN',forward_refs=dict(refs,source_refs=payload_refs))
-            evidence.update(data_interval=dict(start=prereg['result']['at'],end=at),
+            evidence.update(data_interval=dict(start=frozen.get('comparison_start',prereg['result']['at']),end=at),
                 data_sha256={arm:provenance[str(row[0])]['sha256']for arm,row in snapshots.items()},
                 fee_basis=fee_sha,funding_basis='FROZEN_NATIVE_SQLITE_AND_ORIGINAL_HISTORY',
                 profit=frozen['metrics']['full_experiment_net'],max_drawdown=frozen['metrics'].get('drawdown_fraction','UNKNOWN'),generated_at=at)
