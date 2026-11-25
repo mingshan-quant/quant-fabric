@@ -423,14 +423,14 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
         from producer.paper_forward_comparison import paper_slot_directory
 
         closed_at = signal_at.isoformat().replace('+00:00', 'Z')
-        original = dict(run_id=run_id, package_sha256=package, public_config_sha256=stage_receipt['public_config_sha256'],
-                        pair=pair, side=side, signal_at=closed_at, at=datetime.now(timezone.utc).isoformat(),
-                        context_sha256=core.digest(opportunities[pair].encode()), refusal=exc.observation)
         try:
+            original = dict(run_id=run_id, package_sha256=package, public_config_sha256=stage_receipt['public_config_sha256'],
+                            pair=pair, side=side, signal_at=closed_at, at=datetime.now(timezone.utc).isoformat(),
+                            context_sha256=core.digest(opportunities[pair].encode()), refusal=exc.observation)
             directory = paper_slot_directory(folder.parent/'state/paper_entry_refusals', pair, closed_at)
             raw = core.canonical(original)
             core.exclusive(directory/(core.digest(raw)+'.json'), raw)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
             logging.getLogger(__name__).warning('paper_entry_refusal_evidence_unavailable type=%s', type(error).__name__)
         raise
     if dynamic_fees:

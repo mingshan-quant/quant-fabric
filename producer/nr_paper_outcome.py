@@ -59,8 +59,8 @@ def _paper_fee_originals(root, record, execution, plan_sha256, pair):
     return dict(state='COMPLETE',planning=planning,fills=fills,sources=sources)
 
 
-def _paper_peer_refusals(state, plan, body, entry_at):
-    """Keep callback originals that can be attributed to this paper opportunity."""
+def _paper_peer_refusals(state, plan, body, entry_at, accepted_wallet):
+    """Retain observed callbacks from the same flat paper account."""
     flags = plan.get('opportunity_flags', {})
     peers = [pair for pair, value in flags.items() if pair != body['pair'] and value in ([0, 1], [1, 0])]
     if len(flags) != 2 or len(peers) != 1:
@@ -79,10 +79,11 @@ def _paper_peer_refusals(state, plan, body, entry_at):
         if path.name.startswith('.core-freeze-'):
             continue
         raw = _raw(path, 8192)
+        _need(path.suffix == '.json' and core.digest(raw) == path.stem, 'peer_refusal_capture_pin')
         receipt = json.loads(raw)
-        _need(path.suffix == '.json' and core.digest(raw) == path.stem
-              and all(receipt[k] == plan[k] for k in ('run_id','package_sha256','public_config_sha256'))
+        _need(all(receipt[k] == plan[k] for k in ('run_id','package_sha256','public_config_sha256'))
               and receipt['pair'] == peer and receipt['side'] == side
+              and isinstance(receipt['signal_at'], str) and isinstance(receipt['at'], str)
               and _time(receipt['signal_at']) == signal_at
               and receipt['context_sha256'] == core.digest(plan['opportunities'][peer].encode()),
               'peer_refusal_capture_identity')
@@ -98,6 +99,10 @@ def _paper_peer_refusals(state, plan, body, entry_at):
             _need(wallet.pop('source_sha256') == pin == core.digest(wallet)
                   and wallet['source'] == 'NATIVE_DRYRUN_WALLET_AND_CONFIRMED_SQLITE_FILLS'
                   and wallet['run_id'] == plan['run_id'] and wallet['package_sha256'] == plan['package_sha256']
+                  and all(wallet[k] == accepted_wallet[k] for k in
+                          ('run_record_sha256', 'account_scope', 'account_policy_sha256'))
+                  and wallet['open_trade_ids'] == wallet['open_order_ids'] == []
+                  and isinstance(wallet['observed_at'], str)
                   and wallet['observed_at'] == refusal['account_observed_at']
                   and signal_at <= _time(wallet['observed_at']), 'peer_refusal_wallet_pin')
             wallets[pin] = value.decode('utf-8')
@@ -292,8 +297,8 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
                          permit=permit_raw.decode('utf-8'), intent=settled[0][0], settlement=settled[0][1],
                          worker_db_inode=list(before[2][:2]))
         try:
-            refusals = _paper_peer_refusals(state, plan, body, order_at)
-        except (OSError, ValueError, KeyError, TypeError) as error:
+            refusals = _paper_peer_refusals(state, plan, body, order_at, wallet)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
             refusals = dict(state='INCOMPLETE', reason=str(error)[:120])
         if refusals is not None:
             originals['peer_refusals'] = core.canonical(refusals).decode()
