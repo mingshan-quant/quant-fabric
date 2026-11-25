@@ -1469,7 +1469,10 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     # Pages revisit the same original rows. Reuse decoding only for identical
     # bytes in this call and continue reading new or uncached bytes normally.
     decoded = {}
-    remaining = 24 * 1024 * 1024
+    snapshot_limit = 24 * 1024 * 1024
+    remaining = snapshot_limit
+    snapshot_checked = False
+    snapshot_key, snapshot = None, None
 
     def decode_line(raw):
         nonlocal remaining
@@ -1483,7 +1486,46 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
             remaining -= charge
         return row
 
+    class SnapshotBudgetExceeded(Exception):
+        pass
+
+    def journal_identity(journal):
+        st = journal.stat()
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
     def read_rows(journal):
+        nonlocal remaining, snapshot_checked, snapshot_key, snapshot
+        if not snapshot_checked:
+            snapshot_checked = True
+            before = journal_identity(journal)
+            if before[2] <= snapshot_limit:
+                # The first streaming page may already have decoded rows.
+                # The snapshot and streaming fallback share that same budget.
+                decoded.clear()
+                remaining = snapshot_limit
+                budget = snapshot_limit
+
+                def decode_snapshot(raw):
+                    nonlocal budget
+                    budget -= len(raw) + 128
+                    if budget < 0:
+                        raise SnapshotBudgetExceeded
+                    return decode_line(raw)
+
+                try:
+                    rows = tuple(core.journal_rows(journal, decode=decode_snapshot))
+                except SnapshotBudgetExceeded:
+                    pass
+                else:
+                    # A writer may append or replace the journal during capture.
+                    if journal_identity(journal) == before:
+                        snapshot_key, snapshot = before, rows
+        if snapshot is not None:
+            if journal_identity(journal) == snapshot_key:
+                return iter(snapshot)
+            # Fall back for the rest of the call. An earlier reader can still
+            # hold the old tuple, so do not allocate a replacement snapshot.
+            snapshot = None
         return core.journal_rows(journal, decode=decode_line)
 
     now=datetime.now(timezone.utc)if at is None else datetime.fromisoformat(at.replace('Z','+00:00'))
@@ -1556,7 +1598,9 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                 note(dict(experiment_id=name,state='INSPECT_RUNNING_UNKNOWN'))
         return candidate
     try:
-        for row in read_rows(path):
+        # Keep this enumeration streaming so new registrations can join the
+        # current pass. Only the nested validation reads reuse a snapshot.
+        for row in core.journal_rows(path, decode=decode_line):
             body=row.get('result',{})
             if (type(body)is dict and body.get('kind')==OFFLINE_BATCH_KIND and body.get('state')=='DECIDED'
                     and row.get('classification')=='FREQAI_EXPERIMENT_CORRECTION'):
@@ -1582,6 +1626,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                 note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
         return selected
     finally:
+        snapshot = None
         decoded.clear()
 
 
