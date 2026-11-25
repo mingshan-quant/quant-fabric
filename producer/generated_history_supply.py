@@ -1,0 +1,142 @@
+"""Turn frozen generated rule candidates into the existing native READY journal."""
+from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
+import json
+import os
+
+import continuing_plan as paths
+import research_generator as generator
+import supply_core as core
+from producer import freqai_historical_run as history, freqai_research as research
+from producer.historical_return_strategy import from_candidate
+
+REQUEST = "freeze/native_generated_campaign.json"
+
+
+def _read(root, pin):
+    path = Path(pin["path"])
+    if not path.is_absolute() or paths._safe(root, path) != path:
+        raise ValueError("generated_history_input_path")
+    return json.loads(history.pinned(pin, limit=core.MAX_STATE).read_bytes())
+
+
+def _bind(root, candidate, template, as_of, campaign_sha):
+    trial = candidate["trial_id"]
+    if candidate["status"] != "PROPOSED":
+        return None
+    try:
+        settings = from_candidate(candidate)
+    except (ValueError, KeyError, TypeError):
+        return None
+    plan = _read(root, template)
+    identity = plan["recipe_identity"]
+    if identity.get("strategy") != history.RETURN_STRATEGY:
+        raise ValueError("generated_history_template_strategy")
+    if identity["pair"].replace("/", "").replace(":USDT", "") != candidate["symbol"]:
+        raise ValueError("generated_history_template_pair")
+    if plan["warmup_bars"] != settings["lookback_hours"] + 2:
+        return None
+    history.pinned_sources(Path(history.__file__).resolve().parents[1], plan["source_files"])
+    data = Path(plan["datadir"])
+    if not data.is_absolute() or paths._safe(root, data) != data:
+        raise ValueError("generated_history_datadir")
+    for name, pin in plan["data_files"].items():
+        path = paths._safe(data, f"futures/{name}")
+        history.pinned(dict(pin, path=str(path)), limit=2_000_000_000)
+    if history.pinned(plan["raw_funding_manifest"], limit=core.MAX_STATE) != data / "MANIFEST.json":
+        raise ValueError("generated_history_funding_path")
+    history._trend_history_coverage(data, plan, as_of,
+                                    required_warmup=settings["lookback_hours"] + 2)
+
+    directory = f"records/{trial}/generated/{campaign_sha}"
+
+    def freeze(name, item):
+        raw = core.canonical(item) + b"\n"
+        path = paths._safe(root, f"{directory}/{name}")
+        core.exclusive(path, raw)
+        return {"path": str(path), "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+
+    # History counts and delivery flags can change when retrying the same page.
+    # Preserve only the immutable fields consumed by the existing evaluator.
+    keys = ("grammar_version", "expression", "observation_clock_seconds",
+            "holding_rule", "baseline", "universe_rule", "symbol",
+            "decision_delay_seconds", "data_visibility_policy", "candidate_id",
+            "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons")
+    with core.snapshot_writes(root):
+        if core.control(root)["pause_new"]:
+            return None
+        plan["generated_candidate"] = freeze("candidate.json", {k: candidate[k] for k in keys})
+        plan["recipe_identity"] = dict(identity, generator_mechanism=candidate["candidate_id"],
+                                       return_settings=settings)
+        plan["counts_as_new_hypothesis"] = True
+        history._generated_return(plan, trial)
+        spec = dict(backend="NATIVE_RULE_BACKTEST", hypothesis=candidate["family_id"],
+                    data_use="SEEN_DEVELOPMENT", source_sha256=core.file_hash(research.__file__),
+                    as_of=as_of, ready_at=as_of, inputs={"plan": freeze("plan.json", plan)})
+        try:
+            return research.append_trial(root, trial, dict(kind=research.OFFLINE_BATCH_KIND,
+                                                            state="READY", spec=spec))
+        except ValueError as exc:
+            if str(exc) != "offline_recipe_already_registered":
+                raise
+            return None
+
+
+def refill(root):
+    """Offer one original READY item, without a new queue or process."""
+    if not (os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1"
+            and os.environ.get("QF_NATIVE_TEST_OFFLINE_ONCE") == "1"):
+        return None
+    pointer = paths._safe(root, REQUEST)
+    if not pointer.is_file():
+        return None
+    research._joint_once_loopback()
+    with pointer.open("rb") as stream:
+        raw = stream.read(core.MAX_STATE + 1)
+    if not 0 < len(raw) <= core.MAX_STATE:
+        raise ValueError("generated_history_campaign_bound")
+    request_sha = sha256(raw).hexdigest()
+    try:
+        with core.lock(root / "state/.core-research.lock", wait=False):
+            return _refill_locked(root, raw, request_sha)
+    except core.LockBusy:
+        return None
+
+
+def _refill_locked(root, raw, request_sha):
+    scope = core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
+    current = core.state_locked(root).get("native_generated_supply") or {}
+    if current.get("scope") == scope and current.get("stop"):
+        return None
+    if core.control(root)["pause_new"]:
+        return None
+    journal = root / "records/qfthin_research.jsonl"
+    if journal.is_file() and history.other_running(root, None):
+        return None
+    request = json.loads(raw)
+    if set(request) != {"campaign", "universe", "templates"}:
+        raise ValueError("generated_history_campaign_fields")
+    campaign = _read(root, request["campaign"])
+    universe = _read(root, request["universe"])
+    as_of = campaign["source_cutoff"]
+    if datetime.fromisoformat(as_of.replace("Z", "+00:00")) > datetime.now(timezone.utc):
+        return None
+
+    cursor = current.get("cursor") if current.get("scope") == scope else None
+    rows = core.journal_rows(journal) if journal.is_file() else ()
+    page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=1)
+    result = None
+    for candidate in page["candidates"]:
+        template = request["templates"].get(candidate["symbol"])
+        if template is not None:
+            result = _bind(root, candidate, template, as_of, request_sha)
+
+    with core.snapshot_writes(root):
+        if not core.control(root)["pause_new"]:
+            stop = ("SOURCE_SPACE_SCANNED" if page["exhausted"] else
+                    "FROZEN_BUDGET_SCANNED" if page["budget_exhausted"] else None)
+            state = dict(scope=scope, cursor=page["next_cursor"], stop=stop,
+                         scanned=page["scanned_total"], emitted=page["emitted_total"])
+            core.observe_changed(root, native_generated_supply=state)
+    return result
