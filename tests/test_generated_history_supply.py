@@ -1,4 +1,5 @@
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -28,22 +29,37 @@ class NativeGeneratedSupply(unittest.TestCase):
             "producer/historical_return_strategy.py", "producer/research_funding_clock.py"}
         sources = {name: dict(bytes=(source_root/name).stat().st_size,
                               sha256=sha256((source_root/name).read_bytes()).hexdigest()) for name in names}
-        funding = self.pin(data / "MANIFEST.json", {"funding": "fixture"})
+        funding_path = "public-funding/BTCUSDT/1790812800000.json"
+        funding_page = self.pin(data/funding_path, [dict(symbol="BTCUSDT", fundingTime=1790812800000,
+                                                       fundingRate="0.0001", markPrice="65000")])
+        funding = self.pin(data/"MANIFEST.json", {"download_receipt":{"funding_completion":{
+            "BTC_USDT_USDT-1h-funding_rate.json": dict(verified_original_events=True, rows=1,
+                pages=[dict(funding_page, path=funding_path, rows=1)])}}})
+        cache = self.root/"public"
+        metadata = self.pin(cache/"exchangeInfo.json", {"symbols":[]})
+        plan_id = "2"*64
+        ledger = self.pin(cache/"ledger.json", dict(schema_version=1, plan_id=plan_id,
+            max_new_bytes=2_000_000_000, charged_new_bytes=metadata["bytes"],
+            cache={k:metadata[k] for k in ("sha256","bytes")}))
+        freeze = self.pin(cache/"FREEZE.json", dict(plan_id=plan_id, metadata_sha256=metadata["sha256"],
+                                                   endpoint=supply.public_market_proxy_v1.ENDPOINT))
         identity = dict(strategy=history.RETURN_STRATEGY, pair="BTC/USDT:USDT", timeframe="1h",
                         timerange="20261001-20261015", fee_per_side=.0015, capital=2500, stake_amount=100,
-                        public_metadata_sha256="2"*64, data_sha256={name: pin["sha256"] for name,pin in pins.items()},
+                        public_metadata_sha256=metadata["sha256"], data_sha256={name: pin["sha256"] for name,pin in pins.items()},
                         raw_funding_manifest_sha256=funding["sha256"])
         template = self.pin(self.root / "template.json", dict(
             schema="QF_NATIVE_RULE_HISTORY_V1", recipe_identity=identity,
             source_files=sources, raw_funding_manifest=funding,
-            datadir=str(data), data_files=pins, warmup_bars=8))
+            datadir=str(data), data_files=pins, warmup_bars=8, base_config={},
+            public_cache_dir=str(cache), public_freeze=freeze["path"],
+            public_ledger_sha256=ledger["sha256"], public_freeze_sha256=freeze["sha256"]))
         spec = supply.generator.example_spec()
         spec["decision_delay"] = "1h"
         spec["split"]["windows"][0]["role"] = "development"
         spec["families"][0]["parameter_grid"]["lookback"] = ["6h"]
         spec["data_snapshot"]["sha256"] = history._generated_digest(identity["data_sha256"])
         spec["evaluator"]["sha256"] = history._generated_digest(dict(
-            sources=sources, capital=2500, stake_amount=100, public_metadata_sha256="2"*64,
+            sources=sources, capital=2500, stake_amount=100, public_metadata_sha256=metadata["sha256"],
             raw_funding_manifest=funding["sha256"],
             fill_assumption="FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST"))
         universe = dict(schema="pit_universe/v1", source_kind="historical_events",
@@ -61,6 +77,9 @@ class NativeGeneratedSupply(unittest.TestCase):
         coverage = patch.object(history, "_trend_history_coverage", return_value=None)
         coverage.start()
         self.addCleanup(coverage.stop)
+        cfg = patch.object(supply.node_runtime_v1, "local_backtest_config", return_value={})
+        cfg.start()
+        self.addCleanup(cfg.stop)
 
     def pin(self, path, content):
         raw = supply.core.canonical(content) + b"\n"
@@ -100,6 +119,63 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertIsNone(supply.refill(self.root))
         self.assertFalse((self.root/"records/qfthin_research.jsonl").exists())
         self.assertEqual(supply.core.load(self.root/supply.SCAN_STATE, {}), recorded)
+
+    def test_temporarily_missing_input_is_retried_under_the_same_request(self):
+        bar = self.root/"market/futures/BTC_USDT_USDT-1h-futures.json.gz"
+        funding = next((self.root/"market/public-funding/BTCUSDT").glob("*.json"))
+        with patch.object(research, "_joint_once_loopback"):
+            for path in (bar, funding):
+                held = path.read_bytes()
+                path.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    supply.refill(self.root)
+                self.assertFalse((self.root/supply.SCAN_STATE).exists())
+                path.write_bytes(held)
+            self.assertEqual(supply.refill(self.root)["result"]["state"], "READY")
+
+    def test_pause_seen_at_either_publication_boundary_keeps_the_candidate(self):
+        real_control = supply.core.control
+        with patch.object(research, "_joint_once_loopback"):
+            for pause_read in (2, 3):
+                with self.subTest(pause_read=pause_read):
+                    count = 0
+
+                    def control(root):
+                        nonlocal count
+                        count += 1
+                        return dict(real_control(root), pause_new=count == pause_read)
+
+                    with patch.object(supply.core, "control", side_effect=control):
+                        self.assertIsNone(supply.refill(self.root))
+                    self.assertFalse((self.root/supply.SCAN_STATE).exists())
+                    self.assertFalse((self.root/"records/qfthin_research.jsonl").exists())
+            self.assertEqual(supply.refill(self.root)["result"]["state"], "READY")
+
+    def test_bad_rule_recipe_is_not_registered(self):
+        path = self.root/"template.json"
+        value = json.loads(path.read_bytes())
+        value["prediction_cache"] = {}
+        self.request["templates"]["BTCUSDT"] = self.pin(path, value)
+        self.pin(self.root/supply.REQUEST, self.request)
+        with patch.object(research, "_joint_once_loopback"):
+            self.assertIsNone(supply.refill(self.root))
+        scan = supply.core.load(self.root/supply.SCAN_STATE, {})
+        self.assertEqual(scan["last_rejected"]["reason"], "generated_history_template_recipe")
+        self.assertEqual(scan["rejected_count"], 1)
+        self.assertFalse((self.root/"records/qfthin_research.jsonl").exists())
+
+    def test_failed_original_trial_stops_automatic_supply(self):
+        with patch.object(research, "_joint_once_loopback"):
+            row = supply.refill(self.root)
+            trial = row["experiment_id"]
+            with patch.object(research, "_offline_evaluate", side_effect=ValueError("isolated_child_failure")):
+                attempt = research.run_registered_batch(self.root, [trial])
+            self.assertEqual(attempt["experiments"][0]["state"], "FAILED")
+            self.assertIsNone(supply.refill(self.root))
+            scan = supply.core.load(self.root/supply.SCAN_STATE, {})
+            self.assertEqual(scan["stop"], "GENERATED_TRIAL_FAILED")
+            self.assertEqual(scan["failed_trial"], trial)
+            self.assertIsNone(scan["last_trial"])
 
     def test_paused_or_signing_loop_cannot_offer_a_candidate(self):
         with patch.object(research, "_joint_once_loopback"):
