@@ -1085,7 +1085,7 @@ def _offline_registration_key(row, *, replacement_plan=None):
     return _offline_spec_key(spec)
 
 
-def _offline_records(root, experiment_ids, *, journal_rows=None):
+def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=None):
     if journal_rows is None:
         journal_rows = _core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
@@ -1132,7 +1132,7 @@ def _offline_records(root, experiment_ids, *, journal_rows=None):
         if len(isolated["examples"]) < 3:
             isolated["examples"].append(dict(experiment_id=name, error=str(error)[:256]))
 
-    for row in journal_rows(path):
+    for row in (duplicate_rows or journal_rows)(path):
         name = row.get("experiment_id")
         claimed = _offline_claimed_recipe(row, keys)
         if claimed is not None and name != keys[claimed]:
@@ -1472,7 +1472,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     snapshot_limit = 24 * 1024 * 1024
     remaining = snapshot_limit
     snapshot_checked = False
-    snapshot_key, snapshot = None, None
+    snapshot_key, snapshot, duplicate_snapshot = None, None, None
 
     def decode_line(raw):
         nonlocal remaining
@@ -1494,7 +1494,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
     def read_rows(journal):
-        nonlocal remaining, snapshot_checked, snapshot_key, snapshot
+        nonlocal remaining, snapshot_checked, snapshot_key, snapshot, duplicate_snapshot
         if not snapshot_checked:
             snapshot_checked = True
             before = journal_identity(journal)
@@ -1520,13 +1520,27 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                     # A writer may append or replace the journal during capture.
                     if journal_identity(journal) == before:
                         snapshot_key, snapshot = before, rows
+                        duplicate_snapshot = tuple(
+                            row for row in rows
+                            if row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
+                            and type(row.get('result')) is dict and row['result'].get('kind') == OFFLINE_BATCH_KIND
+                        )
         if snapshot is not None:
             if journal_identity(journal) == snapshot_key:
                 return iter(snapshot)
             # Fall back for the rest of the call. An earlier reader can still
             # hold the old tuple, so do not allocate a replacement snapshot.
             snapshot = None
+            duplicate_snapshot = None
         return core.journal_rows(journal, decode=decode_line)
+
+    def read_duplicates(journal):
+        # Only the duplicate check ignores unrelated row shapes. Requested
+        # chains and alias counts still read the full journal, and recipe pins
+        # are still verified separately for every duplicate check.
+        if duplicate_snapshot is not None and journal_identity(journal) == snapshot_key:
+            return iter(duplicate_snapshot)
+        return read_rows(journal)
 
     now=datetime.now(timezone.utc)if at is None else datetime.fromisoformat(at.replace('Z','+00:00'))
     source=digest(Path(__file__).read_bytes());names=[];ready=None;previous=None
@@ -1534,7 +1548,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     def note(value):
         if len(observations)<3:observations.append(value)
     def eligible(ids):
-        try:records,_=_offline_records(root, ids, journal_rows=read_rows)
+        try:records,_=_offline_records(root, ids, journal_rows=read_rows, duplicate_rows=read_duplicates)
         except (ValueError,KeyError,TypeError,AttributeError)as error:
             if len(ids)==1:
                 note(dict(experiment_id=ids[0],state='INSPECT',reason=str(error)[:256]))
@@ -1620,13 +1634,15 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         if (selected is not None and selected['state']=='READY' and previous is not None
                 and 'parent_decision_record_id' not in selected):
             try:
-                records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows);latest=records[previous['experiment_id']]['latest']
+                records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows, duplicate_rows=read_duplicates)
+                latest=records[previous['experiment_id']]['latest']
                 if latest==previous:selected['parent_decision_record_id']=previous['record_id']
             except (ValueError,KeyError,TypeError,AttributeError):
                 note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
         return selected
     finally:
         snapshot = None
+        duplicate_snapshot = None
         decoded.clear()
 
 
