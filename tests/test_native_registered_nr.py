@@ -100,9 +100,59 @@ print(json.dumps({'state':r['result']['state'],'same_module':True,'core_package_
         for i in range(9):self.register('e'+str(i),'COIN'+str(i)+'/USDT:USDT')
         report=F.run_registered_batch(self.root,['e'+str(i)for i in range(8)])
         self.assertTrue(all(r['state']=='DECIDED'for r in report['experiments']))
-        self.assertEqual(F.next_registered_evaluation(self.root)['experiment_id'],'e8')
+        with patch.object(S, 'journal_rows', wraps=S.journal_rows) as rows:
+            self.assertEqual(F.next_registered_evaluation(self.root)['experiment_id'],'e8')
+        self.assertEqual(rows.call_count, 2)
         self.assertEqual(self.native(),'PROGRESS')
         self.assertIsNone(F.next_registered_evaluation(self.root))
+
+    def test_append_after_selector_snapshot_still_blocks_duplicate_ready_claim(self):
+        original = self.register('ready')
+        alias = dict(classification='FREQAI_EXPERIMENT', experiment_id='unexpected-alias',
+                     result=original['result'])
+        alias['record_id'] = F.digest(alias)
+        journal = self.root / 'records/qfthin_research.jsonl'
+        original_key = F._offline_spec_key
+        changed = False
+
+        def append_after_capture(spec):
+            nonlocal changed
+            # With only READY present, the first key lookup is after the
+            # selected ID's snapshot read and before its duplicate scan.
+            if not changed:
+                with journal.open('ab') as stream:
+                    stream.write(S.canonical(alias) + b'\n')
+                changed = True
+            return original_key(spec)
+
+        notes = []
+        with patch.object(F, '_offline_spec_key', side_effect=append_after_capture):
+            self.assertIsNone(F.next_registered_evaluation(self.root, observations=notes))
+        self.assertTrue(changed)
+        self.assertEqual(notes[0]['reason'], 'offline_recipe_already_registered')
+
+    def test_selector_can_see_a_registration_appended_during_nested_validation(self):
+        for i in range(8):
+            self.register(f'future{i}', f'COIN{i}/USDT:USDT', ready_at='2099-01-01T00:00:00Z')
+        arrived = dict(classification='FREQAI_EXPERIMENT', experiment_id='arrived',
+                       result=dict(kind=F.OFFLINE_BATCH_KIND, state='READY',
+                                   spec=self.fixture.spec('SOL/USDT:USDT')))
+        arrived['record_id'] = F.digest(arrived)
+        journal = self.root / 'records/qfthin_research.jsonl'
+        original_key = F._offline_spec_key
+        appended = False
+
+        def append_after_first_page_read(spec):
+            nonlocal appended
+            if not appended:
+                with journal.open('ab') as stream:
+                    stream.write(S.canonical(arrived) + b'\n')
+                appended = True
+            return original_key(spec)
+
+        with patch.object(F, '_offline_spec_key', side_effect=append_after_first_page_read):
+            selected = F.next_registered_evaluation(self.root)
+        self.assertEqual(selected['registration_record_id'], arrived['record_id'])
 
     def test_selector_releases_the_bounded_parse_cache_without_waiting_for_gc(self):
         for i in range(17):
