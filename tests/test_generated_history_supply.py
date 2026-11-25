@@ -87,6 +87,71 @@ class NativeGeneratedSupply(unittest.TestCase):
         path.write_bytes(raw)
         return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
+    def test_native_cursor_keeps_exact_membership_beyond_the_state_file_bound(self):
+        scope = "c" * 64
+        identities = ["rg1_" + sha256(str(i).encode()).hexdigest() for i in range(30_000)]
+
+        def cursor(count):
+            return dict(schema=supply.GENERATOR_CURSOR, fingerprint="d" * 64, next_index=count,
+                        scanned_total=count, emitted_total=count, seen_trial_ids=identities[:count])
+
+        prior = cursor(7000)  # A still readable cursor from the older resident.
+        self.assertLess(len(supply.core.canonical(prior)), supply.core.MAX_STATE)
+        self.assertGreater(len(supply.core.canonical(cursor(7500))), supply.core.MAX_STATE)
+        for end in (7500, 8192, 16_384, 24_576, 30_000):
+            start = prior["emitted_total"]
+            page = dict(next_cursor=cursor(end),
+                        candidates=[dict(trial_id=key) for key in identities[start:end]])
+            previous_chunks = prior.get("membership_chunks", [])
+            sealed = supply._store_cursor(self.root, scope, prior, page)
+            self.assertEqual(sealed["membership_chunks"][:len(previous_chunks)], previous_chunks)
+            self.assertLess(len(supply.core.canonical(sealed)), supply.core.MAX_STATE)
+            supply.core.atomic(self.root / supply.SCAN_STATE, sealed)
+            prior = supply.core.load(self.root / supply.SCAN_STATE)
+            recovered = supply._restore_cursor(self.root, scope, prior)
+            self.assertEqual(recovered, cursor(end))
+
+    def test_membership_corruption_never_resumes_with_partial_dedup(self):
+        scope = "c" * 64
+        keys = ["rg1_" + sha256(str(i).encode()).hexdigest() for i in range(4)]
+        next_cursor = dict(schema=supply.GENERATOR_CURSOR, fingerprint="d" * 64, next_index=4,
+                           scanned_total=4, emitted_total=4, seen_trial_ids=keys)
+        page = dict(next_cursor=next_cursor, candidates=[dict(trial_id=key) for key in keys])
+        with patch.object(supply, "MEMBERS_PER_CHUNK", 4):
+            sealed = supply._store_cursor(self.root, scope, None, page)
+            path = supply._membership_path(self.root, scope, sealed["membership_chunks"][0])
+            path.write_bytes(b"\x00" * path.stat().st_size)
+            with self.assertRaisesRegex(ValueError, "generated_history_membership_changed"):
+                supply._restore_cursor(self.root, scope, sealed)
+
+    def test_refill_recovers_a_sealed_chunk_when_cursor_publication_is_interrupted(self):
+        spec = json.loads((self.root / "campaign.json").read_bytes())
+        family = spec["families"][0]
+        family["expression"]["args"][1]["value"] = {"param": "threshold"}
+        family["parameter_grid"]["threshold"] = [.001, .002, .003]
+        request = dict(self.request, campaign=self.pin(self.root / "campaign.json", spec), templates={})
+        self.pin(self.root / supply.REQUEST, request)
+        state_path = self.root / supply.SCAN_STATE
+        with (patch.object(research, "_joint_once_loopback"),
+              patch.object(supply, "MEMBERS_PER_CHUNK", 2)):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            before = state_path.read_bytes()
+            with patch.object(supply.core, "atomic", side_effect=OSError("interrupted cursor")):
+                with self.assertRaisesRegex(OSError, "interrupted cursor"):
+                    supply.refill(self.root)
+            self.assertEqual(state_path.read_bytes(), before)
+            block, = list((self.root / "state/native_generated_members").glob("*/*.bin"))
+            contents = block.read_bytes()
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual(block.read_bytes(), contents)
+            self.assertEqual(supply.core.load(state_path)["emitted"], 2)
+            checkpoint = state_path.read_bytes()
+            block.unlink()
+            with self.assertRaises(FileNotFoundError):
+                supply.refill(self.root)
+            self.assertEqual(state_path.read_bytes(), checkpoint)
+            self.assertFalse((self.root / "records/qfthin_research.jsonl").exists())
+
     def test_native_ready_is_durable_and_not_repeated(self):
         with patch.object(research, "_joint_once_loopback"):
             row = supply.refill(self.root)
