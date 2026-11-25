@@ -106,6 +106,30 @@ print(json.dumps({'state':r['result']['state'],'same_module':True,'core_package_
         self.assertEqual(self.native(),'PROGRESS')
         self.assertIsNone(F.next_registered_evaluation(self.root))
 
+    def test_duplicate_snapshot_filters_unrelated_checks_but_retains_full_alias_counts(self):
+        self.register('original')
+        F.run_registered_batch(self.root, ['original'])
+        parent = self.fixture.rows()[-1]['record_id']
+        fixtures.legacy_offline_ready(self.root, 'alias', self.fixture.spec())
+        self.register('independent', 'SOL/USDT:USDT')
+        journal = self.root / 'records/qfthin_research.jsonl'
+        unrelated = dict(classification='OTHER', experiment_id='unrelated', result={'state': 'OTHER'})
+        with journal.open('ab') as stream:
+            stream.write(S.canonical(unrelated) + b'\n')
+        with patch.object(F, '_offline_registration_key', wraps=F._offline_registration_key) as checks:
+            first = F.next_registered_evaluation(self.root)
+        self.assertEqual(first['experiment_id'], 'independent')
+        self.assertEqual(first['parent_decision_record_id'], parent)
+        self.assertNotIn('unrelated', [call.args[0]['experiment_id'] for call in checks.call_args_list])
+
+        with journal.open('ab') as stream:
+            stream.write(S.canonical(dict(unrelated, experiment_id='alias')) + b'\n')
+        notes = []
+        latest = F.next_registered_evaluation(self.root, observations=notes)
+        self.assertEqual(latest['experiment_id'], 'independent')
+        self.assertNotIn('parent_decision_record_id', latest)
+        self.assertIn(dict(experiment_id='original', state='INSPECT', reason='offline_recipe_already_registered'), notes)
+
     def test_append_after_selector_snapshot_still_blocks_duplicate_ready_claim(self):
         original = self.register('ready')
         alias = dict(classification='FREQAI_EXPERIMENT', experiment_id='unexpected-alias',
