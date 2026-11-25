@@ -19,17 +19,21 @@ def from_candidate(candidate):
             or candidate["data_visibility_policy"] != "closed_and_available_at_decision_no_future_revisions"):
         raise ValueError("historical_return_candidate_clock")
     expression = candidate["expression"]
-    observed, threshold = expression["args"]
-    seconds = observed["duration_seconds"]
-    level = threshold["value"]
-    if (expression["op"] != "gt"
-            or observed != {"op": "past_return", "duration_seconds": seconds,
+    args = expression.get("args") if type(expression) is dict else None
+    if type(args) is not list or len(args) != 2 or expression.get("op") != "gt":
+        raise ValueError("historical_return_candidate_expression")
+    observed, threshold = args
+    if type(observed) is not dict or type(threshold) is not dict:
+        raise ValueError("historical_return_candidate_expression")
+    seconds = observed.get("duration_seconds")
+    level = threshold.get("value")
+    if (observed != {"op": "past_return", "duration_seconds": seconds,
                             "args": [{"op": "field", "name": "close"}]}
             or threshold != {"op": "const", "type": "ratio", "value": level}
             or type(level) not in (int, float) or not math.isfinite(level)):
         raise ValueError("historical_return_candidate_expression")
     holding = candidate["holding_rule"]
-    duration = holding["duration_seconds"]
+    duration = holding.get("duration_seconds") if type(holding) is dict else None
     if (holding != {"kind": "elapsed_duration", "duration_seconds": duration,
                     "label_window_seconds": duration, "expiry_policy": "censor",
                     "unfilled_exit_policy": "unresolved"}
