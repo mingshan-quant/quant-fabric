@@ -631,19 +631,30 @@ class Feedback:
 
         # A fully stored replay leaves the intake writer available. If any row
         # needs publication, recheck the entire batch under the original lock.
+        want_flat = (live_sources is not None and owner == ACK_ACTOR and record['mode'] == 'LIVE'
+                     and self.execution_after_cursor is not None and len(record['pairs']) == 2)
+        flat_events = []
+        needs_publication = False
         with self.connect() as c:
             c.execute('BEGIN')
             previous_digests=set()
             for event in events:
                 old, prior, missing_detail = existing_round(c, event)
                 if old is None or missing_detail:
-                    break
-                previous_digests.add(prior['source_ref']['sha256'])
-            else:
+                    needs_publication = True
+                    if want_flat and old is None:
+                        flat_events.append(event)
+                else:
+                    previous_digests.add(prior['source_ref']['sha256'])
+            if not needs_publication:
                 self._retention_warning(c)
                 replayed=next(iter(previous_digests)) if len(previous_digests)==1 else digest
                 return {'persisted': 0, 'duplicates': len(events), 'source_sha256': replayed}
 
+        # External original files are read before holding the intake write lock.
+        # Only events still new in the write transaction receive these receipts.
+        checks = _flat_entry_accounts(live_sources, record, document['snapshot'], control, flat_events) if flat_events else {}
+        optional_aborted_transaction = False
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             source_new = c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
@@ -706,34 +717,41 @@ class Feedback:
                 for source,event,body in pending:
                     c.execute('INSERT INTO research_feedback_events_v1(owner,source,run_id,event_id,payload,first_seen_at) VALUES(?,?,?,?,?,?)',
                         (owner,source,record['run_id'],event['event_id'],body,now));added+=1
-            self._retention_warning(c)
-        if (new_native and live_sources is not None and owner == ACK_ACTOR and record['mode'] == 'LIVE'
-                and self.execution_after_cursor is not None and len(record['pairs']) == 2):
-            native_events = [event for source,event,_ in pending if source == 'native_round_v1']
-            self._retain_flat_receipts(live_sources, record, document['snapshot'], control, native_events, digest, now)
+                if new_native and checks:
+                    native_events = [event for source,event,_ in pending if source == 'native_round_v1']
+                    self._retain_flat_receipts(c, record, native_events, checks, digest, now)
+                    optional_aborted_transaction = not c.in_transaction
+            if not optional_aborted_transaction:
+                self._retention_warning(c)
+        if optional_aborted_transaction:
+            # SQLite can roll back the entire transaction (e.g. SQLITE_FULL).
+            # Re-enter the original idempotent publication once, without custody.
+            return self.publish(record, snapshot, control)
         return {'persisted':added,'duplicates':duplicates,'source_sha256':digest}
 
-    def _retain_flat_receipts(self, directory, record, snapshot, control, events, digest, now):
-        """The committed event and its source survive loss of optional custody."""
+    def _retain_flat_receipts(self, connection, record, events, checks, digest, now):
+        """Commit available receipt bytes with the original, without consuming its budget."""
+        receipts = []
+        for event in events:
+            check = checks.get(event['event_id'])
+            if check is not None:
+                binding = _flat_binding(record['producer_id'], digest, event, check['request_sha256'])
+                receipts.append(canonical([FLAT_RECEIPT, binding, check]))
+        if not receipts:
+            return
+        connection.execute('SAVEPOINT feedback_optional_flat')
         try:
-            checks = _flat_entry_accounts(directory, record, snapshot, control, events)
-            receipts = []
-            for event in events:
-                check = checks.get(event['event_id'])
-                if check is not None:
-                    binding = _flat_binding(record['producer_id'], digest, event, check['request_sha256'])
-                    receipts.append(canonical([FLAT_RECEIPT, binding, check]))
-            if not receipts:
-                return
-            with self.connect() as c:
-                c.execute('BEGIN IMMEDIATE')
-                self._usage(c, sum(map(len, receipts)))
-                c.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS {_FLAT_INDEX} ON research_feedback_sources_v1 '
-                          f'({_FLAT_LOOKUP}) WHERE {_FLAT_WHERE}')
-                c.executemany('INSERT OR IGNORE INTO research_feedback_sources_v1(digest,body,created_at) VALUES(?,?,?)',
-                              [(sha256(body), body, now) for body in receipts])
+            self._usage(connection, sum(map(len, receipts)))
+            connection.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS {_FLAT_INDEX} ON research_feedback_sources_v1 '
+                               f'({_FLAT_LOOKUP}) WHERE {_FLAT_WHERE}')
+            connection.executemany('INSERT OR IGNORE INTO research_feedback_sources_v1(digest,body,created_at) VALUES(?,?,?)',
+                                   [(sha256(body), body, now) for body in receipts])
         except (sqlite3.Error, ContractError, OSError) as error:
             LOG.debug('flat_entry_account_receipt_unavailable type=%s', type(error).__name__)
+            if not connection.in_transaction:
+                return
+            connection.execute('ROLLBACK TO feedback_optional_flat')
+        connection.execute('RELEASE feedback_optional_flat')
 
     def _retention_warning(self,c):
         for actor in (ACK_ACTOR,) if ACK_ACTOR in self.owners else ():

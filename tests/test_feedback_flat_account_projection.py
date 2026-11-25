@@ -112,6 +112,33 @@ class FlatAccountProjection(unittest.TestCase):
         self.publish((r,s,c))
         self.assertEqual((self.get()[1],self.get(headers=((b'accept',F.FLAT_ACCEPT),))[1]),(first_default,first_rich))
 
+    def test_first_visible_signed_page_already_has_available_witness(self):
+        args, _, path, _ = self.original()
+        finder = F._flat_entry_accounts
+        retain = self.service._retain_flat_receipts
+
+        def read_before_write(*parameters):
+            # An independent writer can still acquire intake while reading files.
+            with self.case.store.connect(nonblocking=True) as db:
+                db.execute('BEGIN IMMEDIATE')
+            self.assertEqual(self.rows(opt=True), [])
+            return finder(*parameters)
+
+        def get_before_receipt(*parameters):
+            # A real concurrent signed read is still on the old committed page.
+            self.assertEqual(self.rows(opt=True), [])
+            return retain(*parameters)
+
+        with patch.object(F, '_flat_entry_accounts', side_effect=read_before_write) as preflight, \
+                patch.object(self.service, '_retain_flat_receipts', side_effect=get_before_receipt) as custody:
+            self.publish(args)
+            self.assertEqual((preflight.call_count, custody.call_count), (1, 1))
+        first, = self.rows(opt=True)
+        base, = self.rows()
+        proof = first['payload']['round_execution']['entry_request_evidence'].pop('flat_entry_account_v1')
+        self.assertEqual(proof['source_bytes'], path.stat().st_size)
+        self.assertEqual(first, base)
+
     def test_missing_changed_nonflat_expired_alias_and_preexisting_events_keep_original(self):
         for i,source in enumerate(('missing','changed','nonflat','outside','good'),1):
             args,pin,path,_=self.original(i,source=source,owner=delivery.OLD if i==5 else delivery.NEW)
