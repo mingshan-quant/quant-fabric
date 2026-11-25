@@ -17,6 +17,10 @@ from producer.historical_return_strategy import from_candidate
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
 SCAN_ADVANCED = "SCAN_ADVANCED"
+MEMBERS_PER_CHUNK = 4096
+DIGEST_BYTES = 32
+GENERATOR_CURSOR = "research_generator_cursor/v1"
+NATIVE_CURSOR = "native_generated_cursor/v2"
 
 
 class _Paused(Exception):
@@ -202,6 +206,56 @@ def _persist_stop(root, current, scope, failed_trial):
         core.atomic(root / SCAN_STATE, state)
 
 
+def _membership_path(root, scope, digest):
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError("generated_history_membership_pin")
+    return paths._safe(root, f"state/native_generated_members/{scope}/{digest}.bin")
+
+
+def _restore_cursor(root, scope, cursor):
+    if cursor is None or cursor.get("schema") == GENERATOR_CURSOR:
+        return cursor
+    if cursor.get("schema") != NATIVE_CURSOR:
+        raise ValueError("generated_history_cursor_schema")
+    tail, chunks = cursor["seen_trial_ids"], cursor["membership_chunks"]
+    if (type(tail) is not list or type(chunks) is not list or len(tail) >= MEMBERS_PER_CHUNK
+            or len(chunks) * MEMBERS_PER_CHUNK + len(tail) != cursor["emitted_total"]):
+        raise ValueError("generated_history_membership_size")
+    seen = []
+    size = MEMBERS_PER_CHUNK * DIGEST_BYTES
+    for digest in chunks:
+        path = _membership_path(root, scope, digest)
+        with path.open("rb") as stream:
+            raw = stream.read(size + 1)
+        if len(raw) != size or sha256(raw).hexdigest() != digest:
+            raise ValueError("generated_history_membership_changed")
+        seen.extend("rg1_" + raw[i:i + DIGEST_BYTES].hex() for i in range(0, size, DIGEST_BYTES))
+    restored = {k: v for k, v in cursor.items() if k != "membership_chunks"}
+    return dict(restored, schema=GENERATOR_CURSOR, seen_trial_ids=seen + tail)
+
+
+def _store_cursor(root, scope, prior, page):
+    result = page["next_cursor"]
+    if result is None:
+        return None
+    prior = prior or {}
+    chunks = list(prior.get("membership_chunks", ()))
+    tail = prior.get("seen_trial_ids", []) + [row["trial_id"] for row in page["candidates"]]
+    if len(chunks) * MEMBERS_PER_CHUNK + len(tail) != result["emitted_total"]:
+        raise ValueError("generated_history_membership_count")
+    for offset in range(0, len(tail) - MEMBERS_PER_CHUNK + 1, MEMBERS_PER_CHUNK):
+        raw = b"".join(bytes.fromhex(key[4:]) for key in tail[offset:offset + MEMBERS_PER_CHUNK])
+        digest = sha256(raw).hexdigest()
+        # Publish the immutable block before advancing the original cursor.
+        core.exclusive(_membership_path(root, scope, digest), raw)
+        chunks.append(digest)
+    if not chunks:
+        return result
+    remaining = len(tail) % MEMBERS_PER_CHUNK
+    return dict(result, schema=NATIVE_CURSOR, membership_chunks=chunks,
+                seen_trial_ids=tail[-remaining:] if remaining else [])
+
+
 def _refill_locked(root, raw, request_sha):
     scope = core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
     with core.snapshot_writes(root, wait=False):
@@ -231,7 +285,8 @@ def _refill_locked(root, raw, request_sha):
     if datetime.fromisoformat(as_of.replace("Z", "+00:00")) > datetime.now(timezone.utc):
         return None
 
-    cursor = current.get("cursor")
+    prior_cursor = current.get("cursor")
+    cursor = _restore_cursor(root, scope, prior_cursor)
     latest = {}
     rows = _campaign_rows(root, journal, request_sha, latest) if journal.is_file() else ()
     page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=1)
@@ -266,7 +321,7 @@ def _refill_locked(root, raw, request_sha):
         _require_unpaused(root)
         stop = ("SOURCE_SPACE_SCANNED" if page["exhausted"] else
                 "FROZEN_BUDGET_SCANNED" if page["budget_exhausted"] else None)
-        state = dict(scope=scope, cursor=page["next_cursor"], stop=stop,
+        state = dict(scope=scope, cursor=_store_cursor(root, scope, prior_cursor, page), stop=stop,
                      scanned=page["scanned_total"], emitted=page["emitted_total"],
                      rejected_count=rejected_count, unmatched_count=unmatched_count,
                      last_trial=result["experiment_id"] if result is not None else None)
