@@ -101,7 +101,7 @@ class NativeGeneratedSupply(unittest.TestCase):
     def test_reserved_window_in_later_profile_blocks_generated_development(self):
         busy = "20261006-20261009"
         profiles = [
-            {"value": {"reserved_intervals": ["20261015-20261020"]}},
+            {"value": {"reserved_intervals": ["20261016-20261020"]}},
             {"value": {"reserved_intervals": [busy]}},
         ]
         campaign = supply._read(self.root, self.request["campaign"])
@@ -129,6 +129,28 @@ class NativeGeneratedSupply(unittest.TestCase):
         with patch.object(supply.paths, "research_queue", return_value=profiles[:1]):
             origin = supply._coarse_next(self.root, current, "a" * 64, "b" * 64, {}, campaign, universe)
         self.assertEqual(origin["result"]["state"], "READY")
+
+    def test_reserved_input_guard_counts_mark_prehistory_and_terminal_open(self):
+        campaign = supply._read(self.root, self.request["campaign"])
+        universe = supply._read(self.root, self.request["universe"])
+        request = dict(self.request, coarse={"block_size": 2})
+        for interval in ("20260930-20261001", "20261015-20261016"):
+            with self.subTest(interval=interval), patch.object(
+                    supply.paths, "research_queue", return_value=[{"value": {"reserved_intervals": [interval]}}]
+            ), patch.object(history, "_trend_history_coverage") as coverage, patch.object(
+                    supply.research_funding_clock, "make_binding") as funding:
+                self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+                self.assertEqual(supply._coarse_next(
+                    self.root, request, "a"*64, "b"*64, {}, campaign, universe), supply.COARSE_WAIT)
+                self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["reserved_interval"], interval)
+                self.assertFalse((self.root / supply.SCAN_STATE).exists())
+                self.assertEqual(list(supply._coarse_scan(self.root)), [])
+                coverage.assert_not_called()
+                funding.assert_not_called()
+        with patch.object(supply.paths, "research_queue", return_value=[{
+                "value": {"reserved_intervals": ["20260929-20260930", "20261016-20261017"]}}]):
+            row = supply.refill(self.root)
+        self.assertEqual(row["result"]["state"], "READY")
 
     def test_coarse_short_lookbacks_share_the_same_frozen_warmup(self):
         request = dict(self.request, coarse={"block_size": 2})

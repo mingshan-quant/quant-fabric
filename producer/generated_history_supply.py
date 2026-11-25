@@ -1,7 +1,7 @@
 """Turn frozen generated rule candidates into the existing native READY journal."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from hashlib import sha256
 from heapq import nsmallest
@@ -62,26 +62,39 @@ def _read(root, pin):
     return json.loads(raw)
 
 
-def _reserved_window_wait(root, campaign, scope):
+def _reserved_windows(root):
     profiles = paths.research_queue(root)
     if profiles is None:
         current = paths.node_research(root)
         profiles = [current] if current is not None else []
-    reserved = dict.fromkeys(interval for pin in profiles for interval in pin["value"]["reserved_intervals"])
+    return tuple(dict.fromkeys(interval for pin in profiles for interval in pin["value"]["reserved_intervals"]))
+
+
+def _reserved_window_wait(root, reserved, spans, scope):
     for interval in reserved:
         start, end = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
                       for value in interval.split("-"))
-        for window in campaign["split"]["windows"]:
-            left, right = (datetime.fromisoformat(window[key].replace("Z", "+00:00"))
-                           for key in ("start", "end"))
-            if left < end and start < right:
-                _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope,
-                             reserved_interval=interval)
-                return True
+        if any(left < end and start < right for left, right in spans):
+            _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope,
+                         reserved_interval=interval)
+            return True
     return False
 
 
-def _prepare(root, candidate, template, as_of, campaign_sha):
+def _campaign_spans(campaign):
+    return [tuple(datetime.fromisoformat(window[key].replace("Z", "+00:00")) for key in ("start", "end"))
+            for window in campaign["split"]["windows"]]
+
+
+def _plan_span(plan):
+    start, end = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+                  for value in plan["recipe_identity"]["timerange"].split("-"))
+    # Generated plans use 1h futures. Coverage also reads 24h of mark and
+    # funding prehistory and the terminal opening mark at the exact cutoff.
+    return start - timedelta(hours=max(24, plan["warmup_bars"])), end + timedelta(microseconds=1)
+
+
+def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope):
     trial = candidate["trial_id"]
     if candidate["status"] != "PROPOSED":
         return None
@@ -102,6 +115,8 @@ def _prepare(root, candidate, template, as_of, campaign_sha):
     warmup = plan["warmup_bars"]
     if not history._generated_warmup_valid(warmup, settings, candidate["frozen_context"]):
         return None
+    if reserved and _reserved_window_wait(root, reserved, [_plan_span(plan)], scope):
+        return COARSE_WAIT
     unused_sources = {"producer/freqai_historical_strategy.py",
                       "producer/freqai_multi_target_strategy.py", "producer/freqai/QFMultiTargetRegressor.py"}
     expected_sources = set(history.SOURCES) - unused_sources | {
@@ -316,7 +331,8 @@ def _refill_locked(root, raw, request_sha):
     if set(request) != {"campaign", "universe", "templates"}:
         raise ValueError("generated_history_campaign_fields")
     campaign = _read(root, request["campaign"])
-    if _reserved_window_wait(root, campaign, scope):
+    reserved = _reserved_windows(root)
+    if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     universe = _read(root, request["universe"])
     as_of = campaign["source_cutoff"]
@@ -342,12 +358,14 @@ def _refill_locked(root, raw, request_sha):
         template = request["templates"].get(candidate["symbol"])
         if template is not None:
             try:
-                prepared = _prepare(root, candidate, template, as_of, request_sha)
+                prepared = _prepare(root, candidate, template, as_of, request_sha, reserved=reserved, scope=scope)
             except (ValueError, KeyError, TypeError) as exc:
                 rejected_count += 1
                 rejected = dict(trial_id=candidate["trial_id"], symbol=candidate["symbol"],
                                 error_type=type(exc).__name__, reason=str(exc)[:180])
             else:
+                if prepared == COARSE_WAIT:
+                    return COARSE_WAIT
                 if prepared is not None:
                     result = _register(root, candidate["trial_id"], prepared)
                 else:
@@ -558,7 +576,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     """Reserve one finite page. A committed READY also retains its continuation."""
     if current.get("stop"):
         return None
-    if _reserved_window_wait(root, campaign, scope):
+    reserved = _reserved_windows(root)
+    if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     prior = current.get("cursor")
     cursor = _restore_cursor(root, scope, prior)
@@ -587,7 +606,10 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         except ValueError:
             rejected.append(dict(trial=trial, reason="UNSUPPORTED_FROZEN_RECIPE"))
             continue
-        spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha)
+        spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha,
+                        reserved=reserved, scope=scope)
+        if spec == COARSE_WAIT:
+            return COARSE_WAIT
         if spec is None:
             _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=["PREPARATION_UNREADY"])
             return COARSE_WAIT
@@ -827,7 +849,8 @@ def _coarse_register_fine(root, trial, spec, plan, parent, member):
 def _coarse_fine_handoff(root, scope, current, campaign):
     # Rank only within the frozen development scope, and use its existing
     # survivor budget. Fine repetitions do not create new hypotheses.
-    if _reserved_window_wait(root, campaign, scope):
+    reserved = _reserved_windows(root)
+    if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     limit = campaign["selection"]["maximum_survivors"]
     if type(limit) is not int or limit < 1:
@@ -836,6 +859,8 @@ def _coarse_fine_handoff(root, scope, current, campaign):
     winners = nsmallest(limit, _coarse_survivors(root, scope, block_counts), key=lambda item: item[:2])
     plans = [_coarse_fine_plan(root, trial, origin, decided, member)
              for _, trial, origin, decided, member in winners]
+    if reserved and _reserved_window_wait(root, reserved, [_plan_span(item[2]) for item in plans], scope):
+        return COARSE_WAIT
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         count = sum(_coarse_register_fine(root, *plan) == "REGISTERED" for plan in plans)
@@ -863,14 +888,17 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
         raise ValueError("coarse_successor_unchanged_campaign")
     campaign = _read(root, following["campaign"])
-    if _reserved_window_wait(root, campaign, scope):
+    reserved = _reserved_windows(root)
+    if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
         _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
         return COARSE_WAIT
     _read(root, following["universe"])
     for template in following["templates"].values():
-        _read(root, template)
+        plan = _read(root, template)
+        if reserved and _reserved_window_wait(root, reserved, [_plan_span(plan)], scope):
+            return COARSE_WAIT
     pointer = paths._safe(root, REQUEST)
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
