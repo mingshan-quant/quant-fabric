@@ -109,6 +109,47 @@ class NativeGeneratedSupply(unittest.TestCase):
         request["campaign"] = self.pin(self.root/"campaign.json", campaign)
         return request, campaign, supply._read(self.root, request["universe"])
 
+    def test_coarse_worker_budget_uses_the_current_container_sample(self):
+        request = {"coarse": {"block_size": 16, "workers": 4, "worker_memory_bytes": 100}}
+        sample = dict(ok=True, effective_level="中", cpu_capacity=3.0,
+                      resource_sources={"container": {"memory_headroom_bytes": 250}})
+        with patch("throughput.guard", return_value=sample):
+            self.assertEqual(supply._coarse_worker_limit(self.root, request), 2)
+            sample["resource_sources"]["container"] = "UNKNOWN"
+            self.assertEqual(supply._coarse_worker_limit(self.root, request), 1)
+        self.assertEqual(supply._coarse_worker_limit(self.root, {"coarse": {"block_size": 16}}), 1)
+
+    def test_coarse_child_failure_preserves_accepted_members_and_allows_a_peer_to_finish(self):
+        import multiprocessing
+        import sys
+        if sys.platform != "linux":
+            self.skipTest("The tested process transport is the Linux research runtime")
+        context = multiprocessing.get_context("fork")
+
+        def evaluate(requests, *, minimum_trades, has_result, emit):
+            for request in requests:
+                trial = request["binding"]["experiment_id"]
+                emit(trial, {"candidate": trial, "trades": []})
+                if trial == "a":
+                    os._exit(77)
+
+        def request(trial):
+            return {"binding": {"experiment_id": trial}}
+
+        accepted = {}
+        with patch.object(multiprocessing, "get_context", return_value=context), \
+             patch.object(supply, "_evaluate_block", side_effect=evaluate):
+            with self.assertRaisesRegex(OSError, "coarse_worker_interrupted"):
+                supply._evaluate_parallel([list(map(request, ("a", "b", "c", "d")))],
+                                          minimum_trades=1, emit=accepted.__setitem__, workers=2)
+            self.assertEqual(set(accepted), {"a", "b", "d"})
+            before = dict(accepted)
+            # The coordinator derives missing work from its durable member index.
+            supply._evaluate_parallel([[request("c")]], minimum_trades=1,
+                                      emit=accepted.__setitem__, workers=2)
+            self.assertEqual({trial: accepted[trial] for trial in before}, before)
+            self.assertEqual(set(accepted), {"a", "b", "c", "d"})
+
     def test_coarse_frozen_label_gap_keeps_independent_member_and_original_pins(self):
         request, campaign, universe = self._coarse_campaign_with_label_gap([12, 6])
         pending, ready = supply.generator.generate_page(campaign, universe, [])["candidates"]

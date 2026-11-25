@@ -475,6 +475,125 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
         state["restore"]()
 
 
+_COARSE_MEMBER_BYTES = 64_000_000
+
+
+def _coarse_child(connection, batches, minimum_trades):
+    """A fresh SDK process returns one member at a time to the original writer."""
+    cpu = time.process_time()
+    def deliver(trial, payload):
+        raw = core.canonical(dict(trial=trial, result=payload))
+        if len(raw) > _COARSE_MEMBER_BYTES:
+            raise ValueError("coarse_worker_member_bound")
+        connection.send_bytes(raw)
+        if connection.recv_bytes(64) != core.digest(payload).encode():
+            raise ValueError("coarse_worker_ack_changed")
+
+    with connection:
+        try:
+            for requests in batches:
+                _evaluate_block(requests, minimum_trades=minimum_trades,
+                                has_result=lambda trial: False, emit=deliver)
+        except _CoarseFrozenFailure as error:
+            terminal = dict(frozen_failure=str(error))
+        else:
+            terminal = dict(done=True)
+        connection.send_bytes(core.canonical(dict(terminal, cpu=time.process_time()-cpu)))
+
+
+def _evaluate_parallel(batches, *, minimum_trades, emit, workers):
+    """Share one pinned loopback. Keep compatible SDK batches intact where possible."""
+    import multiprocessing
+    from multiprocessing.connection import wait
+
+    # Fork a clean preloader, not the coordinator or its SDK globals.
+    multiprocessing.set_forkserver_preload(["numpy", "pandas", "freqtrade.optimize.backtesting",
+                                          "producer.generated_history_supply"])
+    context = multiprocessing.get_context("forkserver")
+    children = {}
+    failures = []
+    interrupted = False
+    child_cpu = 0.0
+    if len(batches) == 1:
+        requests, = batches
+        width = min(workers, len(requests))
+        batches = [requests[index::width] for index in range(width)]
+    width = min(workers, len(batches))
+    try:
+        for index in range(width):
+            subset = batches[index::width]
+            parent, child = context.Pipe()
+            process = context.Process(target=_coarse_child, args=(child, subset, minimum_trades))
+            try:
+                process.start()
+            except BaseException:
+                parent.close()
+                raise
+            finally:
+                child.close()
+            trials = {request["binding"]["experiment_id"] for batch in subset for request in batch}
+            children[parent] = (process, trials)
+        pending = dict(children)
+        while pending:
+            for pipe in wait(pending):
+                process, trials = pending[pipe]
+                try:
+                    message = json.loads(pipe.recv_bytes(_COARSE_MEMBER_BYTES))
+                except EOFError:
+                    # A missing terminal message never classifies economics.
+                    interrupted = True
+                    del pending[pipe]
+                    continue
+                if set(message) in ({"done", "cpu"}, {"frozen_failure", "cpu"}):
+                    process.join(timeout=5)
+                    cpu = message["cpu"]
+                    if (process.exitcode != 0 or ("done" in message and (message["done"] is not True or trials))
+                            or type(cpu) not in (int, float) or not math.isfinite(cpu) or cpu < 0):
+                        interrupted = True
+                    else:
+                        child_cpu += cpu
+                    if "frozen_failure" in message:
+                        failures.append(message["frozen_failure"])
+                    del pending[pipe]
+                    continue
+                if set(message) != {"trial", "result"} or message["trial"] not in trials:
+                    raise _CoarseFrozenFailure("coarse_worker_member_identity")
+                trial, result = message["trial"], message["result"]
+                if result["candidate"] != trial:
+                    raise _CoarseFrozenFailure("coarse_worker_result_identity")
+                emit(trial, result)
+                trials.remove(trial)
+                pipe.send_bytes(core.digest(result).encode())
+        if interrupted:
+            raise OSError("coarse_worker_interrupted")
+        if failures:
+            raise _CoarseFrozenFailure(sorted(failures)[0])
+        return child_cpu
+    finally:
+        for pipe, (process, _) in children.items():
+            pipe.close()
+            if process.is_alive():
+                process.terminate()
+            process.join()
+            process.close()
+
+
+def _coarse_worker_limit(root, request):
+    coarse = request["coarse"]
+    if "workers" not in coarse:
+        return 1
+    import throughput
+    current = throughput.guard(root)
+    if current["ok"] is not True or current["effective_level"] == "低":
+        return 1
+    container = current["resource_sources"]["container"]
+    room = container.get("memory_headroom_bytes") if isinstance(container, dict) else None
+    if type(room) is not int:
+        return 1
+    return max(1, min(coarse["workers"], int(current["cpu_capacity"]),
+                      room // coarse["worker_memory_bytes"]))
+
+
 COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
 COARSE_WAIT = "WAIT_COARSE_PREPARATION"
 
@@ -626,7 +745,7 @@ def _coarse_latest(root, origin):
     return state
 
 
-def _coarse_result(root, origin, base, plan):
+def _coarse_result(root, origin, base, plan, *, workers=1):
     """Resume only the missing members of the same READY, using the original SDK."""
     state = _coarse_latest(root, origin)
     if state["result"]["state"] in ("DECIDED", "FAILED"):
@@ -671,6 +790,7 @@ def _coarse_result(root, origin, base, plan):
         return decide(state)
 
     wall, cpu = time.monotonic(), time.process_time()
+    worker_cpu = 0.0
     try:
         with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
             scratch = Path(stage)
@@ -687,15 +807,25 @@ def _coarse_result(root, origin, base, plan):
                 # a single-candidate child or claims its fine-evaluation namespace.
                 context = history._build(scratch, trial, spec, admit=False)
                 native_request = context["request"]
+                cache = context["cache"]
+                port = context["cache_port"]
+                cache_key = (port, cache.sha256, cache.freeze_sha256, cache.ledger_sha256)
+                _, batches = groups.setdefault(cache_key, (cache, {}))
                 key = core.digest(_configured_member(native_request)[2])
-                group = groups.setdefault(key, (context["cache"], context["cache_port"], []))
-                group[2].append(native_request)
-            for cache, port, requests in groups.values():
+                batches.setdefault(key, []).append(native_request)
+            for (port, *_), (cache, batches) in groups.items():
                 server = public_market_proxy_v1.Server(("127.0.0.1", port), cache)
                 worker = threading.Thread(target=server.serve_forever, daemon=True)
                 worker.start()
                 try:
-                    _evaluate_block(requests, minimum_trades=plan["minimum_trades"], has_result=by_trial.__contains__, emit=emit)
+                    requests = list(batches.values())
+                    if workers > 1 and sum(map(len, requests)) > 1:
+                        worker_cpu += _evaluate_parallel(requests, minimum_trades=plan["minimum_trades"],
+                                                         emit=emit, workers=workers)
+                    else:
+                        for batch in requests:
+                            _evaluate_block(batch, minimum_trades=plan["minimum_trades"],
+                                            has_result=by_trial.__contains__, emit=emit)
                 finally:
                     server.shutdown()
                     server.server_close()
@@ -719,7 +849,7 @@ def _coarse_result(root, origin, base, plan):
                    ranking_eligible=False)
     pin = _coarse_seal(root, base / "RESULT.json", summary)
     state = research.append_trial(root, name, dict(binding, state="RESULT", output=pin, completed_at=core.now(),
-        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu),
+        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu+worker_cpu),
         correction_of=state["record_id"])
     return decide(state)
 
@@ -822,10 +952,14 @@ def _validate_coarse_request(request):
     if (type(request) is not dict
             or set(request) - {"successor_request"} != {"campaign", "universe", "templates", "coarse"}
             or type(request["coarse"]) is not dict
-            or set(request["coarse"]) != {"block_size"}
+            or set(request["coarse"]) not in ({"block_size"}, {"block_size", "workers", "worker_memory_bytes"})
             or type(request["templates"]) is not dict
             or type(request["coarse"]["block_size"]) is not int or request["coarse"]["block_size"] < 2):
         raise ValueError("coarse_campaign_fields")
+    if "workers" in request["coarse"] and any(
+            type(request["coarse"][name]) is not int or request["coarse"][name] < 1
+            for name in ("workers", "worker_memory_bytes")):
+        raise ValueError("coarse_worker_budget")
 
 
 def _coarse_advance_scope(root, request, request_sha, scope):
@@ -904,7 +1038,7 @@ def _coarse_locked(root, request, request_sha):
     with ThreadPoolExecutor(max_workers=1) as preparation:
         if len(pending) < 2 and not current.get("stop"):
             next_block = preparation.submit(_coarse_next, root, request, scope, request_sha, current, campaign, universe)
-        final = _coarse_result(root, origin, base, ready)
+        final = _coarse_result(root, origin, base, ready, workers=_coarse_worker_limit(root, request))
         following = next_block.result() if next_block is not None else None
     observation = dict(state="COARSE_BLOCK_"+final["result"]["state"], result_record_id=final["record_id"],
         block=origin["experiment_id"], ready_members=len(ready["members"]),
