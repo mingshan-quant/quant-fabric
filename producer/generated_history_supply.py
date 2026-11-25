@@ -350,6 +350,10 @@ def _refill_locked(root, raw, request_sha):
     return result
 
 
+class _CoarseFrozenFailure(ValueError):
+    """Known invalid input or replay under the original immutable block."""
+
+
 def _configured_member(request):
     """Read a native prepared invocation, retaining every economic difference."""
     argv = request["argv"]
@@ -358,26 +362,26 @@ def _configured_member(request):
     if (argv[:3] != ["-m", "freqtrade", "backtesting"]
             or argv.count("--config") != 1
             or not re.fullmatch(r"rg1_[0-9a-f]{64}", trial)):
-        raise ValueError("coarse_native_request")
+        raise _CoarseFrozenFailure("coarse_native_request")
     config_path = Path(argv[argv.index("--config") + 1])
     if (not config_path.is_absolute() or config_path.resolve() != config_path
             or not config_path.is_file() or config_path.stat().st_size > 65536):
-        raise ValueError("coarse_config_path")
+        raise _CoarseFrozenFailure("coarse_config_path")
     raw = config_path.read_bytes()
     if sha256(raw).hexdigest() != binding["execution_config_sha256"]:
-        raise ValueError("coarse_config_pin")
+        raise _CoarseFrozenFailure("coarse_config_pin")
     config = json.loads(raw)
     exchange = config["exchange"]
     if (config["dry_run"] is not True or config["strategy"] != "QFHistoricalReturn"
             or config["trading_mode"] != "futures" or config["margin_mode"] != "isolated"
             or config["timeframe"] != "1h" or len(exchange["pair_whitelist"]) != 1
             or config["max_open_trades"] != 1 or any(exchange.get(k) for k in ("key", "secret", "password"))):
-        raise ValueError("coarse_supported_recipe")
+        raise _CoarseFrozenFailure("coarse_supported_recipe")
     settings = config["qf_return_history"]
     if (set(settings) != {"lookback_hours", "hold_hours", "threshold", "end"}
             or any(type(settings[k]) is not int or settings[k] < 1 for k in ("lookback_hours", "hold_hours"))
             or type(settings["threshold"]) not in (int, float) or not math.isfinite(settings["threshold"])):
-        raise ValueError("coarse_member_coordinates")
+        raise _CoarseFrozenFailure("coarse_member_coordinates")
     common = deepcopy(config)
     for key in ("db_url", "user_data_dir"):
         common.pop(key)
@@ -385,7 +389,7 @@ def _configured_member(request):
         common["qf_return_history"].pop(key)
     for path_flag in ("--config", "--userdir", "--backtest-directory"):
         if argv.count(path_flag) != 1:
-            raise ValueError("coarse_native_request")
+            raise _CoarseFrozenFailure("coarse_native_request")
     flags = zip(argv[3::2], argv[4::2], strict=True)
     common_args = [(k, v) for k, v in flags if k not in ("--config", "--userdir", "--backtest-directory")]
     common_binding = {k: binding[k] for k in ("data_sha256", "strategy_sha256",
@@ -410,13 +414,13 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
 
     if (freqtrade.__version__ != "2026.10" or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"
             or sorted(p.name for p in Path("/sys/class/net").iterdir()) != ["lo"]):
-        raise ValueError("coarse_official_keyless_sdk_required")
+        raise _CoarseFrozenFailure("coarse_official_keyless_sdk_required")
     if not requests or type(minimum_trades) is not int or minimum_trades < 1:
-        raise ValueError("coarse_block_contract")
+        raise _CoarseFrozenFailure("coarse_block_contract")
     members = [_configured_member(req) for req in requests]
     ids = {item[0] for item in members}
     if len(ids) != len(members) or any(item[2] != members[0][2] for item in members):
-        raise ValueError("coarse_mixed_or_duplicate_block")
+        raise _CoarseFrozenFailure("coarse_mixed_or_duplicate_block")
     todo = [(trial, settings) for trial, settings, _ in members if not has_result(trial)]
     if not todo:
         return
@@ -453,7 +457,12 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
             # The original ZIP reports pandas' sum. A binary rounding tail
             # from that reporting sum must not turn an exact zero into a survivor.
             reported_net = float(native_rows["profit_abs"].sum()) if trades else 0.0
-            costs = cost_breakdown(trades, reported_net, binding["generated_return_costs"], settings)
+            try:
+                costs = cost_breakdown(trades, reported_net, binding["generated_return_costs"], settings)
+            except ValueError as error:
+                if str(error) not in ("historical_return_unmodelled_trade", "historical_return_net_reconciliation"):
+                    raise
+                raise _CoarseFrozenFailure(str(error)) from error
             verdict = "INSUFFICIENT" if len(trades) < minimum_trades else "ADVANCE" if exact_net > 0 else "REJECT"
             emit(trial, dict(state=verdict, candidate=trial, settings=settings,
                 trades=trades, costs=costs, engine=freqtrade.__version__, ranking_eligible=False))
@@ -617,7 +626,7 @@ def _coarse_result(root, origin, base, plan):
         result = doc["value"]
         if (doc["sha256"] != core.digest(result) or result["candidate"] != trial
                 or doc["registration_record_id"] != origin["record_id"]):
-            raise ValueError("coarse_member_result_changed")
+            raise _CoarseFrozenFailure("coarse_member_result_changed")
         by_trial[trial] = dict(trial=trial, state=result["state"], trades=len(result["trades"]),
             costs=result["costs"], path=str(path), sha256=core.file_hash(path))
         return True
@@ -642,34 +651,44 @@ def _coarse_result(root, origin, base, plan):
         return decide(state)
 
     wall, cpu = time.monotonic(), time.process_time()
-    with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
-        scratch = Path(stage)
-        local_journal = scratch / "records/qfthin_research.jsonl"
-        local_journal.parent.mkdir()
-        local_journal.touch()
-        (scratch / "state").mkdir()
-        groups = {}
-        for trial, spec in plan["members"].items():
-            if known(trial):
-                continue
-            # The ordinary immutable stage is temporary here. Frozen sources
-            # and data are the original pins, and a coarse run never creates
-            # a single-candidate child or claims its fine-evaluation namespace.
-            context = history._build(scratch, trial, spec, admit=False)
-            native_request = context["request"]
-            key = core.digest(_configured_member(native_request)[2])
-            group = groups.setdefault(key, (context["cache"], context["cache_port"], []))
-            group[2].append(native_request)
-        for cache, port, requests in groups.values():
-            server = public_market_proxy_v1.Server(("127.0.0.1", port), cache)
-            worker = threading.Thread(target=server.serve_forever, daemon=True)
-            worker.start()
-            try:
-                _evaluate_block(requests, minimum_trades=plan["minimum_trades"], has_result=by_trial.__contains__, emit=emit)
-            finally:
-                server.shutdown()
-                server.server_close()
-                worker.join()
+    try:
+        with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
+            scratch = Path(stage)
+            local_journal = scratch / "records/qfthin_research.jsonl"
+            local_journal.parent.mkdir()
+            local_journal.touch()
+            (scratch / "state").mkdir()
+            groups = {}
+            for trial, spec in plan["members"].items():
+                if known(trial):
+                    continue
+                # The ordinary immutable stage is temporary here. Frozen sources
+                # and data are the original pins, and a coarse run never creates
+                # a single-candidate child or claims its fine-evaluation namespace.
+                context = history._build(scratch, trial, spec, admit=False)
+                native_request = context["request"]
+                key = core.digest(_configured_member(native_request)[2])
+                group = groups.setdefault(key, (context["cache"], context["cache_port"], []))
+                group[2].append(native_request)
+            for cache, port, requests in groups.values():
+                server = public_market_proxy_v1.Server(("127.0.0.1", port), cache)
+                worker = threading.Thread(target=server.serve_forever, daemon=True)
+                worker.start()
+                try:
+                    _evaluate_block(requests, minimum_trades=plan["minimum_trades"], has_result=by_trial.__contains__, emit=emit)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+                    worker.join()
+    except _CoarseFrozenFailure as error:
+        # Only fixed-input or fixed-result contract failures use this terminal
+        # path. Uncertain I/O and interrupted execution keep the original claim.
+        completed = [by_trial[key] for key in sorted(by_trial)]
+        unobserved = sorted(set(plan["members"]) - by_trial.keys())
+        pin = _coarse_seal(root, base / "FAILURE.json", dict(reason=str(error),
+            completed=completed, unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS"))
+        return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
+            completed_at=core.now()), correction_of=state["record_id"])
     if set(by_trial) != set(plan["members"]):
         raise ValueError("coarse_block_incomplete")
     # If RESULT publication was interrupted after all member writes, recompute
@@ -735,7 +754,7 @@ def _coarse_locked(root, request, request_sha):
             next_block = preparation.submit(_coarse_next, root, request, scope, request_sha, current, campaign, universe)
         final = _coarse_result(root, origin, base, ready)
         following = next_block.result() if next_block is not None else None
-    observation = dict(state="COARSE_BLOCK_DECIDED", decision=final["record_id"],
+    observation = dict(state="COARSE_BLOCK_"+final["result"]["state"], result_record_id=final["record_id"],
         block=origin["experiment_id"], ready_members=len(ready["members"]),
         prepared_successor=following["experiment_id"] if isinstance(following, dict) else None,
         successor_state=following if following == COARSE_WAIT else None)
