@@ -804,7 +804,7 @@ def _native_registered_once(root,revisited):
                         "state":"WAIT_GENERATED_INPUT","file":Path(exc.filename).name if exc.filename else None})
                     return None
                 if supplied==generated_history_supply.SCAN_ADVANCED:
-                    return 'PROGRESS'
+                    return supplied
                 if supplied is not None:
                     registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):
@@ -918,9 +918,13 @@ def native_iteration(root, *, python=PY, run=run_research):
     # A registered child needs its own snapshot reader. Keep only F's original
     # research slot across its execution/wait; fence observations separately.
     result=_native_registered_evaluation(root)
-    if result is not None:return result
+    scan_advanced=result=="SCAN_ADVANCED"
+    if result is not None and not scan_advanced:return result
     with snapshot_writes(root):
-        return _native_after_registered(root,delivery_wait,python,run)
+        action=_native_after_registered(root,delivery_wait,python,run)
+    if scan_advanced and action=="WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED":
+        return "PROGRESS"
+    return action
 
 
 def _observe_native_failure(root, error, *, research_only):

@@ -275,6 +275,9 @@ def _refill_locked(root, raw, request_sha):
         if len(core.canonical(state)) + 1 > core.MAX_STATE:
             state.update(stop="FROZEN_CURSOR_BOUND", cursor=None)
         core.atomic(root / SCAN_STATE, state)
-    if result is None and state["cursor"] is not None:
+    next_cursor = state["cursor"]
+    last_index = cursor["next_index"] if cursor else 0
+    if (result is None and state["stop"] is None and next_cursor is not None
+            and next_cursor["next_index"] > last_index):
         return SCAN_ADVANCED
     return result
