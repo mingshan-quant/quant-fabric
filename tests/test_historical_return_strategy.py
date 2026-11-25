@@ -2,12 +2,17 @@
 
 from copy import deepcopy
 from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from freqtrade.enums import RunMode
 import pandas as pd
 
 from producer.historical_return_strategy import QFHistoricalReturn, cost_breakdown, from_candidate
+from producer.generated_coarse_block import _configured_member
 
 
 def fixture_candidate():
@@ -22,6 +27,39 @@ def fixture_candidate():
 
 
 class GeneratedReturnTests(unittest.TestCase):
+    def test_coarse_block_identity_keeps_economic_inputs_and_ignores_only_compatible_coords(self):
+        config = dict(dry_run=True, trading_mode="futures", margin_mode="isolated",
+                      strategy="QFHistoricalReturn", timeframe="1h", max_open_trades=1,
+                      exchange=dict(pair_whitelist=["BNB/USDT:USDT"]), fee=.0015,
+                      qf_return_history=dict(lookback_hours=12, hold_hours=36, threshold=.009,
+                                             end="2025-12-29T00:00:00Z"))
+        with TemporaryDirectory() as temp:
+            def prepare(name, value, **binding_change):
+                path = Path(temp).resolve() / name
+                raw = json.dumps(dict(value, user_data_dir=str(path), db_url="sqlite:///" + str(path))).encode()
+                path.write_bytes(raw)
+                binding = dict(experiment_id="rg1_" + name * 64,
+                               execution_config_sha256=sha256(raw).hexdigest(), data_sha256="data",
+                               strategy_sha256="strategy", research_funding_clock="funding",
+                               generated_return_costs="costs", backtest_valuation_grid="grid")
+                return dict(argv=["-m", "freqtrade", "backtesting", "--config", str(path), "--userdir",
+                                  str(path), "--backtest-directory", str(path), "--timerange", "20250101-20251229"],
+                            binding=dict(binding, **binding_change), engine="2026.10")
+
+            original = _configured_member(prepare("a", config))
+            changed = dict(config, qf_return_history=dict(config["qf_return_history"], hold_hours=18, threshold=.018))
+            self.assertEqual(original[2], _configured_member(prepare("b", changed))[2])
+            self.assertNotEqual(original[2], _configured_member(prepare("c", dict(config, fee=.0016)))[2])
+            self.assertNotEqual(original[2], _configured_member(prepare("d", config,
+                                                                       research_funding_clock="different"))[2])
+            self.assertNotEqual(original[2], _configured_member(prepare("e", dict(config,
+                qf_return_history=dict(config["qf_return_history"], lookback_hours=6))))[2])
+            invalid = prepare("f", dict(config, dry_run=False))
+            with self.assertRaisesRegex(ValueError, "coarse_supported_recipe"):
+                _configured_member(invalid)
+            with self.assertRaisesRegex(ValueError, "coarse_config_pin"):
+                _configured_member(prepare("0", config, execution_config_sha256="changed"))
+
     def test_exact_expression_rejects_an_unsupported_exit_or_clock(self):
         original = fixture_candidate()
         self.assertEqual(from_candidate(original), dict(lookback_hours=1, hold_hours=1, threshold=0.2))
