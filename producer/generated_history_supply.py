@@ -300,7 +300,7 @@ def _refill_locked(root, raw, request_sha):
     prior_cursor = current.get("cursor")
     cursor = _restore_cursor(root, scope, prior_cursor)
     latest = {}
-    rows = _campaign_rows(root, journal, request_sha, latest) if journal.is_file() else ()
+    rows = _coarse_rows(_campaign_rows(root, journal, request_sha, latest), {}) if journal.is_file() else ()
     page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=1)
     if latest and latest["state"] != "DECIDED":
         trial = latest["trial"]
@@ -551,26 +551,32 @@ def _coarse_plan(root, origin):
     return base, value
 
 
+def _coarse_latest(root, origin):
+    state = origin
+    with core.lock(root / "state/.core-write.lock"):
+        for row in _coarse_scan(root):
+            if row.get("experiment_id") != origin["experiment_id"] or row == origin:
+                continue
+            body = row["result"]
+            next_state = {"READY": "RUNNING", "RUNNING": "RESULT"}.get(state["result"]["state"])
+            if (row.get("correction_of") != state["record_id"]
+                    or not research._offline_record_digest_valid(row)
+                    or body["kind"] != COARSE_KIND
+                    or body["registration_record_id"] != origin["record_id"]
+                    or body["state"] != next_state):
+                raise ValueError("coarse_lifecycle_changed")
+            state = row
+    return state
+
+
 def _coarse_result(root, origin, base, plan):
     """Resume only the missing members of the same READY, using the original SDK."""
-    state = origin
-    for row in _coarse_scan(root):
-        if row.get("experiment_id") != origin["experiment_id"] or row == origin:
-            continue
-        if (row.get("correction_of") != state["record_id"] or not research._offline_record_digest_valid(row)
-                or row["result"]["registration_record_id"] != origin["record_id"]
-                or row["result"]["state"] != {"READY": "RUNNING", "RUNNING": "RESULT"}.get(state["result"]["state"])):
-            raise ValueError("coarse_lifecycle_changed")
-        state = row
+    state = _coarse_latest(root, origin)
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
     if state["result"]["state"] == "READY":
         state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
                                      correction_of=state["record_id"])
-    if state["result"]["state"] == "RESULT":
-        _read(root, state["result"]["output"])
-        return research.append_trial(root, name, dict(binding, state="DECIDED", result=state["record_id"],
-            decision="COARSE_DEVELOPMENT_ONLY"), correction_of=state["record_id"], stamp_decided_at=True)
     by_trial = {}
 
     def known(trial):
@@ -593,6 +599,17 @@ def _coarse_result(root, origin, base, plan):
             raise ValueError("coarse_member_result_bound")
         _coarse_seal(root, path, document)
         known(trial)
+
+    def decide(row):
+        return research.append_trial(root, name, dict(binding, state="DECIDED", result=row["record_id"],
+            decision="COARSE_DEVELOPMENT_ONLY"), correction_of=row["record_id"], stamp_decided_at=True)
+
+    if state["result"]["state"] == "RESULT":
+        summary = _read(root, state["result"]["output"])
+        if (not all(known(trial) for trial in plan["members"])
+                or summary["members"] != [by_trial[key] for key in sorted(by_trial)]):
+            raise ValueError("coarse_result_members_changed")
+        return decide(state)
 
     wall, cpu = time.monotonic(), time.process_time()
     with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
@@ -635,8 +652,7 @@ def _coarse_result(root, origin, base, plan):
     state = research.append_trial(root, name, dict(binding, state="RESULT", output=pin, completed_at=core.now(),
         wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu),
         correction_of=state["record_id"])
-    return research.append_trial(root, name, dict(binding, state="DECIDED", result=state["record_id"],
-        decision="COARSE_DEVELOPMENT_ONLY"), correction_of=state["record_id"], stamp_decided_at=True)
+    return decide(state)
 
 
 def _coarse_locked(root, request, request_sha):
