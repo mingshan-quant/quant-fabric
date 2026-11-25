@@ -229,6 +229,15 @@ class NativeGeneratedSupply(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"historical_input_changed"):
                 supply.refill(self.root)
             self.assertEqual(supply.core.file_hash(pointer), original["sha256"])
+            original_pin = supply._pin
+            def changed_after_check(candidate, *, limit):
+                if candidate == pin:
+                    return Path(pin["path"])
+                return original_pin(candidate, limit=limit)
+            with patch.object(supply, "_pin", side_effect=changed_after_check):
+                with self.assertRaisesRegex(ValueError,"historical_input_changed"):
+                    supply.refill(self.root)
+            self.assertEqual(supply.core.file_hash(pointer), original["sha256"])
             Path(pin["path"]).write_bytes(raw)
             self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
         self.assertEqual(supply.core.load(pointer), following)

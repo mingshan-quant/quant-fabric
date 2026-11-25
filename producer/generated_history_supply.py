@@ -55,7 +55,11 @@ def _read(root, pin):
     path = Path(pin["path"])
     if not path.is_absolute() or paths._safe(root, path) != path:
         raise ValueError("generated_history_input_path")
-    return json.loads(_pin(pin, limit=core.MAX_STATE).read_bytes())
+    with _pin(pin, limit=core.MAX_STATE).open("rb") as stream:
+        raw = stream.read(core.MAX_STATE + 1)
+    if len(raw) != pin["bytes"] or sha256(raw).hexdigest() != pin["sha256"]:
+        raise ValueError("historical_input_changed")
+    return json.loads(raw)
 
 
 def _prepare(root, candidate, template, as_of, campaign_sha):
