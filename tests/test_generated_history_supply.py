@@ -203,6 +203,50 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)),before)
         self.assertNotIn("fine_handoff_complete",supply.core.load(self.root/supply.SCAN_STATE,{}))
 
+    def test_terminal_scope_switches_to_its_frozen_successor_once(self):
+        from producer import runtime_context_v1
+        campaign = supply._read(self.root, self.request["campaign"])
+        campaign["campaign_id"] = "distinct-scope"
+        following = dict(self.request, coarse={"block_size": 2},
+            campaign=self.pin(self.root/"next-campaign.json", campaign))
+        pin = self.pin(self.root/"next-request.json", following)
+        current = dict(self.request, coarse={"block_size": 2}, successor_request=pin)
+        pointer = self.root/supply.REQUEST
+        original = self.pin(pointer, current)
+        scope = supply.core.digest([original["sha256"], os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
+        self.pin(self.root/supply.SCAN_STATE,
+                 dict(scope=scope, stop="FROZEN_CAMPAIGN_SCANNED", fine_handoff_complete=True))
+        with patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            with patch.object(research, "next_registered_evaluation", return_value={"state":"READY"}):
+                self.assertIsNone(supply.refill(self.root))
+                self.assertEqual(supply.core.file_hash(pointer), original["sha256"])
+            self.pin(self.root/"state/research_control.json",dict(schema_version=1,pause_new=True,pause_upload=False))
+            self.assertIsNone(supply.refill(self.root))
+            self.assertEqual(supply.core.file_hash(pointer), original["sha256"])
+            self.pin(self.root/"state/research_control.json",dict(schema_version=1,pause_new=False,pause_upload=False))
+            raw = Path(pin["path"]).read_bytes()
+            Path(pin["path"]).write_bytes(raw + b" ")
+            with self.assertRaisesRegex(ValueError,"historical_input_changed"):
+                supply.refill(self.root)
+            self.assertEqual(supply.core.file_hash(pointer), original["sha256"])
+            original_pin = supply._pin
+            def changed_after_check(candidate, *, limit):
+                if candidate == pin:
+                    return Path(pin["path"])
+                return original_pin(candidate, limit=limit)
+            with patch.object(supply, "_pin", side_effect=changed_after_check):
+                with self.assertRaisesRegex(ValueError,"historical_input_changed"):
+                    supply.refill(self.root)
+            self.assertEqual(supply.core.file_hash(pointer), original["sha256"])
+            Path(pin["path"]).write_bytes(raw)
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual(supply.core.load(pointer), following)
+        ref = supply.core.state_locked(self.root)["nr_evaluation"]
+        self.assertEqual(ref,dict(state="COARSE_SUCCESSOR_ACTIVATED",previous_scope=scope,
+                                  request_sha256=supply.core.file_hash(pointer)))
+        self.assertNotIn("successor_request",supply.core.load(pointer))
+        self.assertEqual(list(supply._coarse_scan(self.root)),[])
+
     def test_native_cursor_keeps_exact_membership_beyond_the_state_file_bound(self):
         scope = "c" * 64
         identities = ["rg1_" + sha256(str(i).encode()).hexdigest() for i in range(30_000)]
