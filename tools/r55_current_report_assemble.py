@@ -258,7 +258,7 @@ def compose_publication_retirement(operating, dimensions):
     return operating, dimensions
 
 
-def compose_retirement_reader(addon, source):
+def compose_retirement_reader(addon, source, *, replace_existing=False):
     """Bind the canonical read-only retirement proof, without backup entry code."""
     addon_tree=ast.parse(addon)
     readers=[n for n in addon_tree.body if isinstance(n,ast.FunctionDef)
@@ -267,9 +267,13 @@ def compose_retirement_reader(addon, source):
     pins=[n for n in ast.walk(readers[0])if isinstance(n,ast.Dict)
           and {k.value for k in n.keys if isinstance(k,ast.Constant)}=={'bytes','sha256'}]
     need(len(pins)==1,'RETIREMENT_READER_CALLER_PIN')
-    old=ast.get_source_segment(addon.decode(),pins[0]).encode()
-    need(addon.count(old)==1,'RETIREMENT_READER_CALLER_PIN')
-    addon=addon.replace(old,repr(pin(source)).encode(),1)
+    expected_pin = ast.get_source_segment(addon.decode(), pins[0]).encode()
+    lines = addon.splitlines(keepends=True)
+    caller_pin = pins[0]
+    start = sum(map(len, lines[:caller_pin.lineno-1])) + caller_pin.col_offset
+    end = sum(map(len, lines[:caller_pin.end_lineno-1])) + caller_pin.end_col_offset
+    need(addon[start:end] == expected_pin, 'RETIREMENT_READER_CALLER_PIN')
+    addon = addon[:start] + repr(pin(source)).encode() + addon[end:]
     names = ('Refusal', 'need', 'sha', 'wire', 'decode', 'hexval', 'ident',
              'physical', 'read_file', 'hub_empty_native_journal_bytes',
              'hub_empty_native_journal', 'hub_retirement_proof',
@@ -291,9 +295,32 @@ def compose_retirement_reader(addon, source):
                '\n_owner_retired_missing_reader = _owner_bound_retirement_reader()\n' +
                '_owner_retirement_reader_pin = ' + repr(pin(source)) + '\n\n')
     marker = b'def _owner_retired_money_missing('
-    need(addon.count(marker) == 1 and b'def _owner_bound_retirement_reader(' not in addon,
-         'RETIREMENT_ADDON_SEAM')
-    result = addon.replace(marker, factory.encode() + marker, 1)
+    need(addon.count(marker) == 1, 'RETIREMENT_ADDON_SEAM')
+    if replace_existing:
+        nodes = ast.parse(addon).body
+        names = ('_owner_bound_retirement_reader', '_owner_retired_missing_reader',
+                 '_owner_retirement_reader_pin', '_owner_retired_money_missing')
+        positions = []
+        for name in names:
+            matches = [i for i, node in enumerate(nodes)
+                       if isinstance(node, ast.FunctionDef) and node.name == name
+                       or isinstance(node, ast.Assign)
+                       and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)]
+            need(len(matches) == 1, 'EXACT_EXISTING_RETIREMENT_READER')
+            positions.append(matches[0])
+        need(positions == list(range(positions[0], positions[0] + len(names))),
+             'EXISTING_RETIREMENT_READER_BOUNDARY')
+        previous_pin = nodes[positions[2]]
+        need(isinstance(previous_pin, ast.Assign) and
+             ast.literal_eval(previous_pin.value) == ast.literal_eval(caller_pin),
+             'EXISTING_RETIREMENT_READER_PIN')
+        first, last = nodes[positions[0]], nodes[positions[2]]
+        lines = addon.splitlines(keepends=True)
+        result = b''.join(lines[:first.lineno-1] + [factory.rstrip().encode() + b'\n'] +
+                          lines[last.end_lineno:])
+    else:
+        need(b'def _owner_bound_retirement_reader(' not in addon, 'RETIREMENT_ADDON_SEAM')
+        result = addon.replace(marker, factory.encode() + marker, 1)
     compile(result, 'retirement_current_addon', 'exec')
     return result
 
@@ -418,7 +445,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
-                    'owner_scale_v1', 'current_daily_summary_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -427,15 +454,19 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
              'tools/report_sources/r55_automatic_correction.Source.py')):
         ref = manifest['git_inputs'].get(name)
         if ref is not None:
-            need(update == 'current_view' and ref.get('path') == path and body is not None
+            supported = update == 'current_view' or name == 'retirement_reader' and update == 'retirement_reader_v2'
+            need(supported and ref.get('path') == path and body is not None
                  and pin(body) == ref['pin'], name.upper() + '_SOURCE_PIN')
-            if name == 'retirement_reader':
+            if name == 'retirement_reader' and update == 'current_view':
                 addon = compose_retirement_reader(addon, body)
-            else:
+            elif name == 'automatic_correction':
                 operating = compose_automatic_correction(operating, body)
                 need(pin(operating) == manifest['outputs']['operating_report'],
                      'FIXED_AUTOMATIC_CORRECTION_OUTPUT_PIN')
-    if update in ('account_readout_v1', 'account_sample_comparison_v1'):
+    if update == 'retirement_reader_v2':
+        need('retirement_reader' in manifest['git_inputs'], 'RETIREMENT_READER_SOURCE_PIN')
+        snapshot = compose_retirement_reader(captured['reporting_snapshot.py'], retirement_reader, replace_existing=True)
+    elif update in ('account_readout_v1', 'account_sample_comparison_v1'):
         for key, path, raw in (('account_projection', ACCOUNT_READOUT, account_projection),
                                ('account_source', ACCOUNT_SOURCE, account_source)):
             ref = manifest['git_inputs'][key]

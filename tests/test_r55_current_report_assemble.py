@@ -40,6 +40,8 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     shim=('_SPEC_ID = '+repr(sid)+'\n_SPEC = '+repr(spec)+"\ndef keep_entry(): return 'same'\n").encode()
     if update == 'owner_scale_v1':
         snap=B.compose_owner_scale(snapshot,addon)
+    elif update == 'retirement_reader_v2':
+        snap=B.compose_retirement_reader(snapshot,B.RETIREMENT_READER.read_bytes(),replace_existing=True)
     elif update == 'account_sample_comparison_v1':
         snap=B.compose_account_readout(snapshot,B.ACCOUNT_READOUT.read_bytes(),
                                        B.ACCOUNT_SOURCE.read_bytes(),replace_existing=True)
@@ -56,10 +58,31 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
         for name,path in (('account_projection',B.ACCOUNT_READOUT),('account_source',B.ACCOUNT_SOURCE)):
             manifest['git_inputs'][name]={'path':path.relative_to(ROOT).as_posix(),'pin':B.pin(path.read_bytes())}
         manifest['outputs']['operating_report']=B.pin(captured['operating_report.py'])
+    if update == 'retirement_reader_v2':
+        manifest['git_inputs']['retirement_reader']={
+            'path':B.RETIREMENT_READER.relative_to(ROOT).as_posix(),'pin':B.pin(B.RETIREMENT_READER.read_bytes())}
     return captured,shim,manifest
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_refresh_retirement_reader_retains_other_report_sources(self):
+        source=B.RETIREMENT_READER.read_bytes()
+        before=b'def existing_account_projection(): return "current"\n\n'
+        after=b'\ndef existing_report_delivery(): return "same"\n'
+        installed=B.compose_retirement_reader(ADDON,source+b'\n# Previous source identity\n')
+        captured,shim,manifest=fixture(snapshot=before+installed+after,update='retirement_reader_v2')
+        result=B.build(captured,ADDON,shim,manifest,retirement_reader=source)
+        updated=result['generations/new/reporting_snapshot.py']
+        self.assertEqual(updated,before+B.compose_retirement_reader(ADDON,source)+after)
+        for name,raw in captured.items():
+            self.assertEqual(result['generations/old/'+name],raw)
+            if name!='reporting_snapshot.py':
+                self.assertEqual(result['generations/new/'+name],raw)
+        displaced=installed.replace(b'_owner_retired_missing_reader = ',
+                                    b'\ndef extra(): pass\n_owner_retired_missing_reader = ',1)
+        with self.assertRaisesRegex(ValueError,'EXISTING_RETIREMENT_READER_BOUNDARY'):
+            B.compose_retirement_reader(displaced,source,replace_existing=True)
+
     def test_paired_retirement_stops_old_reader_without_clearing_current_unknowns(self):
         source = b"""from pathlib import Path
 def before(): return 'unchanged'
@@ -412,6 +435,11 @@ def after(): return 'unchanged'
                              M['source_update'] == 'account_sample_comparison_v1')
         elif M.get('source_update') == 'owner_scale_v1':
             self.assertEqual(set(M['git_inputs']), {'addon'})
+            self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotIn('operating_report', M['outputs'])
+        elif M.get('source_update') == 'retirement_reader_v2':
+            self.assertEqual(set(M['git_inputs']), {'addon', 'retirement_reader'})
+            self.assertEqual(M['git_inputs']['retirement_reader']['pin'], B.pin(B.RETIREMENT_READER.read_bytes()))
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotIn('operating_report', M['outputs'])
         else:
