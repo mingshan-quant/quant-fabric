@@ -71,31 +71,39 @@ def _prepare(root, candidate, template, as_of, campaign_sha):
         "producer/historical_return_strategy.py", "producer/research_funding_clock.py"}
     if set(plan["source_files"]) != expected_sources:
         raise ValueError("generated_history_template_sources")
-    sources = history.pinned_sources(Path(history.__file__).resolve().parents[1], plan["source_files"])
-    if Path(research_funding_clock.__file__).resolve() != sources["producer/research_funding_clock.py"]:
-        raise ValueError("historical_raw_funding_source")
     data = Path(plan["datadir"])
     if not data.is_absolute() or paths._safe(root, data) != data:
         raise ValueError("generated_history_datadir")
     stem = pair.replace("/", "_").replace(":", "_")
-    expected_files = {f"{stem}-{suffix}.json.gz" for suffix in
-                      ("1h-futures", "1h-mark", "1h-funding_rate")}
+    funding_name = f"{stem}-1h-funding_rate.json"
+    expected_files = {f"{stem}-1h-futures.json.gz", f"{stem}-1h-mark.json.gz", f"{funding_name}.gz"}
     if (set(plan["data_files"]) != expected_files
             or identity["data_sha256"] != {name: pin["sha256"] for name, pin in plan["data_files"].items()}):
         raise ValueError("generated_history_template_data")
-    for name, pin in plan["data_files"].items():
-        path = paths._safe(data, f"futures/{name}")
-        _pin(dict(pin, path=str(path)), limit=2_000_000_000)
+    data_files = {name: paths._safe(data, f"futures/{name}") for name in expected_files}
+    cache_path = Path(plan["public_cache_dir"])
+    for path in (*data_files.values(), cache_path/"ledger.json", cache_path/"exchangeInfo.json",
+                 Path(plan["public_freeze"])):
+        path.stat()
     if plan["raw_funding_manifest"]["path"] != str(paths._safe(data, "MANIFEST.json")):
         raise ValueError("generated_history_funding_path")
     manifest = _read(data, plan["raw_funding_manifest"])
+    funding = manifest["download_receipt"]["funding_completion"].get(funding_name, {})
+    funding_pages = [paths._safe(data, page["path"]) for page in funding.get("pages", [])]
+    for path in funding_pages:
+        path.stat()
+
+    sources = history.pinned_sources(Path(history.__file__).resolve().parents[1], plan["source_files"])
+    if Path(research_funding_clock.__file__).resolve() != sources["producer/research_funding_clock.py"]:
+        raise ValueError("historical_raw_funding_source")
+    for name, pin in plan["data_files"].items():
+        _pin(dict(pin, path=str(data_files[name])), limit=2_000_000_000)
     try:
         research_funding_clock.make_binding(data, manifest, [pair])
     except ValueError as error:
         if str(error) == "research_funding_source_changed":
-            receipt = manifest["download_receipt"]["funding_completion"][f"{stem}-1h-funding_rate.json"]
-            for page in receipt["pages"]:
-                paths._safe(data, page["path"]).stat()
+            for path in funding_pages:
+                path.stat()
         raise
     history._trend_history_coverage(data, plan, as_of,
                                     required_warmup=settings["lookback_hours"] + 2)
@@ -164,24 +172,49 @@ def refill(root):
         return None
 
 
+def _campaign_rows(root, journal, request_sha, latest):
+    """Recover the last durable origin in the same stream used by the generator."""
+    for row in core.journal_rows(journal):
+        name = row.get("experiment_id")
+        result = row.get("result")
+        if isinstance(name, str) and re.fullmatch(r"rg1_[a-f0-9]{64}", name) and isinstance(result, dict):
+            state = result.get("state")
+            if state == "READY" and result.get("kind") == research.OFFLINE_BATCH_KIND:
+                spec = result.get("spec")
+                if isinstance(spec, dict):
+                    inputs = spec.get("inputs")
+                    pin = inputs.get("plan") if isinstance(inputs, dict) else None
+                    expected = root/"records"/name/"generated"/request_sha/"plan.json"
+                    if isinstance(pin, dict) and pin.get("path") == str(expected):
+                        latest.update(trial=name, registration=row["record_id"], state=state)
+            elif name == latest.get("trial") and result.get("registration_record_id") == latest["registration"]:
+                latest["state"] = state
+        yield row
+
+
+def _persist_stop(root, current, scope, failed_trial):
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        state = dict(current, scope=scope, last_trial=None)
+        if failed_trial is not None:
+            state.update(stop="GENERATED_TRIAL_FAILED", failed_trial=failed_trial)
+        core.atomic(root / SCAN_STATE, state)
+
+
 def _refill_locked(root, raw, request_sha):
     scope = core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
-    current = core.load(root / SCAN_STATE, {})
+    with core.snapshot_writes(root, wait=False):
+        current = core.load(root / SCAN_STATE, {})
+        _require_unpaused(root)
     if current.get("scope") != scope:
         current = {}
-    _require_unpaused(root)
     if previous_trial := current.get("last_trial"):
         previous, _ = research._offline_records(root, [previous_trial])
         last_state = previous[previous_trial]["latest"]["result"]["state"]
         if last_state not in {"DECIDED", "FAILED"}:
             return None
         if last_state == "FAILED" or current.get("stop"):
-            with core.snapshot_writes(root, wait=False):
-                _require_unpaused(root)
-                state = dict(current, last_trial=None)
-                if last_state == "FAILED":
-                    state.update(stop="GENERATED_TRIAL_FAILED", failed_trial=previous_trial)
-                core.atomic(root / SCAN_STATE, state)
+            _persist_stop(root, current, scope, previous_trial if last_state == "FAILED" else None)
             return None
     if current.get("stop"):
         return None
@@ -198,8 +231,15 @@ def _refill_locked(root, raw, request_sha):
         return None
 
     cursor = current.get("cursor")
-    rows = core.journal_rows(journal) if journal.is_file() else ()
+    latest = {}
+    rows = _campaign_rows(root, journal, request_sha, latest) if journal.is_file() else ()
     page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=1)
+    if latest and latest["state"] != "DECIDED":
+        trial = latest["trial"]
+        chain, _ = research._offline_records(root, [trial])
+        if chain[trial]["latest"]["result"]["state"] == "FAILED":
+            _persist_stop(root, current, scope, trial)
+        return None
     result = None
     rejected = current.get("last_rejected")
     rejected_count = current.get("rejected_count", 0)

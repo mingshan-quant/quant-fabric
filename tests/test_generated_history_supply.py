@@ -127,8 +127,10 @@ class NativeGeneratedSupply(unittest.TestCase):
             for path in (bar, funding):
                 held = path.read_bytes()
                 path.unlink()
-                with self.assertRaises(FileNotFoundError):
-                    supply.refill(self.root)
+                with patch.object(history, "pinned_sources", wraps=history.pinned_sources) as sources:
+                    with self.assertRaises(FileNotFoundError):
+                        supply.refill(self.root)
+                    sources.assert_not_called()
                 self.assertFalse((self.root/supply.SCAN_STATE).exists())
                 path.write_bytes(held)
             self.assertEqual(supply.refill(self.root)["result"]["state"], "READY")
@@ -176,6 +178,57 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual(scan["stop"], "GENERATED_TRIAL_FAILED")
             self.assertEqual(scan["failed_trial"], trial)
             self.assertIsNone(scan["last_trial"])
+
+    def test_journal_recovers_failed_trial_when_cursor_write_never_happened(self):
+        real_atomic = supply.core.atomic
+
+        def skip_cursor(path, value):
+            if path == self.root/supply.SCAN_STATE:
+                raise OSError("interrupted_after_ready")
+            return real_atomic(path, value)
+
+        with patch.object(research, "_joint_once_loopback"):
+            with patch.object(supply.core, "atomic", side_effect=skip_cursor):
+                with self.assertRaisesRegex(OSError, "interrupted_after_ready"):
+                    supply.refill(self.root)
+            self.assertFalse((self.root/supply.SCAN_STATE).exists())
+            trial = research.next_registered_evaluation(self.root)["experiment_id"]
+            with patch.object(research, "_offline_evaluate", side_effect=ValueError("child_failed")):
+                outcome = research.run_registered_batch(self.root, [trial])
+            self.assertEqual(outcome["experiments"][0]["state"], "FAILED")
+            self.assertIsNone(supply.refill(self.root))
+            cached = supply.core.load(self.root/supply.SCAN_STATE, {})
+            self.assertEqual((cached["stop"], cached["failed_trial"]), ("GENERATED_TRIAL_FAILED", trial))
+            (self.root/supply.SCAN_STATE).unlink()
+            self.assertIsNone(supply.refill(self.root))
+            self.assertEqual(supply.core.load(self.root/supply.SCAN_STATE, {}), cached)
+
+    def test_resident_reports_missing_input_and_consumes_it_once_back(self):
+        import loop
+        bar = self.root/"market/futures/BTC_USDT_USDT-1h-futures.json.gz"
+        held = bar.read_bytes()
+        bar.unlink()
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                research, "register_nr_feedback_diagnostic", return_value=None):
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"],
+                             {"state":"WAIT_GENERATED_INPUT","file":bar.name})
+            bar.write_bytes(held)
+            with patch.object(loop, "guardrails", return_value={"ok":False}):
+                self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertEqual(research.next_registered_evaluation(self.root)["state"], "READY")
+
+    def test_backup_snapshot_gate_prevents_preflight_and_registration(self):
+        import fcntl
+
+        gate = self.root/"state/.core-snapshot-gate.lock"
+        with gate.open("wb") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            with patch.object(research, "_joint_once_loopback"), patch.object(
+                    supply, "_prepare", wraps=supply._prepare) as prepare:
+                self.assertIsNone(supply.refill(self.root))
+                prepare.assert_not_called()
+                self.assertFalse((self.root/supply.SCAN_STATE).exists())
 
     def test_paused_or_signing_loop_cannot_offer_a_candidate(self):
         with patch.object(research, "_joint_once_loopback"):
