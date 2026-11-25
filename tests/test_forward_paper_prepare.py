@@ -133,7 +133,7 @@ class ForwardPrepare(unittest.TestCase):
         from datetime import datetime, timedelta, timezone
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from executor.intake_v1 import Intake
-        from producer import contract_v1 as contract
+        from pack_new import C as contract
 
         clock = datetime.now(timezone.utc).replace(microsecond=0)
         signer = Ed25519PrivateKey.generate()
