@@ -15,7 +15,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 import pandas as pd
 
@@ -291,6 +291,74 @@ class RuntimeCommissionPermit(unittest.TestCase):
             **{'&-return_60m':.01},qf_frozen_model_version=strategy.model_exports[self.pair]['model_version'])
         row.update({name:0. for name in strategy.model_exports[self.pair]['features']})
         return pd.DataFrame([row])
+
+    def candle_analysis(self):
+        self.poll()
+        strategy=self.strategy()
+        if not hasattr(strategy,'_analyze_ticker_internal'):
+            self.skipTest('Official Freqtrade candle cache required')
+        strategy.config={}
+        strategy.disable_dataframe_checks=False
+        strategy._IStrategy__last_candle_seen_per_pair={}
+        strategy.analyze_ticker=Mock(side_effect=strategy.populate_entry_trend)
+        strategy.dp._set_cached_df=Mock()
+        strategy.dp._emit_df=Mock()
+        frame=self.frame(strategy)
+        frame['close']=100.
+        return strategy,frame
+
+    def test_original_sdk_reanalyzes_one_missing_quote_candle_after_gate_opens(self):
+        strategy,frame=self.candle_analysis()
+        self.view['commission_quotes'].pop(self.pair)
+        atomic(self.guard.control,dict(self.view,account_gate=self.account),mode=0o444)
+        metadata={'pair':self.pair}
+        first=strategy._analyze_ticker_internal(frame.copy(),metadata).iloc[-1]
+        self.assertEqual((first['enter_long'],first['enter_short']),(0,0))
+
+        self.now+=timedelta(seconds=6);self.refresh();self.poll()
+        atomic(self.guard.control,dict(self.view,account_gate=self.account,new_entries_allowed=False),mode=0o444)
+        strategy._analyze_ticker_internal(frame.copy(),metadata)
+        self.assertEqual(strategy.analyze_ticker.call_count,1)
+
+        self.poll()
+        recovered=strategy._analyze_ticker_internal(frame.copy(),metadata).iloc[-1]
+        self.assertEqual((recovered['enter_long'],recovered['enter_short']),(1,0))
+        self.assertEqual(first['qf_commission_quote_status'],'commission_quote_missing')
+        quote=self.guard.commission_quote_for(self.pair,stamp(NOW),recovered['qf_commission_quote_json'])
+        self.assertEqual(quote['pair'],self.pair)
+        self.assertTrue(strategy.process_only_new_candles)
+        strategy._analyze_ticker_internal(frame.copy(),metadata)
+        self.assertEqual(strategy.analyze_ticker.call_count,2)
+        self.assertEqual(strategy.dp._set_cached_df.call_count,2)
+        self.assertIsNone(self.row())
+
+    def test_original_sdk_does_not_retry_an_expired_candle(self):
+        strategy,frame=self.candle_analysis()
+        self.view['commission_quotes'].pop(self.pair)
+        atomic(self.guard.control,dict(self.view,account_gate=self.account),mode=0o444)
+        metadata={'pair':self.pair}
+        strategy._analyze_ticker_internal(frame.copy(),metadata)
+
+        self.now+=timedelta(minutes=1);self.refresh();self.poll()
+        strategy._analyze_ticker_internal(frame.copy(),metadata)
+        self.assertEqual(strategy.analyze_ticker.call_count,1)
+        following=frame.assign(date=frame['date']+pd.Timedelta(minutes=1))
+        row=strategy._analyze_ticker_internal(following,metadata).iloc[-1]
+        self.assertEqual((row['enter_long'],row['enter_short']),(1,0))
+        self.assertEqual(strategy.analyze_ticker.call_count,2)
+        self.assertTrue(strategy.process_only_new_candles)
+
+    def test_original_sdk_does_not_retry_a_malformed_quote(self):
+        strategy,frame=self.candle_analysis()
+        self.view['commission_quotes'][self.pair]['policy_sha256']='0'*64
+        atomic(self.guard.control,dict(self.view,account_gate=self.account),mode=0o444)
+        metadata={'pair':self.pair}
+        first=strategy._analyze_ticker_internal(frame.copy(),metadata).iloc[-1]
+        self.assertEqual((first['enter_long'],first['enter_short']),(0,0))
+        self.assertNotEqual(first['qf_commission_quote_status'],'commission_quote_missing')
+        self.now+=timedelta(seconds=6);self.refresh();self.poll()
+        strategy._analyze_ticker_internal(frame.copy(),metadata)
+        self.assertEqual(strategy.analyze_ticker.call_count,1)
 
     def test_actual_callback_crosses_two_fee_expiries_then_preserves_model_exit_cutoff(self):
         self.poll();strategy=self.strategy();old=copy.deepcopy(strategy.commission_observations)
