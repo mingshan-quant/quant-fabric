@@ -1,10 +1,10 @@
-"""Readonly R160 analysis from original rows, paper SQLite and captures.
+"""Readonly prospective paper analysis from original rows, paper SQLite and captures.
 Frozen snapshots can supply TEST validation; active WAL reads remain mutable
 analysis. No signer/writer/CLI or retrospective funding/DD fabrication.
 """
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
-import base64, copy, gzip, hashlib, io, json, math, os
+import base64, copy, gzip, hashlib, io, json, math, os, re
 from pathlib import Path
 import sqlite3
 from producer.paper_forward_comparison import ARMS, compare, _equity
@@ -22,9 +22,25 @@ FROZEN_PRICE_FILE="price_path.json"
 MAX_PRICE_SOURCE_BYTES=64*1024*1024
 
 
-def probe_scope(value):
+def _registration(value):
+    legacy = (EXPERIMENT, ORIGIN, BASELINE)
+    if value is None:
+        return legacy
+    keys = ("experiment_id", "origin_trial_record_id", "baseline_experiment_id")
+    _need(type(value) is dict and set(value) == set(keys), "registration_identity")
+    experiment, origin, baseline = (value[key] for key in keys)
+    _need(all(type(item) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", item)
+              for item in (experiment, baseline))
+          and type(origin) is str and re.fullmatch(r"[0-9a-f]{64}", origin)
+          and experiment != baseline and not set(legacy).intersection((experiment, origin, baseline)),
+          "registration_identity")
+    return experiment, origin, baseline
+
+
+def probe_scope(value, *, registration_identity=None):
     """Deployment records Owner's authorization; this locator does not grant it."""
     if value is None:return None
+    _need(registration_identity is None, "execution_probe_identity")
     _need(type(value)is dict and set(value)=={'purpose','experiment_id','origin_trial_record_id','source'},'execution_probe_scope')
     _need(value['purpose']==PROBE_KIND and value['experiment_id']==EXPERIMENT
         and value['origin_trial_record_id']==ORIGIN,'execution_probe_identity')
@@ -81,19 +97,21 @@ def _read(path, refs):
     return json.loads(raw)
 
 
-def _rows(path, refs):
+def _rows(path, refs, scope):
+    experiment, _, baseline = scope
     if Path(path).suffix!=".jsonl":return _read(path,refs)
     p=Path(path).absolute();_need(p.resolve()==p and p.is_file(),"original_path_required");rows=[]
     with p.open("rb")as stream:
         for line,raw in enumerate(stream,1):
             row=json.loads(raw)
-            if row.get("experiment_id")in(EXPERIMENT,BASELINE):
+            if row.get("experiment_id")in(experiment,baseline):
                 rows.append(row);refs.append(dict(path=str(p),line=line,record_id=row["record_id"],bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
     return {"rows":rows}
 
 
-def _ledger(value, algorithms):
-    rows=value["rows"];chains={EXPERIMENT:[],BASELINE:[]}
+def _ledger(value, algorithms, scope):
+    experiment, origin, baseline = scope
+    rows=value["rows"];chains={experiment:[],baseline:[]}
     for row in rows:
         if row.get("experiment_id")not in chains:continue
         algorithm=algorithms.get(row["record_id"]);body={k:v for k,v in row.items()if k!="record_id"}
@@ -105,7 +123,7 @@ def _ledger(value, algorithms):
         _need(row.get("correction_of")== (chain[-1]["record_id"]if chain else None),"correction_parent_missing")
         _need(row["classification"]==("FREQAI_EXPERIMENT_CORRECTION"if chain else"FREQAI_EXPERIMENT"),"original_record_class")
         chain.append(row)
-    _need(chains[EXPERIMENT]and chains[EXPERIMENT][0]["record_id"]==ORIGIN and chains[BASELINE],"original_origin_missing")
+    _need(chains[experiment]and chains[experiment][0]["record_id"]==origin and chains[baseline],"original_origin_missing")
     return chains
 
 
@@ -196,7 +214,8 @@ def _costs(snapshot, commission_sha, pairs):
 
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
               end_path, public_sources_path, commission_path, risk_path=None, equity_history_path=None,
-              price_path=None, funding_history_path=None, profit_for=None, execution_probe=None):
+              price_path=None, funding_history_path=None, profit_for=None, execution_probe=None,
+              registration_identity=None):
     """Read named public artifacts; absent/invalid evidence yields no validation.
 
     equity_history_path, when available, contains observations: ORIGINAL native
@@ -217,28 +236,41 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
     if risk_path is None or (equity_history_path is None and not bounded):
         report["missing"].append("original_drawdown_policy_and_full_equity_observations")
     try:
-        execution_probe=probe_scope(execution_probe)
-        chains=_ledger(_rows(ledger_path,refs),record_digest_algorithms);original=chains[EXPERIMENT][0]["result"]
+        scope = _registration(registration_identity)
+        experiment, origin, baseline = scope
+        report.update(experiment_id=experiment, origin_trial_record_id=origin)
+        if registration_identity is not None:
+            report["registration_identity"] = copy.deepcopy(registration_identity)
+        execution_probe=probe_scope(execution_probe, registration_identity=registration_identity)
+        chains=_ledger(_rows(ledger_path,refs,scope),record_digest_algorithms,scope);original=chains[experiment][0]["result"]
+        _need(original.get("classification") == "FORWARD_PREREGISTRATION"
+              and original.get("experiment_id") == experiment, "original_experiment_binding")
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]
-        _need(row in chains[BASELINE]and row==chains[BASELINE][-1],"registered_correction_missing")
+        _need(row in chains[baseline]and row==chains[baseline][-1],"registered_correction_missing")
         method=row["result"]["prospective_comparison"];_need(method==registration["method"],"registered_method_changed")
-        _need(chains[BASELINE][0]["result"]["parent_experiment"]==EXPERIMENT,"baseline_parent_changed")
+        _need(chains[baseline][0]["result"]["parent_experiment"]==experiment,"baseline_parent_changed")
         _need(_time(method["registered_at"])<=_time(method["start"])and _time(method["end"])==_time(original["at"])+timedelta(days=14),"registered_window_changed")
+        first_trade_at = _time(original["at"])
+        if registration_identity is not None:
+            registered_at, registered_start = (_time(method[key]) for key in ("registered_at", "start"))
+            _need(first_trade_at <= registered_at, "registered_window_changed")
+            _need(policy["kind"] == "TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION", "registration_policy")
+            first_trade_at = registered_start
         commission=_read(commission_path,refs);commission_sha=refs[-1]["sha256"];rates={}
         for source in commission["original_sources"]:
             raw=base64.b64decode(source["body_base64"],validate=True)
             _need(len(raw)==source["bytes"]and hashlib.sha256(raw).hexdigest()==source["sha256"],"commission_raw_missing")
             c=json.loads(raw);rates[c["symbol"].replace("USDT","/USDT:USDT")]=set(_number(c[k])for k in("makerCommissionRate","takerCommissionRate"))
         public=_read(public_sources_path,refs);observed=_time(public["at"]);records={}
-        budget=chains[BASELINE][0]["result"]["budget"];horizon=chains[BASELINE][0]["result"]["hold_minutes"]
+        budget=chains[baseline][0]["result"]["budget"];horizon=chains[baseline][0]["result"]["hold_minutes"]
         _need(horizon in original["targets_minutes"],"original_horizon_changed")
         for arm in ARMS:
             account=public["accounts"][arm];cfg=account["public_config"]
             _need(cfg["dry_run"]is True and cfg["timeframe"]=="1m"and account["pairs"]==pairs,"public_experiment_binding")
             _need(cfg["qf_freqai"]["trade_horizon"]==horizon and cfg["qf_freqai"].get("rule_baseline",False)==(arm==ARMS[1]),"original_rule_baseline_missing")
             _need(all(cfg[k]==v for k,v in budget.items())and _number(cfg["dry_run_wallet"])==_number(original["simulation_seed"]["equity"]),"comparable_risk_budget_missing")
-            records[arm]=_trades(account,pairs,_time(original["at"]),observed,rates,refs)
+            records[arm]=_trades(account,pairs,first_trade_at,observed,rates,refs)
         checks["raw_costs_and_risk_budget"]=True;model=records[ARMS[0]]
         metrics.update(completed_paper_rounds=len(model["closed_ids"]),all_native_trades=model["total"],closed_native_net=model["closed_net"])
         checks["sample_sufficient"]=len(model["closed_ids"])>=policy["minimum_completed_paper_rounds"]
@@ -297,8 +329,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             if active:
                 report["state"]="READONLY_ANALYSIS_READY"if execution_probe is None else"READONLY_PROBE_ANALYSIS_READY";return report
             report["state"]="READY_TEST_VALIDATION"if execution_probe is None else"READY_EXECUTION_PROBE"
-            report["validation"]=dict(kind=policy["kind"]if execution_probe is None else PROBE_KIND,decision="TEST",experiment_id=EXPERIMENT,
-                origin_trial_record_id=ORIGIN,completed_paper_round_ids=model["closed_ids"],
+            report["validation"]=dict(kind=policy["kind"]if execution_probe is None else PROBE_KIND,decision="TEST",experiment_id=experiment,
+                origin_trial_record_id=origin,completed_paper_round_ids=model["closed_ids"],
                 net_after_cost_positive=checks['net_positive'],beats_same_input_rule_baseline=checks['beats_baseline'],cost_complete=True,
                 maximum_drawdown_source=policy["maximum_drawdown_source"],drawdown_within_frozen_limit=True,
                 same_input_window_verified=True,source_bytes_verified=True,frozen_at=end["as_of"],

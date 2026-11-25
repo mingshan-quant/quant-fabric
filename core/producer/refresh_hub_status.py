@@ -663,8 +663,10 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if type(rollover) is not bool or rollover and not automatic_paper_selection:
             raise ValueError('native_paper_rollover_selection')
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
+        registration_identity = (inputs.get('eligibility_inputs') or {}).get('registration_identity')
         if inputs.get('execution_probe')is not None:
-            P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
+            P.E.probe_scope(inputs['execution_probe'],registration_identity=registration_identity)
+            report['purpose']=P.E.PROBE_KIND
 
         def publish(prepared, *, marker=None, provider=None):
             kw = prepared.get('publish_kwargs') or {}
@@ -716,6 +718,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             signed_files = (package, package.with_suffix('.zip'), receipt)
             pending = Path(root)/'freeze'/'forward_signing'/(package_id+'.json')
             fields = ('package_version','strategy_class','execution_probe','runtime_commission','execution_commission_path')
+            resume_inputs = {key: inputs[key] for key in fields if key in inputs}
+            if registration_identity is not None:
+                resume_inputs['registration_identity'] = registration_identity
 
             def terminal(row):
                 if not row or row.get('package_id') != package_id or row.get('checkpoint_id') != selection['checkpoint_id']:
@@ -726,7 +731,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
 
             try:
-                selected = P.resume_selected(root, selection, **{key: inputs[key] for key in fields if key in inputs})
+                selected = P.resume_selected(root, selection, **resume_inputs)
             except (OSError, ValueError, KeyError, TypeError) as error:
                 report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[type(error).__name__])
                 # A read or profile failure must not discard an original attempt whose
@@ -756,7 +761,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 if waiting is not None:
                     publish(waiting)
                 else:
-                    refreshed = P.resume_selected(root,replacement,**{key:inputs[key] for key in fields if key in inputs})
+                    refreshed = P.resume_selected(root,replacement,**resume_inputs)
                     publish(refreshed,marker=replacement['prepared_sha256'])
                 return report
             # A known unsigned selection may await its arm while an unrelated

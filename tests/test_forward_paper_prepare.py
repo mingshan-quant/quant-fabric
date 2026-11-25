@@ -56,6 +56,61 @@ class ForwardPrepare(unittest.TestCase):
             for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
         return path,costs
 
+    def test_independent_registration_freezes_and_resumes_without_legacy_probe(self):
+        f = self.f
+        experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
+        original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(0))
+        origin = f.row(experiment, original, core=True)['record_id']
+        control = f.row(baseline, dict(f.rows[1]['result'], parent_experiment=experiment))
+        method = dict(registered_at=stamp(0), start=stamp(0), end=stamp(14*24*60))
+        comparison = f.row(baseline, dict(control['result'], prospective_comparison=method),
+                           parent=control['record_id'])
+        identity = dict(experiment_id=experiment, origin_trial_record_id=origin, baseline_experiment_id=baseline)
+        ledger = f.root/'mixed_originals.jsonl'
+        ledger.write_text(''.join(json.dumps(row)+'\n' for row in f.rows))
+        wrong_window = f.write('wrong_registration.json', dict(method=method, original_ledger_record=f.rows[2]))
+        inputs = dict(f.args, ledger_path=ledger, registration_identity=identity)
+        self.assertIn('registered_correction_missing',
+                      P.E.read_plan(**dict(inputs, registration_path=wrong_window))['missing'])
+        inputs['registration_path'] = f.write('next_registration.json',
+            dict(method=method, original_ledger_record=comparison))
+        probe = dict(purpose=P.E.PROBE_KIND, experiment_id=P.E.EXPERIMENT,
+                     origin_trial_record_id=P.E.ORIGIN, source='TEST ORIGINAL LEGACY AUTHORIZATION')
+        refused = self.prepare(eligibility_inputs=inputs, execution_probe=probe)
+        self.assertEqual(refused['missing'], ['execution_probe_identity'])
+        self.assertEqual(P.E.read_plan(**inputs, execution_probe=probe)['missing'], refused['missing'])
+
+        selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
+        refused = self.prepare(eligibility_inputs=inputs, model_selection=selection)
+        self.assertEqual(refused['missing'], ['prepare_origin'])
+        analysis = P.E.read_plan(**inputs)
+        self.assertEqual(analysis['state'], 'READONLY_ANALYSIS_READY', analysis)
+        self.assertEqual({r['record_id'] for r in analysis['source_refs'] if 'line' in r},
+                         {origin, control['record_id'], comparison['record_id']})
+        path = f.write('next_analysis.json', dict(analysis, as_of=stamp(12)))
+        prepared = self.prepare(analysis_path=path, eligibility_inputs=inputs, model_selection=selection)
+        self.assertEqual(prepared['state'], 'PREPARED_UNSIGNED', prepared['missing'])
+        kwargs = prepared['publish_kwargs']
+        metadata = kwargs['outbox_metadata']
+        marker = (self.root/metadata['deployment_ref']['path']).with_name('PREPARED.json')
+        selected = dict(package_id=kwargs['package_id'], checkpoint_id=metadata['checkpoint_id'],
+                        prepared_sha256=P.S.file_hash(marker))
+        resumed = P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
+                                    registration_identity=identity)
+        self.assertEqual(resumed['publish_kwargs'], kwargs)
+        with self.assertRaisesRegex(ValueError, 'prepare_selected_registration_changed'):
+            P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
+                              registration_identity=dict(identity, baseline_experiment_id='OTHER_BASELINE'))
+        with self.assertRaisesRegex(ValueError, 'prepare_selected_freeze_missing'):
+            P.resume_selected(self.root, selected, package_version='TEST_FORWARD')
+        evidence = json.loads(kwargs['files']['evidence.json'])
+        self.assertEqual((evidence['experiment_id'], evidence['origin_trial_record_id']), (experiment, origin))
+        self.assertNotIn('execution_probe', evidence)
+        frozen = P.E.read_plan(**resumed['frozen_read_plan_inputs'])
+        self.assertEqual(frozen['validation']['kind'], 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION')
+        self.assertEqual(frozen['validation']['origin_trial_record_id'], origin)
+        self.assertFalse(frozen['validation']['counts_as_trial'])
+
     def test_frozen_price_storage_preserves_original_and_legacy_checkpoint(self):
         f=fixture.ForwardEligibility()
         f.setUp()
