@@ -408,9 +408,13 @@ def paper_inventory(root):
   for path in selected:
    name='papers/'+str(path.relative_to(root));safe_name(name)
    publication=re.fullmatch(r'(.+)\.[a-z0-9_]{8}\.tmp',name)
-   # The funding writer publishes an immutable final JSON via a sibling temporary.
-   if publication and streamed_data_file(publication[1]):continue
-   st=path.lstat()
+   funding_temp=publication is not None and streamed_data_file(publication[1])
+   # The funding writer atomically replaces the published JSON with this sibling.
+   try:st=path.lstat()
+   except FileNotFoundError:
+    if funding_temp:continue
+    raise
+   if funding_temp and stat.S_ISREG(st.st_mode)and st.st_nlink==1:continue
    need(not stat.S_ISLNK(st.st_mode),'DATA_SYMLINK')
    if stat.S_ISDIR(st.st_mode):
     mode=stat.S_IMODE(st.st_mode)

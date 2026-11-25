@@ -180,6 +180,23 @@ class Papers(unittest.TestCase):
         restored.mkdir()
         self.assertEqual(B.restore_tree(raw, restored, modules=(existing.S,existing.F))["state"],"RESTORE_VERIFIED")
         self.assertEqual((restored/original_name).read_bytes(),source.read_bytes())
+        unrelated = source.with_name("unrelated.json.m5n26eq6.tmp")
+        unrelated.write_bytes(b"opaque original")
+        _, meta = self.capture()
+        self.assertIn("papers/" + str(unrelated.relative_to(self.papers)), meta["files"])
+        temporary.unlink()
+        temporary.symlink_to(source)
+        with self.assertRaisesRegex(B.Refusal,"DATA_SYMLINK"):
+            self.capture()
+        temporary.unlink()
+        def publish_final(archive, info, fileobj=None):
+            result = publish_temporary(archive, info, fileobj)
+            if info.name.endswith("model.bin"):
+                temporary.write_bytes(b'{"funding":"new original"}')
+                os.replace(temporary,source)
+            return result
+        with patch.object(tarfile.TarFile,"addfile",publish_final),self.assertRaisesRegex(B.Refusal,"PAPER_CHANGED"):
+            self.capture()
 
     def test_nested_rule_arms_and_top_minute_wal_restore_with_all_parents(self):
         expected = {"papers/freqai/trades.dryrun.sqlite"}
