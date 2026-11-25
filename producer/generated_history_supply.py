@@ -692,7 +692,9 @@ def _coarse_result(root, origin, base, plan):
                 group[2].append(native_request)
             for cache, port, requests in groups.values():
                 server = public_market_proxy_v1.Server(("127.0.0.1", port), cache)
-                worker = threading.Thread(target=server.serve_forever, daemon=True)
+                # Short-lived offline servers only get requests inside this block.
+                worker = threading.Thread(target=server.serve_forever,
+                                          kwargs={"poll_interval": 0.05}, daemon=True)
                 worker.start()
                 try:
                     _evaluate_block(requests, minimum_trades=plan["minimum_trades"], has_result=by_trial.__contains__, emit=emit)
