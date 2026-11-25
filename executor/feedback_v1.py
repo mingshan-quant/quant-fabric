@@ -653,8 +653,13 @@ class Feedback:
 
         # External original files are read before holding the intake write lock.
         # Only events still new in the write transaction receive these receipts.
-        checks = _flat_entry_accounts(live_sources, record, document['snapshot'], control, flat_events) if flat_events else {}
+        try:
+            checks = _flat_entry_accounts(live_sources, record, document['snapshot'], control, flat_events) if flat_events else {}
+        except Exception as error:
+            LOG.debug('flat_entry_account_preflight_unavailable type=%s', type(error).__name__)
+            checks = {}
         optional_aborted_transaction = False
+        custody_written = False
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             source_new = c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
@@ -719,10 +724,18 @@ class Feedback:
                         (owner,source,record['run_id'],event['event_id'],body,now));added+=1
                 if new_native and checks:
                     native_events = [event for source,event,_ in pending if source == 'native_round_v1']
-                    self._retain_flat_receipts(c, record, native_events, checks, digest, now)
+                    custody_written = self._retain_flat_receipts(c, record, native_events, checks, digest, now)
                     optional_aborted_transaction = not c.in_transaction
             if not optional_aborted_transaction:
                 self._retention_warning(c)
+                if custody_written:
+                    try:
+                        c.commit()
+                    except (sqlite3.Error, OSError) as error:
+                        LOG.debug('flat_entry_account_commit_unavailable type=%s', type(error).__name__)
+                        if c.in_transaction:
+                            c.rollback()
+                        optional_aborted_transaction = True
         if optional_aborted_transaction:
             # SQLite can roll back the entire transaction (e.g. SQLITE_FULL).
             # Re-enter the original idempotent publication once, without custody.
@@ -732,26 +745,35 @@ class Feedback:
     def _retain_flat_receipts(self, connection, record, events, checks, digest, now):
         """Commit available receipt bytes with the original, without consuming its budget."""
         receipts = []
-        for event in events:
-            check = checks.get(event['event_id'])
-            if check is not None:
-                binding = _flat_binding(record['producer_id'], digest, event, check['request_sha256'])
-                receipts.append(canonical([FLAT_RECEIPT, binding, check]))
-        if not receipts:
-            return
-        connection.execute('SAVEPOINT feedback_optional_flat')
+        try:
+            for event in events:
+                check = checks.get(event['event_id'])
+                if check is not None:
+                    binding = _flat_binding(record['producer_id'], digest, event, check['request_sha256'])
+                    receipts.append(canonical([FLAT_RECEIPT, binding, check]))
+            if not receipts:
+                return False
+            connection.execute('SAVEPOINT feedback_optional_flat')
+        except (sqlite3.Error, ValueError, TypeError, KeyError, RecursionError) as error:
+            LOG.debug('flat_entry_account_receipt_unavailable type=%s', type(error).__name__)
+            return False
         try:
             self._usage(connection, sum(map(len, receipts)))
             connection.execute(f'CREATE UNIQUE INDEX IF NOT EXISTS {_FLAT_INDEX} ON research_feedback_sources_v1 '
                                f'({_FLAT_LOOKUP}) WHERE {_FLAT_WHERE}')
             connection.executemany('INSERT OR IGNORE INTO research_feedback_sources_v1(digest,body,created_at) VALUES(?,?,?)',
                                    [(sha256(body), body, now) for body in receipts])
+            connection.execute('RELEASE feedback_optional_flat')
         except (sqlite3.Error, ContractError, OSError) as error:
             LOG.debug('flat_entry_account_receipt_unavailable type=%s', type(error).__name__)
-            if not connection.in_transaction:
-                return
-            connection.execute('ROLLBACK TO feedback_optional_flat')
-        connection.execute('RELEASE feedback_optional_flat')
+            if connection.in_transaction:
+                try:
+                    connection.execute('ROLLBACK TO feedback_optional_flat')
+                    connection.execute('RELEASE feedback_optional_flat')
+                except sqlite3.Error:
+                    connection.rollback()
+            return False
+        return True
 
     def _retention_warning(self,c):
         for actor in (ACK_ACTOR,) if ACK_ACTOR in self.owners else ():
