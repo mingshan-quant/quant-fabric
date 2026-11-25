@@ -9,6 +9,7 @@ sums fully closed trades only. The pure comparison never reconstructs an earlier
 account; the opt-in runtime observer captures the current readonly native ledgers.
 """
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, localcontext
 import math
 import json
 from pathlib import Path
@@ -17,6 +18,24 @@ ARMS = ("FreqAI_R160_rolling", "PAST_5M_RETURN_SIGN_V1")
 UNKNOWN = "UNKNOWN"
 PAPER_ARCHIVE_BYTES = 8_200_000
 PAPER_SHARED_STATE = Path('/papers/native_frozen_rounds')
+
+
+def paper_fee_amount_matches(order, persisted):
+    """Compare an authenticated TEST order's charge with its settled representation."""
+    try:
+        charge = Decimal(str(persisted))
+        recorded = Decimal(str(order['fee']['cost']))
+        components = [Decimal(str(value)) for value in
+                      (order['average'], order['filled'], order['fee']['rate'])]
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+    if not all(value.is_finite() and value >= 0 for value in (charge, recorded, *components)):
+        return False
+    # The SDK fee receipt uses binary floats. The native trade can retain
+    # the exact decimal product of the same fill price, size and tariff.
+    with localcontext() as context:
+        context.prec = sum(len(value.as_tuple().digits) for value in components)
+        return charge == recorded or charge == math.prod(components)
 
 
 def _number(value):
