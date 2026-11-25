@@ -38,7 +38,7 @@ flowchart LR
   dot[dot：各席活性守望] -.-> main
 ```
 
-上图画的是规则链路，不代表各段已经接线。各层放行规则与中筛何时启用见[流水线](PIPELINE.md)；首次最小额与前向并行，加码和替换看前向对照（SOP S24/S25）；现在卡在哪一层看[#233](https://github.com/aba415319ming/quant-fabric/issues/233)顶部。工程从[AGENTS](AGENTS.md)续接；规则读[根SOP](SOP.md)，分工见[职责](ROLES_SCOREBOARD.md)。各席互审具体改动与结论，范围以职责为准；不增GPT放行或现场权限。
+上图画的是规则链路，不代表各段已经接线。各层放行规则与中筛何时启用见[流水线](PIPELINE.md)；首次最小额与前向并行，加码和替换看前向对照（SOP S24/S25）；产量目标见[流水线第5节](PIPELINE.md#5-变更与每轮验收)，现在卡在哪一层看[#233](https://github.com/aba415319ming/quant-fabric/issues/233)顶部。工程从[AGENTS](AGENTS.md)续接；规则读[根SOP](SOP.md)，分工见[职责](ROLES_SCOREBOARD.md)。各席互审具体改动与结论，范围以职责为准；不增GPT放行或现场权限。
 
 | 文件夹 | 用途 | 谁在用 |
 | --- | --- | --- |
