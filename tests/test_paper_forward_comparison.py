@@ -36,6 +36,13 @@ class PaperComparison(unittest.TestCase):
         self.assertFalse(paper_fee_amount_matches(order, 'NaN'))
         self.assertFalse(paper_fee_amount_matches(order, None))
 
+    def test_paper_fee_amount_matches_freqtrade_single_fill_recalculation(self):
+        order = {'average': 1647.62, 'filled': 0.019,
+                 'fee': {'rate': 0.0005, 'cost': 0.01565239}}
+        self.assertTrue(paper_fee_amount_matches(order, 0.015652390000000002))
+        self.assertFalse(paper_fee_amount_matches(order, '0.015652390000000001'))
+        self.assertFalse(paper_fee_amount_matches(order, '0.01565240'))
+
     def test_observer_current_signal_quote_does_not_replace_DB_fees_or_old_boundary(self):
         import json, tempfile
         from types import SimpleNamespace

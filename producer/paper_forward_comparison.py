@@ -31,11 +31,15 @@ def paper_fee_amount_matches(order, persisted):
         return False
     if not all(value.is_finite() and value >= 0 for value in (charge, recorded, *components)):
         return False
-    # The SDK fee receipt uses binary floats. The native trade can retain
-    # the exact decimal product of the same fill price, size and tariff.
+    # The SDK fee receipt multiplies its order cost in binary. For a native
+    # single-fill entry at 1x, trade recalculation instead converts the exact
+    # notional to float before multiplying the fee rate.
     with localcontext() as context:
         context.prec = sum(len(value.as_tuple().digits) for value in components)
-        return charge == recorded or charge == math.prod(components)
+        average, amount, rate = components
+        notional = average * amount
+        recalculated = Decimal(str(float(notional) * float(rate)))
+        return charge in (recorded, notional * rate, recalculated)
 
 
 def _number(value):
