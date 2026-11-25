@@ -230,6 +230,58 @@ class NativeGeneratedSupply(unittest.TestCase):
                 prepare.assert_not_called()
                 self.assertFalse((self.root/supply.SCAN_STATE).exists())
 
+    def test_resident_reaches_supported_later_page_before_waiting(self):
+        import loop
+        from producer import runtime_context_v1
+
+        campaign_path = self.root/"campaign.json"
+        spec = json.loads(campaign_path.read_bytes())
+        spec["families"][0]["parameter_grid"]["lookback"] = ["12h", "6h"]
+        self.request["campaign"] = self.pin(campaign_path, spec)
+        self.pin(self.root/supply.REQUEST, self.request)
+        waits = []
+        self_test = self
+
+        class StopAfterFirstWait:
+            def is_set(self):
+                return bool(waits)
+
+            def wait(self, seconds):
+                # The first legitimate wait is resource admission after the supported page.
+                ready = research.next_registered_evaluation(self_test.root)
+                self_test.assertIsNotNone(ready)
+                waits.append(seconds)
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                research, "register_nr_feedback_diagnostic", return_value=None), patch.object(
+                runtime_context_v1, "native_mode", return_value=True), patch.object(
+                runtime_context_v1, "bootstrap_native"), patch.object(
+                runtime_context_v1, "native_policy"), patch.object(
+                loop, "_native_before_registered", return_value=(None,None)) as before, patch.object(
+                loop, "_native_after_registered", return_value="WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED") as after, patch.object(
+                loop, "guardrails", return_value={"ok":False}):
+            loop.native_resident(self.root, research_only=True, stop=StopAfterFirstWait())
+        self.assertEqual(waits, [30])
+        self.assertEqual(before.call_count, 2)
+        self.assertEqual(after.call_count, 2)
+        final = supply.core.load(self.root/supply.SCAN_STATE, {})
+        self.assertEqual((final["scanned"],final["unmatched_count"],final["stop"]), (2,1,"SOURCE_SPACE_SCANNED"))
+
+    def test_native_iteration_preserves_reader_priority_and_real_waits(self):
+        import loop
+        from producer import runtime_context_v1
+
+        with patch.object(runtime_context_v1, "native_policy"), patch.object(
+                loop, "_native_before_registered", return_value=("WAIT_RECOVERY",None)), patch.object(
+                supply, "refill", wraps=supply.refill) as scan:
+            self.assertEqual(loop.native_iteration(self.root), "WAIT_RECOVERY")
+            scan.assert_not_called()
+        with patch.object(runtime_context_v1, "native_policy"), patch.object(
+                loop, "_native_before_registered", return_value=(None,None)), patch.object(
+                loop, "_native_registered_evaluation", return_value=supply.SCAN_ADVANCED), patch.object(
+                loop, "_native_after_registered", return_value="WAIT_RESULT_DELIVERY_POLICY"):
+            self.assertEqual(loop.native_iteration(self.root), "WAIT_RESULT_DELIVERY_POLICY")
+
     def test_paused_or_signing_loop_cannot_offer_a_candidate(self):
         with patch.object(research, "_joint_once_loopback"):
             with patch.dict(os.environ, QF_LOCAL_RESEARCH_ONLY="0"):
