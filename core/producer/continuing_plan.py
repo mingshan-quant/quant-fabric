@@ -859,13 +859,26 @@ def _read_research_slot(root):
     return raw, json.loads(raw, object_pairs_hook=pairs)
 
 
+def _sprint_interval(interval):
+    if (type(interval) is not list or len(interval) != 2
+            or any(type(value) is not str or not value.endswith("Z") for value in interval)):
+        raise ValueError("research_sprint_sealed_interval")
+    start, end = (datetime.fromisoformat(value[:-1] + "+00:00") for value in interval)
+    if start >= end:
+        raise ValueError("research_sprint_sealed_interval")
+    return start, end
+
+
 def _profile_queue(value):
     if not isinstance(value, dict) or value.get("schema") not in (
             "fixed_development_queue_v1", "fixed_development_queue_tail_v1"):
         return None
     entries = value.get("profiles")
-    if set(value) != {"schema", "profiles"} or not isinstance(entries, list) or not entries:
+    if (set(value) - {"sealed_interval_utc"} != {"schema", "profiles"}
+            or not isinstance(entries, list) or not entries):
         raise ValueError("research_queue_schema")
+    if "sealed_interval_utc" in value:
+        _sprint_interval(value["sealed_interval_utc"])
     pins = set()
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {"sha256", "value"}:
@@ -886,11 +899,16 @@ def research_queue(root):
 
 def research_reserved_windows(root):
     """Return the development exclusions declared by the installed research profiles."""
-    profiles = research_queue(root)
+    _, slot = _read_research_slot(root)
+    profiles = _profile_queue(slot)
+    windows = {}
     if profiles is None:
         current = node_research(root)
         profiles = [current] if current is not None else []
-    windows = {}
+    elif slot is not None and "sealed_interval_utc" in slot:
+        # The queue's seal is a reservation, independent of any frozen recipe.
+        interval = slot["sealed_interval_utc"]
+        windows["/".join(interval)] = _sprint_interval(interval)
     for pin in profiles:
         profile = pin["value"]
         for interval in profile["reserved_intervals"]:
@@ -901,13 +919,8 @@ def research_reserved_windows(root):
         if sprint.get("state") == "FROZEN_METHOD_NOT_RANKING" and "data" in sprint:
             data = sprint.get("data")
             interval = data.get("sealed_interval_utc") if isinstance(data, dict) else None
-            if (type(interval) is not list or len(interval) != 2
-                    or any(type(value) is not str or not value.endswith("Z") for value in interval)):
-                raise ValueError("research_sprint_sealed_interval")
-            start, end = (datetime.fromisoformat(value[:-1] + "+00:00") for value in interval)
-            if start >= end:
-                raise ValueError("research_sprint_sealed_interval")
-            windows["/".join(interval)] = (start, end)
+            bounds = _sprint_interval(interval)
+            windows["/".join(interval)] = bounds
     return windows
 
 
