@@ -591,7 +591,13 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
                 or not all(isinstance(prior[key], str) and re.fullmatch('[0-9a-f]{64}', prior[key])
                            for key in ('checkpoint_id','prepared_sha256','origin_trial_record_id'))):
             raise ValueError('native_paper_selection_identity')
-        if prior['origin_trial_record_id'] != expected_origin:
+        matches = prior['origin_trial_record_id'] == expected_origin
+        if matches and registration_identity is not None:
+            marker = root/'freeze'/'forward'/(expected_origin+'-'+prior['checkpoint_id'])/'PREPARED.json'
+            _, original_marker = P._raw(marker)
+            matches = (S.digest(original_marker) == prior['prepared_sha256']
+                and json.loads(original_marker)['read_plan_inputs'].get('registration_identity') == registration_identity)
+        if not matches:
             return None, dict(state='WAIT_PRIOR_PAPER_REGISTRATION', package_id=prior['package_id'],
                 missing=['finish_prior_selection_under_original_configuration_then_use_distinct_selection'])
         current = {key:prior[key] for key in selection_keys}

@@ -263,15 +263,19 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             comparison_record = row["record_id"]
             _need(registration.get("record_id") == comparison_record, "registration_capture_identity")
             first_trade_at = registered_start
-            report["comparison_start"] = method["start"]
         commission=_read(commission_path,refs);commission_sha=refs[-1]["sha256"];rates={}
         for source in commission["original_sources"]:
             raw=base64.b64decode(source["body_base64"],validate=True)
             _need(len(raw)==source["bytes"]and hashlib.sha256(raw).hexdigest()==source["sha256"],"commission_raw_missing")
             c=json.loads(raw);rates[c["symbol"].replace("USDT","/USDT:USDT")]=set(_number(c[k])for k in("makerCommissionRate","takerCommissionRate"))
         public=_read(public_sources_path,refs);observed=_time(public["at"]);records={}
+        start = None
         if comparison_record is not None:
-            _need(public.get("registration_record_id") == comparison_record, "registration_capture_identity")
+            start=_costs(_boundary(_read(start_path,refs)),commission_sha,pairs)
+            _need(start.get("registration_record_id") == public.get("registration_record_id") == comparison_record,
+                  "registration_capture_identity")
+            first_trade_at = max(first_trade_at, _time(start["as_of"]))
+            report["comparison_start"] = first_trade_at.isoformat()
         budget=chains[baseline][0]["result"]["budget"];horizon=chains[baseline][0]["result"]["hold_minutes"]
         _need(horizon in original["targets_minutes"],"original_horizon_changed")
         for arm in ARMS:
@@ -287,11 +291,11 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         report.update(source_custody="ACTIVE_READ_ONLY_TRANSACTION_NOT_FROZEN"if active else"FROZEN_NATIVE_SNAPSHOTS",
             requires_fresh_freeze_before_signing=active)
         if active:report.update(mutable=True,not_frozen=True,signing_authorization="NOT_GRANTED")
-        start=_costs(_boundary(_read(start_path,refs)),commission_sha,pairs)
+        if start is None:
+            start=_costs(_boundary(_read(start_path,refs)),commission_sha,pairs)
         end=_costs(_boundary(_read(end_path,refs)),commission_sha,pairs)
         if comparison_record is not None:
-            _need(all(boundary.get("registration_record_id") == comparison_record for boundary in (start, end)),
-                  "registration_capture_identity")
+            _need(end.get("registration_record_id") == comparison_record, "registration_capture_identity")
         if active:_need(_time(end["as_of"])==observed,"active_source_asof_mismatch")
         _need(_time(method["start"])<=_time(start["as_of"])<_time(end["as_of"])<=_time(method["end"]),"comparison_outside_original_window")
         if active and not checks["sample_sufficient"]and execution_probe is None:
@@ -313,7 +317,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             _need(0<limit<1,"original_drawdown_limit_missing")
             prices=_read(price_path,refs);funding=_read(funding_history_path,refs)
             bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
-                wallet=_number(original["simulation_seed"]["equity"]),start=first_trade_at.isoformat(),end=end["price_at"],profit_for=profit_for)
+                wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),end=end["price_at"],profit_for=profit_for)
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
             metrics.update(drawdown_upper_bound=bound["drawdown_upper_bound"],drawdown_limit=limit,
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])

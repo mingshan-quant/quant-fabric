@@ -77,6 +77,7 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(P.E.read_plan(**inputs)['missing'], ['successor_registration_window'])
         self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
         self.assertEqual(P.E.read_plan(**inputs)['missing'], ['registration_capture_identity'])
+        f.write(f.start.name, f.snapshot(0))
         for path in (f.public, f.start, f.end):
             value = json.loads(path.read_bytes())
             f.write(path.name, dict(value, registration_record_id=comparison['record_id']))
@@ -87,6 +88,8 @@ class ForwardPrepare(unittest.TestCase):
         stale_start = f.write('old_capture.json', dict(f.snapshot(1), registration_record_id=f.rows[2]['record_id']))
         self.assertEqual(P.E.read_plan(**dict(inputs, start_path=stale_start))['missing'],
                          ['registration_capture_identity'])
+        late_start = f.write('late_capture.json', dict(f.snapshot(5), registration_record_id=comparison['record_id']))
+        self.assertEqual(P.E.read_plan(**dict(inputs, start_path=late_start))['missing'], ['native_trial_time'])
         probe = dict(purpose=P.E.PROBE_KIND, experiment_id=P.E.EXPERIMENT,
                      origin_trial_record_id=P.E.ORIGIN, source='TEST ORIGINAL LEGACY AUTHORIZATION')
         refused = self.prepare(eligibility_inputs=inputs, execution_probe=probe)
@@ -126,6 +129,24 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(frozen['validation']['kind'], 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION')
         self.assertEqual(frozen['validation']['origin_trial_record_id'], origin)
         self.assertFalse(frozen['validation']['counts_as_trial'])
+
+        import refresh_hub_status as hub
+        selection_id = 'd'*64
+        native_inputs = dict(eligibility_inputs=inputs, analysis_path=path, model_selection=selection,
+                             commission_observations=self.costs, package_version='TEST_FORWARD')
+        actual, waiting = hub._next_native_paper_selection(self.root, native_inputs, selection_id)
+        self.assertEqual(actual, selected)
+        self.assertIsNone(waiting)
+        stored = self.root/'state/native_paper_selections'/(selection_id+'.json')
+        before = stored.read_bytes()
+        changed = dict(native_inputs, eligibility_inputs=dict(inputs,
+                       registration_identity=dict(identity, baseline_experiment_id='OTHER_BASELINE')))
+        with patch.object(P, 'prepare', side_effect=AssertionError('must keep the original selector')):
+            for previous in (None, selected):
+                _, refused = hub._next_native_paper_selection(self.root, changed, selection_id,
+                                                             previous=previous)
+                self.assertEqual(refused['state'], 'WAIT_PRIOR_PAPER_REGISTRATION')
+        self.assertEqual(stored.read_bytes(), before)
 
     def verify_isolated_intake(self, files):
         import io
