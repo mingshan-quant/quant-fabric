@@ -797,7 +797,13 @@ def _native_registered_once(root,revisited):
                     with snapshot_writes(root):S.observe_changed(root,nr_evaluation={
                         "state":"GENERATED_SUPPLY_UNAVAILABLE","error":exc.name})
                     return None
-                if generated_history_supply.refill(root) is not None:
+                try:
+                    supplied=generated_history_supply.refill(root)
+                except FileNotFoundError as exc:
+                    with snapshot_writes(root):S.observe_changed(root,nr_evaluation={
+                        "state":"WAIT_GENERATED_INPUT","file":Path(exc.filename).name if exc.filename else None})
+                    return None
+                if supplied is not None:
                     registered=F.next_registered_evaluation(root,observations=observations)
         if registered is not None and (registered['state']in('RESULT','RUNNING')or not S.control(root)['pause_new']):
             resources=guardrails(root)if registered['state']=='READY'else{'ok':True}
