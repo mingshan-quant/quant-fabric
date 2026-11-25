@@ -633,11 +633,14 @@ def _coarse_link(origin, previous, row):
     body = row["result"]
     transitions = {"READY": ("RUNNING",), "RUNNING": ("RESULT", "FAILED"),
                    "RESULT": ("DECIDED",)}
+    state = previous["result"]["state"]
+    reserved_before_start = (state == "READY" and body["state"] == "FAILED"
+                             and body.get("failure_kind") == "RESERVED_WINDOW")
     if (row.get("correction_of") != previous["record_id"]
             or not research._offline_record_digest_valid(row)
             or body["kind"] != COARSE_KIND
             or body["registration_record_id"] != origin["record_id"]
-            or body["state"] not in transitions.get(previous["result"]["state"], ())
+            or (not reserved_before_start and body["state"] not in transitions.get(state, ()))
             or (body["state"] == "DECIDED" and body["result"] != previous["record_id"])):
         raise ValueError("coarse_lifecycle_changed")
 
@@ -652,14 +655,14 @@ def _coarse_latest(root, origin):
     return state
 
 
-def _coarse_result(root, origin, base, plan):
+def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     """Resume only the missing members of the same READY, using the original SDK."""
     state = _coarse_latest(root, origin)
     if state["result"]["state"] in ("DECIDED", "FAILED"):
         return state
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
-    if state["result"]["state"] == "READY":
+    if state["result"]["state"] == "READY" and reserved_interval is None:
         state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
                                      correction_of=state["record_id"])
     by_trial = {}
@@ -689,12 +692,26 @@ def _coarse_result(root, origin, base, plan):
         return research.append_trial(root, name, dict(binding, state="DECIDED", result=row["record_id"],
             decision="COARSE_DEVELOPMENT_ONLY"), correction_of=row["record_id"], stamp_decided_at=True)
 
+    def fail(reason, **details):
+        completed = [by_trial[key] for key in sorted(by_trial)]
+        unobserved = sorted(set(plan["members"]) - by_trial.keys())
+        pin = _coarse_seal(root, base / "FAILURE.json", dict(reason=reason, completed=completed,
+            unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS", **details))
+        return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
+            completed_at=core.now(), **details), correction_of=state["record_id"])
+
     if state["result"]["state"] == "RESULT":
         summary = _read(root, state["result"]["output"])
         if (not all(known(trial) for trial in plan["members"])
                 or summary["members"] != [by_trial[key] for key in sorted(by_trial)]):
             raise ValueError("coarse_result_members_changed")
         return decide(state)
+
+    if reserved_interval is not None:
+        for trial in plan["members"]:
+            known(trial)
+        return fail("coarse_pending_input_reserved", failure_kind="RESERVED_WINDOW",
+                    reserved_interval=reserved_interval)
 
     wall, cpu = time.monotonic(), time.process_time()
     try:
@@ -731,12 +748,7 @@ def _coarse_result(root, origin, base, plan):
     except _CoarseFrozenFailure as error:
         # Only fixed-input or fixed-result contract failures use this terminal
         # path. Uncertain I/O and interrupted execution keep the original claim.
-        completed = [by_trial[key] for key in sorted(by_trial)]
-        unobserved = sorted(set(plan["members"]) - by_trial.keys())
-        pin = _coarse_seal(root, base / "FAILURE.json", dict(reason=str(error),
-            completed=completed, unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS"))
-        return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
-            completed_at=core.now()), correction_of=state["record_id"])
+        return fail(str(error))
     if set(by_trial) != set(plan["members"]):
         raise ValueError("coarse_block_incomplete")
     # If RESULT publication was interrupted after all member writes, recompute
@@ -891,6 +903,19 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     return SCAN_ADVANCED
 
 
+def _coarse_close_reserved_pending(root, pending, reserved):
+    """Settle only blocks whose frozen inputs are no longer for development."""
+    for block, origin in list(pending.items()):
+        base, plan = _coarse_plan(root, origin)
+        spans = [history.generated_input_span(_read(root, spec["inputs"]["plan"]))
+                 for spec in plan["members"].values()]
+        interval = paths.research_reserved_overlap(reserved, spans)
+        if interval is not None:
+            _require_unpaused(root)
+            _coarse_result(root, origin, base, plan, reserved_interval=interval)
+            del pending[block]
+
+
 def _coarse_locked(root, request, request_sha):
     """Keep at most one prepared successor while the current block runs."""
     from producer import runtime_context_v1
@@ -901,6 +926,10 @@ def _coarse_locked(root, request, request_sha):
     pending = {}
     for _ in _coarse_rows(_coarse_scan(root), pending):
         pass
+    if pending:
+        reserved = paths.research_reserved_windows(root)
+        if reserved and runtime_context_v1.execution_guard(root)["ok"]:
+            _coarse_close_reserved_pending(root, pending, reserved)
     if any(row["result"]["scope"] != scope for row in pending.values()):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
         return COARSE_WAIT

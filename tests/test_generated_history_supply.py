@@ -301,6 +301,95 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)), [row])
         self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_COARSE_ORIGINAL_SCOPE")
 
+    def _coarse_pending_before_seal(self):
+        campaign = supply._read(self.root, self.request["campaign"])
+        campaign["families"][0]["parameter_grid"]["lookback"] = ["2h", "4h"]
+        request = dict(self.request, coarse={"block_size": 2},
+                       campaign=self.pin(self.root / "campaign.json", campaign))
+        request_sha = self.pin(self.root / supply.REQUEST, request)["sha256"]
+        scope = supply.core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
+        origin = supply._coarse_next(self.root, request, scope, request_sha, {}, campaign,
+                                    supply._read(self.root, request["universe"]))
+        base, plan = supply._coarse_plan(self.root, origin)
+        self.assertEqual(len(plan["members"]), 2)
+        profile = {"value": {"reserved_intervals": [], "comparison_sprint": {
+            "state": "FROZEN_METHOD_NOT_RANKING",
+            "data": {"sealed_interval_utc": ["2026-10-07T19:43:00Z", "2026-10-08T19:43:00Z"]},
+        }}}
+        return request, request_sha, origin, base, plan, profile
+
+    def test_reserved_pending_ready_ends_without_starting_or_reading_market(self):
+        from producer import runtime_context_v1
+        request, request_sha, origin, base, plan, profile = self._coarse_pending_before_seal()
+        with (patch.object(supply.paths, "research_queue", return_value=[profile]),
+              patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}),
+              patch.object(history, "_build") as build):
+            with patch.object(research, "append_trial", side_effect=OSError("before FAILED append")):
+                with self.assertRaisesRegex(OSError, "before FAILED append"):
+                    supply._coarse_locked(self.root, request, request_sha)
+            first_failure = (base / "FAILURE.json").read_bytes()
+            self.assertEqual(supply._coarse_latest(self.root, origin), origin)
+            self.assertEqual(supply._coarse_locked(self.root, request, request_sha), supply.COARSE_WAIT)
+            settled = list(supply._coarse_scan(self.root))
+            self.assertEqual(supply._coarse_locked(self.root, request, request_sha), supply.COARSE_WAIT)
+            build.assert_not_called()
+        self.assertEqual((base / "FAILURE.json").read_bytes(), first_failure)
+        self.assertEqual(list(supply._coarse_scan(self.root)), settled)
+        self.assertEqual([r["result"]["state"] for r in settled], ["READY", "FAILED"])
+        latest = supply._coarse_latest(self.root, origin)
+        self.assertEqual(latest["result"]["failure_kind"], "RESERVED_WINDOW")
+        failure = supply._read(self.root, latest["result"]["failure"])
+        self.assertEqual(failure["completed"], [])
+        self.assertEqual(failure["unobserved"], sorted(plan["members"]))
+        self.assertFalse((base / "RESULT.json").exists())
+
+    def test_reserved_partial_pending_preserves_member_and_releases_new_scope(self):
+        from producer import runtime_context_v1
+        request, _, origin, base, plan, profile = self._coarse_pending_before_seal()
+        binding = dict(kind=supply.COARSE_KIND, registration_record_id=origin["record_id"])
+        research.append_trial(self.root, origin["experiment_id"], dict(binding, state="RUNNING"),
+                              correction_of=origin["record_id"])
+        trial = next(iter(plan["members"]))
+        value = dict(candidate=trial, state="REJECT", trades=[], costs={})
+        path = base / "members" / (trial + ".json")
+        supply._coarse_seal(self.root, path, dict(binding, value=value, sha256=supply.core.digest(value)))
+        original = path.read_bytes()
+        campaign = supply._read(self.root, request["campaign"])
+        campaign["campaign_id"] = "next-legal-window"
+        campaign["split"]["windows"][0].update(start="2026-10-10T00:00:00Z", end="2026-10-15T00:00:00Z")
+        request["campaign"] = self.pin(self.root / "next-campaign.json", campaign)
+        template = supply._read(self.root, request["templates"]["BTCUSDT"])
+        template["recipe_identity"]["timerange"] = "20261010-20261015"
+        request["templates"] = {"BTCUSDT": self.pin(self.root / "next-template.json", template)}
+        next_sha = self.pin(self.root / supply.REQUEST, request)["sha256"]
+        reserved = {}
+
+        def stop_at_legal_member(root, name, spec, **kwargs):
+            self.assertNotIn(name, plan["members"])
+            next_plan = supply._read(self.root, spec["inputs"]["plan"])
+            self.assertIsNone(supply.paths.research_reserved_overlap(
+                reserved, [history.generated_input_span(next_plan)]))
+            raise RuntimeError("legal successor reached before market read")
+
+        with (patch.object(supply.paths, "research_queue", return_value=[profile]),
+              patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}),
+              patch.object(history, "_build", side_effect=stop_at_legal_member) as build):
+            reserved.update(supply.paths.research_reserved_windows(self.root))
+            with self.assertRaisesRegex(RuntimeError, "legal successor reached before market read"):
+                supply._coarse_locked(self.root, request, next_sha)
+            build.assert_called_once()
+        self.assertEqual(path.read_bytes(), original)
+        latest = supply._coarse_latest(self.root, origin)
+        self.assertEqual(latest["result"]["state"], "FAILED")
+        failure = supply._read(self.root, latest["result"]["failure"])
+        self.assertEqual([m["trial"] for m in failure["completed"]], [trial])
+        self.assertEqual(failure["unobserved"], sorted(set(plan["members"]) - {trial}))
+        pending = {}
+        list(supply._coarse_rows(supply._coarse_scan(self.root), pending))
+        self.assertNotIn(origin["experiment_id"], pending)
+        new, = pending.values()
+        self.assertNotEqual(new["result"]["scope"], origin["result"]["scope"])
+
     def test_coarse_prefix_reader_does_not_hold_the_original_append_lock(self):
         original = research.append_trial(self.root, "probe1", {"test": 1})
         prefix = supply._coarse_scan(self.root)
