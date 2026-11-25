@@ -17,7 +17,7 @@ FILES = frozenset(("strategy.py", "params.json", "config_fragment.json", "eviden
 # Owner's current USD-M validation pool. A signed package may select any subset;
 # its original whitelist remains the authority for that run.
 AUTHORIZED_USDM_PAIRS = frozenset(symbol + "/USDT:USDT" for symbol in
-    ("BTC", "ETH", "BNB", "SOL", "ZEC", "XRP", "HYPE", "DOGE", "1000PEPE", "ENA", "SUI", "PUMP"))
+    ("BTC", "ETH", "BNB", "SOL", "ZEC", "XRP", "HYPE", "DOGE", "1000PEPE", "ENA", "SUI", "PUMP", "XAU", "XAG"))
 MANIFEST_KEYS = frozenset(("schema_version", "producer_id", "package_version", "test",
                            "strategy_class", "generated_at", "expires_at", "files", "signature"))
 

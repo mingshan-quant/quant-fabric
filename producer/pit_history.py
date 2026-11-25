@@ -233,7 +233,7 @@ def observe_current_exchange_info(root, *, read=read_url):
                 symbol = row.get('symbol')
                 if not isinstance(symbol, str) or not SYMBOL.fullmatch(symbol):
                     raise ValueError('pit_exchange_info_symbol')
-                if row.get('contractType') == 'PERPETUAL':
+                if row.get('contractType') in ('PERPETUAL', 'TRADIFI_PERPETUAL'):
                     state['symbols'].setdefault(symbol, dict(archive_prefixes=[],
                         contract_type='UNKNOWN', pit_eligibility='DEFER_NOT_FAILED'))
                 if symbol in state['symbols']:

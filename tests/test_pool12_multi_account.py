@@ -77,10 +77,11 @@ class MultiAccount(unittest.TestCase):
         self.assertTrue(unlimited_open_trades(float('inf')))
         for value in (1,True,float('-inf'),float('nan'),'unlimited'):
             self.assertFalse(unlimited_open_trades(value))
-        for subset in ([SOL],[ETH,SOL]):
+        for subset in ([SOL],[ETH,SOL],['ADA/USDT:USDT'],['XAU/USDT:USDT','XAG/USDT:USDT'],
+                ['BTC/USDT:USDT',ETH,SOL,'BNB/USDT:USDT','XAU/USDT:USDT','XAG/USDT:USDT']):
             _,m,f=store.add(fragment=dict(fragment,pairs=subset))
             self.assertEqual(validate_contents(m,f)['config'],'PASS')
-        _,m,f=store.add(fragment=dict(fragment,pairs=['ADA/USDT:USDT']))
+        _,m,f=store.add(fragment=dict(fragment,pairs=['BTC/USDC:USDC']))
         with self.assertRaisesRegex(ContractError,'config_pairs'):validate_contents(m,f)
 
     def test_open_first_coin_releases_submit_slot_without_double_counting(self):

@@ -28,7 +28,7 @@ CONFIGURED_ANALYSIS_POLICY = 'FT10_CONFIGURED_NO_AVAILABLE_CAPITAL_V1'
 TEST_POOL_ORDER = 'DOUBLE_COST_POSITIVE_THEN_POSITIVE_FOLDS'
 # Self-contained in the existing Mini source closure; receiver parity is tested.
 CONFIGURED_AUTHORIZED_PAIRS = frozenset(symbol+'/USDT:USDT' for symbol in
-    ('BTC','ETH','BNB','SOL','ZEC','XRP','HYPE','DOGE','1000PEPE','ENA','SUI','PUMP'))
+    ('BTC','ETH','BNB','SOL','ZEC','XRP','HYPE','DOGE','1000PEPE','ENA','SUI','PUMP','XAU','XAG'))
 
 
 def configured_pool_rank(original):
