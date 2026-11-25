@@ -112,6 +112,33 @@ class FlatAccountProjection(unittest.TestCase):
         self.publish((r,s,c))
         self.assertEqual((self.get()[1],self.get(headers=((b'accept',F.FLAT_ACCEPT),))[1]),(first_default,first_rich))
 
+    def test_first_visible_signed_page_already_has_available_witness(self):
+        args, _, path, _ = self.original()
+        finder = F._flat_entry_accounts
+        retain = self.service._retain_flat_receipts
+
+        def read_before_write(*parameters):
+            # An independent writer can still acquire intake while reading files.
+            with self.case.store.connect(nonblocking=True) as db:
+                db.execute('BEGIN IMMEDIATE')
+            self.assertEqual(self.rows(opt=True), [])
+            return finder(*parameters)
+
+        def get_before_receipt(*parameters):
+            # A real concurrent signed read is still on the old committed page.
+            self.assertEqual(self.rows(opt=True), [])
+            return retain(*parameters)
+
+        with patch.object(F, '_flat_entry_accounts', side_effect=read_before_write) as preflight, \
+                patch.object(self.service, '_retain_flat_receipts', side_effect=get_before_receipt) as custody:
+            self.publish(args)
+            self.assertEqual((preflight.call_count, custody.call_count), (1, 1))
+        first, = self.rows(opt=True)
+        base, = self.rows()
+        proof = first['payload']['round_execution']['entry_request_evidence'].pop('flat_entry_account_v1')
+        self.assertEqual(proof['source_bytes'], path.stat().st_size)
+        self.assertEqual(first, base)
+
     def test_missing_changed_nonflat_expired_alias_and_preexisting_events_keep_original(self):
         for i,source in enumerate(('missing','changed','nonflat','outside','good'),1):
             args,pin,path,_=self.original(i,source=source,owner=delivery.OLD if i==5 else delivery.NEW)
@@ -250,6 +277,69 @@ class FlatAccountProjection(unittest.TestCase):
         self.assertEqual(self.rows(),self.rows(opt=True))
         self.assertEqual(len(self.rows()),1)
         self.assertEqual(self.rows()[0]['payload']['round_execution']['entry_request_evidence']['status'],'AVAILABLE')
+
+    def test_optional_preflight_and_receipt_encoding_failures_keep_original(self):
+        for i, fault in enumerate((ImportError('optional reader missing'), None), 1):
+            with self.subTest(error=fault):
+                args, *_ = self.original(i)
+                event_id = F.rounds(*args)[1][0]['event_id']
+                with patch.object(F, '_flat_entry_accounts', side_effect=fault,
+                                  return_value={event_id:{'request_sha256':'a'*64, 'invalid':object()}}):
+                    self.publish(args)
+                plain, = self.rows(after=i-1)
+                rich, = self.rows(opt=True, after=i-1)
+                self.assertEqual(plain, rich)
+                self.assertEqual(plain['payload']['round_execution']['entry_request_evidence']['status'], 'AVAILABLE')
+
+    def test_optional_commit_failure_retries_one_original_publication(self):
+        from executor.intake_v1 import _ClosingConnection
+
+        storage = self.case.store
+        failures = []
+        for i, visibility_unknown in enumerate((False, True), 1):
+            with self.subTest(commit_completed_before_error=visibility_unknown):
+                args, *_ = self.original(i)
+
+                class CommitFault(_ClosingConnection):
+                    def _fail_optional_commit(self):
+                        if self.in_transaction and self.total_changes and self.execute(
+                                f'SELECT 1 FROM research_feedback_sources_v1 WHERE {F._FLAT_WHERE}').fetchone():
+                            failures.append(i)
+                            if visibility_unknown:
+                                super().commit()
+                            raise sqlite3.OperationalError('injected optional commit failure')
+
+                    def commit(self):
+                        self._fail_optional_commit()
+                        return super().commit()
+
+                    def __exit__(self, exc, value, tb):
+                        if exc is None:
+                            try:
+                                self._fail_optional_commit()
+                            except sqlite3.Error:
+                                self.rollback()
+                                self.close()
+                                raise
+                        return super().__exit__(exc, value, tb)
+
+                def connect(*, nonblocking=False):
+                    db = sqlite3.connect(storage.db, timeout=0 if nonblocking else 5, factory=CommitFault)
+                    db.execute('PRAGMA foreign_keys=ON')
+                    return db
+
+                with patch.object(storage, 'connect', side_effect=connect):
+                    self.publish(args)
+                plain, = self.rows(after=i-1)
+                rich, = self.rows(opt=True, after=i-1)
+                self.assertEqual(plain['sequence'], i)
+                self.assertEqual(rich['sequence'], i)
+                self.assertEqual('flat_entry_account_v1' in rich['payload']['round_execution']['entry_request_evidence'],
+                                 visibility_unknown)
+                expected = self.rows(opt=True)
+                self.publish(args)
+                self.assertEqual(self.rows(opt=True), expected)
+        self.assertEqual(failures, [1, 2])
 
     def test_limited_database_pages_preserve_the_core_event_before_optional_receipt(self):
         from executor.intake_v1 import _ClosingConnection
