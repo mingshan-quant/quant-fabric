@@ -178,6 +178,19 @@ def _generated_warmup_valid(warmup, settings, context):
     return warmup * 3600 <= (start - available).total_seconds()
 
 
+def generated_input_span(plan):
+    start, end = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+                  for value in plan["recipe_identity"]["timerange"].split("-"))
+    warmup = plan["warmup_bars"]
+    if type(warmup) is not int or warmup < 0:
+        raise ValueError("historical_generated_warmup")
+    # Include mark/funding prehistory and the consumed terminal price at the cutoff.
+    try:
+        return start - timedelta(hours=max(24, warmup)), end + timedelta(microseconds=1)
+    except OverflowError as error:
+        raise ValueError("historical_generated_span") from error
+
+
 def _generated_return(plan, experiment_id):
     """Bind the proposed mechanism, actual data and costs before preparing it."""
     from producer.historical_return_strategy import from_candidate
@@ -506,6 +519,13 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
     identity = plan['recipe_identity']
     panel = not freqai and identity.get('strategy') == 'QFHistoricalPanel'
     generated = not freqai and identity.get('strategy') == RETURN_STRATEGY
+    # New admission reads the current seal. A pre-existing Host stage keeps
+    # its original source and request checks during reconciliation.
+    if generated and admit and (not host or write):
+        from continuing_plan import research_reserved_overlap, research_reserved_windows
+        reserved = research_reserved_windows(root)
+        if research_reserved_overlap(reserved, [generated_input_span(plan)]) is not None:
+            raise ValueError('historical_generated_reserved_window')
     return_config, return_costs = _generated_return(plan, experiment_id) if generated else (None,None)
     strategy_file = ('producer/freqai_historical_strategy.py' if freqai
         else 'producer/historical_panel_strategy.py' if panel

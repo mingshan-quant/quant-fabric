@@ -1,7 +1,7 @@
 """Turn frozen generated rule candidates into the existing native READY journal."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 from hashlib import sha256
 from heapq import nsmallest
@@ -62,36 +62,17 @@ def _read(root, pin):
     return json.loads(raw)
 
 
-def _reserved_windows(root):
-    profiles = paths.research_queue(root)
-    if profiles is None:
-        current = paths.node_research(root)
-        profiles = [current] if current is not None else []
-    return tuple(dict.fromkeys(interval for pin in profiles for interval in pin["value"]["reserved_intervals"]))
-
-
 def _reserved_window_wait(root, reserved, spans, scope):
-    for interval in reserved:
-        start, end = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
-                      for value in interval.split("-"))
-        if any(left < end and start < right for left, right in spans):
-            _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope,
-                         reserved_interval=interval)
-            return True
-    return False
+    interval = paths.research_reserved_overlap(reserved, spans)
+    if interval is None:
+        return False
+    _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope, reserved_interval=interval)
+    return True
 
 
 def _campaign_spans(campaign):
     return [tuple(datetime.fromisoformat(window[key].replace("Z", "+00:00")) for key in ("start", "end"))
             for window in campaign["split"]["windows"]]
-
-
-def _plan_span(plan):
-    start, end = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
-                  for value in plan["recipe_identity"]["timerange"].split("-"))
-    # Generated plans use 1h futures. Coverage also reads 24h of mark and
-    # funding prehistory and the terminal opening mark at the exact cutoff.
-    return start - timedelta(hours=max(24, plan["warmup_bars"])), end + timedelta(microseconds=1)
 
 
 def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope):
@@ -115,7 +96,7 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope)
     warmup = plan["warmup_bars"]
     if not history._generated_warmup_valid(warmup, settings, candidate["frozen_context"]):
         return None
-    if reserved and _reserved_window_wait(root, reserved, [_plan_span(plan)], scope):
+    if reserved and _reserved_window_wait(root, reserved, [history.generated_input_span(plan)], scope):
         return COARSE_WAIT
     unused_sources = {"producer/freqai_historical_strategy.py",
                       "producer/freqai_multi_target_strategy.py", "producer/freqai/QFMultiTargetRegressor.py"}
@@ -331,7 +312,7 @@ def _refill_locked(root, raw, request_sha):
     if set(request) != {"campaign", "universe", "templates"}:
         raise ValueError("generated_history_campaign_fields")
     campaign = _read(root, request["campaign"])
-    reserved = _reserved_windows(root)
+    reserved = paths.research_reserved_windows(root)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     universe = _read(root, request["universe"])
@@ -516,6 +497,7 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
 
 COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
 COARSE_WAIT = "WAIT_COARSE_PREPARATION"
+COARSE_RESERVED_FAILURE = "RESERVED_FAILURE.json"
 
 
 def _coarse_rows(rows, pending):
@@ -576,7 +558,7 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     """Reserve one finite page. A committed READY also retains its continuation."""
     if current.get("stop"):
         return None
-    reserved = _reserved_windows(root)
+    reserved = paths.research_reserved_windows(root)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     prior = current.get("cursor")
@@ -652,11 +634,14 @@ def _coarse_link(origin, previous, row):
     body = row["result"]
     transitions = {"READY": ("RUNNING",), "RUNNING": ("RESULT", "FAILED"),
                    "RESULT": ("DECIDED",)}
+    state = previous["result"]["state"]
+    reserved_before_start = (state == "READY" and body["state"] == "FAILED"
+                             and body.get("failure_kind") == "RESERVED_WINDOW")
     if (row.get("correction_of") != previous["record_id"]
             or not research._offline_record_digest_valid(row)
             or body["kind"] != COARSE_KIND
             or body["registration_record_id"] != origin["record_id"]
-            or body["state"] not in transitions.get(previous["result"]["state"], ())
+            or (not reserved_before_start and body["state"] not in transitions.get(state, ()))
             or (body["state"] == "DECIDED" and body["result"] != previous["record_id"])):
         raise ValueError("coarse_lifecycle_changed")
 
@@ -671,14 +656,14 @@ def _coarse_latest(root, origin):
     return state
 
 
-def _coarse_result(root, origin, base, plan):
+def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     """Resume only the missing members of the same READY, using the original SDK."""
     state = _coarse_latest(root, origin)
     if state["result"]["state"] in ("DECIDED", "FAILED"):
         return state
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
-    if state["result"]["state"] == "READY":
+    if state["result"]["state"] == "READY" and reserved_interval is None:
         state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
                                      correction_of=state["record_id"])
     by_trial = {}
@@ -708,12 +693,27 @@ def _coarse_result(root, origin, base, plan):
         return research.append_trial(root, name, dict(binding, state="DECIDED", result=row["record_id"],
             decision="COARSE_DEVELOPMENT_ONLY"), correction_of=row["record_id"], stamp_decided_at=True)
 
+    def fail(reason, **details):
+        completed = [by_trial[key] for key in sorted(by_trial)]
+        unobserved = sorted(set(plan["members"]) - by_trial.keys())
+        filename = COARSE_RESERVED_FAILURE if reserved_interval is not None else "FAILURE.json"
+        pin = _coarse_seal(root, base / filename, dict(reason=reason, completed=completed,
+            unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS", **details))
+        return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
+            completed_at=core.now(), **details), correction_of=state["record_id"])
+
     if state["result"]["state"] == "RESULT":
         summary = _read(root, state["result"]["output"])
         if (not all(known(trial) for trial in plan["members"])
                 or summary["members"] != [by_trial[key] for key in sorted(by_trial)]):
             raise ValueError("coarse_result_members_changed")
         return decide(state)
+
+    if reserved_interval is not None:
+        for trial in plan["members"]:
+            known(trial)
+        return fail("coarse_pending_input_reserved", failure_kind="RESERVED_WINDOW",
+                    reserved_interval=reserved_interval)
 
     wall, cpu = time.monotonic(), time.process_time()
     try:
@@ -750,12 +750,7 @@ def _coarse_result(root, origin, base, plan):
     except _CoarseFrozenFailure as error:
         # Only fixed-input or fixed-result contract failures use this terminal
         # path. Uncertain I/O and interrupted execution keep the original claim.
-        completed = [by_trial[key] for key in sorted(by_trial)]
-        unobserved = sorted(set(plan["members"]) - by_trial.keys())
-        pin = _coarse_seal(root, base / "FAILURE.json", dict(reason=str(error),
-            completed=completed, unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS"))
-        return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
-            completed_at=core.now()), correction_of=state["record_id"])
+        return fail(str(error))
     if set(by_trial) != set(plan["members"]):
         raise ValueError("coarse_block_incomplete")
     # If RESULT publication was interrupted after all member writes, recompute
@@ -849,7 +844,7 @@ def _coarse_register_fine(root, trial, spec, plan, parent, member):
 def _coarse_fine_handoff(root, scope, current, campaign):
     # Rank only within the frozen development scope, and use its existing
     # survivor budget. Fine repetitions do not create new hypotheses.
-    reserved = _reserved_windows(root)
+    reserved = paths.research_reserved_windows(root)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     limit = campaign["selection"]["maximum_survivors"]
@@ -859,7 +854,7 @@ def _coarse_fine_handoff(root, scope, current, campaign):
     winners = nsmallest(limit, _coarse_survivors(root, scope, block_counts), key=lambda item: item[:2])
     plans = [_coarse_fine_plan(root, trial, origin, decided, member)
              for _, trial, origin, decided, member in winners]
-    if reserved and _reserved_window_wait(root, reserved, [_plan_span(item[2]) for item in plans], scope):
+    if reserved and _reserved_window_wait(root, reserved, [history.generated_input_span(item[2]) for item in plans], scope):
         return COARSE_WAIT
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
@@ -888,7 +883,7 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
         raise ValueError("coarse_successor_unchanged_campaign")
     campaign = _read(root, following["campaign"])
-    reserved = _reserved_windows(root)
+    reserved = paths.research_reserved_windows(root)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
@@ -897,7 +892,7 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     _read(root, following["universe"])
     for template in following["templates"].values():
         plan = _read(root, template)
-        if reserved and _reserved_window_wait(root, reserved, [_plan_span(plan)], scope):
+        if reserved and _reserved_window_wait(root, reserved, [history.generated_input_span(plan)], scope):
             return COARSE_WAIT
     pointer = paths._safe(root, REQUEST)
     with core.snapshot_writes(root, wait=False):
@@ -910,6 +905,31 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     return SCAN_ADVANCED
 
 
+def _coarse_close_reserved_pending(root, pending, reserved):
+    """Settle only blocks whose frozen inputs are no longer for development."""
+    for block, origin in list(pending.items()):
+        receipt = paths._safe(root, "records/" + block + "/" + COARSE_RESERVED_FAILURE)
+        replay = receipt.exists()
+        if not replay and not reserved:
+            continue
+        base, plan = _coarse_plan(root, origin)
+        if replay:
+            # A receipt written before the journal append retains its original
+            # interval even when the current reservation list has changed.
+            prior = json.loads(history._regular(receipt, core.MAX_STATE))
+            interval = prior["reserved_interval"]
+            if not isinstance(interval, str) or not interval:
+                raise ValueError("coarse_reserved_receipt_interval")
+        else:
+            spans = [history.generated_input_span(_read(root, spec["inputs"]["plan"]))
+                     for spec in plan["members"].values()]
+            interval = paths.research_reserved_overlap(reserved, spans)
+        if interval is not None:
+            _require_unpaused(root)
+            _coarse_result(root, origin, base, plan, reserved_interval=interval)
+            del pending[block]
+
+
 def _coarse_locked(root, request, request_sha):
     """Keep at most one prepared successor while the current block runs."""
     from producer import runtime_context_v1
@@ -920,6 +940,8 @@ def _coarse_locked(root, request, request_sha):
     pending = {}
     for _ in _coarse_rows(_coarse_scan(root), pending):
         pass
+    if pending and runtime_context_v1.execution_guard(root)["ok"]:
+        _coarse_close_reserved_pending(root, pending, paths.research_reserved_windows(root))
     if any(row["result"]["scope"] != scope for row in pending.values()):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
         return COARSE_WAIT
