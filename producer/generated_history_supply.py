@@ -439,7 +439,8 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
             strategy.threshold = settings["threshold"]
             isolated = {pair: frame.copy(deep=True) for pair, frame in processed.items()}
             original = engine.backtest(isolated, start_date=start, end_date=end)
-            rows = original["results"].to_dict("records")
+            native_rows = original["results"]
+            rows = native_rows.to_dict("records")
             trades = []
             for row in rows:
                 trade = {k: row[k] for k in ("pair", "amount", "open_rate", "close_rate",
@@ -448,9 +449,12 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
                 for label in ("open", "close"):
                     trade[label + "_timestamp"] = int(row[label + "_date"].timestamp() * 1000)
                 trades.append(trade)
-            net = sum((Decimal(str(t["profit_abs"])) for t in trades), Decimal(0))
-            costs = cost_breakdown(trades, net, binding["generated_return_costs"], settings)
-            verdict = "INSUFFICIENT" if len(trades) < minimum_trades else "ADVANCE" if net > 0 else "REJECT"
+            exact_net = sum((Decimal(str(t["profit_abs"])) for t in trades), Decimal(0))
+            # The original ZIP reports pandas' sum. A binary rounding tail
+            # from that reporting sum must not turn an exact zero into a survivor.
+            reported_net = float(native_rows["profit_abs"].sum()) if trades else 0.0
+            costs = cost_breakdown(trades, reported_net, binding["generated_return_costs"], settings)
+            verdict = "INSUFFICIENT" if len(trades) < minimum_trades else "ADVANCE" if exact_net > 0 else "REJECT"
             emit(trial, dict(state=verdict, candidate=trial, settings=settings,
                 trades=trades, costs=costs, engine=freqtrade.__version__, ranking_eligible=False))
     finally:
