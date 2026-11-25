@@ -884,6 +884,40 @@ def research_queue(root):
     return _profile_queue(value)
 
 
+def research_reserved_windows(root):
+    """Return the development exclusions declared by the installed research profiles."""
+    profiles = research_queue(root)
+    if profiles is None:
+        current = node_research(root)
+        profiles = [current] if current is not None else []
+    windows = {}
+    for pin in profiles:
+        profile = pin["value"]
+        for interval in profile["reserved_intervals"]:
+            windows[interval] = tuple(datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+                                      for value in interval.split("-"))
+        sprint = profile.get("comparison_sprint", {})
+        # A profile-specific frozen method need not declare the global data seal.
+        if sprint.get("state") == "FROZEN_METHOD_NOT_RANKING" and "data" in sprint:
+            data = sprint.get("data")
+            interval = data.get("sealed_interval_utc") if isinstance(data, dict) else None
+            if (type(interval) is not list or len(interval) != 2
+                    or any(type(value) is not str or not value.endswith("Z") for value in interval)):
+                raise ValueError("research_sprint_sealed_interval")
+            start, end = (datetime.fromisoformat(value[:-1] + "+00:00") for value in interval)
+            if start >= end:
+                raise ValueError("research_sprint_sealed_interval")
+            windows["/".join(interval)] = (start, end)
+    return windows
+
+
+def research_reserved_overlap(reserved, spans):
+    for interval, (start, end) in reserved.items():
+        if any(left < end and start < right for left, right in spans):
+            return interval
+    return None
+
+
 def node_research(root, *, interval=None):
     raw, value = _read_research_slot(root)
     if raw is None:

@@ -152,6 +152,63 @@ class NativeGeneratedSupply(unittest.TestCase):
             row = supply.refill(self.root)
         self.assertEqual(row["result"]["state"], "READY")
 
+    def test_sprint_seal_blocks_the_terminal_price_before_market_reads(self):
+        interval = ["2026-10-15T00:00:00Z", "2026-10-21T19:43:00Z"]
+        profile = {"value": {"reserved_intervals": ["20260301-20260731"],
+                             "comparison_sprint": {
+                                 "state": "FROZEN_METHOD_NOT_RANKING",
+                                 "data": {"sealed_interval_utc": interval},
+                             }}}
+        with patch.object(supply.paths, "research_queue", return_value=[profile]), patch.object(
+                history, "_trend_history_coverage") as coverage, patch.object(
+                supply.research_funding_clock, "make_binding") as funding:
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["reserved_interval"],
+                             "/".join(interval))
+            self.assertFalse((self.root / supply.SCAN_STATE).exists())
+            self.assertEqual(list(supply._coarse_scan(self.root)), [])
+            coverage.assert_not_called()
+            funding.assert_not_called()
+        profile["value"]["comparison_sprint"].pop("data")
+        with patch.object(supply.paths, "research_queue", return_value=[profile]):
+            self.assertEqual(supply.refill(self.root)["result"]["state"], "READY")
+
+    def test_declared_sprint_seal_rejects_a_malformed_interval(self):
+        profile = {"value": {"reserved_intervals": [], "comparison_sprint": {
+            "state": "FROZEN_METHOD_NOT_RANKING",
+            "data": {"sealed_interval_utc": ["2026-10-15T00:00:00", "2026-10-21T19:43:00Z"]},
+        }}}
+        with patch.object(supply.paths, "research_queue", return_value=[profile]):
+            with self.assertRaisesRegex(ValueError, "research_sprint_sealed_interval"):
+                supply.refill(self.root)
+        self.assertFalse((self.root / supply.SCAN_STATE).exists())
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+
+    def test_registered_generated_plan_cannot_bypass_a_later_installed_sprint_seal(self):
+        origin = supply.refill(self.root)
+        self.assertEqual(origin["result"]["state"], "READY")
+        profile = {"value": {"reserved_intervals": ["20260301-20260731"],
+                             "comparison_sprint": {
+                                 "state": "FROZEN_METHOD_NOT_RANKING",
+                                 "data": {"sealed_interval_utc": [
+                                     "2026-10-07T19:43:00Z", "2026-10-08T19:43:00Z"]},
+                             }}}
+        with patch.object(supply.paths, "research_queue", return_value=[profile]), patch.object(
+                history, "pinned_sources") as sources:
+            with self.assertRaisesRegex(ValueError, "historical_generated_reserved_window"):
+                history._build(self.root, origin["experiment_id"], origin["result"]["spec"], write=False)
+            sources.assert_not_called()
+            sources.side_effect = RuntimeError("original source binding reached")
+            with self.assertRaisesRegex(RuntimeError, "original source binding reached"):
+                history._build(self.root, origin["experiment_id"], origin["result"]["spec"],
+                               write=False, admit=False)
+            with patch.object(history, "host_wait_reason", return_value=None), patch.object(
+                    history, "_running", return_value=({}, {})), patch.object(
+                    history, "_source_manifest", return_value={}):
+                with self.assertRaisesRegex(RuntimeError, "original source binding reached"):
+                    history._build(self.root, origin["experiment_id"], origin["result"]["spec"],
+                                   host=True, write=False)
+
     def test_coarse_short_lookbacks_share_the_same_frozen_warmup(self):
         request = dict(self.request, coarse={"block_size": 2})
         campaign = supply._read(self.root, request["campaign"])
