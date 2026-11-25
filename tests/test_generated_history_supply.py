@@ -124,6 +124,34 @@ class NativeGeneratedSupply(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "generated_history_membership_changed"):
                 supply._restore_cursor(self.root, scope, sealed)
 
+    def test_refill_recovers_a_sealed_chunk_when_cursor_publication_is_interrupted(self):
+        spec = json.loads((self.root / "campaign.json").read_bytes())
+        family = spec["families"][0]
+        family["expression"]["args"][1]["value"] = {"param": "threshold"}
+        family["parameter_grid"]["threshold"] = [.001, .002, .003]
+        request = dict(self.request, campaign=self.pin(self.root / "campaign.json", spec), templates={})
+        self.pin(self.root / supply.REQUEST, request)
+        state_path = self.root / supply.SCAN_STATE
+        with (patch.object(research, "_joint_once_loopback"),
+              patch.object(supply, "MEMBERS_PER_CHUNK", 2)):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            before = state_path.read_bytes()
+            with patch.object(supply.core, "atomic", side_effect=OSError("interrupted cursor")):
+                with self.assertRaisesRegex(OSError, "interrupted cursor"):
+                    supply.refill(self.root)
+            self.assertEqual(state_path.read_bytes(), before)
+            block, = list((self.root / "state/native_generated_members").glob("*/*.bin"))
+            contents = block.read_bytes()
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual(block.read_bytes(), contents)
+            self.assertEqual(supply.core.load(state_path)["emitted"], 2)
+            checkpoint = state_path.read_bytes()
+            block.unlink()
+            with self.assertRaises(FileNotFoundError):
+                supply.refill(self.root)
+            self.assertEqual(state_path.read_bytes(), checkpoint)
+            self.assertFalse((self.root / "records/qfthin_research.jsonl").exists())
+
     def test_native_ready_is_durable_and_not_repeated(self):
         with patch.object(research, "_joint_once_loopback"):
             row = supply.refill(self.root)

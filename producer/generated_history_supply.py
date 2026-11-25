@@ -225,6 +225,8 @@ def _restore_cursor(root, scope, cursor):
     size = MEMBERS_PER_CHUNK * DIGEST_BYTES
     for digest in chunks:
         path = _membership_path(root, scope, digest)
+        if path.stat().st_size != size or not path.is_file():
+            raise ValueError("generated_history_membership_changed")
         with path.open("rb") as stream:
             raw = stream.read(size + 1)
         if len(raw) != size or sha256(raw).hexdigest() != digest:
