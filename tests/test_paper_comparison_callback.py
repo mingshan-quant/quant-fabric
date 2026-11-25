@@ -206,6 +206,52 @@ class Callback(unittest.TestCase):
             self.assertEqual(http.call_count,6)
         for pair in f.pairs:pd.testing.assert_frame_equal(drawer.historic_predictions[pair],original[pair])
 
+    def test_keyless_paper_missing_feather_uses_only_complete_native_candles(self):
+        from threading import Lock
+        from tests.test_forward_paper_eligibility import ForwardEligibility, stamp
+        from producer import paper_account_snapshot as S
+
+        fixture = ForwardEligibility("runTest")
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        native_profit = fixture.bound_inputs()["profit_for"]
+        fixture.active()
+        capture = json.loads(fixture.end.read_bytes())
+        capture.update(json.loads(fixture.public.read_bytes()))
+        fixture.end.write_text(json.dumps(capture))
+        bars = pd.DataFrame({"date": pd.date_range(stamp(0), periods=13, freq="min"),
+                             "low": 99.9, "high": 100.2})
+        bars.loc[bars.index[-1], "high"] = 0.  # The incomplete current candle is outside the bound.
+        drawer = SimpleNamespace(history_lock=Lock(),
+            historic_data={pair: {"1m": bars.copy()} for pair in fixture.pairs})
+        settings = dict(ledger_path=str(fixture.ledger), record_digest_algorithms=fixture.algorithms,
+                        commission_path=str(fixture.commission), risk_path=str(fixture.risk))
+        profile = fixture.write("QUALIFICATION_INPUTS.json", settings)
+        target = fixture.root / "qf_forward_qualification_missing_feather.json"
+        config = {"datadir": fixture.root / "currently_empty_paper_market"}
+        with patch("urllib.request.urlopen") as public, patch.object(S, "native_profit", side_effect=native_profit):
+            reply = public.return_value
+            reply.status = 200
+            reply.read.return_value = b"[]"
+            C._observe_qualification(profile, fixture.registration, fixture.start, fixture.end, target,
+                                     capture["as_of"], drawer=drawer, config=config)
+            report = json.loads(target.read_bytes())
+            self.assertEqual(report["state"], "READONLY_ANALYSIS_READY", report)
+            self.assertIsNone(report["validation"])
+            self.assertEqual(report["signing_authorization"], "NOT_GRANTED")
+            self.assertEqual(public.call_count, 2)
+            source = Path(report["dd_source_path"])
+            observed = json.loads(source.read_bytes())
+            for pair in fixture.pairs:
+                self.assertEqual(len(observed["pairs"][pair]), 12)
+                self.assertIsNone(observed["price_sources"][pair]["sha256"])
+                self.assertEqual(observed["price_sources"][pair]["native_tail"], "drawer.historic_data[PAIR][1m]")
+            drawer.historic_data[fixture.pairs[0]]["1m"] = bars.iloc[1:].copy()
+            with self.assertRaisesRegex(ValueError, "dd_price_gap_duplicate_or_unclosed"):
+                C._dd_analysis_sources(drawer, config, settings, report, fixture.end, source)
+            self.assertEqual(public.call_count, 2)
+            self.assertEqual(json.loads(source.read_bytes())["status"], "WAIT")
+
     def test_funding_full_or_denied_response_keeps_raw_without_advancing_coverage(self):
         import base64,hashlib
         query=dict(symbol='ETHUSDT',startTime=0,endTime=2000,limit=1000)
