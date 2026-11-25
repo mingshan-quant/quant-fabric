@@ -353,7 +353,9 @@ class ConfiguredPoolPolicy(unittest.TestCase):
         before=copy.deepcopy(legacy);self.assertIs(F.Gate.configured_test_policy(legacy),legacy)
         self.assertEqual(legacy,before)
         pool={k:v for k,v in legacy.items()if k!='pair'};pool['selection']=F.Gate.TEST_POOL_ORDER
-        for pairs in (['SOL/USDT:USDT'],sorted(AUTHORIZED_USDM_PAIRS)):
+        for pairs in (['SOL/USDT:USDT'],['XAU/USDT:USDT','XAG/USDT:USDT'],
+                ['BTC/USDT:USDT','ETH/USDT:USDT','SOL/USDT:USDT','BNB/USDT:USDT','XAU/USDT:USDT','XAG/USDT:USDT'],
+                sorted(AUTHORIZED_USDM_PAIRS)):
             value=dict(pool,pairs=pairs);self.assertIs(F.Gate.configured_test_policy(value),value)
         for pairs in ([],['SOL/USDT:USDT']*2,['LTC/USDT:USDT'],[1],'SOL/USDT:USDT'):
             with self.subTest(pairs=pairs),self.assertRaisesRegex(ValueError,'configured_TEST_policy'):

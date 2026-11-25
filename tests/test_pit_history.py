@@ -316,6 +316,28 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(state['symbols']['NEWUSDT']['pit_eligibility'],'DEFER_NOT_FAILED')
         self.assertEqual(P.summary(state)['tasks'],{'PENDING':12})
 
+    def test_tradfi_current_metadata_adds_missing_archive_symbols_without_backdating(self):
+        self.discover()
+        before=deepcopy(self.state()['symbols'])
+        rows=[dict(symbol=symbol,contractType='TRADIFI_PERPETUAL',status='TRADING',
+                   quoteAsset='USDT',marginAsset='USDT') for symbol in ('XAUUSDT','XAGUSDT')]
+        rows += [dict(symbol='DELIVERYUSDT',contractType='CURRENT_QUARTER',status='TRADING'),
+                 dict(symbol='UNKNOWNUSDT',contractType='UNKNOWN',status='TRADING')]
+        source=P.canonical(dict(symbols=rows))
+        receipt=P.observe_current_exchange_info(self.root,read=lambda url:source)
+        state=self.state()
+        self.assertEqual(receipt['state'],'OBSERVED_CURRENT_ONLY')
+        self.assertEqual(set(state['symbols']),set(before)|{'XAUUSDT','XAGUSDT'})
+        for symbol,item in before.items():
+            self.assertEqual(state['symbols'][symbol],item)
+        for row in rows[:2]:
+            item=state['symbols'][row['symbol']]
+            self.assertEqual(item['contract_type'],'TRADIFI_PERPETUAL')
+            self.assertEqual(item['current_metadata'],row)
+            self.assertEqual(item['archive_prefixes'],[])
+            self.assertEqual(item['pit_eligibility'],'DEFER_NOT_FAILED')
+        self.assertEqual(P.summary(state)['tasks'],{'PENDING':15})
+
     def template(self):
         template=self.root/'plan.json'
         names=set(N.SOURCES)-{'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
