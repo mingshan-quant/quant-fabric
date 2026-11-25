@@ -319,6 +319,17 @@ class NativeGeneratedSupply(unittest.TestCase):
         return request, request_sha, origin, base, plan, profile
 
     def test_reserved_pending_ready_ends_without_starting_or_reading_market(self):
+        self._check_reserved_pending_ready_replay(lambda _: None)
+
+    def test_reserved_pending_replay_after_an_overlapping_reservation_is_added(self):
+        self._check_reserved_pending_ready_replay(
+            lambda value: value["reserved_intervals"].append("20261001-20261009"))
+
+    def test_reserved_pending_replay_after_the_reservation_is_removed(self):
+        self._check_reserved_pending_ready_replay(
+            lambda value: value.pop("comparison_sprint"))
+
+    def _check_reserved_pending_ready_replay(self, change_reservation):
         from producer import runtime_context_v1
         request, request_sha, origin, base, plan, profile = self._coarse_pending_before_seal()
         with (patch.object(supply.paths, "research_queue", return_value=[profile]),
@@ -327,18 +338,21 @@ class NativeGeneratedSupply(unittest.TestCase):
             with patch.object(research, "append_trial", side_effect=OSError("before FAILED append")):
                 with self.assertRaisesRegex(OSError, "before FAILED append"):
                     supply._coarse_locked(self.root, request, request_sha)
-            first_failure = (base / "FAILURE.json").read_bytes()
+            first_failure = (base / supply.COARSE_RESERVED_FAILURE).read_bytes()
             self.assertEqual(supply._coarse_latest(self.root, origin), origin)
-            self.assertEqual(supply._coarse_locked(self.root, request, request_sha), supply.COARSE_WAIT)
-            settled = list(supply._coarse_scan(self.root))
-            self.assertEqual(supply._coarse_locked(self.root, request, request_sha), supply.COARSE_WAIT)
+            change_reservation(profile["value"])
+            with patch.object(supply, "_coarse_fine_handoff", return_value=supply.COARSE_WAIT):
+                self.assertEqual(supply._coarse_locked(self.root, request, request_sha), supply.COARSE_WAIT)
+                settled = list(supply._coarse_scan(self.root))
+                self.assertEqual(supply._coarse_locked(self.root, request, request_sha), supply.COARSE_WAIT)
             build.assert_not_called()
-        self.assertEqual((base / "FAILURE.json").read_bytes(), first_failure)
+        self.assertEqual((base / supply.COARSE_RESERVED_FAILURE).read_bytes(), first_failure)
         self.assertEqual(list(supply._coarse_scan(self.root)), settled)
         self.assertEqual([r["result"]["state"] for r in settled], ["READY", "FAILED"])
         latest = supply._coarse_latest(self.root, origin)
         self.assertEqual(latest["result"]["failure_kind"], "RESERVED_WINDOW")
         failure = supply._read(self.root, latest["result"]["failure"])
+        self.assertEqual(failure["reserved_interval"], "2026-10-07T19:43:00Z/2026-10-08T19:43:00Z")
         self.assertEqual(failure["completed"], [])
         self.assertEqual(failure["unobserved"], sorted(plan["members"]))
         self.assertFalse((base / "RESULT.json").exists())

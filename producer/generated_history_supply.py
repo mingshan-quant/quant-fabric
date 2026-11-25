@@ -497,6 +497,7 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
 
 COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
 COARSE_WAIT = "WAIT_COARSE_PREPARATION"
+COARSE_RESERVED_FAILURE = "RESERVED_FAILURE.json"
 
 
 def _coarse_rows(rows, pending):
@@ -695,7 +696,8 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     def fail(reason, **details):
         completed = [by_trial[key] for key in sorted(by_trial)]
         unobserved = sorted(set(plan["members"]) - by_trial.keys())
-        pin = _coarse_seal(root, base / "FAILURE.json", dict(reason=reason, completed=completed,
+        filename = COARSE_RESERVED_FAILURE if reserved_interval is not None else "FAILURE.json"
+        pin = _coarse_seal(root, base / filename, dict(reason=reason, completed=completed,
             unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS", **details))
         return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
             completed_at=core.now(), **details), correction_of=state["record_id"])
@@ -906,10 +908,22 @@ def _coarse_advance_scope(root, request, request_sha, scope):
 def _coarse_close_reserved_pending(root, pending, reserved):
     """Settle only blocks whose frozen inputs are no longer for development."""
     for block, origin in list(pending.items()):
+        receipt = paths._safe(root, "records/" + block + "/" + COARSE_RESERVED_FAILURE)
+        replay = receipt.exists()
+        if not replay and not reserved:
+            continue
         base, plan = _coarse_plan(root, origin)
-        spans = [history.generated_input_span(_read(root, spec["inputs"]["plan"]))
-                 for spec in plan["members"].values()]
-        interval = paths.research_reserved_overlap(reserved, spans)
+        if replay:
+            # A receipt written before the journal append retains its original
+            # interval even when the current reservation list has changed.
+            prior = json.loads(history._regular(receipt, core.MAX_STATE))
+            interval = prior["reserved_interval"]
+            if not isinstance(interval, str) or not interval:
+                raise ValueError("coarse_reserved_receipt_interval")
+        else:
+            spans = [history.generated_input_span(_read(root, spec["inputs"]["plan"]))
+                     for spec in plan["members"].values()]
+            interval = paths.research_reserved_overlap(reserved, spans)
         if interval is not None:
             _require_unpaused(root)
             _coarse_result(root, origin, base, plan, reserved_interval=interval)
@@ -926,10 +940,8 @@ def _coarse_locked(root, request, request_sha):
     pending = {}
     for _ in _coarse_rows(_coarse_scan(root), pending):
         pass
-    if pending:
-        reserved = paths.research_reserved_windows(root)
-        if reserved and runtime_context_v1.execution_guard(root)["ok"]:
-            _coarse_close_reserved_pending(root, pending, reserved)
+    if pending and runtime_context_v1.execution_guard(root)["ok"]:
+        _coarse_close_reserved_pending(root, pending, paths.research_reserved_windows(root))
     if any(row["result"]["scope"] != scope for row in pending.values()):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
         return COARSE_WAIT
