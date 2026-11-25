@@ -56,6 +56,127 @@ class ForwardPrepare(unittest.TestCase):
             for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
         return path,costs
 
+    def test_independent_registration_freezes_and_resumes_without_legacy_probe(self):
+        f = self.f
+        experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
+        original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(-1))
+        origin = f.row(experiment, original, core=True)['record_id']
+        control = f.row(baseline, dict(f.rows[1]['result'], parent_experiment=experiment))
+        method = dict(registered_at=stamp(-.5), start=stamp(0), end=stamp(14*24*60-1))
+        comparison = f.row(baseline, dict(control['result'], prospective_comparison=method),
+                           parent=control['record_id'])
+        identity = dict(experiment_id=experiment, origin_trial_record_id=origin, baseline_experiment_id=baseline)
+        ledger = f.root/'mixed_originals.jsonl'
+        ledger.write_text(''.join(json.dumps(row)+'\n' for row in f.rows))
+        wrong_window = f.write('wrong_registration.json', dict(method=method, original_ledger_record=f.rows[2]))
+        inputs = dict(f.args, ledger_path=ledger, registration_identity=identity)
+        self.assertIn('registered_correction_missing',
+                      P.E.read_plan(**dict(inputs, registration_path=wrong_window))['missing'])
+        inputs['registration_path'] = f.write('next_registration.json',
+            dict(method=method, original_ledger_record=comparison, record_id=comparison['record_id']))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['successor_registration_window'])
+        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['registration_capture_identity'])
+        f.write(f.start.name, f.snapshot(0))
+        for path in (f.public, f.start, f.end):
+            value = json.loads(path.read_bytes())
+            f.write(path.name, dict(value, registration_record_id=comparison['record_id']))
+        history = json.loads(f.history.read_bytes())
+        for boundary in history['observations']:
+            boundary['registration_record_id'] = comparison['record_id']
+        f.write(f.history.name, history)
+        stale_start = f.write('old_capture.json', dict(f.snapshot(1), registration_record_id=f.rows[2]['record_id']))
+        self.assertEqual(P.E.read_plan(**dict(inputs, start_path=stale_start))['missing'],
+                         ['registration_capture_identity'])
+        late_start = f.write('late_capture.json', dict(f.snapshot(5), registration_record_id=comparison['record_id']))
+        self.assertEqual(P.E.read_plan(**dict(inputs, start_path=late_start))['missing'], ['native_trial_time'])
+        probe = dict(purpose=P.E.PROBE_KIND, experiment_id=P.E.EXPERIMENT,
+                     origin_trial_record_id=P.E.ORIGIN, source='TEST ORIGINAL LEGACY AUTHORIZATION')
+        refused = self.prepare(eligibility_inputs=inputs, execution_probe=probe)
+        self.assertEqual(refused['missing'], ['execution_probe_identity'])
+        self.assertEqual(P.E.read_plan(**inputs, execution_probe=probe)['missing'], refused['missing'])
+
+        selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
+        refused = self.prepare(eligibility_inputs=inputs, model_selection=selection)
+        self.assertEqual(refused['missing'], ['prepare_origin'])
+        analysis = P.E.read_plan(**inputs)
+        self.assertEqual(analysis['state'], 'READONLY_ANALYSIS_READY', analysis)
+        self.assertEqual({r['record_id'] for r in analysis['source_refs'] if 'line' in r},
+                         {origin, control['record_id'], comparison['record_id']})
+        path = f.write('next_analysis.json', dict(analysis, as_of=stamp(12)))
+        prepared = self.prepare(analysis_path=path, eligibility_inputs=inputs, model_selection=selection)
+        self.assertEqual(prepared['state'], 'PREPARED_UNSIGNED', prepared['missing'])
+        kwargs = prepared['publish_kwargs']
+        metadata = kwargs['outbox_metadata']
+        marker = (self.root/metadata['deployment_ref']['path']).with_name('PREPARED.json')
+        selected = dict(package_id=kwargs['package_id'], checkpoint_id=metadata['checkpoint_id'],
+                        prepared_sha256=P.S.file_hash(marker))
+        resumed = P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
+                                    registration_identity=identity)
+        self.assertEqual(resumed['publish_kwargs'], kwargs)
+        with self.assertRaisesRegex(ValueError, 'prepare_selected_registration_changed'):
+            P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
+                              registration_identity=dict(identity, baseline_experiment_id='OTHER_BASELINE'))
+        with self.assertRaisesRegex(ValueError, 'prepare_selected_freeze_missing'):
+            P.resume_selected(self.root, selected, package_version='TEST_FORWARD')
+        evidence = json.loads(kwargs['files']['evidence.json'])
+        self.assertEqual((evidence['experiment_id'], evidence['origin_trial_record_id']), (experiment, origin))
+        self.assertNotIn('execution_probe', evidence)
+        self.assertEqual(evidence['data_interval']['start'], method['start'])
+        files = kwargs['files']
+        self.verify_isolated_intake(files)
+        frozen = P.E.read_plan(**resumed['frozen_read_plan_inputs'])
+        self.assertEqual(frozen['validation']['kind'], 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION')
+        self.assertEqual(frozen['validation']['origin_trial_record_id'], origin)
+        self.assertFalse(frozen['validation']['counts_as_trial'])
+
+        import refresh_hub_status as hub
+        selection_id = 'd'*64
+        native_inputs = dict(eligibility_inputs=inputs, analysis_path=path, model_selection=selection,
+                             commission_observations=self.costs, package_version='TEST_FORWARD')
+        actual, waiting = hub._next_native_paper_selection(self.root, native_inputs, selection_id)
+        self.assertEqual(actual, selected)
+        self.assertIsNone(waiting)
+        stored = self.root/'state/native_paper_selections'/(selection_id+'.json')
+        before = stored.read_bytes()
+        changed = dict(native_inputs, eligibility_inputs=dict(inputs,
+                       registration_identity=dict(identity, baseline_experiment_id='OTHER_BASELINE')))
+        with patch.object(P, 'prepare', side_effect=AssertionError('must keep the original selector')):
+            for previous in (None, selected):
+                _, refused = hub._next_native_paper_selection(self.root, changed, selection_id,
+                                                             previous=previous)
+                self.assertEqual(refused['state'], 'WAIT_PRIOR_PAPER_REGISTRATION')
+        self.assertEqual(stored.read_bytes(), before)
+
+    def verify_isolated_intake(self, files):
+        import io
+        import zipfile
+        from datetime import datetime, timedelta, timezone
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from executor.intake_v1 import Intake
+        from pack_new import C as contract
+
+        clock = datetime.now(timezone.utc).replace(microsecond=0)
+        signer = Ed25519PrivateKey.generate()
+        manifest = dict(schema_version=1, test=True, producer_id='research-01', package_version='TEST_FORWARD',
+            strategy_class='QFThinNRFrozenRidge', generated_at=contract.rfc3339_z(clock-timedelta(seconds=1)),
+            expires_at=contract.rfc3339_z(clock+timedelta(minutes=1)),
+            files={name: dict(bytes=len(raw), sha256=P.S.digest(raw)) for name, raw in files.items()})
+        manifest['signature'] = signer.sign(contract.canonical_bytes(manifest)).hex()
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, 'w') as zipped:
+            for name, raw in files.items():
+                zipped.writestr(name, raw)
+            zipped.writestr('manifest.json', contract.canonical_bytes(manifest))
+        store = Intake(self.f.root/'isolated-intake')
+        store.register('research-01', contract.public_key_hex(signer.public_key()), manifest,
+                       trusted_receipt_sha256='1'*64, receiver='Main')
+        first = store.package(archive.getvalue())
+        again = store.package(archive.getvalue())
+        self.assertEqual(first['status'], 'VERIFIED')
+        self.assertIs(first['checks']['profitability_accepted'], False)
+        self.assertEqual(again, dict(first, duplicate=True))
+
     def test_frozen_price_storage_preserves_original_and_legacy_checkpoint(self):
         f=fixture.ForwardEligibility()
         f.setUp()

@@ -125,10 +125,11 @@ def _native_selection(selection, analysis_path):
 
 
 
-def _checkpoint(selection, version, strategy_class, costs, execution_probe=None):
+def _checkpoint(selection, version, strategy_class, costs, execution_probe=None, *, registration_identity=None):
     """Actual exported checkpoint and matching public config, never a path/mtime ID."""
     E._need(type(selection)is dict and type(selection.get('models'))is dict,'explicit_model_selection_required')
-    E._need(selection.get('experiment_id')==E.EXPERIMENT and selection.get('origin_trial_record_id')==E.ORIGIN,
+    experiment, origin, _ = E._registration(registration_identity)
+    E._need(selection.get('experiment_id')==experiment and selection.get('origin_trial_record_id')==origin,
         'prepare_origin')
     identities={};validity={};originals={}
     for pair,chosen in selection['models'].items():
@@ -144,14 +145,16 @@ def _checkpoint(selection, version, strategy_class, costs, execution_probe=None)
         identities[pair]=dict(export_sha256=S.digest(originals[str(Path(chosen['export_path']).absolute())]),
             configuration_sha256=model['configuration_sha256'],valid_until=validity[pair])
     E._need(identities,'prepare_selected_pairs')
-    checkpoint=S.digest([E.ORIGIN,selection['identifier'],identities,version,strategy_class,
+    checkpoint=S.digest([origin,selection['identifier'],identities,version,strategy_class,
         S.digest(Path(G.__file__).read_bytes()),costs])
-    if execution_probe is not None:checkpoint=S.digest([checkpoint,E.probe_scope(execution_probe)])
+    if registration_identity is not None:checkpoint=S.digest([checkpoint,registration_identity])
+    if execution_probe is not None:
+        checkpoint=S.digest([checkpoint,E.probe_scope(execution_probe,registration_identity=registration_identity)])
     return checkpoint,validity,originals
 
 
 def _completed(root, directory, version, strategy_class, producer, checkpoint, *,
-               marker_sha256=None, allow_expired=False):
+               marker_sha256=None, allow_expired=False, registration_identity=None):
     if not directory.exists():return None
     E._need(directory.resolve()==directory,'prepare_freeze_path')
     marker=directory/'PREPARED.json'
@@ -165,6 +168,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
     E._need(record['schema_version']==1 and kw['package_id']==pid and kw['producer_id']==producer
         and kw['package_version']==version and kw['strategy_class']==strategy_class
         and kw['outbox_metadata']['checkpoint_id']==checkpoint,'prepare_completed_identity')
+    E._need(record['read_plan_inputs'].get('registration_identity') == registration_identity,
+            'prepare_selected_registration_changed')
     originals={}
     for name,ref in record['files'].items():
         E._need(Path(name).name==name,'prepare_completed_filename')
@@ -184,7 +189,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
 
 
 def resume_selected(root, selection, *, package_version, strategy_class='QFThinNRFrozenRidge',
-                    execution_probe=None, runtime_commission=False, execution_commission_path=None):
+                    execution_probe=None, runtime_commission=False, execution_commission_path=None,
+                    registration_identity=None):
     """Continue an explicitly selected freeze while the current fee data rolls forward."""
     root = Path(root).absolute()
     E._need(root.resolve() == root, 'prepare_root')
@@ -197,11 +203,14 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
         and selection['package_id'] == producer+'-forward-'+checkpoint[:32],
         'prepare_selected_identity',
     )
-    directory = root/'freeze'/'forward'/(E.ORIGIN+'-'+checkpoint)
+    _, origin, _ = E._registration(registration_identity)
+    execution_probe = E.probe_scope(execution_probe, registration_identity=registration_identity)
+    directory = root/'freeze'/'forward'/(origin+'-'+checkpoint)
     with S.lock(root/'state/.core-pack.lock'):
         signed = os.path.lexists(root/'packages'/selection['package_id'])
         result = _completed(root, directory, package_version, strategy_class, producer,
-                            checkpoint, marker_sha256=marker, allow_expired=signed)
+                            checkpoint, marker_sha256=marker, allow_expired=signed,
+                            registration_identity=registration_identity)
     E._need(result is not None, 'prepare_selected_freeze_missing')
     if signed:
         # The publisher must recheck the original signed directory under its own lock.
@@ -209,7 +218,7 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
     if result['state'] == 'PREPARED_UNSIGNED':
         evidence = json.loads(result['publish_kwargs']['files']['evidence.json'])
         carrier = evidence.get('execution_commission_read')
-        E._need(evidence.get('execution_probe') == E.probe_scope(execution_probe)
+        E._need(evidence.get('execution_probe') == execution_probe
             and (carrier is not None) is runtime_commission
             and ('execution_fee_basis' in evidence) == (execution_commission_path is not None),
             'prepare_selected_profile_changed')
@@ -231,7 +240,10 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     stage=None;created_final=False;completed=False
     try:
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
-        execution_probe=E.probe_scope(execution_probe)
+        registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))
+        scope = E._registration(registration_identity)
+        experiment, origin, _ = scope
+        execution_probe=E.probe_scope(execution_probe,registration_identity=registration_identity)
         ready='READY_TEST_VALIDATION'if execution_probe is None else'READY_EXECUTION_PROBE'
         root=Path(root).absolute();E._need(root.resolve()==root,'prepare_root')
         model_selection,selection_originals=_native_selection(model_selection,analysis_path)
@@ -242,16 +254,17 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             cost_identity=dict(observations=commission_observations,execution_commission_sha256=S.digest(current[1]))
         E._need(not runtime_commission or current is not None,'prepare_runtime_commission_original_required')
         if runtime_commission:cost_identity=dict(cost_identity,runtime_commission='ROOT_CURRENT_V1')
-        checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,cost_identity,execution_probe)
+        checkpoint,validity,model_originals=_checkpoint(model_selection,package_version,strategy_class,cost_identity,execution_probe,
+            registration_identity=registration_identity)
         model_originals.update(selection_originals)
         if current is not None:model_originals[str(current[0])]=current[1]
-        directory=root/'freeze/forward'/(E.ORIGIN+'-'+checkpoint)
+        directory=root/'freeze/forward'/(origin+'-'+checkpoint)
         producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
         commission_read=None
         if runtime_commission:
             commission_read=runtime_commission_policy(current[1],validity,producer)
         with S.lock(root/'state/.core-pack.lock'):
-            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)
+            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,registration_identity=registration_identity)
             if old is not None:return old
         deadlines=list(validity.values())
         if current is not None and not runtime_commission:
@@ -269,12 +282,13 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             result['missing'].extend('analysis_reported:'+str(reason)for reason in analysis.get('missing',[]))
         E._need(analysis.get('state')==analysis_ready and analysis.get('not_frozen')is True
             and analysis.get('validation')is None and analysis.get('mutable')is True,'prepare_analysis_not_ready')
-        E._need(analysis['experiment_id']==E.EXPERIMENT and analysis['origin_trial_record_id']==E.ORIGIN,'prepare_origin')
+        E._need(analysis['experiment_id']==experiment and analysis['origin_trial_record_id']==origin
+            and analysis.get('registration_identity')==registration_identity,'prepare_origin')
         E._need(type(model_selection)is dict,'explicit_model_selection_required')
         selection=copy.deepcopy(model_selection);commission_observations=copy.deepcopy(commission_observations);at=analysis['as_of']
-        E._need(selection['experiment_id']==E.EXPERIMENT and selection['origin_trial_record_id']==E.ORIGIN
+        E._need(selection['experiment_id']==experiment and selection['origin_trial_record_id']==origin
             and E._time(selection['as_of'])==E._time(at),'prepare_selection_identity_or_time')
-        E._need(set(eligibility_inputs)<=set(PATHS)|{'record_digest_algorithms'},'prepare_input_keys')
+        E._need(set(eligibility_inputs)<=set(PATHS)|{'record_digest_algorithms','registration_identity'},'prepare_input_keys')
         originals=dict(model_originals);blobs={};inputs=dict(eligibility_inputs)
         if execution_probe is not None:inputs['execution_probe']=execution_probe
         for key in PATHS:
@@ -311,7 +325,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                         execution_commission_read=commission_read).encode()
         snapshots={arm:_snapshot(public['accounts'][arm],analysis)for arm in E.ARMS}
         with S.lock(root/'state/.core-pack.lock'):
-            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint)
+            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,registration_identity=registration_identity)
             if old is not None:return old
             parent=directory.parent;E._need(parent.resolve()==parent,'prepare_freeze_path');parent.mkdir(parents=True,exist_ok=True)
             stage=Path(tempfile.mkdtemp(prefix='.prepare-',dir=parent));allfiles={}
@@ -357,12 +371,12 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 p=Path(ref['path']);E._need(p.parent==stage,'prepare_frozen_reference')
                 ref['path']=str(directory/p.name)
                 if p.name=='frozen_public.json':ref.update(allfiles[p.name])
-            chains=E._ledger(E._rows(inputs['ledger_path'],[]),inputs['record_digest_algorithms']);prereg=chains[E.EXPERIMENT][0]
+            chains=E._ledger(E._rows(inputs['ledger_path'],[],scope),inputs['record_digest_algorithms'],scope);prereg=chains[experiment][0]
             refs=dict(prereg_ref=document('prereg.json',prereg),validation_ref=document('validation.json',frozen['validation']))
-            refs['prereg_ref']['record_digest_algorithm']=inputs['record_digest_algorithms'][E.ORIGIN]
+            refs['prereg_ref']['record_digest_algorithm']=inputs['record_digest_algorithms'][origin]
             payload={'strategy.py':source,'params.json':b'{}\n','config_fragment.json':S.canonical(dict(pairs=pairs,timeframe='1m',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE'))}
             payload_refs={name:freeze(name,raw)for name,raw in payload.items()}
-            deployment=dict(experiment_id=E.EXPERIMENT,origin_trial_record_id=E.ORIGIN,strategy_class=strategy_class,timeframe='1m',
+            deployment=dict(experiment_id=experiment,origin_trial_record_id=origin,strategy_class=strategy_class,timeframe='1m',
                 freqtrade_version=LOCAL_ENGINE['version'],source_refs=payload_refs,model_selection=selection,
                 checkpoint_scope='EXPLICIT_DEPLOYMENT_CHECKPOINT_NOT_ROLLING_TRIAL_COHORT',original_refs=provenance)
             deployment.update(checkpoint_id=checkpoint,model_valid_until=validity,not_after=not_after)
@@ -371,11 +385,11 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 deployment['execution_commission']=dict(source_ref=provenance[str(current[0])],observations=commission_observations,
                     prepared_at=prepared_at,basis='MAX_OBSERVED_MAKER_TAKER_NOT_FILLED_FEES')
             refs['deployment_ref']=document('deployment.json',deployment)
-            evidence=dict(freqtrade_version=LOCAL_ENGINE['version'],timeframe='1m',decision='TEST',experiment_id=E.EXPERIMENT,
-                origin_trial_record_id=E.ORIGIN,qualification=frozen['validation']['kind'],formal_qualification='NOT_GRANTED',
+            evidence=dict(freqtrade_version=LOCAL_ENGINE['version'],timeframe='1m',decision='TEST',experiment_id=experiment,
+                origin_trial_record_id=origin,qualification=frozen['validation']['kind'],formal_qualification='NOT_GRANTED',
                 trade_count=frozen['metrics']['completed_paper_rounds'],double_cost='UNKNOWN',walk_forward='NOT_PERFORMED_FORWARD_PAPER_ONLY',
                 lookahead='UNKNOWN',recursive='UNKNOWN',forward_refs=dict(refs,source_refs=payload_refs))
-            evidence.update(data_interval=dict(start=prereg['result']['at'],end=at),
+            evidence.update(data_interval=dict(start=frozen.get('comparison_start',prereg['result']['at']),end=at),
                 data_sha256={arm:provenance[str(row[0])]['sha256']for arm,row in snapshots.items()},
                 fee_basis=fee_sha,funding_basis='FROZEN_NATIVE_SQLITE_AND_ORIGINAL_HISTORY',
                 profit=frozen['metrics']['full_experiment_net'],max_drawdown=frozen['metrics'].get('drawdown_fraction','UNKNOWN'),generated_at=at)
@@ -388,8 +402,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             E._need(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',producer),'prepare_producer')
             kwargs=dict(package_id=producer+'-forward-'+checkpoint[:32],not_after=not_after,
                 producer_id=producer,package_version=package_version,strategy_class=strategy_class,files=payload,
-                outbox_metadata=dict(kind='NATIVE_FORWARD_PAPER_TEST_PACKAGE',producer_id=producer,experiment_id=E.EXPERIMENT,
-                    origin_trial_record_id=E.ORIGIN,checkpoint_id=checkpoint,not_after=not_after,
+                outbox_metadata=dict(kind='NATIVE_FORWARD_PAPER_TEST_PACKAGE',producer_id=producer,experiment_id=experiment,
+                    origin_trial_record_id=origin,checkpoint_id=checkpoint,not_after=not_after,
                     strategy_class=strategy_class,timeframe='1m',**refs))
             final_inputs={k:(str(directory/Path(v).name)if k in PATHS and v is not None else v)for k,v in inputs.items()}
             os.rename(stage,directory);stage=None;created_final=True;S.sync_directory(parent)
@@ -399,7 +413,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                 files=allfiles,read_plan_inputs=final_inputs)
             record['body_sha256']=S.digest(record)
             S.exclusive(directory/'PREPARED.json',S.canonical(record));completed=True
-            result=_completed(root,directory,package_version,strategy_class,producer,checkpoint);result['reused']=False
+            result=_completed(root,directory,package_version,strategy_class,producer,checkpoint,registration_identity=registration_identity);result['reused']=False
     except Exception as error:
         result['missing'].append('required_field:'+str(error.args[0])if isinstance(error,KeyError)else
             str(error)if isinstance(error,(E.MissingOriginal,ValueError))else type(error).__name__)

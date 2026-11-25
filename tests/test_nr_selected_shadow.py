@@ -401,6 +401,61 @@ class SelectedPaper(unittest.TestCase):
         self.assertFalse((self.root/'state/native_paper_selections'/(selector+'.json')).exists())
         self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
 
+    def test_registration_change_cannot_reassign_an_original_pending_or_terminal_selection(self):
+        self.enterContext(patch.object(S, 'now', return_value=nr.stamp(12)))
+        selection_id = 'd'*64
+        original = dict(self.inputs, paper_shadow=dict(selection_id=selection_id), paper_shadow_rollover=True)
+        S.atomic(self.config, original)
+        slot = self.root/'state/native_paper_selections'/(selection_id+'.json')
+        successor = dict(experiment_id='NEXT_EXPERIMENT', origin_trial_record_id='8'*64,
+                         baseline_experiment_id='NEXT_BASELINE')
+        changed = dict(original, eligibility_inputs=dict(original['eligibility_inputs'], registration_identity=successor))
+
+        def reject_reassignment(slot_bytes):
+            S.atomic(self.config, changed)
+            with patch.object(P, 'prepare', side_effect=AssertionError('cannot prepare under the old selector')):
+                self.assertEqual(self.tick(), 'WAIT_PRIOR_PAPER_REGISTRATION')
+            self.assertEqual(slot.read_bytes(), slot_bytes)
+
+        with patch.object(IO, '_native_shadow_ready', return_value=None):
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_WAIT_SHADOW')
+        prior = slot.read_bytes()
+        originals = self.signing.read_bytes()
+        reject_reassignment(prior)
+        self.assertEqual(self.signing.read_bytes(), originals)
+        self.assertFalse(self.manifest.exists())
+        self.assertEqual(self.hub.calls.count(('POST', '/api/research/package')), 0)
+
+        S.atomic(self.config, original)
+        self.hub.drop_package_response = True
+        def ready(_, digest, __):
+            return dict(run_id='paper-'+digest[:32], public_config_sha256='c'*64)
+        with patch.object(IO, '_native_shadow_ready', side_effect=ready):
+            self.tick()
+        manifest = self.manifest.read_bytes()
+        unknown = S.load(self.outbox)
+        self.assertEqual(unknown['native_package_state'], 'UNKNOWN_HOLD_RECEIPT_LOOKUP')
+        self.hub.drop_package_response = False
+        reject_reassignment(prior)
+        self.assertEqual(self.manifest.read_bytes(), manifest)
+        self.assertEqual(S.load(self.outbox), unknown)
+        S.atomic(self.config, original)
+        with patch.object(IO.time, 'time', return_value=unknown['next_attempt_epoch']+1):
+            self.tick()
+        self.assertEqual(S.load(self.outbox)['native_package_state'], 'CONFIRMED')
+        self.assertEqual(self.hub.calls.count(('GET', '/api/research/package_receipt')), 1)
+
+        reject_reassignment(prior)
+        changed['paper_shadow'] = dict(selection_id='e'*64)
+        S.atomic(self.config, changed)
+        with patch.object(P, 'prepare', return_value=dict(state='NEEDS_EVIDENCE',
+                packages=0, missing=['next_originals'], publish_kwargs=None)) as prepare:
+            self.assertEqual(self.tick(), 'NEEDS_EVIDENCE')
+            self.assertEqual(prepare.call_args.kwargs['eligibility_inputs']['registration_identity'], successor)
+        self.assertEqual(slot.read_bytes(), prior)
+        self.assertEqual(self.manifest.read_bytes(), manifest)
+        self.assertEqual(self.hub.calls.count(('POST', '/api/research/package')), 1)
+
     def test_rollover_waits_for_each_paper_and_preserves_the_previous_selection(self):
         now = P.E._time(nr.stamp(12))
 

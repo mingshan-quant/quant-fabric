@@ -577,6 +577,8 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
     path = root/'state'/'native_paper_selections'/(selection_id+'.json')
     if path.parent.resolve() != path.parent or path.is_symlink():
         raise ValueError('native_paper_selection_path')
+    registration_identity = (inputs.get('eligibility_inputs') or {}).get('registration_identity')
+    _, expected_origin, _ = P.E._registration(registration_identity)
     prior = S.load(path)
     if prior is None and previous is not None:
         raise ValueError('native_paper_selection_changed')
@@ -589,6 +591,15 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
                 or not all(isinstance(prior[key], str) and re.fullmatch('[0-9a-f]{64}', prior[key])
                            for key in ('checkpoint_id','prepared_sha256','origin_trial_record_id'))):
             raise ValueError('native_paper_selection_identity')
+        matches = prior['origin_trial_record_id'] == expected_origin
+        if matches and registration_identity is not None:
+            marker = root/'freeze'/'forward'/(expected_origin+'-'+prior['checkpoint_id'])/'PREPARED.json'
+            _, original_marker = P._raw(marker)
+            matches = (S.digest(original_marker) == prior['prepared_sha256']
+                and json.loads(original_marker)['read_plan_inputs'].get('registration_identity') == registration_identity)
+        if not matches:
+            return None, dict(state='WAIT_PRIOR_PAPER_REGISTRATION', package_id=prior['package_id'],
+                missing=['finish_prior_selection_under_original_configuration_then_use_distinct_selection'])
         current = {key:prior[key] for key in selection_keys}
         if previous is None:
             return current, None
@@ -617,7 +628,8 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
             return None, dict(state='WAIT_NEXT_UNSIGNED_FREEZE',package_id=package,
                 missing=['current_candidate_has_original_publication'])
         origin, checkpoint = metadata['origin_trial_record_id'],metadata['checkpoint_id']
-        if (not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
+        if (origin != expected_origin
+                or not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
                 or marker != root/'freeze'/'forward'/(origin+'-'+checkpoint)/'PREPARED.json'
                 or marker.is_symlink() or marker.parent.resolve() != marker.parent):
             raise ValueError('native_paper_selection_marker')
@@ -663,8 +675,10 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if type(rollover) is not bool or rollover and not automatic_paper_selection:
             raise ValueError('native_paper_rollover_selection')
         inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
+        registration_identity = (inputs.get('eligibility_inputs') or {}).get('registration_identity')
         if inputs.get('execution_probe')is not None:
-            P.E.probe_scope(inputs['execution_probe']);report['purpose']=P.E.PROBE_KIND
+            P.E.probe_scope(inputs['execution_probe'],registration_identity=registration_identity)
+            report['purpose']=P.E.PROBE_KIND
 
         def publish(prepared, *, marker=None, provider=None):
             kw = prepared.get('publish_kwargs') or {}
@@ -716,6 +730,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             signed_files = (package, package.with_suffix('.zip'), receipt)
             pending = Path(root)/'freeze'/'forward_signing'/(package_id+'.json')
             fields = ('package_version','strategy_class','execution_probe','runtime_commission','execution_commission_path')
+            resume_inputs = {key: inputs[key] for key in fields if key in inputs}
+            if registration_identity is not None:
+                resume_inputs['registration_identity'] = registration_identity
 
             def terminal(row):
                 if not row or row.get('package_id') != package_id or row.get('checkpoint_id') != selection['checkpoint_id']:
@@ -726,7 +743,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
 
             try:
-                selected = P.resume_selected(root, selection, **{key: inputs[key] for key in fields if key in inputs})
+                selected = P.resume_selected(root, selection, **resume_inputs)
             except (OSError, ValueError, KeyError, TypeError) as error:
                 report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[type(error).__name__])
                 # A read or profile failure must not discard an original attempt whose
@@ -756,7 +773,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 if waiting is not None:
                     publish(waiting)
                 else:
-                    refreshed = P.resume_selected(root,replacement,**{key:inputs[key] for key in fields if key in inputs})
+                    refreshed = P.resume_selected(root,replacement,**resume_inputs)
                     publish(refreshed,marker=replacement['prepared_sha256'])
                 return report
             # A known unsigned selection may await its arm while an unrelated

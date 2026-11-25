@@ -304,8 +304,9 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
     ledger=Path(settings["ledger_path"])
     rows=([json.loads(line)for line in ledger.read_text().splitlines()]if ledger.suffix==".jsonl"else json.loads(ledger.read_bytes())["rows"])
     original=next(r["result"]for r in rows if r["record_id"]==result["origin_trial_record_id"])
-    capture=json.loads(current.read_bytes());first=pd.Timestamp(original["at"]).floor("min");end=pd.Timestamp(capture["price_at"])
-    left=int(pd.Timestamp(original["at"]).timestamp()*1000);right=int(end.timestamp()*1000)
+    start = pd.Timestamp(result.get("comparison_start", original["at"]))
+    capture=json.loads(current.read_bytes());first=start.floor("min");end=pd.Timestamp(capture["price_at"])
+    left=int(start.timestamp()*1000);right=int(end.timestamp()*1000)
     old=json.loads(target.read_bytes())if target.is_file()else{}
     output=dict(old,pairs={},price_sources={},status="WAIT",not_frozen=True,capture_asof=capture["as_of"])
     output.setdefault("attempts",{})
@@ -370,7 +371,8 @@ def _observe_qualification(profile, registration, start, current, target, as_of,
         from producer.forward_paper_eligibility import read_plan
         settings = json.loads(profile.read_bytes())
         kwargs = {k: settings[k] for k in ("ledger_path", "record_digest_algorithms", "commission_path")}
-        kwargs.update({k: settings[k] for k in ("risk_path", "equity_history_path", "price_path", "funding_history_path") if k in settings})
+        kwargs.update({k: settings[k] for k in ("risk_path", "equity_history_path", "price_path", "funding_history_path",
+            "registration_identity") if k in settings})
         def evaluate():
             return read_plan(**kwargs, registration_path=registration, start_path=start,
                 end_path=current, public_sources_path=current)
