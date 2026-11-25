@@ -87,6 +87,36 @@ class NativeGeneratedSupply(unittest.TestCase):
         path.write_bytes(raw)
         return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
+    def test_coarse_unready_candidate_does_not_advance_or_reserve_the_page(self):
+        request = dict(self.request, coarse={"block_size": 2})
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        with patch.object(supply, "_prepare", return_value=None):
+            value = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
+        self.assertEqual(value, supply.COARSE_WAIT)
+        self.assertFalse((self.root/supply.SCAN_STATE).exists())
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+        self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_GENERATED_INPUT")
+
+    def test_coarse_manifest_change_waits_without_touching_the_pending_origin(self):
+        trial = "cb1_" + "e"*64
+        row = research.append_trial(self.root, trial, dict(kind=supply.COARSE_KIND, state="READY",
+                        scope="c"*64, members=["rg1_"+"d"*64]))
+        before = (self.root/"records/qfthin_research.jsonl").read_bytes()
+        request = dict(self.request, coarse={"block_size": 2})
+        self.assertEqual(supply._coarse_locked(self.root, request, "a"*64), supply.COARSE_WAIT)
+        self.assertEqual((self.root/"records/qfthin_research.jsonl").read_bytes(), before)
+        self.assertEqual(list(supply._coarse_scan(self.root)), [row])
+        self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_COARSE_ORIGINAL_SCOPE")
+
+    def test_coarse_prefix_reader_does_not_hold_the_original_append_lock(self):
+        original = research.append_trial(self.root, "probe1", {"test": 1})
+        prefix = supply._coarse_scan(self.root)
+        self.assertEqual(next(prefix), original)
+        final = research.append_trial(self.root, "probe2", {"test": 2})
+        self.assertEqual(list(prefix), [])
+        self.assertEqual(list(supply._coarse_scan(self.root)), [original, final])
+
     def test_native_cursor_keeps_exact_membership_beyond_the_state_file_bound(self):
         scope = "c" * 64
         identities = ["rg1_" + sha256(str(i).encode()).hexdigest() for i in range(30_000)]

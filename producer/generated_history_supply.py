@@ -1,18 +1,25 @@
 """Turn frozen generated rule candidates into the existing native READY journal."""
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from datetime import datetime, timezone
+from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 import json
 import math
 import os
 import re
+from tempfile import TemporaryDirectory
+import threading
+import time
 
 import continuing_plan as paths
 import research_generator as generator
 import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
 from producer import node_runtime_v1, public_market_proxy_v1, research_funding_clock
-from producer.historical_return_strategy import from_candidate
+from producer.backtest_observation import _terminal_open_only
+from producer.historical_return_strategy import cost_breakdown, from_candidate
 
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
@@ -172,6 +179,9 @@ def refill(root):
     request_sha = sha256(raw).hexdigest()
     try:
         with core.lock(root / "state/.core-research.lock", wait=False):
+            request = json.loads(raw)
+            if "coarse" in request:
+                return _coarse_locked(root, request, request_sha)
             return _refill_locked(root, raw, request_sha)
     except (core.LockBusy, _Paused):
         return None
@@ -290,7 +300,7 @@ def _refill_locked(root, raw, request_sha):
     prior_cursor = current.get("cursor")
     cursor = _restore_cursor(root, scope, prior_cursor)
     latest = {}
-    rows = _campaign_rows(root, journal, request_sha, latest) if journal.is_file() else ()
+    rows = _coarse_rows(_campaign_rows(root, journal, request_sha, latest), {}) if journal.is_file() else ()
     page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=1)
     if latest and latest["state"] != "DECIDED":
         trial = latest["trial"]
@@ -338,3 +348,416 @@ def _refill_locked(root, raw, request_sha):
             and next_cursor["next_index"] > last_index):
         return SCAN_ADVANCED
     return result
+
+
+class _CoarseFrozenFailure(ValueError):
+    """Known invalid input or replay under the original immutable block."""
+
+
+def _configured_member(request):
+    """Read a native prepared invocation, retaining every economic difference."""
+    argv = request["argv"]
+    binding = request["binding"]
+    trial = binding["experiment_id"]
+    if (argv[:3] != ["-m", "freqtrade", "backtesting"]
+            or argv.count("--config") != 1
+            or not re.fullmatch(r"rg1_[0-9a-f]{64}", trial)):
+        raise _CoarseFrozenFailure("coarse_native_request")
+    config_path = Path(argv[argv.index("--config") + 1])
+    if (not config_path.is_absolute() or config_path.resolve() != config_path
+            or not config_path.is_file() or config_path.stat().st_size > 65536):
+        raise _CoarseFrozenFailure("coarse_config_path")
+    raw = config_path.read_bytes()
+    if sha256(raw).hexdigest() != binding["execution_config_sha256"]:
+        raise _CoarseFrozenFailure("coarse_config_pin")
+    config = json.loads(raw)
+    exchange = config["exchange"]
+    if (config["dry_run"] is not True or config["strategy"] != "QFHistoricalReturn"
+            or config["trading_mode"] != "futures" or config["margin_mode"] != "isolated"
+            or config["timeframe"] != "1h" or len(exchange["pair_whitelist"]) != 1
+            or config["max_open_trades"] != 1 or any(exchange.get(k) for k in ("key", "secret", "password"))):
+        raise _CoarseFrozenFailure("coarse_supported_recipe")
+    settings = config["qf_return_history"]
+    if (set(settings) != {"lookback_hours", "hold_hours", "threshold", "end"}
+            or any(type(settings[k]) is not int or settings[k] < 1 for k in ("lookback_hours", "hold_hours"))
+            or type(settings["threshold"]) not in (int, float) or not math.isfinite(settings["threshold"])):
+        raise _CoarseFrozenFailure("coarse_member_coordinates")
+    common = deepcopy(config)
+    for key in ("db_url", "user_data_dir"):
+        common.pop(key)
+    for key in ("hold_hours", "threshold"):
+        common["qf_return_history"].pop(key)
+    for path_flag in ("--config", "--userdir", "--backtest-directory"):
+        if argv.count(path_flag) != 1:
+            raise _CoarseFrozenFailure("coarse_native_request")
+    flags = zip(argv[3::2], argv[4::2], strict=True)
+    common_args = [(k, v) for k, v in flags if k not in ("--config", "--userdir", "--backtest-directory")]
+    common_binding = {k: binding[k] for k in ("data_sha256", "strategy_sha256",
+        "research_funding_clock", "generated_return_costs", "backtest_valuation_grid")}
+    return trial, settings, (common, common_args, common_binding, request["engine"])
+
+
+def _evaluate_block(requests, *, minimum_trades, has_result, emit):
+    """Evaluate one compatible block in an existing isolated native worker.
+
+    The caller owns the frozen-data cache and the durable member destinations.
+    Check every member before SDK startup. Keep successful member results as
+    soon as they finish, so a later failure cannot replace them with guesses.
+    """
+    import freqtrade
+    from freqtrade.commands import Arguments
+    from freqtrade.commands.optimize_commands import setup_optimize_configuration
+    from freqtrade.data import history
+    from freqtrade.data.converter import trim_dataframes
+    from freqtrade.enums import RunMode
+    from freqtrade.optimize.backtesting import Backtesting
+
+    if (freqtrade.__version__ != "2026.10" or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"
+            or sorted(p.name for p in Path("/sys/class/net").iterdir()) != ["lo"]):
+        raise _CoarseFrozenFailure("coarse_official_keyless_sdk_required")
+    if not requests or type(minimum_trades) is not int or minimum_trades < 1:
+        raise _CoarseFrozenFailure("coarse_block_contract")
+    members = [_configured_member(req) for req in requests]
+    ids = {item[0] for item in members}
+    if len(ids) != len(members) or any(item[2] != members[0][2] for item in members):
+        raise _CoarseFrozenFailure("coarse_mixed_or_duplicate_block")
+    todo = [(trial, settings) for trial, settings, _ in members if not has_result(trial)]
+    if not todo:
+        return
+
+    first = requests[0]
+    binding = first["binding"]
+    raw_funding = binding["research_funding_clock"]["contract"]
+    state = research_funding_clock.install(raw_funding)
+    try:
+        args = Arguments(first["argv"][2:]).get_parsed_arg()
+        engine = Backtesting(setup_optimize_configuration(args, RunMode.BACKTEST))
+        data, timerange = engine.load_bt_data()
+        strategy, = engine.strategylist
+        engine._set_strategy(strategy)
+        processed = strategy.advise_all_indicators(data)
+        start, end = history.get_timerange(trim_dataframes(processed, timerange, engine.required_startup))
+        _terminal_open_only(processed, start, end, binding)
+        for trial, settings in todo:
+            strategy.hold_hours = settings["hold_hours"]
+            strategy.threshold = settings["threshold"]
+            isolated = {pair: frame.copy(deep=True) for pair, frame in processed.items()}
+            original = engine.backtest(isolated, start_date=start, end_date=end)
+            native_rows = original["results"]
+            rows = native_rows.to_dict("records")
+            trades = []
+            for row in rows:
+                trade = {k: row[k] for k in ("pair", "amount", "open_rate", "close_rate",
+                    "profit_abs", "funding_fees", "fee_open", "fee_close", "exit_reason",
+                    "is_open", "is_short", "leverage", "orders")}
+                for label in ("open", "close"):
+                    trade[label + "_timestamp"] = int(row[label + "_date"].timestamp() * 1000)
+                trades.append(trade)
+            exact_net = sum((Decimal(str(t["profit_abs"])) for t in trades), Decimal(0))
+            # The original ZIP reports pandas' sum. A binary rounding tail
+            # from that reporting sum must not turn an exact zero into a survivor.
+            reported_net = float(native_rows["profit_abs"].sum()) if trades else 0.0
+            try:
+                costs = cost_breakdown(trades, reported_net, binding["generated_return_costs"], settings)
+            except ValueError as error:
+                if str(error) not in ("historical_return_unmodelled_trade", "historical_return_net_reconciliation"):
+                    raise
+                raise _CoarseFrozenFailure(str(error)) from error
+            verdict = "INSUFFICIENT" if len(trades) < minimum_trades else "ADVANCE" if exact_net > 0 else "REJECT"
+            emit(trial, dict(state=verdict, candidate=trial, settings=settings,
+                trades=trades, costs=costs, engine=freqtrade.__version__, ranking_eligible=False))
+    finally:
+        state["restore"]()
+
+
+COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
+COARSE_WAIT = "WAIT_COARSE_PREPARATION"
+
+
+def _coarse_rows(rows, pending):
+    """Expand verified block membership for the same generator's dedup reader."""
+    for row in rows:
+        body = row.get("result", {})
+        if isinstance(body, dict) and body.get("kind") == COARSE_KIND:
+            block = row["experiment_id"]
+            state = body["state"]
+            if not research._offline_record_digest_valid(row):
+                raise ValueError("coarse_block_record_digest")
+            if state == "READY":
+                if block in pending:
+                    raise ValueError("coarse_block_duplicate_ready")
+                pending[block] = row
+                for trial in body["members"]:
+                    yield {"trial_id": trial, "status": "READY"}
+            elif state in ("DECIDED", "FAILED"):
+                pending.pop(block, None)
+        yield row
+
+
+def _coarse_scan(root):
+    """Capture a complete append-only prefix without holding the writer lock to parse it."""
+    journal = root / "records/qfthin_research.jsonl"
+    with core.lock(root / "state/.core-write.lock"):
+        try:
+            stream = journal.open("rb")
+        except FileNotFoundError:
+            return
+        limit = os.fstat(stream.fileno()).st_size
+    with stream:
+        remaining = limit
+        while remaining:
+            raw = stream.readline(min(remaining, core.MAX_STATE + 1))
+            if not raw.endswith(b"\n") or len(raw) > core.MAX_STATE:
+                raise ValueError("coarse_journal_prefix_incomplete")
+            row = json.loads(raw)
+            if type(row) is not dict:
+                raise ValueError("journal_record_object")
+            remaining -= len(raw)
+            yield row
+
+
+def _coarse_wait(root, state, **details):
+    with core.snapshot_writes(root, wait=False):
+        core.observe_changed(root, nr_evaluation=dict(state=state, **details))
+
+
+def _coarse_seal(root, path, value):
+    raw = core.canonical(value) + b"\n"
+    with core.snapshot_writes(root):
+        core.exclusive(path, raw)
+    return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
+
+
+def _coarse_next(root, request, scope, request_sha, current, campaign, universe):
+    """Reserve one finite page. A committed READY also retains its continuation."""
+    if current.get("stop"):
+        return None
+    prior = current.get("cursor")
+    cursor = _restore_cursor(root, scope, prior)
+    rows = _coarse_rows(_coarse_scan(root), {})
+    page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=request["coarse"]["block_size"])
+    specs = {}
+    rejected = []
+    for candidate in page["candidates"]:
+        trial = candidate["trial_id"]
+        if candidate["status"] != "PROPOSED":
+            _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=candidate["data_pending_reasons"])
+            return COARSE_WAIT
+        template = request["templates"].get(candidate["symbol"])
+        if template is None:
+            rejected.append(dict(trial=trial, reason="NO_TEMPLATE_IN_FROZEN_SCOPE"))
+            continue
+        try:
+            from_candidate(candidate)
+        except ValueError:
+            rejected.append(dict(trial=trial, reason="UNSUPPORTED_FROZEN_RECIPE"))
+            continue
+        spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha)
+        if spec is None:
+            _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=["PREPARATION_UNREADY"])
+            return COARSE_WAIT
+        specs[trial] = spec
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        scanned = page["scanned_total"]
+        updated = dict(scope=scope, cursor=_store_cursor(root, scope, prior, page),
+                       scanned=scanned, emitted=page["emitted_total"],
+                       stop="FROZEN_CAMPAIGN_SCANNED" if page["next_cursor"] is None else None)
+        origin = None
+        if specs or rejected:
+            block = "cb1_" + core.digest([scope, scanned, list(specs), rejected])
+            ready = dict(cursor=updated, members=specs, rejected=rejected,
+                         minimum_trades=campaign["selection"]["minimum_trades"])
+            raw = core.canonical(ready) + b"\n"
+            if len(raw) > core.MAX_STATE:
+                raise ValueError("coarse_ready_bound")
+            pin = _coarse_seal(root, root / "records" / block / "READY.json", ready)
+            origin = research.append_trial(root, block, dict(kind=COARSE_KIND, state="READY",
+                scope=scope, scanned=scanned, ready=pin, members=list(specs), registered_at=core.now()))
+        core.atomic(root / SCAN_STATE, updated)
+    return origin
+
+
+def _coarse_plan(root, origin):
+    ref = origin["result"]["ready"]
+    base = paths._safe(root, "records/" + origin["experiment_id"])
+    if ref["path"] != str(base / "READY.json"):
+        raise ValueError("coarse_ready_path")
+    value = _read(root, ref)
+    if (list(sorted(value["members"])) != list(sorted(origin["result"]["members"]))
+            or value["cursor"]["scope"] != origin["result"]["scope"]
+            or value["cursor"]["scanned"] != origin["result"]["scanned"]):
+        raise ValueError("coarse_ready_membership")
+    return base, value
+
+
+def _coarse_latest(root, origin):
+    state = origin
+    for row in _coarse_scan(root):
+        if row.get("experiment_id") != origin["experiment_id"] or row == origin:
+            continue
+        body = row["result"]
+        next_state = {"READY": "RUNNING", "RUNNING": "RESULT"}.get(state["result"]["state"])
+        if (row.get("correction_of") != state["record_id"]
+                or not research._offline_record_digest_valid(row)
+                or body["kind"] != COARSE_KIND
+                or body["registration_record_id"] != origin["record_id"]
+                or body["state"] != next_state):
+            raise ValueError("coarse_lifecycle_changed")
+        state = row
+    return state
+
+
+def _coarse_result(root, origin, base, plan):
+    """Resume only the missing members of the same READY, using the original SDK."""
+    state = _coarse_latest(root, origin)
+    binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
+    name = origin["experiment_id"]
+    if state["result"]["state"] == "READY":
+        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
+                                     correction_of=state["record_id"])
+    by_trial = {}
+
+    def known(trial):
+        path = base / "members" / (trial + ".json")
+        if not path.is_file():
+            return False
+        doc = json.loads(history._regular(path, 64_000_000))
+        result = doc["value"]
+        if (doc["sha256"] != core.digest(result) or result["candidate"] != trial
+                or doc["registration_record_id"] != origin["record_id"]):
+            raise _CoarseFrozenFailure("coarse_member_result_changed")
+        by_trial[trial] = dict(trial=trial, state=result["state"], trades=len(result["trades"]),
+            costs=result["costs"], path=str(path), sha256=core.file_hash(path))
+        return True
+
+    def emit(trial, result):
+        path = base / "members" / (trial + ".json")
+        document = dict(registration_record_id=origin["record_id"], value=result, sha256=core.digest(result))
+        if len(core.canonical(document)) + 1 > 64_000_000:
+            raise ValueError("coarse_member_result_bound")
+        _coarse_seal(root, path, document)
+        known(trial)
+
+    def decide(row):
+        return research.append_trial(root, name, dict(binding, state="DECIDED", result=row["record_id"],
+            decision="COARSE_DEVELOPMENT_ONLY"), correction_of=row["record_id"], stamp_decided_at=True)
+
+    if state["result"]["state"] == "RESULT":
+        summary = _read(root, state["result"]["output"])
+        if (not all(known(trial) for trial in plan["members"])
+                or summary["members"] != [by_trial[key] for key in sorted(by_trial)]):
+            raise ValueError("coarse_result_members_changed")
+        return decide(state)
+
+    wall, cpu = time.monotonic(), time.process_time()
+    try:
+        with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
+            scratch = Path(stage)
+            local_journal = scratch / "records/qfthin_research.jsonl"
+            local_journal.parent.mkdir()
+            local_journal.touch()
+            (scratch / "state").mkdir()
+            groups = {}
+            for trial, spec in plan["members"].items():
+                if known(trial):
+                    continue
+                # The ordinary immutable stage is temporary here. Frozen sources
+                # and data are the original pins, and a coarse run never creates
+                # a single-candidate child or claims its fine-evaluation namespace.
+                context = history._build(scratch, trial, spec, admit=False)
+                native_request = context["request"]
+                key = core.digest(_configured_member(native_request)[2])
+                group = groups.setdefault(key, (context["cache"], context["cache_port"], []))
+                group[2].append(native_request)
+            for cache, port, requests in groups.values():
+                server = public_market_proxy_v1.Server(("127.0.0.1", port), cache)
+                worker = threading.Thread(target=server.serve_forever, daemon=True)
+                worker.start()
+                try:
+                    _evaluate_block(requests, minimum_trades=plan["minimum_trades"], has_result=by_trial.__contains__, emit=emit)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+                    worker.join()
+    except _CoarseFrozenFailure as error:
+        # Only fixed-input or fixed-result contract failures use this terminal
+        # path. Uncertain I/O and interrupted execution keep the original claim.
+        completed = [by_trial[key] for key in sorted(by_trial)]
+        unobserved = sorted(set(plan["members"]) - by_trial.keys())
+        pin = _coarse_seal(root, base / "FAILURE.json", dict(reason=str(error),
+            completed=completed, unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS"))
+        return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
+            completed_at=core.now()), correction_of=state["record_id"])
+    if set(by_trial) != set(plan["members"]):
+        raise ValueError("coarse_block_incomplete")
+    # If RESULT publication was interrupted after all member writes, recompute
+    # only the summary from the bytes already present. Timings belong to the
+    # execution attempt, separate from the reproducible member evidence.
+    summary = dict(members=[by_trial[key] for key in sorted(by_trial)], rejected=plan["rejected"],
+                   advance=sorted(key for key, value in by_trial.items() if value["state"] == "ADVANCE"),
+                   ranking_eligible=False)
+    pin = _coarse_seal(root, base / "RESULT.json", summary)
+    state = research.append_trial(root, name, dict(binding, state="RESULT", output=pin, completed_at=core.now(),
+        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu),
+        correction_of=state["record_id"])
+    return decide(state)
+
+
+def _coarse_locked(root, request, request_sha):
+    """Keep at most one prepared successor while the current block runs."""
+    from producer import runtime_context_v1
+
+    if (set(request) != {"campaign", "universe", "templates", "coarse"}
+            or set(request["coarse"]) != {"block_size"}
+            or type(request["coarse"]["block_size"]) is not int or request["coarse"]["block_size"] < 2):
+        raise ValueError("coarse_campaign_fields")
+    scope = core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
+    current = core.load(root / SCAN_STATE, {})
+    pending = {}
+    for _ in _coarse_rows(_coarse_scan(root), pending):
+        pass
+    if any(row["result"]["scope"] != scope for row in pending.values()):
+        _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
+        return COARSE_WAIT
+    if current.get("scope") != scope:
+        current = {}
+    if pending:
+        newest = next(reversed(pending.values()))
+        _, ready = _coarse_plan(root, newest)
+        if ready["cursor"]["scanned"] > current.get("scanned", 0):
+            current = ready["cursor"]
+    if (root / "records/qfthin_research.jsonl").is_file() and history.other_running(root, None):
+        return None
+    if not pending and current.get("stop"):
+        return None
+    if not runtime_context_v1.execution_guard(root)["ok"]:
+        return None
+    campaign = _read(root, request["campaign"])
+    universe = _read(root, request["universe"])
+    if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+        return None
+    next_block = None
+    if not pending:
+        origin = _coarse_next(root, request, scope, request_sha, current, campaign, universe)
+        if origin == COARSE_WAIT:
+            return COARSE_WAIT
+        if origin is None:
+            return SCAN_ADVANCED
+        base, ready = _coarse_plan(root, origin)
+        current = ready["cursor"]
+    else:
+        origin = next(iter(pending.values()))
+        base, ready = _coarse_plan(root, origin)
+    with ThreadPoolExecutor(max_workers=1) as preparation:
+        if len(pending) < 2 and not current.get("stop"):
+            next_block = preparation.submit(_coarse_next, root, request, scope, request_sha, current, campaign, universe)
+        final = _coarse_result(root, origin, base, ready)
+        following = next_block.result() if next_block is not None else None
+    observation = dict(state="COARSE_BLOCK_"+final["result"]["state"], result_record_id=final["record_id"],
+        block=origin["experiment_id"], ready_members=len(ready["members"]),
+        prepared_successor=following["experiment_id"] if isinstance(following, dict) else None,
+        successor_state=following if following == COARSE_WAIT else None)
+    with core.snapshot_writes(root):
+        core.observe(root, nr_evaluation=observation)
+    return SCAN_ADVANCED
