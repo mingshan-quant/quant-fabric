@@ -24,6 +24,7 @@ class PaperOutcome(unittest.TestCase):
         from producer.nr_paper_process import load_staged
 
         f = self.f = arm.PaperProcess()
+        f.peer_signal = True
         self.addCleanup(f.doCleanups)
         f.setUp()
         self.staged = f.stage()
@@ -78,6 +79,7 @@ class PaperOutcome(unittest.TestCase):
     def test_authorized_native_close(self):
         from executor.daily_probe_ctl import stamp
         from executor.feedback_v1 import native_bytes
+        from executor.position_policy import LiquidationStopRefusal
         from freqtrade.enums import ExitCheckTuple, ExitType
         from freqtrade.persistence import Trade
         from producer.nr_paper_process import plan_before_entry
@@ -87,6 +89,19 @@ class PaperOutcome(unittest.TestCase):
         from threading import Barrier, get_ident
 
         self.poll()
+        peer = self.f.pairs[1]
+        refusal = LiquidationStopRefusal(100, 1, 1, 90, 100, 0,
+                                         {'source_sha256': 'a' * 64, 'observed_at': None})
+        refusal.observation['entry_price'] = datetime.now(timezone.utc)
+        with patch('executor.position_policy.native_plan', side_effect=refusal):
+            with self.assertRaises(LiquidationStopRefusal) as refused:
+                plan_before_entry(self.bot, self.record, self.staged, peer, 100., 'long')
+        self.assertIs(refused.exception, refusal)
+        with patch.object(self.bot.exchange, 'dry_run_liquidation_price', side_effect=lambda **kw: kw['open_rate']):
+            for price in (100., 100.01):
+                with self.assertRaises(LiquidationStopRefusal):
+                    plan_before_entry(self.bot, self.record, self.staged, peer, price, 'long')
+        self.assertEqual(Trade.get_open_trades(), [])
         order, position = plan_before_entry(self.bot, self.record, self.staged, self.pair, self.f.rates[self.pair], 'long')
         plan_path, = (self.state/'paper_entry_plans').glob('*.json')
         def pins():
@@ -201,6 +216,52 @@ class PaperOutcome(unittest.TestCase):
         closed_pins = pins()
         round_with_originals = read_closed_round(self.f.state_root, **closed_pins, include_originals=True)
         self.assertEqual({k:v for k,v in round_with_originals.items() if k!='originals'}, result)
+        peer_observations = json.loads(round_with_originals['originals']['peer_refusals'])
+        self.assertEqual(peer_observations['state'], 'OBSERVED')
+        self.assertEqual(len(peer_observations['receipts']), 2)
+        self.assertEqual(len(peer_observations['wallets']), 2)
+        self.assertNotIn(position['source_sha256'], peer_observations['wallets'])
+        for raw in peer_observations['receipts'].values():
+            refusal = json.loads(raw)['refusal']
+            saved_wallet = json.loads(peer_observations['wallets'][refusal['account_source_sha256']])
+            self.assertEqual(saved_wallet['observed_at'], refusal['account_observed_at'])
+        refusal_dir = paper_slot_directory(self.state/'paper_entry_refusals', peer, signal)
+        invalid = refusal_dir/('a'*64+'.json')
+        invalid.write_bytes(b'{}')
+        invalid_originals = read_closed_round(self.f.state_root, **closed_pins, include_originals=True)
+        self.assertEqual(json.loads(invalid_originals['originals']['peer_refusals'])['state'], 'INCOMPLETE')
+        self.assertEqual(invalid_originals['round_execution'], result['round_execution'])
+        invalid.unlink()
+        original_receipt = json.loads(next(iter(peer_observations['receipts'].values())))
+        for corrupt in (arm.P.S.canonical(dict(original_receipt, signal_at=0)), b'[' * 3500 + b']' * 3500):
+            with self.subTest(malformed=corrupt[:48]):
+                invalid = refusal_dir/(arm.P.S.digest(corrupt)+'.json')
+                invalid.write_bytes(corrupt)
+                try:
+                    rejected = read_closed_round(self.f.state_root, **closed_pins, include_originals=True)
+                    self.assertEqual(json.loads(rejected['originals']['peer_refusals'])['state'], 'INCOMPLETE')
+                    self.assertEqual(rejected['round_execution'], result['round_execution'])
+                finally:
+                    invalid.unlink()
+        foreign_wallet = json.loads(next(iter(peer_observations['wallets'].values())))
+        foreign_wallet.pop('source_sha256')
+        foreign_wallet['account_scope'] = ['TEST','binance','different-paper-account']
+        foreign_pin = arm.P.S.digest(foreign_wallet)
+        foreign = self.state/'paper_wallet_before_entry'/(foreign_pin+'.json')
+        foreign.write_bytes(arm.P.S.canonical(dict(foreign_wallet, source_sha256=foreign_pin)))
+        forged_receipt = dict(original_receipt, refusal=dict(original_receipt['refusal'],
+            account_source_sha256=foreign_pin, account_observed_at=foreign_wallet['observed_at']))
+        corrupt = arm.P.S.canonical(forged_receipt)
+        invalid = refusal_dir/(arm.P.S.digest(corrupt)+'.json')
+        invalid.write_bytes(corrupt)
+        try:
+            rejected = read_closed_round(self.f.state_root, **closed_pins, include_originals=True)
+            self.assertEqual(json.loads(rejected['originals']['peer_refusals']),
+                             {'state':'INCOMPLETE', 'reason':'nr_paper_outcome_peer_refusal_wallet_pin'})
+            self.assertEqual(rejected['round_execution'], result['round_execution'])
+        finally:
+            invalid.unlink()
+            foreign.unlink()
         start = Barrier(2, timeout=10)
         def first_retain():
             start.wait()

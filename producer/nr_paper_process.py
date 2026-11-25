@@ -10,6 +10,7 @@ from contextlib import nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import json
+import logging
 from numbers import Integral
 import os
 from pathlib import Path
@@ -334,7 +335,7 @@ def config_for_worker(receipt, *, account_policy, simulation_wallet, paper_commi
 def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     """Persist the native plan and its prior wallet from the same registered paper worker."""
     from executor.freqtrade_bootstrap import loaded_strategy_source
-    from executor.position_policy import native_plan, policy_for
+    from executor.position_policy import LiquidationStopRefusal, native_plan, policy_for
     from freqtrade.freqtradebot import FreqtradeBot
     from producer.paper_account_snapshot import flat_wallet_before_entry
     folder, public = _check_stage(stage_receipt)
@@ -395,7 +396,8 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     package = stage_receipt['package_sha256']
     check_paper_opening(public, binding['account_gate_scope'])
     policy = policy_for(binding['account_gate_scope'])
-    _need(0 <= (datetime.now(timezone.utc)-closed.pop()).total_seconds() < policy['signal_ttl_seconds'],
+    signal_at, = closed
+    _need(0 <= (datetime.now(timezone.utc)-signal_at).total_seconds() < policy['signal_ttl_seconds'],
           'signal_ttl')
     _need(core.digest(policy) == public.get('position_policy_sha256'), 'registered_position_policy')
     _need(binding['run_id'] == run_id and binding['package_sha256'] == package and binding['pairs'] == public['pairs']
@@ -413,8 +415,24 @@ def plan_before_entry(bot, binding, stage_receipt, pair, rate, side):
     _need('available_capital' not in bot.config and bot.config['max_open_trades'] in (-1, float('inf'))
           and Path(bot.config['user_data_dir']) == Path(expected['user_data_dir']), 'worker_capital_or_data')
     _need(bot.config['order_types'] == expected['order_types'], 'worker_order_types')
-    with fees.use(pair, roles) if dynamic_fees else nullcontext():
-        order, position = native_plan(bot, binding, {'account_gate':account}, pair, rate, side, bot.strategy.order_types['entry'])
+    try:
+        with fees.use(pair, roles) if dynamic_fees else nullcontext():
+            order, position = native_plan(bot, binding, {'account_gate':account}, pair, rate, side,
+                                          bot.strategy.order_types['entry'])
+    except LiquidationStopRefusal as exc:
+        from producer.paper_forward_comparison import paper_slot_directory
+
+        closed_at = signal_at.isoformat().replace('+00:00', 'Z')
+        try:
+            original = dict(run_id=run_id, package_sha256=package, public_config_sha256=stage_receipt['public_config_sha256'],
+                            pair=pair, side=side, signal_at=closed_at, at=datetime.now(timezone.utc).isoformat(),
+                            context_sha256=core.digest(opportunities[pair].encode()), refusal=exc.observation)
+            directory = paper_slot_directory(folder.parent/'state/paper_entry_refusals', pair, closed_at)
+            raw = core.canonical(original)
+            core.exclusive(directory/(core.digest(raw)+'.json'), raw)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
+            logging.getLogger(__name__).warning('paper_entry_refusal_evidence_unavailable type=%s', type(error).__name__)
+        raise
     if dynamic_fees:
         position['paper_fee_source_sha256'] = fee_sha
         decisions = decision_rows(raw_fees, fees.policy, opportunities, opportunity_flags)
