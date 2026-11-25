@@ -160,6 +160,44 @@ class Papers(unittest.TestCase):
             with self.assertRaisesRegex(B.Refusal, "REGULAR_BOUND"):
                 self.capture()
 
+    def test_funding_publication_temporary_is_not_a_paper_original(self):
+        source = self.model.parent.parent / "qf_forward_dd_sources_107f2cfafb2bf974.json"
+        source.write_bytes(b'{"funding":"sealed"}')
+        temporary = source.with_name(source.name + ".m5n26eq6.tmp")
+        original = tarfile.TarFile.addfile
+        def publish_temporary(archive, info, fileobj=None):
+            result = original(archive, info, fileobj)
+            if info.name.endswith("model.bin"):
+                temporary.write_bytes(b'{"funding":"incomplete')
+            return result
+        with patch.object(tarfile.TarFile,"addfile",publish_temporary):
+            raw, meta = self.capture()
+        original_name = "papers/" + str(source.relative_to(self.papers))
+        self.assertIn(original_name, meta["files"])
+        self.assertNotIn(original_name + ".m5n26eq6.tmp", meta["files"])
+        self.assertTrue(temporary.exists())
+        restored = self.root / "funding-temp-restore"
+        restored.mkdir()
+        self.assertEqual(B.restore_tree(raw, restored, modules=(existing.S,existing.F))["state"],"RESTORE_VERIFIED")
+        self.assertEqual((restored/original_name).read_bytes(),source.read_bytes())
+        unrelated = source.with_name("unrelated.json.m5n26eq6.tmp")
+        unrelated.write_bytes(b"opaque original")
+        _, meta = self.capture()
+        self.assertIn("papers/" + str(unrelated.relative_to(self.papers)), meta["files"])
+        temporary.unlink()
+        temporary.symlink_to(source)
+        with self.assertRaisesRegex(B.Refusal,"DATA_SYMLINK"):
+            self.capture()
+        temporary.unlink()
+        def publish_final(archive, info, fileobj=None):
+            result = publish_temporary(archive, info, fileobj)
+            if info.name.endswith("model.bin"):
+                temporary.write_bytes(b'{"funding":"new original"}')
+                os.replace(temporary,source)
+            return result
+        with patch.object(tarfile.TarFile,"addfile",publish_final),self.assertRaisesRegex(B.Refusal,"PAPER_CHANGED"):
+            self.capture()
+
     def test_nested_rule_arms_and_top_minute_wal_restore_with_all_parents(self):
         expected = {"papers/freqai/trades.dryrun.sqlite"}
         for scope in ("rules/fade", "rules/follow", "minute-baseline"):

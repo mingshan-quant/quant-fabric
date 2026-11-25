@@ -406,7 +406,15 @@ def paper_inventory(root):
    selected += [models,*sorted(models.rglob('*'))]
   if not nested and(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
   for path in selected:
-   name='papers/'+str(path.relative_to(root));safe_name(name);st=path.lstat()
+   name='papers/'+str(path.relative_to(root));safe_name(name)
+   publication=re.fullmatch(r'(.+)\.[a-z0-9_]{8}\.tmp',name)
+   funding_temp=publication is not None and streamed_data_file(publication[1])
+   # The funding writer atomically replaces the published JSON with this sibling.
+   try:st=path.lstat()
+   except FileNotFoundError:
+    if funding_temp:continue
+    raise
+   if funding_temp and stat.S_ISREG(st.st_mode)and st.st_nlink==1:continue
    need(not stat.S_ISLNK(st.st_mode),'DATA_SYMLINK')
    if stat.S_ISDIR(st.st_mode):
     mode=stat.S_IMODE(st.st_mode)
