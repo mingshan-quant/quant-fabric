@@ -62,6 +62,25 @@ def _read(root, pin):
     return json.loads(raw)
 
 
+def _reserved_window_wait(root, campaign, scope):
+    profiles = paths.research_queue(root)
+    if profiles is None:
+        current = paths.node_research(root)
+        profiles = [current] if current is not None else []
+    reserved = dict.fromkeys(interval for pin in profiles for interval in pin["value"]["reserved_intervals"])
+    for interval in reserved:
+        start, end = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+                      for value in interval.split("-"))
+        for window in campaign["split"]["windows"]:
+            left, right = (datetime.fromisoformat(window[key].replace("Z", "+00:00"))
+                           for key in ("start", "end"))
+            if left < end and start < right:
+                _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope,
+                             reserved_interval=interval)
+                return True
+    return False
+
+
 def _prepare(root, candidate, template, as_of, campaign_sha):
     trial = candidate["trial_id"]
     if candidate["status"] != "PROPOSED":
@@ -297,6 +316,8 @@ def _refill_locked(root, raw, request_sha):
     if set(request) != {"campaign", "universe", "templates"}:
         raise ValueError("generated_history_campaign_fields")
     campaign = _read(root, request["campaign"])
+    if _reserved_window_wait(root, campaign, scope):
+        return COARSE_WAIT
     universe = _read(root, request["universe"])
     as_of = campaign["source_cutoff"]
     if datetime.fromisoformat(as_of.replace("Z", "+00:00")) > datetime.now(timezone.utc):
@@ -537,6 +558,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     """Reserve one finite page. A committed READY also retains its continuation."""
     if current.get("stop"):
         return None
+    if _reserved_window_wait(root, campaign, scope):
+        return COARSE_WAIT
     prior = current.get("cursor")
     cursor = _restore_cursor(root, scope, prior)
     rows = _coarse_rows(_coarse_scan(root), {})
@@ -838,6 +861,8 @@ def _coarse_advance_scope(root, request, request_sha, scope):
     if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
         raise ValueError("coarse_successor_unchanged_campaign")
     campaign = _read(root, following["campaign"])
+    if _reserved_window_wait(root, campaign, scope):
+        return COARSE_WAIT
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
         _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
         return COARSE_WAIT

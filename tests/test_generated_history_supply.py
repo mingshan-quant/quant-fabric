@@ -98,6 +98,36 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(list(supply._coarse_scan(self.root)), [])
         self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_GENERATED_INPUT")
 
+    def test_reserved_window_in_later_profile_blocks_generated_development(self):
+        busy = "20261006-20261009"
+        profiles = [
+            {"value": {"reserved_intervals": ["20261015-20261020"]}},
+            {"value": {"reserved_intervals": [busy]}},
+        ]
+        campaign = supply._read(self.root, self.request["campaign"])
+        universe = supply._read(self.root, self.request["universe"])
+        current = dict(self.request, coarse={"block_size": 2})
+        next_campaign = self.pin(self.root / "following-campaign.json", dict(campaign, campaign_id="different"))
+        following = self.pin(self.root / "following.json", dict(current, campaign=next_campaign))
+        pointer = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(supply.paths, "research_queue", return_value=profiles), patch.object(
+                supply.generator, "generate_page", wraps=supply.generator.generate_page) as generate:
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+            self.assertEqual(supply._coarse_next(
+                self.root, current, "a" * 64, "b" * 64, {}, campaign, universe), supply.COARSE_WAIT)
+            self.assertEqual(supply._coarse_advance_scope(
+                self.root, dict(current, successor_request=following), "b" * 64, "a" * 64), supply.COARSE_WAIT)
+            generate.assert_not_called()
+        evaluation = supply.core.state_locked(self.root)["nr_evaluation"]
+        self.assertEqual((evaluation["state"], evaluation["reserved_interval"]),
+                         ("WAIT_GENERATED_RESERVED_WINDOW", busy))
+        self.assertFalse((self.root / supply.SCAN_STATE).exists())
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
+        with patch.object(supply.paths, "research_queue", return_value=profiles[:1]):
+            origin = supply._coarse_next(self.root, current, "a" * 64, "b" * 64, {}, campaign, universe)
+        self.assertEqual(origin["result"]["state"], "READY")
+
     def test_coarse_short_lookbacks_share_the_same_frozen_warmup(self):
         request = dict(self.request, coarse={"block_size": 2})
         campaign = supply._read(self.root, request["campaign"])
