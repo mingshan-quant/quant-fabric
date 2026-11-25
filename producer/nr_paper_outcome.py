@@ -12,7 +12,7 @@ from executor.account_gate_v1 import digest as gate_digest, encoded
 from executor.account_native_client import MINI_TEST_FT10_ENGINE, h, native_ft10_engine
 from executor.account_native_root import native_time
 from executor.freqtrade_supervisor import collect_native
-from producer.nr_paper_process import core, _raw, _time
+from producer.nr_paper_process import check_paper_opening, core, _raw, _time
 from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
 from producer.paper_forward_comparison import (
     PAPER_ARCHIVE_BYTES, PAPER_SHARED_STATE, paper_fee_amount_matches, paper_slot_directory,
@@ -112,6 +112,7 @@ def read_closed_round(state_root, *, run_id, package_sha256, public_config_sha25
         _need(len(rows) == 1, 'registered_run')
         record = json.loads(rows[0][0])
         scope = record['account_gate_scope']
+        check_paper_opening(public, scope)
         account = [scope[k] for k in ('environment','exchange','account_id')]
         scope_key = encoded(account)
         gate_control = control['account_gate']

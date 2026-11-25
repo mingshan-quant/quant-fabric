@@ -20,7 +20,7 @@ from executor.freqtrade_consumer import Consumer
 from producer.nr_paper_outcome import retain_closed_round
 from producer.nr_paper_process import _engine, _need, _raw, _time, core, read_stage, stage
 from producer.nr_paper_runtime import (
-    _lease, _loaded_worker, _selected_worker, _selection_path,
+    _access, _lease, _loaded_worker, _selected_worker, _selection_path,
     confirm_native_load, expired_native_binding, observe_native, prepare_native,
 )
 from producer.node_runtime_v1 import LOCAL_ENGINE, LOCAL_IMAGE
@@ -344,7 +344,7 @@ def main():
     pin = _raw(args.paper_policy,12000)
     policy = json.loads(pin)
     _need(core.digest(pin) == args.paper_policy_sha256 and type(policy) is dict
-          and set(policy) - {'paper_commission'} == {'account_policy','simulation_wallet'}
+          and set(policy) - {'paper_commission', 'entry_sizing'} == {'account_policy','simulation_wallet'}
           and ('paper_commission' not in policy or type(policy['paper_commission']) is dict),'custody_policy_pin')
     info = PAPER_SHARED_STATE.parent.stat()
     _need(PAPER_SHARED_STATE.parent.resolve() == PAPER_SHARED_STATE.parent and info.st_uid == 0
@@ -361,7 +361,8 @@ def main():
         root.mkdir(mode=0o700,exist_ok=True)
         pairs = json.loads(_raw(args.prepared.parent/'config_fragment.json'))['pairs']
         receipt = stage(args.prepared,args.prepared_sha256,manifest,package,pairs=pairs,state_root=root,
-                        run_id=run_id,account_policy=policy['account_policy'])
+                        run_id=run_id,account_policy=policy['account_policy'],
+                        entry_sizing=policy.get('entry_sizing'),simulation_wallet=policy['simulation_wallet'])
     public = read_fixed(Path(receipt['input_dir'])/'public_config.json',0)
     _need((public['execution_commission_read'] is None) == ('paper_commission' not in policy),
           'custody_commission_configuration')
@@ -373,10 +374,13 @@ def main():
         scope = original['account_gate_scope']
         _need(scope['source_commit'] == args.source_commit and scope['account_policy'] == policy['account_policy']
               and scope['simulation_wallet'] == str(policy['simulation_wallet'])
+              and scope.get('entry_sizing') == policy.get('entry_sizing')
               and original.get('paper_commission') == policy.get('paper_commission')
               and (original['paper_worker_uid'],original['paper_worker_gid']) == (1000,1000),'custody_resume_binding')
         binding = expired_native_binding(receipt,restore_as=original)
-        consumer = Consumer(None,root)
+        with _lease(root/'single_bot.lock'), _lease(Path(receipt['input_dir']).parent/'state/worker.lock'):
+            consumer = Consumer(None,root)
+            _access(consumer.db,0,binding['paper_worker_gid'],0o640)
     else:
         consumer,binding = prepare_native(receipt,source_commit=args.source_commit,worker_uid=1000,worker_gid=1000,**policy)
     raise SystemExit(run(consumer,binding,receipt))
