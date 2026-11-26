@@ -98,6 +98,7 @@ class FakeDocker:
  """Only the external command boundary is fake; capture/restore and Core are real."""
  def __init__(self,data,value,fail=None):
   self.data,self.value,self.fail=data,value,fail;self.calls=[];self.volumes={};self.temp=[];self.shared={}
+  self.unsigned_journal=None
  def close(self):
   for t in self.temp:t.cleanup()
  def __call__(self,argv,**kw):
@@ -119,6 +120,9 @@ class FakeDocker:
    return result(out=B.wire(dict(source=self.value["Config"]["Env"][0].split("=",1)[1],
     manifest=self.value["Config"]["Env"][1].split("=",1)[1],members=41)))
   if a[:2]==["volume","inspect"]:
+   if a[2]=="--format" and self.unsigned_journal and a[-1]==self.unsigned_journal[1]['volume']:
+    identity=self.unsigned_journal[1]
+    return result(out=B.wire(dict(Name=identity['volume'],Driver="local",CreatedAt=identity['created_at'])))
    return result(out=B.wire([self.volumes[a[2]]]))if a[2]in self.volumes else result(1,err=b"no such volume")
   if a[:2]==["volume","create"]:
    name=a[-1];labels={a[i+1].split("=",1)[0]:a[i+1].split("=",1)[1]for i,x in enumerate(a)if x=="--label"}
@@ -134,7 +138,12 @@ class FakeDocker:
    if self.fail=="source"and purpose in("capture","restore")and "verify_source(Path('/code')"in a[-1]:
     return result(2,err=b"SOURCE_MEMBER")
    if purpose=="capture":
-    with patch.object(B,"core_modules",return_value=(S,F)):B.capture_consistent(self.data,kw["stdout"])
+    if self.unsigned_journal:
+     volume=self.unsigned_journal[1]['volume']
+     if f"type=volume,src={volume},dst=/unsigned-source,readonly,volume-nocopy"not in a:
+      raise AssertionError("unsigned trial journal mount must be read-only")
+    with patch.object(B,"core_modules",return_value=(S,F)):
+     B.capture_consistent(self.data,kw["stdout"],unsigned_journal=self.unsigned_journal)
     return result()
    if purpose=="init":return result()
    if purpose=="restore":
@@ -883,6 +892,55 @@ class Backups(unittest.TestCase):
   result=B.once(p,directory,mutate_after_restore)
   self.assertEqual((result['state'],result['reason']),('FAILED','FILE_CHANGED'))
   self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),previous)
+
+ def test_unsigned_trials_restore_as_distinct_source_and_retain_on_identity_change(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired()
+  unsigned=self.root/'unsigned'
+  unsigned.mkdir()
+  unsigned_runtime,_,_=data_fixture(unsigned)
+  leaf=unsigned/B.JOURNAL
+  trial=B.wire(dict(trial='different-owner',failure='ORIGINAL_FAILED',padding='x'*650))
+  raw=trial*25000
+  self.assertGreater(len(raw),B.MINI_LIMITS['file'])
+  leaf.write_bytes(raw)
+  (unsigned_runtime/'records'/'unrelated.txt').write_bytes(b'outside selected ledger')
+  identity=dict(volume='unsigned-vol',created_at='stable-created-time')
+  fake.unsigned_journal=(unsigned,identity)
+  directory=self.root/'backups'
+  actual=B.once(p,directory,fake,unsigned_journal_volume='unsigned-vol')
+  self.assertEqual(actual['state'],'VERIFIED')
+  index=(directory/'LATEST_VERIFIED.json').read_bytes()
+  ref=B.decode(index)['history'][0]
+  receipt=B.decode((directory/ref['receipt']).read_bytes())
+  self.assertEqual(receipt['restore']['unsigned_journal'],
+                   dict(source=identity,rows=25000,sha256=B.sha(raw)))
+  with B.archive_reader(directory/ref['archive'])as archive:
+   manifest=B.validate_archive(archive)
+  self.assertEqual({n for n in manifest['files']if n.startswith(B.UNSIGNED_DIR+'/')},{B.UNSIGNED_JOURNAL})
+  self.assertEqual(manifest['files'][B.JOURNAL]['sha256'],B.sha((d/B.JOURNAL).read_bytes()))
+  self.assertEqual(manifest['files'][B.UNSIGNED_JOURNAL]['bytes'],len(raw))
+  self.assertEqual(leaf.read_bytes(),raw)
+  compile(B.helper_source('capture',unsigned_journal_source=identity),'fixture_capture','exec')
+  compile(B.helper_source('restore'),'fixture_restore','exec')
+  with (unsigned_runtime/'state/.core-snapshot-gate.lock').open('rb')as lock:
+   import fcntl
+   fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
+    self.archive(d,unsigned_journal=(unsigned,identity))
+  self.assertEqual(B.inspect_backup(p,directory,fake,unsigned_journal_volume='unsigned-vol')['unsigned_journal_source'],identity)
+  with self.assertRaisesRegex(B.Refusal,'UNSIGNED_JOURNAL_SOURCE_ALIAS'):
+   B.once(p,directory,fake,unsigned_journal_volume='data-vol')
+  observed=0
+  def changed(argv,**options):
+   nonlocal observed
+   if argv[3:6]==['volume','inspect','--format'] and argv[-1]=='unsigned-vol':
+    observed+=1
+    if observed==3:return subprocess.CompletedProcess(argv,0,
+      B.wire(dict(Name='unsigned-vol',Driver='local',CreatedAt='replacement-time')),b'')
+   return fake(argv,**options)
+  refused=B.once(p,directory,changed,unsigned_journal_volume='unsigned-vol')
+  self.assertEqual(refused['reason'],'UNSIGNED_JOURNAL_VOLUME_CHANGED')
+  self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),index)
 
  def test_full_once_and_retention_never_read_archives_as_bytes(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/'backups';original=B.read_file
