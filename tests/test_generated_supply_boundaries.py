@@ -1,0 +1,735 @@
+"""Known #747/#755 boundaries, using the real Freqtrade imports.
+
+Only market evaluation, market coverage/config and the container loopback guard
+are fixture-controlled. Pins, generator IDs, journals, CAS, quota recovery and
+cursor writes are the actual implementation. These are not throughput or
+economic measurements. expectedFailure names an open requirement, not a pass.
+"""
+from datetime import datetime, timezone
+from hashlib import sha256
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from tests import test_generated_history_supply as fixtures
+from producer import generated_history_supply as supply, freqai_research as research, runtime_context_v1
+
+
+class GeneratedSupplyBoundaries(unittest.TestCase):
+    def setUp(self):
+        self.fixture = fixtures.NativeGeneratedSupply()
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.root = self.fixture.root
+        for control in (patch.object(research, "_joint_once_loopback"),
+                        patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}),
+                        patch.object(supply, "_coarse_result", side_effect=self.fixture.complete_automatic_block)):
+            control.start()
+            self.addCleanup(control.stop)
+        # unittest does not apply expectedFailure to setUp. Build and verify
+        # evidence here so import/I/O/fixture errors cannot masquerade as an
+        # expected gap; only the explicit desired-behaviour assertion may fail.
+        if self._testMethodName == "test_boundary_a_completed_automatic_declaration_can_adopt_frozen_next_request":
+            self.boundary_evidence = self.observe_terminal_boundary()
+        elif self._testMethodName == "test_boundary_c_remaining_full_journal_scans_have_linear_work":
+            self.boundary_evidence = self.count_reads(32)
+            self.assertEqual(self.boundary_evidence["blocks"], 16)
+        elif self._testMethodName == "test_boundary_d_provenance_only_scope_change_preserves_scientific_scope":
+            self.boundary_evidence = self.observe_scope_boundary()
+        elif self._testMethodName == "test_boundary_e_partial_scientific_overlap_has_frozen_ownership":
+            self.boundary_evidence = self.observe_partial_overlap_ownership()
+
+    def origins(self):
+        return [row for row in supply._coarse_scan(self.root)
+                if row["result"].get("kind") == supply.COARSE_KIND and row["result"]["state"] == "READY"]
+
+    def drive(self, rounds=20):
+        return [supply.refill(self.root) for _ in range(rounds)]
+
+    def space(self, *, starts=("01", "02", "03"), survivors=3, thresholds=None):
+        pin = self.fixture.automatic_fixture(starts=starts, survivors=survivors)
+        value = supply._read(self.root, pin)
+        if thresholds is not None:
+            campaign = supply._read(self.root, value["campaign"])
+            campaign["families"][0]["parameter_grid"]["threshold"] = thresholds
+            value["campaign"] = self.fixture.pin(self.root / "boundary-campaign.json", campaign)
+        return value
+
+    def publish(self, value, name="boundary-space.json"):
+        pin = self.fixture.pin(self.root / name, value)
+        self.fixture.pin(self.root / supply.REQUEST, {"automatic_space": pin})
+        return pin
+
+    def test_boundary_b_waiting_middle_profile_is_isolated_then_revisited(self):
+        value = self.space()
+        value["profiles"][1]["source_cutoff"] = "2099-01-01T00:00:00Z"
+        self.publish(value)
+        self.drive()
+        self.assertEqual([row["result"]["range_index"] for row in self.origins()], [0, 2])
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(state["range_waits"]["1"]["state"], "WAIT_COARSE_SUCCESSOR_INPUT")
+        request = supply._automatic_request(self.root, state["automatic_space"], 1)
+        request_sha = sha256(supply.core.canonical(request) + b"\n").hexdigest()
+        self.assertEqual(state["range_waits"]["1"]["scope"], supply._request_scope(request, request_sha))
+        self.assertNotIn("terminal", state)
+        before = self.origins()
+
+        class Later(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2100, 1, 1, tzinfo=timezone.utc)
+
+        with patch.object(supply, "datetime", Later):
+            self.drive()
+        after = self.origins()
+        self.assertEqual(after[:2], before)
+        self.assertEqual([row["result"]["range_index"] for row in after], [0, 2, 1])
+        ids = [trial for row in after for trial in row["result"]["members"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(state["terminal"]["ranges"], 3)
+        self.assertEqual(state["range_waits"], {})
+
+    def test_waiting_first_profile_does_not_prevent_later_profiles(self):
+        value = self.space()
+        value["profiles"][0]["source_cutoff"] = "2099-01-01T00:00:00Z"
+        self.publish(value)
+        self.drive()
+        self.assertEqual([row["result"]["range_index"] for row in self.origins()], [1, 2])
+        self.assertNotIn("terminal", supply.core.load(self.root / supply.SCAN_STATE))
+
+    def test_reserved_middle_profile_does_not_publish_or_block_unreserved_work(self):
+        value = self.space(starts=("01", "03", "05"))
+        for index, end in enumerate(("02", "04", "06")):
+            profile = value["profiles"][index]
+            profile["split"]["windows"][0]["end"] = f"2026-10-{end}T00:00:00Z"
+            plan = supply._read(self.root, profile["templates"]["BTCUSDT"])
+            plan["recipe_identity"]["timerange"] = plan["recipe_identity"]["timerange"][:9] + "202610" + end
+            profile["templates"]["BTCUSDT"] = self.fixture.pin(self.root / f"reserved-template-{index}.json", plan)
+        self.publish(value)
+        with patch.object(supply.paths, "_profile_queue", return_value=[{
+                "value": {"reserved_intervals": ["20261003-20261004"]}}]):
+            self.drive()
+        self.assertEqual([row["result"]["range_index"] for row in self.origins()], [0, 2])
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(state["range_waits"]["1"]["reserved_interval"], "20261003-20261004")
+        self.assertNotIn("terminal", state)
+        self.drive()
+        self.assertEqual([row["result"]["range_index"] for row in self.origins()], [0, 2, 1])
+
+    def test_wait_after_one_page_retains_original_cursor_and_budget(self):
+        value = self.space(survivors=6, thresholds=[.01, .02, .03, .04])
+        self.publish(value)
+        prepare = supply._prepare
+        blocked = True
+
+        def wait_one(root, candidate, *args, **kwargs):
+            window = candidate["frozen_context"]["split"]["windows"][0]["start"]
+            settings = supply.from_candidate(candidate)
+            if blocked and window == "2026-10-02T00:00:00Z" and settings["threshold"] >= .03:
+                supply._coarse_wait(root, "WAIT_GENERATED_INPUT", reasons=["FIXTURE_TRANSIENT_INPUT"])
+                return supply.COARSE_WAIT
+            return prepare(root, candidate, *args, **kwargs)
+
+        with patch.object(supply, "_prepare", side_effect=wait_one):
+            self.drive()
+            before = self.origins()
+            self.assertEqual([row["result"]["range_index"] for row in before], [0, 0, 1, 2, 2])
+            self.assertNotIn("terminal", supply.core.load(self.root / supply.SCAN_STATE))
+            blocked = False
+            self.drive()
+        after = self.origins()
+        self.assertEqual(after[:-1], before)
+        self.assertEqual([row["result"]["range_index"] for row in after], [0, 0, 1, 2, 2, 1])
+        self.assertEqual(after[-1]["result"]["scanned"], 4)
+        ids = [trial for row in after for trial in row["result"]["members"]]
+        self.assertEqual(len(ids), 12)
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_wrapped_profile_READY_survives_crash_before_pointer_CAS(self):
+        value = self.space()
+        value["profiles"][1]["source_cutoff"] = "2099-01-01T00:00:00Z"
+        self.publish(value)
+        self.drive()
+        before = self.origins()
+
+        class Later(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2100, 1, 1, tzinfo=timezone.utc)
+
+        with patch.object(supply, "datetime", Later):
+            with patch.object(supply, "_activate_request", side_effect=OSError("after_wrapped_READY")):
+                with self.assertRaisesRegex(OSError, "after_wrapped_READY"):
+                    supply.refill(self.root)
+            self.assertEqual(supply.core.load(self.root / supply.REQUEST)["range_index"], 2)
+            self.assertEqual([row["result"]["range_index"] for row in self.origins()], [0, 2, 1])
+            self.drive()
+        after = self.origins()
+        self.assertEqual(after[:2], before)
+        self.assertEqual(len(after), 3)
+        self.assertEqual(supply.core.load(self.root / supply.SCAN_STATE)["terminal"]["ranges"], 3)
+
+    def test_wrapped_READY_recovers_cursor_after_state_write_failure(self):
+        value = self.space()
+        value["profiles"][1]["source_cutoff"] = "2099-01-01T00:00:00Z"
+        self.publish(value)
+        self.drive()
+        atomic = supply.core.atomic
+
+        class Later(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2100, 1, 1, tzinfo=timezone.utc)
+
+        def fail_cursor(path, value, *args, **kwargs):
+            if path == self.root / supply.SCAN_STATE and value.get("range_index") == 1:
+                raise OSError("after_READY_before_scan_cursor")
+            return atomic(path, value, *args, **kwargs)
+
+        with patch.object(supply, "datetime", Later):
+            with patch.object(supply.core, "atomic", side_effect=fail_cursor):
+                with self.assertRaisesRegex(OSError, "before_scan_cursor"):
+                    supply.refill(self.root)
+            self.assertEqual(supply.core.load(self.root / supply.SCAN_STATE)["range_index"], 2)
+            self.drive()
+        self.assertEqual([row["result"]["range_index"] for row in self.origins()], [0, 2, 1])
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(len(state["terminal"]["range_summaries"]), 3)
+        self.assertEqual(state["range_waits"], {})
+
+    def test_newer_empty_page_is_not_replaced_by_older_pending_profile(self):
+        value = self.space(starts=("01", "02", "03"))
+        value["profiles"][1]["source_cutoff"] = "2099-01-01T00:00:00Z"
+        universe = supply._read(self.root, value["profiles"][2]["universe"])
+        universe["events"][0]["eligible"] = False
+        value["profiles"][2]["universe"] = self.fixture.pin(self.root / "empty-universe.json", universe)
+        self.publish(value)
+        supply.refill(self.root)
+        with patch.object(supply, "_coarse_result", side_effect=OSError("before_current_block_runs")):
+            with self.assertRaisesRegex(OSError, "before_current_block_runs"):
+                supply.refill(self.root)
+        # Profile 2 has no eligible historical members, so it saves an empty
+        # completed scan. Its newer cursor must survive recovery of profile 0.
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST)["range_index"], 2)
+        self.drive()
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST)["range_index"], 2)
+        self.assertEqual([row["result"]["range_index"] for row in self.origins()], [0])
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(set(state["range_summaries"]), {"0", "2"})
+        self.assertNotIn("terminal", state)
+
+    def test_all_waiting_profiles_do_not_claim_completion_or_prepare_any_ID(self):
+        value = self.space()
+        for profile in value["profiles"]:
+            profile["source_cutoff"] = "2099-01-01T00:00:00Z"
+        self.publish(value)
+        self.drive()
+        self.assertEqual(self.origins(), [])
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertNotIn("terminal", state)
+        self.assertEqual(set(state["range_waits"]), {"0", "1", "2"})
+
+    def large_profile(self, count, *, profiles=1):
+        """A real generator checkpoint, with no forged membership IDs.
+
+        The earlier generated page is a cursor fixture; it is not represented
+        as evaluated work or as an economic sample in the trial ledger.
+        """
+        size = max(5000, count + 10)
+        value = self.space(starts=tuple(f"{i + 1:02}" for i in range(profiles)),
+                           survivors=profiles, thresholds=[i / 100000 for i in range(1, size + 1)])
+        campaign = supply._read(self.root, value["campaign"])
+        campaign["compute_budget"] = dict(max_scanned_candidates=size + 1000, max_emitted_candidates=size + 1000)
+        value["campaign"] = self.fixture.pin(self.root / "large-campaign.json", campaign)
+        pin = self.publish(value, "large-space.json")
+        requests = []
+        for index in range(profiles):
+            request = supply._automatic_request(self.root, pin, index)
+            campaign = supply._read(self.root, request["campaign"])
+            universe = supply._read(self.root, request["universe"])
+            page = supply.generator.generate_page(campaign, universe, [], limit=count)
+            self.assertEqual(len(page["candidates"]), count)
+            self.assertIsNotNone(page["next_cursor"])
+            request_sha = sha256(supply.core.canonical(request) + b"\n").hexdigest()
+            scope = supply._request_scope(request, request_sha)
+            current = dict(scope=scope, cursor=page["next_cursor"], automatic_space=pin, range_index=index)
+            requests.append((request, scope, request_sha, current, campaign, universe))
+        return requests
+
+    def test_3800_real_IDs_keep_READY_and_state_bounded_with_one_cursor_payload(self):
+        args, = self.large_profile(3800)
+        origin = supply._coarse_next(self.root, *args)
+        ready = supply._read(self.root, origin["result"]["ready"])
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(supply.core.MAX_STATE, 524288)
+        self.assertLess(origin["result"]["ready"]["bytes"], 16384)
+        self.assertLess((self.root / supply.SCAN_STATE).stat().st_size, 16384)
+        self.assertEqual(ready["cursor"]["cursor"], ready["cursor"]["range_cursors"]["0"]["cursor"])
+        reference = state["cursor"]
+        self.assertEqual(reference["schema"], supply.CURSOR_REFERENCE)
+        self.assertEqual(len(list((self.root / "state/native_generated_cursors").glob("*/*.json"))), 1)
+        self.assertGreater(reference["payload"]["bytes"], 250000)
+        self.assertLess(reference["payload"]["bytes"], supply.core.MAX_STATE)
+        recovered = supply._restore_cursor(self.root, args[1], reference)
+        self.assertEqual(recovered["emitted_total"], 3802)
+        self.assertEqual(len(set(recovered["seen_trial_ids"])), 3802)
+        self.assertTrue(set(args[3]["cursor"]["seen_trial_ids"]) <= set(recovered["seen_trial_ids"]))
+
+    def test_multiple_partial_profiles_do_not_aggregate_ID_tails_into_READY(self):
+        requests = self.large_profile(1900, profiles=4)
+        for args in requests:
+            origin = supply._coarse_next(self.root, *args)
+            self.assertLess(origin["result"]["ready"]["bytes"], 16384)
+            self.assertLess((self.root / supply.SCAN_STATE).stat().st_size, 16384)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(set(state["range_cursors"]), {"0", "1", "2", "3"})
+        for index, args in enumerate(requests):
+            current = supply._automatic_cursor(state, args[0]["automatic_space"], index)
+            cursor = supply._restore_cursor(self.root, args[1], current["cursor"])
+            self.assertEqual(cursor["emitted_total"], 1902)
+            self.assertEqual(len(set(cursor["seen_trial_ids"])), 1902)
+
+    def test_single_profile_beyond_7300_IDs_uses_existing_exact_membership_chunks(self):
+        args, = self.large_profile(8200)
+        origin = supply._coarse_next(self.root, *args)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        native = supply._cursor_payload(self.root, args[1], state["cursor"])
+        self.assertEqual(len(native["membership_chunks"]), 2)
+        self.assertEqual(len(native["seen_trial_ids"]), 10)
+        self.assertLess(origin["result"]["ready"]["bytes"], 16384)
+        self.assertLess(state["cursor"]["payload"]["bytes"], 16384)
+        restored = supply._restore_cursor(self.root, args[1], state["cursor"])
+        self.assertEqual(restored["emitted_total"], 8202)
+        self.assertEqual(len(set(restored["seen_trial_ids"])), 8202)
+
+    def test_reference_cursor_crosses_existing_binary_membership_boundary(self):
+        args, = self.large_profile(4094)
+        supply._coarse_next(self.root, *args)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        first = state["cursor"]
+        original = Path(first["payload"]["path"]).read_bytes()
+        native = supply._cursor_payload(self.root, args[1], first)
+        self.assertEqual(native["schema"], supply.NATIVE_CURSOR)
+        self.assertEqual(native["seen_trial_ids"], [])
+        self.assertEqual(len(native["membership_chunks"]), 1)
+        following = (*args[:3], state, *args[4:])
+        supply._coarse_next(self.root, *following)
+        latest = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(supply._restore_cursor(self.root, args[1], latest["cursor"])["emitted_total"], 4098)
+        self.assertEqual(Path(first["payload"]["path"]).read_bytes(), original)
+        self.assertNotEqual(first, latest["cursor"])
+
+    def test_READY_reference_recovers_after_mutable_state_write_fails(self):
+        args, = self.large_profile(3800)
+        self.fixture.pin(self.root / supply.REQUEST, args[0])
+        supply.core.atomic(self.root / supply.SCAN_STATE, args[3])
+        before = (self.root / supply.SCAN_STATE).read_bytes()
+        atomic = supply.core.atomic
+
+        def crash(path, value, *extra, **kwargs):
+            if path == self.root / supply.SCAN_STATE:
+                raise OSError("after_READY_before_scan_state")
+            return atomic(path, value, *extra, **kwargs)
+
+        with patch.object(supply.core, "atomic", side_effect=crash):
+            with self.assertRaisesRegex(OSError, "before_scan_state"):
+                supply._coarse_next(self.root, *args)
+        self.assertEqual((self.root / supply.SCAN_STATE).read_bytes(), before)
+        origin, = self.origins()
+        ref = supply._read(self.root, origin["result"]["ready"])["cursor"]["cursor"]
+        self.assertEqual(supply._restore_cursor(self.root, args[1], ref)["emitted_total"], 3802)
+        supply.refill(self.root)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertGreaterEqual(state["scanned"], 3802)
+        self.assertEqual(self.origins()[0], origin)
+        members = [trial for row in self.origins() for trial in row["result"]["members"]]
+        self.assertEqual(len(members), len(set(members)))
+
+    def test_sealed_cursor_before_failed_READY_is_reused_without_rewriting(self):
+        args, = self.large_profile(3800)
+        with patch.object(research, "append_trial", side_effect=OSError("before_READY_append")):
+            with self.assertRaisesRegex(OSError, "before_READY_append"):
+                supply._coarse_next(self.root, *args)
+        payload, = list((self.root / "state/native_generated_cursors").glob("*/*.json"))
+        original = payload.read_bytes()
+        self.assertEqual(self.origins(), [])
+        supply._coarse_next(self.root, *args)
+        self.assertEqual(payload.read_bytes(), original)
+        self.assertEqual(len(list((self.root / "state/native_generated_cursors").glob("*/*.json"))), 1)
+        self.assertEqual(len(self.origins()), 1)
+
+    def test_legacy_inline_profile_table_is_compacted_without_moving_checkpoints(self):
+        requests = self.large_profile(1900, profiles=3)
+        state = dict(requests[1][3], range_cursors={str(i): requests[i][3] for i in range(2)})
+        supply.core.atomic(self.root / supply.SCAN_STATE, state)
+        supply._coarse_next(self.root, *requests[2])
+        compact = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertLess((self.root / supply.SCAN_STATE).stat().st_size, 16384)
+        for index, args in enumerate(requests):
+            cursor = supply._restore_cursor(self.root, args[1], compact["range_cursors"][str(index)]["cursor"])
+            self.assertEqual(cursor["emitted_total"], 1902 if index == 2 else 1900)
+            if index < 2:
+                self.assertEqual(cursor, args[3]["cursor"])
+
+    def test_corrupted_or_cross_scope_cursor_reference_cannot_resume(self):
+        args, = self.large_profile(32)
+        supply._coarse_next(self.root, *args)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        reference = state["cursor"]
+        with self.assertRaisesRegex(ValueError, "generated_history_cursor_pin"):
+            supply._restore_cursor(self.root, "f" * 64, reference)
+        payload = Path(reference["payload"]["path"])
+        payload.write_bytes(b"X" + payload.read_bytes()[1:])
+        before = list(supply._coarse_scan(self.root))
+        with self.assertRaisesRegex(ValueError, "historical_input_changed"):
+            supply._coarse_next(self.root, *args[:3], state, *args[4:])
+        self.assertEqual(list(supply._coarse_scan(self.root)), before)
+
+    def test_cutoff_only_alias_is_rejected_before_readiness_can_choose_owner(self):
+        value = self.space(starts=("01", "01"), survivors=2)
+        value["profiles"][0]["source_cutoff"] = "2099-01-01T00:00:00Z"
+        pin = self.publish(value)
+        ids = []
+        for index in range(2):
+            request = supply._automatic_request(self.root, pin, index)
+            page = supply.generator.generate_page(supply._read(self.root, request["campaign"]),
+                                                  supply._read(self.root, request["universe"]), [])
+            ids.append([row["trial_id"] for row in page["candidates"]])
+        self.assertTrue(ids[0])
+        self.assertEqual(ids[0], ids[1])
+        before = (self.root / supply.REQUEST).read_bytes()
+        with self.assertRaisesRegex(ValueError, "coarse_duplicate_scientific_profiles:0:1"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+        self.assertEqual(self.origins(), [])
+        self.assertFalse((self.root / supply.SCAN_STATE).exists())
+
+    def test_cutoff_with_changed_historical_membership_is_distinct_science(self):
+        value = self.space(starts=("01", "01"), survivors=2)
+        universe = supply._read(self.root, value["profiles"][0]["universe"])
+        event = dict(universe["events"][0], eligible=False,
+                     known_at="2026-10-05T00:00:00Z", effective_at="2026-10-05T00:00:00Z")
+        universe["events"].append(event)
+        universe_pin = self.fixture.pin(self.root / "changed-membership.json", universe)
+        for profile, cutoff in zip(value["profiles"], ("2026-10-04T00:00:00Z", "2026-10-20T00:00:00Z")):
+            profile.update(universe=universe_pin, source_cutoff=cutoff)
+        pin = self.publish(value)
+        self.assertIsNone(supply._validate_automatic_ownership(self.root, pin))
+        pages = []
+        for index in range(2):
+            request = supply._automatic_request(self.root, pin, index)
+            pages.append(supply.generator.generate_page(supply._read(self.root, request["campaign"]),
+                         supply._read(self.root, request["universe"]), []))
+        self.assertNotEqual([row["trial_id"] for row in pages[0]["candidates"]],
+                            [row["trial_id"] for row in pages[1]["candidates"]])
+
+    def test_already_activated_legacy_alias_declaration_is_not_reinterpreted(self):
+        value = self.space(starts=("01", "01"), survivors=2)
+        pin = self.publish(value)
+        request = supply._automatic_request(self.root, pin, 0)
+        self.fixture.pin(self.root / supply.REQUEST, request)
+        self.drive()
+        origins = self.origins()
+        self.assertEqual(len(origins), 1)
+        self.assertEqual(len(origins[0]["result"]["members"]), 2)
+        self.assertEqual(supply.core.load(self.root / supply.SCAN_STATE)["terminal"]["ranges"], 2)
+
+    def test_direct_successor_activation_rejects_equivalent_new_profiles(self):
+        value = self.space(starts=("01",), survivors=2)
+        old_pin = self.publish(value, "activation-old-space.json")
+        old = supply._automatic_request(self.root, old_pin, 0)
+        old_request = self.fixture.pin(self.root / supply.REQUEST, old)
+        value["profiles"].append(dict(value["profiles"][0]))
+        value["profile_limits"] = [1, 1]
+        new_pin = self.fixture.pin(self.root / "activation-new-space.json", value)
+        following = supply._automatic_request(self.root, new_pin, 0)
+        self.assertEqual(old["campaign"]["sha256"], following["campaign"]["sha256"])
+        before = (self.root / supply.REQUEST).read_bytes()
+        observation = supply.core.state_locked(self.root).get("nr_evaluation")
+        with self.assertRaisesRegex(ValueError, "coarse_duplicate_scientific_profiles:0:1"):
+            supply._activate_request(self.root, old_request["sha256"], following, previous_scope="a" * 64)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+        self.assertEqual(supply.core.state_locked(self.root).get("nr_evaluation"), observation)
+        self.assertEqual(self.origins(), [])
+        # A stale caller loses the CAS before checking someone else's new
+        # declaration; it cannot replace the competing pointer or observation.
+        concurrent = dict(automatic_space=old_pin)
+        self.fixture.pin(self.root / supply.REQUEST, concurrent)
+        with self.assertRaisesRegex(ValueError, "coarse_successor_request_changed"):
+            supply._activate_request(self.root, old_request["sha256"], following, previous_scope="a" * 64)
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST), concurrent)
+        self.assertEqual(supply.core.state_locked(self.root).get("nr_evaluation"), observation)
+
+    def test_direct_profile_rotation_preserves_activated_legacy_declaration(self):
+        pin = self.publish(self.space(starts=("01", "01"), survivors=2), "activation-legacy-space.json")
+        current = supply._automatic_request(self.root, pin, 0)
+        request_sha = self.fixture.pin(self.root / supply.REQUEST, current)["sha256"]
+        following = supply._automatic_request(self.root, pin, 1)
+        self.assertEqual(supply._activate_request(self.root, request_sha, following, previous_scope="a" * 64),
+                         supply.SCAN_ADVANCED)
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST), following)
+        self.assertEqual(self.origins(), [])
+
+    def test_plain_request_successor_uses_the_same_new_declaration_check(self):
+        pin = self.publish(self.space(starts=("01", "01"), survivors=2), "plain-successor-space.json")
+        following = supply._automatic_request(self.root, pin, 0)
+        current = dict(self.fixture.request, coarse=dict(block_size=2),
+                       successor_request=self.fixture.pin(self.root / "plain-successor.json", following))
+        self.assertNotEqual(current["campaign"]["sha256"], following["campaign"]["sha256"])
+        request_sha = self.fixture.pin(self.root / supply.REQUEST, current)["sha256"]
+        before = (self.root / supply.REQUEST).read_bytes()
+        with self.assertRaisesRegex(ValueError, "coarse_duplicate_scientific_profiles:0:1"):
+            supply._coarse_advance_scope(self.root, current, request_sha, "a" * 64)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+        self.assertEqual(self.origins(), [])
+
+    def test_successor_pointer_changed_during_validation_is_never_overwritten(self):
+        value = self.space(starts=("01",), survivors=2)
+        pin = self.publish(value, "validation-old-space.json")
+        current = supply._automatic_request(self.root, pin, 0)
+        request_sha = self.fixture.pin(self.root / supply.REQUEST, current)["sha256"]
+        following_pin = self.fixture.pin(self.root / "validation-new-space.json", value)
+        following = supply._automatic_request(self.root, following_pin, 0)
+        observation = supply.core.state_locked(self.root).get("nr_evaluation")
+        validate = supply._validate_automatic_ownership
+        concurrent = dict(automatic_space=pin)
+
+        def changed_pointer(root, new_pin):
+            validate(root, new_pin)
+            self.fixture.pin(root / supply.REQUEST, concurrent)
+
+        with patch.object(supply, "_validate_automatic_ownership", side_effect=changed_pointer):
+            with self.assertRaisesRegex(ValueError, "coarse_successor_request_changed"):
+                supply._activate_request(self.root, request_sha, following, previous_scope="a" * 64)
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST), concurrent)
+        self.assertEqual(supply.core.state_locked(self.root).get("nr_evaluation"), observation)
+        self.assertEqual(self.origins(), [])
+
+    def test_direct_new_declaration_activation_still_honors_pause(self):
+        value = self.space(starts=("01",), survivors=2)
+        pin = self.publish(value, "pause-old-space.json")
+        current = supply._automatic_request(self.root, pin, 0)
+        request_sha = self.fixture.pin(self.root / supply.REQUEST, current)["sha256"]
+        following_pin = self.fixture.pin(self.root / "pause-new-space.json", value)
+        following = supply._automatic_request(self.root, following_pin, 0)
+        with patch.object(supply.core, "control", return_value=dict(pause_new=True)):
+            with self.assertRaises(supply._Paused):
+                supply._activate_request(self.root, request_sha, following, previous_scope="a" * 64)
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST), current)
+        self.assertEqual(self.origins(), [])
+
+    def observe_partial_overlap_ownership(self):
+        # Entire-profile equivalence is rejected before activation. Distinct
+        # universes can still overlap on individual scientific IDs; that is a
+        # separate, unresolved ownership rule, not an excuse to inflate IDs.
+        observations = []
+        for waiting in (False, True):
+            fixture = fixtures.NativeGeneratedSupply()
+            fixture.setUp()
+            try:
+                root = fixture.root
+                pin = fixture.automatic_fixture(starts=("01", "01"), survivors=2)
+                value = supply._read(root, pin)
+                universe = supply._read(root, value["profiles"][1]["universe"])
+                universe["events"].append(dict(universe["events"][0], symbol="ETHUSDT"))
+                value["profiles"][1]["universe"] = fixture.pin(root / "overlap-universe.json", universe)
+                if waiting:
+                    value["profiles"][0]["source_cutoff"] = "2099-01-01T00:00:00Z"
+                pin = fixture.pin(root / "overlap-space.json", value)
+                fixture.pin(root / supply.REQUEST, dict(automatic_space=pin))
+                for _ in range(20):
+                    supply.refill(root)
+                origins = [row for row in supply._coarse_scan(root)
+                           if row["result"].get("kind") == supply.COARSE_KIND
+                           and row["result"]["state"] == "READY"]
+                owners = {trial: row["result"]["range_index"] for row in origins
+                          for trial in row["result"]["members"]}
+                self.assertEqual(len(owners), 2)
+                observations.append(owners)
+            finally:
+                fixture.doCleanups()
+        self.assertEqual(set(observations[0]), set(observations[1]))
+        return observations
+
+    @unittest.expectedFailure
+    def test_boundary_e_partial_scientific_overlap_has_frozen_ownership(self):
+        # Evidence/import/I/O/setup faults occur outside expectedFailure.
+        self.assertEqual(*self.boundary_evidence)
+
+    def count_reads(self, count):
+        value = self.space(starts=("01",), survivors=count + 1,
+                           thresholds=[i / 10000 for i in range(1, count + 1)])
+        self.publish(value)
+        read, scan = supply._read, supply._coarse_scan
+        counts = dict(result_reads=0, scan_rows=0)
+
+        def counted_read(root, pin):
+            if pin.get("path", "").endswith("/RESULT.json"):
+                counts["result_reads"] += 1
+            return read(root, pin)
+
+        def counted_scan(*args, **kwargs):
+            for row in scan(*args, **kwargs):
+                counts["scan_rows"] += 1
+                yield row
+
+        with patch.object(supply, "_read", side_effect=counted_read), patch.object(
+                supply, "_coarse_scan", side_effect=counted_scan):
+            for _ in range(100):
+                if supply.refill(self.root) is None:
+                    break
+            else:
+                self.fail("finite fixture did not settle")
+        counts["blocks"] = len(self.origins())
+        return counts
+
+    def test_boundary_c_each_new_decided_RESULT_is_read_once_for_handoff(self):
+        counts = self.count_reads(32)
+        self.assertEqual(counts["blocks"], 16)
+        self.assertEqual(counts["result_reads"], counts["blocks"])
+        journal = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        request = supply.core.load(self.root / supply.REQUEST)
+        with patch.object(supply, "_read", wraps=supply._read) as read:
+            supply._automatic_handoff(self.root, request)
+        self.assertFalse(any(call.args[1].get("path", "").endswith("/RESULT.json")
+                             for call in read.call_args_list))
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), journal)
+
+    @unittest.expectedFailure
+    def test_boundary_c_remaining_full_journal_scans_have_linear_work(self):
+        # RESULT materialization is incremental; shared append_trial and the
+        # other journal consumers still rescan prefixes. This remains open.
+        self.assertLessEqual(self.boundary_evidence["scan_rows"], 20 * 32)
+
+    def test_handoff_cursor_loss_replays_without_new_fine_admissions(self):
+        self.count_reads(8)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        state.pop("handoff_after")
+        supply.core.atomic(self.root / supply.SCAN_STATE, state)
+        journal = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        self.assertEqual(supply._automatic_handoff(self.root,
+                         supply.core.load(self.root / supply.REQUEST))["registered"], 0)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), journal)
+
+    def test_partial_fine_publication_recovers_frozen_block_rank(self):
+        pin = self.publish(self.space(starts=("01",), survivors=2))
+        request = supply._automatic_request(self.root, pin, 0)
+        request_sha = self.fixture.pin(self.root / supply.REQUEST, request)["sha256"]
+        origin = supply._coarse_next(self.root, request, supply._request_scope(request, request_sha),
+            request_sha, {}, supply._read(self.root, request["campaign"]), supply._read(self.root, request["universe"]))
+        base, ready = supply._coarse_plan(self.root, origin)
+        self.fixture.complete_automatic_block(self.root, origin, base, ready)
+        register = supply._register
+        calls = 0
+
+        def fail_second(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise OSError("after_second_PLAN_before_READY")
+            return register(*args, **kwargs)
+
+        with patch.object(supply, "_register", side_effect=fail_second):
+            with self.assertRaisesRegex(OSError, "second_PLAN"):
+                supply._automatic_handoff(self.root, request)
+        self.assertEqual(supply._automatic_handoff(self.root, request)["allocated"], 2)
+        fine = [row for row in supply._coarse_scan(self.root)
+                if row["result"].get("kind") == research.OFFLINE_BATCH_KIND and row["result"]["state"] == "READY"]
+        ranks = [supply._read(self.root, row["result"]["spec"]["inputs"]["plan"])["coarse_allocation"]["block_rank"]
+                 for row in fine]
+        self.assertEqual(ranks, [1, 2])
+        self.assertEqual(supply._automatic_handoff(self.root, request)["registered"], 0)
+
+    def test_changed_valid_prefix_invalidates_handoff_cache_and_replays(self):
+        self.count_reads(8)
+        journal = self.root / "records/qfthin_research.jsonl"
+        body = dict(classification="FREQAI_EXPERIMENT", experiment_id="legacy-paper-prefix",
+                    result={"classification": "FORWARD_PREREGISTRATION", "promotion": {"minimum": 10}})
+        row = dict(body, record_id=supply.core.digest(body))
+        journal.write_bytes(supply.core.canonical(row) + b"\n" + journal.read_bytes())
+        before = journal.read_bytes()
+        with patch.object(supply, "_read", wraps=supply._read) as read:
+            self.assertEqual(supply._automatic_handoff(self.root,
+                             supply.core.load(self.root / supply.REQUEST))["registered"], 0)
+        self.assertEqual(sum(call.args[1].get("path", "").endswith("/RESULT.json")
+                             for call in read.call_args_list), 4)
+        self.assertEqual(journal.read_bytes(), before)
+
+    def test_damaged_handoff_cursor_rebuilds_without_permanent_wait(self):
+        self.count_reads(8)
+        state = supply.core.load(self.root / supply.SCAN_STATE)
+        state["handoff_after"]["record_id"] = "f" * 64  # Checksum must reject this cache.
+        supply.core.atomic(self.root / supply.SCAN_STATE, state)
+        before = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        with patch.object(supply, "_read", wraps=supply._read) as read:
+            self.assertEqual(supply._automatic_handoff(self.root,
+                             supply.core.load(self.root / supply.REQUEST))["registered"], 0)
+        self.assertEqual(sum(call.args[1].get("path", "").endswith("/RESULT.json")
+                             for call in read.call_args_list), 4)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
+
+    def test_handoff_checkpoint_does_not_skip_journal_digest_validation(self):
+        self.count_reads(8)
+        journal = self.root / "records/qfthin_research.jsonl"
+        rows = list(supply._coarse_scan(self.root))
+        origin = next(row for row in rows if row["result"].get("kind") == supply.COARSE_KIND)
+        origin["result"]["members"] = []  # Do not recompute its digest.
+        journal.write_bytes(b"".join(supply.core.canonical(row) + b"\n" for row in rows))
+        with self.assertRaisesRegex(ValueError, "coarse_automatic_allocation_digest|coarse_fine_origin"):
+            supply._automatic_handoff(self.root, supply.core.load(self.root / supply.REQUEST))
+
+    def observe_terminal_boundary(self):
+        # The finite declaration correctly stops. Even the existing direct
+        # request successor contract cannot currently be attached to it. An
+        # evidenced producer is also still absent; this does not invent one.
+        self.publish(self.space(starts=("01",), survivors=1), "old-space.json")
+        self.drive()
+        request = supply.core.load(self.root / supply.REQUEST)
+        before = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
+        next_space = supply._read(self.root, request["automatic_space"])
+        profile = next_space["profiles"][0]
+        profile["split"]["windows"][0]["start"] = "2026-10-02T00:00:00Z"
+        template = supply._read(self.root, profile["templates"]["BTCUSDT"])
+        template["recipe_identity"]["timerange"] = "20261002-20261015"
+        profile["templates"]["BTCUSDT"] = self.fixture.pin(self.root / "next-template.json", template)
+        next_pin = self.fixture.pin(self.root / "next-space.json", next_space)
+        following = supply._automatic_request(self.root, next_pin, 0)
+        request["successor_request"] = self.fixture.pin(self.root / "next-request.json", following)
+        self.fixture.pin(self.root / supply.REQUEST, request)
+        error = None
+        try:
+            self.drive()
+        except ValueError as exc:
+            if str(exc) != "coarse_automatic_range_binding":
+                raise
+            error = str(exc)
+        return dict(error=error, expected=next_pin, actual=supply.core.load(self.root / supply.REQUEST)["automatic_space"])
+
+    @unittest.expectedFailure
+    def test_boundary_a_completed_automatic_declaration_can_adopt_frozen_next_request(self):
+        self.assertIsNone(self.boundary_evidence["error"])
+        self.assertEqual(self.boundary_evidence["actual"], self.boundary_evidence["expected"])
+
+    def observe_scope_boundary(self):
+        # Identity unit boundary, not two installed-release compatibility.
+        # Scope cannot be loosened before evaluator/source closure is complete.
+        pin = self.publish(self.space(starts=("01",), survivors=1))
+        request = supply._automatic_request(self.root, pin, 0)
+        request_sha = self.fixture.pin(self.root / supply.REQUEST, request)["sha256"]
+        with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="a" * 64):
+            before = supply._request_scope(request, request_sha)
+        with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+            after = supply._request_scope(request, request_sha)
+        return before, after
+
+    @unittest.expectedFailure
+    def test_boundary_d_provenance_only_scope_change_preserves_scientific_scope(self):
+        self.assertEqual(*self.boundary_evidence)
+
+
+if __name__ == "__main__":
+    unittest.main()
