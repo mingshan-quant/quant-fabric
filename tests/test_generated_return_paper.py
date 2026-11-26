@@ -187,6 +187,9 @@ class GeneratedReturnPaper(unittest.TestCase):
         init_db(config["db_url"])
         strategy.ft_bot_start()
         self.assertEqual(KeyValueStore.get_string_value("qf_generated_return_owner"), result["freeze_sha256"])
+        with self.assertRaisesRegex(ValueError, "generated_return_paper_writer_busy"):
+            self.load(result)
+        strategy._book_writer.close()
         _, resumed = self.load(result)
         resumed.ft_bot_start()
         KeyValueStore.store_value("qf_generated_return_owner", "OTHER-SYNTHETIC-BOOK")
