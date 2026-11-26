@@ -660,7 +660,7 @@ def _equal_expiry_running_predecessor(root, selection_id, origin, pending, signe
         if previous['package_id'] != package_id:
             raise ValueError('native_paper_predecessor_identity_changed')
         row = S.load(root/'outbox'/(package_id+'.queued'), {})
-        if (row.get('native_package_state') != 'CONFIRMED' or row.get('status') not in ('VERIFIED','DRYRUN','LIVE')
+        if (row.get('native_package_state') != 'CONFIRMED' or row.get('status') not in _NATIVE_PACKAGE_FINAL
                 or row.get('package_id') != package_id or row.get('checkpoint_id') != checkpoint):
             continue
         deadline = row.get('not_after')
@@ -912,8 +912,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 successor_after = equal_expiry
                 prior = S.load(receipt)
                 if (terminal(prior) and prior['native_package_state'] == 'CONFIRMED'
-                        and prior['status'] in ('VERIFIED','DRYRUN','LIVE')
                         and (selected is None or selected['state'] != 'EXPIRED_UNSIGNED')):
+                    # Hub rejection completes delivery; it does not release the local paper.
                     _, raw_manifest = P._raw(package/'manifest.json')
                     manifest, _ = _confirmed_paper_manifest(raw_manifest, prior['manifest_sha256'], signer)
                     successor_after = manifest['expires_at']

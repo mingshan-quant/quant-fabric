@@ -38,6 +38,7 @@ class SelectedPaper(unittest.TestCase):
         class LocalHub(nr.Hub):
             commission = None
             drop_package_response = False
+            package_status = 'VERIFIED'
 
             def __init__(hub,key):
                 super().__init__(key)
@@ -68,7 +69,7 @@ class SelectedPaper(unittest.TestCase):
                 digest=S.digest(raw)
                 hub.calls.append(('POST','/api/research/package'))
                 receipt = dict(receipt_id='package-'+digest,manifest_sha256=digest,
-                    status='VERIFIED',reason='SYNTHETIC_TEST',checks={},duplicate=False)
+                    status=hub.package_status,reason='SYNTHETIC_TEST',checks={},duplicate=False)
                 hub.package_receipts[digest] = receipt
                 if hub.drop_package_response:
                     raise URLError('SYNTHETIC_RESPONSE_LOST_AFTER_RECEIPT')
@@ -493,6 +494,13 @@ class SelectedPaper(unittest.TestCase):
         return S.file_hash(self.config)
 
     def test_rollover_waits_for_each_paper_and_preserves_the_previous_selection(self):
+        self.assert_paper_rollover_respects_original_deadline()
+
+    def test_rejected_paper_keeps_the_original_deadline_floor(self):
+        self.hub.package_status = 'REJECTED'
+        self.assert_paper_rollover_respects_original_deadline()
+
+    def assert_paper_rollover_respects_original_deadline(self):
         now = P.E._time(nr.stamp(12))
 
         class Clock(datetime):
@@ -569,6 +577,14 @@ class SelectedPaper(unittest.TestCase):
 
     @unittest.skipUnless(os.geteuid()==0, 'Root-owned paper observer fixture')
     def test_later_model_replaces_only_unclaimed_already_selected_equal_expiry(self):
+        self.assert_later_model_replaces_only_unclaimed_equal_expiry()
+
+    @unittest.skipUnless(os.geteuid()==0, 'protected source requires root fixture')
+    def test_rejected_predecessor_allows_repair_of_unclaimed_equal_expiry(self):
+        self.hub.package_status = 'REJECTED'
+        self.assert_later_model_replaces_only_unclaimed_equal_expiry()
+
+    def assert_later_model_replaces_only_unclaimed_equal_expiry(self):
         from types import SimpleNamespace
 
         now = P.E._time(nr.stamp(12))
