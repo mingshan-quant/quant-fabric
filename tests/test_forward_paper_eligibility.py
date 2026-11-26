@@ -149,16 +149,18 @@ class ForwardEligibility(unittest.TestCase):
 
     def bound_inputs(self):
         for arm,account in self.accounts.items():
-            with sqlite3.connect(account['snapshot_path'])as db:
+            path=Path(account.get('snapshot_path') or account['active_db_path'])
+            with sqlite3.connect(path)as db:
                 for declaration in ('amount REAL DEFAULT 1','open_rate REAL DEFAULT 100',
                         'close_rate REAL DEFAULT 100','interest_rate REAL DEFAULT 0',
                         'trading_mode TEXT DEFAULT "FUTURES"','realized_profit REAL DEFAULT 0'):
                     db.execute('ALTER TABLE trades ADD COLUMN '+declaration)
                 db.execute('UPDATE trades SET close_rate=100+close_profit_abs,realized_profit=close_profit_abs')
                 db.execute('ALTER TABLE orders ADD COLUMN remaining REAL DEFAULT 0')
-            path=Path(account['snapshot_path'])
-            account.update(snapshot_bytes=path.stat().st_size,snapshot_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-        self.write('public.json',dict(at=stamp(12),accounts=self.accounts))
+            if 'snapshot_path' in account:
+                account.update(snapshot_bytes=path.stat().st_size,snapshot_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        public=json.loads(self.public.read_bytes())
+        self.write('public.json',dict(public,accounts=self.accounts))
         prices=self.write('prices.json',dict(pairs={p:[dict(date=stamp(n),high=100.2,low=99.9)for n in range(12)]for p in self.pairs}))
         funding=self.write('funding.json',{p:dict(query=dict(symbol=p.split('/')[0]+'USDT',limit=1000,
             startTime=int(datetime.fromisoformat(stamp(0)).timestamp()*1000),
