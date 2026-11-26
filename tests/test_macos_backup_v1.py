@@ -920,7 +920,13 @@ class Backups(unittest.TestCase):
   self.assertEqual(manifest['files'][B.JOURNAL]['sha256'],B.sha((d/B.JOURNAL).read_bytes()))
   self.assertEqual(manifest['files'][B.UNSIGNED_JOURNAL]['bytes'],len(raw))
   self.assertEqual(leaf.read_bytes(),raw)
-  self.assertIn('unsigned_journal',B.helper_source('capture',unsigned_journal_source=identity))
+  compile(B.helper_source('capture',unsigned_journal_source=identity),'fixture_capture','exec')
+  compile(B.helper_source('restore'),'fixture_restore','exec')
+  with (unsigned_runtime/'state/.core-snapshot-gate.lock').open('rb')as lock:
+   import fcntl
+   fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
+    self.archive(d,unsigned_journal=(unsigned,identity))
   self.assertEqual(B.inspect_backup(p,directory,fake,unsigned_journal_volume='unsigned-vol')['unsigned_journal_source'],identity)
   with self.assertRaisesRegex(B.Refusal,'UNSIGNED_JOURNAL_SOURCE_ALIAS'):
    B.once(p,directory,fake,unsigned_journal_volume='data-vol')
@@ -929,7 +935,7 @@ class Backups(unittest.TestCase):
    nonlocal observed
    if argv[3:6]==['volume','inspect','--format'] and argv[-1]=='unsigned-vol':
     observed+=1
-    if observed==2:return subprocess.CompletedProcess(argv,0,
+    if observed==3:return subprocess.CompletedProcess(argv,0,
       B.wire(dict(Name='unsigned-vol',Driver='local',CreatedAt='replacement-time')),b'')
    return fake(argv,**options)
   refused=B.once(p,directory,changed,unsigned_journal_volume='unsigned-vol')

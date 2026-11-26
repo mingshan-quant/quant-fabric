@@ -650,7 +650,8 @@ def unsigned_journal_scope(value):
 def capture_unsigned_journal(tf,root,scope,meta,limits):
  """Keep the unsigned source separate, using its existing writer fence."""
  unsigned_journal_scope(scope)
- with snapshot_boundary(Path(root)/'runtime'):
+ # Defer before expensive paper capture if the independent writer is busy.
+ with snapshot_boundary(Path(root)/'runtime',timeout=0):
   with journal_reader(Path(root)/JOURNAL,limits['data'])as reader:
    need(reader.size>0,'UNSIGNED_JOURNAL_EMPTY')
    total=meta['logical_bytes']+reader.size
@@ -673,7 +674,6 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
  with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
   if unsigned_journal is not None:
    source,scope=unsigned_journal
-   need(Path(source).resolve()!=root.resolve(),'UNSIGNED_JOURNAL_SOURCE_ALIAS')
    capture_unsigned_journal(tf,source,scope,meta,limits)
   if paper_prospective is not None:
    source,volume,cohort=paper_prospective
@@ -1306,6 +1306,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
    with archive_reader(partial)as source:meta=validate_archive(source)
    need(meta.get('unsigned_journal_source')==unsigned_source,'UNSIGNED_JOURNAL_CAPTURE_SCOPE')
+   if unsigned_source:
+    need(docker.unsigned_journal_source(unsigned_journal_volume,before,paper_volume,prospective)==unsigned_source,
+      'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    state['captured_inventory']=captured_inventory(meta)
    captured_pin=archive_pin(partial)
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
