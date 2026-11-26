@@ -520,6 +520,27 @@ class SelectedPaper(unittest.TestCase):
             now = P.E._time(nr.stamp(18))
             self.hub.commission = self.scenario.commission_packet(17,26,'.0007').read_bytes()
 
+            prepared_before = set((self.root/'freeze/forward').iterdir())
+            self.assertEqual(self.tick(),'WAIT_LATER_MODEL_WINDOW')
+            self.assertEqual((slot.read_bytes(),signed.read_bytes(),receipt.read_bytes()),
+                             (first_slot,*originals))
+            self.assertEqual(set((self.root/'freeze/forward').iterdir()),prepared_before)
+            self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
+
+            config = S.load(self.config)
+            for chosen in config['model_selection']['models'].values():
+                old_export = Path(chosen['export_path'])
+                model = S.load(old_export)
+                model.pop('export_sha256')
+                model['trained_timestamp'] += 60
+                model['model_version'] = 'test_'+str(model['trained_timestamp'])
+                model['export_sha256'] = P.G.F.digest(model)
+                later_export = old_export.with_name('later_export.json')
+                S.atomic(later_export,model)
+                chosen.update(export_path=str(later_export),model_version=model['model_version'])
+            S.atomic(self.config,config)
+            pin = S.file_hash(self.config)
+
             atomic = S.atomic
             def interrupted_replace(path,value):
                 if path == slot:
@@ -533,6 +554,7 @@ class SelectedPaper(unittest.TestCase):
             self.assertEqual(self.tick(),'FORWARD_PACKAGE_WAIT_SHADOW')
             second = native_paper_host.selection_view(self.root,pin)
             self.assertNotEqual(second['package_sha256'],first['package_sha256'])
+            self.assertGreater(P.E._time(second['expires_at']),P.E._time(first['expires_at']))
             self.assertEqual(native_paper_host.selection_view(self.root,pin,first['checkpoint_id']),first)
             self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
             eligible.add(second['package_sha256'])

@@ -595,7 +595,7 @@ def _native_shadow_ready(manifest, package, prepared_sha256):
         return None
 
 
-def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
+def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, successor_after=None):
     """Reserve one not-yet-signed checkpoint before its original publisher runs."""
     import forward_paper_prepare as P
     from continuing_plan import _safe
@@ -633,7 +633,7 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
         if current != previous:
             raise ValueError('native_paper_selection_changed')
 
-    prepared = P.prepare(root, **inputs)
+    prepared = P.prepare(root, **inputs, successor_after=successor_after)
     kw = prepared.get('publish_kwargs')
     if prepared['state'] not in ('PREPARED_UNSIGNED','PREPARED_SIGNED_RECOVERY') or kw is None:
         return None, prepared
@@ -775,6 +775,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 return (row.get('native_package_state') == 'CONFIRMED' and row['status'] in _NATIVE_PACKAGE_FINAL
                     and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
 
+            selected = None
             try:
                 selected = P.resume_selected(root, selection, **resume_inputs)
             except (OSError, ValueError, KeyError, TypeError) as error:
@@ -803,7 +804,21 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             if rollover:
                 # Only native terminal delivery or an unsigned expiry reaches
                 # here. Every fresh package in this lane needs its own paper.
-                replacement, waiting = _next_native_paper_selection(root,inputs,request_id,previous=selection)
+                successor_after = None
+                prior = S.load(receipt)
+                if (terminal(prior) and prior['native_package_state'] == 'CONFIRMED'
+                        and prior['status'] in ('VERIFIED','DRYRUN','LIVE')
+                        and (selected is None or selected['state'] != 'EXPIRED_UNSIGNED')):
+                    _, raw_manifest = P._raw(package/'manifest.json')
+                    manifest = json.loads(raw_manifest)
+                    signature = manifest.pop('signature')
+                    unsigned = C.canonical_bytes(manifest)
+                    if S.digest(unsigned) != prior['manifest_sha256'] or not C.verify_hex(
+                            signer.public_key(),signature,unsigned):
+                        raise ValueError('native_paper_predecessor_manifest_changed')
+                    successor_after = manifest['expires_at']
+                replacement, waiting = _next_native_paper_selection(
+                    root,inputs,request_id,previous=selection,successor_after=successor_after)
                 if waiting is not None:
                     publish(waiting)
                 else:

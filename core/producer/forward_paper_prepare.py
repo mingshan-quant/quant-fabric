@@ -255,7 +255,8 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
 
 def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             commission_observations=None, package_version, strategy_class='QFThinNRFrozenRidge', profit_for=None,
-            execution_probe=None, execution_commission_path=None, runtime_commission=False):
+            execution_probe=None, execution_commission_path=None, runtime_commission=False,
+            successor_after=None):
     """Freeze explicit originals, then use original read_plan for TEST validation.
     SQLite is a mode=ro BEGIN serialize snapshot, not a primary-file hash.
     Returned files require caller recheck before the existing publisher.
@@ -288,14 +289,18 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         commission_read=None
         if runtime_commission:
             commission_read=runtime_commission_policy(current[1],validity,producer)
-        with S.lock(root/'state/.core-pack.lock'):
-            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
-                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256)
-            if old is not None:return old
         deadlines=list(validity.values())
         if current is not None and not runtime_commission:
             deadlines.extend(v['60']['valid_until']for v in commission_observations.values())
         not_after=min(deadlines,key=E._time)
+        with S.lock(root/'state/.core-pack.lock'):
+            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
+                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256)
+            if (successor_after is not None
+                    and E._time(not_after).replace(microsecond=0) <= E._time(successor_after)
+                    and (old is None or old['state'] == 'PREPARED_UNSIGNED')):
+                return dict(result,state='WAIT_LATER_MODEL_WINDOW',missing=['later_successor_expiry'])
+            if old is not None:return old
         E._need(E._time(S.now())<E._time(not_after),'prepare_checkpoint_expired')
         analysis_file,analysis_raw=_raw(analysis_path);analysis=json.loads(analysis_raw)
         # A probe re-reads the same originals, never turns a failed comparison into PASS.
