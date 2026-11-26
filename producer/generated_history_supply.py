@@ -731,7 +731,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
                         "node_source_manifest_sha256": os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")}
                        if "automatic_space" in request else {})
             origin = research.append_trial(root, block, dict(kind=COARSE_KIND, state="READY",
-                scope=scope, scanned=scanned, ready=pin, members=list(specs), registered_at=core.now(), **binding))
+                scope=scope, scanned=scanned, ready=pin, members=list(specs), registered_at=core.now(),
+                coarse_evaluator_sha256=core.file_hash(__file__), **binding))
         updated.update(last_refill_wall_seconds=time.monotonic() - started, last_refill_members=len(specs))
         core.atomic(root / SCAN_STATE, updated)
     return origin
@@ -809,6 +810,7 @@ def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
     source = os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256", "")
     if not re.fullmatch(r"[0-9a-f]{64}", source):
         return {}
+    evaluator = core.file_hash(__file__)
     wanted = {}
     for trial, spec in specs.items():
         key = _coarse_evaluation_key(root, trial, spec, reserved)
@@ -824,7 +826,16 @@ def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
         if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
             continue
         block, state = row["experiment_id"], body["state"]
-        if (state == "READY" and body["members"] and body.get("node_source_manifest_sha256") == source
+        # The plan's evaluation key already retains all pinned source files,
+        # data, costs and execution settings. The batch evaluator itself is
+        # outside that plan, so new registrations bind its bytes here. With
+        # that original proof, an unrelated installed-file change need not
+        # rerun an identical rejected evaluation. Legacy rows lacking this
+        # proof retain the original whole-release restriction.
+        same_evaluator = (body["coarse_evaluator_sha256"] == evaluator
+                          if "coarse_evaluator_sha256" in body else
+                          body.get("node_source_manifest_sha256") == source)
+        if (state == "READY" and body["members"] and same_evaluator
                 and research._offline_record_digest_valid(row)):
             open_blocks[block] = row, row
             continue
