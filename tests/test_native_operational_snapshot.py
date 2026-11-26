@@ -44,10 +44,12 @@ class OperationalSnapshot(unittest.TestCase):
         path.write_bytes(raw)
         return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
 
-    def block(self, name="block", members=None, *, age=0, decided=True, failed=False):
+    def block(self, name="block", members=None, *, age=0, decided=True, failed=False,
+              result_timing=None, registration_offset=-20):
         members = {"a"*64: "ADVANCE", "b"*64: "INSUFFICIENT", "c"*64: "REJECT"} if members is None else members
         origin = self.append(name, dict(kind=D.COARSE_KIND, state="READY", members=list(members),
-                                       registered_at=self.clock(age-20)))
+                                       registered_at=(self.clock(age+registration_offset)
+                                                      if registration_offset is not None else None)))
         binding = dict(kind=D.COARSE_KIND, registration_record_id=origin["record_id"])
         running = self.append(name, dict(binding, state="RUNNING", started_at=self.clock(age-19)), origin)
         if failed:
@@ -62,11 +64,11 @@ class OperationalSnapshot(unittest.TestCase):
             rejected=[dict(trial="not-calculated", reason="FROZEN_PREPARATION_UNREADY",
                            economic_result="NOT_EVALUATED")]))
         result = self.append(name, dict(binding, state="RESULT", output=manifest,
-                                       completed_at=self.clock(age-10)), running)
+                                       completed_at=self.clock(age-10), **(result_timing or {})), running)
         return self.append(name, dict(binding, state="DECIDED", result=result["record_id"],
                                       decided_at=self.clock(age-1)), result) if decided else result
 
-    def fine(self, name="a"*64, *, completed=True, times=None):
+    def fine(self, name="a"*64, *, completed=True, times=None, qualification=None, selected=5):
         times = times or dict(started_at=self.clock(-8), completed_at=self.clock(-5),
                               decided_at=self.clock(-2))
         start = D._utc(times["started_at"])
@@ -74,7 +76,7 @@ class OperationalSnapshot(unittest.TestCase):
                 for key in ("predictions", "candles")}
         spec = dict(hypothesis="same scientific ID fine evaluation", data_use="SEEN_DEVELOPMENT",
                     source_sha256=F.digest(Path(F.__file__).read_bytes()), pair="ETH/USDT:USDT",
-                    selected=[5], as_of=D._wire_time(start-timedelta(seconds=100)),
+                    selected=[selected], as_of=D._wire_time(start-timedelta(seconds=100)),
                     ready_at=D._wire_time(start-timedelta(seconds=90)), inputs=pins)
         origin = self.append(name, dict(kind=D.OFFLINE_KIND, state="READY", spec=spec))
         binding = dict(kind=D.OFFLINE_KIND, registration_record_id=origin["record_id"],
@@ -83,8 +85,10 @@ class OperationalSnapshot(unittest.TestCase):
         if not completed:return running
         result = self.append(name, dict(binding, state="RESULT", completed_at=times["completed_at"],
                                        output={"development": "only"}), running)
+        decision = {"action": "KEEP"}
+        if qualification is not None:decision["economic_qualification"] = qualification
         return self.append(name, dict(binding, state="DECIDED", result_record_id=result["record_id"],
-                                      decided_at=times["decided_at"], decision={"action": "KEEP"}), result)
+                                      decided_at=times["decided_at"], decision=decision), result)
 
     def view(self, **kwargs):
         return D.write_operational_snapshot(self.root, session=kwargs.pop("session", self.session),
@@ -109,6 +113,89 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertEqual(second["counts"], first["counts"])
         self.assertEqual(second["source"]["rows_read_this_poll"], 0)
         self.assertEqual(second["source"]["bytes_read_this_poll"], 0)
+
+    def test_original_block_measurements_are_separate_from_qualification_and_new_science(self):
+        self.block(result_timing={"wall_seconds": 2.5, "process_cpu_seconds": 1.25})
+        self.fine(qualification="NOT_GRANTED")
+        observed = self.view()
+        performance = observed["performance"]
+        self.assertEqual(performance["registered_members_per_block"], [{"members": 3, "blocks": 1}])
+        expected = {"ready_to_running": 1, "running_to_result": 9,
+                    "result_to_decision": 9, "ready_to_decision": 19}
+        for key, seconds in expected.items():
+            self.assertEqual(performance["lifecycle_seconds"][key]["mean"], seconds)
+        self.assertEqual(performance["result_attempt_seconds"]["wall"]["sum"], 2.5)
+        self.assertEqual(performance["result_attempt_seconds"]["self_process_cpu"]["sum"], 1.25)
+        self.assertFalse(performance["complete_evaluation_cpu_or_capacity_estimate_available"])
+        compliance = observed["counts"]["coarse"]["compliance"]
+        self.assertEqual((compliance["eligible_lower_bound"], compliance["unknown_count"]), (0, 3))
+        self.assertFalse(compliance["exact_target_gap_available"])
+        qualification = observed["counts"]["fine"]["qualification"]
+        self.assertEqual((qualification["eligible_lower_bound"], qualification["explicit_not_granted"],
+                          qualification["unknown_count"]), (0, 1, 0))
+
+    def test_recovery_final_attempt_is_never_reported_as_full_member_service_time(self):
+        self.block(result_timing={"wall_seconds": 0.01, "process_cpu_seconds": 0.001})
+        first = self.view()
+        with self.journal.open("ab") as stream:stream.write(self.journal.read_bytes())
+        second = self.view(session="b"*32)
+        self.assertEqual(first["performance"], second["performance"])
+        performance = second["performance"]
+        self.assertEqual(performance["completed_blocks"], 1)
+        self.assertEqual(performance["lifecycle_seconds"]["running_to_result"]["sum"], 9)
+        self.assertEqual(performance["result_attempt_seconds"]["wall"]["sum"], 0.01)
+        self.assertIn("LAST_ATTEMPT_ONLY", performance["result_attempt_coverage"])
+        self.assertIn("DO_NOT_DIVIDE", performance["per_member_service_time"])
+
+    def test_performance_aggregation_cannot_read_member_or_result_payload_columns(self):
+        self.block(result_timing={"wall_seconds": 2.5, "process_cpu_seconds": 1.25})
+        expected = self.view()["performance"]
+        with sqlite3.connect(self.root / D.OPERATIONAL_CACHE) as db:
+            db.row_factory = sqlite3.Row
+            denied_payload_reads = []
+            def only_measurements(action, table, column, database, trigger):
+                if action == sqlite3.SQLITE_READ and table == "experiments" and column in {
+                        "members", "output", "recipe", "origin", "latest", "result_id"}:
+                    denied_payload_reads.append(column)
+                    return sqlite3.SQLITE_DENY
+                return sqlite3.SQLITE_OK
+            db.set_authorizer(only_measurements)
+            actual = D._op_performance(db, self.now)
+        self.assertEqual(actual, expected)
+        self.assertEqual(denied_payload_reads, [])
+
+    def test_legacy_missing_attempt_timings_and_future_registration_preserve_counts(self):
+        self.block("legacy", {"a"*64: "ADVANCE"}, registration_offset=None)
+        self.block("future-ready", {"b"*64: "REJECT"}, registration_offset=10,
+                   result_timing={"wall_seconds": -1, "process_cpu_seconds": True})
+        observed = self.view()
+        self.assertEqual(observed["status"], "OBSERVED")
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 2)
+        performance = observed["performance"]
+        self.assertEqual(performance["lifecycle_seconds"]["ready_to_running"]["missing_or_invalid"], 2)
+        self.assertEqual(performance["lifecycle_seconds"]["running_to_result"]["samples"], 2)
+        self.assertEqual(performance["result_attempt_seconds"]["wall"]["missing_or_invalid"], 2)
+        self.assertEqual(performance["result_attempt_seconds"]["self_process_cpu"]["missing_or_invalid"], 2)
+
+    def test_claimed_positive_or_missing_qualification_does_not_grant_economic_success(self):
+        self.block()
+        self.fine("a"*64, qualification="GRANTED")
+        self.fine("b"*64, selected=15)
+        self.fine("c"*64, qualification="NOT_GRANTED", selected=60)
+        observed = self.view()
+        qualification = observed["counts"]["fine"]["qualification"]
+        self.assertEqual((qualification["eligible_lower_bound"], qualification["explicit_not_granted"],
+                          qualification["unknown_count"]), (0, 1, 2))
+        self.assertEqual(observed["counts"]["fine"]["economic_qualified"], "UNKNOWN")
+
+    def test_same_window_different_ids_remain_unverified_science_not_target_progress(self):
+        self.block("original", {"a"*64: "ADVANCE"})
+        self.block("archive-sha-alias", {"b"*64: "ADVANCE"})
+        observed = self.view()
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 2)
+        compliance = observed["counts"]["coarse"]["compliance"]
+        self.assertEqual((compliance["eligible_lower_bound"], compliance["unknown_count"]), (0, 2))
+        self.assertIn("EQUIVALENT_REEVALUATION", compliance["missing_producer_evidence"][0])
 
     def test_result_without_decision_and_preparation_rejections_add_no_completed_science(self):
         self.block(decided=False)
@@ -619,3 +706,4 @@ class OperationalSnapshot(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
