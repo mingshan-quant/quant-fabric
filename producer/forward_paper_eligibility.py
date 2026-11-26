@@ -101,6 +101,37 @@ def _read(path, refs):
     return json.loads(raw)
 
 
+def _drawdown_policy_digest(value):
+    _need(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value),
+          "original_drawdown_policy_digest")
+    return value
+
+
+def configured_drawdown_policy_digest(settings):
+    return _drawdown_policy_digest(settings["risk_original_sha256"]) if "risk_original_sha256" in settings else None
+
+
+def verify_drawdown_policy_digest(expected, actual):
+    _need(actual == _drawdown_policy_digest(expected), "original_drawdown_policy_changed")
+
+
+def registered_drawdown_policy_digest(promotion, configured):
+    if "drawdown_policy_sha256" not in promotion:
+        return configured
+    registered = _drawdown_policy_digest(promotion["drawdown_policy_sha256"])
+    _need(configured in (None, registered), "original_drawdown_policy_changed")
+    return registered
+
+
+def _drawdown_limit(path, refs, expected):
+    risk = _read(path, refs)
+    if expected is not None:
+        verify_drawdown_policy_digest(expected, refs[-1]["sha256"])
+    limit = _number(risk.get("policy", risk)["drawdown_fraction"])
+    _need(0 < limit < 1, "original_drawdown_limit_missing")
+    return limit
+
+
 def _rows(path, refs, scope):
     experiment, _, baseline = scope
     if Path(path).suffix!=".jsonl":return _read(path,refs)
@@ -113,16 +144,20 @@ def _rows(path, refs, scope):
     return {"rows":rows}
 
 
+def verify_original_record(row, algorithms):
+    algorithm=algorithms.get(row["record_id"]);body={k:v for k,v in row.items()if k!="record_id"}
+    if algorithm=="CORE_CANONICAL_V1":raw=json.dumps(body,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
+    elif algorithm=="FREQAI_DEFAULT_JSON_V1":raw=json.dumps(body,sort_keys=True,allow_nan=False).encode()
+    else:raise MissingOriginal("record_digest_algorithm_required")
+    _need(hashlib.sha256(raw).hexdigest()==row["record_id"],"original_record_changed")
+
+
 def _ledger(value, algorithms, scope):
     experiment, origin, baseline = scope
     rows=value["rows"];chains={experiment:[],baseline:[]}
     for row in rows:
         if row.get("experiment_id")not in chains:continue
-        algorithm=algorithms.get(row["record_id"]);body={k:v for k,v in row.items()if k!="record_id"}
-        if algorithm=="CORE_CANONICAL_V1":raw=json.dumps(body,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
-        elif algorithm=="FREQAI_DEFAULT_JSON_V1":raw=json.dumps(body,sort_keys=True,allow_nan=False).encode()
-        else:raise MissingOriginal("record_digest_algorithm_required")
-        _need(hashlib.sha256(raw).hexdigest()==row["record_id"],"original_record_changed")
+        verify_original_record(row, algorithms)
         chain=chains[row["experiment_id"]]
         _need(row.get("correction_of")== (chain[-1]["record_id"]if chain else None),"correction_parent_missing")
         _need(row["classification"]==("FREQAI_EXPERIMENT_CORRECTION"if chain else"FREQAI_EXPERIMENT"),"original_record_class")
@@ -219,7 +254,7 @@ def _costs(snapshot, commission_sha, pairs):
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
               end_path, public_sources_path, commission_path, risk_path=None, equity_history_path=None,
               price_path=None, funding_history_path=None, profit_for=None, execution_probe=None,
-              registration_identity=None):
+              registration_identity=None, risk_original_sha256=None):
     """Read named public artifacts; absent/invalid evidence yields no validation.
 
     equity_history_path, when available, contains observations: ORIGINAL native
@@ -250,6 +285,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         _need(original.get("classification") == "FORWARD_PREREGISTRATION"
               and original.get("experiment_id") == experiment, "original_experiment_binding")
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
+        risk_original_sha256 = registered_drawdown_policy_digest(policy, risk_original_sha256)
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]
         _need(row in chains[baseline]and row==chains[baseline][-1],"registered_correction_missing")
         method=row["result"]["prospective_comparison"];_need(method==registration["method"],"registered_method_changed")
@@ -314,8 +350,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         checks.update(net_positive=full_net>0,beats_baseline=comparison["relative_return_difference"]>0)
         _need(policy["maximum_drawdown_source"]=="existing_account_drawdown_fraction","original_drawdown_source_changed")
         if risk_path is not None and bounded:
-            risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
-            _need(0<limit<1,"original_drawdown_limit_missing")
+            limit=_drawdown_limit(risk_path,refs,risk_original_sha256)
             prices=_read(price_path,refs);funding=_read(funding_history_path,refs)
             if comparison_record is not None:
                 _need(prices.get("status")=="COMPLETE" and prices.get("registration_record_id")==comparison_record
@@ -340,8 +375,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])
             checks["drawdown_within_original_limit"]=bound["drawdown_upper_bound"]<limit
         elif risk_path is not None and equity_history_path is not None:
-            risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
-            _need(0<limit<1,"original_drawdown_limit_missing")
+            limit=_drawdown_limit(risk_path,refs,risk_original_sha256)
             history=_read(equity_history_path,refs)["observations"];peak=maximum=0.;previous=None
             first_mark = "as_of" if comparison_record is None else "price_at"
             _need(_time(history[0][first_mark]) <= first_trade_at and history[-1] == end, "full_equity_coverage_missing")
@@ -354,6 +388,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                 peak=max(peak,equity);maximum=max(maximum,(peak-equity)/peak);previous=mark
             metrics.update(drawdown_fraction=maximum,drawdown_limit=limit,drawdown_mark_granularity="1m")
             checks["drawdown_within_original_limit"]=maximum<limit
+        if risk_original_sha256 is not None and "drawdown_within_original_limit" in checks:
+            report["risk_original_sha256"]=risk_original_sha256
         for record in records.values():_active_unchanged(record)
         if active:
             for ref in refs:

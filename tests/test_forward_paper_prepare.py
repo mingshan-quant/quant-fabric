@@ -60,6 +60,8 @@ class ForwardPrepare(unittest.TestCase):
         f = self.f
         experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
         original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(-1))
+        risk_sha=P.S.digest(f.risk.read_bytes())
+        original['promotion']=dict(original['promotion'],drawdown_policy_sha256=risk_sha)
         origin = f.row(experiment, original, core=True)['record_id']
         control = f.row(baseline, dict(f.rows[1]['result'], parent_experiment=experiment))
         method = dict(registered_at=stamp(-.5), start=stamp(0), end=stamp(14*24*60-1))
@@ -101,6 +103,12 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(refused['missing'], ['prepare_origin'])
         original_evidence = P.E.read_plan(**inputs)
         self.assertEqual(original_evidence['state'], 'READONLY_ANALYSIS_READY', original_evidence)
+        original_risk=f.risk.read_bytes()
+        f.write('risk.json',dict(drawdown_fraction='.99'))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['original_drawdown_policy_changed'])
+        f.risk.write_bytes(original_risk)
+        self.assertEqual(P.E.read_plan(**inputs,risk_original_sha256='b'*64)['missing'],
+                         ['original_drawdown_policy_changed'])
         bounded = f.bound_inputs()
         profit_for = bounded.pop('profit_for')
         inputs.update(bounded)
@@ -142,6 +150,7 @@ class ForwardPrepare(unittest.TestCase):
         resumed = P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
                                     registration_identity=identity)
         self.assertEqual(resumed['publish_kwargs'], kwargs)
+        self.assertEqual(resumed['frozen_read_plan_inputs']['risk_original_sha256'],risk_sha)
         with self.assertRaisesRegex(ValueError, 'prepare_selected_registration_changed'):
             P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
                               registration_identity=dict(identity, baseline_experiment_id='OTHER_BASELINE'))
@@ -156,6 +165,27 @@ class ForwardPrepare(unittest.TestCase):
         frozen = P.E.read_plan(**resumed['frozen_read_plan_inputs'])
         self.assertEqual(frozen['validation']['kind'], 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION')
         self.assertEqual(frozen['validation']['origin_trial_record_id'], origin)
+        original_marker = marker.read_bytes()
+        older_marker = json.loads(original_marker)
+        frozen_risk = Path(older_marker['read_plan_inputs']['risk_path'])
+        original_frozen_risk = frozen_risk.read_bytes()
+        # Simulate a pre-support marker that froze an inconsistent risk file
+        # without saving the digest in its reader inputs. Keep the prereg intact.
+        older_marker['read_plan_inputs'].pop('risk_original_sha256')
+        different_risk = P.S.canonical(dict(drawdown_fraction='.99'))
+        frozen_risk.write_bytes(different_risk)
+        older_marker['files'][frozen_risk.name] = dict(bytes=len(different_risk),sha256=P.S.digest(different_risk))
+        older_marker.pop('body_sha256')
+        older_marker['body_sha256'] = P.S.digest(older_marker)
+        marker.write_bytes(P.S.canonical(older_marker))
+        older_selection = dict(selected,prepared_sha256=P.S.file_hash(marker))
+        with self.assertRaisesRegex(ValueError,'original_drawdown_policy_changed'):
+            P.resume_selected(self.root,older_selection,package_version='TEST_FORWARD',registration_identity=identity)
+        self.assertIn('original_drawdown_policy_changed',self.prepare(eligibility_inputs=inputs,
+            analysis_path=path,model_selection=selection)['missing'])
+        self.assertFalse((self.root/'packages').exists())
+        frozen_risk.write_bytes(original_frozen_risk)
+        marker.write_bytes(original_marker)
         self.assertFalse(frozen['validation']['counts_as_trial'])
         self.assertEqual(frozen['validation']['drawdown_price_basis'], P.E.SUCCESSOR_PRICE_BASIS)
 
@@ -634,6 +664,64 @@ class ForwardPrepare(unittest.TestCase):
         self.f.write('analysis.json',actual);result=self.prepare()
         self.assertEqual(result['state'],'NEEDS_EVIDENCE');self.assertTrue(result['missing'][0].startswith('frozen_eligibility:'),result)
         self.assertFalse((self.root/'packages').exists());self.assertFalse((self.root/'outbox').exists())
+
+    def test_fresh_analysis_cannot_replace_the_declared_risk_original(self):
+        f=self.f
+        expected=P.S.digest(f.risk.read_bytes())
+        f.write('risk.json',dict(drawdown_fraction='.99'))
+        newer=f.evaluate()
+        self.assertEqual(newer['state'],'READONLY_ANALYSIS_READY')
+        f.write('analysis.json',dict(newer,as_of=stamp(12)))
+        self.assertEqual(self.prepare(eligibility_inputs=dict(f.args,risk_original_sha256=None))['missing'],
+                         ['original_drawdown_policy_digest'])
+        rejected=self.prepare(eligibility_inputs=dict(f.args,risk_original_sha256=expected))
+        self.assertEqual(rejected['missing'],['original_drawdown_policy_changed'])
+        self.assertFalse(self.directory().exists())
+        self.assertFalse((self.root/'packages').exists())
+
+    def test_previous_unsigned_marker_must_match_policy_but_signed_recovery_keeps_identity(self):
+        first=self.prepare()
+        self.assertEqual(first['state'],'PREPARED_UNSIGNED')
+        original=P.S.digest(self.f.risk.read_bytes())
+        wrong='b'*64
+        kwargs=first['publish_kwargs']; marker=self.directory()/'PREPARED.json'
+        selection=dict(package_id=kwargs['package_id'],checkpoint_id=kwargs['outbox_metadata']['checkpoint_id'],
+                       prepared_sha256=P.S.file_hash(marker))
+        accepted=P.resume_selected(self.root,selection,package_version='TEST_FORWARD',risk_original_sha256=original)
+        self.assertEqual(accepted['publish_kwargs'],kwargs)
+        with self.assertRaisesRegex(ValueError,'original_drawdown_policy_changed'):
+            P.resume_selected(self.root,selection,package_version='TEST_FORWARD',risk_original_sha256=wrong)
+        self.assertEqual(self.prepare(eligibility_inputs=dict(self.f.args,risk_original_sha256=wrong))['missing'],
+                         ['original_drawdown_policy_changed'])
+        self.assertEqual(P.S.file_hash(marker),selection['prepared_sha256'])
+        (self.root/'packages'/kwargs['package_id']).mkdir(parents=True)
+        result=P.resume_selected(self.root,selection,package_version='TEST_FORWARD',risk_original_sha256=wrong)
+        self.assertEqual(result['state'],'PREPARED_SIGNED_RECOVERY')
+        self.assertEqual(result['publish_kwargs'],kwargs)
+
+    def test_empty_package_directory_can_only_attempt_recovery_in_the_ordinary_path(self):
+        import pack_new
+        import refresh_hub_status as IO
+        from tests.test_frozen_package_publication import CountedKey
+        first=self.prepare()
+        package=self.root/'packages'/first['publish_kwargs']['package_id']
+        package.mkdir(parents=True)
+        key=CountedKey()
+        P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',
+            public_key=IO.C.public_key_hex(key.public_key())))
+        inputs={name:str(value) if isinstance(value,Path) else value for name,value in self.f.args.items()}
+        inputs['risk_original_sha256']='b'*64
+        P.S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(self.analysis_path),
+            eligibility_inputs=inputs,model_selection=self.selection,commission_observations=self.costs,
+            package_version='TEST_FORWARD'))
+        with patch.object(pack_new,'publish_frozen',wraps=pack_new.publish_frozen) as publish:
+            result=IO.native_prepare_forward_paper(self.root,signer=key)
+        self.assertTrue(publish.call_args.kwargs['recover_only'])
+        self.assertEqual(publish.call_args.kwargs['package_id'],package.name)
+        self.assertEqual(result['state'],'NEEDS_EVIDENCE')
+        self.assertEqual(key.calls,0)
+        self.assertEqual(list(package.iterdir()),[])
+        self.assertFalse((self.root/'outbox').exists())
 
     def test_model_config_and_absolute_age_do_not_reset_on_prepare_retry(self):
         first=self.prepare();self.assertEqual(first['state'],'PREPARED_UNSIGNED',first)
