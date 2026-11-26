@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -62,6 +63,9 @@ def _op_schema(db):
             members TEXT, output TEXT, recipe TEXT,
             started REAL, completed REAL, decided REAL, action TEXT, clock_issue TEXT,
             clock_observed_at REAL, clock_last_observed_at REAL,
+            registered REAL, member_count INTEGER,
+            result_wall_seconds REAL, result_process_cpu_seconds REAL,
+            qualification TEXT,
             linked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS exp_state ON experiments(kind,state);
         CREATE INDEX IF NOT EXISTS exp_started ON experiments(kind,started);
@@ -135,6 +139,22 @@ def _op_pin(root, pin, budget):
     return json.loads(raw)
 
 
+def _op_seconds(value):
+    # Optional measurements must not quarantine an otherwise valid old fact.
+    try:
+        return value if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
+    except OverflowError:
+        return None
+
+
+def _op_registered(body, observed_at):
+    try:
+        value = _op_time(body.get("registered_at"))
+        return value if value is not None and value <= observed_at else None
+    except (ValueError, TypeError, OverflowError, AttributeError):
+        return None
+
+
 def _op_index_row(db, root, row, observed_at, budget):
     body = row.get("result") if type(row) is dict else None
     if type(body) is not dict or body.get("kind") not in (COARSE_KIND, OFFLINE_KIND):
@@ -169,8 +189,9 @@ def _op_index_row(db, root, row, observed_at, budget):
         elif type(body.get("spec")) is not dict:
             raise ValueError("operational_offline_spec")
         linked = int(kind == OFFLINE_KIND and db.execute("SELECT 1 FROM science WHERE id=?", (name,)).fetchone() is not None)
-        db.execute("INSERT INTO experiments(id,kind,state,origin,latest,members,linked) VALUES (?,?,?,?,?,?,?)",
-                   (name, kind, state, record, record, json.dumps(members), linked))
+        db.execute("INSERT INTO experiments(id,kind,state,origin,latest,members,linked,registered,member_count) VALUES (?,?,?,?,?,?,?,?,?)",
+                   (name, kind, state, record, record, json.dumps(members), linked,
+                    _op_registered(body, observed_at), len(members) if members is not None else None))
     else:
         allowed = {"READY": {"RUNNING"}, "RUNNING": {"RESULT", "FAILED"}, "RESULT": {"DECIDED"}}
         reserved = (kind == COARSE_KIND and old["state"] == "READY" and state == "FAILED"
@@ -187,18 +208,23 @@ def _op_index_row(db, root, row, observed_at, budget):
         clock_issue = old["clock_issue"]
         clock_observed_at = old["clock_observed_at"]
         result_id, output, action = old["result_id"], old["output"], old["action"]
+        result_wall, result_cpu = old["result_wall_seconds"], old["result_process_cpu_seconds"]
+        qualification = old["qualification"]
         if state == "RUNNING":
             started = _op_time(body.get("started_at"))
         elif state == "RESULT":
             completed = _op_time(body.get("completed_at"))
             result_id = record
             output = json.dumps(body.get("output")) if kind == COARSE_KIND else None
+            result_wall = _op_seconds(body.get("wall_seconds"))
+            result_cpu = _op_seconds(body.get("process_cpu_seconds"))
         elif state == "DECIDED":
             if body.get("result" if kind == COARSE_KIND else "result_record_id") != result_id:
                 raise ValueError("operational_decision_result")
             decided = _op_time(body.get("decided_at"))
             action = body.get("decision")
             if type(action) is dict:
+                qualification = ("NOT_GRANTED" if action.get("economic_qualification") == "NOT_GRANTED" else None)
                 action = action.get("action")
             if kind == COARSE_KIND:
                 # Every newly indexed terminal block must bind its frozen result.
@@ -233,9 +259,10 @@ def _op_index_row(db, root, row, observed_at, budget):
             clock_issue = clock_issue or "EVENT_TIME_ORDER_UNKNOWN"
         if clock_issue and clock_observed_at is None:
             clock_observed_at = observed_at
-        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=?,clock_last_observed_at=? WHERE id=?",
+        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=?,clock_last_observed_at=?,result_wall_seconds=?,result_process_cpu_seconds=?,qualification=? WHERE id=?",
                    (state, record, result_id, output, recipe, started, completed, decided, action,
-                    clock_issue, clock_observed_at, observed_at if clock_issue else None, name))
+                    clock_issue, clock_observed_at, observed_at if clock_issue else None,
+                    result_wall, result_cpu, qualification, name))
         if kind == COARSE_KIND:
             db.execute("UPDATE science SET state=?,started=COALESCE(started,?),clock_issue=? WHERE active_block=?",
                        (state, started, clock_issue, name))
@@ -384,12 +411,26 @@ def _op_counts(db, now):
               "advance_candidates": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='ADVANCE'", (start, end)),
               "insufficient": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='INSUFFICIENT'", (start, end))}
     coarse["target_net_new_completed"] = "UNKNOWN_COST_DERIVATION_AND_WINDOW_ELIGIBILITY_NOT_CONNECTED"
+    coarse["compliance"] = {
+        "eligible_lower_bound": 0,
+        "unknown_count": coarse["unique_completed_trial_ids"],
+        "clock_unknown_completed_ids_all_history": count("SELECT COUNT(*) FROM science WHERE state='DECIDED' AND clock_issue IS NOT NULL AND verdict IN ('ADVANCE','REJECT','INSUFFICIENT')"),
+        "coverage": "VERIFIED_TIMED_TRIAL_IDS_NOT_PROVEN_DISTINCT_EVALUATION_RELEVANT_SCIENCE",
+        "unknown_count_excludes_unlocated_clocks_and_unread_or_quarantined_source": True,
+        "missing_producer_evidence": ["EVALUATION_RELEVANT_SCIENTIFIC_IDENTITY_AND_EQUIVALENT_REEVALUATION", "EXECUTION_TIME_WINDOW_AND_INPUT_ELIGIBILITY"],
+        "exact_target_gap_available": False}
     detailed = {"scope": "OFFLINE_IDENTITIES_LINKED_TO_COARSE_SCIENCE_IDS",
                 "ready_registered": count("SELECT COUNT(*)" + fine + " AND state='READY'", (OFFLINE_KIND,)),
                 "running": count("SELECT COUNT(*)" + fine + " AND state='RUNNING'", (OFFLINE_KIND,)),
                 "new_claims": count("SELECT COUNT(*)" + fine + " AND started>=? AND started<? AND clock_issue IS NULL", (OFFLINE_KIND, start, end)),
                 "completed_decisions": count("SELECT COUNT(*)" + fine + " AND decided>=? AND decided<? AND clock_issue IS NULL AND state='DECIDED'", (OFFLINE_KIND, start, end)),
                 "new_hypotheses": 0, "economic_qualified": "UNKNOWN"}
+    not_granted = count("SELECT COUNT(*)" + fine + " AND decided>=? AND decided<? AND clock_issue IS NULL AND state='DECIDED' AND qualification='NOT_GRANTED'", (OFFLINE_KIND, start, end))
+    detailed["qualification"] = {
+        "eligible_lower_bound": 0, "explicit_not_granted": not_granted,
+        "unknown_count": detailed["completed_decisions"] - not_granted,
+        "coverage": "TIMED_LINKED_FINE_DECISIONS_ONLY_POSITIVE_QUALIFICATION_NOT_REVALIDATED",
+        "unseen_confirmation_cost_and_risk_evidence": "NOT_OBSERVED_BY_THIS_READER"}
     return {"coarse": coarse, "fine": detailed,
             "other_offline_identities": count("SELECT COUNT(*) FROM experiments WHERE kind=? AND linked=0", (OFFLINE_KIND,)),
             "untimed_decisions": count("SELECT COUNT(*) FROM experiments WHERE state='DECIDED' AND decided IS NULL"),
@@ -401,6 +442,56 @@ def _op_counts(db, now):
             "ready_executable": "UNKNOWN", "ready_coverage_seconds": "UNKNOWN",
             "middle_forward_live_comparison_feedback": "NOT_OBSERVED_BY_THIS_RESEARCH_READER",
             "counts_are_development_not_economic_qualification": True}
+
+
+def _op_performance(db, now):
+    """Report original block measurements without inventing per-member timings.
+
+    Lifecycle intervals include waits/restarts. RESULT's monotonic counters cover
+    only its last execution attempt: recovery can reuse completed member files.
+    Neither quantity is a complete service-time or parallel-capacity estimate.
+    """
+    start, end = now.timestamp() - DAY_MS / 1000, now.timestamp()
+    where = " FROM experiments WHERE kind=? AND state='DECIDED' AND decided>=? AND decided<? AND clock_issue IS NULL"
+    args = (COARSE_KIND, start, end)
+    intervals = {key: f"CASE WHEN {left}<={right} THEN {right}-{left} END"
+                 for key, left, right in (("ready_to_running", "registered", "started"),
+                                         ("running_to_result", "started", "completed"),
+                                         ("result_to_decision", "completed", "decided"),
+                                         ("ready_to_decision", "registered", "decided"))}
+    expressions = {**intervals, "attempt_wall": "result_wall_seconds",
+                   "attempt_cpu": "result_process_cpu_seconds"}
+    columns = ["COUNT(*) AS blocks"]
+    for key, expression in expressions.items():
+        columns.extend(f"{operation}({expression}) AS {key}_{label}"
+                       for label, operation in (("samples", "COUNT"), ("min", "MIN"),
+                                                ("mean", "AVG"), ("max", "MAX"), ("sum", "SUM")))
+    # SQLite keeps aggregation under the existing deadline. Never materialize
+    # member payloads or a Python list/sort of all historical block timings.
+    row = db.execute("SELECT " + ",".join(columns) + where, args).fetchone()
+    def summary(key):
+        value = {label: row[f"{key}_{label}"] for label in ("samples", "min", "mean", "max", "sum")}
+        return dict(value, missing_or_invalid=row["blocks"] - value["samples"])
+    # Bound only the diagnostic JSON, never the allowed block size or work.
+    groups = db.execute("SELECT member_count,COUNT(*) AS blocks" + where +
+                        " AND member_count IS NOT NULL GROUP BY member_count ORDER BY member_count LIMIT 65", args).fetchall()
+    distribution = [{"members": group["member_count"], "blocks": group["blocks"]} for group in groups[:64]]
+    return {
+        "scope": "TIMED_DECIDED_COARSE_BLOCKS_IN_THIS_JOURNAL_ROLLING_24H",
+        "completed_blocks": row["blocks"],
+        "registered_members_per_block": distribution,
+        "member_distribution_omitted_blocks": row["blocks"] - sum(group["blocks"] for group in distribution),
+        "member_distribution_truncated": len(groups) > 64,
+        "member_counts_are_registrations_not_new_scientific_identities": True,
+        "aggregation": "SQL_MIN_MEAN_MAX_SUM_NOT_MEDIAN_OR_PERCENTILE",
+        "lifecycle_seconds": {key: summary(key) for key in intervals},
+        "result_attempt_seconds": {
+            "wall": summary("attempt_wall"), "self_process_cpu": summary("attempt_cpu")},
+        "result_attempt_coverage": "LAST_ATTEMPT_ONLY_PRIOR_ATTEMPTS_AND_REUSED_MEMBER_WORK_NOT_TIMED",
+        "lifecycle_coverage": "INCLUDES_WAITS_RESTARTS_AND_RESULT_PUBLICATION_NOT_ACTIVE_EVALUATION_ONLY",
+        "per_member_service_time": "NOT_RECORDED_DO_NOT_DIVIDE_BLOCK_WALL_BY_MEMBERS",
+        "active_evaluator_process_concurrency": "NOT_OBSERVED",
+        "complete_evaluation_cpu_or_capacity_estimate_available": False}
 
 
 def _op_resource_sample(root):
@@ -490,7 +581,7 @@ def write_operational_snapshot(root, *, session, action, now=None,
                     raise ValueError("operational_clock_reversed")
                 source = _op_advance(db, root, now, max_bytes, max_rows, deadline)
                 sample = _op_resource_sample(root)
-                snapshot.update(source=source, counts=_op_counts(db, now),
+                snapshot.update(source=source, counts=_op_counts(db, now), performance=_op_performance(db, now),
                                 resources=_op_resources(prior, sample, session, now),
                                 status="OBSERVED" if source["caught_up"] and not source["issue"] else "PARTIAL_SOURCE_UNKNOWN")
                 clock_unknown = (snapshot["counts"]["clock_issue_window_candidates"]
@@ -973,3 +1064,4 @@ def publish_closed_day(root, *, signer, post, now=None):
         attempts = directory / (day + ".replacement.attempt.json")
         attempt = _attempt_state(attempts, wire)
     return _send(day, envelope, wire, attempt, attempts, receipt, post, now)
+
