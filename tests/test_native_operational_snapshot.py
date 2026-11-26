@@ -127,7 +127,6 @@ class OperationalSnapshot(unittest.TestCase):
 
     def test_old_completion_and_replayed_scientific_ids_never_become_net_new(self):
         self.block("old", {"a"*64: "ADVANCE"}, age=-90000)
-        (self.root / "records/old/RESULT.json").unlink()  # Retired old output need not remain hot.
         self.block("new", {"a"*64: "ADVANCE", "b"*64: "REJECT"})
         result = self.view()
         self.assertEqual(result["status"], "OBSERVED")
@@ -205,7 +204,106 @@ class OperationalSnapshot(unittest.TestCase):
         observed = self.view()
         self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 0)
         self.assertEqual(observed["counts"]["untimed_decisions"], 1)
+        self.assertIn("CLOCK_UNKNOWN_EXCLUDED", observed["count_coverage"]["rolling_window"])
+        self.assertEqual(observed["counts"]["clock_issue_unlocated_experiments"], 1)
+
+    def test_old_timestamp_cannot_hide_a_changed_result_manifest(self):
+        result = self.block("old-clock", decided=False)
+        self.append("old-clock", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"], decided_at=self.clock(-2*86400)), result)
+        path = self.root / "records/old-clock/RESULT.json"
+        original = path.read_bytes()
+        path.write_bytes(original+b"x")
+        self.block("later", {"d"*64: "ADVANCE"})
+        before = self.journal.read_bytes()
+        blocked = self.view()
+        self.assertEqual(blocked["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(blocked["source"]["issue"], "operational_result_changed")
+        self.assertEqual(blocked["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        path.write_bytes(original)
+        resumed = self.view()
+        self.assertTrue(resumed["source"]["caught_up"])
+        self.assertEqual(resumed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(self.journal.read_bytes(), before)
+
+    def test_missing_decision_time_does_not_skip_a_missing_result_manifest(self):
+        result = self.block("untimed-result", decided=False)
+        self.append("untimed-result", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"]), result)
+        path = self.root / "records/untimed-result/RESULT.json"
+        original = path.read_bytes(); path.unlink()
+        self.block("later", {"d"*64: "ADVANCE"})
+        blocked = self.view()
+        self.assertEqual(blocked["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertFalse(blocked["source"]["caught_up"])
+        self.assertEqual(blocked["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        path.write_bytes(original)
+        resumed = self.view()
+        self.assertTrue(resumed["source"]["caught_up"])
+        self.assertEqual(resumed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(resumed["counts"]["clock_issue_unlocated_experiments"], 1)
+
+    def test_cached_prefix_and_manifest_are_not_claimed_as_continuously_reverified(self):
+        self.block()
+        with self.journal.open("ab") as stream:
+            stream.write(S.canonical(dict(kind="CORE", padding="x"*6000))+b"\n")
+        self.view()
+        raw = self.journal.read_bytes()
+        self.journal.write_bytes(raw.replace(b"FREQAI_EXPERIMENT", b"FREQAI_EXPERIMENX", 1))
+        path = self.root / "records/block/RESULT.json"
+        path.write_bytes(path.read_bytes()+b"x")
+        with patch.object(D, "_op_pin", side_effect=AssertionError("no full result rescan")):
+            cached = self.view()
+        self.assertEqual(cached["status"], "OBSERVED")
+        self.assertEqual(cached["source"]["rows_read_this_poll"], 0)
+        self.assertEqual(cached["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        self.assertEqual(cached["count_coverage"]["revalidation"], "NO_FULL_PREFIX_OR_PREVIOUS_RESULT_RESCAN")
+        self.assertEqual(cached["count_coverage"]["source_assumptions"], "APPEND_ONLY_JOURNAL_AND_FROZEN_RESULT_ARTIFACTS")
+
+    def test_old_result_without_a_decision_is_not_recent_clock_uncertainty(self):
+        running = self.fine(completed=False, times=dict(started_at=self.clock(-3*86400),
+            completed_at=self.clock(-3*86400-1), decided_at=self.clock(-3*86400+1)))
+        self.append("a"*64, dict(running["result"], state="RESULT",
+            completed_at=self.clock(-3*86400-1), output={}), running)
+        observed = self.view()
+        self.assertEqual(observed["counts"]["clock_issue_experiments"], 1)
+        self.assertEqual(observed["counts"]["clock_issue_window_candidates"], 0)
+        self.assertEqual(observed["counts"]["clock_issue_unlocated_experiments"], 0)
         self.assertEqual(observed["count_coverage"]["rolling_window"], "TIMED_ROWS_ONLY")
+
+    def test_future_time_does_not_mature_inside_the_same_index(self):
+        result = self.block("future", decided=False)
+        self.append("future", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"], decided_at=self.clock(3600)), result)
+        original = self.journal.read_bytes(); first_time = self.now.timestamp()
+        first = self.view()
+        self.assertEqual(first["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.now += timedelta(hours=2)
+        later = self.view()
+        self.assertEqual(later["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(later["counts"]["clock_issue_unlocated_experiments"], 1)
+        with sqlite3.connect(self.root / D.OPERATIONAL_CACHE) as db:
+            self.assertEqual(db.execute("SELECT clock_issue,clock_observed_at FROM experiments WHERE id='future'").fetchone(),
+                ("EVENT_TIME_FUTURE_AT_INDEXING", first_time))
+        self.assertEqual(self.journal.read_bytes(), original)
+
+    def test_cache_rebuild_does_not_prove_historical_ingestion_or_clock_repair(self):
+        result = self.block("future", decided=False)
+        self.append("future", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"], decided_at=self.clock(3600)), result)
+        self.view(); self.now += timedelta(hours=2)
+        cached = self.view()
+        (self.root / D.OPERATIONAL_CACHE).unlink()
+        rebuilt = self.view()  # Same as_of, but disposable first-observation evidence is lost.
+        self.assertEqual(cached["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(rebuilt["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        self.assertIn("NOT_HISTORICAL_INGESTION", rebuilt["count_coverage"]["clock_basis"])
+        self.assertIn("REBUILD_IS_NOT_SOURCE_CLOCK_REPAIR", rebuilt["count_coverage"]["clock_correction"])
+        self.assertTrue(rebuilt["counts"]["coarse"]["target_net_new_completed"].startswith("UNKNOWN"))
 
     def test_valid_digest_but_wrong_parent_is_not_a_valid_lifecycle(self):
         self.block()

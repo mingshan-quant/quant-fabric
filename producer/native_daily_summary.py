@@ -60,6 +60,7 @@ def _op_schema(db):
             origin TEXT NOT NULL, latest TEXT NOT NULL, result_id TEXT,
             members TEXT, output TEXT, recipe TEXT,
             started REAL, completed REAL, decided REAL, action TEXT, clock_issue TEXT,
+            clock_observed_at REAL,
             linked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS exp_state ON experiments(kind,state);
         CREATE INDEX IF NOT EXISTS exp_started ON experiments(kind,started);
@@ -126,7 +127,7 @@ def _op_pin(root, pin, budget):
     return json.loads(raw)
 
 
-def _op_index_row(db, root, row, window_start, budget):
+def _op_index_row(db, root, row, observed_at, budget):
     body = row.get("result") if type(row) is dict else None
     if type(body) is not dict or body.get("kind") not in (COARSE_KIND, OFFLINE_KIND):
         return  # Core summaries, queue measurements and other ledger types stay intact.
@@ -176,6 +177,7 @@ def _op_index_row(db, root, row, window_start, budget):
             raise ValueError("operational_recipe_changed")
         started, completed, decided = old["started"], old["completed"], old["decided"]
         clock_issue = old["clock_issue"]
+        clock_observed_at = old["clock_observed_at"]
         result_id, output, action = old["result_id"], old["output"], old["action"]
         if state == "RUNNING":
             started = _op_time(body.get("started_at"))
@@ -191,36 +193,40 @@ def _op_index_row(db, root, row, window_start, budget):
             if type(action) is dict:
                 action = action.get("action")
             if kind == COARSE_KIND:
-                # Old terminal identities still prevent recounting. Their retired
-                # result files are not required to measure the current 24h window.
+                # Every newly indexed terminal block must bind its frozen result.
+                # Wall clocks decide measurement coverage, never whether its
+                # result identity is checked. A failed read retries this row.
                 members = json.loads(old["members"])
-                if decided is not None and decided >= window_start:
-                    summary = _op_pin(root, json.loads(output), budget)
-                    observed = summary.get("members")
-                    if (type(observed) is not list or len(observed) != len(members)
-                            or {item.get("trial") for item in observed} != set(members)):
-                        raise ValueError("operational_result_members")
-                    for member in observed:
-                        if (member.get("state") not in {"ADVANCE", "REJECT", "INSUFFICIENT"}
-                                or type(member.get("trades")) is not int or member["trades"] < 0
-                                or not re.fullmatch("[0-9a-f]{64}", str(member.get("sha256")))):
-                            raise ValueError("operational_member_result")
-                        db.execute("UPDATE science SET decided=?,verdict=? WHERE id=? AND active_block=?",
-                                   (decided, member["state"], member["trial"], name))
-                else:
-                    db.execute("UPDATE science SET decided=?,verdict='OUTSIDE_WINDOW_OR_UNTIMED' WHERE active_block=?",
-                               (decided, name))
+                summary = _op_pin(root, json.loads(output), budget)
+                observed = summary.get("members")
+                if (type(observed) is not list or len(observed) != len(members)
+                        or {item.get("trial") for item in observed} != set(members)):
+                    raise ValueError("operational_result_members")
+                for member in observed:
+                    if (member.get("state") not in {"ADVANCE", "REJECT", "INSUFFICIENT"}
+                            or type(member.get("trades")) is not int or member["trades"] < 0
+                            or not re.fullmatch("[0-9a-f]{64}", str(member.get("sha256")))):
+                        raise ValueError("operational_member_result")
+                    db.execute("UPDATE science SET decided=?,verdict=? WHERE id=? AND active_block=?",
+                               (decided, member["state"], member["trial"], name))
                 output = None
         # Legal ledger links establish event order. Wall clocks do not: old
         # writers can sample DECIDED before the RESULT timestamp is sampled.
         # Keep original times and evidence checks; exclude only time-derived
         # counts for this identity, never hold up the valid journal suffix.
+        if state in {"RUNNING", "RESULT", "DECIDED"} and {
+                "RUNNING": started, "RESULT": completed, "DECIDED": decided}[state] is None:
+            clock_issue = clock_issue or "EVENT_TIME_MISSING"
+        if any(value is not None and value > observed_at for value in (started, completed, decided)):
+            clock_issue = clock_issue or "EVENT_TIME_FUTURE_AT_INDEXING"
         if (started is not None and completed is not None and completed < started
                 or completed is not None and decided is not None and decided < completed
                 or started is not None and decided is not None and decided < started):
-            clock_issue = "EVENT_TIME_ORDER_UNKNOWN"
-        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=? WHERE id=?",
-                   (state, record, result_id, output, recipe, started, completed, decided, action, clock_issue, name))
+            clock_issue = clock_issue or "EVENT_TIME_ORDER_UNKNOWN"
+        if clock_issue and clock_observed_at is None:
+            clock_observed_at = observed_at
+        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=? WHERE id=?",
+                   (state, record, result_id, output, recipe, started, completed, decided, action, clock_issue, clock_observed_at, name))
         if kind == COARSE_KIND:
             db.execute("UPDATE science SET state=?,started=COALESCE(started,?),clock_issue=? WHERE active_block=?",
                        (state, started, clock_issue, name))
@@ -264,7 +270,7 @@ def _op_advance(db, root, now, max_bytes, max_rows, deadline):
                 break  # A torn tail or this poll's byte boundary is never committed.
             db.execute("SAVEPOINT observation_row")
             try:
-                _op_index_row(db, root, json.loads(raw), now.timestamp() - DAY_MS / 1000, budget)
+                _op_index_row(db, root, json.loads(raw), now.timestamp(), budget)
             except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
                 db.execute("ROLLBACK TO observation_row")
                 issue = None if str(error) == "operational_poll_budget" else str(error)[:160]
@@ -314,7 +320,8 @@ def _op_counts(db, now):
             "untimed_decisions": count("SELECT COUNT(*) FROM experiments WHERE state='DECIDED' AND decided IS NULL"),
             "untimed_nonready": count("SELECT COUNT(*) FROM experiments WHERE state!='READY' AND started IS NULL AND (decided IS NULL OR decided>=?)", (start,)),
             "clock_issue_experiments": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL"),
-            "clock_issue_window_candidates": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND (started IS NULL OR completed IS NULL OR decided IS NULL OR started>=? OR completed>=? OR decided>=?)", (start, start, start)),
+            "clock_issue_window_candidates": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND ((started>=? AND started<?) OR (completed>=? AND completed<?) OR (decided>=? AND decided<?))", (start, end, start, end, start, end)),
+            "clock_issue_unlocated_experiments": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND (clock_issue='EVENT_TIME_FUTURE_AT_INDEXING' OR started IS NULL OR (state IN ('RESULT','DECIDED') AND completed IS NULL) OR (state='DECIDED' AND decided IS NULL))"),
             "ready_executable": "UNKNOWN", "ready_coverage_seconds": "UNKNOWN",
             "middle_forward_live_comparison_feedback": "NOT_OBSERVED_BY_THIS_RESEARCH_READER",
             "counts_are_development_not_economic_qualification": True}
@@ -410,14 +417,20 @@ def write_operational_snapshot(root, *, session, action, now=None,
                 snapshot.update(source=source, counts=_op_counts(db, now),
                                 resources=_op_resources(prior, sample, session, now),
                                 status="OBSERVED" if source["caught_up"] and not source["issue"] else "PARTIAL_SOURCE_UNKNOWN")
+                clock_unknown = (snapshot["counts"]["clock_issue_window_candidates"]
+                                 or snapshot["counts"]["clock_issue_unlocated_experiments"])
                 snapshot["count_coverage"] = {
                     "current_queue_complete_to_frozen_source": source["caught_up"] and not source["issue"],
                     "rolling_window": ("TIMED_ROWS_ONLY_CLOCK_UNKNOWN_EXCLUDED"
-                        if snapshot["counts"]["clock_issue_window_candidates"] else "TIMED_ROWS_ONLY"),
-                    "event_time_order": ("UNKNOWN" if snapshot["counts"]["clock_issue_window_candidates"]
+                        if clock_unknown else "TIMED_ROWS_ONLY"),
+                    "event_time_order": ("UNKNOWN" if clock_unknown
                         else "NO_OBSERVED_ORDER_CONFLICT_IN_WINDOW"),
                     "partial_counts_are_observed_prefix_not_full_queue": not source["caught_up"],
-                    "evidence": "VALID_JOURNAL_LIFECYCLE_AND_PINNED_MEMBER_MANIFEST_NOT_REEXECUTION"}
+                    "evidence": "FIRST_INDEXING_VERIFIED_LIFECYCLE_AND_COARSE_RESULT_MANIFEST_NOT_REEXECUTION",
+                    "revalidation": "NO_FULL_PREFIX_OR_PREVIOUS_RESULT_RESCAN",
+                    "source_assumptions": "APPEND_ONLY_JOURNAL_AND_FROZEN_RESULT_ARTIFACTS",
+                    "clock_basis": "FIRST_OBSERVATION_IN_REBUILDABLE_INDEX_NOT_HISTORICAL_INGESTION",
+                    "clock_correction": "NO_MATURATION_WITHIN_INDEX;REBUILD_IS_NOT_SOURCE_CLOCK_REPAIR"}
                 _op_set(db, "measurement", dict(session=session, as_of=_wire_time(now), sample=sample))
                 db.commit()
             try:

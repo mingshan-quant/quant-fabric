@@ -52,6 +52,7 @@ def output(receipt,pending=(),error=False):
 
 class ClaudeLaunch(unittest.TestCase):
     def setUp(self):
+        op=patch.object(L,"operational_context",return_value={"status":"UNKNOWN","error":"offline_fixture"});op.start();self.addCleanup(op.stop)
         class Clock(datetime):
             @classmethod
             def now(cls,tz=None):return cls(2026,11,20,0,0,1,tzinfo=timezone.utc).astimezone(tz)
@@ -700,3 +701,166 @@ class ClaudeLaunch(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     L.fast_forward(Path("/inert"))
                 run.assert_not_called()
+
+
+class OperationalContext(unittest.TestCase):
+    def fixture(self):
+        cid='a'*64
+        selected={'id':cid,'running':True,'entrypoint':['/usr/local/bin/python3.14'],
+            'args':['-I','-B','/qf/runtime/producer/node_runtime_v1.py','--inside-native-research','--root','/qf/runtime'],
+            'mounts':[{'destination':'/qf/runtime'+suffix,'name':'source' if not suffix else 'research-data',
+                       'type':'volume','rw':bool(suffix)} for suffix in ('','/state','/records')]+[None]}
+        snap={'schema':'native_operational_snapshot/v1','as_of':'2026-11-26T07:00:00+00:00',
+            'projection_scope':'THIS_MINI_UNSIGNED_RESEARCH_JOURNAL_ONLY','status':'OBSERVED',
+            'reader_sha256':'b'*64,'loaded_node_manifest_sha256':'c'*64,
+            'source':{'path':'records/qfthin_research.jsonl','identity':[4,8],'offset':100,'frozen_bytes':100},
+            'count_coverage':{'revalidation':'NO_FULL_PREFIX_OR_PREVIOUS_RESULT_RESCAN'},
+            'counts':{'coarse':{'unique_completed_trial_ids':3,'target_net_new_completed':'UNKNOWN'}}}
+        envelope={'snapshot':snap,'snapshot_bytes':1000,'snapshot_sha256':'d'*64,
+            'loaded_manifest_sha256':'c'*64,'reader_sha256':'b'*64,'journal_identity':[4,8],'journal_bytes':120}
+        return cid,selected,envelope
+
+    def read(self,*,selected=None,envelope=None,cids=None):
+        cid,base,env=self.fixture();selected=base if selected is None else selected;envelope=env if envelope is None else envelope
+        def run(command,**kwargs):
+            self.assertEqual(command[:3],list(L.OP_DOCKER));self.assertEqual(kwargs,{'capture_output':True,'timeout':10})
+            self.assertNotIn('Env',' '.join(command))
+            if command[3]=='ps':return subprocess.CompletedProcess(command,0,((cids or cid)+'\n').encode(),b'')
+            if command[3]=='inspect':return subprocess.CompletedProcess(command,0,('\n'.join(json.dumps(x)for x in selected) if isinstance(selected,list) else json.dumps(selected)).encode(),b'')
+            self.assertEqual(command[3:8],['exec',cid,'/usr/local/bin/python3.14','-I','-B'])
+            self.assertEqual(command[-1],L.OP_READ)
+            return response(envelope)
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return cls(2026,11,26,7,1,0,tzinfo=timezone.utc)
+        with patch.object(L.subprocess,'run',side_effect=run)as calls,patch.object(L,'datetime',Clock):
+            value=L.operational_context()
+        return value,calls
+
+    def test_reads_fixed_unsigned_snapshot_and_preserves_original_scope(self):
+        value,calls=self.read()
+        self.assertEqual(value['status'],'READ');self.assertEqual(value['age_seconds'],60)
+        self.assertEqual(value['snapshot']['as_of'],'2026-11-26T07:00:00+00:00')
+        self.assertEqual(value['snapshot']['counts']['coarse']['target_net_new_completed'],'UNKNOWN')
+        self.assertEqual(value['snapshot']['count_coverage']['revalidation'],'NO_FULL_PREFIX_OR_PREVIOUS_RESULT_RESCAN')
+        self.assertEqual(value['snapshot_sha256'],'d'*64);self.assertEqual(len(calls.call_args_list),3)
+        self.assertNotIn('Env',L.OP_INSPECT)
+
+    def test_absent_or_ambiguous_resident_never_executes(self):
+        _,selected,_=self.fixture()
+        for rows in ([],[selected,selected]):
+            with self.subTest(rows=len(rows)):
+                value,calls=self.read(selected=rows)
+                self.assertEqual(value['status'],'UNKNOWN');self.assertEqual(len(calls.call_args_list),2)
+                self.assertIn('not_unique',value['error'])
+
+    def test_wrong_process_or_unrelated_records_mount_never_executes(self):
+        for kind in ('process','mount'):
+            _,selected,_=self.fixture()
+            if kind=='process':selected['args'][-1]='/unrelated'
+            else:selected['mounts'][2]['name']='different-data'
+            value,calls=self.read(selected=selected)
+            self.assertEqual(value['status'],'UNKNOWN');self.assertEqual(len(calls.call_args_list),2)
+
+    def test_source_mismatch_or_bad_schema_is_unknown(self):
+        for key in ('reader_sha256','loaded_node_manifest_sha256','schema','journal'):
+            _,_,envelope=self.fixture()
+            if key=='journal':envelope['snapshot']['source']['identity']=[9,9]
+            else:envelope['snapshot'][key]='wrong'
+            value,_=self.read(envelope=envelope)
+            self.assertEqual(value['status'],'UNKNOWN')
+
+    def test_stale_future_and_partial_preserve_unknown_not_current_counts(self):
+        for stamp,status in (('2026-11-26T06:00:00Z','STALE'),('2026-11-26T08:00:00Z','UNKNOWN')):
+            _,_,envelope=self.fixture();envelope['snapshot']['as_of']=stamp
+            value,_=self.read(envelope=envelope)
+            self.assertEqual(value['status'],status);self.assertEqual(value['snapshot']['as_of'],stamp)
+        _,_,envelope=self.fixture();envelope['snapshot']['status']='PARTIAL_SOURCE_UNKNOWN'
+        value,_=self.read(envelope=envelope)
+        self.assertEqual(value['status'],'UNKNOWN');self.assertIn('not_complete',value['error'])
+
+    def test_snapshot_missing_or_read_fails_does_not_throw(self):
+        with patch.object(L.subprocess,'run',side_effect=FileNotFoundError('docker not installed')):
+            value=L.operational_context()
+        self.assertEqual(value['status'],'UNKNOWN')
+
+    def test_fixed_read_script_only_reads_bounded_originals(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'state').mkdir();(root/'records').mkdir();(root/'producer').mkdir()
+            (root/'records/qfthin_research.jsonl').write_bytes(b'original\n')
+            (root/'NODE_SOURCE_MANIFEST.json').write_bytes(b'{}')
+            (root/'producer/native_daily_summary.py').write_bytes(b'original source')
+            original=json.dumps(self.fixture()[2]['snapshot']).encode()
+            snapshot=root/'state/native_operational_snapshot.json';snapshot.write_bytes(original)
+            code=L.OP_READ.replace("root=Path('/qf/runtime')",'root=Path('+repr(folder)+')')
+            result=subprocess.run([sys.executable,'-I','-B','-c',code],capture_output=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            envelope=json.loads(result.stdout)
+            self.assertEqual(envelope['snapshot_sha256'],hashlib.sha256(original).hexdigest())
+            self.assertEqual(snapshot.read_bytes(),original)
+            snapshot.write_bytes(b'x'*(L.OP_LIMIT+1))
+            result=subprocess.run([sys.executable,'-I','-B','-c',code],capture_output=True)
+            self.assertNotEqual(result.returncode,0);self.assertIn(b'operational_file_bound',result.stderr)
+            snapshot.unlink();snapshot.symlink_to(root/'NODE_SOURCE_MANIFEST.json')
+            result=subprocess.run([sys.executable,'-I','-B','-c',code],capture_output=True)
+            self.assertNotEqual(result.returncode,0);self.assertIn(b'operational_path_alias',result.stderr)
+
+    def test_existing_field_launch_delivers_context_and_reserves_comment_budget(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'docs').mkdir();(root/'docs/CLAUDE_FIELD_CHECK.md').write_text('original')
+            settings=root/'settings.json';settings.write_text(json.dumps({'permissions':{'allow':['Read']}}))
+            args=['launcher','field-check','--claude','/fixed/claude','--project',folder,'--logs',folder,'--settings',str(settings),'--evidence',folder]
+            context={'status':'STALE','snapshot':{'as_of':'original','count_coverage':{'scope':'original'}},'snapshot_sha256':'d'*64}
+            with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
+                 patch.object(L,'current_issue',return_value=228),patch.object(L,'operational_context',return_value=context), \
+                 patch.object(L,'latest_comments',return_value={'status':'UNKNOWN','error':'no comments'}) as comments, \
+                 patch.object(L,'bounded_process',return_value=0) as start:
+                self.assertEqual(L.main(),0)
+            delivered=json.loads(start.call_args.args[2])
+            self.assertEqual(delivered['native_operational_snapshot_context'],context)
+            fixed=len(json.dumps(start.call_args.args[0],ensure_ascii=False).encode())
+            self.assertGreater(comments.call_args.kwargs['fixed_prompt_bytes'],fixed+len(json.dumps(context).encode()))
+            self.assertFalse((root/L.STATE_NAME).exists())
+
+    def test_snapshot_budget_keeps_full_comment_batch_and_exact_ack(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'docs').mkdir();(root/'docs/CLAUDE_FIELD_CHECK.md').write_text('original')
+            settings=root/'settings.json';settings.write_text(json.dumps({'permissions':{'allow':['Read']}}))
+            args=['launcher','field-check','--claude','/fixed/claude','--project',folder,'--logs',folder,'--settings',str(settings),'--evidence',folder]
+            context={'status':'READ','snapshot':{'original':'x'*63000},'snapshot_sha256':'d'*64}
+            original='完整原文'*3000;seen={}
+            def start(command,logs,input_data,capture=None):
+                value=json.loads(input_data);seen.update(value)
+                self.assertLessEqual(len(json.dumps(command,ensure_ascii=False).encode())+len(input_data),L.MATERIAL_LIMIT)
+                capture.update(output(value));return 0
+            api=ClaudeLaunch().api([page([1,2,3,4,5],body=original)])
+            with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
+                 patch.object(L,'operational_context',return_value=context),patch.object(L.subprocess,'run',side_effect=api), \
+                 patch.object(L,'bounded_process',side_effect=start):
+                self.assertEqual(L.main(),0)
+            self.assertEqual(seen['native_operational_snapshot_context'],context)
+            nodes=seen['comments']['nodes'];self.assertTrue(nodes);self.assertLess(len(nodes),5)
+            self.assertTrue(all(n['body']==original for n in nodes))
+            self.assertEqual(L._state(root/L.STATE_NAME)['read_comment_id'],nodes[-1]['comment_id'])
+            self.assertTrue(seen['has_more'])
+
+    def test_snapshot_published_during_docker_read_uses_completed_observation_time(self):
+        cid,selected,envelope=self.fixture();envelope['snapshot']['as_of']='2026-11-26T07:00:01Z'
+        moments=iter([datetime(2026,11,26,7,0,0,tzinfo=timezone.utc),datetime(2026,11,26,7,0,2,tzinfo=timezone.utc)])
+        class Clock(datetime):
+            @classmethod
+            def now(cls,tz=None):return next(moments)
+        replies=[subprocess.CompletedProcess([],0,(cid+'\n').encode(),b''),response(selected),response(envelope)]
+        with patch.object(L.subprocess,'run',side_effect=replies),patch.object(L,'datetime',Clock):
+            value=L.operational_context()
+        self.assertEqual(value['status'],'READ');self.assertEqual(value['age_seconds'],1)
+        self.assertEqual(value['observed_at'],'2026-11-26T07:00:02+00:00')
+        self.assertEqual(value['snapshot']['as_of'],'2026-11-26T07:00:01Z')
+
+    def test_unknown_cursor_keeps_original_observer_error_without_read_grant(self):
+        _,_,envelope=self.fixture()
+        envelope['snapshot'].update(status='UNKNOWN',source='UNKNOWN',issue='ValueError:original_observer_error',counts='UNKNOWN')
+        value,_=self.read(envelope=envelope)
+        self.assertEqual(value['status'],'UNKNOWN');self.assertEqual(value['source_binding'],'UNKNOWN')
+        self.assertEqual(value['snapshot']['issue'],'ValueError:original_observer_error')
+        self.assertEqual(value['snapshot']['status'],'UNKNOWN');self.assertEqual(value['snapshot_sha256'],'d'*64)
