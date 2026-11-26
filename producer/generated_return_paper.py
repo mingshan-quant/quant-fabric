@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import sys
 
+import supply_core as core
 from producer import freqai_historical_run as history
 from producer import historical_return_strategy as original
 from producer import runtime_context_v1 as runtime
@@ -34,12 +35,34 @@ def _time(value):
 
 
 def _save(path, raw):
-    if path.exists():
-        if path.read_bytes() != raw:
-            raise ValueError("generated_return_forward_existing_changed")
-        return
-    with path.open("xb") as stream:
-        stream.write(raw)
+    try:
+        core.exclusive(path, raw)
+    except ValueError as exc:
+        if str(exc).startswith("exclusive_output_conflict:"):
+            raise ValueError("generated_return_forward_existing_changed") from exc
+        raise
+
+
+def _publish_freeze(path, frozen, start, now):
+    if not path.exists():
+        if now.tzinfo is None or now > start:
+            raise ValueError("generated_return_forward_preregister_before_start")
+        created = now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        try:
+            _save(path, _raw(dict(frozen, frozen_at=created)))
+        except ValueError as exc:
+            if str(exc) != "generated_return_forward_existing_changed":
+                raise
+            # Another publisher may have won with an earlier freeze timestamp.
+    raw = path.read_bytes()
+    prior = json.loads(raw)
+    created = prior.pop("frozen_at")
+    stamp = datetime.fromisoformat(created.replace("Z", "+00:00"))
+    if (prior != frozen or stamp.tzinfo is None or stamp > start
+            or raw != _raw(dict(frozen, frozen_at=created))):
+        raise ValueError("generated_return_forward_existing_changed")
+    core.sync_file(path, raw)
+    return raw
 
 
 def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *, now=None):
@@ -101,16 +124,7 @@ def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *,
         "parent_trial_id", "pair", "settings", "forward_start", "observation_end", "strategy_sha256", "execution")}))
     folder = Path(output_root).resolve() / run
     freeze_path = folder / "strategies/FORWARD.json"
-    if freeze_path.exists():
-        prior = json.loads(freeze_path.read_bytes())
-        created = prior.pop("frozen_at")
-        if prior != frozen or datetime.fromisoformat(created.replace("Z", "+00:00")) > start:
-            raise ValueError("generated_return_forward_existing_changed")
-    else:
-        if now.tzinfo is None or now > start:
-            raise ValueError("generated_return_forward_preregister_before_start")
-        created = now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-    freeze_raw = _raw(dict(frozen, frozen_at=created))
+    freeze_raw = _publish_freeze(freeze_path, frozen, start, now)
     config = dict(config, strategy="QFFrozenReturnPaper", strategy_path=str(folder / "strategies"),
                   user_data_dir=str(folder / "user_data"), datadir=str(folder / "user_data/data"),
                   db_url="sqlite:///" + str(folder / "trades.dryrun.sqlite"),
@@ -118,7 +132,9 @@ def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *,
                   force_entry_enable=False, internals=dict(process_throttle_secs=5))
     (folder / "strategies").mkdir(parents=True, exist_ok=True)
     (folder / "user_data").mkdir(exist_ok=True)
-    for path, raw in ((freeze_path, freeze_raw), (folder / "strategies/strategy.py", source),
+    # The runnable configuration is published last; earlier complete originals
+    # are immutable and can be resumed without replacing an existing book.
+    for path, raw in ((folder / "strategies/strategy.py", source),
                       (folder / "SOURCE_PLAN.json", plan_raw), (folder / "CANDIDATE.json", candidate_raw),
                       (folder / "config.json", _raw(config))):
         _save(path, raw)
