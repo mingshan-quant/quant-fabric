@@ -222,21 +222,15 @@ class NativeGeneratedSupply(unittest.TestCase):
                          and row["result"]["state"] == "READY"]
         self.assertEqual(after_origins, origins)
 
-    def test_automatic_space_deduplicates_repeated_data_profiles_without_new_trials(self):
-        from producer import runtime_context_v1
+    def test_new_automatic_space_rejects_equivalent_profiles_before_activation(self):
         self.automatic_fixture(starts=("01", "01"))
-        with patch.object(research, "_joint_once_loopback"), patch.object(
-                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
-                supply, "_coarse_result", side_effect=self.complete_automatic_block):
-            supply.refill(self.root)
-            supply.refill(self.root)
-            supply.refill(self.root)
-            self.assertIsNone(supply.refill(self.root))
-        origins = [row for row in supply._coarse_scan(self.root) if row["result"].get("kind") == supply.COARSE_KIND
-                   and row["result"]["state"] == "READY"]
-        self.assertEqual(len(origins), 1)
-        self.assertEqual(len(origins[0]["result"]["members"]), 2)
-        self.assertEqual(supply.core.load(self.root / supply.SCAN_STATE)["emitted"], 0)
+        before = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(research, "_joint_once_loopback"):
+            with self.assertRaisesRegex(ValueError, "coarse_duplicate_scientific_profiles:0:1"):
+                supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+        self.assertFalse((self.root / supply.SCAN_STATE).exists())
 
     def test_automatic_future_profile_and_reserved_warmup_do_not_publish_ready(self):
         from producer import runtime_context_v1
