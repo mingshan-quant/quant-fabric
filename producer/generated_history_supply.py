@@ -29,6 +29,8 @@ MEMBERS_PER_CHUNK = 4096
 DIGEST_BYTES = 32
 GENERATOR_CURSOR = "research_generator_cursor/v1"
 NATIVE_CURSOR = "native_generated_cursor/v2"
+AUTOMATIC_SPACE = "native_generated_space/v1"
+STREAM_SELECTION = "FIRST_SETTLED_BLOCK_NET_RANK"
 
 
 class _Paused(Exception):
@@ -200,6 +202,9 @@ def refill(root):
     try:
         with core.lock(root / "state/.core-research.lock", wait=False):
             request = json.loads(raw)
+            if set(request) == {"automatic_space"}:
+                following = _automatic_request(root, request["automatic_space"], 0)
+                return _activate_request(root, request_sha, following, previous_scope=None)
             if "coarse" in request:
                 return _coarse_locked(root, request, request_sha)
             return _refill_locked(root, raw, request_sha)
@@ -556,6 +561,7 @@ def _coarse_seal(root, path, value):
 
 def _coarse_next(root, request, scope, request_sha, current, campaign, universe):
     """Reserve one finite page. A committed READY also retains its continuation."""
+    started = time.monotonic()
     if current.get("stop"):
         return None
     reserved = paths.research_reserved_windows(root)
@@ -601,7 +607,12 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         scanned = page["scanned_total"]
         updated = dict(scope=scope, cursor=_store_cursor(root, scope, prior, page),
                        scanned=scanned, emitted=page["emitted_total"],
-                       stop="FROZEN_CAMPAIGN_SCANNED" if page["next_cursor"] is None else None)
+                       stop="FROZEN_CAMPAIGN_SCANNED" if page["next_cursor"] is None else None,
+                       space_size=page["space_size"], space_exhausted=page["exhausted"],
+                       budget_exhausted=page["budget_exhausted"],
+                       unscanned_coordinates=page["space_size"] - scanned)
+        if "automatic_space" in request:
+            updated.update(automatic_space=request["automatic_space"], range_index=request["range_index"])
         origin = None
         if specs or rejected:
             block = "cb1_" + core.digest([scope, scanned, list(specs), rejected])
@@ -611,8 +622,12 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             if len(raw) > core.MAX_STATE:
                 raise ValueError("coarse_ready_bound")
             pin = _coarse_seal(root, root / "records" / block / "READY.json", ready)
+            binding = ({"automatic_space": request["automatic_space"], "range_index": request["range_index"],
+                        "node_source_manifest_sha256": os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")}
+                       if "automatic_space" in request else {})
             origin = research.append_trial(root, block, dict(kind=COARSE_KIND, state="READY",
-                scope=scope, scanned=scanned, ready=pin, members=list(specs), registered_at=core.now()))
+                scope=scope, scanned=scanned, ready=pin, members=list(specs), registered_at=core.now(), **binding))
+        updated.update(last_refill_wall_seconds=time.monotonic() - started, last_refill_members=len(specs))
         core.atomic(root / SCAN_STATE, updated)
     return origin
 
@@ -766,7 +781,7 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     return decide(state)
 
 
-def _coarse_survivors(root, scope, block_counts):
+def _coarse_survivors(root, scope, block_counts, *, automatic=False):
     """Read only positive outcomes from intact, terminal blocks of this scope."""
     open_blocks = {}
     for row in _coarse_scan(root):
@@ -774,7 +789,8 @@ def _coarse_survivors(root, scope, block_counts):
         if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
             continue
         block, state = row["experiment_id"], body["state"]
-        if state == "READY" and body["scope"] == scope:
+        selected_scope = body.get("automatic_space", {}).get("sha256") if automatic else body.get("scope")
+        if state == "READY" and selected_scope == scope:
             if block in open_blocks or not research._offline_record_digest_valid(row):
                 raise ValueError("coarse_fine_origin")
             open_blocks[block] = row, row
@@ -795,7 +811,7 @@ def _coarse_survivors(root, scope, block_counts):
                 del open_blocks[block]
             else:
                 open_blocks[block] = origin, row
-    if open_blocks:
+    if open_blocks and not automatic:
         raise ValueError("coarse_fine_scope_unsettled")
 
 
@@ -823,7 +839,7 @@ def _coarse_fine_plan(root, trial, origin, decided, member):
     return trial, spec, plan, decided["record_id"], member
 
 
-def _coarse_register_fine(root, trial, spec, plan, parent, member):
+def _coarse_register_fine(root, trial, spec, plan, parent, member, *, allocation=None):
     recipe = history.recipe_key(spec)
     for row in _coarse_scan(root):
         if row.get("experiment_id") == trial:
@@ -832,6 +848,9 @@ def _coarse_register_fine(root, trial, spec, plan, parent, member):
                 raise ValueError("coarse_fine_existing_registration")
             return "EXISTING"
     directory = paths._safe(root, f"records/{trial}/fine_from_coarse/{parent}")
+    if allocation is not None:
+        plan = dict(plan, coarse_allocation=allocation)
+        directory = directory / allocation["space_sha256"]
     pin = _coarse_seal(root, directory / "PLAN.json", plan)
     new = dict(spec, inputs={"plan": pin}, hypothesis=f"Fine repeat of coarse decision {parent}")
     if history.recipe_key(new) != recipe:
@@ -867,12 +886,178 @@ def _coarse_fine_handoff(root, scope, current, campaign):
 
 def _validate_coarse_request(request):
     if (type(request) is not dict
-            or set(request) - {"successor_request"} != {"campaign", "universe", "templates", "coarse"}
+            or set(request) - {"successor_request", "automatic_space", "range_index"}
+                != {"campaign", "universe", "templates", "coarse"}
             or type(request["coarse"]) is not dict
             or set(request["coarse"]) != {"block_size"}
             or type(request["templates"]) is not dict
             or type(request["coarse"]["block_size"]) is not int or request["coarse"]["block_size"] < 2):
         raise ValueError("coarse_campaign_fields")
+    if ("automatic_space" in request) != ("range_index" in request):
+        raise ValueError("coarse_automatic_range_binding")
+    if "automatic_space" in request and ("successor_request" in request
+            or type(request["range_index"]) is not int or request["range_index"] < 0):
+        raise ValueError("coarse_automatic_range_binding")
+
+
+def _automatic_space(root, pin):
+    """A finite declaration, not permission to invent dates or PIT membership.
+
+    The shared campaign supplies mechanisms, clocks, grids and one selection U.
+    Each data profile supplies its own already frozen input/evaluator/window,
+    historical universe and existing FT templates. No outcome selects a profile.
+    """
+    value = _read(root, pin)
+    if (type(value) is not dict or set(value) != {"schema", "campaign", "profiles", "coarse", "selection_order"}
+            or value["schema"] != AUTOMATIC_SPACE or value["selection_order"] != STREAM_SELECTION
+            or type(value["profiles"]) is not list or not value["profiles"]):
+        raise ValueError("coarse_automatic_space")
+    fields = {"data_snapshot", "evaluator", "split", "source_cutoff", "universe", "templates"}
+    if any(type(profile) is not dict or set(profile) != fields for profile in value["profiles"]):
+        raise ValueError("coarse_automatic_profile")
+    return value
+
+
+def _automatic_request(root, pin, index):
+    space = _automatic_space(root, pin)
+    if type(index) is not int or not 0 <= index < len(space["profiles"]):
+        raise ValueError("coarse_automatic_range_index")
+    profile = space["profiles"][index]
+    campaign = _read(root, space["campaign"])
+    campaign.update({key: profile[key] for key in ("data_snapshot", "evaluator", "split", "source_cutoff")})
+    # Validate the same generator inputs before publishing a derived campaign.
+    # Unsupported or unavailable members still take the existing per-ID path.
+    generator._prepare(campaign, _read(root, profile["universe"]))
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        campaign_pin = _coarse_seal(root,
+            paths._safe(root, f"freeze/generated_spaces/{pin['sha256']}/{index}/CAMPAIGN.json"), campaign)
+    request = dict(campaign=campaign_pin, universe=profile["universe"], templates=profile["templates"],
+                   coarse=space["coarse"], automatic_space=pin, range_index=index)
+    _validate_coarse_request(request)
+    return request
+
+
+def _request_scope(request, request_sha):
+    # Preserve the existing loaded-source boundary. Campaign evaluator pins do
+    # not yet cover every coarse implementation file; do not silently mix it.
+    return core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
+
+
+def _activate_request(root, request_sha, following, *, previous_scope):
+    pointer = paths._safe(root, REQUEST)
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        if core.file_hash(pointer) != request_sha:
+            raise ValueError("coarse_successor_request_changed")
+        core.atomic(pointer, following)
+        core.observe(root, nr_evaluation=dict(state="COARSE_SUCCESSOR_ACTIVATED", previous_scope=previous_scope,
+            request_sha256=core.file_hash(pointer)))
+    return SCAN_ADVANCED
+
+
+def _automatic_next(root, request, request_sha, scope):
+    """Materialize and register one next range through the original page path."""
+    pin = request["automatic_space"]
+    space = _automatic_space(root, pin)
+    index = request["range_index"] + 1
+    if index == len(space["profiles"]):
+        return None
+    following = _automatic_request(root, pin, index)
+    campaign = _read(root, following["campaign"])
+    reserved = paths.research_reserved_windows(root)
+    if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
+        return COARSE_WAIT
+    if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+        _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
+        return COARSE_WAIT
+    raw = core.canonical(following) + b"\n"
+    following_sha = sha256(raw).hexdigest()
+    origin = _coarse_next(root, following, _request_scope(following, following_sha), following_sha, {},
+                          campaign, _read(root, following["universe"]))
+    if origin == COARSE_WAIT:
+        return COARSE_WAIT
+    # READY/cursor are durable before the pointer changes. Recovery below can
+    # finish this CAS after a crash; it must not reserve the same page twice.
+    _activate_request(root, request_sha, following, previous_scope=scope)
+    return origin if origin is not None else SCAN_ADVANCED
+
+
+def _automatic_handoff(root, request):
+    """Spend a declaration's U once, streaming in frozen completed-block order.
+
+    Recover admissions from original fine READY plans, including an append
+    that survived a crash before its caller returned. No second quota ledger.
+    """
+    pin = request["automatic_space"]
+    space = _automatic_space(root, pin)
+    campaign = _read(root, space["campaign"])
+    limit = campaign["selection"]["maximum_survivors"]
+    allocated = set()
+    for row in _coarse_scan(root):
+        if row.get("classification") not in {"FREQAI_EXPERIMENT", "FREQAI_EXPERIMENT_CORRECTION"}:
+            continue
+        if not research._offline_record_digest_valid(row):
+            raise ValueError("coarse_automatic_allocation_digest")
+        body = row.get("result", {})
+        if body.get("kind") == research.OFFLINE_BATCH_KIND and body.get("state") == "READY":
+            spec = body.get("spec", {})
+            if spec.get("backend") != "NATIVE_RULE_BACKTEST":
+                continue
+            # Unrelated historical plans may already have been reclaimed. The
+            # scope-specific path only selects which immutable pins to read;
+            # the plan's hashed allocation below still proves membership.
+            location = Path(spec["inputs"]["plan"]["path"])
+            if location.parent.name != pin["sha256"]:
+                continue
+            plan = _read(root, spec["inputs"]["plan"])
+            allocation = plan.get("coarse_allocation", {})
+            if allocation.get("space_sha256") == pin["sha256"]:
+                if allocation.get("selection_order") != STREAM_SELECTION or allocation.get("maximum_survivors") != limit:
+                    raise ValueError("coarse_automatic_allocation_changed")
+                allocated.add(row["experiment_id"])
+    if len(allocated) > limit:
+        raise ValueError("coarse_automatic_allocation_exceeded")
+    counts = {"DECIDED": 0, "FAILED": 0}
+    remaining = limit - len(allocated)
+    if remaining == 0:
+        return dict(registered=0, allocated=len(allocated), maximum_survivors=limit)
+    # _coarse_survivors preserves terminal block order; net ranking is only
+    # within one completed block. Pending later blocks do not block handoff.
+    block = []
+    registered = 0
+
+    def admit(items):
+        nonlocal remaining, registered
+        for _, trial, origin, decided, member in sorted(items, key=lambda item: item[:2]):
+            if remaining == 0:
+                break
+            plan_args = _coarse_fine_plan(root, trial, origin, decided, member)
+            reserved = paths.research_reserved_windows(root)
+            if reserved and _reserved_window_wait(root, reserved,
+                    [history.generated_input_span(plan_args[2])], origin["result"]["scope"]):
+                return COARSE_WAIT
+            allocation = dict(space_sha256=pin["sha256"], selection_order=STREAM_SELECTION,
+                              maximum_survivors=limit, block_decision=decided["record_id"])
+            outcome = _coarse_register_fine(root, *plan_args, allocation=allocation)
+            # Existing scientific recipes do not consume another fine slot.
+            if outcome == "REGISTERED":
+                allocated.add(trial)
+                remaining -= 1
+                registered += 1
+        return None
+
+    for item in _coarse_survivors(root, pin["sha256"], counts, automatic=True):
+        if item[1] in allocated:
+            continue
+        if block and block[0][2]["record_id"] != item[2]["record_id"]:
+            if admit(block) == COARSE_WAIT:
+                return COARSE_WAIT
+            block = []
+        block.append(item)
+    if block and admit(block) == COARSE_WAIT:
+        return COARSE_WAIT
+    return dict(registered=registered, allocated=len(allocated), maximum_survivors=limit)
 
 
 def _coarse_advance_scope(root, request, request_sha, scope):
@@ -935,20 +1120,34 @@ def _coarse_locked(root, request, request_sha):
     from producer import runtime_context_v1
 
     _validate_coarse_request(request)
-    scope = core.digest([request_sha, os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")])
+    automatic = "automatic_space" in request
+    if automatic and request != _automatic_request(root, request["automatic_space"], request["range_index"]):
+        raise ValueError("coarse_automatic_request_changed")
+    scope = _request_scope(request, request_sha)
     current = core.load(root / SCAN_STATE, {})
     pending = {}
     for _ in _coarse_rows(_coarse_scan(root), pending):
         pass
     if pending and runtime_context_v1.execution_guard(root)["ok"]:
         _coarse_close_reserved_pending(root, pending, paths.research_reserved_windows(root))
-    if any(row["result"]["scope"] != scope for row in pending.values()):
+    if any(((row["result"].get("automatic_space") != request["automatic_space"]
+             or row["result"].get("node_source_manifest_sha256") != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")) if automatic else
+            row["result"]["scope"] != scope) for row in pending.values()):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
         return COARSE_WAIT
+    if automatic:
+        indices = [row["result"]["range_index"] for row in pending.values()]
+        if current.get("automatic_space") == request["automatic_space"]:
+            indices.append(current["range_index"])
+        last_index = max(indices, default=request["range_index"])
+        if last_index > request["range_index"]:
+            following = _automatic_request(root, request["automatic_space"], last_index)
+            return _activate_request(root, request_sha, following, previous_scope=scope)
     if current.get("scope") != scope:
         current = {}
-    if pending:
-        newest = next(reversed(pending.values()))
+    matching = [row for row in pending.values() if row["result"]["scope"] == scope]
+    if matching:
+        newest = matching[-1]
         _, ready = _coarse_plan(root, newest)
         if ready["cursor"]["scanned"] > current.get("scanned", 0):
             current = ready["cursor"]
@@ -966,6 +1165,20 @@ def _coarse_locked(root, request, request_sha):
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
         return None
     if settled:
+        if automatic:
+            if _automatic_handoff(root, request) == COARSE_WAIT:
+                return COARSE_WAIT
+            following = _automatic_next(root, request, request_sha, scope)
+            if following is not None:
+                return following if following == COARSE_WAIT else SCAN_ADVANCED
+            with core.snapshot_writes(root, wait=False):
+                _require_unpaused(root)
+                core.atomic(root / SCAN_STATE, dict(current, fine_handoff_complete=True))
+                core.observe_changed(root, nr_evaluation=dict(state="AUTOMATIC_DECLARATION_COMPLETE",
+                    space_sha256=request["automatic_space"]["sha256"], ranges=request["range_index"] + 1,
+                    completion_policy="FROZEN_PROFILE_BUDGETS", last_range_space_exhausted=current.get("space_exhausted"),
+                    last_range_unscanned_coordinates=current.get("unscanned_coordinates", "UNKNOWN")))
+            return SCAN_ADVANCED
         return _coarse_fine_handoff(root, scope, current, campaign)
     universe = _read(root, request["universe"])
     next_block = None
@@ -981,14 +1194,39 @@ def _coarse_locked(root, request, request_sha):
         origin = next(iter(pending.values()))
         base, ready = _coarse_plan(root, origin)
     with ThreadPoolExecutor(max_workers=1) as preparation:
-        if len(pending) < 2 and not current.get("stop"):
-            next_block = preparation.submit(_coarse_next, root, request, scope, request_sha, current, campaign, universe)
+        # Keep one bounded executable successor. With no buffered READY block,
+        # known coverage is zero, so refill immediately even without a timing
+        # sample; UNKNOWN is never converted to an invented rate or ETA.
+        if len(pending) < 2:
+            if not current.get("stop"):
+                next_block = preparation.submit(_coarse_next, root, request, scope, request_sha, current, campaign, universe)
+            elif automatic:
+                next_block = preparation.submit(_automatic_next, root, request, request_sha, scope)
+        run_started = time.monotonic()
         final = _coarse_result(root, origin, base, ready)
+        run_wall_seconds = time.monotonic() - run_started
         following = next_block.result() if next_block is not None else None
     observation = dict(state="COARSE_BLOCK_"+final["result"]["state"], result_record_id=final["record_id"],
         block=origin["experiment_id"], ready_members=len(ready["members"]),
         prepared_successor=following["experiment_id"] if isinstance(following, dict) else None,
         successor_state=following if following == COARSE_WAIT else None)
+    if automatic:
+        handoff = _automatic_handoff(root, request)
+        latest = core.load(root / SCAN_STATE, {})
+        buffered = {name: row for name, row in pending.items() if name != origin["experiment_id"]}
+        if isinstance(following, dict):
+            buffered[following["experiment_id"]] = following
+        buffered_members = sum(len(row["result"]["members"]) for row in buffered.values())
+        same_scope = all(row["result"]["scope"] == origin["result"]["scope"] for row in buffered.values())
+        coverage = (buffered_members * run_wall_seconds / len(ready["members"])
+                    if buffered_members and ready["members"] and same_scope else
+                    0 if not buffered_members else "UNKNOWN")
+        observation.update(automatic_space=request["automatic_space"]["sha256"],
+            measured_block_wall_seconds=run_wall_seconds,
+            measured_refill_wall_seconds=latest.get("last_refill_wall_seconds", "UNKNOWN"),
+            executable_buffer_members=buffered_members, executable_coverage_seconds=coverage,
+            coverage_basis="CURRENT_BLOCK_SAME_FROZEN_SCOPE_ONLY" if isinstance(coverage, (int, float)) else "UNKNOWN",
+            fine_handoff=handoff)
     with core.snapshot_writes(root):
         core.observe(root, nr_evaluation=observation)
     return SCAN_ADVANCED
