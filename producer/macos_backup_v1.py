@@ -88,11 +88,12 @@ class JournalReader:
   return dict(bytes=self.count,sha256=self.hash.hexdigest())
 
 @contextlib.contextmanager
-def journal_reader(path,limit):
+def journal_reader(path,limit,*,expected=None):
  path=physical(path);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
  with os.fdopen(fd,'rb')as source:
   before=os.fstat(source.fileno())
   need(stat.S_ISREG(before.st_mode)and before.st_nlink==1 and 0<=before.st_size<=limit,"REGULAR_BOUND")
+  need(expected is None or ident(before)==expected,"SNAPSHOT_CHANGED")
   reader=JournalReader(source,before.st_size,"PRIVATE_KEY_CONTENT")
   yield reader
   reader.pin();need(ident(before)==ident(os.fstat(source.fileno()))==ident(path.lstat()),"FILE_CHANGED")
@@ -622,7 +623,9 @@ def file_snapshot(root,limits):
   total+=s.st_size
   namespace='runtime/'+(n.split('/')[1]if n.split('/')[1]in RW else 'other')
   data_bound(total,len(files)+1,limits,namespace)
-  files[n]=dict(**data_file_pin(p,n,limits),mode=stat.S_IMODE(s.st_mode))
+  # Pin identity before reading any payload. The archive pass hashes the
+  # bytes it actually emits while the existing writer fence is held.
+  files[n]=dict(bytes=s.st_size,mode=stat.S_IMODE(s.st_mode))
  need(files,"EMPTY_BACKUP");return files,dirs,ids,total
 
 class BoundedWriter:
@@ -689,18 +692,21 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
    files,dirs,ids,total=file_snapshot(root,limits)
    data_bound(meta['logical_bytes']+total,len(meta['files'])+len(files),limits,'runtime+papers')
    if before_second:before_second()
-   meta['files'].update(files);meta['directories'].update(dirs);meta['logical_bytes']+=total
+   meta['directories'].update(dirs);meta['logical_bytes']+=total
    for n,mode in dirs.items():
     info=tarfile.TarInfo(n);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,1000,1000;tf.addfile(info)
    for n,pin in files.items():
     path=root/n;need(ident(path.lstat())==ids[n],'SNAPSHOT_CHANGED')
     info=tarfile.TarInfo(n);info.size,info.mode,info.uid,info.gid=pin['bytes'],pin['mode'],1000,1000
     if n==JOURNAL:
-     with journal_reader(path,limits['data'])as reader:
-      tf.addfile(info,reader);need(reader.pin()=={k:pin[k]for k in('bytes','sha256')},'SNAPSHOT_CHANGED')
+     with journal_reader(path,limits['data'],expected=ids[n])as reader:
+      tf.addfile(info,reader);pin.update(reader.pin())
     else:
-     raw=read_file(path,limits['file'],False)
-     need(ident(path.lstat())==ids[n]and sha(raw)==pin['sha256'],'SNAPSHOT_CHANGED');tf.addfile(info,io.BytesIO(raw))
+     with io.BytesIO()as content:
+      with journal_reader(path,limits['file'],expected=ids[n])as reader:
+       pin.update(consume_journal(reader,content))
+      content.seek(0);tf.addfile(info,content)
+   meta['files'].update(files)
    need({str(path.relative_to(root))for path in root.rglob('*')
          if not rebuildable_observation_file(str(path.relative_to(root)))}==set(ids),'SNAPSHOT_SET_CHANGED')
    need(all(ident((root/n).lstat())==v for n,v in ids.items()),'SNAPSHOT_CHANGED')

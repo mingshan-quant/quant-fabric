@@ -795,6 +795,20 @@ class Backups(unittest.TestCase):
   result=B.inspect_backup(p,directory,ambiguous)
   self.assertEqual(result["helpers"],[])
   self.assertTrue(result["restore_volume"]["matches_run_labels"])
+ def test_capture_reads_each_payload_once_with_original_identity(self):
+  source=self.root/"once";source.mkdir();data_fixture(source)
+  ordinary=source/"runtime/items/fixture.bin";ordinary.write_bytes(b'payload')
+  with patch.object(B,"journal_reader",wraps=B.journal_reader)as journal_reader:
+   raw,meta=self.archive(source)
+  captured=[call for call in journal_reader.call_args_list if call.args[0]==ordinary]
+  self.assertEqual(len(captured),1)
+  self.assertEqual(captured[0].kwargs['expected'],B.ident(ordinary.stat()))
+  self.assertEqual(sum(call.args[0]==source/B.JOURNAL for call in journal_reader.call_args_list),1)
+  self.assertEqual(B.validate_archive(raw),meta)
+  self.assertEqual(meta['files']['runtime/items/fixture.bin']['sha256'],B.sha(b'payload'))
+  ordinary.write_bytes(b'prefix PRIVATE KEY----- contents')
+  with self.assertRaisesRegex(B.Refusal,'PRIVATE_KEY_CONTENT'):self.archive(source)
+
  def test_snapshot_mutations_links_and_secret_rejected(self):
   for kind in("content","new","delete","mode"):
    with self.subTest(kind=kind):
