@@ -334,6 +334,9 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
                 raise ValueError("dd_price_gap_duplicate_or_unclosed")
             bars=[]
             for row in frame.itertuples():
+                # Freqtrade fills missing OHLC with the prior close and zero volume.
+                if _number(getattr(row, "volume", 0)) <= 0:
+                    raise ValueError("dd_price_unverified_zero_or_missing_volume")
                 low,high=_number(row.low),_number(row.high)
                 if not 0<low<=high:raise ValueError("dd_placeholder_or_invalid_extrema")
                 bars.append(dict(date=row.date.isoformat(),low=low,high=high))

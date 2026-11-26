@@ -220,7 +220,7 @@ class Callback(unittest.TestCase):
         capture.update(json.loads(fixture.public.read_bytes()))
         fixture.end.write_text(json.dumps(capture))
         bars = pd.DataFrame({"date": pd.date_range(stamp(0), periods=13, freq="min"),
-                             "low": 99.9, "high": 100.2})
+                             "low": 99.9, "high": 100.2, "volume": 1.})
         bars.loc[bars.index[-1], "high"] = 0.  # The incomplete current candle is outside the bound.
         drawer = SimpleNamespace(history_lock=Lock(),
             historic_data={pair: {"1m": bars.copy()} for pair in fixture.pairs})
@@ -251,6 +251,19 @@ class Callback(unittest.TestCase):
                 C._dd_analysis_sources(drawer, config, settings, report, fixture.end, source)
             self.assertEqual(public.call_count, 2)
             self.assertEqual(json.loads(source.read_bytes())["status"], "WAIT")
+            filled = bars.copy()
+            filled.loc[5, ["low", "high", "volume"]] = [100., 100., 0.]
+            drawer.historic_data[fixture.pairs[0]]["1m"] = filled
+            C._observe_qualification(profile, fixture.registration, fixture.start, fixture.end, target,
+                                     capture["as_of"], drawer=drawer, config=config)
+            report = json.loads(target.read_bytes())
+            self.assertEqual(report["state"], "WAIT")
+            self.assertIn("dd_sources:dd_price_unverified_zero_or_missing_volume", report["missing"])
+            self.assertIsNone(report["validation"])
+            self.assertEqual(public.call_count, 2)
+            refused = json.loads(source.read_bytes())
+            self.assertEqual(refused["status"], "WAIT")
+            self.assertNotIn(fixture.pairs[0], refused["pairs"])
 
     def test_funding_full_or_denied_response_keeps_raw_without_advancing_coverage(self):
         import base64,hashlib
