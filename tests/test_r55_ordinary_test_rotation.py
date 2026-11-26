@@ -49,6 +49,79 @@ class AtomicPublication(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
 
 
+class MarketFirewallResume(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.work = Path(temporary.name).resolve()
+        digest = 'a' * 64
+        self.limits = NS(hosts_sha256=digest, hosts_path=str(N.CONFIG.with_name(
+            'native-market-' + digest + '.hosts')), ipv4_chain='QF_M4_' + 'A' * 14,
+            ipv6_chain='QF_M6_' + 'A' * 14, uid=65532, allowed_binance_ips=('8.8.8.8',),
+            validate=Mock())
+        self.supervisor = N.NativeSupervisor(None, self.limits)
+        self.supervisor._network_files = Mock()
+        self.supervisor._command = self.kernel
+        self.published = {}
+        self.writes = []
+        self.fail_v6 = False
+        for mock in (patch.object(R, '_command', self.kernel),
+                     patch.object(R.os, 'readlink', return_value='host-net'),
+                     patch.object(N, '_read', side_effect=lambda path: Path(path).read_bytes())):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def kernel(self, argv, *, input_data=None):
+        binary = Path(argv[0]).name
+        version = '6' if binary.startswith('ip6') else '4'
+        chain = getattr(self.limits, 'ipv' + version + '_chain')
+        jump = f'-A OUTPUT -m owner --uid-owner 65532 -j {chain}\n'
+        if input_data is not None:
+            self.writes.append(binary)
+            self.assertNotIn(version, self.published)
+            self.assertEqual(input_data.decode().splitlines()[-2],
+                             f'-I OUTPUT 1 -m owner --uid-owner 65532 -j {chain}')
+            if version == '6' and self.fail_v6:
+                raise subprocess.TimeoutExpired(argv, 30)
+            body = f'-N {chain}\n'
+            if version == '4':
+                body += f'-A {chain} -d 8.8.8.8/32 -p tcp -m tcp --dport 443 -j ACCEPT\n'
+            self.published[version] = (body + f'-A {chain} -j REJECT\n').encode()
+        elif argv[-1] == 'OUTPUT':
+            return NS(returncode=0, stdout=b'-P OUTPUT ACCEPT\n' +
+                      (jump.encode() if version in self.published else b''), stderr=b'')
+        elif version not in self.published:
+            return NS(returncode=1, stdout=b'', stderr=b'No chain/target/match by that name')
+        else:
+            return NS(returncode=0, stdout=self.published[version], stderr=b'')
+        return NS(returncode=0, stdout=b'', stderr=b'')
+
+    def test_resume_inspects_both_and_only_writes_uncommitted_family(self):
+        self.fail_v6 = True
+        with self.assertRaises(subprocess.TimeoutExpired):
+            R.restore_market_firewall(self.supervisor, self.work)
+        self.assertEqual(self.writes, ['iptables-restore', 'ip6tables-restore'])
+        intent = (self.work / (self.limits.ipv6_chain + '.intent.json')).read_bytes()
+        self.fail_v6 = False
+        R.restore_market_firewall(self.supervisor, self.work)
+        self.assertEqual(self.writes, ['iptables-restore', 'ip6tables-restore', 'ip6tables-restore'])
+        self.assertEqual((self.work / (self.limits.ipv6_chain + '.intent.json')).read_bytes(), intent)
+        R.restore_market_firewall(self.supervisor, self.work)
+        self.assertEqual(len(self.writes), 3)
+
+    def test_unexpected_existing_family_blocks_other_writes(self):
+        self.published['6'] = f'-N {self.limits.ipv6_chain}\n'.encode()
+        with self.assertRaisesRegex(ContractError, 'final_reject_required'):
+            R.restore_market_firewall(self.supervisor, self.work)
+        self.assertEqual(self.writes, [])
+
+    def test_foreign_recipe_refused_before_writing_chain(self):
+        (self.work / (self.limits.ipv4_chain + '.intent.json')).write_bytes(b'old')
+        with self.assertRaisesRegex(ContractError, 'intent_changed'):
+            R.restore_market_firewall(self.supervisor, self.work)
+        self.assertEqual(self.writes, [])
+
+
 class OrdinaryRotation(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)

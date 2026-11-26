@@ -10,7 +10,7 @@ from contextlib import closing
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import errno, fcntl, hashlib, json, os, re, sqlite3, stat, subprocess, time
+import errno, fcntl, hashlib, json, os, re, shlex, sqlite3, stat, subprocess, time
 from producer.contract_v1 import ContractError, sha256, utc
 
 POLICY_NAME = 'native_boot_recovery_v1.json'
@@ -148,11 +148,15 @@ def _mount_policy(p,cfg):
          and all(type(v)is int and v>0 for v in identity.values()),'original_state_identity_fields')
 
 
-def _command(argv, *, timeout=30):
-    need(argv[0] in ('/usr/sbin/losetup','/usr/bin/systemd-run','/usr/bin/systemctl',
-                     '/usr/bin/ps','/usr/sbin/iptables','/usr/sbin/ip6tables'), 'fixed_binary')
+def _command(argv, *, timeout=30, input_data=None):
+    if input_data is None:
+        need(argv[0] in ('/usr/sbin/losetup','/usr/bin/systemd-run','/usr/bin/systemctl',
+                         '/usr/bin/ps','/usr/sbin/iptables','/usr/sbin/ip6tables'), 'fixed_binary')
+    else:
+        need(argv[0] in ('/usr/sbin/iptables-restore', '/usr/sbin/ip6tables-restore')
+             and argv[1:] == ['-w', '3', '--noflush'], 'fixed_firewall_transaction')
     # No shell, package manager, mkfs, account reset, general kill or root command.
-    r=subprocess.run(argv,capture_output=True,timeout=timeout,
+    r=subprocess.run(argv,capture_output=True,timeout=timeout,input=input_data,
         env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8'},close_fds=True)
     need(len(r.stdout)<=250000 and len(r.stderr)<=50000,'command_output_bound')
     return r
@@ -549,6 +553,60 @@ def restore_firewall(supervisor, work):
         commands.append([binary,'-w','3','-I','OUTPUT','1','-m','owner','--uid-owner',str(l.uid),'-j',chain])
         for k,argv in enumerate(commands):_record_command(work,'firewall-'+str(n)+'-'+str(k),argv)
     supervisor._firewall();return {'state':'ORIGINAL_UID_POLICY_RESTORED_AND_READ_VERIFIED'}
+
+def market_firewall(limits):
+    """Only the versioned scope published by the market successor selection."""
+    N = _native()
+    digest = getattr(limits, 'hosts_sha256', None)
+    return (isinstance(digest, str) and N.HEX.fullmatch(digest)
+            and limits.hosts_path == str(N.CONFIG.with_name('native-market-' + digest + '.hosts'))
+            and (limits.ipv4_chain, limits.ipv6_chain)
+            == ('QF_M4_' + digest[:14].upper(), 'QF_M6_' + digest[:14].upper()))
+
+
+def restore_market_firewall(supervisor, work):
+    """A missing family can resume after an atomic filter-table transaction."""
+    need(os.readlink('/proc/self/ns/net') == os.readlink('/proc/1/ns/net'),
+         'host_network_namespace_required')
+    limits = supervisor.limits
+    need(market_firewall(limits), 'market_firewall_scope')
+    limits.validate()
+    supervisor._network_files()
+    missing = []
+    for binary, chain, v6 in (('/usr/sbin/iptables', limits.ipv4_chain, False),
+                              ('/usr/sbin/ip6tables', limits.ipv6_chain, True)):
+        output = _command([binary, '-w', '3', '-S', 'OUTPUT'])
+        existing = _command([binary, '-w', '3', '-S', chain])
+        need(output.returncode == 0, 'firewall_output_unknown')
+        if existing.returncode == 0:
+            supervisor._firewall_family(chain, v6, output.stdout, existing.stdout)
+            continue
+        error = existing.stderr.decode('ascii', 'replace').lower()
+        output_targets = [shlex.split(row)[-1] for row in output.stdout.decode('ascii').splitlines() if row]
+        need(existing.returncode == 1 and any(reason in error for reason in
+             ('no chain/target/match', 'chain does not exist')) and chain not in output_targets,
+             'firewall_missing_not_authoritative')
+        lines = ['*filter', '-N ' + chain]
+        if not v6:
+            lines.extend(f'-A {chain} -d {ip}/32 -p tcp --dport 443 -j ACCEPT'
+                         for ip in limits.allowed_binance_ips)
+        lines.extend((f'-A {chain} -j REJECT',
+                      f'-I OUTPUT 1 -m owner --uid-owner {limits.uid} -j {chain}', 'COMMIT'))
+        missing.append((binary + '-restore', chain, ('\n'.join(lines) + '\n').encode('ascii')))
+
+    # Inspect both families before any write. Read an interrupted family's
+    # actual table on the next start; a stale journal never proves absence.
+    for binary, chain, transaction in missing:
+        marker = work / (chain + '.intent.json')
+        data = encoded({'binary': binary, 'transaction': pin(transaction)}) + b'\n'
+        if os.path.lexists(marker):
+            need(_native()._read(marker) == data, 'market_firewall_intent_changed')
+        else:
+            exclusive(marker, data)
+        result = _command([binary, '-w', '3', '--noflush'], input_data=transaction)
+        need(result.returncode == 0, 'market_firewall_transaction_failed')
+    supervisor._firewall()
+
 
 def _retry_reads(supervisor, work):
     """Finite retries of read-only readiness; never repeat a send or mutation."""
