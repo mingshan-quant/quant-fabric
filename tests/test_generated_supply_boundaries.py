@@ -420,7 +420,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
 
     def test_automatic_continuation_with_waiting_first_profile_offers_the_second(self):
         old_pin, next_space, before = self.ended_declaration()
-        later = dict(next_space["profiles"][0], source_cutoff="2099-01-01T00:00:00Z")
+        later = self.fixture.asset_profile(next_space["profiles"][0], "XAU")
+        later["source_cutoff"] = "2099-01-01T00:00:00Z"
         next_space["profiles"].insert(0, later)
         next_space["profile_limits"].insert(0, 0)
         self.continuation_policy(old_pin, next_space)
