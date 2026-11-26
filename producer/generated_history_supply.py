@@ -39,6 +39,10 @@ class _Paused(Exception):
     """A pause observed at either publication boundary keeps the candidate next."""
 
 
+class _ArchiveUnavailable(Exception):
+    """A pinned source cannot supply this market, even after another read."""
+
+
 def _pin(pin, *, limit):
     path = Path(pin["path"])
     path.stat()
@@ -1288,30 +1292,20 @@ def _automatic_handoff(root, request):
     return dict(registered=registered, allocated=len(allocated), maximum_survivors=limit)
 
 
-def _archive_payload(root, source_pin, symbol, template, buffer_days):
+def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, coverage_end, archive_span):
     """Derive one closed market view from the existing native archive."""
     manifest_path = Path(source_pin["path"])
-    manifest = _read(root, source_pin)
     source = manifest["identity"]
-    version = core.digest(source)
-    directory = paths._safe(root, f"state/native_input_versions/{version}")
-    if manifest_path != directory / "MANIFEST.json" or manifest.get("version") != version:
-        raise ValueError("coarse_archive_identity")
-    start, cutoff = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
-                     for value in source["timerange"].split("-"))
-    end = cutoff - timedelta(days=buffer_days)
-    coverage_end = cutoff - timedelta(days=1)
-    if not start < end < cutoff <= datetime.now(timezone.utc):
-        raise ValueError("coarse_archive_window")
-    pair = symbol[:-4] + "/USDT:USDT"
-    identity = template["recipe_identity"]
-    if identity["pair"] != pair or identity["timeframe"] != "1h":
-        raise ValueError("coarse_archive_template_pair")
-    warmup = template["warmup_bars"]
-    if type(warmup) is not int or not 0 < warmup <= 1500:
-        raise ValueError("coarse_archive_warmup")
-    earliest = start - timedelta(hours=max(warmup, 24))
-    funding = research_funding_clock.make_binding(directory, manifest, [pair])["pairs"][pair]
+    directory = manifest_path.parent
+    stem = pair.replace("/", "_").replace(":", "_")
+    if any(f"{stem}-1h-{kind}.json" not in source["files"] for kind in ("futures", "mark", "funding_rate")):
+        raise _ArchiveUnavailable("MISSING_PINNED_MARKET_FILES")
+    try:
+        funding = research_funding_clock.make_binding(directory, manifest, [pair])["pairs"][pair]
+    except ValueError as error:
+        if str(error) == "research_funding_settlement_mark":
+            raise _ArchiveUnavailable("MISSING_OR_INVALID_PINNED_SETTLEMENT_MARK") from error
+        raise
     payload = {"MANIFEST.json": history._regular(manifest_path, core.MAX_STATE)}
     if sha256(payload["MANIFEST.json"]).hexdigest() != source_pin["sha256"]:
         raise ValueError("coarse_archive_manifest_changed")
@@ -1320,14 +1314,16 @@ def _archive_payload(root, source_pin, symbol, template, buffer_days):
         raw = history._regular(file, core.MAX_STATE)
         if len(raw) != page["bytes"] or sha256(raw).hexdigest() != page["sha256"]:
             raise ValueError("coarse_archive_funding_changed")
+        if any(not archive_span[0].timestamp() * 1000 <= event["fundingTime"] < archive_span[1].timestamp() * 1000
+               for event in json.loads(raw)):
+            raise ValueError("coarse_archive_funding_time_outside_pin")
         payload[page["path"]] = raw
 
     def millis(value):
         return int(value.timestamp()) * 1000
 
     files = {}
-    stem = pair.replace("/", "_").replace(":", "_")
-    for kind, hours in (("futures", warmup), ("mark", 24), ("funding_rate", max(warmup, 24))):
+    for kind, hours in (("futures", warmup), ("mark", 24), ("funding_rate", 24)):
         name = f"{stem}-1h-{kind}.json"
         file = paths._safe(directory, f"futures/{name}")
         pin = source["files"][name]
@@ -1340,7 +1336,7 @@ def _archive_payload(root, source_pin, symbol, template, buffer_days):
         if kind != "funding_rate":
             measured = [row[0] for row in original if left <= row[0] <= millis(coverage_end)]
             if measured != list(range(left, millis(coverage_end) + 1, 3_600_000)):
-                raise ValueError("coarse_archive_candle_coverage")
+                raise _ArchiveUnavailable(f"INCOMPLETE_HOURLY_{kind.upper()}_COVERAGE")
         rows = [row for row in original if left <= row[0] <= right]
         if kind != "funding_rate":
             opened = rows[-1][1]
@@ -1348,7 +1344,7 @@ def _archive_payload(root, source_pin, symbol, template, buffer_days):
         packed = gzip.compress(core.canonical(rows), mtime=0)
         files[name + ".gz"] = dict(bytes=len(packed), sha256=sha256(packed).hexdigest())
         payload[f"futures/{name}.gz"] = packed
-    return start, end, cutoff, earliest, coverage_end, funding, payload, files
+    return funding, payload, files
 
 
 def _archive_slot(policy, old):
@@ -1357,7 +1353,7 @@ def _archive_slot(policy, old):
     if (type(policy) is not dict or set(policy) != fields or type(policy["sources"]) is not list
             or not policy["sources"] or type(policy["markets"]) is not dict or not policy["markets"]
             or type(policy["exit_buffer_days"]) is not int or not 2 <= policy["exit_buffer_days"] <= 31
-            or type(policy["block_size"]) is not int or not 1 <= policy["block_size"] <= 64):
+            or type(policy["block_size"]) is not int or not 2 <= policy["block_size"] <= 64):
         raise ValueError("coarse_archive_policy")
     markets = sorted(policy["markets"])
     if any(not re.fullmatch(r"[A-Z0-9]{1,24}USDT", name) for name in markets):
@@ -1383,27 +1379,69 @@ def _archive_space(root, policy, slot, scope):
     if type(market) is not dict or set(market) != {"template", "universe"}:
         raise ValueError("coarse_archive_market_source")
     source_pin = policy["sources"][source_index]
+    manifest = _read(root, source_pin)
+    original = manifest["identity"]
+    version = core.digest(original)
+    directory = paths._safe(root, f"state/native_input_versions/{version}")
+    if Path(source_pin["path"]) != directory / "MANIFEST.json" or manifest.get("version") != version:
+        raise ValueError("coarse_archive_identity")
+    start, cutoff = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+                     for value in original["timerange"].split("-"))
+    end = cutoff - timedelta(days=policy["exit_buffer_days"])
+    coverage_end = cutoff - timedelta(days=1)
+    if not start < end < cutoff <= datetime.now(timezone.utc):
+        raise ValueError("coarse_archive_window")
     template = _read(root, market["template"])
-    start, end, cutoff, earliest, coverage_end, funding, payload, files = _archive_payload(
-        root, source_pin, symbol, template, policy["exit_buffer_days"])
+    pair = symbol[:-4] + "/USDT:USDT"
+    identity = template["recipe_identity"]
+    if identity["pair"] != pair or identity["timeframe"] != "1h":
+        raise ValueError("coarse_archive_template_pair")
+    warmup = template["warmup_bars"]
+    if type(warmup) is not int or not 0 < warmup <= 1500:
+        raise ValueError("coarse_archive_warmup")
+    earliest = start - timedelta(hours=max(warmup, 24))
     campaign = _read(root, policy["campaign"])
     iso = lambda value: value.strftime("%Y-%m-%dT%H:%M:%SZ")
-    pair = template["recipe_identity"]["pair"]
     start_iso, end_iso = iso(start), iso(end)
     old_windows = campaign["split"]["windows"]
     if len(old_windows) != 1 or old_windows[0]["role"] != "development":
         raise ValueError("coarse_archive_campaign_window")
     campaign["split"]["windows"] = [dict(role="development", start=start_iso, end=end_iso)]
-    if _reserved_window_wait(root, paths.research_reserved_windows(root),
-                             [(earliest, coverage_end + timedelta(microseconds=1))], scope):
+    universe = _read(root, market["universe"])
+    matching = [event for event in universe["events"] if event["symbol"] == symbol]
+    if len(matching) != 1:
+        raise ValueError("coarse_archive_market_pit")
+    known = datetime.fromisoformat(matching[0]["known_at"].replace("Z", "+00:00"))
+    if not matching[0]["eligible"] or known >= start:
+        raise _ArchiveUnavailable("MARKET_UNAVAILABLE_AT_WINDOW_START")
+    universe["events"] = matching
+    # Account for the complete archived funding pages and original warmup
+    # before reading them, even though the SDK trades inside a shorter window.
+    days = original.get("preheat_days", 0)
+    if type(days) is not int or days < 0:
+        raise ValueError("coarse_archive_preheat")
+    name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
+    fee_source = manifest["download_receipt"]["funding_completion"].get(name)
+    archived_start = min(earliest, start - timedelta(days=days))
+    archived_end = cutoff
+    if fee_source is None or fee_source.get("verified_original_events") is not True or not fee_source.get("pages"):
+        raise _ArchiveUnavailable("MISSING_PINNED_FUNDING_ORIGINALS")
+    if "start_ms" in fee_source:
+        archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
+        archived_end = max(archived_end, datetime.fromtimestamp(fee_source["end_ms"] / 1000, timezone.utc))
+    else:
+        first_page = Path(fee_source["pages"][0]["path"]).stem
+        archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
+    if _reserved_window_wait(root, paths.research_reserved_windows(root), [(archived_start, archived_end)], scope):
         return COARSE_WAIT
+    funding, payload, files = _archive_payload(
+        root, source_pin, manifest, pair, warmup, start, end, coverage_end, (archived_start, archived_end))
     context = paths._safe(root, f"records/native-generated-archive/{policy_sha}/{index}")
     data = context / "data"
     raw_funding = dict(path=str(data / "MANIFEST.json"), bytes=len(payload["MANIFEST.json"]),
                        sha256=source_pin["sha256"])
     template.update(datadir=str(data), data_files=files, raw_funding_manifest=raw_funding,
                     backtest_valuation_grid=dict(start=start_iso, end=end_iso, step_seconds=86400))
-    identity = template["recipe_identity"]
     identity.update(timerange=f"{start:%Y%m%d}-{end:%Y%m%d}",
                     data_sha256={name: pin["sha256"] for name, pin in files.items()},
                     raw_funding_manifest_sha256=source_pin["sha256"])
@@ -1414,14 +1452,8 @@ def _archive_space(root, policy, slot, scope):
     data_sha = history._generated_digest(identity["data_sha256"])
     campaign.update(source_cutoff=iso(cutoff),
                     data_snapshot=dict(sha256=data_sha, bar_duration="1h", available_start=iso(earliest),
-                                       available_end=iso(coverage_end), source_ref=str(context / "TEMPLATE.json")))
+                                       available_end=iso(coverage_end), source_ref=str(context / "ARCHIVE.json")))
     campaign["evaluator"]["sha256"] = history._generated_digest(evaluation)
-    universe = _read(root, market["universe"])
-    matching = [event for event in universe["events"] if event["symbol"] == symbol]
-    if len(matching) != 1 or not matching[0]["eligible"]:
-        raise ValueError("coarse_archive_market_pit")
-    universe["events"] = matching
-    known = datetime.fromisoformat(matching[0]["known_at"].replace("Z", "+00:00"))
     universe["symbol_coverage"] = [dict(symbol=symbol, start=iso(max(earliest, known)), end=iso(coverage_end),
         known_at=matching[0]["known_at"], data_sha256=data_sha, receipt_sha256=source_pin["sha256"])]
     generator._prepare(campaign, universe)
@@ -1437,6 +1469,10 @@ def _archive_space(root, policy, slot, scope):
             raise ValueError("coarse_archive_funding_binding")
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
+        _coarse_seal(root, context / "ARCHIVE.json", dict(source=source_pin, market=symbol,
+            archive_read_span=[iso(archived_start), iso(archived_end)],
+            checked_hourly_coverage=[iso(earliest), iso(coverage_end)],
+            execution_window=[start_iso, end_iso], funding_charge_interval="OPEN_EXCLUSIVE_CLOSE_INCLUSIVE"))
         for name, raw in payload.items():
             core.exclusive(paths._safe(root, data / name), raw)
         template_pin = _coarse_seal(root, context / "TEMPLATE.json", template)
@@ -1448,6 +1484,29 @@ def _archive_space(root, policy, slot, scope):
                 profile_limits=[campaign["selection"]["maximum_survivors"]],
                 coarse={"block_size": policy["block_size"]}, selection_order=STREAM_SELECTION,
                 archive_slot=dict(policy_sha256=policy_sha, index=index))
+
+
+def _next_archive_space(root, policy, old_space, scope):
+    while (slot := _archive_slot(policy, old_space)) is not None:
+        policy_sha, index, markets = slot
+        source_index, market_index = divmod(index, len(markets))
+        identity = dict(policy_sha256=policy_sha, index=index, market=markets[market_index],
+                        source_sha256=policy["sources"][source_index]["sha256"])
+        receipt = paths._safe(root, f"records/native-generated-archive/{policy_sha}/{index}/UNAVAILABLE.json")
+        skipped = core.load(receipt, None)
+        if skipped is None:
+            try:
+                return _archive_space(root, policy, slot, scope)
+            except _ArchiveUnavailable as error:
+                with core.snapshot_writes(root, wait=False):
+                    _require_unpaused(root)
+                    _coarse_seal(root, receipt, dict(identity, reason=str(error)))
+        elif (type(skipped) is not dict or set(skipped) != set(identity) | {"reason"}
+              or any(skipped[k] != v for k, v in identity.items())
+              or type(skipped["reason"]) is not str or not skipped["reason"]):
+            raise ValueError("coarse_archive_unavailable_receipt")
+        old_space = {"archive_slot": dict(policy_sha256=policy_sha, index=index)}
+    return None
 
 
 def _automatic_continuation(root, request, request_sha, current):
@@ -1469,9 +1528,6 @@ def _automatic_continuation(root, request, request_sha, current):
             or {row["range_index"] for row in terminal.get("range_summaries", [])} != set(range(len(old_space["profiles"])))
             or current.get("range_waits")):
         raise ValueError("coarse_continuation_terminal_scope")
-    slot = None if digest in edges else _archive_slot(archive, old_space)
-    if digest not in edges and slot is None:
-        return None
     if research.next_registered_evaluation(root) is not None:
         return None
     if digest in edges:
@@ -1484,9 +1540,9 @@ def _automatic_continuation(root, request, request_sha, current):
                 raise ValueError("coarse_continuation_cycle")
             seen.add(digest)
     else:
-        next_space = _archive_space(root, archive, slot, current["scope"])
-        if next_space == COARSE_WAIT:
-            return COARSE_WAIT
+        next_space = _next_archive_space(root, archive, old_space, current["scope"])
+        if next_space in (None, COARSE_WAIT):
+            return next_space
     digest = sha256(core.canonical(next_space) + b"\n").hexdigest()
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)

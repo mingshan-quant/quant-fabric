@@ -745,7 +745,7 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
         self.assertEqual(self.drive(), [None] * 20)
 
-    def archive_source(self, first, last):
+    def archive_source(self, first, last, *, gap=False, missing_mark=False):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
         hour = 3_600_000
@@ -753,7 +753,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         end_ms = int(end.timestamp()) * 1000
         asset = "BTC_USDT_USDT-1h-"
         raw = {f"{asset}{kind}.json": supply.core.canonical(
-            [[at, 100, 110, 90, 104, 20] for at in range(begin_ms, end_ms, hour)]) + b"\n"
+            [[at, 100, 110, 90, 104, 20] for at in range(begin_ms, end_ms, hour)
+             if not (gap and kind == "futures" and at == begin_ms + 26 * hour)]) + b"\n"
             for kind in ("mark", "futures")}
         fund = [[at, .0001] for at in range(begin_ms, end_ms, 8 * hour)]
         funding_name = f"{asset}funding_rate.json"
@@ -767,7 +768,7 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             (base / "futures" / name).write_bytes(body)
         page_name = f"public-funding/BTCUSDT/{begin_ms}.json"
         page = self.fixture.pin(base / page_name, [dict(symbol="BTCUSDT", fundingTime=at,
-            fundingRate="0.0001", markPrice="100") for at, _ in fund])
+            fundingRate="0.0001", markPrice=None if missing_mark and at == fund[0][0] else "100") for at, _ in fund])
         return self.fixture.pin(base / "MANIFEST.json", dict(version=version, identity=identity,
             download_receipt={"funding_completion": {funding_name: dict(verified_original_events=True,
                 rows=len(fund), pages=[dict(page, path=page_name, rows=len(fund))])}}))
@@ -846,6 +847,82 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
+
+    def test_immutable_archive_gap_retains_receipt_and_offers_next_slot(self):
+        old, _, prefix = self.ended_declaration()
+        bad = self.archive_source("20261018", "20261102", gap=True)
+        good = self.archive_source("20261104", "20261120")
+        config = self.archive_policy(old, [bad, good])
+        policy = supply.core.load(config)["generated_archive_supply"]
+        policy_sha = supply.core.digest(policy)
+        receipt = self.root / "records/native-generated-archive" / policy_sha / "0/UNAVAILABLE.json"
+        with patch.object(supply, "_archive_space", wraps=supply._archive_space) as attempt:
+            result = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+            self.assertEqual(result["archive_slot"]["index"], 1)
+            self.assertEqual(attempt.call_count, 2)
+            self.assertEqual(supply.core.load(receipt), dict(policy_sha256=policy_sha, index=0,
+                market="BTCUSDT", source_sha256=bad["sha256"], reason="INCOMPLETE_HOURLY_FUTURES_COVERAGE"))
+            retain = receipt.read_bytes()
+            self.assertEqual(supply._next_archive_space(self.root, policy, {}, "a" * 64), result)
+            self.assertEqual(attempt.call_count, 3)
+            self.assertEqual(receipt.read_bytes(), retain)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        self.assertEqual(supply._read(self.root, pin)["archive_slot"]["index"], 1)
+
+    def test_late_known_market_skips_only_the_earlier_window(self):
+        old, _, _ = self.ended_declaration()
+        path = self.archive_policy(old, [self.archive_source("20261018", "20261102"),
+                                         self.archive_source("20261104", "20261120")])
+        config = supply.core.load(path)
+        policy = config["generated_archive_supply"]
+        market = policy["markets"]["BTCUSDT"]
+        universe = supply._read(self.root, market["universe"])
+        universe["events"][0]["known_at"] = "2026-10-19T00:00:00Z"
+        market["universe"] = self.fixture.pin(self.root / "freeze/known-late.json", universe)
+        self.fixture.pin(path, config)
+        digest = supply.core.digest(policy)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        proof = supply.core.load(self.root / "records/native-generated-archive" / digest / "0/UNAVAILABLE.json")
+        self.assertEqual(proof["reason"], "MARKET_UNAVAILABLE_AT_WINDOW_START")
+        pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        self.assertEqual(supply._read(self.root, pin)["archive_slot"]["index"], 1)
+
+    def test_absent_settlement_mark_cannot_force_a_guess_or_block_valid_archive(self):
+        old, _, _ = self.ended_declaration()
+        bad = self.archive_source("20261018", "20261102", missing_mark=True)
+        good = self.archive_source("20261104", "20261120")
+        policy = supply.core.load(self.archive_policy(old, [bad, good]))["generated_archive_supply"]
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        receipt = self.root / "records/native-generated-archive" / supply.core.digest(policy) / "0/UNAVAILABLE.json"
+        self.assertEqual(supply.core.load(receipt)["reason"], "MISSING_OR_INVALID_PINNED_SETTLEMENT_MARK")
+        pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        self.assertEqual(supply._read(self.root, pin)["archive_slot"]["index"], 1)
+
+    def test_archive_wait_checks_entire_raw_window_before_reading_candles(self):
+        old, _, _ = self.ended_declaration()
+        path = self.archive_policy(old, [self.archive_source("20261018", "20261102")])
+        config = supply.core.load(path)
+        # The archived pages still extend beyond QA's clipped label coverage (Nov 1).
+        config["sealed_interval_utc"] = ["2026-11-01T12:00:00Z", "2026-11-03T00:00:00Z"]
+        self.fixture.pin(path, config)
+        original = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(supply, "_archive_payload", side_effect=AssertionError("read crossed holdout")):
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.assertFalse((self.root / "records/native-generated-archive").exists())
+
+    def test_changed_archive_policy_waits_for_the_original_fine_evaluation(self):
+        old, _, prefix = self.ended_declaration(allocate_fine=True)
+        path = self.archive_policy(old, [self.archive_source("20261018", "20261102")])
+        config = supply.core.load(path)
+        config["generated_archive_supply"]["block_size"] = 1
+        self.fixture.pin(path, config)
+        pointer = (self.root / supply.REQUEST).read_bytes()
+        self.assertIsNone(supply.refill(self.root))
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
 
     def test_automatic_continuation_preserves_unclaimed_fine_evaluation(self):
         old_pin, next_space, before = self.ended_declaration(allocate_fine=True)
