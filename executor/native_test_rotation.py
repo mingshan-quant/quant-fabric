@@ -603,12 +603,12 @@ def _next_market_network(supervisor, record, configuration, now):
     return path, raw, expires, limits
 
 
-def _market_network_current(network, next_supervisor):
+def _market_network_current(network, next_supervisor, *, reserve_seconds=0):
     from executor import freqtrade_native_supervisor as N
 
     path, raw, expires, _ = network
     try:
-        if datetime.now(timezone.utc) >= expires or N._read(path, maximum=4096) != raw:
+        if datetime.now(timezone.utc) + timedelta(seconds=reserve_seconds) >= expires or N._read(path, maximum=4096) != raw:
             return False
         next_supervisor._network_files()
         return True
@@ -710,7 +710,8 @@ def consider(supervisor, record, observed, *, now=None):
     with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, (selection_lock(N.ROOT)if live else nullcontext()):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         need(N._read(N.CONFIG) == cfgraw, 'selection_CAS_changed')
-        if network and not _market_network_current(network, next_supervisor):
+        stop_timeout = 120
+        if network and not _market_network_current(network, next_supervisor, reserve_seconds=stop_timeout + 30):
             return None
         with supervisor.consumer.connect()as c:
             old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
@@ -732,7 +733,7 @@ def consider(supervisor, record, observed, *, now=None):
                  'after': base64.b64encode(_json(nextcfg)).decode()}
         save(path, event)
         _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
-        command(['/usr/bin/systemctl', 'stop', unit], timeout=120)
+        command(['/usr/bin/systemctl', 'stop', unit], timeout=stop_timeout)
         row = supervisor._inspect(unit)
         need(row is None or row.get('MainPID') in ('0', 0, None)
              and row.get('ActiveState') != 'active', 'old_writer_not_quiet')
@@ -743,6 +744,8 @@ def consider(supervisor, record, observed, *, now=None):
         if any(t['is_open'] for t in final['trades']) or any(o['ft_is_open'] for o in final['orders']):
             save(path, dict(event, phase='OLD_NEEDS_SAME_RUN_MANAGEMENT'))
             raise ContractError('native_rotation_racing_fill_resume_same_run')
+        if network:
+            need(_market_network_current(network, next_supervisor), 'network_transition_changed_after_stop')
         quotes = public_quotes(record['pairs'])
         control = risk_control(final, quotes, record, observed['control'])
         if not live:
@@ -755,12 +758,14 @@ def consider(supervisor, record, observed, *, now=None):
                 need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
         control['new_entries_allowed'] = False
         _atomic(base/'control/entry_gate.json', control)
+        if network:
+            need(_market_network_current(network, next_supervisor), 'network_transition_changed_before_feedback')
         # Persist the final same-run feedback before retiring its observer.
         if os.environ.get('QF_RESEARCH_FEEDBACK_V1') == '1':
             from executor.read_delivery_v1 import persist_feedback_snapshot
             persist_feedback_snapshot(supervisor.consumer, record, final, control)
         if network:
-            need(_market_network_current(network, next_supervisor), 'network_transition_changed_after_stop')
+            need(_market_network_current(network, next_supervisor), 'network_transition_changed_before_commit')
         save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')

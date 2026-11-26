@@ -607,6 +607,22 @@ class AutomaticTurnover(unittest.TestCase):
         sync.assert_called_once_with(self.c,following['package_sha256'])
         self.assertEqual(ticket.read_bytes(),canonical(value))
 
+    def test_market_network_near_expiry_cannot_stop_the_predecessor(self):
+        from datetime import timedelta
+        values, root, sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        ticket, hosts, value, now=self.market_network_fixture(supervisor,record,before)
+        value['valid_until']=(now+timedelta(seconds=100)).isoformat().replace('+00:00','Z')
+        ticket.write_bytes(canonical(value))
+        with patch.object(N.NativeLimits,'validate'):
+            self.assertIsNone(self.T.consider(supervisor,record,observed,now=now))
+        self.assertEqual(self.cfg.read_bytes(),before)
+        self.assertFalse(self.T.transition_path(self.root).exists())
+        command.assert_not_called()
+        root.update.assert_not_called()
+        feedback.assert_not_called()
+        sync.assert_not_called()
+
     def test_changed_market_network_after_stop_resumes_original_selection(self):
         values, root, sync=self.live_rotation_fixture()
         supervisor,record,following,observed,before,command,feedback=values
@@ -615,6 +631,8 @@ class AutomaticTurnover(unittest.TestCase):
         with patch.object(N.NativeLimits,'validate'), self.assertRaisesRegex(ContractError,'network_transition_changed_after_stop'):
             self.T.consider(supervisor,record,observed,now=now)
         self.assertEqual(self.cfg.read_bytes(),before)
+        root.update.assert_not_called()
+        feedback.assert_not_called()
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'STOP_INTENT')
         self.resume()
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'WAIT_PACKAGE')
