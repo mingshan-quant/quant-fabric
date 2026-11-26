@@ -387,11 +387,17 @@ class Backups(unittest.TestCase):
    with self.subTest(paper_alias=name),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
     docker.paper_source('paper-vol',bad)
  def test_nested_signer_paper_mount_matches_capture_cohort_and_preserves_native_root(self):
-  p,_,inspected=selector_fixture(self.root,forward=True)
-  selected=B.selector(p)
+  p,config,inspected=selector_fixture(self.root,forward=True)
   target='/papers/r1314'
-  selected['mounts'][target]=['prospective-vol',False]
-  selected['subpaths'][target]='r1314'
+  config['mount_contract'][target]=['prospective-vol',False]
+  config['mount_subpaths'][target]='r1314'
+  plist=plistlib.loads(p.read_bytes())
+  raw=B.wire(config)
+  fixed=Path(plist['ProgramArguments'][3]).with_name('RESIDENT_FIXED.json')
+  fixed.write_bytes(raw)
+  plist['ProgramArguments'][6]=B.sha(raw)
+  p.write_bytes(plistlib.dumps(plist))
+  selected=B.selector(p)
   inspected['Mounts'].append(dict(Destination=target,Name='prospective-vol',RW=False,Type='volume',Driver='local'))
   inspected['HostConfig']['Mounts'].append(dict(Target=target,Source='prospective-vol',ReadOnly=True,Type='volume',
    VolumeOptions=dict(Subpath='r1314',NoCopy=True)))
@@ -409,6 +415,16 @@ class Backups(unittest.TestCase):
    with self.subTest(volume=volume,cohort=cohort),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
     docker.paper_source(volume,instance,cohort)
   self.assertEqual(calls,['paper-vol','prospective-vol'])
+
+  directory=self.root/'no-capture'
+  scopes=({},dict(paper_volume='paper-vol'),dict(paper_prospective=('prospective-vol','r1314')))
+  with patch.object(B.Docker,'current',return_value=instance),patch.object(B.Docker,'helper')as helper:
+   for options in scopes:
+    for entry in (B.inspect_backup,B.once):
+     with self.subTest(options=options,entry=entry.__name__),self.assertRaisesRegex(B.Refusal,'PAPER_MOUNT_CAPTURE_SCOPE_REQUIRED'):
+      entry(p,directory,**options)
+   helper.assert_not_called()
+  self.assertFalse((directory/'RUN_STATE.json').exists())
 
   for change,expected in (('wrong_subpath','SUBPATHS'),('inspect_rw','NAMED_MOUNTS'),
    ('host_rw','PAPER_MOUNT_IDENTITY'),('host_wrong_volume','PAPER_MOUNT_IDENTITY'),

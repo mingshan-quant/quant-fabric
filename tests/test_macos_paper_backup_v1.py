@@ -259,7 +259,14 @@ class Papers(unittest.TestCase):
 
     def test_explicit_prospective_cohort_restores_with_legacy_scope(self):
         scope = self.prospective_fixture()
+        mountpoint = self.papers / scope[2]
+        mountpoint.mkdir()
         raw, meta = self.capture(paper_prospective=scope)
+        self.assertNotIn("papers/r1314", meta["directories"])
+        (mountpoint / "historical").write_text("must never hide original data")
+        with self.assertRaisesRegex(B.Refusal, "PAPER_COHORT_MOUNTPOINT_OCCUPIED"):
+            self.capture(paper_prospective=scope)
+        (mountpoint / "historical").unlink()
         prefix = "papers/prospective_cohorts/r1314/"
         expected = set(B.PROSPECTIVE_PUBLIC + B.PROSPECTIVE_QUALIFICATION_ORIGINALS) | {
             "rolling/trades.dryrun.sqlite", "baseline/trades.dryrun.sqlite",

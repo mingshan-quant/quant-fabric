@@ -413,7 +413,14 @@ def prospective_paper_scope(volume,cohort):
   and type(cohort)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort),'PAPER_PROSPECTIVE_SCOPE')
  return dict(volume=volume,cohort=cohort)
 
-def paper_inventory(root,cohort=None):
+def paper_capture_scope(instance,paper_volume,paper_prospective):
+ scope=prospective_paper_scope(*paper_prospective)if paper_prospective else None
+ if any(path.startswith('/papers/')for path in instance['mounts']):
+  need(paper_volume and scope,'PAPER_MOUNT_CAPTURE_SCOPE_REQUIRED')
+ if scope:need(paper_volume and scope['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
+ return scope
+
+def paper_inventory(root,cohort=None,empty_mountpoint=None):
  """Only model/prediction originals, scorecards and paper databases; no config/keys."""
  root=physical(root);paths,dirs,ids,databases={}, {'papers':0o700}, {},set()
  prefix='papers'
@@ -431,6 +438,11 @@ def paper_inventory(root,cohort=None):
    need(stat.S_ISREG(st.st_mode)and st.st_nlink==1,'PAPER_PROSPECTIVE_ORIGINAL')
    paths[name]=path;ids[name]=ident(st)
  else:
+  if empty_mountpoint is not None:
+   marker=root/empty_mountpoint
+   if os.path.lexists(marker):
+    physical(marker)
+    need(marker.is_dir()and not any(marker.iterdir()),'PAPER_COHORT_MOUNTPOINT_OCCUPIED')
   groups=sorted(root.iterdir());rules=root/'rules'
   if os.path.lexists(rules):
    need(not rules.is_symlink()and rules.is_dir(),'PAPER_DIRECTORY')
@@ -519,8 +531,8 @@ def cold_frozen_paper_database(path, limit):
     return original
 
 
-def capture_papers(archive,root,volume,meta,limits,cohort=None):
- paths,dirs,ids,databases=paper_inventory(root,cohort)
+def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoint=None):
+ paths,dirs,ids,databases=paper_inventory(root,cohort,empty_mountpoint)
  data_bound(meta['logical_bytes'],len(meta['files'])+len(paths),limits,'papers')
  existing_dirs=meta['directories'].keys()&dirs.keys()
  need(existing_dirs<={'papers'}and not meta['files'].keys()&paths.keys(),'PAPER_SCOPE_COLLISION')
@@ -577,7 +589,7 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None):
   data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,namespace)
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
- _,after_dirs,after_ids,after_db=paper_inventory(root,cohort)
+ _,after_dirs,after_ids,after_db=paper_inventory(root,cohort,empty_mountpoint)
  # New frozen rounds are append-only. They can be included by the next capture.
  # Losing or replacing anything in this capture's initial view still fails.
  paper_unchanged(ids,{n:v for n,v in after_ids.items()if n in ids or frozen_paper_spec(n)is None},'inventory_identity')
@@ -627,7 +639,9 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
    source,volume,cohort=paper_prospective
    need(paper_root is not None and volume!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
    capture_papers(tf,Path(source),volume,meta,limits,cohort)
-  if paper_root is not None:capture_papers(tf,Path(paper_root),paper_volume,meta,limits)
+  if paper_root is not None:
+   mountpoint=paper_prospective[2] if paper_prospective is not None else None
+   capture_papers(tf,Path(paper_root),paper_volume,meta,limits,empty_mountpoint=mountpoint)
   # Paper never acquires the research-node gate. The original two fences and
   # quiescence still cover the entire original-node snapshot, unchanged.
   with snapshot_boundary(root/'runtime')if fenced else contextlib.nullcontext():
@@ -1113,10 +1127,9 @@ def backup_lock(directory,name="backup.lock"):
 def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospective=None):
  s=selector(plist,allow_stopped=True);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
   alarm_delivery="NOT_CONFIGURED",limits=MINI_LIMITS);directory=Path(directory)
+ scope=paper_capture_scope(result["instance"],paper_volume,paper_prospective)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
- if paper_prospective:
-  scope=prospective_paper_scope(*paper_prospective)
-  need(paper_volume and scope['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
+ if scope:
   result["paper_prospective"]=dict(scope,source=docker.paper_source(scope['volume'],result["instance"],scope['cohort']))
  if directory.exists():
   physical(directory);_,result["verified"]=read_index(directory);p=directory/"RUN_STATE.json"
@@ -1187,11 +1200,11 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    need(prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
   selected=selector(plist,allow_stopped=True);docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d))
-  before=docker.current(selected);paper=docker.paper_source(paper_volume,before)if paper_volume else None;run=uuid.uuid4().hex
-  prospective=prospective_paper_scope(*paper_prospective)if paper_prospective else None
+  before=docker.current(selected)
+  prospective=paper_capture_scope(before,paper_volume,paper_prospective)
+  paper=docker.paper_source(paper_volume,before)if paper_volume else None;run=uuid.uuid4().hex
   prospective_source=None
   if prospective:
-   need(paper_volume and prospective['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
    prospective_source=docker.paper_source(prospective['volume'],before,prospective['cohort'])
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
