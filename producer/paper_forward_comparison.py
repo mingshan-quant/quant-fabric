@@ -382,11 +382,14 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
 def _observe_qualification(profile, registration, start, current, target, as_of, *, drawer=None, config=None):
     """Mutable read-only analysis; never a frozen validation or signing input."""
     try:
-        from producer.forward_paper_eligibility import read_plan
+        from producer.forward_paper_eligibility import read_plan, configured_drawdown_policy_digest
         settings = json.loads(profile.read_bytes())
         kwargs = {k: settings[k] for k in ("ledger_path", "record_digest_algorithms", "commission_path")}
         kwargs.update({k: settings[k] for k in ("risk_path", "equity_history_path", "price_path", "funding_history_path",
-            "registration_identity", "risk_original_sha256") if k in settings})
+            "registration_identity") if k in settings})
+        expected_risk = configured_drawdown_policy_digest(settings)
+        if expected_risk is not None:
+            kwargs["risk_original_sha256"] = expected_risk
         def evaluate():
             return read_plan(**kwargs, registration_path=registration, start_path=start,
                 end_path=current, public_sources_path=current)

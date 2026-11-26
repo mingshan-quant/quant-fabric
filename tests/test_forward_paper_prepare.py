@@ -103,6 +103,10 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(refused['missing'], ['prepare_origin'])
         original_evidence = P.E.read_plan(**inputs)
         self.assertEqual(original_evidence['state'], 'READONLY_ANALYSIS_READY', original_evidence)
+        original_risk=f.risk.read_bytes()
+        f.write('risk.json',dict(drawdown_fraction='.99'))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['original_drawdown_policy_changed'])
+        f.risk.write_bytes(original_risk)
         self.assertEqual(P.E.read_plan(**inputs,risk_original_sha256='b'*64)['missing'],
                          ['original_drawdown_policy_changed'])
         bounded = f.bound_inputs()
@@ -646,6 +650,8 @@ class ForwardPrepare(unittest.TestCase):
         newer=f.evaluate()
         self.assertEqual(newer['state'],'READONLY_ANALYSIS_READY')
         f.write('analysis.json',dict(newer,as_of=stamp(12)))
+        self.assertEqual(self.prepare(eligibility_inputs=dict(f.args,risk_original_sha256=None))['missing'],
+                         ['original_drawdown_policy_digest'])
         rejected=self.prepare(eligibility_inputs=dict(f.args,risk_original_sha256=expected))
         self.assertEqual(rejected['missing'],['original_drawdown_policy_changed'])
         self.assertFalse(self.directory().exists())
@@ -670,6 +676,30 @@ class ForwardPrepare(unittest.TestCase):
         result=P.resume_selected(self.root,selection,package_version='TEST_FORWARD',risk_original_sha256=wrong)
         self.assertEqual(result['state'],'PREPARED_SIGNED_RECOVERY')
         self.assertEqual(result['publish_kwargs'],kwargs)
+
+    def test_empty_package_directory_can_only_attempt_recovery_in_the_ordinary_path(self):
+        import pack_new
+        import refresh_hub_status as IO
+        from tests.test_frozen_package_publication import CountedKey
+        first=self.prepare()
+        package=self.root/'packages'/first['publish_kwargs']['package_id']
+        package.mkdir(parents=True)
+        key=CountedKey()
+        P.S.atomic(self.root/'handoff/HANDOFF.json',dict(producer_id='research-01',
+            public_key=IO.C.public_key_hex(key.public_key())))
+        inputs={name:str(value) if isinstance(value,Path) else value for name,value in self.f.args.items()}
+        inputs['risk_original_sha256']='b'*64
+        P.S.atomic(self.root/'config/forward_prepare.json',dict(analysis_path=str(self.analysis_path),
+            eligibility_inputs=inputs,model_selection=self.selection,commission_observations=self.costs,
+            package_version='TEST_FORWARD'))
+        with patch.object(pack_new,'publish_frozen',wraps=pack_new.publish_frozen) as publish:
+            result=IO.native_prepare_forward_paper(self.root,signer=key)
+        self.assertTrue(publish.call_args.kwargs['recover_only'])
+        self.assertEqual(publish.call_args.kwargs['package_id'],package.name)
+        self.assertEqual(result['state'],'NEEDS_EVIDENCE')
+        self.assertEqual(key.calls,0)
+        self.assertEqual(list(package.iterdir()),[])
+        self.assertFalse((self.root/'outbox').exists())
 
     def test_model_config_and_absolute_age_do_not_reset_on_prepare_retry(self):
         first=self.prepare();self.assertEqual(first['state'],'PREPARED_UNSIGNED',first)

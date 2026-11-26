@@ -186,9 +186,10 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
             package_id=pid,publish_kwargs=None,frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
     inputs=record['read_plan_inputs']
     signed=root/'packages'/pid
-    if not signed.is_dir() or signed.is_symlink():
-        expected_risk = (risk_original_sha256 if risk_original_sha256 is not None
-                         else inputs.get('risk_original_sha256'))
+    has_package_directory=signed.is_dir() and not signed.is_symlink()
+    expected_risk = (risk_original_sha256 if risk_original_sha256 is not None
+                     else inputs.get('risk_original_sha256'))
+    if not has_package_directory:
         if expected_risk is not None:
             risk_name=Path(inputs['risk_path']).name
             E.verify_drawdown_policy_digest(expected_risk,S.digest(originals[risk_name]))
@@ -196,7 +197,8 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
             E._need(json.loads(originals['validation.json']).get('drawdown_price_basis')==E.SUCCESSOR_PRICE_BASIS,
                     'prepare_existing_drawdown_price_provenance')
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
-    return dict(state='PREPARED_UNSIGNED',packages=0,missing=[],publish_kwargs=kw,
+    state='PREPARED_SIGNED_RECOVERY' if has_package_directory and expected_risk is not None else 'PREPARED_UNSIGNED'
+    return dict(state=state,packages=0,missing=[],publish_kwargs=kw,
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
 
 
@@ -254,7 +256,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     try:
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))
-        risk_original_sha256 = eligibility_inputs.get('risk_original_sha256')
+        risk_original_sha256 = E.configured_drawdown_policy_digest(eligibility_inputs)
         scope = E._registration(registration_identity)
         experiment, origin, _ = scope
         execution_probe=E.probe_scope(execution_probe,registration_identity=registration_identity)

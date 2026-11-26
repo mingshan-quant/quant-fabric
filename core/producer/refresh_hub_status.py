@@ -608,7 +608,7 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
 
     prepared = P.prepare(root, **inputs)
     kw = prepared.get('publish_kwargs')
-    if prepared['state'] != 'PREPARED_UNSIGNED' or kw is None:
+    if prepared['state'] not in ('PREPARED_UNSIGNED','PREPARED_SIGNED_RECOVERY') or kw is None:
         return None, prepared
     package = kw['package_id']
     metadata = kw['outbox_metadata']
@@ -627,6 +627,9 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None):
         if any(os.path.lexists(file) for file in (directory,directory.with_suffix('.zip'),receipt,shadow)):
             return None, dict(state='WAIT_NEXT_UNSIGNED_FREEZE',package_id=package,
                 missing=['current_candidate_has_original_publication'])
+        if prepared['state'] == 'PREPARED_SIGNED_RECOVERY':
+            return None, dict(state='NEEDS_EVIDENCE',package_id=package,
+                missing=['signed_package_original_missing'])
         origin, checkpoint = metadata['origin_trial_record_id'],metadata['checkpoint_id']
         if (origin != expected_origin
                 or not all(re.fullmatch('[0-9a-f]{64}',value) for value in (origin,checkpoint))
@@ -733,7 +736,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             resume_inputs = {key: inputs[key] for key in fields if key in inputs}
             if registration_identity is not None:
                 resume_inputs['registration_identity'] = registration_identity
-            risk_original_sha256=(inputs.get('eligibility_inputs') or {}).get('risk_original_sha256')
+            risk_original_sha256=P.E.configured_drawdown_policy_digest(inputs.get('eligibility_inputs') or {})
             if risk_original_sha256 is not None:
                 resume_inputs['risk_original_sha256']=risk_original_sha256
 
@@ -748,7 +751,8 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             try:
                 selected = P.resume_selected(root, selection, **resume_inputs)
             except (OSError, ValueError, KeyError, TypeError) as error:
-                report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[type(error).__name__])
+                reason=str(error) if isinstance(error,P.E.MissingOriginal) else type(error).__name__
+                report.update(state='NEEDS_EVIDENCE', package_id=package_id, missing=[reason])
                 # A read or profile failure must not discard an original attempt whose
                 # signature or receipt could still be recovered.
                 if (rollover or any(os.path.lexists(file) for file in (*signed_files, pending))) and not terminal(S.load(receipt)):

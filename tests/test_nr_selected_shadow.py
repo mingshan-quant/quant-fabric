@@ -291,6 +291,27 @@ class SelectedPaper(unittest.TestCase):
                 P.resume_selected(self.root,selected,package_version=self.inputs['package_version'],**profile)
         self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
 
+    def test_selected_and_rollover_entries_recheck_the_declared_risk_original(self):
+        checkpoint=P.prepare(self.root,**self.inputs)['publish_kwargs']['outbox_metadata']['checkpoint_id']
+        selected=dict(self.selector,checkpoint_id=checkpoint)
+        selection_id='7'*64
+        slot=self.root/'state/native_paper_selections'/(selection_id+'.json')
+        S.atomic(slot,dict(selected,selection_id=selection_id,origin_trial_record_id=P.E.ORIGIN))
+        original_slot=slot.read_bytes()
+        expected='b'*64
+        settings=dict(self.inputs['eligibility_inputs'],risk_original_sha256=expected)
+        choices=((selected,False),(dict(selection_id=selection_id),True))
+        for selection,rollover in choices:
+            with self.subTest(rollover=rollover):
+                S.atomic(self.config,dict(self.inputs,eligibility_inputs=settings,
+                    paper_shadow=selection,paper_shadow_rollover=rollover))
+                with patch.object(P,'resume_selected',wraps=P.resume_selected) as resume:
+                    self.assertEqual(self.tick(),'NEEDS_EVIDENCE')
+                self.assertEqual(resume.call_args.kwargs['risk_original_sha256'],expected)
+                self.assertEqual(self.last_prepare['missing'],['original_drawdown_policy_changed'])
+                self.assertEqual(slot.read_bytes(),original_slot)
+                self.assertFalse(self.manifest.exists() or self.signing.exists() or self.outbox.exists())
+
     def test_resident_selects_next_unsigned_package_before_first_sign(self):
         now = P.E._time(nr.stamp(12))
 

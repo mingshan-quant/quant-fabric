@@ -101,10 +101,18 @@ def _read(path, refs):
     return json.loads(raw)
 
 
-def verify_drawdown_policy_digest(expected, actual):
-    _need(type(expected) is str and re.fullmatch(r"[0-9a-f]{64}", expected),
+def _drawdown_policy_digest(value):
+    _need(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value),
           "original_drawdown_policy_digest")
-    _need(actual == expected, "original_drawdown_policy_changed")
+    return value
+
+
+def configured_drawdown_policy_digest(settings):
+    return _drawdown_policy_digest(settings["risk_original_sha256"]) if "risk_original_sha256" in settings else None
+
+
+def verify_drawdown_policy_digest(expected, actual):
+    _need(actual == _drawdown_policy_digest(expected), "original_drawdown_policy_changed")
 
 
 def _drawdown_limit(path, refs, expected):
@@ -266,9 +274,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
               and original.get("experiment_id") == experiment, "original_experiment_binding")
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
         if "drawdown_policy_sha256" in policy:
-            registered_risk = policy["drawdown_policy_sha256"]
-            verify_drawdown_policy_digest(registered_risk,
-                registered_risk if risk_original_sha256 is None else risk_original_sha256)
+            registered_risk = _drawdown_policy_digest(policy["drawdown_policy_sha256"])
+            _need(risk_original_sha256 in (None, registered_risk), "original_drawdown_policy_changed")
             risk_original_sha256 = registered_risk
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]
         _need(row in chains[baseline]and row==chains[baseline][-1],"registered_correction_missing")
