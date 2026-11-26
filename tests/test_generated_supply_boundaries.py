@@ -972,6 +972,89 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
 
+    def test_reserved_archive_yields_to_legal_slot_then_resumes_without_repeating_it(self):
+        old, _, prefix = self.ended_declaration()
+        reserved = self.archive_source("20261018", "20261102")
+        legal = self.archive_source("20261001", "20261015")
+        path = self.archive_policy(old, [reserved, legal])
+        config = supply.core.load(path)
+        seal = ["2026-11-01T12:00:00Z", "2026-11-03T00:00:00Z"]
+        config["sealed_interval_utc"] = seal
+        self.fixture.pin(path, config)
+        policy_sha = supply.core.digest(config["generated_archive_supply"])
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as payload:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in payload.call_args_list], [legal])
+        first_pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        first = supply._read(self.root, first_pin)
+        self.assertEqual(first["archive_slot"], dict(policy_sha256=policy_sha, index=1,
+            next_index=2, reserved_waits={"0": "/".join(seal)}))
+        self.assertFalse((self.root / "records/native-generated-archive" / policy_sha / "0").exists())
+        self.drive()
+        pending = research.next_registered_evaluation(self.root)
+        self.assertEqual(pending["state"], "READY")
+        # A ready archive cannot bypass the original fine-evaluation settlement.
+        original = (self.root / supply.REQUEST).read_bytes()
+        self.assertIsNone(supply.refill(self.root))
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+            research.run_registered_batch(self.root, [pending["experiment_id"]])
+        self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        # The reservation is not a permanent UNAVAILABLE verdict. Releasing it
+        # retries the original slot while retaining the completed suffix cursor.
+        del config["sealed_interval_utc"]
+        self.fixture.pin(path, config)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        resumed_pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        resumed = supply._read(self.root, resumed_pin)
+        self.assertEqual(resumed["archive_slot"], dict(policy_sha256=policy_sha, index=0,
+            next_index=2, reserved_waits={}))
+        self.drive()
+        pending = research.next_registered_evaluation(self.root)
+        self.assertEqual(pending["state"], "READY")
+        with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+            research.run_registered_batch(self.root, [pending["experiment_id"]])
+        self.assertEqual(self.drive(), [None] * 20)
+        journal = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        self.assertTrue(journal.startswith(prefix))
+        origins = self.origins()
+        self.assertEqual([row["result"]["automatic_space"] for row in origins], [old, first_pin, resumed_pin])
+        members = [member for row in origins for member in row["result"]["members"]]
+        self.assertEqual(len(members), 6)
+        self.assertEqual(len(set(members)), 6)
+        self.assertFalse((self.root / "records/native-generated-archive" / policy_sha / "0/UNAVAILABLE.json").exists())
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), journal)
+
+    def test_all_reserved_archives_preserve_wait_without_reading_or_counting_trials(self):
+        old, _, prefix = self.ended_declaration()
+        path = self.archive_policy(old, [self.archive_source("20261018", "20261102"),
+                                         self.archive_source("20261104", "20261120")])
+        config = supply.core.load(path)
+        config["sealed_interval_utc"] = ["2026-11-01T12:00:00Z", "2026-11-21T00:00:00Z"]
+        self.fixture.pin(path, config)
+        original = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(supply, "_archive_payload", side_effect=AssertionError("read crossed holdout")):
+            self.assertEqual(self.drive(3), [supply.COARSE_WAIT] * 3)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
+        self.assertFalse((self.root / "records/native-generated-archive").exists())
+
+    def test_archive_resume_cursor_rejects_invalid_or_unbounded_wait_indices(self):
+        value = self.space(starts=("01",), survivors=1)
+        for fields in ({"next_index": 1, "reserved_waits": {"0": "window"}},
+                       {"next_index": True, "reserved_waits": {}},
+                       {"next_index": 2}, {"reserved_waits": {}},
+                       {"next_index": 2, "reserved_waits": [0]},
+                       *({"next_index": 2, "reserved_waits": {index: "window"}}
+                         for index in (0, "-1", "01", "1", "2")),
+                       {"next_index": 2, "reserved_waits": {"0": ""}}):
+            with self.subTest(fields=fields):
+                value["archive_slot"] = dict(policy_sha256="a" * 64, index=1, **fields)
+                with self.assertRaisesRegex(ValueError, "coarse_archive_slot"):
+                    supply._validate_automatic_space(self.root, value)
+
     def test_changed_archive_policy_waits_for_the_original_fine_evaluation(self):
         old, _, prefix = self.ended_declaration(allocate_fine=True)
         path = self.archive_policy(old, [self.archive_source("20261018", "20261102")])

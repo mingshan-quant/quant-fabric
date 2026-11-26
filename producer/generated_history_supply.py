@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from hashlib import sha256
 from heapq import nsmallest
+from itertools import chain
 from pathlib import Path
 import gzip
 import json
@@ -41,6 +42,10 @@ class _Paused(Exception):
 
 class _ArchiveUnavailable(Exception):
     """A pinned source cannot supply this market, even after another read."""
+
+
+class _ArchiveReserved(Exception):
+    """Keep this slot pending while another independent archive can proceed."""
 
 
 def _pin(pin, *, limit):
@@ -1019,10 +1024,17 @@ def _validate_automatic_space(root, value):
         raise ValueError("coarse_automatic_profile_limits")
     if "archive_slot" in value:
         slot = value["archive_slot"]
-        if (type(slot) is not dict or set(slot) != {"policy_sha256", "index"}
+        if (type(slot) is not dict or set(slot) - {"next_index", "reserved_waits"} != {"policy_sha256", "index"}
                 or not re.fullmatch(r"[a-f0-9]{64}", str(slot["policy_sha256"]))
                 or type(slot["index"]) is not int or slot["index"] < 0):
             raise ValueError("coarse_archive_slot")
+        if "next_index" in slot or "reserved_waits" in slot:
+            next_index, waits = slot.get("next_index"), slot.get("reserved_waits")
+            if (type(next_index) is not int or next_index <= slot["index"] or type(waits) is not dict
+                    or any(type(index) is not str or not re.fullmatch(r"0|[1-9][0-9]*", index) or int(index) >= next_index
+                           or int(index) == slot["index"] or type(interval) is not str or not interval
+                           for index, interval in waits.items())):
+                raise ValueError("coarse_archive_slot")
     return value
 
 
@@ -1374,10 +1386,14 @@ def _archive_slot(policy, old):
     policy_sha = core.digest(policy)
     count = len(policy["sources"]) * len(markets)
     prior = old.get("archive_slot")
-    index = prior["index"] + 1 if prior and prior["policy_sha256"] == policy_sha else 0
+    if prior and prior["policy_sha256"] == policy_sha:
+        index = prior.get("next_index", prior["index"] + 1)
+        waits = dict(prior.get("reserved_waits", {}))
+    else:
+        index, waits = 0, {}
     if index > count:
         raise ValueError("coarse_archive_slot")
-    return (policy_sha, index, markets) if index < count else None
+    return (policy_sha, index, markets, waits) if index < count or waits else None
 
 
 def _archive_space(root, policy, slot, scope):
@@ -1450,8 +1466,11 @@ def _archive_space(root, policy, slot, scope):
         archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
         # Legacy page requests use an inclusive end in exchange milliseconds.
         archived_end = cutoff + timedelta(milliseconds=1)
-    if _reserved_window_wait(root, paths.research_reserved_windows(root), [(archived_start, archived_end)], scope):
-        return COARSE_WAIT
+    reserved = paths.research_reserved_overlap(paths.research_reserved_windows(root), [(archived_start, archived_end)])
+    if reserved is not None:
+        _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope, reserved_interval=reserved,
+                     archive_slot=dict(policy_sha256=policy_sha, index=index))
+        raise _ArchiveReserved(reserved)
     funding, payload, files = _archive_payload(
         root, source_pin, manifest, pair, warmup, start, end, coverage_end,
         (archived_start, archived_end), fee_source, unavailable)
@@ -1506,8 +1525,16 @@ def _archive_space(root, policy, slot, scope):
 
 
 def _next_archive_space(root, policy, old_space, scope):
-    while (slot := _archive_slot(policy, old_space)) is not None:
-        policy_sha, index, markets = slot
+    position = _archive_slot(policy, old_space)
+    if position is None:
+        return None
+    policy_sha, next_index, markets, waits = position
+    count = len(policy["sources"]) * len(markets)
+    # Retry earlier reservations without rewinding the never-attempted suffix.
+    # Both are frozen input order; availability cannot select by returns.
+    for index in chain(sorted(map(int, waits)), range(next_index, count)):
+        next_index = max(next_index, index + 1)
+        slot = policy_sha, index, markets
         source_index, market_index = divmod(index, len(markets))
         identity = dict(policy_sha256=policy_sha, index=index, market=markets[market_index],
                         source_sha256=policy["sources"][source_index]["sha256"])
@@ -1515,17 +1542,25 @@ def _next_archive_space(root, policy, old_space, scope):
         skipped = core.load(receipt, None)
         if skipped is None:
             try:
-                return _archive_space(root, policy, slot, scope)
+                following = _archive_space(root, policy, slot, scope)
+            except _ArchiveReserved as error:
+                waits[str(index)] = str(error)
+                continue
             except _ArchiveUnavailable as error:
                 with core.snapshot_writes(root, wait=False):
                     _require_unpaused(root)
                     _coarse_seal(root, receipt, dict(identity, reason=str(error)))
+            else:
+                waits.pop(str(index), None)
+                if waits or next_index > index + 1:
+                    following["archive_slot"].update(next_index=next_index, reserved_waits=waits)
+                return following
         elif (type(skipped) is not dict or set(skipped) != set(identity) | {"reason"}
               or any(skipped[k] != v for k, v in identity.items())
               or type(skipped["reason"]) is not str or not skipped["reason"]):
             raise ValueError("coarse_archive_unavailable_receipt")
-        old_space = {"archive_slot": dict(policy_sha256=policy_sha, index=index)}
-    return None
+        waits.pop(str(index), None)
+    return COARSE_WAIT if waits else None
 
 
 def _automatic_continuation(root, request, request_sha, current):
