@@ -738,7 +738,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         campaign["families"][0]["parameter_grid"]["lookback"] = ["2h", "4h"]
         with patch.object(history, "_trend_history_coverage") as coverage:
             origin = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
-            self.assertEqual([c.kwargs["required_warmup"] for c in coverage.call_args_list], [8, 8])
+            self.assertEqual([c.kwargs["required_warmup"] for c in coverage.call_args_list], [8])
         _, block = supply._coarse_plan(self.root, origin)
         lookbacks = set()
         for trial, spec in block["members"].items():
@@ -751,6 +751,71 @@ class NativeGeneratedSupply(unittest.TestCase):
                     history._generated_return(dict(plan, warmup_bars=invalid), trial)
         self.assertEqual(lookbacks, {2, 4})
         self.assertEqual(block["rejected"], [])
+
+    def test_coverage_reuse_still_hashes_changed_bytes_with_same_path_size_and_mtime(self):
+        campaign = supply._read(self.root, self.request["campaign"])
+        universe = supply._read(self.root, self.request["universe"])
+        candidate, = supply.generator.generate_page(campaign, universe, [])["candidates"]
+        template = self.request["templates"]["BTCUSDT"]
+        covered = set()
+        supply._prepare(self.root, candidate, template, campaign["source_cutoff"], "a"*64,
+                        reserved={}, scope="b"*64, covered_inputs=covered)
+        path = self.root / "market/futures/BTC_USDT_USDT-1h-futures.json.gz"
+        original = path.read_bytes()
+        stat = path.stat()
+        path.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        self.assertEqual(path.stat().st_size, stat.st_size)
+        self.assertEqual(path.stat().st_mtime_ns, stat.st_mtime_ns)
+        with self.assertRaisesRegex(ValueError, "historical_input_changed"):
+            supply._prepare(self.root, candidate, template, campaign["source_cutoff"], "a"*64,
+                            reserved={}, scope="b"*64, covered_inputs=covered)
+
+    def test_coverage_reuse_binds_template_and_cutoff_and_keeps_member_warmup_checks(self):
+        campaign = supply._read(self.root, self.request["campaign"])
+        universe = supply._read(self.root, self.request["universe"])
+        candidate, = supply.generator.generate_page(campaign, universe, [])["candidates"]
+        template = self.request["templates"]["BTCUSDT"]
+        covered = set()
+        args = (self.root, candidate, template, campaign["source_cutoff"], "a"*64)
+        with patch.object(history, "_trend_history_coverage") as coverage:
+            first = supply._prepare(*args, reserved={}, scope="b"*64, covered_inputs=covered)
+            self.assertEqual(supply._prepare(*args, reserved={}, scope="b"*64, covered_inputs=covered), first)
+            coverage.assert_called_once()
+            coverage.side_effect = ValueError("different frozen coverage")
+            with self.assertRaisesRegex(ValueError, "different frozen coverage"):
+                supply._prepare(self.root, candidate, template, "2026-10-14T00:00:00Z", "a"*64,
+                                reserved={}, scope="b"*64, covered_inputs=covered)
+            plan = supply._read(self.root, template)
+            plan["warmup_bars"] = 9
+            changed = self.pin(self.root / "longer-warmup-template.json", plan)
+            with self.assertRaisesRegex(ValueError, "different frozen coverage"):
+                supply._prepare(self.root, candidate, changed, campaign["source_cutoff"], "a"*64,
+                                reserved={}, scope="b"*64, covered_inputs=covered)
+            plan["warmup_bars"] = 7
+            too_short = self.pin(self.root / "shorter-warmup-template.json", plan)
+            before = coverage.call_count
+            self.assertIsNone(supply._prepare(self.root, candidate, too_short, campaign["source_cutoff"], "a"*64,
+                                             reserved={}, scope="b"*64, covered_inputs=covered))
+            self.assertEqual(coverage.call_count, before)
+            self.assertEqual(len(covered), 1)  # Failed or unready coverage never enters the set.
+
+    def test_coverage_reuse_is_discarded_before_the_next_coarse_page(self):
+        request = dict(self.request, coarse={"block_size": 2})
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        campaign["families"][0]["expression"]["args"][1]["value"] = {"param": "threshold"}
+        campaign["families"][0]["parameter_grid"]["threshold"] = [.01, .02, .03, .04]
+        with patch.object(history, "_trend_history_coverage") as coverage:
+            first = supply._coarse_next(self.root, request, "a"*64, "b"*64, {}, campaign, universe)
+            _, block = supply._coarse_plan(self.root, first)
+            self.assertEqual(coverage.call_count, 1)
+            second = supply._coarse_next(self.root, request, "a"*64, "b"*64,
+                                        block["cursor"], campaign, universe)
+            self.assertEqual(coverage.call_count, 2)
+        self.assertEqual(len(first["result"]["members"]), 2)
+        self.assertEqual(len(second["result"]["members"]), 2)
+        self.assertFalse(set(first["result"]["members"]) & set(second["result"]["members"]))
 
     def test_coarse_page_retains_supported_member_beside_unsupported_expression(self):
         request = dict(self.request, coarse={"block_size": 2})

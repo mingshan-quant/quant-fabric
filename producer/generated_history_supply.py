@@ -88,7 +88,7 @@ def _campaign_spans(campaign):
             for window in campaign["split"]["windows"]]
 
 
-def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope):
+def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope, covered_inputs=None):
     trial = candidate["trial_id"]
     if candidate["status"] != "PROPOSED":
         return None
@@ -151,7 +151,14 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope)
             for path in funding_pages:
                 path.stat()
         raise
-    history._trend_history_coverage(data, plan, as_of, required_warmup=warmup)
+    # Every member still verifies the current source/data hashes above. A
+    # block may reuse coverage only for the same frozen template and cutoff;
+    # parameters keep their own warmup, funding and candidate checks.
+    coverage_key = core.digest([template, as_of])
+    if covered_inputs is None or coverage_key not in covered_inputs:
+        history._trend_history_coverage(data, plan, as_of, required_warmup=warmup)
+        if covered_inputs is not None:
+            covered_inputs.add(coverage_key)
     cache = public_market_proxy_v1.FrozenPublicCache(plan["public_cache_dir"], plan["public_freeze"],
         ledger_sha256=plan["public_ledger_sha256"], freeze_sha256=plan["public_freeze_sha256"])
     if cache.sha256 != identity["public_metadata_sha256"]:
@@ -617,6 +624,7 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=request["coarse"]["block_size"])
     specs = {}
     rejected = []
+    covered_inputs = set()  # At most this page's templates; never retained across blocks.
     for candidate in page["candidates"]:
         trial = candidate["trial_id"]
         if candidate["status"] == "DATA_PENDING":
@@ -640,7 +648,7 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             continue
         try:
             spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha,
-                            reserved=reserved, scope=scope)
+                            reserved=reserved, scope=scope, covered_inputs=covered_inputs)
         except ValueError as error:
             # These are incompatibilities of already frozen inputs, not a market
             # loss. Damaged pins, unknown I/O and resource errors still propagate.
