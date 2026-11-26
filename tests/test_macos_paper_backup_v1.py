@@ -1,6 +1,6 @@
 """Existing helper/restore path plus live WAL and opaque paper artifacts; no Docker."""
 from pathlib import Path
-import contextlib, io, json, os, sqlite3, stat, subprocess, sys, tarfile, tempfile, unittest
+import contextlib, gzip, io, json, os, sqlite3, stat, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +41,188 @@ class Papers(unittest.TestCase):
         with patch.object(B, "core_modules", return_value=(existing.S, existing.F)):
             meta = B.capture_consistent(self.data, out, paper_root=self.papers, paper_volume=VOLUME, **kwargs)
         return out.getvalue(), meta
+
+    def generated_bundle(self, *, start=None, end=None):
+        from tests.test_generated_return_paper import GeneratedReturnPaper, START, END, NOW
+        from producer.generated_return_paper import prepare
+        fixture = GeneratedReturnPaper()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        result = prepare(fixture.plan_path, fixture.trial, start or START, end or END, self.papers, now=NOW)
+        return Path(result['config_path']).parent, result
+
+    def test_generated_return_archive_reads_each_original_once_and_rejects_changed_originals(self):
+        record = self.data/'runtime/records/ordinary.json'
+        record.write_bytes(b'{"ordinary":"'+b'x'*(8*1024*1024)+b'"}\n')
+        baseline, _ = self.capture()
+        groups = [self.generated_bundle()[0],
+                  self.generated_bundle(start='2027-01-02T00:00:00Z', end='2027-01-05T00:00:00Z')[0]]
+        raw, meta = self.capture()
+        validate, rewind = B.validate_archive, gzip._GzipReader._rewind
+        extract = tarfile.TarFile.extractfile
+        observations = []
+
+        def observed(*args, **kwargs):
+            calls, offsets = [], []
+            def extracting(archive, member):
+                calls.append(member if isinstance(member, str) else member.name)
+                return extract(archive, member)
+            def measured(reader):
+                offsets.append((reader._pos, calls[-1] if calls else None))
+                return rewind(reader)
+            with patch.object(tarfile.TarFile, 'extractfile', extracting), \
+                    patch.object(gzip._GzipReader, '_rewind', measured):
+                result = validate(*args, **kwargs)
+            observations.append(dict(calls=calls, rewinds=offsets))
+            return result
+
+        observed(baseline)
+        self.assertEqual(observed(raw)['files'], meta['files'])
+        # The existing META/first-member seeks can cause one or two rewinds as
+        # tar layout changes. The four-original check must never re-extract any
+        # member or cause a later rewind, including with multiple groups.
+        for group in groups:
+            for member in B.RETURN_PAPER_ORIGINALS:
+                name = 'papers/'+group.name+'/'+member
+                self.assertEqual(meta['files'][name]['sha256'], B.sha((group/member).read_bytes()))
+                self.assertEqual(observations[-1]['calls'].count(name), 1)
+        restored = self.root/'sequential-restore'; restored.mkdir()
+        with patch.object(B, 'validate_archive', side_effect=observed):
+            B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        for observation in observations:
+            calls = observation['calls']
+            self.assertEqual(len(calls), len(set(calls)))
+            first_member = next(name for name in calls if name != B.MANIFEST)
+            self.assertTrue(all(name in (B.MANIFEST, first_member) for _, name in observation['rewinds']))
+        for group in groups:
+            for member in B.RETURN_PAPER_ORIGINALS:
+                self.assertEqual(observations[-1]['calls'].count('papers/'+group.name+'/'+member), 1)
+
+        target = 'papers/'+groups[0].name+'/CANDIDATE.json'
+        for rebind, code in ((False, 'ARCHIVE_HASH'), (True, 'PAPER_RETURN_PIN')):
+            def mutate(rows):
+                changed = None
+                for index, (member, data) in enumerate(rows):
+                    if member.name == target:
+                        changed = data[:-1]+b' '
+                        rows[index] = member, changed
+                self.assertIsNotNone(changed)
+                if rebind:
+                    member, data = rows[-1]
+                    manifest = B.decode(data)
+                    manifest['files'][target]['sha256'] = B.sha(changed)
+                    data = B.wire(manifest); member.size = len(data)
+                    rows[-1] = member, data
+                return rows
+            broken = existing.Backups().rewrite_tar(raw, mutate)
+            with self.subTest(rebind_manifest=rebind), self.assertRaisesRegex(B.Refusal, code):
+                B.validate_archive(broken)
+
+    def test_generated_return_originals_and_WAL_restore_without_config_or_process_files(self):
+        from freqtrade.persistence import init_db
+        from freqtrade.persistence.key_value_store import KeyValueStore
+        from freqtrade.configuration import Configuration
+        from freqtrade.configuration.config_validation import validate_config_consistency
+        from freqtrade.enums import RunMode
+        from freqtrade.resolvers import StrategyResolver
+        group, result = self.generated_bundle()
+        config = json.loads((group/'config.json').read_bytes())
+        init_db(config['db_url'])
+        KeyValueStore.store_value('qf_generated_return_owner', result['freeze_sha256'])
+        (group/'single_bot.lock').write_bytes(b'process state')
+        (group/'credentials.json').write_bytes(b'{"secret":"not-for-backup"}')
+        (group/'user_data/cache').write_bytes(b'PRIVATE KEY----- not an original')
+        originals = {n:(group/n).read_bytes() for n in B.RETURN_PAPER_ORIGINALS}
+        raw, meta = self.capture()
+        prefix = 'papers/'+group.name+'/'
+        self.assertEqual({n.removeprefix(prefix) for n in meta['files'] if n.startswith(prefix)},
+                         set(B.RETURN_PAPER_ORIGINALS)|{'trades.dryrun.sqlite'})
+        restored = self.root/'return-restored'; restored.mkdir()
+        proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        self.assertIn(prefix+'trades.dryrun.sqlite', proof['paper_databases'])
+        target = restored/'papers'/group.name
+        for name, content in originals.items():
+            self.assertEqual((target/name).read_bytes(), content)
+        frozen = json.loads(originals['strategies/FORWARD.json'])
+        # Config is derivable from retained public execution and the recovery
+        # location. It has no independent registration clock or secret to save.
+        recovered = dict(frozen['execution'], strategy='QFFrozenReturnPaper',
+            strategy_path=str(target/'strategies'), user_data_dir=str(target/'user_data'),
+            datadir=str(target/'user_data/data'), db_url='sqlite:///'+str(target/'trades.dryrun.sqlite'),
+            qf_return_paper=dict(freeze_sha256=B.sha(originals['strategies/FORWARD.json'])),
+            initial_state='running', force_entry_enable=False, internals=dict(process_throttle_secs=5))
+        (target/'user_data').mkdir()
+        (target/'config.json').write_bytes(B.wire(recovered))
+        loaded = Configuration({'config':[str(target/'config.json')], 'verbosity':-1}, RunMode.DRY_RUN).get_config()
+        strategy = StrategyResolver.load_strategy(loaded)
+        validate_config_consistency(loaded)
+        init_db(loaded['db_url']); strategy.ft_bot_start()
+        self.assertEqual(KeyValueStore.get_string_value('qf_generated_return_owner'), result['freeze_sha256'])
+        self.assertEqual(json.loads((target/'strategies/FORWARD.json').read_bytes())['frozen_at'], frozen['frozen_at'])
+
+    def test_generated_return_published_freeze_is_saved_before_database_exists(self):
+        group, _ = self.generated_bundle()
+        self.assertFalse((group/'trades.dryrun.sqlite').exists())
+        raw, meta = self.capture()
+        prefix = 'papers/'+group.name+'/'
+        self.assertTrue(all(prefix+n in meta['files'] for n in B.RETURN_PAPER_ORIGINALS))
+        self.assertNotIn(prefix+'trades.dryrun.sqlite', meta['paper_databases'])
+        namespace = {}
+        definition = B.helper_source('restore').rsplit('\ntry:\n', 1)[0]
+        exec(compile(definition, 'return-original-restore-helper', 'exec'), namespace)
+        self.assertEqual(namespace['validate_archive'](raw)['files'], meta['files'])
+
+    def test_generated_return_unpublished_partial_does_not_block_other_backups(self):
+        group, _ = self.generated_bundle()
+        (group/'config.json').unlink()
+        (group/'strategies/strategy.py').unlink()
+        raw, meta = self.capture()
+        self.assertFalse(any(n.startswith('papers/'+group.name+'/') for n in meta['files']))
+        self.assertIn('papers/freqai/trades.dryrun.sqlite', B.validate_archive(raw)['files'])
+
+    def test_generated_return_restored_originals_rebackup_without_config_or_bot_start(self):
+        group, _ = self.generated_bundle()
+        prefix = 'papers/'+group.name+'/'
+        for have_db in (False, True):
+            with self.subTest(have_db=have_db):
+                if have_db:
+                    with sqlite3.connect(group/'trades.dryrun.sqlite') as db:
+                        db.execute('CREATE TABLE trades(id INTEGER)')
+                raw, _ = self.capture()
+                restored = self.root/('recapture-'+str(have_db)); restored.mkdir()
+                B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+                self.assertFalse((restored/prefix/'config.json').exists())
+                # Capture uses separate data/paper volumes; restore's verification
+                # tree contains both namespaces. Return each to its original role.
+                paper_root = self.root/('recapture-papers-'+str(have_db))
+                (restored/'papers').rename(paper_root)
+                out = io.BytesIO()
+                with patch.object(B, 'core_modules', return_value=(existing.S, existing.F)):
+                    again = B.capture_consistent(restored, out, paper_root=paper_root, paper_volume=VOLUME)
+                for member in B.RETURN_PAPER_ORIGINALS:
+                    self.assertEqual(again['files'][prefix+member]['sha256'], B.sha((group/member).read_bytes()))
+                self.assertEqual(B.validate_archive(out.getvalue())['files'], again['files'])
+
+    def test_generated_return_published_original_links_and_changed_pin_are_rejected(self):
+        group, _ = self.generated_bundle()
+        path = group/'CANDIDATE.json'; original = path.read_bytes()
+        alias = self.root/'candidate-copy.json'; alias.write_bytes(original)
+        for kind in ('symlink', 'hardlink'):
+            with self.subTest(kind=kind):
+                path.unlink()
+                if kind == 'symlink':path.symlink_to(alias)
+                else:os.link(alias, path)
+                with self.assertRaises(B.Refusal):self.capture()
+                path.unlink(); path.write_bytes(original)
+        path.write_bytes(original+b'\n')
+        with self.assertRaisesRegex(B.Refusal, 'PAPER_RETURN_PIN'):self.capture()
+
+    def test_generated_return_paths_do_not_admit_other_configs_or_lookalike_groups(self):
+        for name in ('papers/return1h-'+('a'*64)+'/config.json',
+                     'papers/return1h-'+('a'*64)+'/single_bot.lock',
+                     'papers/return1h-short/strategies/FORWARD.json',
+                     'papers/freqai/strategies/FORWARD.json'):
+            with self.subTest(name=name):self.assertFalse(B.paper_path(name))
 
     def test_wal_backup_and_opaque_models_restore_while_writer_commits(self):
         original = B.sqlite3.connect
