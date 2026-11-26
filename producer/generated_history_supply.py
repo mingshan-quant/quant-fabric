@@ -29,6 +29,7 @@ MEMBERS_PER_CHUNK = 4096
 DIGEST_BYTES = 32
 GENERATOR_CURSOR = "research_generator_cursor/v1"
 NATIVE_CURSOR = "native_generated_cursor/v2"
+CURSOR_REFERENCE = "native_generated_cursor_ref/v1"
 AUTOMATIC_SPACE = "native_generated_space/v2"
 STREAM_SELECTION = "PROFILE_CAPPED_STREAM_NET_RANK"
 
@@ -247,7 +248,40 @@ def _membership_path(root, scope, digest):
     return paths._safe(root, f"state/native_generated_members/{scope}/{digest}.bin")
 
 
+def _cursor_payload(root, scope, cursor):
+    """Read a compact cursor reference; old inline cursors remain readable."""
+    if cursor is None or cursor.get("schema") != CURSOR_REFERENCE:
+        return cursor
+    pin = cursor.get("payload")
+    if (set(cursor) != {"schema", "payload"} or type(pin) is not dict
+            or set(pin) != {"path", "bytes", "sha256"}
+            or not isinstance(pin["sha256"], str)
+            or re.fullmatch(r"[a-f0-9]{64}", pin["sha256"]) is None
+            or pin["path"] != str(paths._safe(root,
+                f"state/native_generated_cursors/{scope}/{pin['sha256']}.json"))):
+        raise ValueError("generated_history_cursor_pin")
+    value = _read(root, pin)
+    if type(value) is not dict or value.get("schema") not in {GENERATOR_CURSOR, NATIVE_CURSOR}:
+        raise ValueError("generated_history_cursor_schema")
+    return value
+
+
+def _seal_cursor(root, scope, cursor):
+    """Keep ID tails once, before any READY or mutable cursor can reference them."""
+    if cursor is None or cursor.get("schema") == CURSOR_REFERENCE:
+        return cursor
+    raw = core.canonical(cursor) + b"\n"
+    if len(raw) > core.MAX_STATE:
+        raise ValueError("generated_history_cursor_bound")
+    digest = sha256(raw).hexdigest()
+    path = paths._safe(root, f"state/native_generated_cursors/{scope}/{digest}.json")
+    core.exclusive(path, raw)
+    return dict(schema=CURSOR_REFERENCE,
+                payload=dict(path=str(path), bytes=len(raw), sha256=digest))
+
+
 def _restore_cursor(root, scope, cursor):
+    cursor = _cursor_payload(root, scope, cursor)
     if cursor is None or cursor.get("schema") == GENERATOR_CURSOR:
         return cursor
     if cursor.get("schema") != NATIVE_CURSOR:
@@ -275,7 +309,7 @@ def _store_cursor(root, scope, prior, page):
     result = page["next_cursor"]
     if result is None:
         return None
-    prior = prior or {}
+    prior = _cursor_payload(root, scope, prior) or {}
     chunks = list(prior.get("membership_chunks", ()))
     tail = prior.get("seen_trial_ids", []) + [row["trial_id"] for row in page["candidates"]]
     if len(chunks) * MEMBERS_PER_CHUNK + len(tail) != result["emitted_total"]:
@@ -630,6 +664,7 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
                        budget_exhausted=page["budget_exhausted"],
                        unscanned_coordinates=page["space_size"] - scanned)
         if "automatic_space" in request:
+            updated["cursor"] = _seal_cursor(root, scope, updated["cursor"])
             updated.update(automatic_space=request["automatic_space"], range_index=request["range_index"])
             prior_state = core.load(root / SCAN_STATE, {})
             updated["preparation_sequence"] = (prior_state.get("preparation_sequence", 0) + 1
@@ -650,6 +685,10 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
                 updated.update({key: prior_state[key] for key in
                                 ("range_cursors", "range_waits", "handoff_after") if key in prior_state})
             cursors = dict(updated.get("range_cursors", {}))
+            # Convert any still-inline legacy profiles as well. A paused
+            # profile's ID tail must not be copied into every later READY.
+            cursors = {key: dict(value, cursor=_seal_cursor(root, value["scope"], value.get("cursor")))
+                       for key, value in cursors.items()}
             cursors[str(request["range_index"])] = {key: value for key, value in updated.items()
                 if key not in {"range_cursors", "range_waits", "range_summaries", "handoff_after"}}
             updated["range_cursors"] = cursors
@@ -972,6 +1011,31 @@ def _automatic_space(root, pin):
     return value
 
 
+def _validate_automatic_ownership(root, pin):
+    """Reject equivalent new profiles before any trial is reserved.
+
+    The canonical evaluated data, evaluator and windows plus identical known
+    PIT facts guarantee identical candidate IDs for this shared mechanism
+    space. Cutoff labels, template paths and readiness do not choose an owner.
+    Distinct PIT facts remain distinct inputs; partial overlap is still covered
+    by the existing trial ledger, not relabelled as new science.
+    """
+    space = _automatic_space(root, pin)
+    common = _read(root, space["campaign"])
+    seen = {}
+    for index, profile in enumerate(space["profiles"]):
+        campaign = dict(common, **{key: profile[key] for key in
+                        ("data_snapshot", "evaluator", "split", "source_cutoff")})
+        prepared = generator._prepare(campaign, _read(root, profile["universe"]))
+        frozen, coverage = prepared[4], prepared[6]
+        key = core.digest([ {name: value for name, value in frozen.items()
+                            if name not in {"source_cutoff", "selection"}},
+                           coverage["source_facts_sha256"] ])
+        if key in seen:
+            raise ValueError(f"coarse_duplicate_scientific_profiles:{seen[key]}:{index}")
+        seen[key] = index
+
+
 def _automatic_request(root, pin, index):
     space = _automatic_space(root, pin)
     if type(index) is not int or not 0 <= index < len(space["profiles"]):
@@ -1000,6 +1064,16 @@ def _request_scope(request, request_sha):
 
 def _activate_request(root, request_sha, following, *, previous_scope):
     pointer = paths._safe(root, REQUEST)
+    raw = history._regular(pointer, core.MAX_STATE)
+    if sha256(raw).hexdigest() != request_sha:
+        raise ValueError("coarse_successor_request_changed")
+    previous = json.loads(raw)
+    if "automatic_space" in following and (set(previous) == {"automatic_space"}
+            or previous.get("automatic_space") != following["automatic_space"]):
+        # All producers enter here, including automatic successors. Validate
+        # new declarations outside the write lock; preserve activated legacy
+        # declarations and same-declaration profile rotation unchanged.
+        _validate_automatic_ownership(root, following["automatic_space"])
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         if core.file_hash(pointer) != request_sha:
@@ -1051,20 +1125,20 @@ def _automatic_next(root, request, request_sha, scope):
         if state.get("automatic_space") == pin and (summary.get("space_exhausted") or summary.get("budget_exhausted")):
             continue
         following = _automatic_request(root, pin, index)
+        raw = core.canonical(following) + b"\n"
+        following_sha = sha256(raw).hexdigest()
+        following_scope = _request_scope(following, following_sha)
         campaign = _read(root, following["campaign"])
         reserved = paths.research_reserved_windows(root)
-        if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
+        if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), following_scope):
             _automatic_wait(root, following)
             waiting = True
             continue
         if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
-            _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
+            _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=following_scope, source_cutoff=campaign["source_cutoff"])
             _automatic_wait(root, following)
             waiting = True
             continue
-        raw = core.canonical(following) + b"\n"
-        following_sha = sha256(raw).hexdigest()
-        following_scope = _request_scope(following, following_sha)
         if current.get("scope") != following_scope:
             current = {}
         origin = _coarse_next(root, following, following_scope, following_sha, current,
@@ -1222,15 +1296,7 @@ def _coarse_advance_scope(root, request, request_sha, scope):
         plan = _read(root, template)
         if reserved and _reserved_window_wait(root, reserved, [history.generated_input_span(plan)], scope):
             return COARSE_WAIT
-    pointer = paths._safe(root, REQUEST)
-    with core.snapshot_writes(root, wait=False):
-        _require_unpaused(root)
-        if core.file_hash(pointer) != request_sha:
-            raise ValueError("coarse_successor_request_changed")
-        core.atomic(pointer, following)
-        core.observe(root, nr_evaluation=dict(state="COARSE_SUCCESSOR_ACTIVATED", previous_scope=scope,
-            request_sha256=core.file_hash(pointer)))
-    return SCAN_ADVANCED
+    return _activate_request(root, request_sha, following, previous_scope=scope)
 
 
 def _coarse_close_reserved_pending(root, pending, reserved):
