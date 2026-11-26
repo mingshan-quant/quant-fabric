@@ -504,6 +504,65 @@ class Backups(unittest.TestCase):
    B.container_contract(B.selector(p),stopped)
   statepath.write_bytes(B.wire(dict(recovered,container_id="f"*64)))
   with self.assertRaisesRegex(B.Refusal,"ADOPTED_INSTANCE"):B.selector(p)
+ def test_backup_accepts_only_exact_original_model_source_mount(self):
+  plist,_,observed=selector_fixture(self.root,forward=True,science=True)
+  selected=B.selector(plist)
+  for target,volume,subpath in (('/papers/r1314','cohort-vol','r1314'),
+    (B.PAPER_MODEL_SOURCE,'model-code-vol','runtime')):
+   selected['mounts'][target]=[volume,False]
+   selected['subpaths'][target]=subpath
+   observed['Mounts'].append(dict(Destination=target,Name=volume,RW=False,Type='volume',Driver='local'))
+   observed['HostConfig']['Mounts'].append(dict(Target=target,Source=volume,ReadOnly=True,Type='volume',
+    VolumeOptions=dict(Subpath=subpath,NoCopy=True)))
+  target=B.PAPER_MODEL_SOURCE
+  self.assertEqual(B.container_contract(selected,observed)['subpaths'][target],'runtime')
+  for case,error in (('wrong_root','SUBPATHS'),('alias','PAPER_MOUNT_ALIAS'),
+    ('host_writable','PAPER_MOUNT_IDENTITY'),('missing_nocopy','PAPER_MOUNT_IDENTITY'),
+    ('no_paper_cohort','PAPER_MODEL_SOURCE_SCOPE'),('unknown_target','NAMED_MOUNTS')):
+   with self.subTest(case=case):
+    pin,value=copy.deepcopy((selected,observed))
+    original=value['Mounts'][-1];spec=value['HostConfig']['Mounts'][-1]
+    if case=='wrong_root':spec['VolumeOptions']['Subpath']=pin['subpaths'][target]=''
+    if case=='alias':original['Name']=spec['Source']=pin['mounts'][target][0]='paper-code'
+    if case=='host_writable':spec['ReadOnly']=False
+    if case=='missing_nocopy':del spec['VolumeOptions']['NoCopy']
+    if case=='no_paper_cohort':
+     del pin['mounts']['/papers/r1314'];del pin['subpaths']['/papers/r1314']
+     del value['Mounts'][-2];del value['HostConfig']['Mounts'][-2]
+    if case=='unknown_target':
+     original['Destination']=spec['Target']='/opt/other'
+     pin['mounts']['/opt/other']=pin['mounts'].pop(target)
+     pin['subpaths']['/opt/other']=pin['subpaths'].pop(target)
+    with self.assertRaisesRegex(B.Refusal,error):B.container_contract(pin,value)
+
+ def test_model_source_is_bound_by_exported_backup_and_restore_helpers(self):
+  pin=dict(source='a'*40,manifest='b'*64,tag='r55-mini-test',members=41)
+  for action in ('capture','restore'):
+   for drift in (False,True):
+    with self.subTest(action=action,drift=drift):
+     namespace={}
+     code,body=B.helper_source(action,model_source_root='/paper-model-source').rsplit('\ntry:\n',1)
+     exec(compile(code,'helper', 'exec'),namespace)
+     probes=[]
+     def check(path):
+      self.assertEqual(path,Path('/paper-model-source'));probes.append(path)
+      return dict(pin,manifest='c'*64)if drift and len(probes)>1 else pin
+     def capture(_,out,*,paper_model_source):
+      self.assertEqual(paper_model_source,pin)
+     namespace.update(paper_model_binding=check,capture_consistent=capture,
+      restore_stream=lambda *_:dict(state='RESTORE_VERIFIED',paper_model_source=pin))
+     raw=io.BytesIO();out=io.TextIOWrapper(raw)
+     with patch.object(sys,'stdin',SimpleNamespace(buffer=io.BytesIO())),\
+          contextlib.redirect_stdout(out),contextlib.redirect_stderr(io.StringIO())as stderr:
+      if drift:
+       with self.assertRaises(SystemExit):exec(compile('try:\n'+body,'helper-body','exec'),namespace)
+       self.assertEqual(stderr.getvalue(),'PAPER_MODEL_SOURCE_CHANGED\n')
+      else:exec(compile('try:\n'+body,'helper-body','exec'),namespace)
+     out.flush()
+     if action=='restore'and not drift:self.assertEqual(B.decode(raw.getvalue())['paper_model_source'],pin)
+     self.assertEqual(len(probes),2)
+     out.detach()
+
  def test_source_manifest_exact_members_after_retirement_and_changed_member(self):
   root=self.root/"source";root.mkdir()
   files={}

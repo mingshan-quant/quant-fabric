@@ -15,6 +15,7 @@ MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
+PAPER_MODEL_SOURCE = '/opt/qf-paper-original'
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
 JOURNAL = "runtime/records/qfthin_research.jsonl"
 UNSIGNED_DIR = "unsigned-research"
@@ -229,16 +230,20 @@ def container_contract(s,v):
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
  extra=set(s["mounts"])-rw-ro
  forward=extra-{'/deps'}
- nested=forward-{'/papers','/opt/qf'}
+ model_source=PAPER_MODEL_SOURCE in forward
+ fixed={'/papers','/opt/qf'}
+ nested=forward-fixed-{PAPER_MODEL_SOURCE}
+ need(not model_source or nested,"PAPER_MODEL_SOURCE_SCOPE")
  paper_subpaths={}
  if nested:
-  need(len(nested)==1 and {'/papers','/opt/qf'}<=forward,"NAMED_MOUNTS")
+  need(len(nested)==1 and fixed<=forward,"NAMED_MOUNTS")
   target=next(iter(nested))
   match=re.fullmatch(r'/papers/([A-Za-z0-9][A-Za-z0-9_-]{0,63})',target)
   need(match and match[1] not in {'freqai','native_frozen_rounds','rules','prospective_cohorts'},"NAMED_MOUNTS")
   paper_subpaths[target]=match[1]
  else:
   need(forward in (set(),{'/papers','/opt/qf'}),"NAMED_MOUNTS")
+ if model_source:paper_subpaths[PAPER_MODEL_SOURCE]='runtime'
  ro|=extra
  if '/deps'in extra:need(s['mounts']['/deps']==[SCIENCE_DEPS,False]
   and s['mounts']['/deps'][1]is False,'SCIENCE_DEPS_MOUNT')
@@ -300,6 +305,22 @@ def verify_source(root,pin,commit,image):
  need("producer/loop.py"in v["files"]and b"\ndef snapshot_writes("in
   read_file(root/"producer/loop.py",262144,False),"SNAPSHOT_PROTOCOL_REQUIRED")
  return dict(source=commit,manifest=pin,members=len(v["files"]))
+
+def paper_model_binding(root):
+ root=Path(root)
+ need(os.statvfs(root).f_flag&os.ST_RDONLY,"PAPER_MODEL_SOURCE_WRITABLE")
+ raw=read_file(root/"NODE_SOURCE_MANIFEST.json",524288)
+ source=decode(raw)
+ proof=dict(verify_source(root,sha(raw),source.get("source_commit"),ENGINE_DIGEST),tag=source.get("source_tag"))
+ return paper_model_record(proof)
+
+def paper_model_record(value):
+ need(type(value)is dict and set(value)=={'source','manifest','members','tag'}
+  and hexval(value["source"],40)and hexval(value["manifest"])
+  and type(value["members"])is int and 1<=value["members"]<=128
+  and type(value["tag"])is str and re.fullmatch(r'r55-mini-[a-z0-9][a-z0-9.-]{0,90}',value["tag"]),
+  "PAPER_MODEL_SOURCE_IDENTITY")
+ return value
 
 def frozen_paper_spec(name):
     """The public TEST evidence, excluding live control, config and leases."""
@@ -671,9 +692,10 @@ def capture_unsigned_journal(tf,root,scope,meta,limits):
    meta['unsigned_journal_source']=scope
 
 def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,
-                 unsigned_journal=None,fenced=False):
+                 unsigned_journal=None,fenced=False,paper_model_source=None):
  root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
+ if paper_model_source is not None:meta['paper_model_source']=paper_model_record(paper_model_source)
  with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
   if unsigned_journal is not None:
    source,scope=unsigned_journal
@@ -741,6 +763,7 @@ def validate_archive(data,limits=None):
   need(meta.get("schema")==SCHEMA and meta.get("data_only")is True and meta.get("private_keys_included")is False
    and type(meta.get("files"))is dict and type(meta.get("directories"))is dict,"MANIFEST_SCHEMA")
   files,dirs=meta["files"],meta["directories"]
+  if 'paper_model_source'in meta:paper_model_record(meta['paper_model_source'])
   need(0<len(files)<=limits["files"]and not files.keys()&dirs.keys()
    and set(names)==files.keys()|dirs.keys()|{MANIFEST},"ARCHIVE_EXACT_SET");total=0
   unsigned_members={n for n in names if n==UNSIGNED_DIR or n.startswith(UNSIGNED_DIR+'/')}
@@ -844,9 +867,10 @@ def snapshot_boundary(root,timeout=240):
    need((s.st_dev,s.st_ino)==(path.stat().st_dev,path.stat().st_ino),"SNAPSHOT_FENCE_CHANGED")
   yield
 
-def capture_consistent(root,out,*,paper_root=None,paper_volume=None,paper_prospective=None,unsigned_journal=None):
+def capture_consistent(root,out,*,paper_root=None,paper_volume=None,paper_prospective=None,unsigned_journal=None,
+                       paper_model_source=None):
  return capture_tree(root,out,paper_root=paper_root,paper_volume=paper_volume,paper_prospective=paper_prospective,
-                     unsigned_journal=unsigned_journal,fenced=True)
+                     unsigned_journal=unsigned_journal,fenced=True,paper_model_source=paper_model_source)
 
 def journal_summary(path):
  h=hashlib.sha256();rows=0;last=b"";size=0
@@ -916,6 +940,7 @@ def restore_tree(data,dest,limits=None,modules=None):
   journal=journal_summary(dest/UNSIGNED_JOURNAL)
   need(journal['sha256']==meta['files'][UNSIGNED_JOURNAL]['sha256'],'UNSIGNED_JOURNAL_RESTORE_HASH')
   proof['unsigned_journal']=dict(source=meta['unsigned_journal_source'],**journal)
+ if 'paper_model_source'in meta:proof['paper_model_source']=meta['paper_model_source']
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof,**paper)
 
 def restore_stream(source,dest,limits=None,modules=None):
@@ -963,12 +988,13 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
+  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
 
-def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,unsigned_journal_source=None):
+def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,unsigned_journal_source=None,
+                  model_source_root=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\nUNSIGNED_DIR="+repr(UNSIGNED_DIR)+"\nUNSIGNED_JOURNAL="+repr(UNSIGNED_JOURNAL)+"\n"
@@ -976,18 +1002,25 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
- if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
+ if action=="source":tail="proof=verify_source(Path('/qf/runtime'),*%r)"%(expected,)
  elif action=="capture":
   tail="capture_consistent(Path('/backup'),sys.stdout.buffer"
   if paper_volume:tail+=",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)
   if paper_prospective:tail+=",paper_prospective="+repr(('/paper-prospective',*paper_prospective))
   if unsigned_journal_source:tail+=",unsigned_journal="+repr(('/unsigned-source',unsigned_journal_source))
+  if model_source_root is not None:tail+=",paper_model_source=model_source"
   tail+=")"
  elif action=="paper-owners":
   tail="print(json.dumps(restore_frozen_paper_owners(Path('/restore'))))"
  else:
   need(action=="restore","HELPER_ACTION")
-  tail="print(json.dumps(restore_stream(sys.stdin.buffer,Path('/restore')),sort_keys=True))"
+  tail="proof=restore_stream(sys.stdin.buffer,Path('/restore'))"
+ if model_source_root is not None:
+  probe="paper_model_binding(Path(%r))"%model_source_root
+  tail="model_source="+probe+";"+tail+";need(model_source=="+probe+",'PAPER_MODEL_SOURCE_CHANGED')"
+  if action=="source":tail+=";proof['paper_model_source']=model_source"
+  if action=="restore":tail+=";need(proof.get('paper_model_source')==model_source,'PAPER_MODEL_SOURCE_RESTORE')"
+ if action in("source","restore"):tail+=";print(json.dumps(proof,sort_keys=True))"
  if action in("capture","restore")and expected is not None:
   # A stopped resident cannot exec the source probe. Keep it inside the same
   # read-only capture/restore helpers, before Core imports and after their work.
@@ -1046,11 +1079,13 @@ class Docker:
   offline=v.get("capture_mode")=="OFFLINE_NO_WRITERS"
   self.unique_writer(v["data"],s["cid"],offline=offline)
   if offline:return v  # Exact source bytes are checked by the existing helpers.
+  model_source_root=PAPER_MODEL_SOURCE if PAPER_MODEL_SOURCE in v["mounts"]else None
   r=self.call(["exec","--user","1000:1000",s["cid"],"/usr/local/bin/python3.14","-I","-B","-c",
-   helper_source("source",(s["manifest"],s["source"],v["image"]))])
+   helper_source("source",(s["manifest"],s["source"],v["image"]),model_source_root=model_source_root)])
   need(r.returncode==0,"SOURCE_UNVERIFIED");proof=decode(r.stdout)
   need(proof.get("source")==s["source"]and proof.get("manifest")==s["manifest"]
    and type(proof.get("members"))is int and proof["members"]>0,"SOURCE_UNVERIFIED")
+  if model_source_root:v["paper_model_source"]=paper_model_record(proof.get("paper_model_source"))
   return v
  def unique_writer(self,data,cid,offline=False):
   # Only public mount metadata of matching running containers: never their Env.
@@ -1298,6 +1333,12 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    cm="type=volume,src="+before["code"]+",dst=/code,readonly,volume-subpath=runtime"
    deps="type=volume,src="+before["deps"]+",dst=/deps,readonly"
    mounts=[dm,cm,deps]
+   model_source_root=None;model_mounts=[]
+   if PAPER_MODEL_SOURCE in before["mounts"]:
+    model_source_root="/paper-model-source"
+    model_volume=before["mounts"][PAPER_MODEL_SOURCE][0]
+    model_mounts=[f"type=volume,src={model_volume},dst={model_source_root},readonly,volume-nocopy,volume-subpath=runtime"]
+    mounts+=model_mounts
    if paper:mounts+=["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]
    if prospective:mounts+=["type=volume,src="+prospective['volume']+",dst=/paper-prospective,readonly,volume-nocopy"]
    if unsigned_source:mounts+=["type=volume,src="+unsigned_source['volume']+",dst=/unsigned-source,readonly,volume-nocopy"]
@@ -1305,7 +1346,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    with os.fdopen(fd,"wb")as out:
     r=docker.helper(run,"capture",before["image"],mounts,
      helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective,
-                   unsigned_journal_source=unsigned_source),stdout=out,paper=bool(paper))
+                   unsigned_journal_source=unsigned_source,model_source_root=model_source_root),stdout=out,paper=bool(paper))
     out.flush();os.fsync(out.fileno())
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
@@ -1334,12 +1375,16 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
    with archive_reader(captured)as source:
-    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
-     helper_source("restore",source_check),input=source)
+    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps]+model_mounts,
+     helper_source("restore",source_check,model_source_root=model_source_root),input=source)
    need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume
     and proof.get("paper_prospective")==prospective
     and (not prospective or proof.get("paper_qualification_originals")is True),"FULL_RESTORE_REQUIRED")
+   if model_source_root:
+    restored_model=proof.get("paper_model_source")
+    need(type(restored_model)is dict and (source_check is not None
+     or restored_model==before.get("paper_model_source")),"PAPER_MODEL_SOURCE_RESTORE")
    if unsigned_source:
     unsigned_proof=proof.get('unsigned_journal')or {}
     need(unsigned_proof.get('source')==unsigned_source
