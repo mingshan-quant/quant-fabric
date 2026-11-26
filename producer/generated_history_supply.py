@@ -1292,47 +1292,60 @@ def _automatic_handoff(root, request):
     return dict(registered=registered, allocated=len(allocated), maximum_survivors=limit)
 
 
-def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, coverage_end, archive_span):
+def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, coverage_end, archive_span, fee_source, unavailable):
     """Derive one closed market view from the existing native archive."""
     manifest_path = Path(source_pin["path"])
     source = manifest["identity"]
     directory = manifest_path.parent
     stem = pair.replace("/", "_").replace(":", "_")
-    if any(f"{stem}-1h-{kind}.json" not in source["files"] for kind in ("futures", "mark", "funding_rate")):
+    payload = {"MANIFEST.json": history._regular(manifest_path, core.MAX_STATE)}
+    if sha256(payload["MANIFEST.json"]).hexdigest() != source_pin["sha256"]:
+        raise ValueError("coarse_archive_manifest_changed")
+
+    # A valid-but-incomplete slot can be skipped only after verifying every
+    # declared input for that market, even when a different file has a gap.
+    names = {kind: f"{stem}-1h-{kind}.json" for kind in ("futures", "mark", "funding_rate")}
+    originals = {}
+    for kind, name in names.items():
+        if name not in source["files"]:
+            continue
+        pin = source["files"][name]
+        raw = history._regular(paths._safe(directory, f"futures/{name}"), 16 * 1024 * 1024)
+        if len(raw) != pin["bytes"] or sha256(raw).hexdigest() != pin["sha256"]:
+            raise ValueError("coarse_archive_candle_changed")
+        originals[kind] = json.loads(raw)
+
+    def millis(value):
+        return (value - datetime(1970, 1, 1, tzinfo=timezone.utc)) // timedelta(milliseconds=1)
+
+    left, right = map(millis, archive_span)
+    for page in (fee_source or {}).get("pages", []):
+        raw = history._regular(paths._safe(directory, page["path"]), core.MAX_STATE)
+        if len(raw) != page["bytes"] or sha256(raw).hexdigest() != page["sha256"]:
+            raise ValueError("coarse_archive_funding_changed")
+        if any(not left <= event["fundingTime"] < right for event in json.loads(raw)):
+            raise ValueError("coarse_archive_funding_time_outside_pin")
+        payload[page["path"]] = raw
+    if unavailable:
+        raise _ArchiveUnavailable(unavailable)
+    if len(originals) != len(names):
         raise _ArchiveUnavailable("MISSING_PINNED_MARKET_FILES")
+    if not fee_source or fee_source.get("verified_original_events") is not True or not fee_source.get("pages"):
+        raise _ArchiveUnavailable("MISSING_PINNED_FUNDING_ORIGINALS")
     try:
         funding = research_funding_clock.make_binding(directory, manifest, [pair])["pairs"][pair]
     except ValueError as error:
         if str(error) == "research_funding_settlement_mark":
             raise _ArchiveUnavailable("MISSING_OR_INVALID_PINNED_SETTLEMENT_MARK") from error
         raise
-    payload = {"MANIFEST.json": history._regular(manifest_path, core.MAX_STATE)}
-    if sha256(payload["MANIFEST.json"]).hexdigest() != source_pin["sha256"]:
-        raise ValueError("coarse_archive_manifest_changed")
-    for page in funding["pages"]:
-        file = paths._safe(directory, page["path"])
-        raw = history._regular(file, core.MAX_STATE)
-        if len(raw) != page["bytes"] or sha256(raw).hexdigest() != page["sha256"]:
-            raise ValueError("coarse_archive_funding_changed")
-        if any(not archive_span[0].timestamp() * 1000 <= event["fundingTime"] < archive_span[1].timestamp() * 1000
-               for event in json.loads(raw)):
-            raise ValueError("coarse_archive_funding_time_outside_pin")
-        payload[page["path"]] = raw
-
-    def millis(value):
-        return int(value.timestamp()) * 1000
 
     files = {}
-    for kind, hours in (("futures", warmup), ("mark", 24), ("funding_rate", 24)):
-        name = f"{stem}-1h-{kind}.json"
-        file = paths._safe(directory, f"futures/{name}")
-        pin = source["files"][name]
-        raw = history._regular(file, 16 * 1024 * 1024)
-        if len(raw) != pin["bytes"] or sha256(raw).hexdigest() != pin["sha256"]:
-            raise ValueError("coarse_archive_candle_changed")
+    # Preserve the established data identity for same-window deduplication.
+    for kind, hours in (("futures", warmup), ("mark", 24), ("funding_rate", max(warmup, 24))):
+        name = names[kind]
         left = millis(start - timedelta(hours=hours))
         right = millis(end)
-        original = json.loads(raw)
+        original = originals[kind]
         if kind != "funding_rate":
             measured = [row[0] for row in original if left <= row[0] <= millis(coverage_end)]
             if measured != list(range(left, millis(coverage_end) + 1, 3_600_000)):
@@ -1411,9 +1424,14 @@ def _archive_space(root, policy, slot, scope):
     matching = [event for event in universe["events"] if event["symbol"] == symbol]
     if len(matching) != 1:
         raise ValueError("coarse_archive_market_pit")
-    known = datetime.fromisoformat(matching[0]["known_at"].replace("Z", "+00:00"))
-    if not matching[0]["eligible"] or known >= start:
-        raise _ArchiveUnavailable("MARKET_UNAVAILABLE_AT_WINDOW_START")
+    event = matching[0]
+    known, effective = (datetime.fromisoformat(event[key].replace("Z", "+00:00"))
+                        for key in ("known_at", "effective_at"))
+    unavailable = None
+    if not event["eligible"] or known > start or effective > start:
+        unavailable = "MARKET_UNAVAILABLE_AT_WINDOW_START"
+    # Partial warmup coverage is checked against each candidate's true
+    # expression lookback, not the broader downloaded or engine warmup.
     universe["events"] = matching
     # Account for the complete archived funding pages and original warmup
     # before reading them, even though the SDK trades inside a shorter window.
@@ -1424,18 +1442,19 @@ def _archive_space(root, policy, slot, scope):
     fee_source = manifest["download_receipt"]["funding_completion"].get(name)
     archived_start = min(earliest, start - timedelta(days=days))
     archived_end = cutoff
-    if fee_source is None or fee_source.get("verified_original_events") is not True or not fee_source.get("pages"):
-        raise _ArchiveUnavailable("MISSING_PINNED_FUNDING_ORIGINALS")
-    if "start_ms" in fee_source:
+    if fee_source and "start_ms" in fee_source:
         archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
         archived_end = max(archived_end, datetime.fromtimestamp(fee_source["end_ms"] / 1000, timezone.utc))
-    else:
+    elif fee_source and fee_source.get("pages"):
         first_page = Path(fee_source["pages"][0]["path"]).stem
         archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
+        # Legacy page requests use an inclusive end in exchange milliseconds.
+        archived_end = cutoff + timedelta(milliseconds=1)
     if _reserved_window_wait(root, paths.research_reserved_windows(root), [(archived_start, archived_end)], scope):
         return COARSE_WAIT
     funding, payload, files = _archive_payload(
-        root, source_pin, manifest, pair, warmup, start, end, coverage_end, (archived_start, archived_end))
+        root, source_pin, manifest, pair, warmup, start, end, coverage_end,
+        (archived_start, archived_end), fee_source, unavailable)
     context = paths._safe(root, f"records/native-generated-archive/{policy_sha}/{index}")
     data = context / "data"
     raw_funding = dict(path=str(data / "MANIFEST.json"), bytes=len(payload["MANIFEST.json"]),
@@ -1470,7 +1489,7 @@ def _archive_space(root, policy, slot, scope):
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         _coarse_seal(root, context / "ARCHIVE.json", dict(source=source_pin, market=symbol,
-            archive_read_span=[iso(archived_start), iso(archived_end)],
+            archive_read_span=[value.isoformat().replace('+00:00', 'Z') for value in (archived_start, archived_end)],
             checked_hourly_coverage=[iso(earliest), iso(coverage_end)],
             execution_window=[start_iso, end_iso], funding_charge_interval="OPEN_EXCLUSIVE_CLOSE_INCLUSIVE"))
         for name, raw in payload.items():

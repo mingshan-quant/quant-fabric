@@ -745,7 +745,7 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
         self.assertEqual(self.drive(), [None] * 20)
 
-    def archive_source(self, first, last, *, gap=False, missing_mark=False):
+    def archive_source(self, first, last, *, gap=False, missing_mark=False, legacy_terminal=False):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
         hour = 3_600_000
@@ -767,11 +767,14 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         for name, body in raw.items():
             (base / "futures" / name).write_bytes(body)
         page_name = f"public-funding/BTCUSDT/{begin_ms}.json"
+        page_times = [at for at, _ in fund]
+        if legacy_terminal:
+            page_times.append(end_ms)
         page = self.fixture.pin(base / page_name, [dict(symbol="BTCUSDT", fundingTime=at,
-            fundingRate="0.0001", markPrice=None if missing_mark and at == fund[0][0] else "100") for at, _ in fund])
+            fundingRate="0.0001", markPrice=None if missing_mark and at == fund[0][0] else "100") for at in page_times])
         return self.fixture.pin(base / "MANIFEST.json", dict(version=version, identity=identity,
             download_receipt={"funding_completion": {funding_name: dict(verified_original_events=True,
-                rows=len(fund), pages=[dict(page, path=page_name, rows=len(fund))])}}))
+                rows=len(page_times), pages=[dict(page, path=page_name, rows=len(page_times))])}}))
 
     def archive_policy(self, old, sources):
         # No predecessor map or pre-rendered declaration is installed.
@@ -848,6 +851,32 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
 
+    def test_archive_gap_cannot_hide_changed_mark_or_funding_bytes(self):
+        old, _, prefix = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102", gap=True)
+        policy = supply.core.load(self.archive_policy(old, [source]))["generated_archive_supply"]
+        directory = Path(source["path"]).parent
+        for name in ("mark", "funding_rate"):
+            with self.subTest(name=name):
+                path = directory / f"futures/BTC_USDT_USDT-1h-{name}.json"
+                original = path.read_bytes()
+                path.write_bytes(original + b" ")
+                with self.assertRaisesRegex(ValueError, "coarse_archive_candle_changed"):
+                    supply._next_archive_space(self.root, policy, {}, "a" * 64)
+                path.write_bytes(original)
+        self.assertFalse((self.root / "records/native-generated-archive").exists())
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
+
+    def test_legacy_archive_keeps_inclusive_terminal_funding_event(self):
+        old, _, _ = self.ended_declaration()
+        src = self.archive_source("20261018", "20261102", legacy_terminal=True)
+        policy = supply.core.load(self.archive_policy(old, [src]))["generated_archive_supply"]
+        space = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+        context = self.root / "records/native-generated-archive" / supply.core.digest(policy) / "0"
+        archive = supply.core.load(context / "ARCHIVE.json")
+        self.assertEqual(archive["archive_read_span"][1], "2026-11-02T00:00:00.001000Z")
+        self.assertEqual(space["archive_slot"]["index"], 0)
+
     def test_immutable_archive_gap_retains_receipt_and_offers_next_slot(self):
         old, _, prefix = self.ended_declaration()
         bad = self.archive_source("20261018", "20261102", gap=True)
@@ -888,6 +917,36 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual(proof["reason"], "MARKET_UNAVAILABLE_AT_WINDOW_START")
         pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
         self.assertEqual(supply._read(self.root, pin)["archive_slot"]["index"], 1)
+
+    def test_archive_point_in_time_eligibility_checks_warmup_and_effective_date(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261018", "20261102")
+        second = self.archive_source("20261104", "20261120")
+        path = self.archive_policy(old, [first, second])
+        config = supply.core.load(path)
+        policy = config["generated_archive_supply"]
+        market = policy["markets"]["BTCUSDT"]
+        universe = supply._read(self.root, market["universe"])
+        effective = dict(universe["events"][0], effective_at="2026-10-18T00:00:01Z")
+        market["universe"] = self.fixture.pin(self.root / "freeze/pit-effective.json",
+                                              dict(universe, events=[effective]))
+        result = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+        digest = supply.core.digest(policy)
+        self.assertEqual(result["archive_slot"]["index"], 1)
+        receipt = self.root / "records/native-generated-archive" / digest / "0/UNAVAILABLE.json"
+        self.assertEqual(supply.core.load(receipt)["reason"], "MARKET_UNAVAILABLE_AT_WINDOW_START")
+
+        known = dict(universe["events"][0], known_at="2026-10-17T23:59:59Z")
+        market["universe"] = self.fixture.pin(self.root / "freeze/pit-known.json",
+                                              dict(universe, coverage="incomplete", events=[known]))
+        result = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+        profile, = result["profiles"]
+        page = supply.generator.generate_page(supply._read(self.root, result["campaign"]),
+            supply._read(self.root, profile["universe"]), [], limit=2)
+        self.assertTrue(page["candidates"])
+        self.assertTrue(all(row["status"] == "DATA_PENDING"
+                            and "INCOMPLETE_HISTORICAL_UNIVERSE" in row["data_pending_reasons"]
+                            for row in page["candidates"]))
 
     def test_absent_settlement_mark_cannot_force_a_guess_or_block_valid_archive(self):
         old, _, _ = self.ended_declaration()
