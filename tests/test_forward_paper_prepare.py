@@ -449,8 +449,8 @@ class ForwardPrepare(unittest.TestCase):
                 self.assertEqual(len(transport.requests),1);self.assertEqual(reused['commission_observations'],P.execution_commission_projection(
                     first_raw,self.costs,producer='research-01',at=stamp(14),**scope))
                 old_inode=public.open('rb');self.addCleanup(old_inode.close)
-            second_raw=packet(20,30,'.0009')
-            with patch.object(P.S,'now',return_value=stamp(21)):
+            second_raw=packet(19,30,'.0009')
+            with patch.object(P.S,'now',return_value=stamp(19)):
                 second=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
                 self.assertEqual(second['state'],'FORWARD_PACKAGE_QUEUED',second)
                 self.assertNotEqual(second['package_id'],first['package_id']);self.assertEqual(len(transport.requests),2)
@@ -464,11 +464,19 @@ class ForwardPrepare(unittest.TestCase):
             wire=(self.root/cache['transport_ref']['path']).read_bytes()
             self.assertEqual(P.S.digest(wire),cache['transport_ref']['sha256'])
             transport.fail=True
+            with patch.object(P.S,'now',return_value=stamp(29)):
+                still_current=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(still_current['package_id'],second['package_id'])
+                self.assertEqual(P.S.load(state_path)['early_probe_sha256'],P.S.digest(second_raw))
+                self.assertEqual(len(transport.requests),3)
+                self.assertEqual(public.read_bytes(),second_raw)
+                IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
+                self.assertEqual(len(transport.requests),3)  # No repeated early probe for the same original.
             with patch.object(P.S,'now',return_value=stamp(31)):
                 failed=IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)
-                self.assertEqual(failed['state'],'NEEDS_EVIDENCE');self.assertEqual(len(transport.requests),3)
+                self.assertEqual(failed['state'],'NEEDS_EVIDENCE');self.assertEqual(len(transport.requests),4)
                 self.assertEqual(IO.native_prepare_forward_paper(self.root,signer=reader.key,opener_factory=lambda:transport)['state'],'NEEDS_EVIDENCE')
-                self.assertEqual(len(transport.requests),3)  # Existing tick does not busy-retry a failed read.
+                self.assertEqual(len(transport.requests),4)  # Existing tick does not busy-retry a failed read.
                 self.assertEqual(public.read_bytes(),second_raw)
                 paper=dict(dry_run=True,timeframe='1m',qf_freqai=dict(signal_costs=self.costs,
                     execution_commission_read=dict(root=str(public.parent),producer='research-01',**scope)))
