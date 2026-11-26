@@ -548,6 +548,92 @@ class HubBackupTests(unittest.TestCase):
   self.assertEqual(two['state'],'VERIFIED');self.assertFalse((hub/one['archive']).exists());self.assertFalse((hub/one['receipt']).exists())
   self.assertEqual(B.decode((hub/'LATEST_VERIFIED.json').read_bytes())['archive'],two['archive'])
   self.assertEqual(len(list(hub.glob('*.tar.gz'))),1)
+ def large_hermes_replica(self):
+  with sqlite3.connect(self.paths[3])as db:
+   db.execute('CREATE TABLE large_fixture(content BLOB)')
+   db.execute('INSERT INTO large_fixture VALUES(zeroblob(?))',(17*1048576,))
+  backup=self.remote_runner()
+  first=B.hub_once(self.directory,self.config,backup)
+  self.assertNotIn('reuse_hermes',backup.calls[0])
+  return first
+
+ def test_current_hermes_matches_prior_and_complete_replica_restores_independently(self):
+  previous=self.large_hermes_replica();hub=self.directory/'hub';remote=self.remote_runner()
+  self.ledger.write_bytes(B.wire({'revision':487}))
+  result=B.hub_once(self.directory,self.config,remote)
+  self.assertEqual(len(remote.snapshots),1)
+  self.assertEqual(result['restore']['ledger_revision'],487)
+  receipt=B.decode((hub/result['receipt']).read_bytes())
+  self.assertEqual(receipt['transfer']['reused_members'],['hermes.sqlite3'])
+  self.assertEqual(receipt['transfer']['sha256'],remote.calls[-1]['expected']['sha256'])
+  self.assertLess(receipt['transfer']['bytes'],(hub/result['archive']).stat().st_size)
+  self.assertNotEqual(receipt['transfer']['sha256'],receipt['archive_sha256'])
+  self.assertFalse((hub/previous['archive']).exists())
+  with (hub/result['archive']).open('rb')as source:
+   self.assertEqual(B.hub_restore(source,hub),result['restore'])
+  self.assertEqual(list(hub.glob('*.partial')),[])
+  self.assertEqual(list(hub.glob('.hub-complete-*')),[])
+
+ def test_changed_hermes_snapshot_falls_back_to_full_transfer(self):
+  first=self.large_hermes_replica()
+  with sqlite3.connect(self.paths[3])as db:
+   db.execute("UPDATE retained SET value='new event'")
+  remote=self.remote_runner();result=B.hub_once(self.directory,self.config,remote)
+  self.assertIn('reuse_hermes',remote.calls[0])
+  receipt=B.decode((self.directory/'hub'/result['receipt']).read_bytes())
+  self.assertEqual(receipt['transfer']['reused_members'],[])
+  self.assertEqual(receipt['transfer']['sha256'],receipt['archive_sha256'])
+  self.assertNotEqual(first['restore']['files']['hermes.sqlite3']['sha256'],
+                      result['restore']['files']['hermes.sqlite3']['sha256'])
+
+ def test_interrupted_compact_transfer_keeps_old_replica_and_original_capture(self):
+  first=self.large_hermes_replica()
+  state,remote=self.interrupted_transfer()
+  hub=self.directory/'hub';old=(hub/'LATEST_VERIFIED.json').read_bytes()
+  prefix=(hub/(state['run_id']+'.partial')).read_bytes()
+  self.assertIn('reuse_hermes',state)
+  self.assertEqual(state['transfer_schema'],2)
+  with sqlite3.connect(self.paths[3])as db:
+   db.execute("UPDATE retained SET value='too late for original capture'")
+  result=B.hub_once(self.directory,self.config,remote)
+  receipt=B.decode((hub/result['receipt']).read_bytes())
+  reads=[r for r in remote.calls if r['action']=='read']
+  self.assertEqual(len(remote.snapshots),1)
+  self.assertEqual((reads[-1]['offset'],reads[-1]['prefix']),(len(prefix),B.sha(prefix)))
+  self.assertEqual(receipt['transfer']['reused_members'],['hermes.sqlite3'])
+  self.assertEqual(first['restore']['files']['hermes.sqlite3']['sha256'],
+                   result['restore']['files']['hermes.sqlite3']['sha256'])
+  self.assertNotEqual((hub/'LATEST_VERIFIED.json').read_bytes(),old)
+
+ def test_existing_full_receipt_resumes_without_reuse_even_with_large_prior(self):
+  self.large_hermes_replica()
+  hub=self.directory/'hub';run='e'*32
+  remote=B.hub_remote_archive(run,'prepare',root=self.root,ledger=self.ledger,observe=self.observe)
+  source=self.root/'08_backups'/('.qf-transfer-'+run)/'archive.tar.gz'
+  prefix=source.read_bytes()[:83]
+  B.exclusive(hub/(run+'.partial'),prefix)
+  state=hub/'RUN_STATE.json';old=B.read_file(state,524288)
+  B.cas(state,B.wire(dict(state='TRANSFERRING',run_id=run,transfer_schema=1,remote=remote)),B.sha(old))
+  runner=self.remote_runner()
+  result=B.hub_once(self.directory,self.config,runner)
+  self.assertEqual(runner.snapshots,[])
+  self.assertEqual(runner.calls[0]['offset'],len(prefix))
+  self.assertEqual(result['sha256'],remote['sha256'])
+
+ def test_invalid_reuse_keeps_last_verified_full_archive(self):
+  first=self.large_hermes_replica();hub=self.directory/'hub'
+  index=(hub/'LATEST_VERIFIED.json').read_bytes()
+  def alter(members):
+   members.pop('hermes.sqlite3')
+   manifest=B.decode(members[B.HUB_MANIFEST])
+   manifest['files']['hermes.sqlite3']['sha256']='a'*64
+   members[B.HUB_MANIFEST]=B.wire(manifest)
+  wrong=self.rewrite(self.archive(),alter)
+  with self.assertRaisesRegex(B.Refusal,'HUB_REUSED_MEMBER_CHANGED'):
+   B.hub_once(self.directory,self.config,self.runner(wrong))
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+  self.assertEqual(B.hub_archive_pin(hub/first['archive']),first['sha256'])
+
  def test_failed_read_keeps_previous_and_saves_the_actual_stderr(self):
   raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw));hub=self.directory/'hub';index=(hub/'LATEST_VERIFIED.json').read_bytes()
   with self.assertRaisesRegex(B.Refusal,'HUB_CAPTURE_FAILED'):B.hub_once(self.directory,self.config,self.runner(b'partial',2))

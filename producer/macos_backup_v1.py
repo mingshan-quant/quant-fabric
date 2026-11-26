@@ -1637,7 +1637,7 @@ def hub_selected_missing(root,consumer,observation,run,digest):
   observation={k:observation[k]for k in ('run_id','phase','actual_loaded_live','new_entries_allowed')},
   evidence='SELECTED_DATABASE_ABSENT_NO_RETAINED_LOAD_OR_ORDER_EVIDENCE',trading_state='UNKNOWN')
 
-def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
+def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None,*,reuse_hermes=None):
  """One current-state replica, SQLite backup API includes committed WAL pages.
 
  Each DB is transactionally consistent. These are not one global instant or a
@@ -1742,6 +1742,8 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   output=BoundedWriter(out,LIMITS['archive'],archive_progress);stage('archive_begin')
   with gzip.GzipFile(fileobj=output,mode='wb',compresslevel=6)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
    for name in manifest['files']:
+    if name=='hermes.sqlite3' and reuse_hermes=={k:manifest['files'][name][k]for k in ('bytes','sha256')}: # reuse-transport
+     stage('archive_member_reused',name,reuse_hermes['bytes']);continue # reuse-transport
     stage('archive_member_begin',name,manifest['files'][name]['bytes'])
     archive.add(tmp/name,arcname=name,recursive=False)
     stage('archive_member_done',name,manifest['files'][name]['bytes'])
@@ -1750,7 +1752,17 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
    stage('archive_member_done',HUB_MANIFEST,len(raw))
   archive_progress(output.total,output.write_seconds,'archive_done')
 
-def hub_restore(raw,directory):
+def hub_extract_member(archive,member,target):
+ h=hashlib.sha256();count=0
+ with target.open('xb')as out,archive.extractfile(member)as source:
+  os.fchmod(out.fileno(),0o600)
+  for block in iter(lambda:source.read(1048576),b''):
+   count+=len(block);need(count<=member.size,'HUB_ARCHIVE_SIZE');h.update(block);out.write(block)
+  out.flush();os.fsync(out.fileno())
+ need(count==member.size,'HUB_ARCHIVE_SIZE')
+ return dict(bytes=count,sha256=h.hexdigest())
+
+def hub_restore(raw,directory,*,reuse_hermes=None,previous_archive=None,complete=None):
  """Cold readback in a private temporary directory; never restore production."""
  deadline=time.monotonic()+900;seen={};total=0;manifest=None
  allowed={'intake.sqlite3','live_consumer.sqlite3','test_consumer.sqlite3','hermes.sqlite3','hermes_memory.md','hermes_user.md','OPERATING_LEDGER.json'}
@@ -1761,19 +1773,22 @@ def hub_restore(raw,directory):
     need(member.isfile()and not member.issym()and not member.islnk()and member.name not in seen,'HUB_ARCHIVE_MEMBER')
     need((member.name in allowed|{HUB_MANIFEST}or re.fullmatch(r'live_trades\.[0-9a-f]{64}\.sqlite3',member.name))and 0<=member.size<=LIMITS['data'],'HUB_ARCHIVE_SCOPE')
     total+=member.size;need(total<=LIMITS['data']+LIMITS['manifest'],'HUB_DATA_BOUND')
-    h=hashlib.sha256();count=0;target=tmp/member.name
-    with target.open('xb')as f:
-     os.fchmod(f.fileno(),0o600)
-     source=archive.extractfile(member)
-     while True:
-      b=source.read(1048576)
-      if not b:break
-      count+=len(b);need(count<=member.size,'HUB_ARCHIVE_SIZE');h.update(b);f.write(b)
-     f.flush();os.fsync(f.fileno())
-    need(count==member.size,'HUB_ARCHIVE_SIZE');seen[member.name]=dict(bytes=count,sha256=h.hexdigest())
+    seen[member.name]=hub_extract_member(archive,member,tmp/member.name)
   need(HUB_MANIFEST in seen,'HUB_MANIFEST_MISSING');manifest=decode(read_file(tmp/HUB_MANIFEST,LIMITS['manifest']))
   need(manifest.get('schema')==HUB_SCHEMA and type(manifest.get('files'))is dict,'HUB_MANIFEST')
   need(allowed<=set(manifest['files']),'HUB_REQUIRED_DATABASES')
+  omitted=set(manifest['files'])-seen.keys()
+  if omitted=={'hermes.sqlite3'} and reuse_hermes is not None:
+   name='hermes.sqlite3';member_pin={k:manifest['files'][name][k]for k in ('bytes','sha256')}
+   need(member_pin==reuse_hermes and previous_archive is not None and complete is not None,'HUB_REUSED_MEMBER_CHANGED')
+   need(total+member_pin['bytes']<=LIMITS['data']+LIMITS['manifest'],'HUB_DATA_BOUND')
+   with previous_archive.open('rb')as earlier,tarfile.open(fileobj=earlier,mode='r|gz')as archive:
+    for member in archive:
+     if member.name==name:
+      need(member.isfile()and member.size==member_pin['bytes'],'HUB_REUSED_MEMBER_CHANGED')
+      seen[name]=hub_extract_member(archive,member,tmp/name)
+      break
+   need(seen.get(name)==member_pin,'HUB_REUSED_MEMBER_CHANGED')
   need(set(manifest['files'])==set(seen)-{HUB_MANIFEST},'HUB_ARCHIVE_FILES')
   for name,pin in manifest['files'].items():
    need(seen[name]=={k:pin[k]for k in ('bytes','sha256')},'HUB_FILE_CHANGED')
@@ -1814,6 +1829,13 @@ def hub_restore(raw,directory):
      raw=base64.b64decode(pin['raw_b64'],validate=True)
      need(0<len(raw)<=LIMITS['file']and len(raw)==pin['bytes']and sha(raw)==pin['sha256'],'HUB_RETIREMENT_ORIGINAL')
      need(dict(hub_unloaded_binding(c,r['run_id'],digest,raw),packet=pin)==r and r['status']=='STOPPED','HUB_RETIREMENT_BINDING')
+  if omitted:
+   with complete.open('xb')as out:
+    os.fchmod(out.fileno(),0o600)
+    with gzip.GzipFile(fileobj=BoundedWriter(out,LIMITS['archive']),mode='wb',compresslevel=6)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
+     for name in (*manifest['files'],HUB_MANIFEST):
+      archive.add(tmp/name,arcname=name,recursive=False)
+    out.flush();os.fsync(out.fileno())
  result=dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
   run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
   scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
@@ -1824,7 +1846,16 @@ def hub_restore(raw,directory):
 def hub_helper_source(request):
  imports='from pathlib import Path\nimport base64,contextlib,fcntl,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
  constants='LIMITS='+repr(HUB_LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
- functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_empty_native_journal_bytes,hub_empty_native_journal,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive))
+ functions_for_hub=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,archive_reader,archive_pin,fsync_dir,exclusive,private_dir,backup_lock,BoundedWriter,hub_sql_summary,hub_empty_native_journal_bytes,hub_empty_native_journal,hub_retirement_proof,hub_unloaded_binding,hub_retired_missing,hub_selected_missing,hub_capture,hub_archive_pin,hub_remote_archive)
+ sources=[]
+ for function in functions_for_hub:
+  source=inspect.getsource(function)
+  if 'reuse_hermes' not in request and function in (hub_capture,hub_remote_archive):
+   # Original refusals carry the helper's exact hash and frame positions.
+   source=''.join(line for line in source.splitlines(keepends=True)if not line.rstrip().endswith('# reuse-transport'))
+   source=source.replace(',*,reuse_hermes=None','').replace(',reuse_hermes=None','').replace(',**capture_options','')
+  sources.append(source)
+ functions='\n\n'.join(sources)
  return imports+constants+functions+'\nREQUEST='+repr(request)+'\ntry:\n result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)\n if result is not None:sys.stdout.buffer.write(wire(result));sys.stdout.buffer.flush()\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
 
 def hub_archive_pin(path):
@@ -1832,9 +1863,13 @@ def hub_archive_pin(path):
  return archive_pin(path,hub=True)['sha256']
 
 def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
- root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None,empty_capture_only=False):
+ root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None,empty_capture_only=False,reuse_hermes=None):
  """One immutable project archive per original run; no remote daemon or keys."""
  need(hexval(run,32)and action in('prepare','read','cleanup'),'HUB_TRANSFER_SCOPE')
+ if reuse_hermes is not None: # reuse-transport
+  need(action=='prepare'and type(reuse_hermes)is dict and set(reuse_hermes)=={'bytes','sha256'} and type(reuse_hermes['bytes'])is int # reuse-transport
+   and 0<reuse_hermes['bytes']<=LIMITS['data'] and hexval(reuse_hermes['sha256']),'HUB_REUSED_MEMBER_SCOPE') # reuse-transport
+ capture_options={'reuse_hermes':reuse_hermes}if reuse_hermes is not None else {} # reuse-transport
  parent=physical(root/'08_backups');folder=parent/('.qf-transfer-'+run)
  if action=='cleanup'and not folder.exists():return dict(state='CLEANED',run_id=run)
  need(action=='prepare'or folder.exists(),'HUB_REMOTE_MISSING')
@@ -1866,7 +1901,7 @@ def hub_remote_archive(run,action,*,expected=None,offset=0,prefix=None,out=None,
    with partial.open('xb')as stream:
     created=ident(os.fstat(stream.fileno()))[:2]
     try:
-     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)
+     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe,**capture_options)
      stream.flush();os.fsync(stream.fileno())
     except BaseException:
      # A known failed capture must not poison its next scheduled attempt.
@@ -1917,6 +1952,26 @@ def hub_remote_call(directory,run,ssh_config,request,*,runner=None,out=None,time
  if out is None:
   need(len(result.stdout)<=4096,'HUB_REMOTE_RESPONSE_BOUND');return decode(result.stdout)
 
+def hub_prepare_request(run,reuse_hermes=None,*,empty_capture_only=False):
+ request=dict(run=run,action='prepare')
+ if empty_capture_only:request['empty_capture_only']=True
+ if reuse_hermes is not None:request['reuse_hermes']=reuse_hermes
+ return request
+
+def hub_refusal_request(prior,saved):
+ empty=type(saved)is dict and saved.get('empty_capture_only')is True
+ request=hub_prepare_request(prior['run_id'],prior.get('reuse_hermes'),empty_capture_only=empty)
+ need(saved==request,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
+ return request
+
+def hub_selection_refusal_frames(text,request):
+ capture='     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe'
+ capture+=',**capture_options)'if 'reuse_hermes'in request else ')'
+ sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
+  ('hub_remote_archive',capture),
+  ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+ return [dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+
 def hub_truncated_selection_refusal_retry(prior,meta,raw):
  """Separate known-program/zero-output evidence; not a complete stderr claim."""
  run=prior['run_id'];saved=meta.get('request')
@@ -1927,12 +1982,8 @@ def hub_truncated_selection_refusal_retry(prior,meta,raw):
   and meta.get('bytes')==len(raw)and meta.get('sha256')==sha(raw)
   and type(meta.get('observed_bytes'))is int and meta['observed_bytes']>len(raw)
   and hexval(meta.get('observed_sha256')),'HUB_SOURCE_REFUSAL_TRUNCATED_UNPROVEN')
- need(type(saved)is dict and set(saved)in({'run','action'},{'run','action','empty_capture_only'})
-  and saved.get('run')==run and saved.get('action')=='prepare'
-  and('empty_capture_only'not in saved or saved['empty_capture_only']is True)
-  and type(meta.get('stdout_bytes'))is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
- request=dict(run=run,action='prepare')
- if 'empty_capture_only'in saved:request['empty_capture_only']=True
+ need(type(meta.get('stdout_bytes'))is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
+ request=hub_refusal_request(prior,saved)
  # This exact Root program has one selection-change throw, before archive_begin.
  # Any source change requires its own evidence; never infer this from an error name.
  template=hub_helper_source(dict(run='0'*32,action='prepare'))
@@ -1960,10 +2011,7 @@ def hub_truncated_selection_refusal_retry(prior,meta,raw):
   body=base64.b64decode(terminal['raw_b64'],validate=True)
   need(len(body)==terminal['bytes']and sha(body)==terminal['sha256'],'HUB_SOURCE_REFUSAL_TERMINAL_CHANGED')
   event=decode(body)
-  sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
-   ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
-   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
-  frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+  frames=hub_selection_refusal_frames(text,request)
   need(type(event)is dict and event.get('code')==prior['reason']and event.get('error_class')=='Refusal'
    and event.get('frames')==frames,'HUB_SOURCE_REFUSAL_TERMINAL_CHANGED')
   proof.update(terminal_refusal_preserved=True,terminal_refusal=terminal)
@@ -1971,7 +2019,7 @@ def hub_truncated_selection_refusal_retry(prior,meta,raw):
 
 def hub_source_refusal_retry(directory,prior):
  """Only complete diagnostic or limited pinned-program refusal proof; never a reset."""
- if not(prior.get('state')=='INSPECT_REQUIRED'and prior.get('transfer_schema')==1
+ if not(prior.get('state')=='INSPECT_REQUIRED'and prior.get('transfer_schema')in (1,2)
   and prior.get('reason')in('HUB_MISSING_TRADES_LOADED_OR_UNKNOWN','HUB_SELECTION_CHANGED')and hexval(prior.get('run_id'),32)
   and prior.get('remote')is None and not prior.get('remote_cleanup_pending')):return None
  run=prior['run_id']
@@ -1988,11 +2036,8 @@ def hub_source_refusal_retry(directory,prior):
   proof=dict(run_id=run,reason=prior['reason'],diagnostic_sha256=sha(raw));fields={'stdout_bytes','helper_sha256','request'}
   request=dict(run=run,action='prepare')
   if fields&meta.keys():
-   saved=meta.get('request');need(fields<=meta.keys()and type(saved)is dict and set(saved)in({'run','action'},{'run','action','empty_capture_only'})
-    and saved.get('run')==run and saved.get('action')=='prepare'
-    and('empty_capture_only'not in saved or saved['empty_capture_only']is True)
-    and type(meta['stdout_bytes'])is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
-   if 'empty_capture_only'in saved:request['empty_capture_only']=True
+   need(fields<=meta.keys()and type(meta['stdout_bytes'])is int and meta['stdout_bytes']==0,'HUB_SOURCE_REFUSAL_OUTPUT_UNKNOWN')
+   request=hub_refusal_request(prior,meta['request'])
    text=hub_helper_source(request);need(meta['helper_sha256']==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')
    proof.update(stdout_bytes=0,helper_sha256=meta['helper_sha256'])
   elif prior['reason']=='HUB_SELECTION_CHANGED':
@@ -2002,10 +2047,7 @@ def hub_source_refusal_retry(directory,prior):
    need(sha(text.encode())=='60768741018944dfbdfbe6a87fb6ac6165257dd0d3c279cc2262d683a9a667a6','HUB_SOURCE_REFUSAL_LEGACY_HELPER_CHANGED')
    proof.update(stdout_evidence='PINNED_LEGACY_PRE_ARCHIVE_PROGRAM',helper_template_sha256=sha(text.encode()))
   if prior['reason']=='HUB_SELECTION_CHANGED':
-   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
-    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
-    ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
-   expected=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
+   expected=hub_selection_refusal_frames(text,request)
    rows=[decode(line)for line in raw.splitlines()]
    need(all(type(r)is dict for r in rows)and last['frames']==expected and any(r.get('stage')=='status_check_begin'for r in rows)
     and not any(str(r.get('stage','')).startswith('archive_')for r in rows),'HUB_SOURCE_REFUSAL_NOT_PRE_ARCHIVE')
@@ -2016,7 +2058,7 @@ def hub_source_refusal_retry(directory,prior):
 def hub_once(directory,ssh_config,runner=None):
  """One rolling verified replica; resume the same immutable remote archive."""
  directory=private_dir(Path(directory)/'hub');physical(ssh_config)
- with backup_lock(directory):
+ with backup_lock(directory),contextlib.ExitStack()as scratch:
   check_space(directory);deadline=time.monotonic()+4500
   index=directory/'LATEST_VERIFIED.json';state=directory/'RUN_STATE.json'
   old_raw=read_file(index,524288)if index.exists()else None;old=decode(old_raw)if old_raw else None
@@ -2028,7 +2070,10 @@ def hub_once(directory,ssh_config,runner=None):
     and hub_archive_pin(directory/old['archive'])==old['sha256'],'HUB_PREVIOUS_CHANGED')
   prior=decode(read_file(state,524288))if state.exists()else{}
   refusal_retry=hub_source_refusal_retry(directory,prior)
-  resumed=prior.get('transfer_schema')==1 and prior.get('state')in('CAPTURING','TRANSFERRING')or bool(refusal_retry)
+  schema=prior.get('transfer_schema')
+  resumed=schema in (1,2) and prior.get('state')in('CAPTURING','TRANSFERRING')or bool(refusal_retry)
+  if resumed:
+   need((schema==2)==(prior.get('reuse_hermes')is not None),'HUB_REUSED_MEMBER_SCOPE')
   need(resumed or prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
   # A previously verified publication may only owe remote temporary cleanup.
   # Never accumulate a second remote archive while that cleanup is unknown.
@@ -2042,10 +2087,20 @@ def hub_once(directory,ssh_config,runner=None):
   run=prior['run_id']if resumed else uuid.uuid4().hex
   need(hexval(run,32),'HUB_RUN_SCOPE');partial=directory/(run+'.partial');final=directory/(run+'.tar.gz')
   remote=prior.get('remote')if resumed else None
+  reusable=prior.get('reuse_hermes')if resumed else None
+  if old:
+   member=previous['files']['hermes.sqlite3']
+   offer={k:member[k]for k in ('bytes','sha256')}
+   # Below one existing transfer chunk the extra restore costs more I/O than it saves.
+   if not resumed and offer['bytes']>16*1048576:reusable=offer
+  if reusable is not None:
+   need(old and reusable==offer,'HUB_REUSED_MEMBER_CHANGED')
   def status(value,**extra):
-   row=dict(state=value,run_id=run,transfer_schema=1,previous_verified_retained=bool(old),**extra)
+   row=dict(state=value,run_id=run,transfer_schema=2 if reusable is not None and value!='VERIFIED' else 1,
+            previous_verified_retained=bool(old),**extra)
    if refusal_retry:row['source_refusal_retry_of']=refusal_retry
    if remote is not None:row['remote']=remote
+   if reusable is not None and value!='VERIFIED':row['reuse_hermes']=reusable
    cas(state,wire(row),sha(read_file(state,524288))if state.exists()else None)
   def pending(received):
    status('TRANSFERRING',received_bytes=received)
@@ -2053,8 +2108,7 @@ def hub_once(directory,ssh_config,runner=None):
   try:
    if remote is None:
     status('CAPTURING')
-    request=dict(run=run,action='prepare')
-    if refusal_retry:request['empty_capture_only']=True
+    request=hub_prepare_request(run,reusable,empty_capture_only=bool(refusal_retry))
     remote=hub_remote_call(directory,run,ssh_config,request,runner=runner,timeout=900)
    need(type(remote)is dict and set(remote)=={'schema','run_id','bytes','sha256'}and type(remote['schema'])is int and remote['schema']==1
     and remote['run_id']==run and type(remote['bytes'])is int and 0<remote['bytes']<=LIMITS['archive']
@@ -2086,16 +2140,31 @@ def hub_once(directory,ssh_config,runner=None):
     need(partial.stat().st_size==offset+min(16*1048576,remote['bytes']-offset),'HUB_TRANSFER_SIZE')
     status('TRANSFERRING',received_bytes=partial.stat().st_size)
    archive_sha=hub_archive_pin(partial);need(archive_sha==remote['sha256'],'HUB_PARTIAL_CHANGED')
-   with partial.open('rb')as raw:proof=hub_restore(raw,directory)
+   complete=partial
+   if reusable is not None:
+    rebuilt=Path(scratch.enter_context(tempfile.TemporaryDirectory(prefix='.hub-complete-',dir=directory)))/'archive.tar.gz'
+    with partial.open('rb')as raw:
+     proof=hub_restore(raw,directory,reuse_hermes=reusable,previous_archive=directory/old['archive'],complete=rebuilt)
+    if rebuilt.is_file():
+     with rebuilt.open('rb')as raw:
+      need(hub_restore(raw,directory)==proof,'HUB_REUSED_RESTORE_CHANGED')
+     complete=rebuilt
+   else:
+    with partial.open('rb')as raw:proof=hub_restore(raw,directory)
    need(hub_archive_pin(partial)==archive_sha,'HUB_ARCHIVE_CHANGED')
+   if complete!=partial:archive_sha=hub_archive_pin(complete)
    if old:
     need(proof['ledger_revision']>=previous['ledger_revision']and set(previous['files'])<=set(proof['files']),'HUB_SOURCE_REGRESSED_INSPECT')
     for name,before_db in previous['files'].items():
      if name!='hermes.sqlite3'and not name.startswith('live_trades.'):continue
      after_db=proof['files'][name];keys=before_db['tables']if name=='hermes.sqlite3'else('trades','orders')
      need(after_db['bytes']>=before_db['bytes']and not any(before_db['tables'].get(k,0)>0 and after_db['tables'].get(k,0)==0 for k in keys),'HUB_SOURCE_REGRESSED_INSPECT')
-   receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run);rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
-   status('PROMOTING');os.rename(partial,final);fsync_dir(directory)
+   transfer=dict(bytes=remote['bytes'],sha256=remote['sha256'],reused_members=['hermes.sqlite3']if complete!=partial else [])
+   receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run,transfer=transfer)
+   rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
+   status('PROMOTING')
+   if complete!=partial:os.replace(complete,partial)
+   os.rename(partial,final);fsync_dir(directory)
    row=dict(archive=final.name,receipt=rn,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])
    cas(index,wire(row),sha(old_raw)if old_raw else None);status('VERIFIED',remote_cleanup_pending=True)
    if old:
