@@ -105,9 +105,45 @@ class NativeGeneratedSupply(unittest.TestCase):
                 self.root / f"automatic-template-{index}.json", plan)})
             profiles.append(profile)
         pin = self.pin(self.root / "automatic-space.json", dict(schema=supply.AUTOMATIC_SPACE,
-            campaign=common, profiles=profiles, coarse={"block_size": 2}, selection_order=supply.STREAM_SELECTION))
+            campaign=common, profiles=profiles,
+            profile_limits=[survivors // len(profiles) + int(i < survivors % len(profiles)) for i in range(len(profiles))],
+            coarse={"block_size": 2}, selection_order=supply.STREAM_SELECTION))
         self.pin(self.root / supply.REQUEST, {"automatic_space": pin})
         return pin
+
+    def asset_profile(self, base_profile, metal):
+        from copy import deepcopy
+        symbol, pair = metal + "USDT", metal + "/USDT:USDT"
+        data = self.root / ("market-" + metal)
+        profile = deepcopy(base_profile)
+        plan = supply._read(self.root, next(iter(base_profile["templates"].values())))
+        identity = plan["recipe_identity"]
+        files = {}
+        for suffix in ("1h-futures", "1h-mark", "1h-funding_rate"):
+            name = f"{metal}_USDT_USDT-{suffix}.json.gz"
+            target = data / "futures" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(suffix.encode())  # Frozen fixture bytes; market reading is patched in setUp.
+            files[name] = dict(bytes=target.stat().st_size, sha256=sha256(target.read_bytes()).hexdigest())
+        page_path = f"public-funding/{symbol}/1790812800000.json"
+        page = self.pin(data / page_path, [dict(symbol=symbol, fundingTime=1790812800000,
+            fundingRate="0.0001", markPrice="100")])
+        funding = self.pin(data / "MANIFEST.json", {"download_receipt": {"funding_completion": {
+            f"{metal}_USDT_USDT-1h-funding_rate.json": dict(verified_original_events=True, rows=1,
+                pages=[dict(page, path=page_path, rows=1)])}}})
+        identity.update(pair=pair, data_sha256={name: item["sha256"] for name, item in files.items()},
+                        raw_funding_manifest_sha256=funding["sha256"])
+        plan.update(datadir=str(data), data_files=files, raw_funding_manifest=funding)
+        profile["data_snapshot"]["sha256"] = history._generated_digest(identity["data_sha256"])
+        profile["evaluator"]["sha256"] = history._generated_digest(dict(sources=plan["source_files"],
+            capital=2500, stake_amount=100, public_metadata_sha256=identity["public_metadata_sha256"],
+            raw_funding_manifest=funding["sha256"],
+            fill_assumption="FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST"))
+        universe = supply._read(self.root, self.request["universe"])
+        universe["events"][0]["symbol"] = symbol
+        profile.update(universe=self.pin(self.root / (metal + "-universe.json"), universe),
+            templates={symbol: self.pin(self.root / (metal + "-template.json"), plan)})
+        return profile
 
     def complete_automatic_block(self, root, origin, base, ready, **kwargs):
         """Deterministic evaluator fixture; real READY/result/decision writes."""
@@ -259,43 +295,13 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual({item["reason"] for item in ready["rejected"]}, {"NO_TEMPLATE_IN_FROZEN_SCOPE"})
 
     def test_automatic_native_gold_silver_profiles_bind_their_own_inputs_and_register(self):
-        from copy import deepcopy
         from producer import runtime_context_v1
         pin = self.automatic_fixture(starts=("01",))
         space = supply._read(self.root, pin)
         base_profile = space["profiles"][0]
         for metal in ("XAU", "XAG"):
-            symbol, pair = metal + "USDT", metal + "/USDT:USDT"
-            data = self.root / ("market-" + metal)
-            profile = deepcopy(base_profile)
-            plan = supply._read(self.root, self.request["templates"]["BTCUSDT"])
-            identity = plan["recipe_identity"]
-            files = {}
-            for suffix in ("1h-futures", "1h-mark", "1h-funding_rate"):
-                name = f"{metal}_USDT_USDT-{suffix}.json.gz"
-                target = data / "futures" / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(suffix.encode())  # Frozen fixture bytes; market reading is patched in setUp.
-                files[name] = dict(bytes=target.stat().st_size, sha256=sha256(target.read_bytes()).hexdigest())
-            page_path = f"public-funding/{symbol}/1790812800000.json"
-            page = self.pin(data / page_path, [dict(symbol=symbol, fundingTime=1790812800000,
-                fundingRate="0.0001", markPrice="100")])
-            funding = self.pin(data / "MANIFEST.json", {"download_receipt": {"funding_completion": {
-                f"{metal}_USDT_USDT-1h-funding_rate.json": dict(verified_original_events=True, rows=1,
-                    pages=[dict(page, path=page_path, rows=1)])}}})
-            identity.update(pair=pair, data_sha256={name: item["sha256"] for name, item in files.items()},
-                            raw_funding_manifest_sha256=funding["sha256"])
-            plan.update(datadir=str(data), data_files=files, raw_funding_manifest=funding)
-            profile["data_snapshot"]["sha256"] = history._generated_digest(identity["data_sha256"])
-            profile["evaluator"]["sha256"] = history._generated_digest(dict(sources=plan["source_files"],
-                capital=2500, stake_amount=100, public_metadata_sha256=identity["public_metadata_sha256"],
-                raw_funding_manifest=funding["sha256"],
-                fill_assumption="FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST"))
-            universe = supply._read(self.root, self.request["universe"])
-            universe["events"][0]["symbol"] = symbol
-            profile.update(universe=self.pin(self.root / (metal + "-universe.json"), universe),
-                templates={symbol: self.pin(self.root / (metal + "-template.json"), plan)})
-            space["profiles"].append(profile)
+            space["profiles"].append(self.asset_profile(base_profile, metal))
+            space["profile_limits"].append(0)
         pin = self.pin(self.root / "three-asset-space.json", space)
         self.pin(self.root / supply.REQUEST, {"automatic_space": pin})
         with patch.object(research, "_joint_once_loopback"), patch.object(
@@ -450,6 +456,163 @@ class NativeGeneratedSupply(unittest.TestCase):
         note = supply.core.state_locked(self.root)["nr_evaluation"]
         self.assertFalse(note["last_range_space_exhausted"])
         self.assertEqual(note["completion_policy"], "FROZEN_PROFILE_BUDGETS")
+
+    def test_automatic_legacy_core_digest_is_nonallocation_only(self):
+        request = self.closed_automatic_block()
+        journal = self.root / "records/qfthin_research.jsonl"
+        original = journal.read_bytes()
+        for classification in ("FREQAI_EXPERIMENT", "FREQAI_EXPERIMENT_CORRECTION"):
+            body = dict(classification=classification, experiment_id="legacy-paper",
+                        result={"classification": "FORWARD_PREREGISTRATION", "promotion": {"minimum": 10}})
+            if classification.endswith("CORRECTION"):
+                body["correction_of"] = "a" * 64
+            row = dict(body, record_id=supply.core.digest(body))
+            self.assertFalse(research._offline_record_digest_valid(row))
+            journal.write_bytes(supply.core.canonical(row) + b"\n" + original)
+            self.assertEqual(supply._automatic_handoff(self.root, request)["allocated"], 1)
+        for kind in (research.OFFLINE_BATCH_KIND, supply.COARSE_KIND):
+            body = dict(classification="FREQAI_EXPERIMENT", experiment_id="bad-allocation",
+                        result=dict(kind=kind, state="READY"))
+            row = dict(body, record_id=supply.core.digest(body))
+            journal.write_bytes(supply.core.canonical(row) + b"\n" + original)
+            with self.assertRaisesRegex(ValueError, "coarse_automatic_allocation_digest"):
+                supply._automatic_handoff(self.root, request)
+
+    def test_automatic_each_profile_keeps_its_frozen_fine_capacity(self):
+        from producer import runtime_context_v1
+        pin = self.automatic_fixture(survivors=20, starts=("01", "02", "03", "04"))
+        space = supply._read(self.root, pin)
+        campaign = supply._read(self.root, space["campaign"])
+        campaign["families"][0]["parameter_grid"]["threshold"] = [i / 1000 for i in range(1, 41)]
+        space["campaign"] = self.pin(self.root / "many-campaign.json", campaign)
+        space["coarse"]["block_size"] = 32
+        space["profiles"] = [space["profiles"][0]] + [
+            self.asset_profile(profile, asset) for profile, asset in zip(space["profiles"][1:], ("ETH", "XAU", "XAG"))]
+        pin = self.pin(self.root / "many-space.json", space)
+        self.pin(self.root / supply.REQUEST, {"automatic_space": pin})
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=self.complete_automatic_block):
+            for _ in range(16):
+                if supply.refill(self.root) is None:
+                    break
+        admitted = {}
+        for row in supply._coarse_scan(self.root):
+            if row["result"].get("kind") != research.OFFLINE_BATCH_KIND:
+                continue
+            plan = supply._read(self.root, row["result"]["spec"]["inputs"]["plan"])
+            symbol = plan["coarse_allocation"]["symbol"]
+            admitted[symbol] = admitted.get(symbol, 0) + 1
+        self.assertEqual(admitted, {"BTCUSDT": 5, "ETHUSDT": 5, "XAUUSDT": 5, "XAGUSDT": 5})
+        with patch.object(research, "_joint_once_loopback"):
+            self.assertEqual(supply._automatic_handoff(self.root, supply.core.load(self.root / supply.REQUEST))["registered"], 0)
+
+    def test_automatic_frozen_unready_profile_keeps_denominator_and_moves_on(self):
+        from producer import runtime_context_v1
+        pin = self.automatic_fixture(survivors=3, starts=("01", "02", "03"))
+        space = supply._read(self.root, pin)
+        plan = supply._read(self.root, space["profiles"][1]["templates"]["BTCUSDT"])
+        plan["warmup_bars"] = 7  # Actual reader requires 6-hour lookback + 2 bars.
+        space["profiles"][1]["templates"]["BTCUSDT"] = self.pin(self.root / "short-warmup.json", plan)
+        pin = self.pin(self.root / "warmup-space.json", space)
+        self.pin(self.root / supply.REQUEST, {"automatic_space": pin})
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=self.complete_automatic_block):
+            for _ in range(10):
+                supply.refill(self.root)
+        origins = [row for row in supply._coarse_scan(self.root)
+                   if row["result"].get("kind") == supply.COARSE_KIND and row["result"]["state"] == "READY"]
+        self.assertEqual({row["result"]["range_index"] for row in origins}, {0, 1, 2})
+        rejected = [supply._coarse_plan(self.root, row)[1]["rejected"] for row in origins
+                    if row["result"]["range_index"] == 1]
+        self.assertEqual(len(rejected[0]), 2)
+        self.assertTrue(all(item["trial"].startswith("rg1_") for item in rejected[0]))
+        self.assertTrue(all(item["economic_result"] == "NOT_EVALUATED" for item in rejected[0]))
+        terminal = supply.core.load(self.root / supply.SCAN_STATE)["terminal"]
+        self.assertEqual([item["rejected_candidates"] for item in terminal["range_summaries"]], [0, 2, 0])
+
+    def test_automatic_damaged_pin_is_not_counted_as_frozen_rejection(self):
+        from producer import runtime_context_v1
+        pin = self.automatic_fixture(starts=("01",))
+        template = supply._read(self.root, pin)["profiles"][0]["templates"]["BTCUSDT"]
+        Path(template["path"]).write_text("{}\n")
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            supply.refill(self.root)
+            with self.assertRaises(ValueError):
+                supply.refill(self.root)
+        self.assertFalse((self.root / supply.SCAN_STATE).exists())
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+
+    def test_automatic_profile_limits_are_explicit_and_do_not_round_above_U(self):
+        pin = self.automatic_fixture(survivors=3, starts=("01", "02"))
+        space = supply._read(self.root, pin)
+        self.assertEqual(space["profile_limits"], [2, 1])
+        for limits in ([2, 2], [3], [True, 0], [-1, 1], [1.5, 1]):
+            with self.subTest(limits=limits):
+                changed = self.pin(self.root / "invalid-limits.json", dict(space, profile_limits=limits))
+                with self.assertRaisesRegex(ValueError, "coarse_automatic_profile_limits"):
+                    supply._automatic_space(self.root, changed)
+
+    def test_automatic_v1_requires_explicit_declaration_migration(self):
+        from producer import runtime_context_v1
+        pin = self.automatic_fixture(starts=("01",))
+        space = supply._read(self.root, pin)
+        space.update(schema="native_generated_space/v1", selection_order="FIRST_SETTLED_BLOCK_NET_RANK")
+        del space["profile_limits"]
+        old = self.pin(self.root / "v1-space.json", space)
+        self.pin(self.root / supply.REQUEST, {"automatic_space": old})
+        pointer = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            with self.assertRaisesRegex(ValueError, "coarse_automatic_space"):
+                supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+
+    def test_automatic_terminal_persists_all_ranges_after_observation_overwrite(self):
+        from producer import runtime_context_v1
+        pin = self.automatic_fixture(starts=("01", "02"))
+        space = supply._read(self.root, pin)
+        campaign = supply._read(self.root, space["campaign"])
+        campaign["compute_budget"] = {"max_scanned_candidates": 1, "max_emitted_candidates": 1}
+        space["campaign"] = self.pin(self.root / "terminal-budget.json", campaign)
+        pin = self.pin(self.root / "terminal-space.json", space)
+        self.pin(self.root / supply.REQUEST, {"automatic_space": pin})
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=self.complete_automatic_block):
+            for _ in range(8):
+                supply.refill(self.root)
+        supply.core.observe(self.root, nr_evaluation={"state": "NO_READY_EVALUATION"})
+        terminal = supply.core.load(self.root / supply.SCAN_STATE)["terminal"]
+        self.assertEqual(terminal["state"], "AUTOMATIC_DECLARATION_COMPLETE")
+        self.assertEqual(terminal["unscanned_coordinates"], 2)
+        self.assertEqual(len(terminal["range_summaries"]), 2)
+        self.assertTrue(all(item["budget_exhausted"] for item in terminal["range_summaries"]))
+
+    def test_automatic_terminal_survives_crash_before_observation_and_restart(self):
+        from producer import runtime_context_v1
+        self.automatic_fixture(starts=("01", "02"))
+        observe = supply.core.observe_changed
+        def crash(root, **values):
+            if values.get("nr_evaluation", {}).get("state") == "AUTOMATIC_DECLARATION_COMPLETE":
+                raise RuntimeError("crash_after_terminal_commit")
+            return observe(root, **values)
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=self.complete_automatic_block):
+            with patch.object(supply.core, "observe_changed", side_effect=crash):
+                with self.assertRaisesRegex(RuntimeError, "crash_after_terminal_commit"):
+                    for _ in range(8):
+                        supply.refill(self.root)
+            state = supply.core.load(self.root / supply.SCAN_STATE)
+            self.assertTrue(state["fine_handoff_complete"])
+            self.assertEqual(state["terminal"]["ranges"], 2)
+            before = (self.root / "records/qfthin_research.jsonl").read_bytes()
+            self.assertIsNone(supply.refill(self.root))
+            self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
     def test_coarse_unready_candidate_does_not_advance_or_reserve_the_page(self):
         request = dict(self.request, coarse={"block_size": 2})

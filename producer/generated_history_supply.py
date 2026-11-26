@@ -29,8 +29,8 @@ MEMBERS_PER_CHUNK = 4096
 DIGEST_BYTES = 32
 GENERATOR_CURSOR = "research_generator_cursor/v1"
 NATIVE_CURSOR = "native_generated_cursor/v2"
-AUTOMATIC_SPACE = "native_generated_space/v1"
-STREAM_SELECTION = "FIRST_SETTLED_BLOCK_NET_RANK"
+AUTOMATIC_SPACE = "native_generated_space/v2"
+STREAM_SELECTION = "PROFILE_CAPPED_STREAM_NET_RANK"
 
 
 class _Paused(Exception):
@@ -594,11 +594,29 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         except ValueError:
             rejected.append(dict(trial=trial, reason="UNSUPPORTED_FROZEN_RECIPE"))
             continue
-        spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha,
-                        reserved=reserved, scope=scope)
+        try:
+            spec = _prepare(root, candidate, template, campaign["source_cutoff"], request_sha,
+                            reserved=reserved, scope=scope)
+        except ValueError as error:
+            # These are incompatibilities of already frozen inputs, not a market
+            # loss. Damaged pins, unknown I/O and resource errors still propagate.
+            permanent = {"generated_history_template_recipe", "generated_history_template_pair",
+                         "generated_history_template_data", "historical_return_trial_binding",
+                         "historical_return_development_window", "historical_return_clock_binding",
+                         "historical_return_cost_and_source_binding", "historical_trend_window",
+                         "historical_trend_candle_coverage", "historical_trend_funding_events"}
+            if "automatic_space" not in request or str(error) not in permanent:
+                raise
+            rejected.append(dict(trial=trial, reason="FROZEN_PREPARATION_REJECTED", detail=str(error),
+                                 economic_result="NOT_EVALUATED", reopen="CORRECTED_FROZEN_INPUTS"))
+            continue
         if spec == COARSE_WAIT:
             return COARSE_WAIT
         if spec is None:
+            if "automatic_space" in request:
+                rejected.append(dict(trial=trial, reason="FROZEN_PREPARATION_UNREADY",
+                                     economic_result="NOT_EVALUATED", reopen="CORRECTED_FROZEN_INPUTS"))
+                continue
             _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=["PREPARATION_UNREADY"])
             return COARSE_WAIT
         specs[trial] = spec
@@ -613,6 +631,17 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
                        unscanned_coordinates=page["space_size"] - scanned)
         if "automatic_space" in request:
             updated.update(automatic_space=request["automatic_space"], range_index=request["range_index"])
+            prior_state = core.load(root / SCAN_STATE, {})
+            ranges = (dict(prior_state.get("range_summaries", {}))
+                      if prior_state.get("automatic_space") == request["automatic_space"] else {})
+            summary = {key: updated[key] for key in ("scanned", "emitted", "space_size", "space_exhausted",
+                                                     "budget_exhausted", "unscanned_coordinates")}
+            summary.update(range_index=request["range_index"],
+                prepared_candidates=current.get("prepared_candidates", 0) + len(specs),
+                rejected_candidates=current.get("rejected_candidates", 0) + len(rejected))
+            ranges[str(request["range_index"])] = summary
+            updated.update(range_summaries=ranges, prepared_candidates=summary["prepared_candidates"],
+                           rejected_candidates=summary["rejected_candidates"])
         origin = None
         if specs or rejected:
             block = "cb1_" + core.digest([scope, scanned, list(specs), rejected])
@@ -908,13 +937,18 @@ def _automatic_space(root, pin):
     historical universe and existing FT templates. No outcome selects a profile.
     """
     value = _read(root, pin)
-    if (type(value) is not dict or set(value) != {"schema", "campaign", "profiles", "coarse", "selection_order"}
+    if (type(value) is not dict or set(value) != {"schema", "campaign", "profiles", "profile_limits", "coarse", "selection_order"}
             or value["schema"] != AUTOMATIC_SPACE or value["selection_order"] != STREAM_SELECTION
             or type(value["profiles"]) is not list or not value["profiles"]):
         raise ValueError("coarse_automatic_space")
     fields = {"data_snapshot", "evaluator", "split", "source_cutoff", "universe", "templates"}
     if any(type(profile) is not dict or set(profile) != fields for profile in value["profiles"]):
         raise ValueError("coarse_automatic_profile")
+    limits = value["profile_limits"]
+    total = _read(root, value["campaign"])["selection"]["maximum_survivors"]
+    if (type(limits) is not list or len(limits) != len(value["profiles"])
+            or any(type(limit) is not int or limit < 0 for limit in limits) or sum(limits) > total):
+        raise ValueError("coarse_automatic_profile_limits")
     return value
 
 
@@ -994,12 +1028,16 @@ def _automatic_handoff(root, request):
     campaign = _read(root, space["campaign"])
     limit = campaign["selection"]["maximum_survivors"]
     allocated = set()
+    profile_counts = [0] * len(space["profiles"])
     for row in _coarse_scan(root):
         if row.get("classification") not in {"FREQAI_EXPERIMENT", "FREQAI_EXPERIMENT_CORRECTION"}:
             continue
-        if not research._offline_record_digest_valid(row):
-            raise ValueError("coarse_automatic_allocation_digest")
         body = row.get("result", {})
+        if not research._offline_record_digest_valid(row):
+            legacy = row.get("record_id") == core.digest({k: v for k, v in row.items() if k != "record_id"})
+            if not legacy or not isinstance(body, dict) or body.get("kind") in {research.OFFLINE_BATCH_KIND, COARSE_KIND}:
+                raise ValueError("coarse_automatic_allocation_digest")
+            continue  # Original Core paper rows are not allocation records.
         if body.get("kind") == research.OFFLINE_BATCH_KIND and body.get("state") == "READY":
             spec = body.get("spec", {})
             if spec.get("backend") != "NATIVE_RULE_BACKTEST":
@@ -1015,8 +1053,16 @@ def _automatic_handoff(root, request):
             if allocation.get("space_sha256") == pin["sha256"]:
                 if allocation.get("selection_order") != STREAM_SELECTION or allocation.get("maximum_survivors") != limit:
                     raise ValueError("coarse_automatic_allocation_changed")
+                index = allocation.get("range_index")
+                if (type(index) is not int or not 0 <= index < len(profile_counts)
+                        or allocation.get("profile_maximum_survivors") != space["profile_limits"][index]
+                        or allocation.get("symbol") not in space["profiles"][index]["templates"]
+                        or type(allocation.get("block_rank")) is not int or allocation["block_rank"] < 1):
+                    raise ValueError("coarse_automatic_profile_allocation_changed")
+                if row["experiment_id"] not in allocated:
+                    profile_counts[index] += 1
                 allocated.add(row["experiment_id"])
-    if len(allocated) > limit:
+    if len(allocated) > limit or any(n > cap for n, cap in zip(profile_counts, space["profile_limits"])):
         raise ValueError("coarse_automatic_allocation_exceeded")
     counts = {"DECIDED": 0, "FAILED": 0}
     remaining = limit - len(allocated)
@@ -1029,20 +1075,26 @@ def _automatic_handoff(root, request):
 
     def admit(items):
         nonlocal remaining, registered
-        for _, trial, origin, decided, member in sorted(items, key=lambda item: item[:2]):
+        for rank, (_, trial, origin, decided, member) in enumerate(sorted(items, key=lambda item: item[:2]), 1):
             if remaining == 0:
                 break
+            index = origin["result"]["range_index"]
+            if profile_counts[index] >= space["profile_limits"][index]:
+                continue
             plan_args = _coarse_fine_plan(root, trial, origin, decided, member)
             reserved = paths.research_reserved_windows(root)
             if reserved and _reserved_window_wait(root, reserved,
                     [history.generated_input_span(plan_args[2])], origin["result"]["scope"]):
                 return COARSE_WAIT
             allocation = dict(space_sha256=pin["sha256"], selection_order=STREAM_SELECTION,
-                              maximum_survivors=limit, block_decision=decided["record_id"])
+                              maximum_survivors=limit, block_decision=decided["record_id"], range_index=index,
+                              profile_maximum_survivors=space["profile_limits"][index], block_rank=rank,
+                              symbol=plan_args[2]["recipe_identity"]["pair"].split("/")[0] + "USDT")
             outcome = _coarse_register_fine(root, *plan_args, allocation=allocation)
             # Existing scientific recipes do not consume another fine slot.
             if outcome == "REGISTERED":
                 allocated.add(trial)
+                profile_counts[index] += 1
                 remaining -= 1
                 registered += 1
         return None
@@ -1173,11 +1225,14 @@ def _coarse_locked(root, request, request_sha):
                 return following if following == COARSE_WAIT else SCAN_ADVANCED
             with core.snapshot_writes(root, wait=False):
                 _require_unpaused(root)
-                core.atomic(root / SCAN_STATE, dict(current, fine_handoff_complete=True))
-                core.observe_changed(root, nr_evaluation=dict(state="AUTOMATIC_DECLARATION_COMPLETE",
+                terminal = dict(state="AUTOMATIC_DECLARATION_COMPLETE",
                     space_sha256=request["automatic_space"]["sha256"], ranges=request["range_index"] + 1,
                     completion_policy="FROZEN_PROFILE_BUDGETS", last_range_space_exhausted=current.get("space_exhausted"),
-                    last_range_unscanned_coordinates=current.get("unscanned_coordinates", "UNKNOWN")))
+                    last_range_unscanned_coordinates=current.get("unscanned_coordinates", "UNKNOWN"),
+                    range_summaries=sorted(current["range_summaries"].values(), key=lambda item: item["range_index"]))
+                terminal["unscanned_coordinates"] = sum(item["unscanned_coordinates"] for item in terminal["range_summaries"])
+                core.atomic(root / SCAN_STATE, dict(current, fine_handoff_complete=True, terminal=terminal))
+                core.observe_changed(root, nr_evaluation=terminal)
             return SCAN_ADVANCED
         return _coarse_fine_handoff(root, scope, current, campaign)
     universe = _read(root, request["universe"])
