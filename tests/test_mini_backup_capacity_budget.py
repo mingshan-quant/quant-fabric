@@ -18,6 +18,49 @@ class CapacityBudget(unittest.TestCase):
   temporary = tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
   self.root = Path(temporary.name).resolve()
 
+ def test_rebuildable_observation_exclusion_runs_in_exported_helper_and_keeps_originals(self):
+  source=self.root/'source';source.mkdir();runtime,_,_=data_fixture(source)
+  cache=runtime/'state/native_operational.sqlite3'
+  sidecar=runtime/'state/native_operational.sqlite3-journal'
+  for target in(cache,sidecar):
+   with target.open('wb')as stream:stream.truncate(B.MINI_LIMITS['file']+1)
+  snapshot=runtime/'state/native_operational_snapshot.json';snapshot.write_bytes(b'{}\n')
+  adjacent=runtime/'state/native_operational.sqlite3.keep';adjacent.write_bytes(b'original')
+  namespace={};definition,_=B.helper_source('capture').rsplit('\ntry:\n',1)
+  exec(compile(definition,'exported-observation-cache-helper','exec'),namespace)
+  out=io.BytesIO()
+  meta=namespace['capture_tree'](source,out,before_second=lambda:cache.write_bytes(b'changed-cache'))
+  self.assertNotIn('runtime/state/native_operational.sqlite3',meta['files'])
+  self.assertNotIn('runtime/state/native_operational.sqlite3-journal',meta['files'])
+  self.assertIn('runtime/state/native_operational_snapshot.json',meta['files'])
+  self.assertIn('runtime/state/native_operational.sqlite3.keep',meta['files'])
+  self.assertIn(B.JOURNAL,meta['files'])
+  dest=self.root/'restore';dest.mkdir()
+  proof=B.restore_tree(out.getvalue(),dest,modules=(S,F))
+  self.assertEqual(proof['state'],'RESTORE_VERIFIED')
+  self.assertEqual((dest/'runtime/state/native_operational_snapshot.json').read_bytes(),b'{}\n')
+  self.assertFalse((dest/'runtime/state/native_operational.sqlite3').exists())
+
+ def test_old_archive_with_observation_cache_is_still_restored_exactly(self):
+  source=self.root/'source';source.mkdir();runtime,_,_=data_fixture(source)
+  (runtime/'state/native_operational.sqlite3').write_bytes(b'old-cache')
+  out=io.BytesIO()
+  with patch.object(B,'rebuildable_observation_file',return_value=False):
+   B.capture_tree(source,out)
+  dest=self.root/'restore';dest.mkdir()
+  self.assertEqual(B.restore_tree(out.getvalue(),dest,modules=(S,F))['state'],'RESTORE_VERIFIED')
+  self.assertEqual((dest/'runtime/state/native_operational.sqlite3').read_bytes(),b'old-cache')
+
+ def test_nearby_observation_names_and_other_databases_keep_original_file_bound(self):
+  source=self.root/'source';source.mkdir();runtime,_,_=data_fixture(source)
+  for relative in('state/native_operational.sqlite3.keep','state/other.sqlite3',
+                   'state/native_operational_snapshot.json','records/native_operational.sqlite3'):
+   target=runtime/relative
+   with target.open('wb')as stream:stream.truncate(B.MINI_LIMITS['file']+1)
+   with self.subTest(relative=relative),self.assertRaisesRegex(B.Refusal,'REGULAR_BOUND'):
+    B.capture_tree(source,io.BytesIO())
+   target.unlink()
+
  def test_local_capacity_changes_without_widening_remote_hub_budget(self):
   self.assertEqual(B.MINI_LIMITS, dict(file=16_000_000, manifest=224_000_000,
    data=32_000_000_000, files=680_000, gzip=35_000_000_000, archive=18_000_000_000))
@@ -112,7 +155,7 @@ class CapacityBudget(unittest.TestCase):
    self.diagnostic(lambda:B.capture_papers(archive,papers,'fixture',meta,limits),
                    12,1,'papers/freqai',limits)
   limits=dict(B.MINI_LIMITS,data=20)
-  def paper(*args):args[3]['logical_bytes']=12
+  def paper(*args,**kwargs):args[3]['logical_bytes']=12
   with patch.object(B,'capture_papers',side_effect=paper):
    self.diagnostic(lambda:B.capture_tree(source,io.BytesIO(),limits,paper_root=papers,paper_volume='fixture'),
                    24,1,'runtime+papers',limits)

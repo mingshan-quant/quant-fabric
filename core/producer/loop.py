@@ -962,7 +962,17 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
         worker=None
         if not research_only:
             worker=SideWork(root,signer=signer,opener=opener,native=True);worker.start()
+        next_observation=0.0
+        def observe_research(action):
+            nonlocal next_observation
+            if not research_only or time.monotonic() < next_observation:return
+            next_observation=time.monotonic()+30
+            try:
+                daily.write_operational_snapshot(root,session=measurement_session,action=action)
+            except Exception:
+                pass  # Optional local projection cannot interrupt an existing owner.
         try:
+            observe_research("BEFORE_FIRST_ITERATION")
             while not stop.is_set():
                 try:
                     result=native_iteration(root,python=python)
@@ -974,6 +984,7 @@ def native_resident(root, *, signer=None, opener=None, python=PY, stop=None, res
                                   checked_at=S.now(),next_check_seconds=0)
                     else:
                         S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
+                observe_research(result)
                 if result!="PROGRESS":
                     try:
                         queue_source=daily.queue_wait_source(root)

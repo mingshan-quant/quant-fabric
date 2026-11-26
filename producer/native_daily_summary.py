@@ -1,9 +1,13 @@
 """Publish the already-durable Mini daily research scope over its existing signed route."""
+from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta, timezone
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
+import sqlite3
+import time as monotonic_clock
 from urllib.error import HTTPError
 
 import supply_core as S
@@ -20,6 +24,424 @@ TRANSPORT_FIELDS = ("sent_at", "nonce", "signature")
 QUEUE_SCOPE = "NATIVE_RESIDENT_CLOSED_WAITS_ONLY"
 QUEUE_CLASSES = ("EMPTY_QUEUE", "VALID_WAIT", "BLOCKED", "UNKNOWN")
 DAY_MS = 86_400_000
+
+# Optional, rebuildable local projection. Neither file is a business ledger or
+# input to admission, eligibility, signing, the Hub, or the sealed daily report.
+OPERATIONAL_CACHE = "state/native_operational.sqlite3"
+# state/ is an existing writable mount. Backup excludes this exact rebuildable
+# database and its DELETE-mode rollback journal, while retaining the snapshot.
+OPERATIONAL_SNAPSHOT = "state/native_operational_snapshot.json"
+OPERATIONAL_SCHEMA = "native_operational_snapshot/v1"
+COARSE_KIND = "NATIVE_GENERATED_COARSE_V1"
+OFFLINE_KIND = "OFFLINE_EVALUATE_BATCH_V1"
+OPERATIONAL_READ_BYTES = 4 * 1024 * 1024
+OPERATIONAL_READ_ROWS = 512
+
+
+def _op_time(value):
+    return _utc(value).timestamp() if value is not None else None
+
+
+def _op_meta(db, key, default=None):
+    row = db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return json.loads(row[0]) if row else default
+
+
+def _op_set(db, key, value):
+    db.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (key, json.dumps(value)))
+
+
+def _op_schema(db):
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS seen (record_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS experiments (
+            id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT NOT NULL,
+            origin TEXT NOT NULL, latest TEXT NOT NULL, result_id TEXT,
+            members TEXT, output TEXT, recipe TEXT,
+            started REAL, completed REAL, decided REAL, action TEXT, clock_issue TEXT,
+            linked INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS exp_state ON experiments(kind,state);
+        CREATE INDEX IF NOT EXISTS exp_started ON experiments(kind,started);
+        CREATE INDEX IF NOT EXISTS exp_decided ON experiments(kind,decided);
+        CREATE INDEX IF NOT EXISTS exp_link_state ON experiments(linked,kind,state);
+        CREATE INDEX IF NOT EXISTS exp_link_started ON experiments(linked,kind,started);
+        CREATE INDEX IF NOT EXISTS exp_link_decided ON experiments(linked,kind,decided);
+        CREATE INDEX IF NOT EXISTS exp_untimed_decisions ON experiments(decided) WHERE state='DECIDED' AND decided IS NULL;
+        CREATE INDEX IF NOT EXISTS exp_untimed_nonready ON experiments(decided) WHERE state!='READY' AND started IS NULL;
+        CREATE INDEX IF NOT EXISTS exp_clock_unknown ON experiments(started,completed,decided) WHERE clock_issue IS NOT NULL;
+        CREATE TABLE IF NOT EXISTS science (
+            id TEXT PRIMARY KEY, active_block TEXT NOT NULL, state TEXT NOT NULL,
+            started REAL, decided REAL, verdict TEXT, clock_issue TEXT);
+        CREATE INDEX IF NOT EXISTS science_block ON science(active_block);
+        CREATE INDEX IF NOT EXISTS science_state ON science(state);
+        CREATE INDEX IF NOT EXISTS science_decided ON science(decided);
+    """)
+
+
+@contextmanager
+def _op_cache(cache, reader_sha, deadline):
+    """Close/rollback and disposable-cache repair remain inside the writer fence."""
+    db = None
+    try:
+        db = sqlite3.connect(cache, timeout=0)
+        db.row_factory = sqlite3.Row
+        has_meta = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").fetchone()
+        if has_meta and _op_meta(db, "reader_sha256") != reader_sha:
+            db.close()
+            cache.unlink()
+            db = sqlite3.connect(cache, timeout=0)
+            db.row_factory = sqlite3.Row
+        db.execute("PRAGMA journal_mode=DELETE")
+        db.set_progress_handler(lambda: int(monotonic_clock.perf_counter() >= deadline), 1000)
+        yield db
+    except sqlite3.DatabaseError as error:
+        if db is not None:
+            db.close()
+            db = None
+        if not isinstance(error, sqlite3.OperationalError) and not cache.is_symlink():
+            cache.unlink(missing_ok=True)
+        raise
+    finally:
+        if db is not None:
+            db.close()
+
+
+def _op_pin(root, pin, budget):
+    """Read the producer's small, frozen result manifest, never trade payloads."""
+    if type(pin) is not dict or set(pin) != {"path", "bytes", "sha256"}:
+        raise ValueError("operational_result_pin")
+    path = Path(pin["path"])
+    if (not path.is_absolute() or path.is_symlink()
+            or not path.resolve().is_relative_to((root / "records").resolve())
+            or type(pin["bytes"]) is not int or not 0 < pin["bytes"] <= S.MAX_STATE):
+        raise ValueError("operational_result_boundary")
+    if pin["bytes"] + 1 > budget["remaining"]:
+        raise ValueError("operational_poll_budget")
+    with path.open("rb") as stream:
+        raw = stream.read(pin["bytes"] + 1)
+    budget["remaining"] -= len(raw)
+    if len(raw) != pin["bytes"] or hashlib.sha256(raw).hexdigest() != pin["sha256"]:
+        raise ValueError("operational_result_changed")
+    return json.loads(raw)
+
+
+def _op_index_row(db, root, row, window_start, budget):
+    body = row.get("result") if type(row) is dict else None
+    if type(body) is not dict or body.get("kind") not in (COARSE_KIND, OFFLINE_KIND):
+        return  # Core summaries, queue measurements and other ledger types stay intact.
+    from producer import freqai_research as research
+    name, kind, state = row.get("experiment_id"), body["kind"], body.get("state")
+    record = row.get("record_id")
+    if (type(name) is not str or not name or len(name) > 512
+            or not research._offline_record_digest_valid(row)):
+        raise ValueError("operational_record_identity")
+    if db.execute("SELECT 1 FROM seen WHERE record_id=?", (record,)).fetchone():
+        return
+    old = db.execute("SELECT * FROM experiments WHERE id=?", (name,)).fetchone()
+    if old is None:
+        if (state != "READY" or row.get("correction_of") is not None
+                or row.get("classification") != "FREQAI_EXPERIMENT"):
+            raise ValueError("operational_registration_missing")
+        members = body.get("members") if kind == COARSE_KIND else None
+        if kind == COARSE_KIND:
+            if (type(members) is not list or len(set(members)) != len(members)
+                    or any(type(m) is not str or not m or len(m) > 512 for m in members)):
+                raise ValueError("operational_coarse_members")
+            # A failed attempt did not complete this scientific identity. A later
+            # valid attempt can supply its first completion; completed identities
+            # remain fixed and cannot be counted again under another block.
+            db.executemany("""INSERT INTO science(id,active_block,state) VALUES (?,?,'READY')
+                ON CONFLICT(id) DO UPDATE SET active_block=excluded.active_block,state='READY',started=NULL,clock_issue=NULL
+                WHERE science.state='FAILED' AND science.decided IS NULL""",
+                           ((member, name) for member in members))
+            db.executemany("UPDATE experiments SET linked=1 WHERE id=? AND kind=?",
+                           ((member, OFFLINE_KIND) for member in members))
+        elif type(body.get("spec")) is not dict:
+            raise ValueError("operational_offline_spec")
+        linked = int(kind == OFFLINE_KIND and db.execute("SELECT 1 FROM science WHERE id=?", (name,)).fetchone() is not None)
+        db.execute("INSERT INTO experiments(id,kind,state,origin,latest,members,linked) VALUES (?,?,?,?,?,?,?)",
+                   (name, kind, state, record, record, json.dumps(members), linked))
+    else:
+        allowed = {"READY": {"RUNNING"}, "RUNNING": {"RESULT", "FAILED"}, "RESULT": {"DECIDED"}}
+        reserved = (kind == COARSE_KIND and old["state"] == "READY" and state == "FAILED"
+                    and body.get("failure_kind") == "RESERVED_WINDOW")
+        if (kind != old["kind"] or row.get("correction_of") != old["latest"]
+                or row.get("classification") != "FREQAI_EXPERIMENT_CORRECTION"
+                or body.get("registration_record_id") != old["origin"]
+                or (state not in allowed.get(old["state"], set()) and not reserved)):
+            raise ValueError("operational_lifecycle")
+        recipe = body.get("recipe_key")
+        if kind == OFFLINE_KIND and (not recipe or old["recipe"] not in (None, recipe)):
+            raise ValueError("operational_recipe_changed")
+        started, completed, decided = old["started"], old["completed"], old["decided"]
+        clock_issue = old["clock_issue"]
+        result_id, output, action = old["result_id"], old["output"], old["action"]
+        if state == "RUNNING":
+            started = _op_time(body.get("started_at"))
+        elif state == "RESULT":
+            completed = _op_time(body.get("completed_at"))
+            result_id = record
+            output = json.dumps(body.get("output")) if kind == COARSE_KIND else None
+        elif state == "DECIDED":
+            if body.get("result" if kind == COARSE_KIND else "result_record_id") != result_id:
+                raise ValueError("operational_decision_result")
+            decided = _op_time(body.get("decided_at"))
+            action = body.get("decision")
+            if type(action) is dict:
+                action = action.get("action")
+            if kind == COARSE_KIND:
+                # Old terminal identities still prevent recounting. Their retired
+                # result files are not required to measure the current 24h window.
+                members = json.loads(old["members"])
+                if decided is not None and decided >= window_start:
+                    summary = _op_pin(root, json.loads(output), budget)
+                    observed = summary.get("members")
+                    if (type(observed) is not list or len(observed) != len(members)
+                            or {item.get("trial") for item in observed} != set(members)):
+                        raise ValueError("operational_result_members")
+                    for member in observed:
+                        if (member.get("state") not in {"ADVANCE", "REJECT", "INSUFFICIENT"}
+                                or type(member.get("trades")) is not int or member["trades"] < 0
+                                or not re.fullmatch("[0-9a-f]{64}", str(member.get("sha256")))):
+                            raise ValueError("operational_member_result")
+                        db.execute("UPDATE science SET decided=?,verdict=? WHERE id=? AND active_block=?",
+                                   (decided, member["state"], member["trial"], name))
+                else:
+                    db.execute("UPDATE science SET decided=?,verdict='OUTSIDE_WINDOW_OR_UNTIMED' WHERE active_block=?",
+                               (decided, name))
+                output = None
+        # Legal ledger links establish event order. Wall clocks do not: old
+        # writers can sample DECIDED before the RESULT timestamp is sampled.
+        # Keep original times and evidence checks; exclude only time-derived
+        # counts for this identity, never hold up the valid journal suffix.
+        if (started is not None and completed is not None and completed < started
+                or completed is not None and decided is not None and decided < completed
+                or started is not None and decided is not None and decided < started):
+            clock_issue = "EVENT_TIME_ORDER_UNKNOWN"
+        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=? WHERE id=?",
+                   (state, record, result_id, output, recipe, started, completed, decided, action, clock_issue, name))
+        if kind == COARSE_KIND:
+            db.execute("UPDATE science SET state=?,started=COALESCE(started,?),clock_issue=? WHERE active_block=?",
+                       (state, started, clock_issue, name))
+    db.execute("INSERT INTO seen VALUES (?)", (record,))
+
+
+def _op_cursor_guard(stream, offset):
+    stream.seek(max(0, offset - 4096))
+    return hashlib.sha256(stream.read(min(offset, 4096))).hexdigest()
+
+
+def _op_advance(db, root, now, max_bytes, max_rows, deadline):
+    journal = root / "records/qfthin_research.jsonl"
+    if journal.is_symlink() or not journal.is_file():
+        raise ValueError("operational_journal_missing")
+    with journal.open("rb") as stream:
+        frozen = os.fstat(stream.fileno())
+        identity = [frozen.st_dev, frozen.st_ino]
+        cursor = _op_meta(db, "cursor", {"offset": 0, "rows": 0, "chain_sha256": ""})
+        offset = cursor["offset"]
+        changed = (cursor.get("identity", identity) != identity or frozen.st_size < offset
+                   or (offset and cursor.get("tail_sha256") != _op_cursor_guard(stream, offset)))
+        if changed:
+            for table in ("seen", "experiments", "science"):
+                db.execute("DELETE FROM " + table)
+            db.execute("DELETE FROM meta WHERE key!='reader_sha256'")
+            cursor = {"offset": 0, "rows": 0, "chain_sha256": ""}
+            offset = 0
+        stream.seek(offset)
+        read_bytes = rows = 0
+        budget = {"remaining": max_bytes}
+        issue = None
+        while (offset < frozen.st_size and rows < max_rows and budget["remaining"] > 0
+               and monotonic_clock.perf_counter() < deadline-0.1):
+            amount = min(S.MAX_STATE + 1, budget["remaining"], frozen.st_size - offset)
+            raw = stream.readline(amount)
+            budget["remaining"] -= len(raw)
+            if not raw.endswith(b"\n"):
+                if len(raw) > S.MAX_STATE:
+                    issue = "operational_record_bound"
+                break  # A torn tail or this poll's byte boundary is never committed.
+            db.execute("SAVEPOINT observation_row")
+            try:
+                _op_index_row(db, root, json.loads(raw), now.timestamp() - DAY_MS / 1000, budget)
+            except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
+                db.execute("ROLLBACK TO observation_row")
+                issue = None if str(error) == "operational_poll_budget" else str(error)[:160]
+                break  # Retry the same source row; never hide it or block business.
+            finally:
+                if db.in_transaction:
+                    db.execute("RELEASE observation_row")
+            cursor["chain_sha256"] = S.digest([cursor["chain_sha256"], hashlib.sha256(raw).hexdigest()])
+            offset += len(raw)
+            read_bytes += len(raw)
+            rows += 1
+        after = os.fstat(stream.fileno())
+        if [after.st_dev, after.st_ino] != identity or after.st_size < frozen.st_size:
+            raise ValueError("operational_journal_changed_during_read")
+        cursor.update(offset=offset, rows=cursor["rows"] + rows, identity=identity,
+                      tail_sha256=_op_cursor_guard(stream, offset))
+        _op_set(db, "cursor", cursor)
+        return dict(path="records/qfthin_research.jsonl", **cursor,
+                    frozen_bytes=frozen.st_size, bytes_read_this_poll=max_bytes-budget["remaining"],
+                    committed_journal_bytes_this_poll=read_bytes,
+                    rows_read_this_poll=rows, caught_up=offset == frozen.st_size,
+                    unconsumed_bytes=frozen.st_size-offset, issue=issue,
+                    contract="APPEND_ONLY_JOURNAL_WITH_CURSOR_TAIL_HASH")
+
+
+def _op_counts(db, now):
+    start, end = now.timestamp() - DAY_MS / 1000, now.timestamp()
+    def count(sql, args=()):
+        return db.execute(sql, args).fetchone()[0]
+    fine = " FROM experiments WHERE linked=1 AND kind=?"
+    coarse = {"ready_registered": count("SELECT COUNT(*) FROM science WHERE state='READY'"),
+              "running": count("SELECT COUNT(*) FROM science WHERE state='RUNNING'"),
+              "result_waiting_decision": count("SELECT COUNT(*) FROM science WHERE state='RESULT'"),
+              "failed_registered": count("SELECT COUNT(*) FROM science WHERE state='FAILED'"),
+              "unique_completed_trial_ids": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict IN ('ADVANCE','REJECT','INSUFFICIENT')", (start, end)),
+              "advance_candidates": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='ADVANCE'", (start, end)),
+              "insufficient": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='INSUFFICIENT'", (start, end))}
+    coarse["target_net_new_completed"] = "UNKNOWN_COST_DERIVATION_AND_WINDOW_ELIGIBILITY_NOT_CONNECTED"
+    detailed = {"scope": "OFFLINE_IDENTITIES_LINKED_TO_COARSE_SCIENCE_IDS",
+                "ready_registered": count("SELECT COUNT(*)" + fine + " AND state='READY'", (OFFLINE_KIND,)),
+                "running": count("SELECT COUNT(*)" + fine + " AND state='RUNNING'", (OFFLINE_KIND,)),
+                "new_claims": count("SELECT COUNT(*)" + fine + " AND started>=? AND started<? AND clock_issue IS NULL", (OFFLINE_KIND, start, end)),
+                "completed_decisions": count("SELECT COUNT(*)" + fine + " AND decided>=? AND decided<? AND clock_issue IS NULL AND state='DECIDED'", (OFFLINE_KIND, start, end)),
+                "new_hypotheses": 0, "economic_qualified": "UNKNOWN"}
+    return {"coarse": coarse, "fine": detailed,
+            "other_offline_identities": count("SELECT COUNT(*) FROM experiments WHERE kind=? AND linked=0", (OFFLINE_KIND,)),
+            "untimed_decisions": count("SELECT COUNT(*) FROM experiments WHERE state='DECIDED' AND decided IS NULL"),
+            "untimed_nonready": count("SELECT COUNT(*) FROM experiments WHERE state!='READY' AND started IS NULL AND (decided IS NULL OR decided>=?)", (start,)),
+            "clock_issue_experiments": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL"),
+            "clock_issue_window_candidates": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND (started IS NULL OR completed IS NULL OR decided IS NULL OR started>=? OR completed>=? OR decided>=?)", (start, start, start)),
+            "ready_executable": "UNKNOWN", "ready_coverage_seconds": "UNKNOWN",
+            "middle_forward_live_comparison_feedback": "NOT_OBSERVED_BY_THIS_RESEARCH_READER",
+            "counts_are_development_not_economic_qualification": True}
+
+
+def _op_resource_sample(root):
+    value = {"monotonic_ns": monotonic_clock.perf_counter_ns()}
+    try:
+        path = Path("/sys/fs/cgroup/cpu.stat")
+        fields = dict(line.split() for line in path.read_text().splitlines())
+        stat = path.stat()
+        value["cpu"] = {"identity": [stat.st_dev, stat.st_ino], "usage_usec": int(fields["usage_usec"])}
+    except (OSError, ValueError, KeyError):
+        value["cpu"] = None
+    try:
+        disk = os.statvfs(root)
+        value["disk"] = {"device": root.stat().st_dev,
+                         "used_bytes": (disk.f_blocks-disk.f_bfree)*disk.f_frsize}
+    except OSError:
+        value["disk"] = None
+    return value
+
+
+def _op_resources(previous, sample, session, now):
+    result = {"window_start": "UNKNOWN", "window_end": _wire_time(now),
+              "observed_cgroup_cpu_seconds": "UNKNOWN", "observed_cgroup_average_cores": "UNKNOWN",
+              "research_total_cores": "UNKNOWN", "cpu_scope": "OBSERVED_CGROUP_COUNTER_MEMBERSHIP_UNVERIFIED",
+              "cpu_source_path": "/sys/fs/cgroup/cpu.stat", "cpu_membership_verified": False,
+              "cpu_source_identity": (sample["cpu"]["identity"] if sample.get("cpu") else "UNKNOWN"),
+              "filesystem_device": (sample["disk"]["device"] if sample.get("disk") else "UNKNOWN"),
+              "sibling_containers_and_host": "NOT_OBSERVED",
+              "filesystem_physical_net_bytes": "UNKNOWN", "disk_added_bytes": "UNKNOWN",
+              "disk_reclaimed_bytes": "UNKNOWN", "disk_attribution": "WHOLE_FILESYSTEM_NOT_RESEARCH_ONLY"}
+    if previous and previous.get("session") == session:
+        elapsed = (sample["monotonic_ns"]-previous["sample"]["monotonic_ns"])/1e9
+        if elapsed > 0:
+            result.update(window_start=previous["as_of"], wall_seconds=elapsed)
+            before, after = previous["sample"].get("cpu"), sample.get("cpu")
+            if before and after and before["identity"] == after["identity"] and after["usage_usec"] >= before["usage_usec"]:
+                cpu = (after["usage_usec"]-before["usage_usec"])/1e6
+                result.update(observed_cgroup_cpu_seconds=cpu, observed_cgroup_average_cores=cpu/elapsed)
+            before, after = previous["sample"].get("disk"), sample.get("disk")
+            if before and after and before["device"] == after["device"]:
+                result["filesystem_physical_net_bytes"] = after["used_bytes"]-before["used_bytes"]
+    return result
+
+
+def write_operational_snapshot(root, *, session, action, now=None,
+                               max_bytes=OPERATIONAL_READ_BYTES, max_rows=OPERATIONAL_READ_ROWS):
+    """Bounded incremental observation in the existing unsigned resident only.
+
+    The SQLite file can be deleted and rebuilt from the original journal. A
+    lagging, torn, missing or corrupt source is UNKNOWN/partial, never an empty
+    queue. The cache and projection are not consumed by any business decision.
+    The cache can grow with history and is excluded from Mini data backups;
+    this local observation does not promise unbounded scale or retention.
+    """
+    root = Path(root).resolve()
+    started_tick = monotonic_clock.perf_counter()
+    deadline = started_tick + 0.5
+    now = now or datetime.now(timezone.utc)
+    snapshot = {"schema": OPERATIONAL_SCHEMA, "as_of": _wire_time(now),
+                "window_start": _wire_time(now-timedelta(days=1)), "window_end": _wire_time(now),
+                "status": "UNKNOWN", "action": action, "session": session,
+                "reader_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                "loaded_node_manifest_sha256": os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256", "UNKNOWN"),
+                "counts": "UNKNOWN", "source": "UNKNOWN", "resources": "UNKNOWN"}
+    snapshot.update(projection_scope="THIS_MINI_UNSIGNED_RESEARCH_JOURNAL_ONLY",
+                    other_stages={key: "NOT_OBSERVED" for key in
+                                  ("data", "proposal_universe", "middle", "forward", "live", "comparison", "feedback")},
+                    expiry="UNKNOWN_SOURCE_NOT_CONNECTED",
+                    measurement_budget={"journal_and_manifest_bytes": max_bytes,
+                        "journal_rows": max_rows, "sqlite_deadline_ms": 500,
+                        "filesystem_waits_are_not_hard_bounded": True})
+    cache = root / OPERATIONAL_CACHE
+    try:
+        if (type(max_bytes) is not int or not S.MAX_STATE <= max_bytes <= OPERATIONAL_READ_BYTES
+                or type(max_rows) is not int or not 1 <= max_rows <= OPERATIONAL_READ_ROWS):
+            raise ValueError("operational_read_budget")
+        with S.snapshot_writes(root, wait=False), S.lock(root / "state/.native-operational.lock", wait=False):
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            if cache.is_symlink():
+                raise ValueError("operational_cache_boundary")
+            with _op_cache(cache, snapshot["reader_sha256"], deadline) as db:
+                _op_schema(db)
+                db.execute("BEGIN")
+                _op_set(db, "reader_sha256", snapshot["reader_sha256"])
+                prior = _op_meta(db, "measurement")
+                if prior and _op_time(prior["as_of"]) > now.timestamp():
+                    raise ValueError("operational_clock_reversed")
+                source = _op_advance(db, root, now, max_bytes, max_rows, deadline)
+                sample = _op_resource_sample(root)
+                snapshot.update(source=source, counts=_op_counts(db, now),
+                                resources=_op_resources(prior, sample, session, now),
+                                status="OBSERVED" if source["caught_up"] and not source["issue"] else "PARTIAL_SOURCE_UNKNOWN")
+                snapshot["count_coverage"] = {
+                    "current_queue_complete_to_frozen_source": source["caught_up"] and not source["issue"],
+                    "rolling_window": ("TIMED_ROWS_ONLY_CLOCK_UNKNOWN_EXCLUDED"
+                        if snapshot["counts"]["clock_issue_window_candidates"] else "TIMED_ROWS_ONLY"),
+                    "event_time_order": ("UNKNOWN" if snapshot["counts"]["clock_issue_window_candidates"]
+                        else "NO_OBSERVED_ORDER_CONFLICT_IN_WINDOW"),
+                    "partial_counts_are_observed_prefix_not_full_queue": not source["caught_up"],
+                    "evidence": "VALID_JOURNAL_LIFECYCLE_AND_PINNED_MEMBER_MANIFEST_NOT_REEXECUTION"}
+                _op_set(db, "measurement", dict(session=session, as_of=_wire_time(now), sample=sample))
+                db.commit()
+            try:
+                supply = S.load(root / "state/native_generated_supply.json", {})
+                snapshot["supply"] = {key: supply.get(key, "UNKNOWN") for key in
+                                      ("scope", "stop", "fine_handoff_complete")}
+                terminal = supply.get("terminal")
+                snapshot["supply"]["terminal"] = ({key: terminal.get(key, "UNKNOWN") for key in
+                    ("state", "space_sha256", "ranges", "completion_policy", "unscanned_coordinates")}
+                    if type(terminal) is dict else "UNKNOWN")
+                snapshot["supply"]["source_sha256"] = S.digest(supply)
+            except (OSError, ValueError, TypeError, AttributeError):
+                snapshot["supply"] = "UNKNOWN"
+            snapshot["observer_elapsed_ms_before_publish"] = (monotonic_clock.perf_counter()-started_tick)*1000
+            S.atomic(root / OPERATIONAL_SNAPSHOT, snapshot)
+    except (OSError, ValueError, sqlite3.Error, KeyError, TypeError, AttributeError) as error:
+        snapshot.update(status="UNKNOWN", issue=type(error).__name__ + ":" + str(error)[:160])
+        snapshot["observer_elapsed_ms_before_publish"] = (monotonic_clock.perf_counter()-started_tick)*1000
+        try:
+            with S.snapshot_writes(root, wait=False):
+                S.atomic(root / OPERATIONAL_SNAPSHOT, snapshot)
+        except (OSError, ValueError):
+            pass  # A stale on-disk as_of remains visible when even observation cannot write.
+    return snapshot
 
 
 def queue_wait_source(root):
