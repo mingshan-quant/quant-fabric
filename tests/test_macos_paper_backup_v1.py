@@ -239,6 +239,47 @@ class Papers(unittest.TestCase):
             self.assertFalse(B.paper_path(name), name)
         self.assertEqual(set(B.validate_archive(raw)["paper_databases"]), set(meta["paper_databases"]))
 
+    def prospective_fixture(self):
+        volume_root = self.root / "new-paper-volume"
+        cohort = volume_root / "r1314"
+        for arm in ("rolling", "baseline", "unselected"):
+            (cohort / arm).mkdir(parents=True)
+            with contextlib.closing(sqlite3.connect(cohort / arm / "trades.dryrun.sqlite")) as conn:
+                conn.execute("CREATE TABLE trades(id INTEGER, arm TEXT)")
+                conn.execute("INSERT INTO trades VALUES(1,?)", (arm,))
+                conn.commit()
+            (cohort / arm / "config.json").write_bytes(b"SYNTHETIC_FULL_CONFIG_EXCLUDED")
+        models = cohort / "rolling/user_data/models/model-id"
+        models.mkdir(parents=True)
+        (models / "pair_dictionary.json").write_bytes(b'{"fixture":true}')
+        for member in B.PROSPECTIVE_PUBLIC:
+            (cohort / member).write_bytes(B.wire(dict(member=member)))
+        return volume_root, "qf-other-prospective-volume", "r1314"
+
+    def test_explicit_prospective_cohort_restores_with_legacy_scope(self):
+        scope = self.prospective_fixture()
+        raw, meta = self.capture(paper_prospective=scope)
+        prefix = "papers/prospective_cohorts/r1314/"
+        expected = set(B.PROSPECTIVE_PUBLIC) | {
+            "rolling/trades.dryrun.sqlite", "baseline/trades.dryrun.sqlite",
+            "rolling/user_data/models/model-id/pair_dictionary.json",
+        }
+        self.assertEqual({n[len(prefix):] for n in meta["files"] if n.startswith(prefix)}, expected)
+        self.assertIn("papers/freqai/trades.dryrun.sqlite", meta["paper_databases"])
+        restored = self.root / "restored"; restored.mkdir()
+        proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        self.assertEqual(proof["paper_prospective"], dict(volume=scope[1], cohort=scope[2]))
+        for arm in ("rolling", "baseline"):
+            with contextlib.closing(sqlite3.connect(restored / prefix / arm / "trades.dryrun.sqlite")) as conn:
+                self.assertEqual(conn.execute("SELECT arm FROM trades").fetchall(), [(arm,)])
+        for name in B.PROSPECTIVE_PUBLIC:
+            self.assertEqual((restored / prefix / name).read_bytes(), (scope[0] / scope[2] / name).read_bytes())
+        (scope[0] / scope[2] / "baseline/trades.dryrun.sqlite").unlink()
+        with self.assertRaisesRegex(B.Refusal, "PAPER_DATABASE_REQUIRED"):
+            self.capture(paper_prospective=scope)
+        with self.assertRaisesRegex(B.Refusal, "PAPER_PROSPECTIVE_SCOPE"):
+            self.capture(paper_prospective=(scope[0], VOLUME, scope[2]))
+
     @unittest.skipUnless(os.geteuid() == 0, "Linux numeric ownership fixture")
     def test_frozen_paper_readable_owners_and_open_wal_survive_restore(self):
         package, plan, signal = "a" * 64, "b" * 64, "c" * 64
@@ -349,27 +390,32 @@ class Papers(unittest.TestCase):
     def test_once_uses_existing_three_helpers_and_restores_both_scopes(self):
         plist, cfg, value = existing.selector_fixture(self.root)
         paper_root = self.papers
+        prospective = self.prospective_fixture()
         class Fake(existing.FakeDocker):
             def __call__(fake, argv, **kwargs):
                 a = argv[3:]
                 if a[:3] == ["volume", "inspect", "--format"]:
                     fake.calls.append((argv, kwargs))
-                    return subprocess.CompletedProcess(argv, 0, B.wire(dict(Name=VOLUME, Driver="local", CreatedAt="fixed")), b"")
+                    return subprocess.CompletedProcess(argv, 0, B.wire(dict(Name=a[-1], Driver="local", CreatedAt="fixed")), b"")
                 if a[0] == "run":
                     labels = {a[i + 1].split("=", 1)[0]: a[i + 1].split("=", 1)[1]
                               for i, x in enumerate(a) if x == "--label"}
                     if labels["qf.backup.purpose"] == "capture":
                         fake.calls.append((argv, kwargs))
+                        if f"type=volume,src={prospective[1]},dst=/paper-prospective,readonly,volume-nocopy" not in a:
+                            raise AssertionError("prospective mount missing from the existing capture helper")
                         with patch.object(B, "core_modules", return_value=(existing.S, existing.F)):
-                            B.capture_consistent(fake.data, kwargs["stdout"], paper_root=paper_root, paper_volume=VOLUME)
+                            B.capture_consistent(fake.data, kwargs["stdout"], paper_root=paper_root, paper_volume=VOLUME,
+                                                 paper_prospective=prospective)
                         return subprocess.CompletedProcess(argv, 0, b"", b"")
                 return super().__call__(argv, **kwargs)
         fake = Fake(self.data, value); self.addCleanup(fake.close)
         backup = self.root / "backups"
-        result = B.once(plist, backup, runner=fake, paper_volume=VOLUME)
+        result = B.once(plist, backup, runner=fake, paper_volume=VOLUME, paper_prospective=prospective[1:])
         self.assertEqual(result["state"], "VERIFIED", result)
         receipt = B.decode((backup / (result["run_id"] + ".verified.json")).read_bytes())
         self.assertEqual(receipt["restore"]["paper_volume"], VOLUME)
+        self.assertEqual(receipt["restore"]["paper_prospective"], dict(volume=prospective[1], cohort=prospective[2]))
         helpers = [a for a, k in fake.calls if a[3] == "run"]
         self.assertEqual(len(helpers), 3)
         self.assertFalse(any(x in ("pause", "stop", "kill") for a, k in fake.calls for x in a))

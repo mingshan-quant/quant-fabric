@@ -18,6 +18,9 @@ SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
 JOURNAL = "runtime/records/qfthin_research.jsonl"
 FROZEN_PAPER = "papers/native_frozen_rounds"
+PROSPECTIVE_PAPER = "papers/prospective_cohorts"
+PROSPECTIVE_PUBLIC = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
+                      "rolling/QUALIFICATION_INPUTS.json", "rolling/MODEL_PUBLIC_CONFIG.json")
 RW = ("freeze", "handoff", "inbox", "items", "outbox", "packages", "records", "state", "strategies")
 NODE_CMD = ["-I","-B","-X","pycache_prefix=/qf/runtime/tmp/fresh-pycache",
  "/qf/runtime/producer/node_runtime_v1.py","--inside-native-resident","--root","/qf/runtime",
@@ -99,7 +102,7 @@ def consume_journal(reader,out=None):
 
 def streamed_data_file(name):
  return name==JOURNAL or re.fullmatch(
-  r'papers/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
+  r'papers/(?:prospective_cohorts/[^/]+/rolling|[A-Za-z0-9][A-Za-z0-9_.-]{0,127})/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
   name) is not None
 
 def data_file_pin(path,name,limits):
@@ -373,40 +376,64 @@ def frozen_paper_inventory(root, paths, dirs, ids, databases):
 def paper_path(name):
  spec=frozen_paper_spec(name)
  if name.startswith(FROZEN_PAPER+'/'):return spec is not None and spec[0]!='directory'
+ if name.startswith(PROSPECTIVE_PAPER+'/'):
+  cohort,_,member=name[len(PROSPECTIVE_PAPER)+1:].partition('/')
+  return bool(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort) and (
+   member in PROSPECTIVE_PUBLIC+('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite')
+   or member.startswith('rolling/user_data/models/')))
  parts=PurePosixPath(name).parts
  return (len(parts)==4 and parts[:2]==('papers','rules') and parts[2]in('fade','follow')
   and parts[3]=='trades.dryrun.sqlite' or len(parts)>=3 and parts[0]=='papers' and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',parts[1])
   and (len(parts)==3 and parts[2]in('trades.dryrun.sqlite','scorecard.json')
        or len(parts)>4 and parts[2:4]==('user_data','models')))
 
-def paper_inventory(root):
+def prospective_paper_scope(volume,cohort):
+ need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
+  and type(cohort)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort),'PAPER_PROSPECTIVE_SCOPE')
+ return dict(volume=volume,cohort=cohort)
+
+def paper_inventory(root,cohort=None):
  """Only model/prediction originals, scorecards and paper databases; no config/keys."""
  root=physical(root);paths,dirs,ids,databases={}, {'papers':0o700}, {},set()
- groups=sorted(root.iterdir());rules=root/'rules'
- if os.path.lexists(rules):
-  need(not rules.is_symlink()and rules.is_dir(),'PAPER_DIRECTORY')
-  for arm in('fade','follow'):
-   child=rules/arm
-   if os.path.lexists(child):
-    need(not child.is_symlink()and child.is_dir(),'PAPER_DIRECTORY');groups.append(child)
+ prefix='papers'
+ if cohort is not None:
+  prospective_paper_scope('local',cohort)
+  root=physical(root/cohort)
+  prefix=PROSPECTIVE_PAPER+'/'+cohort
+  dirs.update({PROSPECTIVE_PAPER:0o700,prefix:0o700})
+  groups=[root/'rolling',root/'baseline']
+  for member in PROSPECTIVE_PUBLIC:
+   path=root/member;name=prefix+'/'+member;st=path.lstat()
+   need(stat.S_ISREG(st.st_mode)and st.st_nlink==1,'PAPER_PROSPECTIVE_ORIGINAL')
+   paths[name]=path;ids[name]=ident(st)
+ else:
+  groups=sorted(root.iterdir());rules=root/'rules'
+  if os.path.lexists(rules):
+   need(not rules.is_symlink()and rules.is_dir(),'PAPER_DIRECTORY')
+   for arm in('fade','follow'):
+    child=rules/arm
+    if os.path.lexists(child):
+     need(not child.is_symlink()and child.is_dir(),'PAPER_DIRECTORY');groups.append(child)
  for group in groups:
   if group.name=='native_frozen_rounds'and group.parent==root:continue
-  if not group.is_dir():continue
-  need(not group.is_symlink()and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',group.name),'PAPER_DIRECTORY')
+  if not group.is_dir()and cohort is None:continue
+  need(group.is_dir()and not group.is_symlink()and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',group.name),'PAPER_DIRECTORY')
   nested=group.parent!=root;db=group/'trades.dryrun.sqlite';models=group/'user_data/models'
-  has_models=not nested and models.exists()
-  if not nested and not db.exists()and not has_models:continue
+  has_models=group.name=='rolling' if cohort is not None else not nested and models.exists()
+  if cohort is None and not nested and not db.exists()and not has_models:continue
   need(not db.is_symlink()and db.is_file(),'PAPER_DATABASE_REQUIRED')
   for parent in(group.parent,group):
-   if parent!=root:dirs['papers/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
-  if has_models:dirs['papers/'+str(group.relative_to(root))+'/user_data']=stat.S_IMODE((group/'user_data').lstat().st_mode)
+   if parent!=root:dirs[prefix+'/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
+  if has_models:
+   if cohort is not None:physical(group/'user_data')
+   dirs[prefix+'/'+str(group.relative_to(root))+'/user_data']=stat.S_IMODE((group/'user_data').lstat().st_mode)
   selected=[db]
   if has_models:
    need(models.is_dir()and not models.is_symlink(),'PAPER_MODELS_DIRECTORY')
    selected += [models,*sorted(models.rglob('*'))]
-  if not nested and(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
+  if cohort is None and not nested and(group/'scorecard.json').exists():selected.append(group/'scorecard.json')
   for path in selected:
-   name='papers/'+str(path.relative_to(root));safe_name(name)
+   name=prefix+'/'+str(path.relative_to(root));safe_name(name)
    publication=re.fullmatch(r'(.+)\.[a-z0-9_]{8}\.tmp',name)
    funding_temp=publication is not None and streamed_data_file(publication[1])
    # The funding writer atomically replaces the published JSON with this sibling.
@@ -426,8 +453,11 @@ def paper_inventory(root):
    paths[name]=path
    if path==db:databases.add(name);ids[name]=(st.st_dev,st.st_ino,stat.S_IMODE(st.st_mode))
    else:ids[name]=ident(st)
- frozen_paper_inventory(root,paths,dirs,ids,databases)
- need('papers/freqai/trades.dryrun.sqlite'in databases and any(n.startswith('papers/freqai/user_data/models/')for n in paths),'PAPER_NATIVE_MODELS_REQUIRED')
+ if cohort is None:
+  frozen_paper_inventory(root,paths,dirs,ids,databases)
+  need('papers/freqai/trades.dryrun.sqlite'in databases and any(n.startswith('papers/freqai/user_data/models/')for n in paths),'PAPER_NATIVE_MODELS_REQUIRED')
+ else:
+  need(any(n.startswith(prefix+'/rolling/user_data/models/')for n in paths),'PAPER_PROSPECTIVE_MODELS_REQUIRED')
  return paths,dirs,ids,databases
 
 def paper_unchanged(before,after,phase,name=None):
@@ -465,10 +495,16 @@ def cold_frozen_paper_database(path, limit):
     return original
 
 
-def capture_papers(archive,root,volume,meta,limits):
- paths,dirs,ids,databases=paper_inventory(root)
- data_bound(0,len(paths),limits,'papers');meta['directories'].update(dirs)
- meta.update(paper_volume=volume,paper_databases={},paper_consistency='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT')
+def capture_papers(archive,root,volume,meta,limits,cohort=None):
+ paths,dirs,ids,databases=paper_inventory(root,cohort)
+ data_bound(meta['logical_bytes'],len(meta['files'])+len(paths),limits,'papers')
+ existing_dirs=meta['directories'].keys()&dirs.keys()
+ need(existing_dirs<={'papers'}and not meta['files'].keys()&paths.keys(),'PAPER_SCOPE_COLLISION')
+ meta['directories'].update(dirs)
+ if cohort is None:meta['paper_volume']=volume
+ else:meta['paper_prospective']=prospective_paper_scope(volume,cohort)
+ meta.setdefault('paper_databases',{})
+ meta['paper_consistency']='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT'
  for name,path in sorted(paths.items()):
   mode=stat.S_IMODE(path.stat().st_mode)
   namespace='/'.join(name.split('/')[:2])
@@ -517,13 +553,14 @@ def capture_papers(archive,root,volume,meta,limits):
   data_bound(meta['logical_bytes'],len(meta['files'])+1,limits,namespace)
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
- _,after_dirs,after_ids,after_db=paper_inventory(root)
+ _,after_dirs,after_ids,after_db=paper_inventory(root,cohort)
  # New frozen rounds are append-only. They can be included by the next capture.
  # Losing or replacing anything in this capture's initial view still fails.
  paper_unchanged(ids,{n:v for n,v in after_ids.items()if n in ids or frozen_paper_spec(n)is None},'inventory_identity')
  paper_unchanged(dirs,{n:v for n,v in after_dirs.items()if n in dirs or frozen_paper_spec(n)is None},'inventory_directory')
  paper_unchanged(databases,{n for n in after_db if n in databases or frozen_paper_spec(n)is None},'inventory_database')
  for name,mode in dirs.items():
+  if name in existing_dirs:continue
   spec=frozen_paper_spec(name)
   uid,gid=spec[1:3]if spec else(1000,1000)
   info=tarfile.TarInfo(name);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,uid,gid;archive.addfile(info)
@@ -558,10 +595,14 @@ class BoundedWriter:
   return written
  def flush(self):return self.out.flush()
 
-def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,fenced=False):
+def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,fenced=False):
  root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
  with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
+  if paper_prospective is not None:
+   source,volume,cohort=paper_prospective
+   need(paper_root is not None and volume!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
+   capture_papers(tf,Path(source),volume,meta,limits,cohort)
   if paper_root is not None:capture_papers(tf,Path(paper_root),paper_volume,meta,limits)
   # Paper never acquires the research-node gate. The original two fences and
   # quiescence still cover the entire original-node snapshot, unchanged.
@@ -639,6 +680,19 @@ def validate_archive(data,limits=None):
    p=Path(m.name);need(p.suffix.lower()not in(".pem",".key")
     and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"ARCHIVE_SECRET")
   paper={n for n in files if n.startswith('papers/')}
+  prospective_members={n for n in files.keys()|dirs.keys() if n==PROSPECTIVE_PAPER or n.startswith(PROSPECTIVE_PAPER+'/')}
+  prospective=meta.get('paper_prospective')
+  if prospective is not None:
+   need(type(prospective)is dict and set(prospective)=={'volume','cohort'},'PAPER_PROSPECTIVE_SCOPE')
+   prospective_paper_scope(**prospective)
+   prefix=PROSPECTIVE_PAPER+'/'+prospective['cohort']
+   need(prospective['volume']!=meta.get('paper_volume') and PROSPECTIVE_PAPER in dirs
+    and prefix in dirs and all(n==PROSPECTIVE_PAPER or n==prefix or n.startswith(prefix+'/') for n in prospective_members)
+    and all(prefix+'/'+n in files for n in PROSPECTIVE_PUBLIC+('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite'))
+    and any(n.startswith(prefix+'/rolling/user_data/models/')for n in paper)
+    and all(str(PurePosixPath(n).parent) in dirs for n in prospective_members),'PAPER_PROSPECTIVE_SET')
+  else:
+   need(not prospective_members,'PAPER_PROSPECTIVE_SCOPE')
   if paper:
    need(type(meta.get('paper_volume'))is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',meta['paper_volume']),'PAPER_VOLUME')
    need(set(meta.get('paper_databases',{}))=={n for n in paper
@@ -694,8 +748,8 @@ def snapshot_boundary(root,timeout=240):
    need((s.st_dev,s.st_ino)==(path.stat().st_dev,path.stat().st_ino),"SNAPSHOT_FENCE_CHANGED")
   yield
 
-def capture_consistent(root,out,*,paper_root=None,paper_volume=None):
- return capture_tree(root,out,paper_root=paper_root,paper_volume=paper_volume,fenced=True)
+def capture_consistent(root,out,*,paper_root=None,paper_volume=None,paper_prospective=None):
+ return capture_tree(root,out,paper_root=paper_root,paper_volume=paper_volume,paper_prospective=paper_prospective,fenced=True)
 
 def journal_summary(path):
  h=hashlib.sha256();rows=0;last=b"";size=0
@@ -757,6 +811,7 @@ def restore_tree(data,dest,limits=None,modules=None):
   tables={n:hub_sql_summary(dest/n,time.monotonic()+240)for n in meta['paper_databases']}
   need(tables==meta['paper_databases'],'PAPER_RESTORE_TABLES')
   paper=dict(paper_volume=meta['paper_volume'],paper_databases=tables,paper_files=sum(n.startswith('papers/')for n in meta['files']))
+  if 'paper_prospective'in meta:paper['paper_prospective']=meta['paper_prospective']
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof,**paper)
 
 def restore_stream(source,dest,limits=None,modules=None):
@@ -804,19 +859,23 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,paper_inventory,paper_unchanged,data_bound,
+  verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
 
-def helper_source(action,expected=None,paper_volume=None):
+def helper_source(action,expected=None,paper_volume=None,paper_prospective=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
+  +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
  elif action=="capture":
-  tail="capture_consistent(Path('/backup'),sys.stdout.buffer"+(",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)if paper_volume else "")+")"
+  tail="capture_consistent(Path('/backup'),sys.stdout.buffer"
+  if paper_volume:tail+=",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)
+  if paper_prospective:tail+=",paper_prospective="+repr(('/paper-prospective',*paper_prospective))
+  tail+=")"
  elif action=="paper-owners":
   tail="print(json.dumps(restore_frozen_paper_owners(Path('/restore'))))"
  else:
@@ -1014,10 +1073,14 @@ def backup_lock(directory,name="backup.lock"):
   yield
  finally:os.close(fd)
 
-def inspect_backup(plist,directory,runner=None,paper_volume=None):
+def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospective=None):
  s=selector(plist,allow_stopped=True);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
   alarm_delivery="NOT_CONFIGURED",limits=MINI_LIMITS);directory=Path(directory)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
+ if paper_prospective:
+  scope=prospective_paper_scope(*paper_prospective)
+  need(paper_volume and scope['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
+  result["paper_prospective"]=dict(scope,source=docker.paper_source(scope['volume'],result["instance"]))
  if directory.exists():
   physical(directory);_,result["verified"]=read_index(directory);p=directory/"RUN_STATE.json"
   if p.exists():
@@ -1078,7 +1141,7 @@ def captured_inventory(meta):
   namespaces=dict(sorted(groups.items())),namespace_overflow=overflow,
   largest_files=[dict(path=name,bytes=size)for size,name in largest])
 
-def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
+def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None):
  directory=private_dir(directory)
  with backup_lock(directory):
   statepath=directory/"RUN_STATE.json"
@@ -1088,10 +1151,16 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
   selected=selector(plist,allow_stopped=True);docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d))
   before=docker.current(selected);paper=docker.paper_source(paper_volume,before)if paper_volume else None;run=uuid.uuid4().hex
+  prospective=prospective_paper_scope(*paper_prospective)if paper_prospective else None
+  prospective_source=None
+  if prospective:
+   need(paper_volume and prospective['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
+   prospective_source=docker.paper_source(prospective['volume'],before)
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
   if paper:state["paper_source"]=paper
+  if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   cas(statepath,wire(state),sha(read_file(statepath,524288))if statepath.exists()else None)
   partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz")
   volume="qf-backup-restore-"+run;volume_known=False
@@ -1103,9 +1172,13 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    dm="type=volume,src="+before["data"]+",dst=/backup,readonly"
    cm="type=volume,src="+before["code"]+",dst=/code,readonly,volume-subpath=runtime"
    deps="type=volume,src="+before["deps"]+",dst=/deps,readonly"
+   mounts=[dm,cm,deps]
+   if paper:mounts+=["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]
+   if prospective:mounts+=["type=volume,src="+prospective['volume']+",dst=/paper-prospective,readonly,volume-nocopy"]
    fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
    with os.fdopen(fd,"wb")as out:
-    r=docker.helper(run,"capture",before["image"],[dm,cm,deps]+(["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]if paper else []),helper_source("capture",source_check,paper_volume=paper_volume),stdout=out,paper=bool(paper))
+    r=docker.helper(run,"capture",before["image"],mounts,
+     helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective),stdout=out,paper=bool(paper))
     out.flush();os.fsync(out.fileno())
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
@@ -1113,8 +1186,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    with archive_reader(partial)as source:meta=validate_archive(source)
    state['captured_inventory']=captured_inventory(meta)
    captured_pin=archive_pin(partial)
-   need(meta.get("paper_volume")==paper_volume,"PAPER_CAPTURE_SCOPE")
+   need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
+   if prospective:need(docker.paper_source(prospective['volume'],before)==prospective_source,"PAPER_VOLUME_CHANGED")
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_CAPTURE")
    os.rename(partial,captured);fsync_dir(directory);status("CAPTURED")
    r=docker.call(["volume","inspect",volume])
@@ -1132,7 +1206,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
     r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
      helper_source("restore",source_check),input=source)
    need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
-   need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume,"FULL_RESTORE_REQUIRED")
+   need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume
+    and proof.get("paper_prospective")==prospective,"FULL_RESTORE_REQUIRED")
    frozen_members=sum(frozen_paper_spec(n)is not None for ns in (meta["directories"],meta["files"]) for n in ns)
    if frozen_members:
     r=docker.helper(run,"paper-owners",before["image"],["type=volume,src="+volume+",dst=/restore"],
@@ -1142,6 +1217,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None):
    docker.remove_volume(volume,run);volume_known=False
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
+   if prospective:need(docker.paper_source(prospective['volume'],before)==prospective_source,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
    status("VERIFIED")
    state['storage_reclaim']=reclaim_storage(selected,runner)
@@ -1998,7 +2074,8 @@ def main(argv=None):
  parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path)
  parser.add_argument("--stale-after-seconds",type=int,default=3*3600,
   help="WAIT_BUSY alarm age; three hourly periods allow two staggered attempts")
- parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume");args=parser.parse_args(argv)
+ parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume")
+ parser.add_argument("--paper-prospective",nargs=2,metavar=("VOLUME","COHORT"));args=parser.parse_args(argv)
  if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
@@ -2019,7 +2096,8 @@ def main(argv=None):
   except Exception as error:
    startup_alarm=dict(alarm_delivery='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
  try:
-  v=inspect_backup(args.agent_plist,args.backup_dir,paper_volume=args.paper_volume)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,paper_volume=args.paper_volume)
+  paper_options=dict(paper_volume=args.paper_volume,paper_prospective=args.paper_prospective)
+  v=inspect_backup(args.agent_plist,args.backup_dir,**paper_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,**paper_options)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
