@@ -553,6 +553,69 @@ def _consider_held_test(supervisor, writer, observed, now):
             supervisor._held_selection_error=reason
 
 
+def _next_market_network(supervisor, record, configuration, now):
+    """An exact Root-supplied destination renewal for one retiring LIVE run."""
+    from executor import freqtrade_native_supervisor as N
+
+    if record["mode"] != "LIVE":
+        return None
+    path = N.CONFIG.with_name("native_next_network-" + record["package_sha256"] + ".json")
+    if not os.path.lexists(path):
+        return None
+    raw = N._read(path, maximum=4096)
+    value = json.loads(raw)
+    need(isinstance(value, dict) and set(value) == {
+        "run_id", "before_config_sha256", "hosts_sha256", "observed_at", "valid_until",
+    }, "network_transition_fields")
+    need(value["run_id"] == record["run_id"]
+         and value["before_config_sha256"] == sha256(configuration), "network_transition_predecessor")
+    observed, expires = utc(value["observed_at"]), utc(value["valid_until"])
+    need(observed <= now < expires <= observed + timedelta(minutes=30), "network_transition_freshness")
+    digest = value["hosts_sha256"]
+    old = supervisor.limits
+    need(isinstance(digest, str) and N.HEX.fullmatch(digest)
+         and digest != old.hosts_sha256, "network_transition_hosts_identity")
+    hosts = N.CONFIG.with_name("native-market-" + digest + ".hosts")
+
+    def bindings(content):
+        aliases, addresses = set(), set()
+        for line in content.decode("ascii").splitlines():
+            fields = line.partition("#")[0].split()
+            if fields:
+                need(len(fields) >= 2, "network_transition_hosts_shape")
+                ip = N._public_ip(fields[0])
+                need(ip.version == 4, "network_transition_hosts_ipv4")
+                addresses.add(fields[0])
+                aliases.update(fields[1:])
+        return aliases, addresses
+
+    before, _ = bindings(N._read(old.hosts_path))
+    after, allowed = bindings(N._read(hosts))
+    need(after == before, "network_transition_alias_scope")
+    suffix = digest[:14].upper()
+    limits = replace(old, hosts_path=str(hosts), hosts_sha256=digest,
+                     allowed_binance_ips=tuple(sorted(allowed)),
+                     ipv4_chain="QF_M4_" + suffix, ipv6_chain="QF_M6_" + suffix)
+    need({limits.ipv4_chain, limits.ipv6_chain}.isdisjoint({old.ipv4_chain, old.ipv6_chain}),
+         "network_transition_new_chain_required")
+    limits.validate()
+    N.NativeSupervisor(supervisor.consumer, limits)._network_files()
+    return path, raw, expires, limits
+
+
+def _market_network_current(network, next_supervisor, *, reserve_seconds=0):
+    from executor import freqtrade_native_supervisor as N
+
+    path, raw, expires, _ = network
+    try:
+        if datetime.now(timezone.utc) + timedelta(seconds=reserve_seconds) >= expires or N._read(path, maximum=4096) != raw:
+            return False
+        next_supervisor._network_files()
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def consider(supervisor, record, observed, *, now=None):
     """Return a selected successor, or keep the exact current run unchanged."""
     from executor import freqtrade_native_supervisor as N
@@ -602,6 +665,13 @@ def consider(supervisor, record, observed, *, now=None):
     fs = os.statvfs(supervisor.consumer.directory)
     if observed['control'].get('capacity_blocker') or fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:
         return None
+    try:
+        network = _next_market_network(supervisor, record, cfgraw, now)
+    except (OSError, ValueError, KeyError, TypeError):
+        # Defer before inspecting or rejecting a signed package. The existing
+        # run keeps its original network and continues managing its account.
+        supervisor._rotation_retry_at = now.timestamp() + 5
+        return None
     prepared = _candidate(supervisor.consumer, profile, now, rejected, execution_mode=record['mode'],
                           minimum_pairs=2 if first_multi else 1, previous_profile=previous_profile,
                           profile_sha256=profile_sha256)
@@ -616,7 +686,7 @@ def consider(supervisor, record, observed, *, now=None):
     if first_multi:
         need(len(following['pairs']) >= 2, 'first_multi_candidate')
     try:
-        limits = replace(supervisor.limits, release_root=str(source_root),
+        limits = replace(network[3] if network else supervisor.limits, release_root=str(source_root),
                          collector_source_sha256=sha256((source_root/'executor/freqtrade_supervisor.py').read_bytes()))
         next_supervisor = N.NativeSupervisor(supervisor.consumer, limits)
         _prepare_state(next_supervisor, following)
@@ -629,6 +699,8 @@ def consider(supervisor, record, observed, *, now=None):
         next_supervisor.limits = limits
         if not live:nextcfg['recovery_policy'] = _policy(next_supervisor, nextcfg, following, plan, cfg)
     except Exception as error:
+        if network and not _market_network_current(network, N.NativeSupervisor(supervisor.consumer, network[3])):
+            return None
         rejected[following['package_sha256']] = type(error).__name__
         save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
                     'reason': reason, 'rejected': rejected})
@@ -638,6 +710,9 @@ def consider(supervisor, record, observed, *, now=None):
     with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, (selection_lock(N.ROOT)if live else nullcontext()):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         need(N._read(N.CONFIG) == cfgraw, 'selection_CAS_changed')
+        stop_timeout = 120
+        if network and not _market_network_current(network, next_supervisor, reserve_seconds=stop_timeout + 30):
+            return None
         with supervisor.consumer.connect()as c:
             old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
         need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
@@ -658,7 +733,7 @@ def consider(supervisor, record, observed, *, now=None):
                  'after': base64.b64encode(_json(nextcfg)).decode()}
         save(path, event)
         _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
-        command(['/usr/bin/systemctl', 'stop', unit], timeout=120)
+        command(['/usr/bin/systemctl', 'stop', unit], timeout=stop_timeout)
         row = supervisor._inspect(unit)
         need(row is None or row.get('MainPID') in ('0', 0, None)
              and row.get('ActiveState') != 'active', 'old_writer_not_quiet')
@@ -669,6 +744,8 @@ def consider(supervisor, record, observed, *, now=None):
         if any(t['is_open'] for t in final['trades']) or any(o['ft_is_open'] for o in final['orders']):
             save(path, dict(event, phase='OLD_NEEDS_SAME_RUN_MANAGEMENT'))
             raise ContractError('native_rotation_racing_fill_resume_same_run')
+        if network:
+            need(_market_network_current(network, next_supervisor), 'network_transition_changed_after_stop')
         quotes = public_quotes(record['pairs'])
         control = risk_control(final, quotes, record, observed['control'])
         if not live:
@@ -681,10 +758,14 @@ def consider(supervisor, record, observed, *, now=None):
                 need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
         control['new_entries_allowed'] = False
         _atomic(base/'control/entry_gate.json', control)
+        if network:
+            need(_market_network_current(network, next_supervisor), 'network_transition_changed_before_feedback')
         # Persist the final same-run feedback before retiring its observer.
         if os.environ.get('QF_RESEARCH_FEEDBACK_V1') == '1':
             from executor.read_delivery_v1 import persist_feedback_snapshot
             persist_feedback_snapshot(supervisor.consumer, record, final, control)
+        if network:
+            need(_market_network_current(network, next_supervisor), 'network_transition_changed_before_commit')
         save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')

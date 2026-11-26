@@ -136,12 +136,12 @@ class OrdinaryRotation(unittest.TestCase):
         from executor import freqtrade_supervisor as collector
         self.c._authoritative=lambda record:record
         self.n.plan=Mock(return_value=self.plan);self.n._quota=Mock()
-        self.n.limits=NS(uid=0,memory_bytes=1024,
+        self.n.limits=NS(uid=0,memory_bytes=1024,release_root=str(ROOT),
             collector_source_sha256=sha256(Path(collector.__file__).read_bytes()))
         base=self.control.parent
         (base/'input').mkdir(exist_ok=True);(base/'state').mkdir(exist_ok=True)
         with patch.object(N,'_host_memory',return_value=(1024*1024,1024*1024)),\
-             patch.object(N,'_read',side_effect=lambda p:Path(p).read_bytes()):
+             patch.object(N,'_read',side_effect=lambda p,**kwargs:Path(p).read_bytes()):
             return self.n.start_or_resume(self.record,local_preflight={})
 
     def test_cold_live_restores_original_policy_after_reservation_before_same_run_start(self):
@@ -391,7 +391,9 @@ class AutomaticTurnover(unittest.TestCase):
             with intake.connect()as c:c.execute('UPDATE packages SET digest=?,manifest=?,archive=? WHERE digest=?',
                 (updated,canonical(manifest),blob.getvalue(),digest))
             ids.append(updated)
-        with self.c.connect()as c:c.execute('INSERT INTO runs VALUES(?,?)',(ids[3],'STOPPED'))
+        with self.c.connect()as c:
+            c.execute('ALTER TABLE runs ADD COLUMN record BLOB')
+            c.execute('INSERT INTO runs(digest,status) VALUES(?,?)',(ids[3],'STOPPED'))
         def prepare(digest,**kwargs):
             if digest==ids[2]:raise ContractError('inert_signature_invalid')
             return {'package_sha256':digest,'new_entries_allowed':digest!=ids[1]}
@@ -539,6 +541,104 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+
+
+    def market_network_fixture(self, supervisor, record, current):
+        from dataclasses import replace
+        from datetime import datetime, timedelta, timezone
+        old_hosts = self.root/'old.hosts'
+        old_hosts.write_bytes(b'1.1.1.1 api.binance.com fapi.binance.com\n')
+        resolv = self.root/'resolv.conf'
+        resolv.write_bytes(b'')
+        supervisor.limits=replace(supervisor.limits, hosts_path=str(old_hosts), hosts_sha256=sha256(old_hosts.read_bytes()),
+                                  resolv_path=str(resolv), resolv_sha256=sha256(b''), allowed_binance_ips=('1.1.1.1',))
+        body=b'8.8.4.4 api.binance.com fapi.binance.com\n'
+        digest=sha256(body)
+        new_hosts=self.root/('native-market-'+digest+'.hosts')
+        new_hosts.write_bytes(body)
+        ticket=self.root/('native_next_network-'+record['package_sha256']+'.json')
+        observed=datetime.now(timezone.utc)-timedelta(seconds=1)
+        value=dict(run_id=record['run_id'], before_config_sha256=sha256(current), hosts_sha256=digest,
+                   observed_at=observed.isoformat().replace('+00:00','Z'),
+                   valid_until=(observed+timedelta(minutes=5)).isoformat().replace('+00:00','Z'))
+        ticket.write_bytes(canonical(value))
+        return ticket, new_hosts, value, observed+timedelta(seconds=2)
+
+    def test_market_network_waits_before_touching_a_signed_candidate(self):
+        values, _, sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        ticket, hosts, value, now=self.market_network_fixture(supervisor,record,before)
+        variants=(
+            dict(value,before_config_sha256='2'*64),
+            dict(value,valid_until=value['observed_at']),
+            dict(value,hosts_sha256='3'*64),
+        )
+        with patch.object(N.NativeLimits,'validate'), patch.object(self.T,'_candidate') as candidate:
+            for variant in variants:
+                with self.subTest(variant=variant):
+                    supervisor._rotation_retry_at=0
+                    ticket.write_bytes(canonical(variant))
+                    self.assertIsNone(self.T.consider(supervisor,record,observed,now=now))
+                    candidate.assert_not_called()
+                    self.assertFalse(self.T.transition_path(self.root).exists())
+                    self.assertEqual(self.cfg.read_bytes(),before)
+        command.assert_not_called()
+        sync.assert_not_called()
+        feedback.assert_not_called()
+
+    def test_market_network_publishes_only_with_the_successors_existing_selection(self):
+        values, root, sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        ticket, hosts, value, now=self.market_network_fixture(supervisor,record,before)
+        original=supervisor.limits
+        with patch.object(N.NativeLimits,'validate'):
+            selected,cfg=self.T.consider(supervisor,record,observed,now=now)
+        self.assertEqual(selected,following)
+        self.assertEqual(cfg['limits']['hosts_path'],str(hosts))
+        self.assertEqual(cfg['limits']['allowed_binance_ips'],('8.8.4.4',))
+        self.assertNotEqual(cfg['limits']['ipv4_chain'],original.ipv4_chain)
+        self.assertEqual(cfg['limits']['uid'],original.uid)
+        self.assertEqual(self.cfg.read_bytes(),N._json(cfg))
+        import base64
+        event=json.loads(self.T.transition_path(self.root).read_bytes())
+        self.assertEqual(base64.b64decode(event['before']),before)
+        self.assertEqual(base64.b64decode(event['after']),self.cfg.read_bytes())
+        command.assert_called_once_with(['/usr/bin/systemctl','stop','qf-native-'+record['run_id']+'.service'],timeout=120)
+        sync.assert_called_once_with(self.c,following['package_sha256'])
+        self.assertEqual(ticket.read_bytes(),canonical(value))
+
+    def test_market_network_near_expiry_cannot_stop_the_predecessor(self):
+        from datetime import timedelta
+        values, root, sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        ticket, hosts, value, now=self.market_network_fixture(supervisor,record,before)
+        value['valid_until']=(now+timedelta(seconds=100)).isoformat().replace('+00:00','Z')
+        ticket.write_bytes(canonical(value))
+        with patch.object(N.NativeLimits,'validate'):
+            self.assertIsNone(self.T.consider(supervisor,record,observed,now=now))
+        self.assertEqual(self.cfg.read_bytes(),before)
+        self.assertFalse(self.T.transition_path(self.root).exists())
+        command.assert_not_called()
+        root.update.assert_not_called()
+        feedback.assert_not_called()
+        sync.assert_not_called()
+
+    def test_changed_market_network_after_stop_resumes_original_selection(self):
+        values, root, sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        ticket, hosts, value, now=self.market_network_fixture(supervisor,record,before)
+        command.side_effect=lambda *args,**kwargs:ticket.write_bytes(b'{}')
+        with patch.object(N.NativeLimits,'validate'), self.assertRaisesRegex(ContractError,'network_transition_changed_after_stop'):
+            self.T.consider(supervisor,record,observed,now=now)
+        self.assertEqual(self.cfg.read_bytes(),before)
+        root.update.assert_not_called()
+        feedback.assert_not_called()
+        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'STOP_INTENT')
+        self.resume()
+        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'WAIT_PACKAGE')
+        with self.c.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('RUNNING',))
+        sync.assert_not_called()
 
     def test_live_intent_appearing_during_stop_keeps_original_selection(self):
         values,root,sync=self.live_rotation_fixture()
