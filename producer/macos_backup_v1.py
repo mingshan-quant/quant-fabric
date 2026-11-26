@@ -21,6 +21,8 @@ FROZEN_PAPER = "papers/native_frozen_rounds"
 PROSPECTIVE_PAPER = "papers/prospective_cohorts"
 PROSPECTIVE_PUBLIC = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
                       "rolling/QUALIFICATION_INPUTS.json", "rolling/MODEL_PUBLIC_CONFIG.json")
+PROSPECTIVE_QUALIFICATION_ORIGINALS = ("frozen-paper-fee-original.json", "frozen-risk-original.json",
+                                        "records/qfthin_research.jsonl")
 RW = ("freeze", "handoff", "inbox", "items", "outbox", "packages", "records", "state", "strategies")
 NODE_CMD = ["-I","-B","-X","pycache_prefix=/qf/runtime/tmp/fresh-pycache",
  "/qf/runtime/producer/node_runtime_v1.py","--inside-native-resident","--root","/qf/runtime",
@@ -379,7 +381,7 @@ def paper_path(name):
  if name.startswith(PROSPECTIVE_PAPER+'/'):
   cohort,_,member=name[len(PROSPECTIVE_PAPER)+1:].partition('/')
   return bool(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort) and (
-   member in PROSPECTIVE_PUBLIC+('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite')
+   member in PROSPECTIVE_PUBLIC+PROSPECTIVE_QUALIFICATION_ORIGINALS+('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite')
    or member.startswith('rolling/user_data/models/')))
  parts=PurePosixPath(name).parts
  return (len(parts)==4 and parts[:2]==('papers','rules') and parts[2]in('fade','follow')
@@ -402,8 +404,11 @@ def paper_inventory(root,cohort=None):
   prefix=PROSPECTIVE_PAPER+'/'+cohort
   dirs.update({PROSPECTIVE_PAPER:0o700,prefix:0o700})
   groups=[root/'rolling',root/'baseline']
-  for member in PROSPECTIVE_PUBLIC:
-   path=root/member;name=prefix+'/'+member;st=path.lstat()
+  for member in PROSPECTIVE_PUBLIC+PROSPECTIVE_QUALIFICATION_ORIGINALS:
+   path=root/member;name=prefix+'/'+member
+   parent=physical(path.parent)
+   if parent!=root:dirs[prefix+'/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
+   st=path.lstat()
    need(stat.S_ISREG(st.st_mode)and st.st_nlink==1,'PAPER_PROSPECTIVE_ORIGINAL')
    paths[name]=path;ids[name]=ident(st)
  else:
@@ -691,6 +696,10 @@ def validate_archive(data,limits=None):
     and all(prefix+'/'+n in files for n in PROSPECTIVE_PUBLIC+('rolling/trades.dryrun.sqlite','baseline/trades.dryrun.sqlite'))
     and any(n.startswith(prefix+'/rolling/user_data/models/')for n in paper)
     and all(str(PurePosixPath(n).parent) in dirs for n in prospective_members),'PAPER_PROSPECTIVE_SET')
+   originals={prefix+'/'+n for n in PROSPECTIVE_QUALIFICATION_ORIGINALS}
+   # The first dual-volume release captured no qualification originals.
+   # It remains readable as a partial recovery of its archived contents.
+   need(not originals&paper or originals<=paper,'PAPER_PROSPECTIVE_QUALIFICATION_SET')
   else:
    need(not prospective_members,'PAPER_PROSPECTIVE_SCOPE')
   if paper:
@@ -811,7 +820,10 @@ def restore_tree(data,dest,limits=None,modules=None):
   tables={n:hub_sql_summary(dest/n,time.monotonic()+240)for n in meta['paper_databases']}
   need(tables==meta['paper_databases'],'PAPER_RESTORE_TABLES')
   paper=dict(paper_volume=meta['paper_volume'],paper_databases=tables,paper_files=sum(n.startswith('papers/')for n in meta['files']))
-  if 'paper_prospective'in meta:paper['paper_prospective']=meta['paper_prospective']
+  if 'paper_prospective'in meta:
+   paper['paper_prospective']=meta['paper_prospective']
+   prefix=PROSPECTIVE_PAPER+'/'+meta['paper_prospective']['cohort']+'/'
+   paper['paper_qualification_originals']=all(prefix+n in meta['files']for n in PROSPECTIVE_QUALIFICATION_ORIGINALS)
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof,**paper)
 
 def restore_stream(source,dest,limits=None,modules=None):
@@ -869,6 +881,7 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
+  +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
  elif action=="capture":
@@ -1207,7 +1220,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
      helper_source("restore",source_check),input=source)
    need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume
-    and proof.get("paper_prospective")==prospective,"FULL_RESTORE_REQUIRED")
+    and proof.get("paper_prospective")==prospective
+    and (not prospective or proof.get("paper_qualification_originals")is True),"FULL_RESTORE_REQUIRED")
    frozen_members=sum(frozen_paper_spec(n)is not None for ns in (meta["directories"],meta["files"]) for n in ns)
    if frozen_members:
     r=docker.helper(run,"paper-owners",before["image"],["type=volume,src="+volume+",dst=/restore"],
