@@ -225,7 +225,16 @@ def container_contract(s,v):
  rows=v["Mounts"];mounts={m["Destination"]:[m.get("Name"),m["RW"]]for m in rows}
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
  extra=set(s["mounts"])-rw-ro
- need(extra-{'/deps'} in(set(),{'/papers','/opt/qf'}),"NAMED_MOUNTS");ro|=extra
+ paper_targets=extra-{'/opt/qf','/deps'}
+ paper_subpaths={}
+ if paper_targets-{'/papers'}:
+  cohort_targets=paper_targets-{'/papers/freqai'}
+  need('/papers/freqai' in paper_targets and len(cohort_targets)==1,"NAMED_MOUNTS")
+  cohort_target=next(iter(cohort_targets))
+  need(re.fullmatch(r'/papers/[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort_target),"NAMED_MOUNTS")
+  paper_subpaths={target:target.removeprefix('/papers/') for target in paper_targets}
+ need(extra-{'/deps'}==({'/opt/qf'}|paper_targets if paper_targets else set()),"NAMED_MOUNTS")
+ ro|=extra
  if '/deps'in extra:need(s['mounts']['/deps']==[SCIENCE_DEPS,False]
   and s['mounts']['/deps'][1]is False,'SCIENCE_DEPS_MOUNT')
  need(len(rows)==len(mounts)==len(rw|ro)and mounts==s["mounts"]and set(mounts)==rw|ro
@@ -234,8 +243,16 @@ def container_contract(s,v):
   and all(type(x[0])is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,127}",x[0])for x in mounts.values()),"NAMED_MOUNTS")
  rows=h["Mounts"];subs={m["Target"]:m.get("VolumeOptions",{}).get("Subpath","")for m in rows}
  expected={"/qf/runtime/"+n:"runtime/"+n for n in RW}
- expected.update({n:"runtime"if n=="/qf/runtime"else""for n in ro})
+ expected.update({n:"runtime"if n=="/qf/runtime"else paper_subpaths.get(n,"")for n in ro})
  need(len(rows)==len(expected)and subs==s["subpaths"]==expected,"SUBPATHS")
+ for target in paper_subpaths:
+  name=mounts[target][0]
+  need(all(other==target or mount[0]!=name for other,mount in mounts.items()),"PAPER_MOUNT_ALIAS")
+  actual=next(m for m in v['Mounts']if m['Destination']==target)
+  declared=next(m for m in rows if m['Target']==target)
+  need(actual.get('Type')=='volume' and actual.get('Driver')=='local'
+   and declared.get('Type')=='volume' and declared.get('Source')==actual['Name']
+   and declared.get('ReadOnly')is True,"PAPER_MOUNT_IDENTITY")
  if '/deps'in extra:
   actual=next(m for m in v['Mounts']if m['Destination']=='/deps')
   declared=next(m for m in rows if m['Target']=='/deps')
@@ -976,10 +993,18 @@ class Docker:
    need(not writes or not offline and other==cid,"OTHER_DATA_WRITER")
    if other==cid:selected_rw=writes
   need(offline or selected_rw,"SELECTED_DATA_WRITER_NOT_OBSERVED")
- def paper_source(self,volume,instance):
+ def paper_source(self,volume,instance,cohort=None):
+  expected_subpath='freqai' if cohort is None else cohort
+  split_target='/papers/'+expected_subpath
+  mounts=instance['mounts']
+  allowed={'/papers'} if cohort is None else set()
+  if '/papers/freqai' in mounts:
+   need(mounts.get(split_target)==[volume,False]
+    and instance['subpaths'].get(split_target)==expected_subpath,'PAPER_SEPARATE_VOLUME_REQUIRED')
+   allowed={split_target}
   need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
-   and all(m[0]!=volume or(path=='/papers'and m[1]is False)
-    for path,m in instance['mounts'].items()),'PAPER_SEPARATE_VOLUME_REQUIRED')
+   and all(m[0]!=volume or (path in allowed and m[1]is False)
+    for path,m in mounts.items()),'PAPER_SEPARATE_VOLUME_REQUIRED')
   fmt='{"Name":{{json .Name}},"Driver":{{json .Driver}},"CreatedAt":{{json .CreatedAt}}}'
   result=self.call(['volume','inspect','--format',fmt,volume]);need(result.returncode==0,'PAPER_VOLUME_MISSING')
   value=decode(result.stdout);need(value.get('Name')==volume and value.get('Driver')=='local'and type(value.get('CreatedAt'))is str,'PAPER_VOLUME_IDENTITY')
@@ -1093,7 +1118,7 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospecti
  if paper_prospective:
   scope=prospective_paper_scope(*paper_prospective)
   need(paper_volume and scope['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
-  result["paper_prospective"]=dict(scope,source=docker.paper_source(scope['volume'],result["instance"]))
+  result["paper_prospective"]=dict(scope,source=docker.paper_source(scope['volume'],result["instance"],scope['cohort']))
  if directory.exists():
   physical(directory);_,result["verified"]=read_index(directory);p=directory/"RUN_STATE.json"
   if p.exists():
@@ -1168,7 +1193,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   prospective_source=None
   if prospective:
    need(paper_volume and prospective['volume']!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
-   prospective_source=docker.paper_source(prospective['volume'],before)
+   prospective_source=docker.paper_source(prospective['volume'],before,prospective['cohort'])
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
@@ -1201,7 +1226,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    captured_pin=archive_pin(partial)
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
-   if prospective:need(docker.paper_source(prospective['volume'],before)==prospective_source,"PAPER_VOLUME_CHANGED")
+   if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_CAPTURE")
    os.rename(partial,captured);fsync_dir(directory);status("CAPTURED")
    r=docker.call(["volume","inspect",volume])
@@ -1231,7 +1256,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    docker.remove_volume(volume,run);volume_known=False
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
-   if prospective:need(docker.paper_source(prospective['volume'],before)==prospective_source,"PAPER_VOLUME_CHANGED")
+   if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
    status("VERIFIED")
    state['storage_reclaim']=reclaim_storage(selected,runner)
