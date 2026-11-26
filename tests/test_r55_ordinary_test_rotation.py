@@ -630,7 +630,18 @@ class AutomaticTurnover(unittest.TestCase):
         new_hosts=self.root/('native-market-'+digest+'.hosts')
         new_hosts.write_bytes(body)
         ticket=self.root/('native_next_network-'+record['package_sha256']+'.json')
-        observed=datetime.now(timezone.utc)-timedelta(seconds=1)
+        # Keep this turnover fixture outside the real JST maintenance window.
+        fixture_now=datetime(2026,11,4,12,tzinfo=timezone.utc)
+
+        class FixtureClock(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return fixture_now.astimezone(tz) if tz else fixture_now.replace(tzinfo=None)
+
+        clock=patch.object(self.T,'datetime',FixtureClock)
+        clock.start()
+        self.addCleanup(clock.stop)
+        observed=fixture_now-timedelta(seconds=1)
         value=dict(run_id=record['run_id'], before_config_sha256=sha256(current), hosts_sha256=digest,
                    observed_at=observed.isoformat().replace('+00:00','Z'),
                    valid_until=(observed+timedelta(minutes=5)).isoformat().replace('+00:00','Z'))
