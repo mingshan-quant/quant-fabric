@@ -1,5 +1,6 @@
 """Real SDK configuration/resolver tests; synthetic parent, no future PNL claim."""
 
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import json
@@ -10,6 +11,7 @@ from types import SimpleNamespace
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from freqtrade.configuration import Configuration
 from freqtrade.configuration.config_validation import validate_config_consistency
@@ -203,6 +205,52 @@ class GeneratedReturnPaper(unittest.TestCase):
         strategy.write_bytes(strategy.read_bytes() + b"\n# changed\n")
         with self.assertRaisesRegex(ValueError, "existing_changed"):
             self.prepare()
+
+    def test_atomic_freeze_and_config_recover_after_publication_interruptions(self):
+        real_link = os.link
+        for filename, after_link in (("FORWARD.json", False), ("FORWARD.json", True),
+                                     ("config.json", False), ("config.json", True)):
+            with self.subTest(filename=filename, after_link=after_link), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                def interrupted(src, dst):
+                    if Path(dst).name == filename:
+                        if after_link:
+                            real_link(src, dst)
+                        raise OSError("injected_publication_interrupt")
+                    return real_link(src, dst)
+                def prepare(now=NOW):
+                    return paper.prepare(self.plan_path, self.trial, START, END, root, now=now)
+                with patch.object(paper.core.os, "link", side_effect=interrupted):
+                    with self.assertRaisesRegex(OSError, "injected_publication_interrupt"):
+                        prepare()
+                folder = next(root.glob("return1h-*"))
+                freeze = folder / "strategies/FORWARD.json"
+                config = folder / "config.json"
+                self.assertEqual(freeze.exists(), filename != "FORWARD.json" or after_link)
+                self.assertEqual(config.exists(), filename == "config.json" and after_link)
+                original = freeze.read_bytes() if freeze.exists() else None
+                if original:
+                    json.loads(original)
+                result = prepare(NOW + timedelta(seconds=1))
+                self.load(result)
+                if original:
+                    self.assertEqual(freeze.read_bytes(), original)
+                self.assertEqual(result, prepare())
+                self.assertFalse(list(folder.rglob(".core-freeze-*")))
+
+    def test_concurrent_same_identity_preserves_first_complete_book(self):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda now: self.prepare(now=now), (NOW, NOW + timedelta(seconds=1))))
+        self.assertEqual(results[0], results[1])
+        result = results[0]
+        self.load(result)
+        folder = Path(result["config_path"]).parent
+        book = folder / "trades.dryrun.sqlite"
+        book.write_bytes(b"existing-book-sentinel")
+        config_raw = Path(result["config_path"]).read_bytes()
+        self.assertEqual(self.prepare(now=NOW + timedelta(seconds=2)), result)
+        self.assertEqual(book.read_bytes(), b"existing-book-sentinel")
+        self.assertEqual(Path(result["config_path"]).read_bytes(), config_raw)
 
     def test_real_cli_generates_an_sdk_consumable_bundle(self):
         source = Path(__file__).resolve().parents[1]
