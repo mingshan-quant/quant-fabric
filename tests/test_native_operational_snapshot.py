@@ -1,0 +1,317 @@
+"""The read-only projection cannot invent throughput or interrupt research."""
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "core/producer"), str(ROOT / "core/runner"), str(ROOT)]
+import supply_core as S
+from producer import native_daily_summary as D, freqai_research as F
+
+
+class OperationalSnapshot(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        (self.root / "state").mkdir()
+        (self.root / "records").mkdir()
+        self.journal = self.root / "records/qfthin_research.jsonl"
+        self.journal.touch()
+        self.now = datetime(2026, 11, 26, 5, 0, 0, tzinfo=timezone.utc)
+        self.session = "a" * 32
+
+    def clock(self, offset):
+        return D._wire_time(self.now + timedelta(seconds=offset))
+
+    def append(self, name, body, previous=None):
+        return F.append_trial(self.root, name, body,
+                              correction_of=previous and previous["record_id"])
+
+    def pin(self, relative, value):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw = S.canonical(value) + b"\n"
+        path.write_bytes(raw)
+        return dict(path=str(path), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+    def block(self, name="block", members=None, *, age=0, decided=True, failed=False):
+        members = {"a"*64: "ADVANCE", "b"*64: "INSUFFICIENT", "c"*64: "REJECT"} if members is None else members
+        origin = self.append(name, dict(kind=D.COARSE_KIND, state="READY", members=list(members),
+                                       registered_at=self.clock(age-20)))
+        binding = dict(kind=D.COARSE_KIND, registration_record_id=origin["record_id"])
+        running = self.append(name, dict(binding, state="RUNNING", started_at=self.clock(age-19)), origin)
+        if failed:
+            return self.append(name, dict(binding, state="FAILED", completed_at=self.clock(age-10)), running)
+        output = []
+        for trial, state in members.items():
+            pin = self.pin("records/" + name + "/members/" + trial + ".json",
+                           dict(candidate=trial, state=state, trades=[{}, {}], costs={"net_usdt": "1"}))
+            output.append(dict(trial=trial, state=state, trades=2, costs={"net_usdt": "1"},
+                               path=pin["path"], sha256=pin["sha256"]))
+        manifest = self.pin("records/" + name + "/RESULT.json", dict(members=output,
+            rejected=[dict(trial="not-calculated", reason="FROZEN_PREPARATION_UNREADY",
+                           economic_result="NOT_EVALUATED")]))
+        result = self.append(name, dict(binding, state="RESULT", output=manifest,
+                                       completed_at=self.clock(age-10)), running)
+        return self.append(name, dict(binding, state="DECIDED", result=result["record_id"],
+                                      decided_at=self.clock(age-1)), result) if decided else result
+
+    def fine(self, name="a"*64, *, completed=True):
+        pins = {key: self.pin("records/"+name+"/"+key+".json", [])
+                for key in ("predictions", "candles")}
+        spec = dict(hypothesis="same scientific ID fine evaluation", data_use="SEEN_DEVELOPMENT",
+                    source_sha256=F.digest(Path(F.__file__).read_bytes()), pair="ETH/USDT:USDT",
+                    selected=[5], as_of=self.clock(-100), ready_at=self.clock(-90), inputs=pins)
+        origin = self.append(name, dict(kind=D.OFFLINE_KIND, state="READY", spec=spec))
+        binding = dict(kind=D.OFFLINE_KIND, registration_record_id=origin["record_id"],
+                       recipe_key=F._offline_spec_key(spec))
+        running = self.append(name, dict(binding, state="RUNNING", started_at=self.clock(-8)), origin)
+        if not completed:return running
+        result = self.append(name, dict(binding, state="RESULT", completed_at=self.clock(-5),
+                                       output={"development": "only"}), running)
+        return self.append(name, dict(binding, state="DECIDED", result_record_id=result["record_id"],
+                                      decided_at=self.clock(-2), decision={"action": "KEEP"}), result)
+
+    def view(self, **kwargs):
+        return D.write_operational_snapshot(self.root, session=kwargs.pop("session", self.session),
+                                            action="TEST_OBSERVATION", now=kwargs.pop("now", self.now), **kwargs)
+
+    def test_scientific_members_and_fine_claims_are_distinct_and_durable(self):
+        self.block()
+        self.fine()
+        original = self.journal.read_bytes()
+        first = self.view()
+        self.assertEqual(first["status"], "OBSERVED")
+        self.assertEqual(first["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        self.assertIn("UNKNOWN_COST_DERIVATION", first["counts"]["coarse"]["target_net_new_completed"])
+        self.assertEqual(first["counts"]["coarse"]["advance_candidates"], 1)
+        self.assertEqual(first["counts"]["coarse"]["insufficient"], 1)
+        self.assertEqual(first["counts"]["fine"]["new_claims"], 1)
+        self.assertEqual(first["counts"]["fine"]["completed_decisions"], 1)
+        self.assertEqual(first["counts"]["fine"]["new_hypotheses"], 0)
+        self.assertEqual(first["counts"]["fine"]["economic_qualified"], "UNKNOWN")
+        self.assertEqual(self.journal.read_bytes(), original)
+        second = self.view()
+        self.assertEqual(second["counts"], first["counts"])
+        self.assertEqual(second["source"]["rows_read_this_poll"], 0)
+        self.assertEqual(second["source"]["bytes_read_this_poll"], 0)
+
+    def test_result_without_decision_and_preparation_rejections_add_no_completed_science(self):
+        self.block(decided=False)
+        result = self.view()
+        self.assertEqual(result["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(result["counts"]["coarse"]["result_waiting_decision"], 3)
+        self.assertEqual(result["counts"]["coarse"]["ready_registered"], 0)
+
+    def test_existing_core_summaries_and_unrelated_offline_are_not_new_coarse_questions(self):
+        with self.journal.open("ab") as stream:
+            stream.write(S.canonical({"classification": "CORE_RESULT", "summary": {"legacy": True}})+b"\n")
+        self.fine("other-offline")
+        result = self.view()
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(result["counts"]["fine"]["new_claims"], 0)
+        self.assertEqual(result["counts"]["other_offline_identities"], 1)
+
+    def test_old_completion_and_replayed_scientific_ids_never_become_net_new(self):
+        self.block("old", {"a"*64: "ADVANCE"}, age=-90000)
+        (self.root / "records/old/RESULT.json").unlink()  # Retired old output need not remain hot.
+        self.block("new", {"a"*64: "ADVANCE", "b"*64: "REJECT"})
+        result = self.view()
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(result["counts"]["coarse"]["advance_candidates"], 0)
+
+    def test_duplicate_rows_and_restart_are_idempotent(self):
+        self.block()
+        original = self.journal.read_bytes()
+        first = self.view()
+        with self.journal.open("ab") as stream:stream.write(original)
+        later = self.view(session="b"*32)
+        self.assertEqual(later["counts"], first["counts"])
+        self.assertEqual(later["resources"]["observed_cgroup_average_cores"], "UNKNOWN")
+        self.assertEqual(later["resources"]["filesystem_physical_net_bytes"], "UNKNOWN")
+
+    def test_bounded_catchup_and_torn_last_row_do_not_claim_complete_coverage(self):
+        self.block()
+        full = self.journal.read_bytes()
+        split = full.rfind(b"\n", 0, len(full)-1)+1
+        self.journal.write_bytes(full[:split]+full[split:split+30])
+        first = self.view(max_rows=1)
+        self.assertEqual(first["source"]["rows_read_this_poll"], 1)
+        self.assertFalse(first["source"]["caught_up"])
+        for _ in range(4):partial = self.view(max_rows=1)
+        self.assertEqual(partial["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(partial["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        with self.journal.open("ab") as stream:stream.write(full[split+30:])
+        done = self.view()
+        self.assertEqual(done["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        self.assertTrue(done["source"]["caught_up"])
+
+    def test_changed_manifest_or_lifecycle_is_unknown_and_retry_uses_original_row(self):
+        self.block()
+        manifest = self.root / "records/block/RESULT.json"
+        original = manifest.read_bytes()
+        manifest.write_bytes(original+b" ")
+        bad = self.view()
+        self.assertEqual(bad["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(bad["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertIn("operational_result_changed", bad["source"]["issue"])
+        manifest.write_bytes(original)
+        good = self.view()
+        self.assertEqual(good["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+
+    def test_failed_blocks_and_reserved_inputs_are_not_completed(self):
+        self.block(failed=True)
+        result = self.view()
+        self.assertEqual(result["counts"]["coarse"]["failed_registered"], 3)
+        self.assertEqual(result["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+
+    def test_failed_attempt_then_first_valid_completion_counts_once(self):
+        self.block("failed", {"a"*64: "ADVANCE"}, failed=True)
+        first = self.view()
+        self.assertEqual(first["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.block("recovered", {"a"*64: "ADVANCE"})
+        second = self.view()
+        self.assertEqual(second["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.block("repeated", {"a"*64: "ADVANCE"})
+        self.assertEqual(self.view()["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+
+    def test_pure_preparation_rejection_block_does_not_block_next_valid_block(self):
+        self.block("preparation-only", {})
+        self.block("valid", {"a"*64: "ADVANCE"})
+        result = self.view()
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(result["source"]["rows_read_this_poll"], 8)
+
+    def test_untimed_decision_does_not_get_current_time_or_full_window_claim(self):
+        result = self.block(decided=False)
+        self.append("block", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"]), result)
+        observed = self.view()
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(observed["counts"]["untimed_decisions"], 1)
+        self.assertEqual(observed["count_coverage"]["rolling_window"], "TIMED_ROWS_ONLY")
+
+    def test_valid_digest_but_wrong_parent_is_not_a_valid_lifecycle(self):
+        self.block()
+        rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
+        rows[1]["correction_of"] = "0"*64
+        rows[1]["record_id"] = F.digest({key: value for key, value in rows[1].items() if key != "record_id"})
+        self.journal.write_bytes(b"".join(S.canonical(row)+b"\n" for row in rows))
+        result = self.view()
+        self.assertEqual(result["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(result["source"]["rows_read_this_poll"], 1)
+        self.assertEqual(result["source"]["issue"], "operational_lifecycle")
+
+    def test_rotate_and_corrupt_cache_rebuild_without_touching_original_business_files(self):
+        self.block()
+        first = self.view()
+        self.assertEqual(first["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        old = self.journal.with_suffix(".original")
+        self.journal.rename(old)
+        self.journal.touch()
+        self.block("replacement", {"d"*64: "REJECT"})
+        refreshed = self.view()
+        self.assertEqual(refreshed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        original = self.journal.read_bytes()
+        (self.root / D.OPERATIONAL_CACHE).write_bytes(b"not a database")
+        bad = self.view()
+        self.assertEqual(bad["status"], "UNKNOWN")
+        self.assertFalse((self.root / D.OPERATIONAL_CACHE).exists())
+        rebuilt = self.view()
+        self.assertEqual(rebuilt["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(self.journal.read_bytes(), original)
+        self.assertTrue(old.is_file())
+
+    def test_old_cache_schema_is_rebuilt_before_new_schema_indexes_are_created(self):
+        self.block()
+        self.view()
+        with sqlite3.connect(self.root / D.OPERATIONAL_CACHE) as db:
+            db.execute("ALTER TABLE science RENAME COLUMN active_block TO first_block")
+            db.execute("UPDATE meta SET value=? WHERE key='reader_sha256'", (json.dumps("old-reader"),))
+        rebuilt = self.view()
+        self.assertEqual(rebuilt["status"], "OBSERVED")
+        self.assertEqual(rebuilt["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        self.assertEqual(self.view()["source"]["rows_read_this_poll"], 0)
+
+    def test_resource_deltas_keep_their_actual_subwindow_and_scope(self):
+        def sample(tick, cpu, used, identity=1):
+            return dict(monotonic_ns=tick*10**9, cpu=dict(identity=[1,identity], usage_usec=cpu),
+                        disk=dict(device=1, used_bytes=used))
+        with patch.object(D, "_op_resource_sample", side_effect=[sample(1, 1000, 1000),
+                sample(11, 5_001_000, 800), sample(21, 100, 900, identity=2)]):
+            first = self.view()
+            second = self.view(now=self.now+timedelta(seconds=10))
+            third = self.view(now=self.now+timedelta(seconds=20))
+        self.assertEqual(first["resources"]["observed_cgroup_average_cores"], "UNKNOWN")
+        self.assertEqual(second["resources"]["observed_cgroup_average_cores"], 0.5)
+        self.assertEqual(second["resources"]["window_start"], self.clock(0))
+        self.assertEqual(second["resources"]["filesystem_physical_net_bytes"], -200)
+        self.assertEqual(second["resources"]["disk_reclaimed_bytes"], "UNKNOWN")
+        self.assertEqual(second["resources"]["research_total_cores"], "UNKNOWN")
+        self.assertFalse(second["resources"]["cpu_membership_verified"])
+        self.assertEqual(second["resources"]["cpu_source_identity"], [1,1])
+        self.assertEqual(third["resources"]["observed_cgroup_average_cores"], "UNKNOWN")
+
+    def test_missing_journal_is_unknown_not_zero_and_never_created(self):
+        self.journal.unlink()
+        result = self.view()
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertEqual(result["counts"], "UNKNOWN")
+        self.assertFalse(self.journal.exists())
+
+    def test_exception_closes_and_rolls_back_cache_before_snapshot_fence_is_released(self):
+        self.block()
+        connections = []
+        connect, fence = sqlite3.connect, S.snapshot_writes
+        def observed_connect(*args, **kwargs):
+            connection = connect(*args, **kwargs)
+            connections.append(connection)
+            return connection
+        @contextmanager
+        def observed_fence(*args, **kwargs):
+            with fence(*args, **kwargs):
+                try:
+                    yield
+                finally:
+                    for connection in connections:
+                        with self.assertRaises(sqlite3.ProgrammingError):
+                            connection.execute("SELECT 1")
+        with patch.object(D.sqlite3, "connect", side_effect=observed_connect), \
+                patch.object(S, "snapshot_writes", side_effect=observed_fence), \
+                patch.object(D, "_op_counts", side_effect=ValueError("injected-count-error")):
+            failed = self.view()
+        self.assertEqual(failed["status"], "UNKNOWN")
+        self.assertEqual(self.view()["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+
+    def test_resident_continues_business_when_observer_raises(self):
+        import loop as L
+        from producer import runtime_context_v1 as R
+        class Stop:
+            n = 0
+            def is_set(self):return self.n == 2
+            def wait(self, delay):self.n += 1
+        stop = Stop()
+        with patch.object(R, "native_mode", return_value=True), patch.object(R, "bootstrap_native"), \
+                patch.object(L, "native_iteration", return_value="WAIT_TEST") as iteration, \
+                patch.object(S, "observe"), patch.object(D, "queue_wait_source", side_effect=ValueError()), \
+                patch.object(D, "record_queue_wait"), \
+                patch.object(D, "write_operational_snapshot", side_effect=RuntimeError("broken observer")) as observe:
+            L.native_resident(self.root, research_only=True, stop=stop)
+        self.assertEqual(iteration.call_count, 2)
+        self.assertEqual(observe.call_count, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

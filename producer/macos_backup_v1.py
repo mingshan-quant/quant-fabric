@@ -601,12 +601,20 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
   uid,gid=spec[1:3]if spec else(1000,1000)
   info=tarfile.TarInfo(name);info.type,info.mode,info.uid,info.gid=tarfile.DIRTYPE,mode,uid,gid;archive.addfile(info)
 
+def rebuildable_observation_file(name):
+ # Only this observer's disposable DELETE-mode SQLite cache is omitted. The
+ # small JSON observation and all original research/business files stay in scope.
+ return name in('runtime/state/native_operational.sqlite3',
+                 'runtime/state/native_operational.sqlite3-journal')
+
 def file_snapshot(root,limits):
  files,dirs,ids,total={},{},{},0
  for p in sorted(Path(root).rglob("*")):
-  n=str(p.relative_to(root));safe_name(n);s=p.lstat();need(not stat.S_ISLNK(s.st_mode),"DATA_SYMLINK");ids[n]=ident(s)
-  if stat.S_ISDIR(s.st_mode):dirs[n]=stat.S_IMODE(s.st_mode);continue
+  n=str(p.relative_to(root));safe_name(n);s=p.lstat();need(not stat.S_ISLNK(s.st_mode),"DATA_SYMLINK")
+  if stat.S_ISDIR(s.st_mode):dirs[n]=stat.S_IMODE(s.st_mode);ids[n]=ident(s);continue
   need(stat.S_ISREG(s.st_mode)and s.st_nlink==1,"DATA_REGULAR")
+  if rebuildable_observation_file(n):continue
+  ids[n]=ident(s)
   need(n.startswith("runtime/")and p.suffix.lower()not in(".pem",".key")
    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"DATA_SECRET_SCOPE")
   total+=s.st_size
@@ -661,7 +669,8 @@ def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper
     else:
      raw=read_file(path,limits['file'],False)
      need(ident(path.lstat())==ids[n]and sha(raw)==pin['sha256'],'SNAPSHOT_CHANGED');tf.addfile(info,io.BytesIO(raw))
-   need({str(path.relative_to(root))for path in root.rglob('*')}==set(ids),'SNAPSHOT_SET_CHANGED')
+   need({str(path.relative_to(root))for path in root.rglob('*')
+         if not rebuildable_observation_file(str(path.relative_to(root)))}==set(ids),'SNAPSHOT_SET_CHANGED')
    need(all(ident((root/n).lstat())==v for n,v in ids.items()),'SNAPSHOT_CHANGED')
   raw=wire(meta);need(len(raw)<=limits['manifest'],'MANIFEST_BOUND')
   info=tarfile.TarInfo(MANIFEST);info.size,info.mode,info.uid,info.gid=len(raw),0o600,1000,1000;tf.addfile(info,io.BytesIO(raw))
@@ -905,7 +914,7 @@ def restore_frozen_paper_owners(dest):
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
   verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
-  cold_frozen_paper_database,capture_papers,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
 
 def helper_source(action,expected=None,paper_volume=None,paper_prospective=None):
