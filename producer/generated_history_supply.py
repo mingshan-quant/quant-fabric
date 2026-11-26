@@ -995,7 +995,10 @@ def _automatic_space(root, pin):
     Each data profile supplies its own already frozen input/evaluator/window,
     historical universe and existing FT templates. No outcome selects a profile.
     """
-    value = _read(root, pin)
+    return _validate_automatic_space(root, _read(root, pin))
+
+
+def _validate_automatic_space(root, value):
     if (type(value) is not dict or set(value) != {"schema", "campaign", "profiles", "profile_limits", "coarse", "selection_order"}
             or value["schema"] != AUTOMATIC_SPACE or value["selection_order"] != STREAM_SELECTION
             or type(value["profiles"]) is not list or not value["profiles"]):
@@ -1277,6 +1280,45 @@ def _automatic_handoff(root, request):
     return dict(registered=registered, allocated=len(allocated), maximum_survivors=limit)
 
 
+def _automatic_continuation(root, request, request_sha, current):
+    _, policy = paths._read_research_slot(root)
+    if not isinstance(policy, dict) or "generated_space_continuations" not in policy:
+        return None
+    if paths._profile_queue(policy) is None:
+        raise ValueError("coarse_continuation_policy_scope")
+    edges = policy["generated_space_continuations"]
+    old = request["automatic_space"]
+    digest = old["sha256"]
+    if digest not in edges:
+        return None
+    # The reviewed node profile supplies data and envelope choices. Use content
+    # identity for graph edges so a file rename cannot restart a declaration.
+    seen = {digest}
+    next_space = _validate_automatic_space(root, edges[digest])
+    while digest in edges:
+        digest = sha256(core.canonical(edges[digest]) + b"\n").hexdigest()
+        if digest in seen:
+            raise ValueError("coarse_continuation_cycle")
+        seen.add(digest)
+    terminal = current["terminal"]
+    old_profiles = _automatic_space(root, old)["profiles"]
+    if (terminal.get("space_sha256") != old["sha256"]
+            or terminal.get("ranges") != len(old_profiles)
+            or {row["range_index"] for row in terminal.get("range_summaries", [])} != set(range(len(old_profiles)))
+            or current.get("range_waits")):
+        raise ValueError("coarse_continuation_terminal_scope")
+    if research.next_registered_evaluation(root) is not None:
+        return None
+    digest = sha256(core.canonical(next_space) + b"\n").hexdigest()
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        pin = _coarse_seal(root, paths._safe(root, f"freeze/generated_spaces/{digest}/SPACE.json"), next_space)
+    following = _automatic_request(root, pin, 0)
+    # Publish the declaration before checking per-profile input readiness.
+    # The original loop can wait or deduplicate a profile and offer another.
+    return _activate_request(root, request_sha, following, previous_scope=current["scope"])
+
+
 def _coarse_advance_scope(root, request, request_sha, scope):
     if research.next_registered_evaluation(root) is not None:
         return None  # Finish the original fine work before using the next frozen scope.
@@ -1344,6 +1386,14 @@ def _coarse_locked(root, request, request_sha):
             row["result"]["scope"] != scope) for row in pending.values()):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
         return COARSE_WAIT
+    # First consult the original terminal checkpoint before clearing a cursor
+    # whose loaded-source identity differs. Only fully settled work can move on.
+    if (automatic and not pending and current.get("automatic_space") == request["automatic_space"]
+            and current.get("range_index") == request["range_index"]
+            and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED" and current.get("fine_handoff_complete") is True
+            and (current.get("terminal") or {}).get("state") == "AUTOMATIC_DECLARATION_COMPLETE"
+            and not history.other_running(root, None) and runtime_context_v1.execution_guard(root)["ok"]):
+        return _automatic_continuation(root, request, request_sha, current)
     if automatic:
         cursors = [_coarse_plan(root, row)[1]["cursor"] for row in pending.values()]
         if current.get("automatic_space") == request["automatic_space"]:
