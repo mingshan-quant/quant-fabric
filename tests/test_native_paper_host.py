@@ -21,8 +21,9 @@ def fixture_state():
 
 
 class Engine:
-    def __init__(self,parent,spec,view):
+    def __init__(self,parent,spec,view,cid=None):
         self.parent,self.spec,self.view=parent,spec,view
+        self.cid=cid or '8'*64
         self.calls=[];self.ids=[];self.last_object=None;self.count=0;self.lose=None
         self.terminal=None
         self.retirement=None
@@ -36,7 +37,7 @@ class Engine:
         elif op=='image':result='{"Env":["PATH=/bin"]}'
         elif op=='run':result='"PAPER_INPUTS_AND_DIRECTORY_VERIFIED"'
         elif op=='create':
-            self.count+=1;cid='8'*64;self.ids=[cid];result=cid
+            self.count+=1;cid=self.cid;self.ids=[cid];result=cid
             opts=lambda k:[args[i+1] for i,v in enumerate(args) if v==k]
             mounts=[]
             for raw in opts('--mount'):
@@ -244,40 +245,88 @@ class HostPaper(unittest.TestCase):
         self.assertEqual(self.engine.count,0)
         self.assertEqual(self.state,{'native_history':{'phase':'old-four-arms'}})
 
-    def test_rollover_keeps_the_original_container_until_proven_finished(self):
-        original_forward = self.mon.forward
+    def test_rollover_retains_original_and_recovers_a_later_independent_paper(self):
         self.view['rollover'] = True
-        self.tick();self.tick()
-        later = datetime.fromisoformat(self.view['expires_at'])+timedelta(seconds=1)
-        following = dict(self.view,package_sha256='3'*64,package_id='research-01-forward-'+'4'*32,
-            checkpoint_id='4'*64,expires_at=(later+timedelta(minutes=15)).isoformat())
-        self.engine.view = following
-        original = self.mon.call
-
-        def archived_view(args,timeout=20):
-            if args[0] == 'exec' and args[-1] == self.view['checkpoint_id']:
-                self.engine.calls.append(args)
-                return subprocess.CompletedProcess(args,0,json.dumps(self.view).encode(),b'')
-            return original(args,timeout)
-
-        self.mon.call = archived_view
         self.tick()
-        self.assertEqual(self.state['native_paper']['view'],self.view)
-        self.assertEqual(self.engine.count,1)
-        with patch.object(paper,'datetime',wraps=datetime) as clock:
-            clock.now.return_value = later
+        self.tick()
+        old = self.engine
+        old_deadline = datetime.fromisoformat(self.view['expires_at'])
+        equal = dict(self.view, package_sha256='3'*64, package_id='research-01-forward-'+'4'*32, checkpoint_id='4'*64)
+        following = dict(equal, expires_at=(old_deadline+timedelta(minutes=15)).isoformat())
+        other = Engine(self.parent, self.spec, following, cid='9'*64)
+        current = equal
+
+        def dispatch(args, timeout=20):
+            op = args[0]
+            if op == 'exec' and args[8] == self.mon.reader:
+                value = {self.view['checkpoint_id']: self.view, following['checkpoint_id']: following}.get(args[-1], current)
+                return subprocess.CompletedProcess(args, 0, json.dumps(value).encode(), b'')
+            target = other if any(other.cid in arg or following['package_sha256'] in arg for arg in args[1:]) else old
+            return target.call(args, timeout)
+
+        def inspect(cid):
+            return (other if cid == other.cid else old).inspect(cid)
+
+        self.mon.call = dispatch
+        self.mon.inspect = inspect
+        self.tick()
+        self.assertEqual(other.count, 0)
+        self.assertNotIn('native_paper_following', self.state)
+
+        current = dict(following, origin_trial_record_id='6'*64)
+        self.tick()
+        self.assertEqual(other.count, 0)
+        self.assertEqual(self.state['native_paper_following']['reason'], 'paper_following_registration_changed')
+
+        current = following
+        other.lose = 'create'
+        self.tick()
+        self.assertEqual(self.state['native_paper_following']['phase'], 'CREATE_INTENT')
+        self.assertEqual(self.state['native_paper']['container_id'], old.cid)
+        self.assertEqual(old.last_object['State']['Status'], 'running')
+
+        # Reload the Host after losing the create result. The exact named
+        # successor is recovered while the original keeps its own writable book.
+        self.state = deepcopy(self.saved[-1])
+        self.mon = paper.Monitor(config=self.spec, forward_sha='a'*64, parent=self.parent, image=host.IMAGE,
+            call=dispatch, inspect=inspect, state=self.state, persist=lambda s:self.saved.append(deepcopy(s)),
+            module_bytes=self.module)
+        other.lose = 'start'
+        self.tick()
+        self.assertEqual(self.state['native_paper_following']['phase'], 'START_INTENT')
+        self.assertTrue(other.last_object['State']['Running'])
+        self.tick()
+        self.assertEqual(self.state['native_paper']['phase'], 'RUNNING')
+        self.assertEqual(self.state['native_paper_following']['phase'], 'RUNNING')
+        self.assertEqual(self.state['native_paper_following']['container_id'], other.cid)
+        self.assertEqual(old.count, 1)
+        self.assertEqual(other.count, 1)
+        for engine in (old, other):
+            output, = (mount for mount in engine.last_object['Mounts'] if mount['RW'])
+            self.assertEqual(output['Destination'], paper.PAPERS+'/'+engine.view['package_sha256'])
+
+        # A third pointer must not displace either live paper or its
+        # immutable preregistration. No stop is sent to make room.
+        current = dict(following, package_sha256='5'*64, checkpoint_id='5'*64,
+            expires_at=(old_deadline+timedelta(minutes=30)).isoformat())
+        self.tick()
+        self.assertFalse(any(c[0] == 'stop' for c in old.calls + other.calls))
+        self.assertEqual(old.count, 1)
+        self.assertEqual(other.count, 1)
+
+        current = following
+        old.last_object['State'].update(Status='exited', Running=False, ExitCode=0)
+        old.terminal = dict(state='EXPIRED_FLAT')
+        with patch.object(paper, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = old_deadline+timedelta(seconds=1)
             self.tick()
-            self.assertEqual(self.state['native_paper']['phase'],'RUNNING')
-            self.assertEqual(self.engine.count,1)
-            self.engine.last_object['State'].update(Status='exited',Running=False,ExitCode=0)
-            self.engine.terminal = dict(state='EXPIRED_FLAT')
+            self.assertEqual(self.state['native_paper']['phase'], 'FINISHED')
+            self.assertEqual(self.state['native_paper']['terminal'], old.terminal)
             self.tick()
-            self.assertEqual(self.state['native_paper']['phase'],'FINISHED')
-            self.engine.ids=[]
-            self.tick()
-        self.assertEqual(self.engine.count,2)
-        self.assertEqual(self.state['native_paper']['view'],following)
-        self.assertEqual(self.mon.forward,original_forward)
+        self.assertNotIn('native_paper_following', self.state)
+        self.assertEqual(self.state['native_paper']['view'], following)
+        self.assertEqual(self.state['native_paper']['container_id'], other.cid)
+        self.assertEqual([c[1] for c in other.calls if c[0] == 'start'], [other.cid])
 
     def test_disabled_no_calls_and_code_is_pinned(self):
         self.assertIsNone(host.paper_monitor({},None,None,None,{},None))
