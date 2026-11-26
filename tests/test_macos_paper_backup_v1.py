@@ -252,7 +252,8 @@ class Papers(unittest.TestCase):
         models = cohort / "rolling/user_data/models/model-id"
         models.mkdir(parents=True)
         (models / "pair_dictionary.json").write_bytes(b'{"fixture":true}')
-        for member in B.PROSPECTIVE_PUBLIC:
+        for member in B.PROSPECTIVE_PUBLIC + B.PROSPECTIVE_QUALIFICATION_ORIGINALS:
+            (cohort / member).parent.mkdir(parents=True, exist_ok=True)
             (cohort / member).write_bytes(B.wire(dict(member=member)))
         return volume_root, "qf-other-prospective-volume", "r1314"
 
@@ -260,7 +261,7 @@ class Papers(unittest.TestCase):
         scope = self.prospective_fixture()
         raw, meta = self.capture(paper_prospective=scope)
         prefix = "papers/prospective_cohorts/r1314/"
-        expected = set(B.PROSPECTIVE_PUBLIC) | {
+        expected = set(B.PROSPECTIVE_PUBLIC + B.PROSPECTIVE_QUALIFICATION_ORIGINALS) | {
             "rolling/trades.dryrun.sqlite", "baseline/trades.dryrun.sqlite",
             "rolling/user_data/models/model-id/pair_dictionary.json",
         }
@@ -269,11 +270,23 @@ class Papers(unittest.TestCase):
         restored = self.root / "restored"; restored.mkdir()
         proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
         self.assertEqual(proof["paper_prospective"], dict(volume=scope[1], cohort=scope[2]))
+        self.assertIs(proof["paper_qualification_originals"], True)
         for arm in ("rolling", "baseline"):
             with contextlib.closing(sqlite3.connect(restored / prefix / arm / "trades.dryrun.sqlite")) as conn:
                 self.assertEqual(conn.execute("SELECT arm FROM trades").fetchall(), [(arm,)])
-        for name in B.PROSPECTIVE_PUBLIC:
+        for name in B.PROSPECTIVE_PUBLIC + B.PROSPECTIVE_QUALIFICATION_ORIGINALS:
             self.assertEqual((restored / prefix / name).read_bytes(), (scope[0] / scope[2] / name).read_bytes())
+        # The original cohort qualification reads these three inputs by physical path.
+        qualification_inputs = ("frozen-paper-fee-original.json", "frozen-risk-original.json",
+                                "records/qfthin_research.jsonl")
+        for member in qualification_inputs:
+            self.assertIn(prefix + member, meta["files"])
+        with patch.object(B, "PROSPECTIVE_QUALIFICATION_ORIGINALS", ()):
+            old_raw, _ = self.capture(paper_prospective=scope)
+        old_restored = self.root / "old-restored"; old_restored.mkdir()
+        old_proof = B.restore_tree(old_raw, old_restored, modules=(existing.S, existing.F))
+        self.assertEqual(old_proof["paper_prospective"], proof["paper_prospective"])
+        self.assertIs(old_proof["paper_qualification_originals"], False)
         (scope[0] / scope[2] / "baseline/trades.dryrun.sqlite").unlink()
         with self.assertRaisesRegex(B.Refusal, "PAPER_DATABASE_REQUIRED"):
             self.capture(paper_prospective=scope)
@@ -416,6 +429,7 @@ class Papers(unittest.TestCase):
         receipt = B.decode((backup / (result["run_id"] + ".verified.json")).read_bytes())
         self.assertEqual(receipt["restore"]["paper_volume"], VOLUME)
         self.assertEqual(receipt["restore"]["paper_prospective"], dict(volume=prospective[1], cohort=prospective[2]))
+        self.assertIs(receipt["restore"]["paper_qualification_originals"], True)
         helpers = [a for a, k in fake.calls if a[3] == "run"]
         self.assertEqual(len(helpers), 3)
         self.assertFalse(any(x in ("pause", "stop", "kill") for a, k in fake.calls for x in a))
