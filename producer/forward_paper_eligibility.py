@@ -115,6 +115,14 @@ def verify_drawdown_policy_digest(expected, actual):
     _need(actual == _drawdown_policy_digest(expected), "original_drawdown_policy_changed")
 
 
+def registered_drawdown_policy_digest(promotion, configured):
+    if "drawdown_policy_sha256" not in promotion:
+        return configured
+    registered = _drawdown_policy_digest(promotion["drawdown_policy_sha256"])
+    _need(configured in (None, registered), "original_drawdown_policy_changed")
+    return registered
+
+
 def _drawdown_limit(path, refs, expected):
     risk = _read(path, refs)
     if expected is not None:
@@ -136,16 +144,20 @@ def _rows(path, refs, scope):
     return {"rows":rows}
 
 
+def verify_original_record(row, algorithms):
+    algorithm=algorithms.get(row["record_id"]);body={k:v for k,v in row.items()if k!="record_id"}
+    if algorithm=="CORE_CANONICAL_V1":raw=json.dumps(body,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
+    elif algorithm=="FREQAI_DEFAULT_JSON_V1":raw=json.dumps(body,sort_keys=True,allow_nan=False).encode()
+    else:raise MissingOriginal("record_digest_algorithm_required")
+    _need(hashlib.sha256(raw).hexdigest()==row["record_id"],"original_record_changed")
+
+
 def _ledger(value, algorithms, scope):
     experiment, origin, baseline = scope
     rows=value["rows"];chains={experiment:[],baseline:[]}
     for row in rows:
         if row.get("experiment_id")not in chains:continue
-        algorithm=algorithms.get(row["record_id"]);body={k:v for k,v in row.items()if k!="record_id"}
-        if algorithm=="CORE_CANONICAL_V1":raw=json.dumps(body,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()
-        elif algorithm=="FREQAI_DEFAULT_JSON_V1":raw=json.dumps(body,sort_keys=True,allow_nan=False).encode()
-        else:raise MissingOriginal("record_digest_algorithm_required")
-        _need(hashlib.sha256(raw).hexdigest()==row["record_id"],"original_record_changed")
+        verify_original_record(row, algorithms)
         chain=chains[row["experiment_id"]]
         _need(row.get("correction_of")== (chain[-1]["record_id"]if chain else None),"correction_parent_missing")
         _need(row["classification"]==("FREQAI_EXPERIMENT_CORRECTION"if chain else"FREQAI_EXPERIMENT"),"original_record_class")
@@ -273,10 +285,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         _need(original.get("classification") == "FORWARD_PREREGISTRATION"
               and original.get("experiment_id") == experiment, "original_experiment_binding")
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
-        if "drawdown_policy_sha256" in policy:
-            registered_risk = _drawdown_policy_digest(policy["drawdown_policy_sha256"])
-            _need(risk_original_sha256 in (None, registered_risk), "original_drawdown_policy_changed")
-            risk_original_sha256 = registered_risk
+        risk_original_sha256 = registered_drawdown_policy_digest(policy, risk_original_sha256)
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]
         _need(row in chains[baseline]and row==chains[baseline][-1],"registered_correction_missing")
         method=row["result"]["prospective_comparison"];_need(method==registration["method"],"registered_method_changed")

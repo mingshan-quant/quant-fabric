@@ -165,6 +165,27 @@ class ForwardPrepare(unittest.TestCase):
         frozen = P.E.read_plan(**resumed['frozen_read_plan_inputs'])
         self.assertEqual(frozen['validation']['kind'], 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION')
         self.assertEqual(frozen['validation']['origin_trial_record_id'], origin)
+        original_marker = marker.read_bytes()
+        older_marker = json.loads(original_marker)
+        frozen_risk = Path(older_marker['read_plan_inputs']['risk_path'])
+        original_frozen_risk = frozen_risk.read_bytes()
+        # Simulate a pre-support marker that froze an inconsistent risk file
+        # without saving the digest in its reader inputs. Keep the prereg intact.
+        older_marker['read_plan_inputs'].pop('risk_original_sha256')
+        different_risk = P.S.canonical(dict(drawdown_fraction='.99'))
+        frozen_risk.write_bytes(different_risk)
+        older_marker['files'][frozen_risk.name] = dict(bytes=len(different_risk),sha256=P.S.digest(different_risk))
+        older_marker.pop('body_sha256')
+        older_marker['body_sha256'] = P.S.digest(older_marker)
+        marker.write_bytes(P.S.canonical(older_marker))
+        older_selection = dict(selected,prepared_sha256=P.S.file_hash(marker))
+        with self.assertRaisesRegex(ValueError,'original_drawdown_policy_changed'):
+            P.resume_selected(self.root,older_selection,package_version='TEST_FORWARD',registration_identity=identity)
+        self.assertIn('original_drawdown_policy_changed',self.prepare(eligibility_inputs=inputs,
+            analysis_path=path,model_selection=selection)['missing'])
+        self.assertFalse((self.root/'packages').exists())
+        frozen_risk.write_bytes(original_frozen_risk)
+        marker.write_bytes(original_marker)
         self.assertFalse(frozen['validation']['counts_as_trial'])
         self.assertEqual(frozen['validation']['drawdown_price_basis'], P.E.SUCCESSOR_PRICE_BASIS)
 

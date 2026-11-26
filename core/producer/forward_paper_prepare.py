@@ -187,9 +187,18 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
     inputs=record['read_plan_inputs']
     signed=root/'packages'/pid
     has_package_directory=signed.is_dir() and not signed.is_symlink()
-    expected_risk = (risk_original_sha256 if risk_original_sha256 is not None
-                     else inputs.get('risk_original_sha256'))
     if not has_package_directory:
+        expected_risk = (risk_original_sha256 if risk_original_sha256 is not None
+                         else inputs.get('risk_original_sha256'))
+        if 'prereg.json' in originals:
+            prereg=json.loads(originals['prereg.json'])
+            promotion=prereg['result']['promotion']
+            if 'drawdown_policy_sha256' in promotion:
+                experiment, origin, _=E._registration(registration_identity)
+                E._need(prereg['record_id']==origin and prereg['experiment_id']==experiment,
+                        'prepare_origin')
+                E.verify_original_record(prereg,inputs['record_digest_algorithms'])
+                expected_risk=E.registered_drawdown_policy_digest(promotion,expected_risk)
         if expected_risk is not None:
             risk_name=Path(inputs['risk_path']).name
             E.verify_drawdown_policy_digest(expected_risk,S.digest(originals[risk_name]))
@@ -197,7 +206,7 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
             E._need(json.loads(originals['validation.json']).get('drawdown_price_basis')==E.SUCCESSOR_PRICE_BASIS,
                     'prepare_existing_drawdown_price_provenance')
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
-    state='PREPARED_SIGNED_RECOVERY' if has_package_directory and expected_risk is not None else 'PREPARED_UNSIGNED'
+    state='PREPARED_SIGNED_RECOVERY' if has_package_directory else 'PREPARED_UNSIGNED'
     return dict(state=state,packages=0,missing=[],publish_kwargs=kw,
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
 
