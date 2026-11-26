@@ -20,6 +20,7 @@ HUB = "https://47.239.19.85:18080"
 MAX_RESPONSE = 50000
 MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # explicit candidate, not the wire limit
 MAX_GZIP_RATIO = 64
+COMMISSION_REFRESH_LEAD_SECONDS = 60  # One 1m signal bar, without extending the quote's expiry.
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -482,14 +483,25 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
                     S.atomic_bytes(public_path, raw, 50_000)
         except (OSError,ValueError) as error:
             if diagnostics is not None:diagnostics['public_cache_error']=type(error).__name__
+    cached = None
+
+    def reuse_current(path, raw, costs):
+        S.sync_file(path,raw)
+        public(raw)
+        return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+
     if prior.get('scope_sha256')==key and prior.get('original_ref'):
         try:
             ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
             _,raw=P._raw(path)
             if len(raw)!=ref['bytes']or S.digest(raw)!=ref['sha256']:raise ValueError('native_current_commission_original_changed')
-            costs=projected(raw);S.sync_file(path,raw)
-            public(raw)
-            return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+            costs=projected(raw)
+            expiry=datetime.fromisoformat(json.loads(raw)['valid_until'].replace('Z','+00:00'))
+            if (signer is None or (expiry-datetime.fromisoformat(at.replace('Z','+00:00'))).total_seconds()>COMMISSION_REFRESH_LEAD_SECONDS
+                    or prior.get('early_probe_sha256')==ref['sha256']
+                    or prior.get('next_attempt_epoch',0)>time.time()):
+                return reuse_current(path,raw,costs)
+            cached=(path,raw,expiry)
         except (OSError,ValueError,KeyError):pass
     if prior.get('scope_sha256')==key and prior.get('next_attempt_epoch',0)>time.time():
         raise ValueError('native_current_commission_backoff')
@@ -506,6 +518,12 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             raise ValueError('native_current_commission_read_original')
         at=S.now()  # Includes source observations made while the GET was in flight.
         costs=projected(raw);path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
+        if cached is not None and datetime.fromisoformat(json.loads(raw)['valid_until'].replace('Z','+00:00'))<=cached[2]:
+            old_path,old_raw,_=cached
+            retained=projected(old_raw)
+            # One early probe per retained original. The expired path still retries.
+            S.atomic(state_path,{**prior,'early_probe_sha256':S.digest(old_raw)})
+            return reuse_current(old_path,old_raw,retained)
         wire=base64.b64decode(proof.pop('http_wire_body_base64'),validate=True)
         wire_path=root/'inbox/execution_commission'/(S.digest(wire)+'.http.'+
             ('gz'if proof['http_content_encoding']=='gzip'else'json'))
@@ -520,10 +538,19 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
     except Exception as error:
         if isinstance(error,S.LockBusy):raise
+        code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',str(error))else type(error).__name__
+        if cached is not None:
+            old_path,old_raw,_=cached
+            at=S.now()
+            try:retained=projected(old_raw)
+            except ValueError:pass  # The old packet may have expired while the GET was blocked.
+            else:
+                S.atomic(state_path,{**prior,'early_probe_sha256':S.digest(old_raw),'early_probe_error':code})
+                return reuse_current(old_path,old_raw,retained)
         failures=prior.get('failures',0)+1 if prior.get('scope_sha256')==key else 1
         S.atomic(state_path,{**prior,'state':'UNKNOWN_RETAIN_ORIGINALS','scope_sha256':key,
             'failures':failures,'error':type(error).__name__,
-            'error_code':str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',str(error))else type(error).__name__,
+            'error_code':code,
             'at':S.now(),
             'next_attempt_epoch':int(time.time()+min(3600,60*2**min(failures-1,6)))})
         raise
