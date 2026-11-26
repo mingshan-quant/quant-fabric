@@ -10,33 +10,9 @@ Mac mini研究、评价并签包，Hub按规则执行币安U本位合约并回�
 
 ## 谁做什么
 
-```mermaid
-flowchart LR
-  owner[明山：目标与授权] -.-> main
-  subgraph M[Mac mini 研究机]
-    data[数据：点时K线、资金费、标记价] --> gen[出题：按块生成、去重，块READY绑定成员清单] --> coarse[粗筛：整块批量] --> fine[细测：完整回放与留出窗] --> frozen[冻结未签包] --> paper[同包纸盘就绪] --> sign[签名策略包]
-    ledger[(Mini原账：按块登记、逐题结果、失败保留)]
-    coarse -->|结果| ledger
-    fine -->|结果| ledger
-    ledger -->|去重、存活率、实测成本| gen
-    frozen -->|合格冻结候选，与首次最小额并行| fwd[前向对照：与在役同窗比较]
-    fwd -->|加码、替换、退役的证据| ledger
-    fb[反馈消费] -->|持久处置| ledger
-  end
-  sign -->|签名HTTPS| hub[Hub：验签、规则实盘、风控对账]
-  fb -->|签名GET游标| hub
-  hub -->|原反馈页：成交、费用、资金费| fb
-  fb -->|持久处置后ACK| hub
-  main[Main：Mini上Codex，施工、合入、现场采用] -.维护.-> M
-  main -.维护.-> hub
-  local[本机Claude：Main按需调用] -.代码审查.-> main
-  local -.只读现场核证.-> M
-  local -.只读现场核证.-> hub
-  gpt[GPT：复核、供题、写域内PR] -.原件互审.-> main
-  cloud[云端Claude：独立审计，每3小时] -.原件互审.-> main
-  hermes[Hermes：Hub巡查与日报] -.-> hub
-  dot[dot：各席活性守望] -.-> main
-```
+![系统总图：Mac mini 研究到 Hub 实盘再回到研究的闭环，以及各席分工](docs/overview.svg)
+
+图源与修改方法见 [docs/overview.md](docs/overview.md)。
 
 上图画的是规则链路，不代表各段已经接线。各层放行规则与中筛何时启用见[流水线](PIPELINE.md)；首次最小额与前向并行，加码和替换看前向对照（SOP S24/S25）；产量目标见[流水线第5节](PIPELINE.md#5-变更与每轮验收)，现在卡在哪一层看[#233](https://github.com/aba415319ming/quant-fabric/issues/233)顶部。工程从[AGENTS](AGENTS.md)续接；规则读[根SOP](SOP.md)，分工见[职责](ROLES_SCOREBOARD.md)。各席互审具体改动与结论，范围以职责为准；不增GPT放行或现场权限。
 
