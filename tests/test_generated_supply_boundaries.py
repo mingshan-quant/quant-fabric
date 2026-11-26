@@ -851,6 +851,7 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
 
+    @patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="a" * 64)
     def test_archive_reuses_only_intact_decided_equivalent_rejections(self):
         old, _, _ = self.ended_declaration()
         source = self.archive_source("20261018", "20261102")
@@ -882,6 +883,27 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             self.assertEqual({row["prior_decided_record"] for row in reused["rejected"]},
                              {original_decision["record_id"]})
             self.assertTrue(journal.read_bytes().startswith(prefix))
+
+            self.assertEqual(supply._reuse_coarse_rejections(
+                self.root, ready["members"], ready["minimum_trades"] + 1, {}), {})
+            # A matching archive under a different evaluator still has work.
+            manifest["download_receipt"]["transfer_attempt"] = "new evaluator"
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+                self.drive()
+            self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
+
+            # Damaged retained evidence must be visible and never reused.
+            manifest["download_receipt"]["transfer_attempt"] = "corrupt prior outcome"
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            damaged = base / "members" / (next(iter(ready["members"])) + ".json")
+            member_bytes = damaged.read_bytes()
+            damaged.write_bytes(b" " + member_bytes[1:])
+            with self.assertRaisesRegex(ValueError, "historical_input_changed"):
+                self.drive()
+            damaged.write_bytes(member_bytes)
+            self.drive()
+            self.assertEqual(self.origins()[-1]["result"]["members"], [])
 
             # If the referenced evidence disappeared, allow the same input to run.
             for path in (base / "members").glob("*.json"):

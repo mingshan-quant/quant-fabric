@@ -782,8 +782,9 @@ def _coarse_evaluation_key(root, trial, spec, reserved):
     manifest_pin = plan.pop("raw_funding_manifest")
     identity = plan["recipe_identity"]
     if (manifest_pin["path"] != str(data / "MANIFEST.json")
-            or identity.pop("raw_funding_manifest_sha256") != manifest_pin["sha256"]):
+            or identity.get("raw_funding_manifest_sha256") != manifest_pin["sha256"]):
         return None
+    del identity["raw_funding_manifest_sha256"]
     manifest = _read(data, manifest_pin)
     name = identity["pair"].replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
     funding = manifest["download_receipt"]["funding_completion"][name]
@@ -797,6 +798,9 @@ def _coarse_evaluation_key(root, trial, spec, reserved):
 
 def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
     """Link equivalent negative outcomes without transferring any survivor allocation."""
+    source = os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", source):
+        return {}
     wanted = {}
     for trial, spec in specs.items():
         key = _coarse_evaluation_key(root, trial, spec, reserved)
@@ -812,16 +816,14 @@ def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
         if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
             continue
         block, state = row["experiment_id"], body["state"]
-        if state == "READY" and body["members"] and research._offline_record_digest_valid(row):
+        if (state == "READY" and body["members"] and body.get("node_source_manifest_sha256") == source
+                and research._offline_record_digest_valid(row)):
             open_blocks[block] = row, row
             continue
         if block not in open_blocks:
             continue
         origin, previous = open_blocks.pop(block)
-        try:
-            _coarse_link(origin, previous, row)
-        except ValueError:
-            continue
+        _coarse_link(origin, previous, row)
         if state in ("RUNNING", "RESULT"):
             open_blocks[block] = origin, row
         if state != "DECIDED":
@@ -830,26 +832,29 @@ def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
             base, ready = _coarse_plan(root, origin)
             if ready["minimum_trades"] != minimum_trades:
                 continue
+            prior_specs = ready["members"]
+            if not any(spec["as_of"] in cutoffs for spec in prior_specs.values()):
+                continue
             output = previous["result"]["output"]
             if output["path"] != str(base / "RESULT.json"):
-                continue
+                raise ValueError("coarse_result_path")
             members = _read(root, output)["members"]
-        except (FileNotFoundError, KeyError, ValueError):
+        except FileNotFoundError:
             # Old evidence may no longer be retained. The new work remains eligible.
             continue
         for member in members:
-            if member["state"] not in ("REJECT", "INSUFFICIENT"):
+            if member["state"] != "REJECT":
                 continue
             trial = member["trial"]
             try:
-                prior_spec = ready["members"][trial]
+                prior_spec = prior_specs[trial]
                 if prior_spec["as_of"] not in cutoffs:
                     continue
                 key = _coarse_evaluation_key(root, trial, prior_spec, reserved)
                 if key not in wanted:
                     continue
                 _coarse_member_evidence(base, origin, member)
-            except (FileNotFoundError, KeyError, ValueError):
+            except FileNotFoundError:
                 continue
             for target in wanted.pop(key):
                 reused[target] = dict(trial=target, reason="EQUIVALENT_EVALUATION_REUSED",
