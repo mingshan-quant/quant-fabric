@@ -25,6 +25,7 @@ PROSPECTIVE_PUBLIC = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
                       "rolling/QUALIFICATION_INPUTS.json", "rolling/MODEL_PUBLIC_CONFIG.json")
 PROSPECTIVE_QUALIFICATION_ORIGINALS = ("frozen-paper-fee-original.json", "frozen-risk-original.json",
                                         "records/qfthin_research.jsonl")
+RETURN_PAPER_ORIGINALS = ("strategies/FORWARD.json", "SOURCE_PLAN.json", "CANDIDATE.json", "strategies/strategy.py")
 RW = ("freeze", "handoff", "inbox", "items", "outbox", "packages", "records", "state", "strategies")
 NODE_CMD = ["-I","-B","-X","pycache_prefix=/qf/runtime/tmp/fresh-pycache",
  "/qf/runtime/producer/node_runtime_v1.py","--inside-native-resident","--root","/qf/runtime",
@@ -397,7 +398,48 @@ def frozen_paper_inventory(root, paths, dirs, ids, databases):
                         need(include(archive / locator.name), 'PAPER_FROZEN_OUTCOME_MISSING')
 
 
+def return_paper_member(name):
+ parts=PurePosixPath(name).parts
+ if len(parts)>=3 and parts[0]=='papers'and re.fullmatch(r'return1h-[0-9a-f]{64}',parts[1]):
+  return '/'.join(parts[2:])
+
+
+def return_paper_bundle(group,raws):
+ """Verify only the published unsigned return bundle; never load its strategy."""
+ need(set(raws)==set(RETURN_PAPER_ORIGINALS),'PAPER_RETURN_ORIGINAL_SET')
+ frozen,plan,candidate=(decode(raws[n])for n in RETURN_PAPER_ORIGINALS[:3])
+ need(frozen.get('schema')=='generated_return_forward/v1'
+  and frozen.get('economic_qualification')=='NOT_GRANTED'
+  and frozen.get('counts_as_new_hypothesis')is False,'PAPER_RETURN_SCOPE')
+ need(frozen['parent_trial_id']==candidate['trial_id']and frozen['candidate_id']==candidate['candidate_id']
+  and frozen['parent_candidate']==plan['generated_candidate'],'PAPER_RETURN_PARENT')
+ for member,pin in (('SOURCE_PLAN.json',frozen['parent_plan']),('CANDIDATE.json',frozen['parent_candidate'])):
+  need(len(raws[member])==pin['bytes']and sha(raws[member])==pin['sha256'],'PAPER_RETURN_PIN')
+ source=raws['strategies/strategy.py'];mechanism=plan['source_files']['producer/historical_return_strategy.py']
+ need(sha(source)==frozen['strategy_sha256']and mechanism['sha256']==frozen['mechanism_sha256']
+  and sha(source[:mechanism['bytes']])==mechanism['sha256'],'PAPER_RETURN_PIN')
+ execution=frozen['execution']
+ need(execution.get('dry_run')is True and plan['base_config'].get('dry_run')is True
+  and execution.get('exchange')==dict(name='binance',pair_whitelist=[frozen['pair']],
+   pair_blacklist=[],skip_pair_validation=False,enable_ws=False),'PAPER_RETURN_KEYLESS')
+ # These originals are public inputs. The executable config is deliberately
+ # excluded, as are process locks, caches and unrelated paper directories.
+ pending=[execution,plan['base_config']]
+ while pending:
+  value=pending.pop()
+  if type(value)is dict:
+   need(not any(str(k).lower()in('key','secret','password','passphrase','apikey','api_key','token',
+    'privatekey','private_key','walletaddress','api_server','telegram')and v not in(None,'',[],{})
+    for k,v in value.items()),'PAPER_RETURN_KEYLESS')
+   pending.extend(value.values())
+  elif type(value)is list:pending.extend(value)
+ identity={k:frozen[k]for k in('parent_trial_id','pair','settings','forward_start','observation_end','strategy_sha256','execution')}
+ canonical=(json.dumps(identity,sort_keys=True,separators=(',',':'),allow_nan=False)+'\n').encode()
+ need(group=='return1h-'+sha(canonical),'PAPER_RETURN_IDENTITY')
+
+
 def paper_path(name):
+ if return_paper_member(name)in RETURN_PAPER_ORIGINALS:return True
  spec=frozen_paper_spec(name)
  if name.startswith(FROZEN_PAPER+'/'):return spec is not None and spec[0]!='directory'
  if name.startswith(PROSPECTIVE_PAPER+'/'):
@@ -458,15 +500,26 @@ def paper_inventory(root,cohort=None,empty_mountpoint=None):
   if not group.is_dir()and cohort is None:continue
   need(group.is_dir()and not group.is_symlink()and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',group.name),'PAPER_DIRECTORY')
   nested=group.parent!=root;db=group/'trades.dryrun.sqlite';models=group/'user_data/models'
+  generated=cohort is None and not nested and re.fullmatch(r'return1h-[0-9a-f]{64}',group.name)is not None
+  if generated:
+   complete=all(os.path.lexists(group/n)for n in RETURN_PAPER_ORIGINALS)
+   # Complete immutable originals survive before first start and after restore,
+   # without reconstructing config or creating a DB. Only an unpublished partial
+   # directory may wait; config/DB means missing originals are corruption.
+   if not complete and not os.path.lexists(group/'config.json')and not os.path.lexists(db):continue
+   originals={n:read_file(group/n,MINI_LIMITS['file'],False)for n in RETURN_PAPER_ORIGINALS}
+   return_paper_bundle(group.name,originals)
   has_models=group.name=='rolling' if cohort is not None else not nested and models.exists()
-  if cohort is None and not nested and not db.exists()and not has_models:continue
-  need(not db.is_symlink()and db.is_file(),'PAPER_DATABASE_REQUIRED')
+  if generated:has_models=False
+  if not generated and cohort is None and not nested and not db.exists()and not has_models:continue
+  if not generated or os.path.lexists(db):need(not db.is_symlink()and db.is_file(),'PAPER_DATABASE_REQUIRED')
   for parent in(group.parent,group):
    if parent!=root:dirs[prefix+'/'+str(parent.relative_to(root))]=stat.S_IMODE(parent.lstat().st_mode)
   if has_models:
    if cohort is not None:physical(group/'user_data')
    dirs[prefix+'/'+str(group.relative_to(root))+'/user_data']=stat.S_IMODE((group/'user_data').lstat().st_mode)
-  selected=[db]
+  selected=([group/'strategies',*(group/n for n in RETURN_PAPER_ORIGINALS)]if generated else [])
+  if db.exists():selected.append(db)
   if has_models:
    need(models.is_dir()and not models.is_symlink(),'PAPER_MODELS_DIRECTORY')
    selected += [models,*sorted(models.rglob('*'))]
@@ -772,6 +825,12 @@ def validate_archive(data,limits=None):
    p=Path(m.name);need(p.suffix.lower()not in(".pem",".key")
     and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"ARCHIVE_SECRET")
   paper={n for n in files if n.startswith('papers/')}
+  return_groups={PurePosixPath(n).parts[1]for n in paper if return_paper_member(n)in RETURN_PAPER_ORIGINALS}
+  for group in return_groups:
+   prefix='papers/'+group+'/'
+   need(all(prefix+n in files for n in RETURN_PAPER_ORIGINALS)
+    and prefix+'strategies'in dirs and prefix[:-1]in dirs,'PAPER_RETURN_ORIGINAL_SET')
+   return_paper_bundle(group,{n:tf.extractfile(prefix+n).read(limits['file']+1)for n in RETURN_PAPER_ORIGINALS})
   prospective_members={n for n in files.keys()|dirs.keys() if n==PROSPECTIVE_PAPER or n.startswith(PROSPECTIVE_PAPER+'/')}
   prospective=meta.get('paper_prospective')
   if prospective is not None:
@@ -963,7 +1022,7 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
+  verify_source,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_bundle,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
@@ -975,6 +1034,7 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
+  +"RETURN_PAPER_ORIGINALS="+repr(RETURN_PAPER_ORIGINALS)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
  elif action=="capture":
