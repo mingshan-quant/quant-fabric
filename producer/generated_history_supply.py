@@ -664,6 +664,12 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             _coarse_wait(root, "WAIT_GENERATED_INPUT", trial=trial, reasons=["PREPARATION_UNREADY"])
             return COARSE_WAIT
         specs[trial] = spec
+    space = request.get("automatic_space")
+    if specs and space and "archive_slot" in _read(root, space):
+        reused = _reuse_coarse_rejections(root, specs, campaign["selection"]["minimum_trades"], reserved)
+        rejected.extend(reused.values())
+        for trial in reused:
+            del specs[trial]
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         scanned = page["scanned_total"]
@@ -760,6 +766,96 @@ def _coarse_latest(root, origin):
         _coarse_link(origin, state, row)
         state = row
     return state
+
+
+def _coarse_evaluation_key(root, trial, spec, reserved):
+    """Ignore custody changes only when the selected replay inputs are identical."""
+    plan = _read(root, spec["inputs"]["plan"])
+    if (spec["backend"] != "NATIVE_RULE_BACKTEST" or "generated_candidate" not in plan
+            or paths.research_reserved_overlap(reserved, [history.generated_input_span(plan)])):
+        return None
+    candidate = _read(root, plan["generated_candidate"])
+    # Revalidate the evaluator digest before replacing the envelope digest.
+    history._generated_return(plan, trial)
+    del plan["generated_candidate"]
+    data = paths._safe(root, plan.pop("datadir"))
+    manifest_pin = plan.pop("raw_funding_manifest")
+    identity = plan["recipe_identity"]
+    if (manifest_pin["path"] != str(data / "MANIFEST.json")
+            or identity.pop("raw_funding_manifest_sha256") != manifest_pin["sha256"]):
+        return None
+    manifest = _read(data, manifest_pin)
+    name = identity["pair"].replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
+    funding = manifest["download_receipt"]["funding_completion"][name]
+    if funding["verified_original_events"] is not True or not funding["pages"]:
+        return None
+    candidate.pop("trial_id")
+    candidate["frozen_context"]["evaluator"].pop("sha256")
+    spec_without_plan = {**spec, "inputs": {k: v for k, v in spec["inputs"].items() if k != "plan"}}
+    return core.digest([spec_without_plan, plan, candidate, funding])
+
+
+def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
+    """Link equivalent negative outcomes without transferring any survivor allocation."""
+    wanted = {}
+    for trial, spec in specs.items():
+        key = _coarse_evaluation_key(root, trial, spec, reserved)
+        if key is not None:
+            wanted.setdefault(key, []).append(trial)
+    reused = {}
+    cutoffs = {spec["as_of"] for spec in specs.values()}
+    open_blocks = {}
+    for row in _coarse_scan(root):
+        if not wanted:
+            break
+        body = row.get("result", {})
+        if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
+            continue
+        block, state = row["experiment_id"], body["state"]
+        if state == "READY" and body["members"] and research._offline_record_digest_valid(row):
+            open_blocks[block] = row, row
+            continue
+        if block not in open_blocks:
+            continue
+        origin, previous = open_blocks.pop(block)
+        try:
+            _coarse_link(origin, previous, row)
+        except ValueError:
+            continue
+        if state in ("RUNNING", "RESULT"):
+            open_blocks[block] = origin, row
+        if state != "DECIDED":
+            continue
+        try:
+            base, ready = _coarse_plan(root, origin)
+            if ready["minimum_trades"] != minimum_trades:
+                continue
+            output = previous["result"]["output"]
+            if output["path"] != str(base / "RESULT.json"):
+                continue
+            members = _read(root, output)["members"]
+        except (FileNotFoundError, KeyError, ValueError):
+            # Old evidence may no longer be retained. The new work remains eligible.
+            continue
+        for member in members:
+            if member["state"] not in ("REJECT", "INSUFFICIENT"):
+                continue
+            trial = member["trial"]
+            try:
+                prior_spec = ready["members"][trial]
+                if prior_spec["as_of"] not in cutoffs:
+                    continue
+                key = _coarse_evaluation_key(root, trial, prior_spec, reserved)
+                if key not in wanted:
+                    continue
+                _coarse_member_evidence(base, origin, member)
+            except (FileNotFoundError, KeyError, ValueError):
+                continue
+            for target in wanted.pop(key):
+                reused[target] = dict(trial=target, reason="EQUIVALENT_EVALUATION_REUSED",
+                    economic_result="NOT_EVALUATED", prior_trial=trial,
+                    prior_decided_record=row["record_id"], prior_result_sha256=member["sha256"])
+    return reused
 
 
 def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
@@ -913,11 +1009,11 @@ def _coarse_survivors(root, scope, block_counts, *, automatic=False, after=None,
         raise ValueError("coarse_handoff_cursor_missing")
 
 
-def _coarse_fine_plan(root, trial, origin, decided, member):
-    base, ready = _coarse_plan(root, origin)
+def _coarse_member_evidence(base, origin, member):
+    trial = member["trial"]
     member_path = base / "members" / (trial + ".json")
-    if member["path"] != str(member_path) or member["trades"] < ready["minimum_trades"]:
-        raise ValueError("coarse_fine_member_binding")
+    if not re.fullmatch(r"rg1_[0-9a-f]{64}", trial) or member["path"] != str(member_path):
+        raise ValueError("coarse_member_binding")
     evidence = history.pinned(dict(path=str(member_path), bytes=member_path.stat().st_size,
                                    sha256=member["sha256"]), limit=64_000_000)
     with evidence.open("rb") as stream:
@@ -928,9 +1024,16 @@ def _coarse_fine_plan(root, trial, origin, decided, member):
     value = finished["value"]
     if (finished["registration_record_id"] != origin["record_id"]
             or finished["sha256"] != core.digest(value) or value["candidate"] != trial
-            or value["state"] != "ADVANCE" or len(value["trades"]) != member["trades"]
+            or value["state"] != member["state"] or len(value["trades"]) != member["trades"]
             or value["costs"] != member["costs"]):
-        raise ValueError("coarse_fine_member_result")
+        raise ValueError("coarse_member_result")
+
+
+def _coarse_fine_plan(root, trial, origin, decided, member):
+    base, ready = _coarse_plan(root, origin)
+    if member["trial"] != trial or member["state"] != "ADVANCE" or member["trades"] < ready["minimum_trades"]:
+        raise ValueError("coarse_fine_member_binding")
+    _coarse_member_evidence(base, origin, member)
     spec = ready["members"][trial]
     plan = _read(root, spec["inputs"]["plan"])
     plan["counts_as_new_hypothesis"] = False

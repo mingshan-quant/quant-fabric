@@ -851,6 +851,57 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
 
+    def test_archive_reuses_only_intact_decided_equivalent_rejections(self):
+        old, _, _ = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102")
+        self.archive_policy(old, [source])
+        finish = self.fixture.complete_automatic_block
+        journal = self.root / "records/qfthin_research.jsonl"
+        source_file = Path(source["path"])
+        manifest = supply._read(self.root, source)
+        funding = manifest["download_receipt"]["funding_completion"]["BTC_USDT_USDT-1h-funding_rate.json"]
+        with patch.object(supply, "_coarse_result", side_effect=lambda *args, **kw: finish(*args, verdict="REJECT", **kw)):
+            self.drive()
+            origin = self.origins()[-1]
+            original_decision = supply._coarse_latest(self.root, origin)
+            base, ready = supply._coarse_plan(self.root, origin)
+            prior_ids = set(ready["members"])
+            prefix = journal.read_bytes()
+            self.assertEqual(len(prior_ids), 2)
+            self.assertEqual(original_decision["result"]["state"], "DECIDED")
+
+            manifest["download_receipt"]["transfer_attempt"] = "same evaluation, new envelope"
+            copied = self.fixture.pin(source_file, manifest)
+            self.archive_policy(old, [copied])
+            self.drive()
+            reused_origin = self.origins()[-1]
+            _, reused = supply._coarse_plan(self.root, reused_origin)
+            self.assertEqual(reused["members"], {})
+            self.assertEqual({row["prior_trial"] for row in reused["rejected"]}, prior_ids)
+            self.assertEqual({row["reason"] for row in reused["rejected"]}, {"EQUIVALENT_EVALUATION_REUSED"})
+            self.assertEqual({row["prior_decided_record"] for row in reused["rejected"]},
+                             {original_decision["record_id"]})
+            self.assertTrue(journal.read_bytes().startswith(prefix))
+
+            # If the referenced evidence disappeared, allow the same input to run.
+            for path in (base / "members").glob("*.json"):
+                path.unlink()
+            manifest["download_receipt"]["transfer_attempt"] = "missing prior outcome"
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            self.drive()
+            self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
+
+            # Change just the exact settlement event, keeping the SDK candles untouched.
+            page = funding["pages"][0]
+            path = source_file.parent / page["path"]
+            events = json.loads(path.read_bytes())
+            events[0]["fundingRate"] = "0.0002"
+            page.update({k: v for k, v in self.fixture.pin(path, events).items() if k != "path"})
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            self.drive()
+            self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
+            self.assertTrue(journal.read_bytes().startswith(prefix))
+
     def test_archive_gap_cannot_hide_changed_mark_or_funding_bytes(self):
         old, _, prefix = self.ended_declaration()
         source = self.archive_source("20261018", "20261102", gap=True)

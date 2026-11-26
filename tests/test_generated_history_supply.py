@@ -145,7 +145,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             templates={symbol: self.pin(self.root / (metal + "-template.json"), plan)})
         return profile
 
-    def complete_automatic_block(self, root, origin, base, ready, **kwargs):
+    def complete_automatic_block(self, root, origin, base, ready, *, verdict="ADVANCE", **kwargs):
         """Deterministic evaluator fixture; real READY/result/decision writes."""
         self.assertIsNone(kwargs.get("reserved_interval"))
         binding = dict(kind=supply.COARSE_KIND, registration_record_id=origin["record_id"])
@@ -153,13 +153,14 @@ class NativeGeneratedSupply(unittest.TestCase):
                                         correction_of=origin["record_id"])
         members = []
         for index, trial in enumerate(ready["members"]):
-            value = dict(candidate=trial, state="ADVANCE", costs={"net_usdt": str(index + 1)}, trades=[{}, {}])
+            net = index + 1 if verdict == "ADVANCE" else -(index + 1)
+            value = dict(candidate=trial, state=verdict, costs={"net_usdt": str(net)}, trades=[{}, {}])
             pin = supply._coarse_seal(root, base / "members" / (trial + ".json"), dict(
                 registration_record_id=origin["record_id"], value=value, sha256=supply.core.digest(value)))
-            members.append(dict(trial=trial, state="ADVANCE", trades=2, costs=value["costs"],
+            members.append(dict(trial=trial, state=verdict, trades=2, costs=value["costs"],
                                 path=pin["path"], sha256=pin["sha256"]))
         output = supply._coarse_seal(root, base / "RESULT.json", dict(members=members, rejected=ready["rejected"],
-            advance=[item["trial"] for item in members], ranking_eligible=False))
+            advance=[item["trial"] for item in members if item["state"] == "ADVANCE"], ranking_eligible=False))
         result = research.append_trial(root, origin["experiment_id"], dict(binding, state="RESULT", output=output),
                                        correction_of=running["record_id"])
         return research.append_trial(root, origin["experiment_id"], dict(binding, state="DECIDED", result=result["record_id"]),
