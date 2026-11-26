@@ -834,8 +834,23 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             terminal = json.loads(gzip.decompress(data.read_bytes()))[-1]
             self.assertEqual(terminal[1:], [100, 100, 100, 100, 0])
         final = journal.read_bytes()
-        self.assertEqual(self.drive(), [None] * 20)
+        pointer = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(research, "next_registered_evaluation", wraps=research.next_registered_evaluation) as lookup:
+            self.assertEqual(self.drive(), [None] * 20)
+        lookup.assert_not_called()
         self.assertEqual(journal.read_bytes(), final)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
+
+        changed = supply.core.load(path)
+        changed["generated_archive_supply"]["block_size"] = 1
+        self.fixture.pin(path, changed)
+        with patch.object(research, "next_registered_evaluation", return_value={"state": "READY"}) as lookup:
+            self.assertIsNone(supply.refill(self.root))
+        lookup.assert_called_once_with(self.root)
+        with self.assertRaisesRegex(ValueError, "coarse_archive_policy"):
+            supply.refill(self.root)
+        self.assertEqual(journal.read_bytes(), final)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
 
     def test_changed_archive_bytes_cannot_publish_a_new_declaration(self):
         old, _, prefix = self.ended_declaration()

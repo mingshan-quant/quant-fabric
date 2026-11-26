@@ -1698,6 +1698,14 @@ def _automatic_continuation(root, request, request_sha, current):
             or {row["range_index"] for row in terminal.get("range_summaries", [])} != set(range(len(old_space["profiles"])))
             or current.get("range_waits")):
         raise ValueError("coarse_continuation_terminal_scope")
+    if digest not in edges and old_space.get("archive_slot") is not None:
+        try:
+            archive_exhausted = _archive_slot(archive, old_space) is None
+        except ValueError:
+            # Keep fine work ahead of diagnosing a malformed successor policy.
+            archive_exhausted = False
+        if archive_exhausted:
+            return None
     if research.next_registered_evaluation(root) is not None:
         return None
     if digest in edges:
