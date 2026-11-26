@@ -386,6 +386,73 @@ class Backups(unittest.TestCase):
    bad=copy.deepcopy(instance);bad['mounts'][name]=['paper-vol',writable]
    with self.subTest(paper_alias=name),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
     docker.paper_source('paper-vol',bad)
+ def test_nested_signer_paper_mount_matches_capture_cohort_and_preserves_native_root(self):
+  p,config,inspected=selector_fixture(self.root,forward=True)
+  target='/papers/r1314'
+  config['mount_contract'][target]=['prospective-vol',False]
+  config['mount_subpaths'][target]='r1314'
+  plist=plistlib.loads(p.read_bytes())
+  raw=B.wire(config)
+  fixed=Path(plist['ProgramArguments'][3]).with_name('RESIDENT_FIXED.json')
+  fixed.write_bytes(raw)
+  plist['ProgramArguments'][6]=B.sha(raw)
+  p.write_bytes(plistlib.dumps(plist))
+  selected=B.selector(p)
+  inspected['Mounts'].append(dict(Destination=target,Name='prospective-vol',RW=False,Type='volume',Driver='local'))
+  inspected['HostConfig']['Mounts'].append(dict(Target=target,Source='prospective-vol',ReadOnly=True,Type='volume',
+   VolumeOptions=dict(Subpath='r1314',NoCopy=True)))
+  instance=B.container_contract(selected,inspected)
+  calls=[]
+  def runner(argv,**kwargs):
+   volume=argv[-1]
+   calls.append(volume)
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(Name=volume,Driver='local',CreatedAt='fixed')),b'')
+  docker=B.Docker(selected,runner)
+  self.assertEqual(docker.paper_source('paper-vol',instance)['Name'],'paper-vol')
+  self.assertEqual(docker.paper_source('prospective-vol',instance,'r1314')['Name'],'prospective-vol')
+  for volume,cohort in (('paper-vol','r1314'),('prospective-vol',None),('unmounted','r1314'),
+                       ('prospective-vol','different')):
+   with self.subTest(volume=volume,cohort=cohort),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
+    docker.paper_source(volume,instance,cohort)
+  self.assertEqual(calls,['paper-vol','prospective-vol'])
+
+  directory=self.root/'no-capture'
+  scopes=({},dict(paper_volume='paper-vol'),dict(paper_prospective=('prospective-vol','r1314')))
+  with patch.object(B.Docker,'current',return_value=instance),patch.object(B.Docker,'helper')as helper:
+   for options in scopes:
+    for entry in (B.inspect_backup,B.once):
+     with self.subTest(options=options,entry=entry.__name__),self.assertRaisesRegex(B.Refusal,'PAPER_MOUNT_CAPTURE_SCOPE_REQUIRED'):
+      entry(p,directory,**options)
+   helper.assert_not_called()
+  self.assertFalse((directory/'RUN_STATE.json').exists())
+
+  for change,expected in (('wrong_subpath','SUBPATHS'),('inspect_rw','NAMED_MOUNTS'),
+   ('host_rw','PAPER_MOUNT_IDENTITY'),('host_wrong_volume','PAPER_MOUNT_IDENTITY'),
+   ('missing_nocopy','PAPER_MOUNT_IDENTITY'),('archive_shadow','NAMED_MOUNTS'),('alias','PAPER_MOUNT_ALIAS')):
+   bad=copy.deepcopy(inspected);pin=copy.deepcopy(selected)
+   mount=bad['Mounts'][-1];host=bad['HostConfig']['Mounts'][-1]
+   if change=='wrong_subpath':
+    host['VolumeOptions']['Subpath']=pin['subpaths']['/papers/r1314']='other'
+   elif change=='inspect_rw':
+    mount['RW']=pin['mounts']['/papers/r1314'][1]=True
+   elif change=='host_rw':
+    host['ReadOnly']=False
+   elif change=='host_wrong_volume':
+    host['Source']='unrelated'
+   elif change=='missing_nocopy':
+    del host['VolumeOptions']['NoCopy']
+   elif change=='archive_shadow':
+    reserved='/papers/native_frozen_rounds'
+    pin['mounts'][reserved]=pin['mounts'].pop(target)
+    pin['subpaths'][reserved]='native_frozen_rounds'
+    del pin['subpaths'][target]
+    mount['Destination']=host['Target']=reserved
+    host['VolumeOptions']['Subpath']='native_frozen_rounds'
+   elif change=='alias':
+    mount['Name']=host['Source']=pin['mounts'][target][0]='paper-vol'
+   with self.subTest(change=change),self.assertRaisesRegex(B.Refusal,expected):
+    B.container_contract(pin,bad)
+
  def test_selector_hash_symlink_mode_and_mount_counterexamples(self):
   p,c,v=selector_fixture(self.root);s=B.selector(p)
   for target,change in(("Pid",0),("Running",False),("Paused",True)):
