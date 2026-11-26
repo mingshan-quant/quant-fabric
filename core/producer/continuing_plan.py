@@ -874,8 +874,9 @@ def _profile_queue(value):
             "fixed_development_queue_v1", "fixed_development_queue_tail_v1"):
         return None
     entries = value.get("profiles")
-    if (set(value) - {"sealed_interval_utc"} != {"schema", "profiles"}
-            or not isinstance(entries, list) or not entries):
+    if (set(value) - {"sealed_interval_utc", "generated_space_continuations"} != {"schema", "profiles"}
+            or not isinstance(entries, list) or not entries
+            or type(value.get("generated_space_continuations", {})) is not dict):
         raise ValueError("research_queue_schema")
     if "sealed_interval_utc" in value:
         _sprint_interval(value["sealed_interval_utc"])

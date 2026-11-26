@@ -6,7 +6,10 @@ cursor writes are the actual implementation. These are not throughput or
 economic measurements. expectedFailure names an open requirement, not a pass.
 """
 from datetime import datetime, timezone
+from hashlib import sha256
+import json
 import os
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -28,9 +31,7 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         # unittest does not apply expectedFailure to setUp. Build and verify
         # evidence here so import/I/O/fixture errors cannot masquerade as an
         # expected gap; only the explicit desired-behaviour assertion may fail.
-        if self._testMethodName == "test_boundary_a_completed_automatic_declaration_can_adopt_frozen_next_request":
-            self.boundary_evidence = self.observe_terminal_boundary()
-        elif self._testMethodName == "test_boundary_c_remaining_full_journal_scans_have_linear_work":
+        if self._testMethodName == "test_boundary_c_remaining_full_journal_scans_have_linear_work":
             self.boundary_evidence = self.count_reads(32)
             self.assertEqual(self.boundary_evidence["blocks"], 16)
         elif self._testMethodName == "test_boundary_d_provenance_only_scope_change_preserves_scientific_scope":
@@ -343,39 +344,88 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "coarse_automatic_allocation_digest|coarse_fine_origin"):
             supply._automatic_handoff(self.root, supply.core.load(self.root / supply.REQUEST))
 
-    def observe_terminal_boundary(self):
-        # The finite declaration correctly stops. Even the existing direct
-        # request successor contract cannot currently be attached to it. An
-        # evidenced producer is also still absent; this does not invent one.
-        self.publish(self.space(starts=("01",), survivors=1), "old-space.json")
+    def continuation_policy(self, old_pin, next_space):
+        sample = Path(__file__).resolve().parents[1] / "producer/node_research_v1.json"
+        profile = json.loads(sample.read_bytes())
+        profile.update(schema_version=2, training_clock="FIXED_CLOSED_UTC_WINDOW")
+        self.fixture.pin(self.root / supply.paths.NODE_RESEARCH_PATH, dict(
+            schema="fixed_development_queue_tail_v1",
+            profiles=[dict(value=profile, sha256=supply.core.digest(supply.core.canonical(profile)+b"\n"))],
+            generated_space_continuations={old_pin["sha256"]: next_space}))
+
+    def ended_declaration(self, *, allocate_fine=False):
+        space = self.space(starts=("01",), survivors=1)
+        if not allocate_fine:
+            space["profile_limits"] = [0]
+        old_pin = self.publish(space, "old-space.json")
         self.drive()
         request = supply.core.load(self.root / supply.REQUEST)
-        before = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        terminal = supply.core.load(self.root / supply.SCAN_STATE)["terminal"]
+        self.assertEqual(terminal["state"], "AUTOMATIC_DECLARATION_COMPLETE")
+        self.assertEqual(request["automatic_space"], old_pin)
         self.assertEqual(self.drive(), [None] * 20)
-        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
-        next_space = supply._read(self.root, request["automatic_space"])
+        before = (self.root / "records/qfthin_research.jsonl").read_bytes()
+        next_space = supply._read(self.root, old_pin)
         profile = next_space["profiles"][0]
         profile["split"]["windows"][0]["start"] = "2026-10-02T00:00:00Z"
         template = supply._read(self.root, profile["templates"]["BTCUSDT"])
         template["recipe_identity"]["timerange"] = "20261002-20261015"
         profile["templates"]["BTCUSDT"] = self.fixture.pin(self.root / "next-template.json", template)
-        next_pin = self.fixture.pin(self.root / "next-space.json", next_space)
-        following = supply._automatic_request(self.root, next_pin, 0)
-        request["successor_request"] = self.fixture.pin(self.root / "next-request.json", following)
-        self.fixture.pin(self.root / supply.REQUEST, request)
-        error = None
-        try:
-            self.drive()
-        except ValueError as exc:
-            if str(exc) != "coarse_automatic_range_binding":
-                raise
-            error = str(exc)
-        return dict(error=error, expected=next_pin, actual=supply.core.load(self.root / supply.REQUEST)["automatic_space"])
+        return old_pin, next_space, before
 
-    @unittest.expectedFailure
-    def test_boundary_a_completed_automatic_declaration_can_adopt_frozen_next_request(self):
-        self.assertIsNone(self.boundary_evidence["error"])
-        self.assertEqual(self.boundary_evidence["actual"], self.boundary_evidence["expected"])
+    def test_boundary_a_completed_automatic_declaration_builds_next_and_gets_ready_after_restart(self):
+        old_pin, next_space, before = self.ended_declaration()
+        self.continuation_policy(old_pin, next_space)
+        old_pointer = (self.root / supply.REQUEST).read_bytes()
+        new_digest = sha256(supply.core.canonical(next_space)+b"\n").hexdigest()
+        sealed = self.root / "freeze/generated_spaces" / new_digest / "SPACE.json"
+        self.assertFalse(sealed.exists())
+        atomic = supply.core.atomic
+        def interrupted(path, value):
+            if path == self.root / supply.REQUEST:
+                raise OSError("pointer interrupted")
+            return atomic(path, value)
+        with patch.object(supply.core, "atomic", side_effect=interrupted):
+            with self.assertRaisesRegex(OSError, "pointer interrupted"):
+                supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), old_pointer)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
+        self.assertTrue(sealed.is_file())
+        initial_members = [item for row in self.origins() for item in row["result"]["members"]]
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        with patch.object(supply, "_coarse_result", side_effect=OSError("after new READY")):
+            with self.assertRaisesRegex(OSError, "after new READY"):
+                supply.refill(self.root)
+        next_origin = self.origins()[-1]
+        self.assertEqual(next_origin["result"]["automatic_space"]["sha256"], new_digest)
+        self.assertTrue(next_origin["result"]["members"])
+        self.drive()
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST)["automatic_space"]["sha256"], new_digest)
+        members = [item for row in self.origins() for item in row["result"]["members"]]
+        self.assertGreater(len(members), len(initial_members))
+        self.assertEqual(len(members), len(set(members)))
+        self.assertEqual(members[:len(initial_members)], initial_members)
+        self.assertEqual(self.origins()[-1]["record_id"], next_origin["record_id"])
+        self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
+        self.assertEqual(self.drive(), [None] * 20)
+
+    def test_automatic_continuation_preserves_unclaimed_fine_evaluation(self):
+        old_pin, next_space, before = self.ended_declaration(allocate_fine=True)
+        original = (self.root / supply.REQUEST).read_bytes()
+        self.continuation_policy(old_pin, next_space)
+        self.assertEqual(research.next_registered_evaluation(self.root)["state"], "READY")
+        self.assertIsNone(supply.refill(self.root))
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
+
+    def test_automatic_continuation_cycle_preserves_the_original_pointer(self):
+        old_pin, _, before = self.ended_declaration()
+        self.continuation_policy(old_pin, supply._read(self.root, old_pin))
+        original = (self.root / supply.REQUEST).read_bytes()
+        with self.assertRaisesRegex(ValueError, "coarse_continuation_cycle"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
     def observe_scope_boundary(self):
         # Identity unit boundary, not two installed-release compatibility.
