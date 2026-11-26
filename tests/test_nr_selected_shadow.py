@@ -477,6 +477,21 @@ class SelectedPaper(unittest.TestCase):
         self.assertEqual(self.manifest.read_bytes(), manifest)
         self.assertEqual(self.hub.calls.count(('POST', '/api/research/package')), 1)
 
+    def later_model_exports(self):
+        config = S.load(self.config)
+        for chosen in config['model_selection']['models'].values():
+            old_export = Path(chosen['export_path'])
+            model = S.load(old_export)
+            model.pop('export_sha256')
+            model['trained_timestamp'] += 60
+            model['model_version'] = 'test_'+str(model['trained_timestamp'])
+            model['export_sha256'] = P.G.F.digest(model)
+            later_export = old_export.with_name('later_export.json')
+            S.atomic(later_export,model)
+            chosen.update(export_path=str(later_export),model_version=model['model_version'])
+        S.atomic(self.config,config)
+        return S.file_hash(self.config)
+
     def test_rollover_waits_for_each_paper_and_preserves_the_previous_selection(self):
         now = P.E._time(nr.stamp(12))
 
@@ -527,19 +542,7 @@ class SelectedPaper(unittest.TestCase):
             self.assertEqual(set((self.root/'freeze/forward').iterdir()),prepared_before)
             self.assertEqual(self.hub.calls.count(('POST','/api/research/package')),1)
 
-            config = S.load(self.config)
-            for chosen in config['model_selection']['models'].values():
-                old_export = Path(chosen['export_path'])
-                model = S.load(old_export)
-                model.pop('export_sha256')
-                model['trained_timestamp'] += 60
-                model['model_version'] = 'test_'+str(model['trained_timestamp'])
-                model['export_sha256'] = P.G.F.digest(model)
-                later_export = old_export.with_name('later_export.json')
-                S.atomic(later_export,model)
-                chosen.update(export_path=str(later_export),model_version=model['model_version'])
-            S.atomic(self.config,config)
-            pin = S.file_hash(self.config)
+            pin = self.later_model_exports()
 
             atomic = S.atomic
             def interrupted_replace(path,value):
@@ -563,6 +566,99 @@ class SelectedPaper(unittest.TestCase):
             rule = S.load(self.root/'freeze/feedback_replay_rules'/(second['package_sha256']+'.json'))
             self.assertEqual(rule['shadow_arm']['run_id'],'paper-'+second['package_sha256'][:32])
             self.assertEqual((signed.read_bytes(),receipt.read_bytes()),originals)
+
+    @unittest.skipUnless(os.geteuid()==0, 'Root-owned paper observer fixture')
+    def test_later_model_replaces_only_unclaimed_already_selected_equal_expiry(self):
+        from types import SimpleNamespace
+
+        now = P.E._time(nr.stamp(12))
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        self.enterContext(patch.object(S,'now',side_effect=lambda: now.isoformat()))
+        self.enterContext(patch.object(IO,'datetime',Clock))
+        self.enterContext(patch.object(nr.pack_new,'datetime',Clock))
+        selector = 'c'*64
+        S.atomic(self.config,dict(self.inputs,paper_shadow=dict(selection_id=selector),
+            paper_shadow_rollover=True,runtime_commission=True,execution_commission_read=dict(
+                account_scope=['LIVE','binance','SYNTHETIC'],reader_source_commit='5'*40)))
+        slot = self.root/'state/native_paper_selections'/(selector+'.json')
+        root_share = self.root/'test-papers'/'native_frozen_rounds'
+        root_share.mkdir(parents=True)
+        self.enterContext(patch.object(paper, 'PAPER_SHARED_STATE', root_share))
+        statvfs = os.statvfs
+        self.enterContext(patch.object(os, 'statvfs', side_effect=lambda path:
+            SimpleNamespace(f_flag=os.ST_RDONLY) if path in (root_share.parent, root_share) else statvfs(path)))
+        self.hub.commission = self.scenario.commission_packet(10,16).read_bytes()
+        eligible = set()
+        prepare = P.prepare
+
+        def ready(_raw, digest, _prepared):
+            if digest in eligible:
+                return dict(run_id='paper-'+digest[:32],public_config_sha256='d'*64)
+
+        with patch.object(IO, '_native_shadow_ready', side_effect=ready):
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_WAIT_SHADOW', self.last_prepare)
+            first = native_paper_host.selection_view(self.root, S.file_hash(self.config))
+            eligible.add(first['package_sha256'])
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_QUEUED')
+            signed = self.root/'packages'/first['package_id']/'manifest.json'
+            receipt = self.root/'outbox'/(first['package_id']+'.queued')
+            now = P.E._time(nr.stamp(18))
+            self.hub.commission = self.scenario.commission_packet(17,26,'.0007').read_bytes()
+            # Recreate the older deployed selector that populated B before
+            # the future equal-deadline prevention existed.
+            def legacy_prepare(root, **kwargs):
+                kwargs.pop('successor_after', None)
+                return prepare(root, **kwargs)
+            with patch.object(P, 'prepare', side_effect=legacy_prepare):
+                self.assertEqual(self.tick(), 'FORWARD_PACKAGE_WAIT_SHADOW', self.last_prepare)
+            stalled = native_paper_host.selection_view(self.root, S.file_hash(self.config))
+            self.assertNotEqual(stalled['package_sha256'], first['package_sha256'])
+            self.assertEqual(stalled['expires_at'], first['expires_at'])
+            stalled_body = slot.read_bytes()
+            request = self.root/'freeze/forward_signing'/(stalled['package_id']+'.json')
+            old_bytes = [p.read_bytes() for p in (signed, receipt, request)]
+            self.assertEqual(self.tick(), 'WAIT_LATER_MODEL_WINDOW')
+            self.assertEqual(slot.read_bytes(), stalled_body)
+            pin = self.later_model_exports()
+
+            # A claimed book or lack of a fresh original predecessor is a hold.
+            existing_book = root_share/stalled['package_sha256']
+            existing_book.mkdir()
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_WAIT_SHADOW', self.last_prepare)
+            self.assertEqual(slot.read_bytes(), stalled_body)
+            existing_book.rmdir()
+            eligible.clear()
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_WAIT_SHADOW', self.last_prepare)
+            self.assertEqual(slot.read_bytes(), stalled_body)
+            eligible.add(first['package_sha256'])
+
+            # Publication uncertainty appearing after preparation but before
+            # the locked pointer move cannot be left behind.
+            possible_signature = self.root/'packages'/(stalled['package_id']+'.zip')
+            def later_prepare(root, **kwargs):
+                result = prepare(root, **kwargs)
+                possible_signature.write_bytes(b'test-only unknown original')
+                return result
+            with patch.object(P, 'prepare', side_effect=later_prepare):
+                self.assertEqual(self.tick(), 'WAIT_ORIGINAL_UNSIGNED_PAPER')
+            self.assertEqual(slot.read_bytes(), stalled_body)
+            possible_signature.unlink()
+
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_WAIT_SHADOW', self.last_prepare)
+            selected = native_paper_host.selection_view(self.root, pin)
+            self.assertGreater(P.E._time(selected['expires_at']), P.E._time(stalled['expires_at']))
+            self.assertEqual(native_paper_host.selection_view(self.root, pin, stalled['checkpoint_id']), stalled)
+            self.assertEqual(native_paper_host.selection_view(self.root, pin, first['checkpoint_id']), first)
+            self.assertEqual([p.read_bytes() for p in (signed, receipt, request)], old_bytes)
+            self.assertEqual(self.hub.calls.count(('POST','/api/research/package')), 1)
+            eligible.add(selected['package_sha256'])
+            self.assertEqual(self.tick(), 'FORWARD_PACKAGE_QUEUED')
+            self.assertEqual(self.hub.calls.count(('POST','/api/research/package')), 2)
 
     def test_other_selected_package_leaves_ordinary_publication_available(self):
         S.atomic(self.config,dict(self.inputs,paper_shadow=dict(self.selector,package_id='other')))

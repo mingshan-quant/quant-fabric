@@ -1,9 +1,12 @@
 """Unsigned forward adapter; the renderer embeds the pinned historical rule."""
 
 from datetime import datetime, timedelta
+import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path
+import stat
 
 from freqtrade.enums import RunMode
 from freqtrade.persistence.key_value_store import KeyValueStore
@@ -45,10 +48,8 @@ class QFFrozenReturnPaper(QFHistoricalReturn):
         root = directory.parent
         db = root / "trades.dryrun.sqlite"
         if (config.get("db_url") != "sqlite:///" + str(db)
-                or Path(config["user_data_dir"]).resolve() != root / "user_data"
-                or db.is_symlink() or db.exists() and db.stat().st_nlink != 1):
+                or Path(config["user_data_dir"]).resolve() != root / "user_data"):
             raise ValueError("generated_return_paper_database_changed")
-        self._had_db = db.exists()
         self._owner = hashlib.sha256(raw).hexdigest()
         self._pair = frozen["pair"]
         self._start = datetime.fromisoformat(frozen["forward_start"].replace("Z", "+00:00"))
@@ -58,6 +59,31 @@ class QFFrozenReturnPaper(QFHistoricalReturn):
         self.hold_hours = settings["hold_hours"]
         self.threshold = settings["threshold"]
         self.startup_candle_count = self.lookback_hours + 2
+
+        # Freqtrade opens the SQLite book after strategy construction and
+        # before ft_bot_start. Hold the same book's lease until the bot exits.
+        path = root / "single_bot.lock"
+        flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+        lock = os.fdopen(os.open(path, flags, 0o600), "r+b")
+        try:
+            info = os.fstat(lock.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or info.st_uid != os.geteuid() or info.st_mode & 0o022):
+                raise ValueError("generated_return_paper_writer_lock_changed")
+            try:
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise ValueError("generated_return_paper_writer_busy") from exc
+            observed = path.lstat()
+            if (info.st_dev, info.st_ino) != (observed.st_dev, observed.st_ino):
+                raise ValueError("generated_return_paper_writer_lock_changed")
+            if db.is_symlink() or db.exists() and db.stat().st_nlink != 1:
+                raise ValueError("generated_return_paper_database_changed")
+            self._had_db = db.exists()
+        except BaseException:
+            lock.close()
+            raise
+        self._book_writer = lock
 
     def ft_bot_start(self, **kwargs):
         super().ft_bot_start(**kwargs)

@@ -595,7 +595,96 @@ def _native_shadow_ready(manifest, package, prepared_sha256):
         return None
 
 
-def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, successor_after=None):
+def _unsigned_paper_unstarted(root, package_id):
+    """Read the immutable request and establish absence of any claimed book."""
+    import stat
+    from forward_paper_prepare import _raw
+    from producer.paper_forward_comparison import PAPER_SHARED_STATE
+
+    shared = PAPER_SHARED_STATE
+    try:
+        for directory in (shared.parent, shared):
+            identity = directory.lstat()
+            if (directory.resolve() != directory or not stat.S_ISDIR(identity.st_mode)
+                    or identity.st_uid != 0 or identity.st_mode & 0o022
+                    or not os.statvfs(directory).f_flag & os.ST_RDONLY):
+                return None
+        _, raw = _raw(root/'freeze/forward_signing'/(package_id+'.json'))
+    except FileNotFoundError:
+        return None
+    request = json.loads(raw)
+    if set(request) != {'unsigned_manifest', 'shadow_arm'} or request['shadow_arm'] is not None:
+        return None
+    manifest = request['unsigned_manifest']
+    if manifest.get('test') is not True or 'signature' in manifest:
+        return None
+    digest = S.digest(C.canonical_bytes(manifest))
+    package = root/'packages'/package_id
+    for target in (package, package.with_suffix('.zip'), root/'outbox'/(package_id+'.queued'), shared/digest):
+        try:
+            target.lstat()
+        except FileNotFoundError:
+            continue
+        return None
+    return manifest, S.digest(raw)
+
+
+def _confirmed_paper_manifest(raw, digest, signer):
+    manifest = json.loads(raw)
+    signature = manifest.pop('signature')
+    unsigned = C.canonical_bytes(manifest)
+    if S.digest(unsigned) != digest or not C.verify_hex(signer.public_key(), signature, unsigned):
+        raise ValueError('native_paper_predecessor_manifest_changed')
+    return manifest, unsigned
+
+
+def _equal_expiry_running_predecessor(root, selection_id, origin, pending, signer):
+    """Require a confirmed, currently ready earlier paper of this registration."""
+    from forward_paper_prepare import _raw
+    from producer.freqai_research import _commission_utc
+
+    expiry = _commission_utc(pending['expires_at'])
+    if expiry <= datetime.now(timezone.utc):
+        return None
+    selection_dir = root/'state/native_paper_selections'
+    for path in selection_dir.glob(selection_id+'.*.json'):
+        _, raw = _raw(path)
+        previous = json.loads(raw)
+        if previous.get('selection_id') != selection_id or previous.get('origin_trial_record_id') != origin:
+            continue
+        checkpoint, prepared = previous['checkpoint_id'], previous['prepared_sha256']
+        if (not all(isinstance(pin,str) and re.fullmatch('[0-9a-f]{64}',pin) for pin in (checkpoint,prepared))
+                or path.name != selection_id+'.'+checkpoint+'.json'):
+            raise ValueError('native_paper_predecessor_selection_changed')
+        package_id = pending['producer_id']+'-forward-'+checkpoint[:32]
+        if previous['package_id'] != package_id:
+            raise ValueError('native_paper_predecessor_identity_changed')
+        row = S.load(root/'outbox'/(package_id+'.queued'), {})
+        if (row.get('native_package_state') != 'CONFIRMED' or row.get('status') not in ('VERIFIED','DRYRUN','LIVE')
+                or row.get('package_id') != package_id or row.get('checkpoint_id') != checkpoint):
+            continue
+        deadline = row.get('not_after')
+        if deadline is not None and _commission_utc(deadline).replace(microsecond=0) != expiry:
+            continue
+        digest, receipt_sha = row['manifest_sha256'], row['receipt_sha256']
+        if not all(isinstance(pin,str) and re.fullmatch('[0-9a-f]{64}',pin) for pin in (digest,receipt_sha)):
+            raise ValueError('native_paper_predecessor_receipt_identity')
+        _, receipt_raw = _raw(root/'outbox/package_receipts'/(receipt_sha+'.json'))
+        receipt = json.loads(receipt_raw)
+        if (S.digest(receipt_raw) != receipt_sha or receipt != row['receipt']
+                or receipt['manifest_sha256'] != digest or receipt['receipt_id'] != 'package-'+digest):
+            raise ValueError('native_paper_predecessor_receipt_changed')
+        _, raw = _raw(root/'packages'/package_id/'manifest.json')
+        manifest, unsigned = _confirmed_paper_manifest(raw, digest, signer)
+        if (_commission_utc(manifest['expires_at']) == expiry
+                and _commission_utc(manifest['generated_at']) <= _commission_utc(pending['generated_at'])
+                and _native_shadow_ready(unsigned, digest, prepared) is not None):
+            return manifest['expires_at']
+    return None
+
+
+def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, successor_after=None,
+                                 confirm_unsigned=None):
     """Reserve one not-yet-signed checkpoint before its original publisher runs."""
     import forward_paper_prepare as P
     from continuing_plan import _safe
@@ -643,6 +732,9 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, s
     with S.lock(root/'state/.core-pack.lock'):
         if S.load(path) != prior:
             raise ValueError('native_paper_selection_changed')
+        if confirm_unsigned is not None and (prepared['state'] != 'PREPARED_UNSIGNED' or not confirm_unsigned()):
+            return None, dict(state='WAIT_ORIGINAL_UNSIGNED_PAPER', package_id=prior['package_id'],
+                              missing=['unclaimed_unsigned_selection_proof'])
         directory = root/'packages'/package
         receipt = root/'outbox'/(package+'.queued')
         shadow = root/'freeze'/'forward_signing'/(package+'.json')
@@ -682,8 +774,9 @@ def _next_native_paper_selection(root, inputs, selection_id, *, previous=None, s
 def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shadow_provider=None):
     """Original prepare/publisher transaction; failure cannot stop other transport."""
     report=dict(state='NO_FORWARD_PREPARE_INPUTS',missing=[],package_id=None,reused=False)
+    root = Path(root)
     try:
-        path=Path(root)/'config/forward_prepare.json'
+        path=root/'config/forward_prepare.json'
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
@@ -776,6 +869,7 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                     and (row.get('receipt') or {}).get('manifest_sha256') == row['manifest_sha256'])
 
             selected = None
+            equal_expiry = confirm_unsigned = None
             try:
                 selected = P.resume_selected(root, selection, **resume_inputs)
             except (OSError, ValueError, KeyError, TypeError) as error:
@@ -792,7 +886,18 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 awaiting_unsigned_paper = (automatic_paper_selection and row is not None
                     and row['status']=='WAIT_SHADOW' and not any(os.path.lexists(file) for file in signed_files))
                 if rollover and awaiting_unsigned_paper:
-                    return report
+                    unstarted = _unsigned_paper_unstarted(root, package_id)
+                    if unstarted is None:
+                        return report
+                    _, origin, _ = P.E._registration(registration_identity)
+                    equal_expiry = _equal_expiry_running_predecessor(root, request_id, origin, unstarted[0], signer)
+                    if equal_expiry is None:
+                        return report
+
+                    def confirm_unsigned():
+                        return (_unsigned_paper_unstarted(root, package_id) == unstarted
+                                and _equal_expiry_running_predecessor(root, request_id, origin, unstarted[0], signer)
+                                == equal_expiry)
                 if selected['state'] != 'EXPIRED_UNSIGNED' and not terminal(row) and not awaiting_unsigned_paper:
                     return report
                 if selected['state'] == 'EXPIRED_UNSIGNED' and any(os.path.lexists(file) for file in signed_files):
@@ -802,23 +907,19 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                         return report
                     report.update(state='FORWARD_PACKAGE_'+old['status'], missing=[])
             if rollover:
-                # Only native terminal delivery or an unsigned expiry reaches
-                # here. Every fresh package in this lane needs its own paper.
-                successor_after = None
+                # An unclaimed equal-deadline request can make room before
+                # expiry. Every replacement still waits for its own paper.
+                successor_after = equal_expiry
                 prior = S.load(receipt)
                 if (terminal(prior) and prior['native_package_state'] == 'CONFIRMED'
                         and prior['status'] in ('VERIFIED','DRYRUN','LIVE')
                         and (selected is None or selected['state'] != 'EXPIRED_UNSIGNED')):
                     _, raw_manifest = P._raw(package/'manifest.json')
-                    manifest = json.loads(raw_manifest)
-                    signature = manifest.pop('signature')
-                    unsigned = C.canonical_bytes(manifest)
-                    if S.digest(unsigned) != prior['manifest_sha256'] or not C.verify_hex(
-                            signer.public_key(),signature,unsigned):
-                        raise ValueError('native_paper_predecessor_manifest_changed')
+                    manifest, _ = _confirmed_paper_manifest(raw_manifest, prior['manifest_sha256'], signer)
                     successor_after = manifest['expires_at']
                 replacement, waiting = _next_native_paper_selection(
-                    root,inputs,request_id,previous=selection,successor_after=successor_after)
+                    root,inputs,request_id,previous=selection,successor_after=successor_after,
+                    confirm_unsigned=confirm_unsigned)
                 if waiting is not None:
                     publish(waiting)
                 else:
