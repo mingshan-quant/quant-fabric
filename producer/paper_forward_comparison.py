@@ -308,7 +308,8 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
     capture=json.loads(current.read_bytes());first=start.floor("min");end=pd.Timestamp(capture["price_at"])
     left=int(start.timestamp()*1000);right=int(end.timestamp()*1000)
     old=json.loads(target.read_bytes())if target.is_file()else{}
-    output=dict(old,pairs={},price_sources={},status="WAIT",not_frozen=True,capture_asof=capture["as_of"])
+    output=dict(old,pairs={},price_sources={},status="WAIT",not_frozen=True,capture_asof=capture["as_of"],
+                registration_record_id=capture.get("registration_record_id"))
     output.setdefault("attempts",{})
     try:
         datadir=Path(config.get("datadir")or Path(config["user_data_dir"])/"data/binance")/"futures"
@@ -335,11 +336,11 @@ def _dd_analysis_sources(drawer, config, settings, result, current, target):
             bars=[]
             for row in frame.itertuples():
                 # Freqtrade fills missing OHLC with the prior close and zero volume.
-                if _number(getattr(row, "volume", 0)) <= 0:
-                    raise ValueError("dd_price_unverified_zero_or_missing_volume")
+                volume=_number(getattr(row,"volume",0))
+                if volume<=0:raise ValueError("dd_price_unverified_zero_or_missing_volume")
                 low,high=_number(row.low),_number(row.high)
                 if not 0<low<=high:raise ValueError("dd_placeholder_or_invalid_extrema")
-                bars.append(dict(date=row.date.isoformat(),low=low,high=high))
+                bars.append(dict(date=row.date.isoformat(),low=low,high=high,volume=volume))
             output["pairs"][pair]=bars
             output["price_sources"][pair]=dict(path=str(path),bytes=len(raw) if raw is not None else None,
                 sha256=hashlib.sha256(raw).hexdigest() if raw is not None else None,

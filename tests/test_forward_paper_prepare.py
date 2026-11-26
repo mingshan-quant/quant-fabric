@@ -99,7 +99,35 @@ class ForwardPrepare(unittest.TestCase):
         selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
         refused = self.prepare(eligibility_inputs=inputs, model_selection=selection)
         self.assertEqual(refused['missing'], ['prepare_origin'])
-        analysis = P.E.read_plan(**inputs)
+        original_evidence = P.E.read_plan(**inputs)
+        self.assertEqual(original_evidence['state'], 'READONLY_ANALYSIS_READY', original_evidence)
+        bounded = f.bound_inputs()
+        profit_for = bounded.pop('profit_for')
+        inputs.update(bounded)
+        price = inputs['price_path']
+        raw = json.loads(price.read_bytes())
+        def read_bounded():
+            return P.E.read_plan(**inputs, profit_for=profit_for)
+        self.assertEqual(read_bounded()['missing'], ['successor_drawdown_price_identity'])
+        raw.update(status='COMPLETE', registration_record_id=comparison['record_id'], capture_asof=stamp(12))
+        price.write_text(json.dumps(raw))
+        self.assertEqual(read_bounded()['missing'], ['successor_drawdown_price_volume_required'])
+        for candles in raw['pairs'].values():
+            for candle in candles:
+                candle['volume'] = 1.0
+        first_candle = raw['pairs'][f.pairs[0]][0]
+        first_candle['volume'] = 0.0
+        price.write_text(json.dumps(raw))
+        self.assertEqual(read_bounded()['missing'], ['successor_drawdown_price_volume_required'])
+        first_candle['volume'] = 1.0
+        other_pair_candles = raw['pairs'][f.pairs[1]]
+        last = other_pair_candles.pop()
+        price.write_text(json.dumps(raw))
+        self.assertEqual(read_bounded()['missing'], ['successor_drawdown_price_coverage'])
+        other_pair_candles.append(last)
+        price.write_text(json.dumps(raw))
+        self.enterContext(patch('producer.paper_account_snapshot.native_profit', side_effect=profit_for))
+        analysis = read_bounded()
         self.assertEqual(analysis['state'], 'READONLY_ANALYSIS_READY', analysis)
         self.assertEqual({r['record_id'] for r in analysis['source_refs'] if 'line' in r},
                          {origin, control['record_id'], comparison['record_id']})
@@ -129,6 +157,28 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(frozen['validation']['kind'], 'TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION')
         self.assertEqual(frozen['validation']['origin_trial_record_id'], origin)
         self.assertFalse(frozen['validation']['counts_as_trial'])
+        self.assertEqual(frozen['validation']['drawdown_price_basis'], P.E.SUCCESSOR_PRICE_BASIS)
+
+        validation_path = marker.with_name('validation.json')
+        validation_raw, marker_raw = validation_path.read_bytes(), marker.read_bytes()
+        stale_validation, stale_marker = json.loads(validation_raw), json.loads(marker_raw)
+        stale_validation.pop('drawdown_price_basis')
+        stale_raw = P.S.canonical(stale_validation)
+        stale_marker['files']['validation.json'] = dict(bytes=len(stale_raw), sha256=P.S.digest(stale_raw))
+        stale_marker.pop('body_sha256')
+        stale_marker['body_sha256'] = P.S.digest(stale_marker)
+        try:
+            validation_path.write_bytes(stale_raw)
+            marker.write_bytes(P.S.canonical(stale_marker))
+            stale_selection = dict(selected, prepared_sha256=P.S.file_hash(marker))
+            with self.assertRaisesRegex(ValueError, 'prepare_existing_drawdown_price_provenance'):
+                P.resume_selected(self.root, stale_selection, package_version='TEST_FORWARD',
+                                  registration_identity=identity)
+            refused = self.prepare(analysis_path=path, eligibility_inputs=inputs, model_selection=selection)
+            self.assertEqual(refused['missing'], ['prepare_existing_drawdown_price_provenance'])
+        finally:
+            validation_path.write_bytes(validation_raw)
+            marker.write_bytes(marker_raw)
 
         import refresh_hub_status as hub
         selection_id = 'd'*64

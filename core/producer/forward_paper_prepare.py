@@ -183,6 +183,12 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
     if not allow_expired and E._time(S.now())>=E._time(kw['not_after']):
         return dict(state='EXPIRED_UNSIGNED',packages=0,missing=['prepare_checkpoint_expired'],
             package_id=pid,publish_kwargs=None,frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
+    inputs=record['read_plan_inputs']
+    signed=root/'packages'/pid
+    if (registration_identity is not None and inputs.get('price_path') and inputs.get('funding_history_path')
+            and (not signed.is_dir() or signed.is_symlink())):
+        E._need(json.loads(originals['validation.json']).get('drawdown_price_basis')==E.SUCCESSOR_PRICE_BASIS,
+                'prepare_existing_drawdown_price_provenance')
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
     return dict(state='PREPARED_UNSIGNED',packages=0,missing=[],publish_kwargs=kw,
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)

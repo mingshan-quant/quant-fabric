@@ -22,6 +22,7 @@ PROBE_KIND="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC"
 COMPARISON_CHECKS=frozenset(('sample_sufficient','net_positive','beats_baseline'))
 ORIGINAL_CHECKS=frozenset(('original_ledger','raw_costs_and_risk_budget','drawdown_within_original_limit'))
 FROZEN_PRICE_FILE="price_path.json"
+SUCCESSOR_PRICE_BASIS="COMPLETE_POSITIVE_VOLUME_1M_EXTREMA"
 MAX_PRICE_SOURCE_BYTES=64*1024*1024
 
 
@@ -316,6 +317,22 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
             risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
             _need(0<limit<1,"original_drawdown_limit_missing")
             prices=_read(price_path,refs);funding=_read(funding_history_path,refs)
+            if comparison_record is not None:
+                _need(prices.get("status")=="COMPLETE" and prices.get("registration_record_id")==comparison_record
+                      and _time(prices.get("capture_asof",""))==_time(end["as_of"])
+                      and set(prices["pairs"])==set(pairs),"successor_drawdown_price_identity")
+                first_minute=first_trade_at.replace(second=0,microsecond=0)
+                last_minute=_time(end["price_at"])
+                minutes=(last_minute-first_minute)//timedelta(minutes=1)
+                _need(minutes>0 and first_minute+timedelta(minutes=minutes)==last_minute,
+                      "successor_drawdown_price_coverage")
+                for pair in pairs:
+                    candles=prices["pairs"][pair]
+                    _need(len(candles)==minutes and all(_time(candle["date"])==first_minute+timedelta(minutes=i)
+                          for i,candle in enumerate(candles)),"successor_drawdown_price_coverage")
+                    _need(all(_number(candle.get("volume",0))>0 for candle in candles),
+                          "successor_drawdown_price_volume_required")
+                metrics["drawdown_price_basis"]=SUCCESSOR_PRICE_BASIS
             bound=drawdown_bound(model["trades"],model["orders"],prices["pairs"],funding,
                 wallet=_number(original["simulation_seed"]["equity"]),start=report.get("comparison_start",original["at"]),end=end["price_at"],profit_for=profit_for)
             _need(bound["status"]=="KNOWN","drawdown_bound_unknown:"+bound.get("reason","UNKNOWN"))
