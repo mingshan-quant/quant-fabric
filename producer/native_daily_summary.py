@@ -59,7 +59,7 @@ def _op_schema(db):
             id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT NOT NULL,
             origin TEXT NOT NULL, latest TEXT NOT NULL, result_id TEXT,
             members TEXT, output TEXT, recipe TEXT,
-            started REAL, completed REAL, decided REAL, action TEXT,
+            started REAL, completed REAL, decided REAL, action TEXT, clock_issue TEXT,
             linked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS exp_state ON experiments(kind,state);
         CREATE INDEX IF NOT EXISTS exp_started ON experiments(kind,started);
@@ -69,9 +69,10 @@ def _op_schema(db):
         CREATE INDEX IF NOT EXISTS exp_link_decided ON experiments(linked,kind,decided);
         CREATE INDEX IF NOT EXISTS exp_untimed_decisions ON experiments(decided) WHERE state='DECIDED' AND decided IS NULL;
         CREATE INDEX IF NOT EXISTS exp_untimed_nonready ON experiments(decided) WHERE state!='READY' AND started IS NULL;
+        CREATE INDEX IF NOT EXISTS exp_clock_unknown ON experiments(started,completed,decided) WHERE clock_issue IS NOT NULL;
         CREATE TABLE IF NOT EXISTS science (
             id TEXT PRIMARY KEY, active_block TEXT NOT NULL, state TEXT NOT NULL,
-            started REAL, decided REAL, verdict TEXT);
+            started REAL, decided REAL, verdict TEXT, clock_issue TEXT);
         CREATE INDEX IF NOT EXISTS science_block ON science(active_block);
         CREATE INDEX IF NOT EXISTS science_state ON science(state);
         CREATE INDEX IF NOT EXISTS science_decided ON science(decided);
@@ -151,7 +152,7 @@ def _op_index_row(db, root, row, window_start, budget):
             # valid attempt can supply its first completion; completed identities
             # remain fixed and cannot be counted again under another block.
             db.executemany("""INSERT INTO science(id,active_block,state) VALUES (?,?,'READY')
-                ON CONFLICT(id) DO UPDATE SET active_block=excluded.active_block,state='READY',started=NULL
+                ON CONFLICT(id) DO UPDATE SET active_block=excluded.active_block,state='READY',started=NULL,clock_issue=NULL
                 WHERE science.state='FAILED' AND science.decided IS NULL""",
                            ((member, name) for member in members))
             db.executemany("UPDATE experiments SET linked=1 WHERE id=? AND kind=?",
@@ -174,6 +175,7 @@ def _op_index_row(db, root, row, window_start, budget):
         if kind == OFFLINE_KIND and (not recipe or old["recipe"] not in (None, recipe)):
             raise ValueError("operational_recipe_changed")
         started, completed, decided = old["started"], old["completed"], old["decided"]
+        clock_issue = old["clock_issue"]
         result_id, output, action = old["result_id"], old["output"], old["action"]
         if state == "RUNNING":
             started = _op_time(body.get("started_at"))
@@ -185,9 +187,6 @@ def _op_index_row(db, root, row, window_start, budget):
             if body.get("result" if kind == COARSE_KIND else "result_record_id") != result_id:
                 raise ValueError("operational_decision_result")
             decided = _op_time(body.get("decided_at"))
-            if (completed is not None and started is not None and completed < started
-                    or decided is not None and completed is not None and decided < completed):
-                raise ValueError("operational_event_clock")
             action = body.get("decision")
             if type(action) is dict:
                 action = action.get("action")
@@ -212,11 +211,19 @@ def _op_index_row(db, root, row, window_start, budget):
                     db.execute("UPDATE science SET decided=?,verdict='OUTSIDE_WINDOW_OR_UNTIMED' WHERE active_block=?",
                                (decided, name))
                 output = None
-        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=? WHERE id=?",
-                   (state, record, result_id, output, recipe, started, completed, decided, action, name))
+        # Legal ledger links establish event order. Wall clocks do not: old
+        # writers can sample DECIDED before the RESULT timestamp is sampled.
+        # Keep original times and evidence checks; exclude only time-derived
+        # counts for this identity, never hold up the valid journal suffix.
+        if (started is not None and completed is not None and completed < started
+                or completed is not None and decided is not None and decided < completed
+                or started is not None and decided is not None and decided < started):
+            clock_issue = "EVENT_TIME_ORDER_UNKNOWN"
+        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=? WHERE id=?",
+                   (state, record, result_id, output, recipe, started, completed, decided, action, clock_issue, name))
         if kind == COARSE_KIND:
-            db.execute("UPDATE science SET state=?,started=COALESCE(started,?) WHERE active_block=?",
-                       (state, started, name))
+            db.execute("UPDATE science SET state=?,started=COALESCE(started,?),clock_issue=? WHERE active_block=?",
+                       (state, started, clock_issue, name))
     db.execute("INSERT INTO seen VALUES (?)", (record,))
 
 
@@ -292,20 +299,22 @@ def _op_counts(db, now):
               "running": count("SELECT COUNT(*) FROM science WHERE state='RUNNING'"),
               "result_waiting_decision": count("SELECT COUNT(*) FROM science WHERE state='RESULT'"),
               "failed_registered": count("SELECT COUNT(*) FROM science WHERE state='FAILED'"),
-              "unique_completed_trial_ids": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND verdict IN ('ADVANCE','REJECT','INSUFFICIENT')", (start, end)),
-              "advance_candidates": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND verdict='ADVANCE'", (start, end)),
-              "insufficient": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND verdict='INSUFFICIENT'", (start, end))}
+              "unique_completed_trial_ids": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict IN ('ADVANCE','REJECT','INSUFFICIENT')", (start, end)),
+              "advance_candidates": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='ADVANCE'", (start, end)),
+              "insufficient": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='INSUFFICIENT'", (start, end))}
     coarse["target_net_new_completed"] = "UNKNOWN_COST_DERIVATION_AND_WINDOW_ELIGIBILITY_NOT_CONNECTED"
     detailed = {"scope": "OFFLINE_IDENTITIES_LINKED_TO_COARSE_SCIENCE_IDS",
                 "ready_registered": count("SELECT COUNT(*)" + fine + " AND state='READY'", (OFFLINE_KIND,)),
                 "running": count("SELECT COUNT(*)" + fine + " AND state='RUNNING'", (OFFLINE_KIND,)),
-                "new_claims": count("SELECT COUNT(*)" + fine + " AND started>=? AND started<?", (OFFLINE_KIND, start, end)),
-                "completed_decisions": count("SELECT COUNT(*)" + fine + " AND decided>=? AND decided<? AND state='DECIDED'", (OFFLINE_KIND, start, end)),
+                "new_claims": count("SELECT COUNT(*)" + fine + " AND started>=? AND started<? AND clock_issue IS NULL", (OFFLINE_KIND, start, end)),
+                "completed_decisions": count("SELECT COUNT(*)" + fine + " AND decided>=? AND decided<? AND clock_issue IS NULL AND state='DECIDED'", (OFFLINE_KIND, start, end)),
                 "new_hypotheses": 0, "economic_qualified": "UNKNOWN"}
     return {"coarse": coarse, "fine": detailed,
             "other_offline_identities": count("SELECT COUNT(*) FROM experiments WHERE kind=? AND linked=0", (OFFLINE_KIND,)),
             "untimed_decisions": count("SELECT COUNT(*) FROM experiments WHERE state='DECIDED' AND decided IS NULL"),
             "untimed_nonready": count("SELECT COUNT(*) FROM experiments WHERE state!='READY' AND started IS NULL AND (decided IS NULL OR decided>=?)", (start,)),
+            "clock_issue_experiments": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL"),
+            "clock_issue_window_candidates": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND (started IS NULL OR completed IS NULL OR decided IS NULL OR started>=? OR completed>=? OR decided>=?)", (start, start, start)),
             "ready_executable": "UNKNOWN", "ready_coverage_seconds": "UNKNOWN",
             "middle_forward_live_comparison_feedback": "NOT_OBSERVED_BY_THIS_RESEARCH_READER",
             "counts_are_development_not_economic_qualification": True}
@@ -403,7 +412,10 @@ def write_operational_snapshot(root, *, session, action, now=None,
                                 status="OBSERVED" if source["caught_up"] and not source["issue"] else "PARTIAL_SOURCE_UNKNOWN")
                 snapshot["count_coverage"] = {
                     "current_queue_complete_to_frozen_source": source["caught_up"] and not source["issue"],
-                    "rolling_window": "TIMED_ROWS_ONLY",
+                    "rolling_window": ("TIMED_ROWS_ONLY_CLOCK_UNKNOWN_EXCLUDED"
+                        if snapshot["counts"]["clock_issue_window_candidates"] else "TIMED_ROWS_ONLY"),
+                    "event_time_order": ("UNKNOWN" if snapshot["counts"]["clock_issue_window_candidates"]
+                        else "NO_OBSERVED_ORDER_CONFLICT_IN_WINDOW"),
                     "partial_counts_are_observed_prefix_not_full_queue": not source["caught_up"],
                     "evidence": "VALID_JOURNAL_LIFECYCLE_AND_PINNED_MEMBER_MANIFEST_NOT_REEXECUTION"}
                 _op_set(db, "measurement", dict(session=session, as_of=_wire_time(now), sample=sample))

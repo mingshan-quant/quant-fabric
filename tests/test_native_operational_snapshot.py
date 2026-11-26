@@ -64,21 +64,25 @@ class OperationalSnapshot(unittest.TestCase):
         return self.append(name, dict(binding, state="DECIDED", result=result["record_id"],
                                       decided_at=self.clock(age-1)), result) if decided else result
 
-    def fine(self, name="a"*64, *, completed=True):
+    def fine(self, name="a"*64, *, completed=True, times=None):
+        times = times or dict(started_at=self.clock(-8), completed_at=self.clock(-5),
+                              decided_at=self.clock(-2))
+        start = D._utc(times["started_at"])
         pins = {key: self.pin("records/"+name+"/"+key+".json", [])
                 for key in ("predictions", "candles")}
         spec = dict(hypothesis="same scientific ID fine evaluation", data_use="SEEN_DEVELOPMENT",
                     source_sha256=F.digest(Path(F.__file__).read_bytes()), pair="ETH/USDT:USDT",
-                    selected=[5], as_of=self.clock(-100), ready_at=self.clock(-90), inputs=pins)
+                    selected=[5], as_of=D._wire_time(start-timedelta(seconds=100)),
+                    ready_at=D._wire_time(start-timedelta(seconds=90)), inputs=pins)
         origin = self.append(name, dict(kind=D.OFFLINE_KIND, state="READY", spec=spec))
         binding = dict(kind=D.OFFLINE_KIND, registration_record_id=origin["record_id"],
                        recipe_key=F._offline_spec_key(spec))
-        running = self.append(name, dict(binding, state="RUNNING", started_at=self.clock(-8)), origin)
+        running = self.append(name, dict(binding, state="RUNNING", started_at=times["started_at"]), origin)
         if not completed:return running
-        result = self.append(name, dict(binding, state="RESULT", completed_at=self.clock(-5),
+        result = self.append(name, dict(binding, state="RESULT", completed_at=times["completed_at"],
                                        output={"development": "only"}), running)
         return self.append(name, dict(binding, state="DECIDED", result_record_id=result["record_id"],
-                                      decided_at=self.clock(-2), decision={"action": "KEEP"}), result)
+                                      decided_at=times["decided_at"], decision={"action": "KEEP"}), result)
 
     def view(self, **kwargs):
         return D.write_operational_snapshot(self.root, session=kwargs.pop("session", self.session),
@@ -213,6 +217,70 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertEqual(result["status"], "PARTIAL_SOURCE_UNKNOWN")
         self.assertEqual(result["source"]["rows_read_this_poll"], 1)
         self.assertEqual(result["source"]["issue"], "operational_lifecycle")
+
+    def test_observed_legacy_clock_inversion_does_not_hide_valid_coarse_suffix(self):
+        # Exact clock values from Main's actual ARM64 ledger review 6069075827.
+        # The surrounding redacted chain is reconstructed, not the original row.
+        times = dict(started_at="2026-11-18T05:38:00.000000Z",
+                     completed_at="2026-11-18T05:38:04.073420Z",
+                     decided_at="2026-11-18T05:38:04.059963Z")
+        name = "legacy-clock-fixture"
+        self.fine(name, times=times)
+        self.block("after-legacy")
+        original = self.journal.read_bytes()
+        observed = self.view()
+        self.assertEqual(observed["status"], "OBSERVED")
+        self.assertTrue(observed["source"]["caught_up"])
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        self.assertEqual(observed["counts"]["clock_issue_experiments"], 1)
+        self.assertEqual(observed["counts"]["clock_issue_window_candidates"], 0)
+        with sqlite3.connect(self.root / D.OPERATIONAL_CACHE) as db:
+            row = db.execute("SELECT completed,decided,clock_issue FROM experiments WHERE id=?", (name,)).fetchone()
+        self.assertEqual(row, (D._op_time(times["completed_at"]), D._op_time(times["decided_at"]),
+                               "EVENT_TIME_ORDER_UNKNOWN"))
+        self.assertEqual(self.journal.read_bytes(), original)
+        self.assertEqual(self.view()["source"]["rows_read_this_poll"], 0)
+
+    def test_recent_clock_inversion_excludes_time_counts_and_marks_window_unknown(self):
+        self.block()
+        self.fine(times=dict(started_at=self.clock(-8), completed_at=self.clock(-3),
+                             decided_at=self.clock(-4)))
+        observed = self.view()
+        self.assertEqual(observed["status"], "OBSERVED")
+        self.assertEqual(observed["counts"]["fine"]["new_claims"], 0)
+        self.assertEqual(observed["counts"]["fine"]["completed_decisions"], 0)
+        self.assertEqual(observed["counts"]["clock_issue_window_candidates"], 1)
+        self.assertEqual(observed["count_coverage"]["event_time_order"], "UNKNOWN")
+        self.assertIn("CLOCK_UNKNOWN_EXCLUDED", observed["count_coverage"]["rolling_window"])
+
+    def test_recent_coarse_clock_unknown_still_checks_result_and_member_evidence(self):
+        result = self.block("clock-unknown", decided=False)
+        self.append("clock-unknown", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"], decided_at=self.clock(-11)), result)
+        self.block("later", {"d"*64: "ADVANCE"})
+        manifest = self.root / "records/clock-unknown/RESULT.json"
+        original = manifest.read_bytes()
+        manifest.write_bytes(original+b" ")
+        blocked = self.view()
+        self.assertEqual(blocked["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(blocked["source"]["issue"], "operational_result_changed")
+        manifest.write_bytes(original)
+        observed = self.view()
+        self.assertEqual(observed["status"], "OBSERVED")
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(observed["counts"]["clock_issue_window_candidates"], 1)
+
+    def test_recent_clock_inversion_cannot_bypass_wrong_result_pointer(self):
+        result = self.block(decided=False)
+        self.append("block", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result="0"*64, decided_at=self.clock(-11)), result)
+        self.block("unread-suffix", {"d"*64: "ADVANCE"})
+        observed = self.view()
+        self.assertEqual(observed["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(observed["source"]["issue"], "operational_decision_result")
+        self.assertFalse(observed["source"]["caught_up"])
 
     def test_rotate_and_corrupt_cache_rebuild_without_touching_original_business_files(self):
         self.block()
