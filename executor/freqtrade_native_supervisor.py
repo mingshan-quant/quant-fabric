@@ -396,26 +396,30 @@ class NativeSupervisor:
             out = self._command([binary, "-w", "3", "-S", "OUTPUT"])
             rules = self._command([binary, "-w", "3", "-S", chain])
             _need(out.returncode == rules.returncode == 0, "native_firewall_read_failed")
-            rows = [shlex.split(x) for x in out.stdout.decode("ascii").splitlines() if x.strip()]
-            expected = ["-A", "OUTPUT", "-m", "owner", "--uid-owner", str(l.uid), "-j", chain]
-            _need(len(rows) >= 2 and rows[0][:2] == ["-P", "OUTPUT"] and rows[1] == expected,
-                  "native_firewall_uid_first_jump_required")
-            rows = [shlex.split(x) for x in rules.stdout.decode("ascii").splitlines() if x.strip()]
-            _need(rows and rows.pop(0) == ["-N", chain], "native_firewall_chain_shape")
-            _need(rows and rows[-1] in (["-A", chain, "-j", "REJECT"],
-                  ["-A", chain, "-j", "REJECT", "--reject-with", "icmp6-port-unreachable"] if v6 else
-                  ["-A", chain, "-j", "REJECT", "--reject-with", "icmp-port-unreachable"]),
-                  "native_firewall_final_reject_required")
-            allowed = set()
-            for row in rows[:-1]:
-                _need(not v6 and len(row) == 12 and row[:3] == ["-A", chain, "-d"]
-                      and row[4:] == ["-p", "tcp", "-m", "tcp", "--dport", "443", "-j", "ACCEPT"],
-                      "native_firewall_narrow_https_rule_required")
-                ip = ipaddress.ip_network(row[3], strict=True)
-                _need(ip.prefixlen == 32 and str(ip.network_address) in l.allowed_binance_ips,
-                      "native_firewall_unlisted_ip")
-                allowed.add(str(ip.network_address))
-            _need(allowed == (set() if v6 else set(l.allowed_binance_ips)), "native_firewall_ip_set_mismatch")
+            self._firewall_family(chain, v6, out.stdout, rules.stdout)
+
+    def _firewall_family(self, chain, v6, output, rules):
+        l = self.limits
+        rows = [shlex.split(x) for x in output.decode("ascii").splitlines() if x.strip()]
+        expected = ["-A", "OUTPUT", "-m", "owner", "--uid-owner", str(l.uid), "-j", chain]
+        _need(len(rows) >= 2 and rows[0][:2] == ["-P", "OUTPUT"] and rows[1] == expected,
+              "native_firewall_uid_first_jump_required")
+        rows = [shlex.split(x) for x in rules.decode("ascii").splitlines() if x.strip()]
+        _need(rows and rows.pop(0) == ["-N", chain], "native_firewall_chain_shape")
+        _need(rows and rows[-1] in (["-A", chain, "-j", "REJECT"],
+              ["-A", chain, "-j", "REJECT", "--reject-with", "icmp6-port-unreachable"] if v6 else
+              ["-A", chain, "-j", "REJECT", "--reject-with", "icmp-port-unreachable"]),
+              "native_firewall_final_reject_required")
+        allowed = set()
+        for row in rows[:-1]:
+            _need(not v6 and len(row) == 12 and row[:3] == ["-A", chain, "-d"]
+                  and row[4:] == ["-p", "tcp", "-m", "tcp", "--dport", "443", "-j", "ACCEPT"],
+                  "native_firewall_narrow_https_rule_required")
+            ip = ipaddress.ip_network(row[3], strict=True)
+            _need(ip.prefixlen == 32 and str(ip.network_address) in l.allowed_binance_ips,
+                  "native_firewall_unlisted_ip")
+            allowed.add(str(ip.network_address))
+        _need(allowed == (set() if v6 else set(l.allowed_binance_ips)), "native_firewall_ip_set_mismatch")
 
     def _quota(self, state):
         fs = os.statvfs(state)
@@ -721,15 +725,20 @@ class NativeSupervisor:
                     except ContractError:
                         # Reuse original UID policy reconstruction after a quiet
                         # boot. Never flush changed rules or start a second writer.
-                        from executor.native_recovery_v1 import restore_firewall, UUID
+                        from executor.native_recovery_v1 import UUID, market_firewall, restore_firewall, restore_market_firewall
                         boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
                         _need(UUID.fullmatch(boot),'native_live_firewall_boot_identity')
                         history=base/'control/native_boot_recovery'
                         history.mkdir(mode=0o700,exist_ok=True);_physical(history,directory=True)
                         work=history/('live-firewall-'+boot)
-                        _need(not os.path.lexists(work),'native_live_firewall_recovery_unknown_inspect')
-                        work.mkdir(mode=0o700)
-                        restore_firewall(self,work)
+                        if market_firewall(self.limits):
+                            work.mkdir(mode=0o700, exist_ok=True)
+                            _physical(work, directory=True)
+                            restore_market_firewall(self, work)
+                        else:
+                            _need(not os.path.lexists(work),'native_live_firewall_recovery_unknown_inspect')
+                            work.mkdir(mode=0o700)
+                            restore_firewall(self,work)
                 started = self._command(plan['argv'])
                 _need(started.returncode == 0, 'native_current_start_unknown_inspect_only')
             elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
