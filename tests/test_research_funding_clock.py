@@ -88,6 +88,20 @@ class ResearchFundingClock(unittest.TestCase):
         self.assertAlmostEqual(fee(frame, 2., False, self.open, end), -4.6)
         self.assertEqual(fee(frame, 2., False, end, end + timedelta(hours=1)), 0.)
 
+    def test_funding_page_bytes_after_the_closed_window_do_not_change_its_charges(self):
+        rows = json.loads(self.source.read_bytes())
+        rows[-1]["markPrice"] = "1000000"
+        raw = json.dumps(rows).encode()
+        self.source.write_bytes(raw)
+        pin = self.manifest["download_receipt"]["funding_completion"]["BTC_USDT_USDT-1h-funding_rate.json"]["pages"][0]
+        pin.update(bytes=len(raw), sha256=sha256(raw).hexdigest())
+        (self.root / "MANIFEST.json").write_text(json.dumps(self.manifest))
+        engine, _, _ = self._install()
+        fee = engine.exchange.calculate_funding_fees
+        frame = engine.futures_data[self.pair]
+        self.assertAlmostEqual(fee(frame, 2., False, self.open, self.open + timedelta(seconds=1)), -2.2)
+        self.assertAlmostEqual(fee(frame, 2., False, self.open, self.open + timedelta(hours=1)), -20002.2)
+
     def test_missing_mark_changed_page_or_manifest_are_visible_errors(self):
         binding = F.make_binding(self.root, self.manifest, [self.pair])
         raw = self.source.read_bytes()
