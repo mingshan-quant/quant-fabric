@@ -17,6 +17,8 @@ ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
 JOURNAL = "runtime/records/qfthin_research.jsonl"
+UNSIGNED_DIR = "unsigned-research"
+UNSIGNED_JOURNAL = UNSIGNED_DIR + "/qfthin_research.jsonl"
 FROZEN_PAPER = "papers/native_frozen_rounds"
 PROSPECTIVE_PAPER = "papers/prospective_cohorts"
 PROSPECTIVE_PUBLIC = ("SOURCE_PIN.json", "rolling/COMPARISON_PREREGISTER.json",
@@ -103,7 +105,7 @@ def consume_journal(reader,out=None):
  return reader.pin()
 
 def streamed_data_file(name):
- return name==JOURNAL or re.fullmatch(
+ return name in (JOURNAL,UNSIGNED_JOURNAL) or re.fullmatch(
   r'papers/(?:prospective_cohorts/[^/]+/rolling|[A-Za-z0-9][A-Za-z0-9_.-]{0,127})/user_data/models/[^/]+/qf_forward_dd_sources_[0-9a-f]{16}\.json',
   name) is not None
 
@@ -639,10 +641,40 @@ class BoundedWriter:
   return written
  def flush(self):return self.out.flush()
 
-def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,fenced=False):
+def unsigned_journal_scope(value):
+ need(type(value)is dict and set(value)=={'volume','created_at'}
+  and type(value['volume'])is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',value['volume'])
+  and type(value['created_at'])is str and value['created_at'],'UNSIGNED_JOURNAL_VOLUME_IDENTITY')
+ return value
+
+def capture_unsigned_journal(tf,root,scope,meta,limits):
+ """Keep the unsigned source separate, using its existing writer fence."""
+ unsigned_journal_scope(scope)
+ with snapshot_boundary(Path(root)/'runtime'):
+  with journal_reader(Path(root)/JOURNAL,limits['data'])as reader:
+   need(reader.size>0,'UNSIGNED_JOURNAL_EMPTY')
+   total=meta['logical_bytes']+reader.size
+   data_bound(total,len(meta['files'])+1,limits,UNSIGNED_DIR)
+   directory=tarfile.TarInfo(UNSIGNED_DIR)
+   directory.type,directory.mode,directory.uid,directory.gid=tarfile.DIRTYPE,0o700,1000,1000
+   tf.addfile(directory)
+   info=tarfile.TarInfo(UNSIGNED_JOURNAL)
+   info.size,info.mode,info.uid,info.gid=reader.size,0o600,1000,1000
+   tf.addfile(info,reader)
+   meta['files'][UNSIGNED_JOURNAL]=dict(reader.pin(),mode=info.mode)
+   meta['directories'][UNSIGNED_DIR]=directory.mode
+   meta['logical_bytes']=total
+   meta['unsigned_journal_source']=scope
+
+def capture_tree(root,out,limits=None,before_second=None,*,paper_root=None,paper_volume=None,paper_prospective=None,
+                 unsigned_journal=None,fenced=False):
  root=Path(root);limits=MINI_LIMITS if limits is None else limits
  meta=dict(schema=SCHEMA,files={},directories={},logical_bytes=0,data_only=True,private_keys_included=False)
  with tarfile.open(fileobj=BoundedWriter(out,limits['archive']),mode='w|gz',compresslevel=1)as tf:
+  if unsigned_journal is not None:
+   source,scope=unsigned_journal
+   need(Path(source).resolve()!=root.resolve(),'UNSIGNED_JOURNAL_SOURCE_ALIAS')
+   capture_unsigned_journal(tf,source,scope,meta,limits)
   if paper_prospective is not None:
    source,volume,cohort=paper_prospective
    need(paper_root is not None and volume!=paper_volume,'PAPER_PROSPECTIVE_SCOPE')
@@ -705,6 +737,13 @@ def validate_archive(data,limits=None):
   files,dirs=meta["files"],meta["directories"]
   need(0<len(files)<=limits["files"]and not files.keys()&dirs.keys()
    and set(names)==files.keys()|dirs.keys()|{MANIFEST},"ARCHIVE_EXACT_SET");total=0
+  unsigned_members={n for n in names if n==UNSIGNED_DIR or n.startswith(UNSIGNED_DIR+'/')}
+  if 'unsigned_journal_source'in meta:
+   unsigned_journal_scope(meta['unsigned_journal_source'])
+   need(unsigned_members=={UNSIGNED_DIR,UNSIGNED_JOURNAL} and dirs.get(UNSIGNED_DIR)==0o700
+    and UNSIGNED_JOURNAL in files and files[UNSIGNED_JOURNAL]['mode']==0o600
+    and files[UNSIGNED_JOURNAL]['bytes']>0,'UNSIGNED_JOURNAL_ARCHIVE_SET')
+  else:need(not unsigned_members,'UNSIGNED_JOURNAL_ARCHIVE_SET')
   for m in members[:-1]:
    if m.name==FROZEN_PAPER or m.name.startswith(FROZEN_PAPER+'/'):
     spec=frozen_paper_spec(m.name)
@@ -715,7 +754,7 @@ def validate_archive(data,limits=None):
     need(m.isdir()and m.mode==dirs[m.name]and not m.mode&~0o777,"ARCHIVE_DIRECTORY");continue
    pin=files[m.name]
    streamed=streamed_data_file(m.name)
-   need(m.isfile()and not m.islnk()and (m.name.startswith("runtime/")or paper_path(m.name))and 0<=m.size<=(limits['data']if streamed else limits["file"])
+   need(m.isfile()and not m.islnk()and (m.name.startswith("runtime/")or m.name==UNSIGNED_JOURNAL or paper_path(m.name))and 0<=m.size<=(limits['data']if streamed else limits["file"])
     and m.size==pin["bytes"]and m.mode==pin["mode"]and not m.mode&~0o777,"ARCHIVE_FILE_TYPE_BOUND")
    total+=m.size;need(total<=limits["data"],"ARCHIVE_LOGICAL_BOUND")
    if streamed:
@@ -799,8 +838,9 @@ def snapshot_boundary(root,timeout=240):
    need((s.st_dev,s.st_ino)==(path.stat().st_dev,path.stat().st_ino),"SNAPSHOT_FENCE_CHANGED")
   yield
 
-def capture_consistent(root,out,*,paper_root=None,paper_volume=None,paper_prospective=None):
- return capture_tree(root,out,paper_root=paper_root,paper_volume=paper_volume,paper_prospective=paper_prospective,fenced=True)
+def capture_consistent(root,out,*,paper_root=None,paper_volume=None,paper_prospective=None,unsigned_journal=None):
+ return capture_tree(root,out,paper_root=paper_root,paper_volume=paper_volume,paper_prospective=paper_prospective,
+                     unsigned_journal=unsigned_journal,fenced=True)
 
 def journal_summary(path):
  h=hashlib.sha256();rows=0;last=b"";size=0
@@ -866,6 +906,10 @@ def restore_tree(data,dest,limits=None,modules=None):
    paper['paper_prospective']=meta['paper_prospective']
    prefix=PROSPECTIVE_PAPER+'/'+meta['paper_prospective']['cohort']+'/'
    paper['paper_qualification_originals']=all(prefix+n in meta['files']for n in PROSPECTIVE_QUALIFICATION_ORIGINALS)
+ if 'unsigned_journal_source'in meta:
+  journal=journal_summary(dest/UNSIGNED_JOURNAL)
+  need(journal['sha256']==meta['files'][UNSIGNED_JOURNAL]['sha256'],'UNSIGNED_JOURNAL_RESTORE_HASH')
+  proof['unsigned_journal']=dict(source=meta['unsigned_journal_source'],**journal)
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof,**paper)
 
 def restore_stream(source,dest,limits=None,modules=None):
@@ -914,13 +958,14 @@ def restore_frozen_paper_owners(dest):
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
   verify_source,frozen_paper_spec,frozen_paper_inventory,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
-  cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
+  unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
 
-def helper_source(action,expected=None,paper_volume=None,paper_prospective=None):
+def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,unsigned_journal_source=None):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
-  +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
+  +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\nUNSIGNED_DIR="+repr(UNSIGNED_DIR)+"\nUNSIGNED_JOURNAL="+repr(UNSIGNED_JOURNAL)+"\n"
   +"FROZEN_PAPER="+repr(FROZEN_PAPER)+"\n"
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
@@ -930,6 +975,7 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None)
   tail="capture_consistent(Path('/backup'),sys.stdout.buffer"
   if paper_volume:tail+=",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)
   if paper_prospective:tail+=",paper_prospective="+repr(('/paper-prospective',*paper_prospective))
+  if unsigned_journal_source:tail+=",unsigned_journal="+repr(('/unsigned-source',unsigned_journal_source))
   tail+=")"
  elif action=="paper-owners":
   tail="print(json.dumps(restore_frozen_paper_owners(Path('/restore'))))"
@@ -1031,6 +1077,16 @@ class Docker:
   result=self.call(['volume','inspect','--format',fmt,volume]);need(result.returncode==0,'PAPER_VOLUME_MISSING')
   value=decode(result.stdout);need(value.get('Name')==volume and value.get('Driver')=='local'and type(value.get('CreatedAt'))is str,'PAPER_VOLUME_IDENTITY')
   return value
+ def unsigned_journal_source(self,volume,instance,paper_volume=None,paper_prospective=None):
+  need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
+   and volume not in {m[0]for m in instance['mounts'].values()}
+   and volume!=paper_volume and (not paper_prospective or volume!=paper_prospective['volume']),
+   'UNSIGNED_JOURNAL_SOURCE_ALIAS')
+  fmt='{"Name":{{json .Name}},"Driver":{{json .Driver}},"CreatedAt":{{json .CreatedAt}}}'
+  result=self.call(['volume','inspect','--format',fmt,volume]);need(result.returncode==0,'UNSIGNED_JOURNAL_VOLUME_MISSING')
+  value=decode(result.stdout)
+  need(value.get('Name')==volume and value.get('Driver')=='local','UNSIGNED_JOURNAL_VOLUME_IDENTITY')
+  return unsigned_journal_scope(dict(volume=volume,created_at=value.get('CreatedAt')))
  def helper(self,run,purpose,image,mounts,code,input=None,stdout=None,root=False,paper=False):
   if root:
    need(hexval(run,32) and purpose in ("init","paper-owners")
@@ -1133,13 +1189,15 @@ def backup_lock(directory,name="backup.lock"):
   yield
  finally:os.close(fd)
 
-def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospective=None):
+def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None):
  s=selector(plist,allow_stopped=True);docker=Docker(s,runner);result=dict(state="INSPECTED_NO_WRITE",instance=docker.current(s),
   alarm_delivery="NOT_CONFIGURED",limits=MINI_LIMITS);directory=Path(directory)
  scope=paper_capture_scope(result["instance"],paper_volume,paper_prospective)
  if paper_volume:result["paper_source"]=docker.paper_source(paper_volume,result["instance"])
  if scope:
   result["paper_prospective"]=dict(scope,source=docker.paper_source(scope['volume'],result["instance"],scope['cohort']))
+ if unsigned_journal_volume is not None:
+  result['unsigned_journal_source']=docker.unsigned_journal_source(unsigned_journal_volume,result['instance'],paper_volume,scope)
  if directory.exists():
   physical(directory);_,result["verified"]=read_index(directory);p=directory/"RUN_STATE.json"
   if p.exists():
@@ -1200,7 +1258,7 @@ def captured_inventory(meta):
   namespaces=dict(sorted(groups.items())),namespace_overflow=overflow,
   largest_files=[dict(path=name,bytes=size)for size,name in largest])
 
-def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None):
+def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None):
  directory=private_dir(directory)
  with backup_lock(directory):
   statepath=directory/"RUN_STATE.json"
@@ -1215,9 +1273,11 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   prospective_source=None
   if prospective:
    prospective_source=docker.paper_source(prospective['volume'],before,prospective['cohort'])
+  unsigned_source=docker.unsigned_journal_source(unsigned_journal_volume,before,paper_volume,prospective)if unsigned_journal_volume is not None else None
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
+  if unsigned_source:state['unsigned_journal_source']=unsigned_source
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   cas(statepath,wire(state),sha(read_file(statepath,524288))if statepath.exists()else None)
@@ -1234,15 +1294,18 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    mounts=[dm,cm,deps]
    if paper:mounts+=["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]
    if prospective:mounts+=["type=volume,src="+prospective['volume']+",dst=/paper-prospective,readonly,volume-nocopy"]
+   if unsigned_source:mounts+=["type=volume,src="+unsigned_source['volume']+",dst=/unsigned-source,readonly,volume-nocopy"]
    fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
    with os.fdopen(fd,"wb")as out:
     r=docker.helper(run,"capture",before["image"],mounts,
-     helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective),stdout=out,paper=bool(paper))
+     helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective,
+                   unsigned_journal_source=unsigned_source),stdout=out,paper=bool(paper))
     out.flush();os.fsync(out.fileno())
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
    with archive_reader(partial)as source:meta=validate_archive(source)
+   need(meta.get('unsigned_journal_source')==unsigned_source,'UNSIGNED_JOURNAL_CAPTURE_SCOPE')
    state['captured_inventory']=captured_inventory(meta)
    captured_pin=archive_pin(partial)
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
@@ -1268,6 +1331,13 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume
     and proof.get("paper_prospective")==prospective
     and (not prospective or proof.get("paper_qualification_originals")is True),"FULL_RESTORE_REQUIRED")
+   if unsigned_source:
+    unsigned_proof=proof.get('unsigned_journal')or {}
+    need(unsigned_proof.get('source')==unsigned_source
+      and unsigned_proof.get('sha256')==meta['files'][UNSIGNED_JOURNAL]['sha256']
+      and type(unsigned_proof.get('rows'))is int and unsigned_proof['rows']>0,'UNSIGNED_JOURNAL_RESTORE_SCOPE')
+    need(docker.unsigned_journal_source(unsigned_journal_volume,before,paper_volume,prospective)==unsigned_source,
+      'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    frozen_members=sum(frozen_paper_spec(n)is not None for ns in (meta["directories"],meta["files"]) for n in ns)
    if frozen_members:
     r=docker.helper(run,"paper-owners",before["image"],["type=volume,src="+volume+",dst=/restore"],
@@ -2204,7 +2274,8 @@ def main(argv=None):
  parser.add_argument("--stale-after-seconds",type=int,default=3*3600,
   help="WAIT_BUSY alarm age; three hourly periods allow two staggered attempts")
  parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume")
- parser.add_argument("--paper-prospective",nargs=2,metavar=("VOLUME","COHORT"));args=parser.parse_args(argv)
+ parser.add_argument("--paper-prospective",nargs=2,metavar=("VOLUME","COHORT"))
+ parser.add_argument("--unsigned-journal-volume");args=parser.parse_args(argv)
  if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
@@ -2225,8 +2296,9 @@ def main(argv=None):
   except Exception as error:
    startup_alarm=dict(alarm_delivery='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
  try:
-  paper_options=dict(paper_volume=args.paper_volume,paper_prospective=args.paper_prospective)
-  v=inspect_backup(args.agent_plist,args.backup_dir,**paper_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,**paper_options)
+  capture_options=dict(paper_volume=args.paper_volume,paper_prospective=args.paper_prospective,
+                       unsigned_journal_volume=args.unsigned_journal_volume)
+  v=inspect_backup(args.agent_plist,args.backup_dir,**capture_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,**capture_options)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
