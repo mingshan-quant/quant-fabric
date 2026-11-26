@@ -853,6 +853,18 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
 
     @patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="a" * 64)
     def test_archive_reuses_only_intact_decided_equivalent_rejections(self):
+        pinned_sources = supply.history.pinned_sources
+
+        def check_checkout_sources(*args, **kwargs):
+            # This fixture simulates two installed manifests. The source bytes
+            # are those of the ARM64 test checkout, with its original pin check.
+            with patch.dict(os.environ):
+                del os.environ["QF_NODE_SOURCE_MANIFEST_SHA256"]
+                return pinned_sources(*args, **kwargs)
+
+        patcher = patch.object(supply.history, "pinned_sources", side_effect=check_checkout_sources)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         old, _, _ = self.ended_declaration()
         source = self.archive_source("20261018", "20261102")
         self.archive_policy(old, [source])
