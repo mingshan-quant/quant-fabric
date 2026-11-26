@@ -154,7 +154,8 @@ def _checkpoint(selection, version, strategy_class, costs, execution_probe=None,
 
 
 def _completed(root, directory, version, strategy_class, producer, checkpoint, *,
-               marker_sha256=None, allow_expired=False, registration_identity=None):
+               marker_sha256=None, allow_expired=False, registration_identity=None,
+               risk_original_sha256=None):
     if not directory.exists():return None
     E._need(directory.resolve()==directory,'prepare_freeze_path')
     marker=directory/'PREPARED.json'
@@ -185,10 +186,15 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
             package_id=pid,publish_kwargs=None,frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
     inputs=record['read_plan_inputs']
     signed=root/'packages'/pid
-    if (registration_identity is not None and inputs.get('price_path') and inputs.get('funding_history_path')
-            and (not signed.is_dir() or signed.is_symlink())):
-        E._need(json.loads(originals['validation.json']).get('drawdown_price_basis')==E.SUCCESSOR_PRICE_BASIS,
-                'prepare_existing_drawdown_price_provenance')
+    if not signed.is_dir() or signed.is_symlink():
+        expected_risk = (risk_original_sha256 if risk_original_sha256 is not None
+                         else inputs.get('risk_original_sha256'))
+        if expected_risk is not None:
+            risk_name=Path(inputs['risk_path']).name
+            E.verify_drawdown_policy_digest(expected_risk,S.digest(originals[risk_name]))
+        if registration_identity is not None and inputs.get('price_path') and inputs.get('funding_history_path'):
+            E._need(json.loads(originals['validation.json']).get('drawdown_price_basis')==E.SUCCESSOR_PRICE_BASIS,
+                    'prepare_existing_drawdown_price_provenance')
     kw['files']={name:originals[name]for name in('strategy.py','params.json','config_fragment.json','evidence.json')}
     return dict(state='PREPARED_UNSIGNED',packages=0,missing=[],publish_kwargs=kw,
         frozen_read_plan_inputs=record['read_plan_inputs'],reused=True)
@@ -196,7 +202,7 @@ def _completed(root, directory, version, strategy_class, producer, checkpoint, *
 
 def resume_selected(root, selection, *, package_version, strategy_class='QFThinNRFrozenRidge',
                     execution_probe=None, runtime_commission=False, execution_commission_path=None,
-                    registration_identity=None):
+                    registration_identity=None, risk_original_sha256=None):
     """Continue an explicitly selected freeze while the current fee data rolls forward."""
     root = Path(root).absolute()
     E._need(root.resolve() == root, 'prepare_root')
@@ -216,7 +222,8 @@ def resume_selected(root, selection, *, package_version, strategy_class='QFThinN
         signed = os.path.lexists(root/'packages'/selection['package_id'])
         result = _completed(root, directory, package_version, strategy_class, producer,
                             checkpoint, marker_sha256=marker, allow_expired=signed,
-                            registration_identity=registration_identity)
+                            registration_identity=registration_identity,
+                            risk_original_sha256=risk_original_sha256)
     E._need(result is not None, 'prepare_selected_freeze_missing')
     if signed:
         # The publisher must recheck the original signed directory under its own lock.
@@ -247,6 +254,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
     try:
         E._need(type(runtime_commission)is bool,'prepare_runtime_commission_flag')
         registration_identity = copy.deepcopy(eligibility_inputs.get('registration_identity'))
+        risk_original_sha256 = eligibility_inputs.get('risk_original_sha256')
         scope = E._registration(registration_identity)
         experiment, origin, _ = scope
         execution_probe=E.probe_scope(execution_probe,registration_identity=registration_identity)
@@ -270,7 +278,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         if runtime_commission:
             commission_read=runtime_commission_policy(current[1],validity,producer)
         with S.lock(root/'state/.core-pack.lock'):
-            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,registration_identity=registration_identity)
+            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
+                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256)
             if old is not None:return old
         deadlines=list(validity.values())
         if current is not None and not runtime_commission:
@@ -294,12 +303,16 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
         selection=copy.deepcopy(model_selection);commission_observations=copy.deepcopy(commission_observations);at=analysis['as_of']
         E._need(selection['experiment_id']==experiment and selection['origin_trial_record_id']==origin
             and E._time(selection['as_of'])==E._time(at),'prepare_selection_identity_or_time')
-        E._need(set(eligibility_inputs)<=set(PATHS)|{'record_digest_algorithms','registration_identity'},'prepare_input_keys')
+        E._need(set(eligibility_inputs)<=set(PATHS)|{'record_digest_algorithms','registration_identity',
+                'risk_original_sha256'},'prepare_input_keys')
         originals=dict(model_originals);blobs={};inputs=dict(eligibility_inputs)
         if execution_probe is not None:inputs['execution_probe']=execution_probe
         for key in PATHS:
             if inputs.get(key)is not None:
                 p,raw=_verified(inputs[key],analysis['source_refs']);originals[str(p)]=raw;blobs[key]=raw
+        if risk_original_sha256 is not None:
+            E._need('risk_path' in blobs,'original_drawdown_policy_missing')
+            E.verify_drawdown_policy_digest(risk_original_sha256,S.digest(blobs['risk_path']))
         public=json.loads(blobs['public_sources_path']);end=E._boundary(json.loads(blobs['end_path']))
         E._need(E._time(public['at'])==E._time(at)==E._time(end['as_of']),'prepare_capture_time')
         pairs=public['accounts'][E.ARMS[0]]['pairs'];models={}
@@ -331,7 +344,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
                         execution_commission_read=commission_read).encode()
         snapshots={arm:_snapshot(public['accounts'][arm],analysis)for arm in E.ARMS}
         with S.lock(root/'state/.core-pack.lock'):
-            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,registration_identity=registration_identity)
+            old=_completed(root,directory,package_version,strategy_class,producer,checkpoint,
+                registration_identity=registration_identity,risk_original_sha256=risk_original_sha256)
             if old is not None:return old
             parent=directory.parent;E._need(parent.resolve()==parent,'prepare_freeze_path');parent.mkdir(parents=True,exist_ok=True)
             stage=Path(tempfile.mkdtemp(prefix='.prepare-',dir=parent));allfiles={}

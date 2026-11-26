@@ -733,6 +733,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             resume_inputs = {key: inputs[key] for key in fields if key in inputs}
             if registration_identity is not None:
                 resume_inputs['registration_identity'] = registration_identity
+            risk_original_sha256=(inputs.get('eligibility_inputs') or {}).get('risk_original_sha256')
+            if risk_original_sha256 is not None:
+                resume_inputs['risk_original_sha256']=risk_original_sha256
 
             def terminal(row):
                 if not row or row.get('package_id') != package_id or row.get('checkpoint_id') != selection['checkpoint_id']:

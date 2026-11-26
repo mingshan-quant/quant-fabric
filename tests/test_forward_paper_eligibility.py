@@ -125,6 +125,14 @@ class ForwardEligibility(unittest.TestCase):
         self.write('history.json',dict(observations=[self.snapshot(0),self.snapshot(12)],drawdown=0,status='PASS'))
         self.assertIn('equity_minute_missing',self.evaluate()['missing'])
 
+    def test_declared_risk_original_rejects_new_bytes_even_with_fresh_observations(self):
+        expected=hashlib.sha256(self.risk.read_bytes()).hexdigest()
+        self.assertEqual(self.evaluate(risk_original_sha256=expected)['state'],'READY_TEST_VALIDATION')
+        self.write('risk.json',dict(drawdown_fraction='.99'))
+        changed=self.evaluate(risk_original_sha256=expected)
+        self.assertEqual(changed['missing'],['original_drawdown_policy_changed'])
+        self.assertIsNone(changed['validation'])
+
     def test_interior_open_loss_exceeds_original_DD_despite_positive_endpoints(self):
         history=[self.snapshot(i)for i in range(13)];middle=history[5]
         middle['arms'][M.ARMS[0]]['open_positions']=[dict(trade_id=6,pair=self.pairs[0],rate=100,native_total_profit_abs=-40,

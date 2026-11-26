@@ -101,6 +101,21 @@ def _read(path, refs):
     return json.loads(raw)
 
 
+def verify_drawdown_policy_digest(expected, actual):
+    _need(type(expected) is str and re.fullmatch(r"[0-9a-f]{64}", expected),
+          "original_drawdown_policy_digest")
+    _need(actual == expected, "original_drawdown_policy_changed")
+
+
+def _drawdown_limit(path, refs, expected):
+    risk = _read(path, refs)
+    if expected is not None:
+        verify_drawdown_policy_digest(expected, refs[-1]["sha256"])
+    limit = _number(risk.get("policy", risk)["drawdown_fraction"])
+    _need(0 < limit < 1, "original_drawdown_limit_missing")
+    return limit
+
+
 def _rows(path, refs, scope):
     experiment, _, baseline = scope
     if Path(path).suffix!=".jsonl":return _read(path,refs)
@@ -219,7 +234,7 @@ def _costs(snapshot, commission_sha, pairs):
 def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start_path,
               end_path, public_sources_path, commission_path, risk_path=None, equity_history_path=None,
               price_path=None, funding_history_path=None, profit_for=None, execution_probe=None,
-              registration_identity=None):
+              registration_identity=None, risk_original_sha256=None):
     """Read named public artifacts; absent/invalid evidence yields no validation.
 
     equity_history_path, when available, contains observations: ORIGINAL native
@@ -250,6 +265,11 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         _need(original.get("classification") == "FORWARD_PREREGISTRATION"
               and original.get("experiment_id") == experiment, "original_experiment_binding")
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
+        if "drawdown_policy_sha256" in policy:
+            registered_risk = policy["drawdown_policy_sha256"]
+            verify_drawdown_policy_digest(registered_risk,
+                registered_risk if risk_original_sha256 is None else risk_original_sha256)
+            risk_original_sha256 = registered_risk
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]
         _need(row in chains[baseline]and row==chains[baseline][-1],"registered_correction_missing")
         method=row["result"]["prospective_comparison"];_need(method==registration["method"],"registered_method_changed")
@@ -314,8 +334,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         checks.update(net_positive=full_net>0,beats_baseline=comparison["relative_return_difference"]>0)
         _need(policy["maximum_drawdown_source"]=="existing_account_drawdown_fraction","original_drawdown_source_changed")
         if risk_path is not None and bounded:
-            risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
-            _need(0<limit<1,"original_drawdown_limit_missing")
+            limit=_drawdown_limit(risk_path,refs,risk_original_sha256)
             prices=_read(price_path,refs);funding=_read(funding_history_path,refs)
             if comparison_record is not None:
                 _need(prices.get("status")=="COMPLETE" and prices.get("registration_record_id")==comparison_record
@@ -340,8 +359,7 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                 drawdown_mark_granularity="completed_1m_HIGH_LOW_ENVELOPE",drawdown_scope=bound["scope"])
             checks["drawdown_within_original_limit"]=bound["drawdown_upper_bound"]<limit
         elif risk_path is not None and equity_history_path is not None:
-            risk=_read(risk_path,refs);limit=_number(risk.get("policy",risk)["drawdown_fraction"])
-            _need(0<limit<1,"original_drawdown_limit_missing")
+            limit=_drawdown_limit(risk_path,refs,risk_original_sha256)
             history=_read(equity_history_path,refs)["observations"];peak=maximum=0.;previous=None
             first_mark = "as_of" if comparison_record is None else "price_at"
             _need(_time(history[0][first_mark]) <= first_trade_at and history[-1] == end, "full_equity_coverage_missing")

@@ -386,7 +386,7 @@ def _observe_qualification(profile, registration, start, current, target, as_of,
         settings = json.loads(profile.read_bytes())
         kwargs = {k: settings[k] for k in ("ledger_path", "record_digest_algorithms", "commission_path")}
         kwargs.update({k: settings[k] for k in ("risk_path", "equity_history_path", "price_path", "funding_history_path",
-            "registration_identity") if k in settings})
+            "registration_identity", "risk_original_sha256") if k in settings})
         def evaluate():
             return read_plan(**kwargs, registration_path=registration, start_path=start,
                 end_path=current, public_sources_path=current)
