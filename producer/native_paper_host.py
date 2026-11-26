@@ -1,4 +1,4 @@
-"""Custody of one selected TEST package in the existing, locked Mini Host."""
+"""Custody of the selected TEST packages in the existing, locked Mini Host."""
 from datetime import datetime, timezone
 import hashlib
 import ast
@@ -22,6 +22,12 @@ SHA = r'[0-9a-f]{64}'
 def need(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def expiry_at(view):
+    value = datetime.fromisoformat(view['expires_at'].replace('Z','+00:00'))
+    need(value.tzinfo is not None, 'paper_expiry')
+    return value
 
 
 def selection_view(root, config_sha, active_checkpoint=None):
@@ -319,26 +325,73 @@ class Monitor:
              and config['policy_volume'] not in {self.data,self.papers},'paper_separate_code_policy')
         self.static = [volume(config['code_volume'],CODE),volume(config['policy_volume'],'/input/policy.json','policy.json')]
 
-    def save(self,**changes):
-        previous = self.state.get('native_paper',{})
-        now = dict(previous,**changes)
+    def save(self, slot, **changes):
+        previous = self.state.get(slot, {})
+        now = dict(previous, **changes)
         if now != previous:
-            self.persist(dict(self.state,native_paper=now))
-            self.state['native_paper']=now
+            self.persist(dict(self.state, **{slot: now}))
+            self.state[slot] = now
         return now
 
     def tick(self):
         if time.monotonic() < self.next_read:
             return
         self.next_read = time.monotonic()+15
+        self.observe()
+
+    def observe_slot(self, slot, predecessor=None):
         try:
-            self.observe()
+            view = None
+            if predecessor:
+                view = self.selected_view()
+                if view is None or view['checkpoint_id'] == predecessor['checkpoint_id']:
+                    return
+                need(view.get('rollover') and all(view[k] == predecessor[k]
+                     for k in ('selection_id','origin_trial_record_id'))
+                     and view['package_sha256'] != predecessor['package_sha256'],
+                     'paper_following_registration_changed')
+                previous = self.state.get(slot, {}).get('view') or predecessor
+                if expiry_at(view) <= max(expiry_at(predecessor), expiry_at(previous)):
+                    return
+            self.reconcile(slot, view)
         except (ValueError,OSError,KeyError,TypeError,IndexError,AttributeError,OverflowError,subprocess.TimeoutExpired) as exc:
             try:
-                self.save(observation='UNKNOWN_INSPECT_ORIGINAL',reason=str(exc)[:160] if isinstance(exc,ValueError) else type(exc).__name__)
+                self.save(slot, observation='UNKNOWN_INSPECT_ORIGINAL',
+                          reason=str(exc)[:160] if isinstance(exc,ValueError) else type(exc).__name__)
             except OSError:
                 # No durable intent means no creation/start; the original Host stays attached.
                 return
+
+    def selected_view(self, checkpoint=None):
+        active = [checkpoint] if checkpoint is not None else []
+        return json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
+                                        self.reader,ROOT,self.forward,*active]))
+
+    def observe(self):
+        primary, following = 'native_paper', 'native_paper_following'
+        next_run = self.state.get(following, {})
+        if next_run.get('view') and self.state.get(primary, {}).get('phase') == 'FINISHED':
+            # Preserve the already-created successor and its start intent when
+            # the predecessor finishes, including across a Host restart.
+            update = dict(self.state, **{primary: next_run})
+            del update[following]
+            try:
+                self.persist(update)
+            except OSError:
+                return
+            self.state[primary] = self.state.pop(following)
+            next_run = {}
+        self.observe_slot(primary)
+        old = self.state.get(primary, {})
+        if next_run.get('view') and next_run.get('phase') != 'FINISHED':
+            # An existing successor retains custody even if the primary or
+            # the current selector temporarily cannot be read.
+            self.observe_slot(following)
+            return
+        original = old.get('view') or {}
+        if old.get('observation') != 'EXACT_CUSTODY_RUNNING' or not original.get('rollover'):
+            return
+        self.observe_slot(following, predecessor=original)
 
     def checked(self,args,timeout=20):
         result = self.call(args,timeout=timeout)
@@ -349,7 +402,7 @@ class Monitor:
         return json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
             self.terminal,PAPERS,view['package_sha256'],view['prepared_sha256'],view['expires_at']]))
 
-    def retire_expired_unresolved(self, view, cid, local, status, expired):
+    def retire_expired_unresolved(self, slot, view, cid, local, status, expired):
         pending = local.get('phase') == 'RETIRE_UNRESOLVED_INTENT'
         started = status.get('StartedAt')
         if pending:
@@ -360,10 +413,10 @@ class Monitor:
                 need(status['Status']=='exited' and status['ExitCode']==0,'paper_retirement_exit_unconfirmed')
                 terminal = self.expiry_proof(view)
                 if terminal is not None:
-                    self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
+                    self.save(slot, phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
                               terminal=terminal,reason=None)
                 else:
-                    self.save(phase='FINISHED',forward_sha=self.forward,
+                    self.save(slot, phase='FINISHED',forward_sha=self.forward,
                               observation='ORIGINAL_EXPIRED_UNRESOLVED_RETAINED',reason=None)
                 return True
         if not expired or status['Status']!='running' or not status['Running']:
@@ -377,39 +430,38 @@ class Monitor:
              'paper_retirement_probe_identity')
         valid_until = datetime.fromisoformat(proof['valid_until'].replace('Z','+00:00'))
         need(started and datetime.now(timezone.utc) < valid_until,'paper_retirement_probe_expired')
-        self.save(phase='RETIRE_UNRESOLVED_INTENT',retirement=proof,retirement_started_at=started,
+        self.save(slot, phase='RETIRE_UNRESOLVED_INTENT',retirement=proof,retirement_started_at=started,
                   observation='STOP_SAME_EXPIRED_UNRESOLVED_PAPER',reason=None)
         # Fsync can cross the proof deadline. Reobserve the same container next tick.
         if datetime.now(timezone.utc) >= valid_until:
             return True
         result = self.call(['stop','--time','45',cid],timeout=55)
         if result.returncode:
-            self.save(observation='STOP_RETURNED_ERROR_AWAIT_INSPECT')
+            self.save(slot, observation='STOP_RETURNED_ERROR_AWAIT_INSPECT')
         return True
 
-    def observe(self):
-        local = self.state.get('native_paper',{})
+    def reconcile(self, slot, view=None):
+        local = self.state.get(slot,{})
         original = local.get('view') or {}
         finished = local.get('phase') == 'FINISHED'
         if finished and local.get('forward_sha') == self.forward and not original.get('rollover'):
             return
         # While the prior runner is owned, read its immutable selection even
         # if the publisher is preparing a later checkpoint.
-        active = [original['checkpoint_id']] if original.get('rollover') and not finished else []
-        view = json.loads(self.checked(['exec','--user','1000:1000',self.parent['Id'],PYTHON,'-I','-B','-c',
-            self.reader,ROOT,self.forward,*active]))
+        if view is None:
+            active = original['checkpoint_id'] if original.get('rollover') and not finished else None
+            view = self.selected_view(active)
         if view is None:
             reason = 'HOLD_ORIGINAL_PAPER_INPUT_MISSING' if local.get('view') else 'WAIT_SELECTED_UNSIGNED_ORIGINAL'
-            self.save(observation=reason)
+            self.save(slot, observation=reason)
             return
-        expiry = datetime.fromisoformat(view['expires_at'].replace('Z','+00:00'))
-        need(expiry.tzinfo is not None,'paper_expiry')
+        expiry = expiry_at(view)
         if finished:
             if original == view or (view.get('rollover') and expiry <= datetime.now(timezone.utc)):
                 return
             local = {}
-            self.persist(dict(self.state,native_paper=local))
-            self.state['native_paper'] = local
+            self.persist(dict(self.state, **{slot: local}))
+            self.state[slot] = local
         need(not local.get('view') or local.get('config_sha')==self.config_sha,'paper_custody_policy_changed')
         package = view['package_sha256']
         need(re.fullmatch(SHA,package) and (not local.get('view') or local['view']==view),'paper_original_view_changed')
@@ -431,12 +483,12 @@ class Monitor:
         if not ids:
             if expiry<=datetime.now(timezone.utc):
                 if view.get('rollover'):
-                    self.save(view=view,phase='FINISHED',forward_sha=self.forward,
+                    self.save(slot, view=view,phase='FINISHED',forward_sha=self.forward,
                               observation='EXPIRED_NO_NEW_BOOK',reason=None)
                 else:
-                    self.save(observation='EXPIRED_NO_NEW_BOOK')
+                    self.save(slot, observation='EXPIRED_NO_NEW_BOOK')
                 return
-            self.save(view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
+            self.save(slot, view=view,config_sha=self.config_sha,phase='CREATE_INTENT')
             self.prepare_directory(package)
             args = ['create','--pull','never','--name',name,'--platform','linux/arm64','--network',NETWORK,
                 '--read-only','--user','0:0','--cap-drop','ALL','--security-opt','no-new-privileges',
@@ -456,10 +508,10 @@ class Monitor:
         status=obj['State']
         phase=local.get('phase')
         expired = datetime.now(timezone.utc)>=expiry
-        if self.retire_expired_unresolved(view,cid,local,status,expired):
+        if self.retire_expired_unresolved(slot,view,cid,local,status,expired):
             return
         if status['Status']=='running' and status['Running']:
-            self.save(view=view,container_id=cid,phase='RUNNING',observation='EXACT_CUSTODY_RUNNING',reason=None)
+            self.save(slot, view=view,container_id=cid,phase='RUNNING',observation='EXACT_CUSTODY_RUNNING',reason=None)
             return
         need(not any(status.get(k) for k in ('Paused','Restarting','Dead','Running')),'paper_container_transition')
         need(status['Status'] in ('created','exited'),'paper_container_not_restartable')
@@ -468,23 +520,23 @@ class Monitor:
         error_sha = hashlib.sha256(daemon_error.encode()).hexdigest()
         if phase in ('START_INTENT','HOLD_UNKNOWN_START') and local.get('prior_started_at')==started:
             if daemon_error and (local.get('start_command_failed') or error_sha!=local.get('prior_daemon_error_sha256')):
-                self.save(phase='START_REJECTED',observation='ORIGINAL_DAEMON_START_REFUSED',reason=None)
+                self.save(slot, phase='START_REJECTED',observation='ORIGINAL_DAEMON_START_REFUSED',reason=None)
             else:
-                self.save(phase='HOLD_UNKNOWN_START' if expired else phase,
+                self.save(slot, phase='HOLD_UNKNOWN_START' if expired else phase,
                           observation='WAIT_ORIGINAL_START_OUTCOME',reason=None)
             return
         if status['Status']=='created' and expired:
-            self.save(view=view,container_id=cid,phase='FINISHED',forward_sha=self.forward,
+            self.save(slot, view=view,container_id=cid,phase='FINISHED',forward_sha=self.forward,
                       observation='EXPIRED_BEFORE_FIRST_START',reason=None)
             return
         if status['Status']=='exited' and status['ExitCode']==0 and expired:
             terminal = self.expiry_proof(view)
             if terminal is not None:
-                self.save(phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
+                self.save(slot, phase='FINISHED',forward_sha=self.forward,observation='ORIGINAL_EXPIRED_FLAT_PROOF',
                           terminal=terminal,reason=None)
                 return
             if local.get('expiry_recovery'):
-                self.save(phase='EXITED_ZERO_REVIEW',observation='EXIT_ZERO_REQUIRES_BOOK_READBACK',reason=None)
+                self.save(slot, phase='EXITED_ZERO_REVIEW',observation='EXIT_ZERO_REQUIRES_BOOK_READBACK',reason=None)
                 return
         # The pinned custody program exits 0 before expiry only for an orderly
         # stop. An observed running instance stopped this way is not a failure.
@@ -492,17 +544,17 @@ class Monitor:
         need(tries<4,'paper_same_container_restart_budget')
         if ids:
             self.prepare_directory(package)
-        self.save(view=view,container_id=cid,phase='START_INTENT',prior_started_at=started,
+        self.save(slot, view=view,container_id=cid,phase='START_INTENT',prior_started_at=started,
                   prior_daemon_error_sha256=error_sha,start_command_failed=False,start_attempts=tries+1,
                   expiry_recovery=expired,observation='START_SAME_CONTAINER',reason=None)
         # Preparing and fsyncing an intent can cross the deadline.
         if status['Status']=='created' and datetime.now(timezone.utc)>=expiry:
-            self.save(phase='FINISHED',forward_sha=self.forward,observation='EXPIRED_BEFORE_FIRST_START')
+            self.save(slot, phase='FINISHED',forward_sha=self.forward,observation='EXPIRED_BEFORE_FIRST_START')
             return
         result = self.call(['start',cid],timeout=20)
         if result.returncode:
             # Read the same Docker identity before allowing a bounded retry.
-            self.save(start_command_failed=True,observation='START_RETURNED_ERROR_AWAIT_INSPECT')
+            self.save(slot, start_command_failed=True,observation='START_RETURNED_ERROR_AWAIT_INSPECT')
 
     def prepare_directory(self,package):
         mounts=self.static+[volume(self.papers,'/output','native_frozen_rounds',False)]
