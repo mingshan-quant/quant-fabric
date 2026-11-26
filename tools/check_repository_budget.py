@@ -9,6 +9,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SECRET_PATTERNS = (
@@ -30,6 +31,51 @@ ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md"
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.
 # Retire this exact-path exception with that migration; SQL is not a general type.
 FIXED_MIGRATION_SOURCE_TYPES = {"deploy/r55_local01_new_writes_freeze.sql"}
+# README overview image: phone Git clients do not render mermaid. Source docs/overview.md,
+# consumer README.md; only this exact path, static text SVG. Retire with that image.
+FIXED_DOC_IMAGE_TYPES = {"docs/overview.svg"}
+# Static subset that image needs: parsed XML, SVG root, SVG-namespace elements and
+# plain attributes from these exact sets, CSS only in-document url(#..) and @keyframes.
+SVG_NS = "{http://www.w3.org/2000/svg}"
+SVG_ELEMENTS = {"svg", "style", "g", "defs", "marker", "path", "polygon", "circle", "rect",
+                "text", "tspan", "filter", "feDropShadow"}
+SVG_ATTRIBUTES = {"id", "class", "style", "width", "height", "viewBox", "role", "aria-roledescription",
+                  "transform", "d", "points", "marker-end", "markerHeight", "markerUnits", "markerWidth",
+                  "orient", "refX", "refY", "cx", "cy", "r", "x", "y", "dx", "dy", "text-anchor",
+                  "font-style", "font-weight", "flood-color", "flood-opacity", "stdDeviation",
+                  "data-id", "data-look", "data-edge", "data-et", "data-points"}
+SVG_LOCAL_URL = re.compile(r'''url\(\s*(?:#[\w:.-]+|"#[\w:.-]+"|'#[\w:.-]+')\s*\)''', re.I)
+SVG_BAD_VALUE = re.compile(r"javascript:|expression\(|\\|/\*|\*/|@(?!keyframes\b)", re.I)
+SVG_FUNCTION = re.compile(r"([\w-]+)\s*\(")
+SVG_FUNCTIONS = {"rgba", "hsl", "drop-shadow", "translate"}
+
+
+def static_svg(raw):
+    if b"<!" in raw or re.search(rb"<\?(?!xml\s)", raw) or raw.count(b"<?") > 1:
+        return False  # No DOCTYPE/ENTITY/CDATA/comments or processing instructions.
+    try:
+        root = ElementTree.fromstring(raw)
+    except ElementTree.ParseError:
+        return False
+    if root.tag != SVG_NS + "svg":
+        return False
+    for node in root.iter():
+        if not isinstance(node.tag, str) or not node.tag.startswith(SVG_NS):
+            return False
+        if node.tag[len(SVG_NS):] not in SVG_ELEMENTS or not set(node.attrib) <= SVG_ATTRIBUTES:
+            return False
+        is_style = node.tag == SVG_NS + "style"
+        if is_style and len(node):
+            return False  # The image's CSS is plain text, never nested XML.
+        values = list(node.attrib.values()) + ([node.text or ""] if is_style else [])
+        for value in values:
+            # image-set("external.png") can fetch without url(); allow only
+            # the image's actual functions after consuming complete local URLs.
+            value = SVG_LOCAL_URL.sub("", value)
+            if SVG_BAD_VALUE.search(value) or any(
+                    name.lower() not in SVG_FUNCTIONS for name in SVG_FUNCTION.findall(value)):
+                return False
+    return True
 # These are code boundaries, not policy exceptions. Expanding them needs reviewed
 # code + contract + fixed negatives, with explicit source/consumer/expiry.
 
@@ -127,7 +173,7 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
         suffix = PurePosixPath(name).suffix.lower()
         if (canonical not in (".gitignore", ".env.example")
                 and suffix not in policy["extensions"]
-                and name not in FIXED_MIGRATION_SOURCE_TYPES):
+                and name not in FIXED_MIGRATION_SOURCE_TYPES and name not in FIXED_DOC_IMAGE_TYPES):
             issues.append({"code": "type_not_allowed", "path": name})
         cap = policy["max_file_bytes"]  # Actual per-blob scan bound, shared by source and documents.
         changed_bytes += row["bytes"]
@@ -153,6 +199,8 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
             issues.append({"code": "possible_secret", "path": name})
         if BULK_INLINE.search(text):
             issues.append({"code": "bulk_inline_payload", "path": name})
+        if name in FIXED_DOC_IMAGE_TYPES and not static_svg(raw):
+            issues.append({"code": "svg_not_static_subset", "path": name})
         if canonical == "agents.md":
             if not all(x in text for x in ("按AGENTS.md续接quant-fabric", "/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md")):
                 issues.append({"code": "shared_entry_authority", "path": name})
