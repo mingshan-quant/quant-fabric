@@ -541,11 +541,12 @@ class Backups(unittest.TestCase):
    for drift in (False,True):
     with self.subTest(action=action,drift=drift):
      namespace={}
-     code,body=B.helper_source(action,model_source_root='/paper-model-source').rsplit('\ntry:\n',1)
+     code,body=B.helper_source(action,model_source_root='/paper-model-source',
+      model_source_manifest=pin['manifest']).rsplit('\ntry:\n',1)
      exec(compile(code,'helper', 'exec'),namespace)
      probes=[]
-     def check(path):
-      self.assertEqual(path,Path('/paper-model-source'));probes.append(path)
+     def check(path,manifest):
+      self.assertEqual(path,Path('/paper-model-source'));self.assertEqual(manifest,pin['manifest']);probes.append(path)
       return dict(pin,manifest='c'*64)if drift and len(probes)>1 else pin
      def capture(_,out,*,paper_model_source):
       self.assertEqual(paper_model_source,pin)
@@ -562,6 +563,14 @@ class Backups(unittest.TestCase):
      if action=='restore'and not drift:self.assertEqual(B.decode(raw.getvalue())['paper_model_source'],pin)
      self.assertEqual(len(probes),2)
      out.detach()
+  namespace={}
+  code,body=B.helper_source('restore').rsplit('\ntry:\n',1)
+  exec(compile(code,'helper','exec'),namespace)
+  namespace['restore_stream']=lambda *_:dict(state='RESTORE_VERIFIED',paper_model_source=pin)
+  with patch.object(sys,'stdin',SimpleNamespace(buffer=io.BytesIO())),\
+       contextlib.redirect_stdout(io.StringIO())as out,contextlib.redirect_stderr(io.StringIO())as err:
+   with self.assertRaises(SystemExit):exec(compile('try:\n'+body,'helper-body','exec'),namespace)
+   self.assertEqual((out.getvalue(),err.getvalue()),('','PAPER_MODEL_SOURCE_RESTORE_SCOPE\n'))
 
  def test_source_manifest_exact_members_after_retirement_and_changed_member(self):
   root=self.root/"source";root.mkdir()
