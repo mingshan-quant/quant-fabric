@@ -1240,14 +1240,17 @@ def _automatic_continuation(root, request, request_sha, current):
         _require_unpaused(root)
         pin = _coarse_seal(root, paths._safe(root, f"freeze/generated_spaces/{digest}/SPACE.json"), next_space)
     following = _automatic_request(root, pin, 0)
-    return _coarse_advance_scope(root, request, request_sha, current["scope"], following=following)
+    if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
+        raise ValueError("coarse_successor_unchanged_campaign")
+    # Publish the declaration before checking per-profile input readiness.
+    # The original automatic loop records a wait and can offer another profile.
+    return _activate_request(root, request_sha, following, previous_scope=current["scope"])
 
 
-def _coarse_advance_scope(root, request, request_sha, scope, *, following=None):
+def _coarse_advance_scope(root, request, request_sha, scope):
     if research.next_registered_evaluation(root) is not None:
         return None  # Finish the original fine work before using the next frozen scope.
-    if following is None:
-        following = _read(root, request["successor_request"])
+    following = _read(root, request["successor_request"])
     _validate_coarse_request(following)
     if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
         raise ValueError("coarse_successor_unchanged_campaign")

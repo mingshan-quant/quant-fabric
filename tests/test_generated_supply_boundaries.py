@@ -418,6 +418,20 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
+    def test_automatic_continuation_with_waiting_first_profile_offers_the_second(self):
+        old_pin, next_space, before = self.ended_declaration()
+        later = dict(next_space["profiles"][0], source_cutoff="2099-01-01T00:00:00Z")
+        next_space["profiles"].insert(0, later)
+        next_space["profile_limits"].insert(0, 0)
+        self.continuation_policy(old_pin, next_space)
+        self.drive(rounds=8)
+        current = supply.core.load(self.root / supply.SCAN_STATE)
+        self.assertEqual(current["range_waits"]["0"]["state"], "WAIT_COARSE_SUCCESSOR_INPUT")
+        self.assertEqual(self.origins()[-1]["result"]["range_index"], 1)
+        self.assertEqual(self.origins()[-1]["result"]["automatic_space"]["sha256"],
+                         sha256(supply.core.canonical(next_space) + b"\n").hexdigest())
+        self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
+
     def test_automatic_continuation_cycle_preserves_the_original_pointer(self):
         old_pin, _, before = self.ended_declaration()
         self.continuation_policy(old_pin, supply._read(self.root, old_pin))
