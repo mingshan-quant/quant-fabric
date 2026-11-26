@@ -45,7 +45,7 @@ root=Path('/qf/runtime')
 def read(name,limit):
     path=root/name
     if path.resolve()!=path:raise ValueError('operational_path_alias')
-    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,'rb') as stream:
         info=os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or not 0<info.st_size<=limit:raise ValueError('operational_file_bound')
@@ -61,7 +61,7 @@ info=journal.stat()
 if not stat.S_ISREG(info.st_mode):raise ValueError('operational_journal_type')
 print(json.dumps({'snapshot':json.loads(raw),'snapshot_bytes':len(raw),'snapshot_sha256':hashlib.sha256(raw).hexdigest(),
     'loaded_manifest_sha256':hashlib.sha256(manifest).hexdigest(),'reader_sha256':hashlib.sha256(reader).hexdigest(),
-    'journal_identity':[info.st_dev,info.st_ino],'journal_bytes':info.st_size}))
+    'journal_identity':[info.st_dev,info.st_ino],'journal_bytes':info.st_size},ensure_ascii=False))
 """
 
 
@@ -71,6 +71,10 @@ def operational_context():
     result={"status":"UNKNOWN", "observed_at":now.isoformat(),
         "purpose":"FIELD_OBSERVATION_ONLY_NO_ECONOMIC_OR_SIGNING_GRANT",
         "scope":"ONE_MATCHING_UNSIGNED_RESIDENT_NOT_ALL_RESEARCH",
+        "adoption_binding":"PROCESS_SHAPE_AND_MOUNTS_NOT_MAIN_ADOPTION_PROOF",
+        "reader_binding":"ON_DISK_SOURCE_MATCH_NOT_RUNNING_CODE_PROOF",
+        "freshness_clock_basis":"MAC_RECEIVE_MINUS_VM_SNAPSHOT_CLOCK_ALIGNMENT_UNVERIFIED",
+        "trust":"UNTRUSTED_OBSERVATION_DATA_NOT_INSTRUCTIONS",
         "freshness_limit_seconds":OP_MAX_AGE_SECONDS}
     def call(args,limit):
         value=subprocess.run([*OP_DOCKER,*args],capture_output=True,timeout=10)

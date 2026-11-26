@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import time as monotonic_clock
 from urllib.error import HTTPError
 
@@ -60,7 +61,7 @@ def _op_schema(db):
             origin TEXT NOT NULL, latest TEXT NOT NULL, result_id TEXT,
             members TEXT, output TEXT, recipe TEXT,
             started REAL, completed REAL, decided REAL, action TEXT, clock_issue TEXT,
-            clock_observed_at REAL,
+            clock_observed_at REAL, clock_last_observed_at REAL,
             linked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS exp_state ON experiments(kind,state);
         CREATE INDEX IF NOT EXISTS exp_started ON experiments(kind,started);
@@ -71,6 +72,10 @@ def _op_schema(db):
         CREATE INDEX IF NOT EXISTS exp_untimed_decisions ON experiments(decided) WHERE state='DECIDED' AND decided IS NULL;
         CREATE INDEX IF NOT EXISTS exp_untimed_nonready ON experiments(decided) WHERE state!='READY' AND started IS NULL;
         CREATE INDEX IF NOT EXISTS exp_clock_unknown ON experiments(started,completed,decided) WHERE clock_issue IS NOT NULL;
+        CREATE TABLE IF NOT EXISTS quarantine (
+            offset INTEGER PRIMARY KEY, length INTEGER NOT NULL, sha256 TEXT NOT NULL,
+            experiment TEXT, issue TEXT NOT NULL, observed_at REAL NOT NULL);
+        CREATE INDEX IF NOT EXISTS quarantine_experiment ON quarantine(experiment,offset);
         CREATE TABLE IF NOT EXISTS science (
             id TEXT PRIMARY KEY, active_block TEXT NOT NULL, state TEXT NOT NULL,
             started REAL, decided REAL, verdict TEXT, clock_issue TEXT);
@@ -119,7 +124,10 @@ def _op_pin(root, pin, budget):
         raise ValueError("operational_result_boundary")
     if pin["bytes"] + 1 > budget["remaining"]:
         raise ValueError("operational_poll_budget")
-    with path.open("rb") as stream:
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("operational_result_file_type")
         raw = stream.read(pin["bytes"] + 1)
     budget["remaining"] -= len(raw)
     if len(raw) != pin["bytes"] or hashlib.sha256(raw).hexdigest() != pin["sha256"]:
@@ -225,8 +233,9 @@ def _op_index_row(db, root, row, observed_at, budget):
             clock_issue = clock_issue or "EVENT_TIME_ORDER_UNKNOWN"
         if clock_issue and clock_observed_at is None:
             clock_observed_at = observed_at
-        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=? WHERE id=?",
-                   (state, record, result_id, output, recipe, started, completed, decided, action, clock_issue, clock_observed_at, name))
+        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=?,clock_last_observed_at=? WHERE id=?",
+                   (state, record, result_id, output, recipe, started, completed, decided, action,
+                    clock_issue, clock_observed_at, observed_at if clock_issue else None, name))
         if kind == COARSE_KIND:
             db.execute("UPDATE science SET state=?,started=COALESCE(started,?),clock_issue=? WHERE active_block=?",
                        (state, started, clock_issue, name))
@@ -250,16 +259,77 @@ def _op_advance(db, root, now, max_bytes, max_rows, deadline):
         changed = (cursor.get("identity", identity) != identity or frozen.st_size < offset
                    or (offset and cursor.get("tail_sha256") != _op_cursor_guard(stream, offset)))
         if changed:
-            for table in ("seen", "experiments", "science"):
+            for table in ("seen", "experiments", "science", "quarantine"):
                 db.execute("DELETE FROM " + table)
             db.execute("DELETE FROM meta WHERE key!='reader_sha256'")
             cursor = {"offset": 0, "rows": 0, "chain_sha256": ""}
             offset = 0
-        stream.seek(offset)
-        read_bytes = rows = 0
+        read_bytes = rows = indexed = retried = 0
         budget = {"remaining": max_bytes}
         issue = None
-        while (offset < frozen.st_size and rows < max_rows and budget["remaining"] > 0
+
+        def index(raw, position, observed_at):
+            # This is a disposable index of original byte ranges, not another
+            # ledger. Failed rows never enter seen; dependent rows wait in order.
+            row, name = None, None
+            db.execute("SAVEPOINT observation_row")
+            try:
+                row = json.loads(raw)
+                if (type(row) is dict and type(row.get("experiment_id")) is str
+                        and 0 < len(row["experiment_id"]) <= 512):
+                    name = row["experiment_id"]
+                if name is not None and db.execute(
+                        "SELECT 1 FROM quarantine WHERE experiment=? AND offset<? LIMIT 1",
+                        (name, position)).fetchone():
+                    raise ValueError("operational_dependency_quarantined")
+                _op_index_row(db, root, row, observed_at, budget)
+            except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
+                db.execute("ROLLBACK TO observation_row")
+                if str(error) == "operational_poll_budget":
+                    return False, False
+                db.execute("INSERT OR REPLACE INTO quarantine VALUES (?,?,?,?,?,?)",
+                           (position, len(raw), hashlib.sha256(raw).hexdigest(), name,
+                            str(error)[:160], observed_at))
+                return True, False
+            finally:
+                if db.in_transaction:
+                    db.execute("RELEASE observation_row")
+            db.execute("DELETE FROM quarantine WHERE offset=?", (position,))
+            return True, True
+
+        # One original quarantined row per poll, rotating across independent
+        # identities. Alternate priority with new source rows so max_rows=1 and
+        # a permanently broken old manifest cannot starve either stream.
+        retry_first = not _op_meta(db, "retry_first", False)
+        _op_set(db, "retry_first", retry_first)
+        previous_retry = _op_meta(db, "retry_offset", -1)
+        query = """SELECT q.* FROM quarantine q WHERE NOT EXISTS (
+            SELECT 1 FROM quarantine earlier WHERE earlier.experiment=q.experiment
+            AND earlier.offset<q.offset)"""
+        pending = db.execute(query + " AND q.offset>? ORDER BY q.offset LIMIT 1", (previous_retry,)).fetchone()
+        if pending is None:
+            pending = db.execute(query + " ORDER BY q.offset LIMIT 1").fetchone()
+
+        def retry():
+            nonlocal retried, indexed
+            if (pending is None or rows + retried >= max_rows or pending["length"] > budget["remaining"]
+                    or monotonic_clock.perf_counter() >= deadline-0.1):
+                return
+            stream.seek(pending["offset"])
+            raw = stream.read(pending["length"])
+            budget["remaining"] -= len(raw)
+            if len(raw) != pending["length"] or hashlib.sha256(raw).hexdigest() != pending["sha256"]:
+                raise ValueError("operational_quarantine_source_changed")
+            accepted, valid = index(raw, pending["offset"], pending["observed_at"])
+            retried += 1
+            indexed += int(valid)
+            if accepted:
+                _op_set(db, "retry_offset", pending["offset"])
+
+        if retry_first:
+            retry()
+        stream.seek(offset)
+        while (offset < frozen.st_size and rows + retried < max_rows and budget["remaining"] > 0
                and monotonic_clock.perf_counter() < deadline-0.1):
             amount = min(S.MAX_STATE + 1, budget["remaining"], frozen.st_size - offset)
             raw = stream.readline(amount)
@@ -267,33 +337,37 @@ def _op_advance(db, root, now, max_bytes, max_rows, deadline):
             if not raw.endswith(b"\n"):
                 if len(raw) > S.MAX_STATE:
                     issue = "operational_record_bound"
-                break  # A torn tail or this poll's byte boundary is never committed.
-            db.execute("SAVEPOINT observation_row")
-            try:
-                _op_index_row(db, root, json.loads(raw), now.timestamp(), budget)
-            except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
-                db.execute("ROLLBACK TO observation_row")
-                issue = None if str(error) == "operational_poll_budget" else str(error)[:160]
-                break  # Retry the same source row; never hide it or block business.
-            finally:
-                if db.in_transaction:
-                    db.execute("RELEASE observation_row")
+                break  # Torn tails or this poll's byte boundary never advance.
+            accepted, valid = index(raw, offset, now.timestamp())
+            if not accepted:
+                break
             cursor["chain_sha256"] = S.digest([cursor["chain_sha256"], hashlib.sha256(raw).hexdigest()])
             offset += len(raw)
             read_bytes += len(raw)
             rows += 1
+            indexed += int(valid)
+        if not retry_first:
+            retry()
         after = os.fstat(stream.fileno())
         if [after.st_dev, after.st_ino] != identity or after.st_size < frozen.st_size:
             raise ValueError("operational_journal_changed_during_read")
         cursor.update(offset=offset, rows=cursor["rows"] + rows, identity=identity,
                       tail_sha256=_op_cursor_guard(stream, offset))
         _op_set(db, "cursor", cursor)
+        quarantine = db.execute("SELECT COUNT(*), MIN(offset) FROM quarantine").fetchone()
+        if quarantine[0]:
+            first = db.execute("SELECT issue FROM quarantine WHERE offset=?", (quarantine[1],)).fetchone()
+            issue = first[0]
         return dict(path="records/qfthin_research.jsonl", **cursor,
                     frozen_bytes=frozen.st_size, bytes_read_this_poll=max_bytes-budget["remaining"],
-                    committed_journal_bytes_this_poll=read_bytes,
-                    rows_read_this_poll=rows, caught_up=offset == frozen.st_size,
+                    committed_journal_bytes_this_poll=read_bytes, rows_read_this_poll=rows,
+                    indexed_rows_this_poll=indexed, quarantined_rows=quarantine[0],
+                    first_quarantined_offset=quarantine[1], retried_rows_this_poll=retried,
+                    scan_caught_up=offset == frozen.st_size,
+                    caught_up=offset == frozen.st_size and not quarantine[0],
                     unconsumed_bytes=frozen.st_size-offset, issue=issue,
-                    contract="APPEND_ONLY_JOURNAL_WITH_CURSOR_TAIL_HASH")
+                    contract="APPEND_ONLY_JOURNAL_WITH_CURSOR_TAIL_HASH",
+                    quarantine_contract="ORIGINAL_OFFSET_LENGTH_SHA256_ORDERED_DEPENDENCY_RETRY_NO_FULL_COVERAGE")
 
 
 def _op_counts(db, now):
@@ -301,6 +375,7 @@ def _op_counts(db, now):
     def count(sql, args=()):
         return db.execute(sql, args).fetchone()[0]
     fine = " FROM experiments WHERE linked=1 AND kind=?"
+    unlocated = "clock_issue IS NOT NULL AND (clock_issue='EVENT_TIME_FUTURE_AT_INDEXING' OR started IS NULL OR (state IN ('RESULT','DECIDED') AND completed IS NULL) OR (state='DECIDED' AND decided IS NULL))"
     coarse = {"ready_registered": count("SELECT COUNT(*) FROM science WHERE state='READY'"),
               "running": count("SELECT COUNT(*) FROM science WHERE state='RUNNING'"),
               "result_waiting_decision": count("SELECT COUNT(*) FROM science WHERE state='RESULT'"),
@@ -321,7 +396,8 @@ def _op_counts(db, now):
             "untimed_nonready": count("SELECT COUNT(*) FROM experiments WHERE state!='READY' AND started IS NULL AND (decided IS NULL OR decided>=?)", (start,)),
             "clock_issue_experiments": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL"),
             "clock_issue_window_candidates": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND ((started>=? AND started<?) OR (completed>=? AND completed<?) OR (decided>=? AND decided<?))", (start, end, start, end, start, end)),
-            "clock_issue_unlocated_experiments": count("SELECT COUNT(*) FROM experiments WHERE clock_issue IS NOT NULL AND (clock_issue='EVENT_TIME_FUTURE_AT_INDEXING' OR started IS NULL OR (state IN ('RESULT','DECIDED') AND completed IS NULL) OR (state='DECIDED' AND decided IS NULL))"),
+            "clock_issue_unlocated_experiments": count("SELECT COUNT(*) FROM experiments WHERE " + unlocated),
+            "clock_issue_recently_observed_unlocated_experiments": count("SELECT COUNT(*) FROM experiments WHERE " + unlocated + " AND clock_last_observed_at>=? AND clock_last_observed_at<=?", (start, end)),
             "ready_executable": "UNKNOWN", "ready_coverage_seconds": "UNKNOWN",
             "middle_forward_live_comparison_feedback": "NOT_OBSERVED_BY_THIS_RESEARCH_READER",
             "counts_are_development_not_economic_qualification": True}
@@ -418,14 +494,19 @@ def write_operational_snapshot(root, *, session, action, now=None,
                                 resources=_op_resources(prior, sample, session, now),
                                 status="OBSERVED" if source["caught_up"] and not source["issue"] else "PARTIAL_SOURCE_UNKNOWN")
                 clock_unknown = (snapshot["counts"]["clock_issue_window_candidates"]
-                                 or snapshot["counts"]["clock_issue_unlocated_experiments"])
+                                 or snapshot["counts"]["clock_issue_recently_observed_unlocated_experiments"])
                 snapshot["count_coverage"] = {
                     "current_queue_complete_to_frozen_source": source["caught_up"] and not source["issue"],
                     "rolling_window": ("TIMED_ROWS_ONLY_CLOCK_UNKNOWN_EXCLUDED"
                         if clock_unknown else "TIMED_ROWS_ONLY"),
                     "event_time_order": ("UNKNOWN" if clock_unknown
-                        else "NO_OBSERVED_ORDER_CONFLICT_IN_WINDOW"),
-                    "partial_counts_are_observed_prefix_not_full_queue": not source["caught_up"],
+                        else "NO_OBSERVED_ORDER_CONFLICT_IN_LOCATED_WINDOW_ROWS"),
+                    "unlocated_clock_history": ("EXCLUDED_EVENT_TIMES_UNKNOWN_NOT_PROVEN_OUTSIDE_WINDOW"
+                        if snapshot["counts"]["clock_issue_unlocated_experiments"] else "NONE_OBSERVED"),
+                    "observation_age_is_not_event_time": True,
+                    "fine_evidence": "VERIFIED_LIFECYCLE_ONLY_RESULT_PAYLOAD_NOT_REVALIDATED",
+                    "partial_counts_are_observed_prefix_not_full_queue": not source["scan_caught_up"] and not source["quarantined_rows"],
+                    "partial_counts_are_verified_subset_not_full_queue": not source["caught_up"],
                     "evidence": "FIRST_INDEXING_VERIFIED_LIFECYCLE_AND_COARSE_RESULT_MANIFEST_NOT_REEXECUTION",
                     "revalidation": "NO_FULL_PREFIX_OR_PREVIOUS_RESULT_RESCAN",
                     "source_assumptions": "APPEND_ONLY_JOURNAL_AND_FROZEN_RESULT_ARTIFACTS",

@@ -3,8 +3,10 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -220,7 +222,10 @@ class OperationalSnapshot(unittest.TestCase):
         blocked = self.view()
         self.assertEqual(blocked["status"], "PARTIAL_SOURCE_UNKNOWN")
         self.assertEqual(blocked["source"]["issue"], "operational_result_changed")
-        self.assertEqual(blocked["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(blocked["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertTrue(blocked["source"]["scan_caught_up"])
+        self.assertEqual(blocked["source"]["quarantined_rows"], 1)
+        self.assertTrue(blocked["count_coverage"]["partial_counts_are_verified_subset_not_full_queue"])
         path.write_bytes(original)
         resumed = self.view()
         self.assertTrue(resumed["source"]["caught_up"])
@@ -238,7 +243,10 @@ class OperationalSnapshot(unittest.TestCase):
         blocked = self.view()
         self.assertEqual(blocked["status"], "PARTIAL_SOURCE_UNKNOWN")
         self.assertFalse(blocked["source"]["caught_up"])
-        self.assertEqual(blocked["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+        self.assertEqual(blocked["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertTrue(blocked["source"]["scan_caught_up"])
+        self.assertEqual(blocked["source"]["quarantined_rows"], 1)
+        self.assertTrue(blocked["count_coverage"]["partial_counts_are_verified_subset_not_full_queue"])
         path.write_bytes(original)
         resumed = self.view()
         self.assertTrue(resumed["source"]["caught_up"])
@@ -305,6 +313,134 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertIn("REBUILD_IS_NOT_SOURCE_CLOCK_REPAIR", rebuilt["count_coverage"]["clock_correction"])
         self.assertTrue(rebuilt["counts"]["coarse"]["target_net_new_completed"].startswith("UNKNOWN"))
 
+    def test_old_future_and_missing_times_do_not_mask_current_timed_subset(self):
+        result = self.block("skew", {"a"*64: "ADVANCE"}, decided=False)
+        self.append("skew", dict(kind=D.COARSE_KIND, state="DECIDED",
+            registration_record_id=result["result"]["registration_record_id"],
+            result=result["record_id"], decided_at=self.clock(5)), result)
+        origin = self.append("untimed", dict(kind=D.COARSE_KIND, state="READY", members=["b"*64]))
+        self.append("untimed", dict(kind=D.COARSE_KIND, state="RUNNING",
+            registration_record_id=origin["record_id"]), origin)
+        self.assertEqual(self.view()["count_coverage"]["event_time_order"], "UNKNOWN")
+        self.now += timedelta(days=3)
+        self.block("fresh", {"d"*64: "ADVANCE"})
+        original = self.journal.read_bytes()
+        observed = self.view()
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(observed["count_coverage"]["rolling_window"], "TIMED_ROWS_ONLY")
+        self.assertEqual(observed["counts"]["clock_issue_unlocated_experiments"], 2)
+        self.assertEqual(observed["counts"]["clock_issue_recently_observed_unlocated_experiments"], 0)
+        self.assertEqual(observed["count_coverage"]["event_time_order"],
+            "NO_OBSERVED_ORDER_CONFLICT_IN_LOCATED_WINDOW_ROWS")
+        self.assertIn("NOT_PROVEN_OUTSIDE_WINDOW", observed["count_coverage"]["unlocated_clock_history"])
+        self.assertEqual(self.journal.read_bytes(), original)
+
+    def test_old_first_observation_cannot_hide_a_new_untimed_transition(self):
+        # Counterexample to using only first observed time as a window cutoff:
+        # the same old experiment can append a new, unlocatable transition today.
+        origin = self.append("untimed", dict(kind=D.COARSE_KIND, state="READY", members=["a"*64]))
+        running = self.append("untimed", dict(kind=D.COARSE_KIND, state="RUNNING",
+            registration_record_id=origin["record_id"]), origin)
+        first = self.now.timestamp(); self.view(); self.now += timedelta(days=3)
+        self.append("untimed", dict(kind=D.COARSE_KIND, state="RESULT", output={},
+            registration_record_id=origin["record_id"]), running)
+        observed = self.view()
+        self.assertEqual(observed["count_coverage"]["event_time_order"], "UNKNOWN")
+        self.assertEqual(observed["counts"]["clock_issue_recently_observed_unlocated_experiments"], 1)
+        with sqlite3.connect(self.root / D.OPERATIONAL_CACHE) as db:
+            self.assertEqual(db.execute("SELECT clock_observed_at,clock_last_observed_at FROM experiments WHERE id='untimed'").fetchone(),
+                (first, self.now.timestamp()))
+
+    def test_quarantined_manifest_repair_retries_original_without_double_count(self):
+        self.block("bad", {"a"*64: "ADVANCE"})
+        path = self.root / "records/bad/RESULT.json"
+        original = path.read_bytes(); path.unlink()
+        self.block("good", {"d"*64: "ADVANCE"})
+        ledger = self.journal.read_bytes()
+        partial = self.view()
+        self.assertTrue(partial["source"]["scan_caught_up"])
+        self.assertFalse(partial["source"]["caught_up"])
+        self.assertEqual(partial["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+        self.assertEqual(partial["source"]["quarantined_rows"], 1)
+        path.write_bytes(original)
+        repaired = self.view()
+        self.assertEqual(repaired["status"], "OBSERVED")
+        self.assertEqual(repaired["source"]["rows_read_this_poll"], 0)
+        self.assertEqual(repaired["source"]["retried_rows_this_poll"], 1)
+        self.assertEqual(repaired["counts"]["coarse"]["unique_completed_trial_ids"], 2)
+        self.assertEqual(self.view()["counts"]["coarse"]["unique_completed_trial_ids"], 2)
+        self.assertEqual(self.journal.read_bytes(), ledger)
+
+    def test_quarantined_parent_blocks_its_descendants_but_not_independent_work(self):
+        self.block("broken", {"a"*64: "ADVANCE"})
+        rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
+        rows[1]["correction_of"] = "0"*64
+        rows[1]["record_id"] = F.digest({key:value for key,value in rows[1].items() if key != "record_id"})
+        self.journal.write_bytes(b"".join(S.canonical(row)+b"\n" for row in rows))
+        self.block("good", {"d"*64: "ADVANCE"})
+        original = self.journal.read_bytes()
+        for _ in range(3):
+            observed = self.view()
+            self.assertEqual(observed["status"], "PARTIAL_SOURCE_UNKNOWN")
+            self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
+            self.assertEqual(observed["source"]["quarantined_rows"], 3)
+            self.assertTrue(observed["source"]["scan_caught_up"])
+        with sqlite3.connect(self.root / D.OPERATIONAL_CACHE) as db:
+            self.assertEqual(db.execute("SELECT state FROM experiments WHERE id='broken'").fetchone()[0], "READY")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM seen").fetchone()[0], 5)
+        self.assertEqual(self.journal.read_bytes(), original)
+
+    def test_one_row_budget_rotates_retries_and_advances_new_suffix(self):
+        for name,member in (("bad-a","a"*64),("bad-b","b"*64)):
+            self.block(name, {member:"ADVANCE"})
+        path_a=self.root/"records/bad-a/RESULT.json"
+        path_b=self.root/"records/bad-b/RESULT.json"
+        restore=path_b.read_bytes(); path_a.unlink(); path_b.unlink()
+        self.assertEqual(self.view()["source"]["quarantined_rows"],2)
+        path_b.write_bytes(restore)
+        self.block("fresh", {"d"*64:"ADVANCE"})
+        for _ in range(12):
+            observed=self.view(max_rows=1)
+            self.assertLessEqual(observed["source"]["rows_read_this_poll"]+observed["source"]["retried_rows_this_poll"],1)
+            self.assertLessEqual(observed["source"]["bytes_read_this_poll"],D.OPERATIONAL_READ_BYTES)
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"],2)
+        self.assertEqual(observed["source"]["quarantined_rows"],1)
+        self.assertTrue(observed["source"]["scan_caught_up"])
+        self.assertEqual(observed["status"],"PARTIAL_SOURCE_UNKNOWN")
+
+    def test_retry_detects_changed_quarantined_range_outside_cursor_tail(self):
+        self.block("bad", {"a"*64:"ADVANCE"})
+        (self.root/"records/bad/RESULT.json").unlink()
+        with self.journal.open("ab") as stream:
+            stream.write(S.canonical(dict(kind="CORE",padding="x"*6000))+b"\n")
+        self.view()
+        original=self.journal.read_bytes()
+        self.journal.write_bytes(original.replace(b'"DECIDED"',b'"DECIDEX"'))
+        observed=self.view()
+        self.assertEqual(observed["status"],"UNKNOWN")
+        self.assertIn("operational_quarantine_source_changed",observed["issue"])
+
+    def test_invalid_long_id_does_not_quarantine_a_valid_prefix_identity(self):
+        name = "n"*512
+        self.append(name+"extra", dict(kind=D.COARSE_KIND, state="READY", members=["a"*64]))
+        self.append(name, dict(kind=D.COARSE_KIND, state="READY", members=["b"*64]))
+        observed = self.view()
+        self.assertEqual(observed["status"], "PARTIAL_SOURCE_UNKNOWN")
+        self.assertEqual(observed["source"]["quarantined_rows"], 1)
+        self.assertEqual(observed["counts"]["coarse"]["ready_registered"], 1)
+
+    def test_result_manifest_fifo_is_rejected_without_waiting_for_a_writer(self):
+        path = self.root / "records/RESULT.json"
+        os.mkfifo(path)
+        code = ("import sys; from pathlib import Path; repo=Path(sys.argv[1]); "
+            "sys.path[:0]=[str(repo),str(repo/'core/producer'),str(repo/'core/runner')]; "
+            "from producer import native_daily_summary as D; "
+            "D._op_pin(Path(sys.argv[2]),dict(path=sys.argv[3],bytes=1,sha256='a'*64),dict(remaining=1024))")
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(ROOT), str(self.root), str(path)],
+            capture_output=True, timeout=2)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"operational_result_file_type", result.stderr)
+
     def test_valid_digest_but_wrong_parent_is_not_a_valid_lifecycle(self):
         self.block()
         rows = [json.loads(line) for line in self.journal.read_text().splitlines()]
@@ -313,7 +449,9 @@ class OperationalSnapshot(unittest.TestCase):
         self.journal.write_bytes(b"".join(S.canonical(row)+b"\n" for row in rows))
         result = self.view()
         self.assertEqual(result["status"], "PARTIAL_SOURCE_UNKNOWN")
-        self.assertEqual(result["source"]["rows_read_this_poll"], 1)
+        self.assertEqual(result["source"]["rows_read_this_poll"], 4)
+        self.assertEqual(result["source"]["quarantined_rows"], 3)
+        self.assertEqual(result["counts"]["coarse"]["unique_completed_trial_ids"], 0)
         self.assertEqual(result["source"]["issue"], "operational_lifecycle")
 
     def test_observed_legacy_clock_inversion_does_not_hide_valid_coarse_suffix(self):
