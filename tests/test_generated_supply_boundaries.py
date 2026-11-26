@@ -913,9 +913,76 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
 
             self.assertEqual(supply._reuse_coarse_rejections(
                 self.root, ready["members"], ready["minimum_trades"] + 1, {}), {})
-            # A matching archive under a different evaluator still has work.
-            manifest["download_receipt"]["transfer_attempt"] = "new evaluator"
+            # A new installed manifest alone is not a new evaluator. The READY
+            # now also binds the batch evaluator, outside the pinned plan.
+            manifest["download_receipt"]["transfer_attempt"] = "unrelated release changed"
             self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+                self.drive()
+            self.assertEqual(self.origins()[-1]["result"]["members"], [])
+            self.assertEqual(origin["result"]["coarse_evaluator_sha256"],
+                             supply.core.file_hash(supply.__file__))
+            _, cross_release = supply._coarse_plan(self.root, self.origins()[-1])
+            self.assertEqual({row["prior_trial"] for row in cross_release["rejected"]}, prior_ids)
+
+            # An actual batch-evaluator byte change remains distinct, even
+            # though all the plan's own pinned inputs are still identical.
+            original_hash = supply.core.file_hash
+            def changed_evaluator(path):
+                return "f" * 64 if Path(path) == Path(supply.__file__) else original_hash(path)
+            with patch.object(supply.core, "file_hash", side_effect=changed_evaluator):
+                self.assertEqual(supply._reuse_coarse_rejections(
+                    self.root, ready["members"], ready["minimum_trades"], {}), {})
+
+            # The release allowance never erases economic or strategy inputs.
+            # Produce a consistent changed trial for each counterexample, not
+            # a broken frozen-context digest that merely fails validation.
+            prior_spec = next(iter(ready["members"].values()))
+            for change in ("cost", "strategy_source"):
+                with self.subTest(change=change):
+                    plan = supply._read(self.root, prior_spec["inputs"]["plan"])
+                    candidate = supply._read(self.root, plan["generated_candidate"])
+                    identity = plan["recipe_identity"]
+                    if change == "cost":
+                        candidate["frozen_context"]["costs"]["slippage_bps"] += 1
+                        identity["fee_per_side"] = .0016
+                    else:
+                        plan["source_files"]["producer/historical_return_strategy.py"]["sha256"] = "e" * 64
+                        evaluation = dict(sources=plan["source_files"], capital=identity["capital"],
+                            stake_amount=identity["stake_amount"],
+                            public_metadata_sha256=identity["public_metadata_sha256"],
+                            raw_funding_manifest=plan["raw_funding_manifest"]["sha256"],
+                            fill_assumption="FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST")
+                        candidate["frozen_context"]["evaluator"]["sha256"] = supply.history._generated_digest(evaluation)
+                    trial = supply.generator._trial_id(candidate["candidate_id"], candidate["frozen_context"])
+                    candidate["trial_id"] = trial
+                    plan["generated_candidate"] = self.fixture.pin(self.root / f"{change}-candidate.json", candidate)
+                    changed_spec = dict(prior_spec, inputs={"plan": self.fixture.pin(self.root / f"{change}-plan.json", plan)})
+                    supply.history._generated_return(plan, trial)
+                    with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+                        self.assertEqual(supply._reuse_coarse_rejections(
+                            self.root, {trial: changed_spec}, ready["minimum_trades"], {}), {})
+
+            # A real changed archived candle remains new work even while the
+            # old negative member files are intact and otherwise reusable.
+            changed_manifest = json.loads(json.dumps(manifest))
+            candle_name = "BTC_USDT_USDT-1h-futures.json"
+            candles = json.loads((source_file.parent / "futures" / candle_name).read_bytes())
+            candles[30][4] = 105
+            changed_candles = supply.core.canonical(candles) + b"\n"
+            changed_manifest["identity"]["files"][candle_name] = dict(
+                bytes=len(changed_candles), sha256=sha256(changed_candles).hexdigest())
+            changed_version = supply.core.digest(changed_manifest["identity"])
+            changed_manifest["version"] = changed_version
+            changed_directory = self.root / "state/native_input_versions" / changed_version
+            for original in source_file.parent.rglob("*"):
+                if original.is_file() and original != source_file:
+                    target = changed_directory / original.relative_to(source_file.parent)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(original.read_bytes())
+            (changed_directory / "futures" / candle_name).write_bytes(changed_candles)
+            changed_archive = self.fixture.pin(changed_directory / "MANIFEST.json", changed_manifest)
+            self.archive_policy(old, [changed_archive])
             with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
                 self.drive()
             self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
@@ -950,6 +1017,34 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             self.drive()
             self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
             self.assertTrue(journal.read_bytes().startswith(prefix))
+
+    @patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="a" * 64)
+    def test_legacy_rejection_without_batch_evaluator_proof_stays_release_bound(self):
+        pinned_sources = supply.history.pinned_sources
+        def checkout_sources(*args, **kwargs):
+            with patch.dict(os.environ):
+                del os.environ["QF_NODE_SOURCE_MANIFEST_SHA256"]
+                return pinned_sources(*args, **kwargs)
+        append = research.append_trial
+        def legacy_append(root, name, body, **kwargs):
+            body = dict(body)
+            body.pop("coarse_evaluator_sha256", None)
+            return append(root, name, body, **kwargs)
+        finish = self.fixture.complete_automatic_block
+        with patch.object(supply.history, "pinned_sources", side_effect=checkout_sources), patch.object(
+                research, "append_trial", side_effect=legacy_append), patch.object(
+                supply, "_coarse_result", side_effect=lambda *args, **kw: finish(*args, verdict="REJECT", **kw)):
+            old, _, _ = self.ended_declaration()
+            self.archive_policy(old, [self.archive_source("20261018", "20261102")])
+            self.drive()
+            origin = self.origins()[-1]
+            _, ready = supply._coarse_plan(self.root, origin)
+            self.assertNotIn("coarse_evaluator_sha256", origin["result"])
+            self.assertEqual(len(supply._reuse_coarse_rejections(
+                self.root, ready["members"], ready["minimum_trades"], {})), 2)
+            with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+                self.assertEqual(supply._reuse_coarse_rejections(
+                    self.root, ready["members"], ready["minimum_trades"], {}), {})
 
     def test_archive_gap_cannot_hide_changed_mark_or_funding_bytes(self):
         old, _, prefix = self.ended_declaration()
