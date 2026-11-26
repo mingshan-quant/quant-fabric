@@ -632,6 +632,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         if "automatic_space" in request:
             updated.update(automatic_space=request["automatic_space"], range_index=request["range_index"])
             prior_state = core.load(root / SCAN_STATE, {})
+            updated["preparation_sequence"] = (prior_state.get("preparation_sequence", 0) + 1
+                if prior_state.get("automatic_space") == request["automatic_space"] else 1)
             ranges = (dict(prior_state.get("range_summaries", {}))
                       if prior_state.get("automatic_space") == request["automatic_space"] else {})
             summary = {key: updated[key] for key in ("scanned", "emitted", "space_size", "space_exhausted",
@@ -642,6 +644,17 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             ranges[str(request["range_index"])] = summary
             updated.update(range_summaries=ranges, prepared_candidates=summary["prepared_candidates"],
                            rejected_candidates=summary["rejected_candidates"])
+            # Keep each profile's own cursor when a waiting profile is passed.
+            # The profile set and its budgets remain the original frozen ones.
+            if prior_state.get("automatic_space") == request["automatic_space"]:
+                updated.update({key: prior_state[key] for key in
+                                ("range_cursors", "range_waits", "handoff_after") if key in prior_state})
+            cursors = dict(updated.get("range_cursors", {}))
+            cursors[str(request["range_index"])] = {key: value for key, value in updated.items()
+                if key not in {"range_cursors", "range_waits", "range_summaries", "handoff_after"}}
+            updated["range_cursors"] = cursors
+            updated["range_waits"] = {key: value for key, value in updated.get("range_waits", {}).items()
+                                      if key != str(request["range_index"])}
         origin = None
         if specs or rejected:
             block = "cb1_" + core.digest([scope, scanned, list(specs), rejected])
@@ -810,9 +823,10 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     return decide(state)
 
 
-def _coarse_survivors(root, scope, block_counts, *, automatic=False):
+def _coarse_survivors(root, scope, block_counts, *, automatic=False, after=None, progress=None):
     """Read only positive outcomes from intact, terminal blocks of this scope."""
     open_blocks = {}
+    reached = after is None
     for row in _coarse_scan(root):
         body = row.get("result")
         if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
@@ -826,7 +840,7 @@ def _coarse_survivors(root, scope, block_counts, *, automatic=False):
         elif block in open_blocks:
             origin, previous = open_blocks[block]
             _coarse_link(origin, previous, row)
-            if state == "DECIDED":
+            if state == "DECIDED" and reached:
                 summary = _read(root, previous["result"]["output"])
                 members = {item["trial"]: item for item in summary["members"]}
                 for trial in summary["advance"]:
@@ -838,10 +852,16 @@ def _coarse_survivors(root, scope, block_counts, *, automatic=False):
             if state in ("DECIDED", "FAILED"):
                 block_counts[state] += 1
                 del open_blocks[block]
+                if row["record_id"] == after:
+                    reached = True
+                if reached and progress is not None:
+                    progress["after"] = row["record_id"]
             else:
                 open_blocks[block] = origin, row
     if open_blocks and not automatic:
         raise ValueError("coarse_fine_scope_unsettled")
+    if not reached:
+        raise ValueError("coarse_handoff_cursor_missing")
 
 
 def _coarse_fine_plan(root, trial, origin, decided, member):
@@ -990,31 +1010,74 @@ def _activate_request(root, request_sha, following, *, previous_scope):
     return SCAN_ADVANCED
 
 
+def _automatic_cursor(state, pin, index):
+    if state.get("automatic_space") != pin:
+        return {}
+    if state.get("range_index") == index:
+        return state
+    return state.get("range_cursors", {}).get(str(index), {})
+
+
+def _automatic_wait(root, request):
+    """Retain the exact wait without terminating or spending a profile's budget."""
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        state = core.load(root / SCAN_STATE, {})
+        if state.get("automatic_space") != request["automatic_space"]:
+            state = dict(automatic_space=request["automatic_space"], range_index=request["range_index"])
+        waits = dict(state.get("range_waits", {}))
+        waits[str(request["range_index"])] = core.state_locked(root).get("nr_evaluation", {})
+        core.atomic(root / SCAN_STATE, dict(state, range_waits=waits))
+
+
 def _automatic_next(root, request, request_sha, scope):
-    """Materialize and register one next range through the original page path."""
+    """Try other frozen profiles; an explicit wait never consumes their turn.
+
+    Round-robin search can return to an earlier, newly available profile. It
+    cannot create a new declaration or silently extend any frozen budget.
+    """
     pin = request["automatic_space"]
     space = _automatic_space(root, pin)
-    index = request["range_index"] + 1
-    if index == len(space["profiles"]):
-        return None
-    following = _automatic_request(root, pin, index)
-    campaign = _read(root, following["campaign"])
-    reserved = paths.research_reserved_windows(root)
-    if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
-        return COARSE_WAIT
-    if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
-        _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
-        return COARSE_WAIT
-    raw = core.canonical(following) + b"\n"
-    following_sha = sha256(raw).hexdigest()
-    origin = _coarse_next(root, following, _request_scope(following, following_sha), following_sha, {},
-                          campaign, _read(root, following["universe"]))
-    if origin == COARSE_WAIT:
-        return COARSE_WAIT
-    # READY/cursor are durable before the pointer changes. Recovery below can
-    # finish this CAS after a crash; it must not reserve the same page twice.
-    _activate_request(root, request_sha, following, previous_scope=scope)
-    return origin if origin is not None else SCAN_ADVANCED
+    waiting = False
+    for offset in range(1, len(space["profiles"])):
+        index = (request["range_index"] + offset) % len(space["profiles"])
+        state = core.load(root / SCAN_STATE, {})
+        current = _automatic_cursor(state, pin, index)
+        if current.get("stop") == "FROZEN_CAMPAIGN_SCANNED":
+            continue
+        # Old sequential cursors predate range_cursors. Their completed range
+        # summaries are sufficient to avoid rescanning those settled profiles.
+        summary = state.get("range_summaries", {}).get(str(index), {})
+        if state.get("automatic_space") == pin and (summary.get("space_exhausted") or summary.get("budget_exhausted")):
+            continue
+        following = _automatic_request(root, pin, index)
+        campaign = _read(root, following["campaign"])
+        reserved = paths.research_reserved_windows(root)
+        if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
+            _automatic_wait(root, following)
+            waiting = True
+            continue
+        if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+            _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
+            _automatic_wait(root, following)
+            waiting = True
+            continue
+        raw = core.canonical(following) + b"\n"
+        following_sha = sha256(raw).hexdigest()
+        following_scope = _request_scope(following, following_sha)
+        if current.get("scope") != following_scope:
+            current = {}
+        origin = _coarse_next(root, following, following_scope, following_sha, current,
+                              campaign, _read(root, following["universe"]))
+        if origin == COARSE_WAIT:
+            _automatic_wait(root, following)
+            waiting = True
+            continue
+        # READY/cursor precede the pointer CAS. Recovery uses the newest
+        # durable preparation, not the greatest index (indices can wrap).
+        _activate_request(root, request_sha, following, previous_scope=scope)
+        return origin if origin is not None else SCAN_ADVANCED
+    return COARSE_WAIT if waiting else None
 
 
 def _automatic_handoff(root, request):
@@ -1027,9 +1090,19 @@ def _automatic_handoff(root, request):
     space = _automatic_space(root, pin)
     campaign = _read(root, space["campaign"])
     limit = campaign["selection"]["maximum_survivors"]
+    state = core.load(root / SCAN_STATE, {})
+    checkpoint = state.get("handoff_after", {}) if state.get("automatic_space") == pin else {}
+    if (not isinstance(checkpoint, dict) or checkpoint.get("sha256") !=
+            core.digest({key: value for key, value in checkpoint.items() if key != "sha256"})):
+        checkpoint = {}
+    prefix, prefix_rows, prefix_matches = sha256(), 0, False
     allocated = set()
     profile_counts = [0] * len(space["profiles"])
     for row in _coarse_scan(root):
+        prefix.update(core.canonical(row) + b"\n")
+        prefix_rows += 1
+        if prefix_rows == checkpoint.get("prefix_rows"):
+            prefix_matches = prefix.hexdigest() == checkpoint.get("prefix_sha256")
         if row.get("classification") not in {"FREQAI_EXPERIMENT", "FREQAI_EXPERIMENT_CORRECTION"}:
             continue
         body = row.get("result", {})
@@ -1078,6 +1151,8 @@ def _automatic_handoff(root, request):
         for rank, (_, trial, origin, decided, member) in enumerate(sorted(items, key=lambda item: item[:2]), 1):
             if remaining == 0:
                 break
+            if trial in allocated:
+                continue  # Rank is frozen over the whole block, including prior admissions.
             index = origin["result"]["range_index"]
             if profile_counts[index] >= space["profile_limits"][index]:
                 continue
@@ -1099,9 +1174,13 @@ def _automatic_handoff(root, request):
                 registered += 1
         return None
 
-    for item in _coarse_survivors(root, pin["sha256"], counts, automatic=True):
-        if item[1] in allocated:
-            continue
+    # A restore/rewrite of the observed prefix or lost fine admissions makes
+    # the derived cursor unusable. The existing scan verifies the prefix; no
+    # extra full-file scan is introduced. Replaying retains original quotas.
+    after = (checkpoint.get("record_id") if prefix_matches and
+             checkpoint.get("allocated_sha256") == core.digest(sorted(allocated)) else None)
+    progress = {}
+    for item in _coarse_survivors(root, pin["sha256"], counts, automatic=True, after=after, progress=progress):
         if block and block[0][2]["record_id"] != item[2]["record_id"]:
             if admit(block) == COARSE_WAIT:
                 return COARSE_WAIT
@@ -1109,6 +1188,18 @@ def _automatic_handoff(root, request):
         block.append(item)
     if block and admit(block) == COARSE_WAIT:
         return COARSE_WAIT
+    if progress.get("after") != after:
+        # This is a replay cursor, not an allocation ledger. Fine READY rows
+        # above remain the source of truth. Crash before this write replays
+        # intact blocks without granting another slot; deleting it is safe.
+        with core.snapshot_writes(root, wait=False):
+            _require_unpaused(root)
+            state = core.load(root / SCAN_STATE, {})
+            if state.get("automatic_space") == pin:
+                checkpoint = dict(record_id=progress["after"], allocated_sha256=core.digest(sorted(allocated)),
+                                  prefix_rows=prefix_rows, prefix_sha256=prefix.hexdigest())
+                core.atomic(root / SCAN_STATE, dict(state, handoff_after=dict(
+                    checkpoint, sha256=core.digest(checkpoint))))
     return dict(registered=registered, allocated=len(allocated), maximum_survivors=limit)
 
 
@@ -1188,15 +1279,28 @@ def _coarse_locked(root, request, request_sha):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending), requested_scope=scope)
         return COARSE_WAIT
     if automatic:
-        indices = [row["result"]["range_index"] for row in pending.values()]
+        cursors = [_coarse_plan(root, row)[1]["cursor"] for row in pending.values()]
         if current.get("automatic_space") == request["automatic_space"]:
-            indices.append(current["range_index"])
-        last_index = max(indices, default=request["range_index"])
-        if last_index > request["range_index"]:
+            cursors.append(current)
+        # A READY can survive failure of SCAN_STATE. Conversely an empty
+        # scanned page can be newer than every pending READY. Index order is
+        # not time order once a formerly waiting profile is revisited.
+        latest = max(cursors, key=lambda item: (item.get("preparation_sequence", 0), item["range_index"]),
+                     default={"range_index": request["range_index"]})
+        last_index = latest["range_index"]
+        if latest.get("preparation_sequence", 0) > current.get("preparation_sequence", 0):
+            with core.snapshot_writes(root, wait=False):
+                _require_unpaused(root)
+                core.atomic(root / SCAN_STATE, latest)
+            current = latest
+        if last_index != request["range_index"]:
             following = _automatic_request(root, request["automatic_space"], last_index)
             return _activate_request(root, request_sha, following, previous_scope=scope)
     if current.get("scope") != scope:
-        current = {}
+        current = (_automatic_cursor(current, request["automatic_space"], request["range_index"])
+                   if automatic else {})
+        if current.get("scope") != scope:
+            current = {}
     matching = [row for row in pending.values() if row["result"]["scope"] == scope]
     if matching:
         newest = matching[-1]
@@ -1215,18 +1319,26 @@ def _coarse_locked(root, request, request_sha):
         return _coarse_advance_scope(root, request, request_sha, scope)
     campaign = _read(root, request["campaign"])
     if datetime.fromisoformat(campaign["source_cutoff"].replace("Z", "+00:00")) > datetime.now(timezone.utc):
+        if automatic:
+            _coarse_wait(root, "WAIT_COARSE_SUCCESSOR_INPUT", scope=scope, source_cutoff=campaign["source_cutoff"])
+            _automatic_wait(root, request)
+            following = _automatic_next(root, request, request_sha, scope)
+            return following if following in (None, COARSE_WAIT) else SCAN_ADVANCED
         return None
     if settled:
         if automatic:
-            if _automatic_handoff(root, request) == COARSE_WAIT:
-                return COARSE_WAIT
+            handoff = _automatic_handoff(root, request)
             following = _automatic_next(root, request, request_sha, scope)
             if following is not None:
                 return following if following == COARSE_WAIT else SCAN_ADVANCED
+            if handoff == COARSE_WAIT:
+                return COARSE_WAIT
             with core.snapshot_writes(root, wait=False):
                 _require_unpaused(root)
+                current = core.load(root / SCAN_STATE, current)
                 terminal = dict(state="AUTOMATIC_DECLARATION_COMPLETE",
-                    space_sha256=request["automatic_space"]["sha256"], ranges=request["range_index"] + 1,
+                    space_sha256=request["automatic_space"]["sha256"],
+                    ranges=len(_automatic_space(root, request["automatic_space"])["profiles"]),
                     completion_policy="FROZEN_PROFILE_BUDGETS", last_range_space_exhausted=current.get("space_exhausted"),
                     last_range_unscanned_coordinates=current.get("unscanned_coordinates", "UNKNOWN"),
                     range_summaries=sorted(current["range_summaries"].values(), key=lambda item: item["range_index"]))
@@ -1240,6 +1352,10 @@ def _coarse_locked(root, request, request_sha):
     if not pending:
         origin = _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         if origin == COARSE_WAIT:
+            if automatic:
+                _automatic_wait(root, request)
+                following = _automatic_next(root, request, request_sha, scope)
+                return COARSE_WAIT if following in (None, COARSE_WAIT) else SCAN_ADVANCED
             return COARSE_WAIT
         if origin is None:
             return SCAN_ADVANCED
