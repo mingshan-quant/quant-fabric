@@ -1480,7 +1480,9 @@ def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, cover
 
     files = {}
     # Preserve the established data identity for same-window deduplication.
-    for kind, hours in (("futures", warmup), ("mark", 24), ("funding_rate", max(warmup, 24))):
+    # Extend price warmup independently of the SDK's pre-window events.
+    # The full original funding pages above remain in the frozen payload.
+    for kind, hours in (("futures", warmup), ("mark", 24), ("funding_rate", 24)):
         name = names[kind]
         left = millis(start - timedelta(hours=hours))
         right = millis(end)

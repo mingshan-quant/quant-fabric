@@ -745,11 +745,11 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
         self.assertEqual(self.drive(), [None] * 20)
 
-    def archive_source(self, first, last, *, gap=False, missing_mark=False, legacy_terminal=False):
+    def archive_source(self, first, last, *, gap=False, missing_mark=False, legacy_terminal=False, preheat_days=1):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
         hour = 3_600_000
-        begin_ms = int((start - timedelta(days=1)).timestamp()) * 1000
+        begin_ms = int((start - timedelta(days=preheat_days)).timestamp()) * 1000
         end_ms = int(end.timestamp()) * 1000
         asset = "BTC_USDT_USDT-1h-"
         raw = {f"{asset}{kind}.json": supply.core.canonical(
@@ -761,6 +761,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         raw[funding_name] = supply.core.canonical(fund) + b"\n"
         identity = dict(timerange=f"{first}-{last}", files={
             name: dict(bytes=len(body), sha256=sha256(body).hexdigest()) for name, body in raw.items()})
+        if preheat_days > 1:
+            identity["preheat_days"] = preheat_days
         version = supply.core.digest(identity)
         base = self.root / "state/native_input_versions" / version
         (base / "futures").mkdir(parents=True)
@@ -1061,6 +1063,39 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
                 path.write_bytes(original)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
+
+    def test_extended_price_warmup_keeps_the_original_funding_event_boundary(self):
+        old, _, _ = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102", preheat_days=5)
+        config = self.archive_policy(old, [source])
+        policy = supply.core.load(config)["generated_archive_supply"]
+        original = policy["markets"]["BTCUSDT"]["template"]
+        template = supply._read(self.root, original)
+        template["warmup_bars"] = 98
+        policy["markets"]["BTCUSDT"]["template"] = self.fixture.pin(
+            self.root / "long-warmup-template.json", template)
+
+        space = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+        profile = space["profiles"][0]
+        plan = supply._read(self.root, profile["templates"]["BTCUSDT"])
+        directory = Path(plan["datadir"])
+        start = datetime(2026, 10, 18, tzinfo=timezone.utc)
+        hour = 3_600_000
+        start_ms = int(start.timestamp()) * 1000
+        candles = json.loads(gzip.decompress(
+            (directory / "futures/BTC_USDT_USDT-1h-futures.json.gz").read_bytes()))
+        funding = json.loads(gzip.decompress(
+            (directory / "futures/BTC_USDT_USDT-1h-funding_rate.json.gz").read_bytes()))
+
+        self.assertEqual(candles[0][0], start_ms - 98 * hour)
+        self.assertEqual(funding[0][0], start_ms - 24 * hour)
+        self.assertTrue(any(at >= start_ms for at, _ in funding))
+        archived = supply._read(self.root, plan["raw_funding_manifest"])
+        self.assertEqual(archived, supply._read(self.root, source))
+        fee_page, = archived["download_receipt"]["funding_completion"]["BTC_USDT_USDT-1h-funding_rate.json"]["pages"]
+        events = supply.core.load(directory / fee_page["path"])
+        self.assertEqual(events[0]["fundingTime"], start_ms - 120 * hour)
+
 
     def test_legacy_archive_keeps_inclusive_terminal_funding_event(self):
         old, _, _ = self.ended_declaration()
