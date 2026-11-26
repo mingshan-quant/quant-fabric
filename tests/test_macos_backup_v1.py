@@ -386,20 +386,15 @@ class Backups(unittest.TestCase):
    bad=copy.deepcopy(instance);bad['mounts'][name]=['paper-vol',writable]
    with self.subTest(paper_alias=name),self.assertRaisesRegex(B.Refusal,'PAPER_SEPARATE_VOLUME_REQUIRED'):
     docker.paper_source('paper-vol',bad)
- def test_split_signer_paper_mounts_match_capture_cohort_and_stay_readonly(self):
+ def test_nested_signer_paper_mount_matches_capture_cohort_and_preserves_native_root(self):
   p,_,inspected=selector_fixture(self.root,forward=True)
   selected=B.selector(p)
-  del selected['mounts']['/papers']
-  del selected['subpaths']['/papers']
-  inspected['Mounts']=[m for m in inspected['Mounts']if m['Destination']!='/papers']
-  inspected['HostConfig']['Mounts']=[m for m in inspected['HostConfig']['Mounts']if m['Target']!='/papers']
-  for subpath,volume in (('freqai','paper-vol'),('r1314','prospective-vol')):
-   target='/papers/'+subpath
-   selected['mounts'][target]=[volume,False]
-   selected['subpaths'][target]=subpath
-   inspected['Mounts'].append(dict(Destination=target,Name=volume,RW=False,Type='volume',Driver='local'))
-   inspected['HostConfig']['Mounts'].append(dict(Target=target,Source=volume,ReadOnly=True,Type='volume',
-    VolumeOptions=dict(Subpath=subpath,NoCopy=True)))
+  target='/papers/r1314'
+  selected['mounts'][target]=['prospective-vol',False]
+  selected['subpaths'][target]='r1314'
+  inspected['Mounts'].append(dict(Destination=target,Name='prospective-vol',RW=False,Type='volume',Driver='local'))
+  inspected['HostConfig']['Mounts'].append(dict(Target=target,Source='prospective-vol',ReadOnly=True,Type='volume',
+   VolumeOptions=dict(Subpath='r1314',NoCopy=True)))
   instance=B.container_contract(selected,inspected)
   calls=[]
   def runner(argv,**kwargs):
@@ -416,7 +411,8 @@ class Backups(unittest.TestCase):
   self.assertEqual(calls,['paper-vol','prospective-vol'])
 
   for change,expected in (('wrong_subpath','SUBPATHS'),('inspect_rw','NAMED_MOUNTS'),
-   ('host_rw','PAPER_MOUNT_IDENTITY'),('host_wrong_volume','PAPER_MOUNT_IDENTITY'),('alias','PAPER_MOUNT_ALIAS')):
+   ('host_rw','PAPER_MOUNT_IDENTITY'),('host_wrong_volume','PAPER_MOUNT_IDENTITY'),
+   ('missing_nocopy','PAPER_MOUNT_IDENTITY'),('archive_shadow','NAMED_MOUNTS'),('alias','PAPER_MOUNT_ALIAS')):
    bad=copy.deepcopy(inspected);pin=copy.deepcopy(selected)
    mount=bad['Mounts'][-1];host=bad['HostConfig']['Mounts'][-1]
    if change=='wrong_subpath':
@@ -427,8 +423,17 @@ class Backups(unittest.TestCase):
     host['ReadOnly']=False
    elif change=='host_wrong_volume':
     host['Source']='unrelated'
+   elif change=='missing_nocopy':
+    del host['VolumeOptions']['NoCopy']
+   elif change=='archive_shadow':
+    reserved='/papers/native_frozen_rounds'
+    pin['mounts'][reserved]=pin['mounts'].pop(target)
+    pin['subpaths'][reserved]='native_frozen_rounds'
+    del pin['subpaths'][target]
+    mount['Destination']=host['Target']=reserved
+    host['VolumeOptions']['Subpath']='native_frozen_rounds'
    elif change=='alias':
-    mount['Name']=host['Source']=pin['mounts']['/papers/r1314'][0]='paper-vol'
+    mount['Name']=host['Source']=pin['mounts'][target][0]='paper-vol'
    with self.subTest(change=change),self.assertRaisesRegex(B.Refusal,expected):
     B.container_contract(pin,bad)
 

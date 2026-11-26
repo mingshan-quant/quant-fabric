@@ -225,15 +225,17 @@ def container_contract(s,v):
  rows=v["Mounts"];mounts={m["Destination"]:[m.get("Name"),m["RW"]]for m in rows}
  rw={"/qf/runtime/"+n for n in RW};ro={"/qf/runtime","/qf/deps","/qf/runtime/config","/qf/engineering"}
  extra=set(s["mounts"])-rw-ro
- paper_targets=extra-{'/opt/qf','/deps'}
+ forward=extra-{'/deps'}
+ nested=forward-{'/papers','/opt/qf'}
  paper_subpaths={}
- if paper_targets-{'/papers'}:
-  cohort_targets=paper_targets-{'/papers/freqai'}
-  need('/papers/freqai' in paper_targets and len(cohort_targets)==1,"NAMED_MOUNTS")
-  cohort_target=next(iter(cohort_targets))
-  need(re.fullmatch(r'/papers/[A-Za-z0-9][A-Za-z0-9_-]{0,63}',cohort_target),"NAMED_MOUNTS")
-  paper_subpaths={target:target.removeprefix('/papers/') for target in paper_targets}
- need(extra-{'/deps'}==({'/opt/qf'}|paper_targets if paper_targets else set()),"NAMED_MOUNTS")
+ if nested:
+  need(len(nested)==1 and {'/papers','/opt/qf'}<=forward,"NAMED_MOUNTS")
+  target=next(iter(nested))
+  match=re.fullmatch(r'/papers/([A-Za-z0-9][A-Za-z0-9_-]{0,63})',target)
+  need(match and match[1] not in {'freqai','native_frozen_rounds','rules','prospective_cohorts'},"NAMED_MOUNTS")
+  paper_subpaths[target]=match[1]
+ else:
+  need(forward in (set(),{'/papers','/opt/qf'}),"NAMED_MOUNTS")
  ro|=extra
  if '/deps'in extra:need(s['mounts']['/deps']==[SCIENCE_DEPS,False]
   and s['mounts']['/deps'][1]is False,'SCIENCE_DEPS_MOUNT')
@@ -252,7 +254,7 @@ def container_contract(s,v):
   declared=next(m for m in rows if m['Target']==target)
   need(actual.get('Type')=='volume' and actual.get('Driver')=='local'
    and declared.get('Type')=='volume' and declared.get('Source')==actual['Name']
-   and declared.get('ReadOnly')is True,"PAPER_MOUNT_IDENTITY")
+   and declared.get('ReadOnly')is True and declared.get('VolumeOptions',{}).get('NoCopy')is True,"PAPER_MOUNT_IDENTITY")
  if '/deps'in extra:
   actual=next(m for m in v['Mounts']if m['Destination']=='/deps')
   declared=next(m for m in rows if m['Target']=='/deps')
@@ -994,16 +996,13 @@ class Docker:
    if other==cid:selected_rw=writes
   need(offline or selected_rw,"SELECTED_DATA_WRITER_NOT_OBSERVED")
  def paper_source(self,volume,instance,cohort=None):
-  expected_subpath='freqai' if cohort is None else cohort
-  split_target='/papers/'+expected_subpath
+  target='/papers' if cohort is None else '/papers/'+cohort
   mounts=instance['mounts']
-  allowed={'/papers'} if cohort is None else set()
-  if '/papers/freqai' in mounts:
-   need(mounts.get(split_target)==[volume,False]
-    and instance['subpaths'].get(split_target)==expected_subpath,'PAPER_SEPARATE_VOLUME_REQUIRED')
-   allowed={split_target}
+  if any(path.startswith('/papers/')for path in mounts):
+   need(mounts.get(target)==[volume,False]
+    and instance['subpaths'].get(target)==(cohort or ''),'PAPER_SEPARATE_VOLUME_REQUIRED')
   need(type(volume)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}',volume)
-   and all(m[0]!=volume or (path in allowed and m[1]is False)
+   and all(m[0]!=volume or (path==target and m[1] is False)
     for path,m in mounts.items()),'PAPER_SEPARATE_VOLUME_REQUIRED')
   fmt='{"Name":{{json .Name}},"Driver":{{json .Driver}},"CreatedAt":{{json .CreatedAt}}}'
   result=self.call(['volume','inspect','--format',fmt,volume]);need(result.returncode==0,'PAPER_VOLUME_MISSING')
