@@ -379,6 +379,8 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
                 peak=max(peak,equity);maximum=max(maximum,(peak-equity)/peak);previous=mark
             metrics.update(drawdown_fraction=maximum,drawdown_limit=limit,drawdown_mark_granularity="1m")
             checks["drawdown_within_original_limit"]=maximum<limit
+        if risk_original_sha256 is not None and "drawdown_within_original_limit" in checks:
+            report["risk_original_sha256"]=risk_original_sha256
         for record in records.values():_active_unchanged(record)
         if active:
             for ref in refs:

@@ -141,7 +141,9 @@ class ForwardEligibility(unittest.TestCase):
             risk_original_sha256=expected))
         self.write('risk.json',dict(drawdown_fraction='.99'))
         output=self.root/'analysis.json'
-        _observe_qualification(profile,self.registration,self.start,self.end,output,stamp(12))
+        current=self.write('current.json',dict(json.loads(self.public.read_bytes()),
+            **json.loads(self.end.read_bytes())))
+        _observe_qualification(profile,self.registration,self.start,current,output,stamp(12))
         report=json.loads(output.read_bytes())
         self.assertEqual(report['missing'],['original_drawdown_policy_changed'])
         self.assertEqual(report['signing_authorization'],'NOT_GRANTED')

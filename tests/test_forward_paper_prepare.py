@@ -150,6 +150,7 @@ class ForwardPrepare(unittest.TestCase):
         resumed = P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
                                     registration_identity=identity)
         self.assertEqual(resumed['publish_kwargs'], kwargs)
+        self.assertEqual(resumed['frozen_read_plan_inputs']['risk_original_sha256'],risk_sha)
         with self.assertRaisesRegex(ValueError, 'prepare_selected_registration_changed'):
             P.resume_selected(self.root, selected, package_version='TEST_FORWARD',
                               registration_identity=dict(identity, baseline_experiment_id='OTHER_BASELINE'))

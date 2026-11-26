@@ -381,6 +381,8 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             frozen=E.read_plan(**inputs,profit_for=profit_for)
             E._need(frozen['state']==ready,'frozen_eligibility:'+','.join(frozen['missing']))
             E._need(frozen['metrics']==analysis['metrics']and frozen['checks']==analysis['checks'],'prepare_active_frozen_differ')
+            if 'risk_original_sha256' in frozen:
+                inputs['risk_original_sha256']=frozen['risk_original_sha256']
             # A concurrent mutable input change invalidates the whole candidate.
             E._need(analysis_file.read_bytes()==analysis_raw,'prepare_analysis_changed')
             for path,raw in originals.items():E._need(_raw(path)[1]==raw,'prepare_original_changed')
