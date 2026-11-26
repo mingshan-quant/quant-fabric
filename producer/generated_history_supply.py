@@ -1240,10 +1240,8 @@ def _automatic_continuation(root, request, request_sha, current):
         _require_unpaused(root)
         pin = _coarse_seal(root, paths._safe(root, f"freeze/generated_spaces/{digest}/SPACE.json"), next_space)
     following = _automatic_request(root, pin, 0)
-    if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
-        raise ValueError("coarse_successor_unchanged_campaign")
     # Publish the declaration before checking per-profile input readiness.
-    # The original automatic loop records a wait and can offer another profile.
+    # The original loop can wait or deduplicate a profile and offer another.
     return _activate_request(root, request_sha, following, previous_scope=current["scope"])
 
 

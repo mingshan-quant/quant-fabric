@@ -433,6 +433,24 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
                          sha256(supply.core.canonical(next_space) + b"\n").hexdigest())
         self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
 
+    def test_automatic_continuation_reuses_old_profile_without_repeating_work(self):
+        old_pin, next_space, before = self.ended_declaration()
+        new_digest = next_space["profiles"][0]["templates"]["BTCUSDT"]["sha256"]
+        primary = supply._read(self.root, old_pin)["profiles"][0]
+        self.assertNotEqual(primary["templates"]["BTCUSDT"]["sha256"], new_digest)
+        next_space["profiles"].insert(0, primary)
+        next_space["profile_limits"].insert(0, 0)
+        members_before = self.origins()[0]["result"]["members"]
+        self.continuation_policy(old_pin, next_space)
+        self.drive()
+        old, new = self.origins()
+        self.assertEqual(old["result"]["members"], members_before)
+        self.assertTrue(set(new["result"]["members"]).isdisjoint(members_before))
+        self.assertEqual(new["result"]["range_index"], 1)
+        self.assertEqual(new["result"]["automatic_space"]["sha256"],
+                         sha256(supply.core.canonical(next_space) + b"\n").hexdigest())
+        self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
+
     def test_automatic_continuation_cycle_preserves_the_original_pointer(self):
         old_pin, _, before = self.ended_declaration()
         self.continuation_policy(old_pin, supply._read(self.root, old_pin))
