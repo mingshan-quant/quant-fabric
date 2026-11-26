@@ -1,6 +1,6 @@
 """Existing helper/restore path plus live WAL and opaque paper artifacts; no Docker."""
 from pathlib import Path
-import contextlib, io, json, os, sqlite3, stat, subprocess, sys, tarfile, tempfile, unittest
+import contextlib, gzip, io, json, os, sqlite3, stat, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,14 +42,81 @@ class Papers(unittest.TestCase):
             meta = B.capture_consistent(self.data, out, paper_root=self.papers, paper_volume=VOLUME, **kwargs)
         return out.getvalue(), meta
 
-    def generated_bundle(self):
+    def generated_bundle(self, *, start=None, end=None):
         from tests.test_generated_return_paper import GeneratedReturnPaper, START, END, NOW
         from producer.generated_return_paper import prepare
         fixture = GeneratedReturnPaper()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
-        result = prepare(fixture.plan_path, fixture.trial, START, END, self.papers, now=NOW)
+        result = prepare(fixture.plan_path, fixture.trial, start or START, end or END, self.papers, now=NOW)
         return Path(result['config_path']).parent, result
+
+    def test_generated_return_archive_reads_each_original_once_and_rejects_changed_originals(self):
+        record = self.data/'runtime/records/ordinary.json'
+        record.write_bytes(b'{"ordinary":"'+b'x'*(8*1024*1024)+b'"}\n')
+        baseline, _ = self.capture()
+        groups = [self.generated_bundle()[0],
+                  self.generated_bundle(start='2027-01-02T00:00:00Z', end='2027-01-05T00:00:00Z')[0]]
+        raw, meta = self.capture()
+        validate, rewind = B.validate_archive, gzip._GzipReader._rewind
+        extract = tarfile.TarFile.extractfile
+        observations = []
+
+        def observed(*args, **kwargs):
+            calls, offsets = [], []
+            def extracting(archive, member):
+                calls.append(member if isinstance(member, str) else member.name)
+                return extract(archive, member)
+            def measured(reader):
+                offsets.append((reader._pos, calls[-1] if calls else None))
+                return rewind(reader)
+            with patch.object(tarfile.TarFile, 'extractfile', extracting), \
+                    patch.object(gzip._GzipReader, '_rewind', measured):
+                result = validate(*args, **kwargs)
+            observations.append(dict(calls=calls, rewinds=offsets))
+            return result
+
+        observed(baseline)
+        self.assertEqual(observed(raw)['files'], meta['files'])
+        # The existing META/first-member seeks can cause one or two rewinds as
+        # tar layout changes. The four-original check must never re-extract any
+        # member or cause a later rewind, including with multiple groups.
+        for group in groups:
+            for member in B.RETURN_PAPER_ORIGINALS:
+                name = 'papers/'+group.name+'/'+member
+                self.assertEqual(meta['files'][name]['sha256'], B.sha((group/member).read_bytes()))
+                self.assertEqual(observations[-1]['calls'].count(name), 1)
+        restored = self.root/'sequential-restore'; restored.mkdir()
+        with patch.object(B, 'validate_archive', side_effect=observed):
+            B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        for observation in observations:
+            calls = observation['calls']
+            self.assertEqual(len(calls), len(set(calls)))
+            first_member = next(name for name in calls if name != B.MANIFEST)
+            self.assertTrue(all(name in (B.MANIFEST, first_member) for _, name in observation['rewinds']))
+        for group in groups:
+            for member in B.RETURN_PAPER_ORIGINALS:
+                self.assertEqual(observations[-1]['calls'].count('papers/'+group.name+'/'+member), 1)
+
+        target = 'papers/'+groups[0].name+'/CANDIDATE.json'
+        for rebind, code in ((False, 'ARCHIVE_HASH'), (True, 'PAPER_RETURN_PIN')):
+            def mutate(rows):
+                changed = None
+                for index, (member, data) in enumerate(rows):
+                    if member.name == target:
+                        changed = data[:-1]+b' '
+                        rows[index] = member, changed
+                self.assertIsNotNone(changed)
+                if rebind:
+                    member, data = rows[-1]
+                    manifest = B.decode(data)
+                    manifest['files'][target]['sha256'] = B.sha(changed)
+                    data = B.wire(manifest); member.size = len(data)
+                    rows[-1] = member, data
+                return rows
+            broken = existing.Backups().rewrite_tar(raw, mutate)
+            with self.subTest(rebind_manifest=rebind), self.assertRaisesRegex(B.Refusal, code):
+                B.validate_archive(broken)
 
     def test_generated_return_originals_and_WAL_restore_without_config_or_process_files(self):
         from freqtrade.persistence import init_db

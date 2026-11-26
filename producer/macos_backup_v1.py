@@ -803,6 +803,13 @@ def validate_archive(data,limits=None):
     and UNSIGNED_JOURNAL in files and files[UNSIGNED_JOURNAL]['mode']==0o600
     and files[UNSIGNED_JOURNAL]['bytes']>0,'UNSIGNED_JOURNAL_ARCHIVE_SET')
   else:need(not unsigned_members,'UNSIGNED_JOURNAL_ARCHIVE_SET')
+  paper={n for n in files if n.startswith('papers/')}
+  return_groups={PurePosixPath(n).parts[1]for n in paper if return_paper_member(n)in RETURN_PAPER_ORIGINALS}
+  for group in return_groups:
+   prefix='papers/'+group+'/'
+   need(all(prefix+n in files for n in RETURN_PAPER_ORIGINALS)
+    and prefix+'strategies'in dirs and prefix[:-1]in dirs,'PAPER_RETURN_ORIGINAL_SET')
+  return_pending={};return_bytes=0
   for m in members[:-1]:
    if m.name==FROZEN_PAPER or m.name.startswith(FROZEN_PAPER+'/'):
     spec=frozen_paper_spec(m.name)
@@ -824,13 +831,18 @@ def validate_archive(data,limits=None):
     need(b"PRIVATE KEY-----"not in b,"ARCHIVE_SECRET")
    p=Path(m.name);need(p.suffix.lower()not in(".pem",".key")
     and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"ARCHIVE_SECRET")
-  paper={n for n in files if n.startswith('papers/')}
-  return_groups={PurePosixPath(n).parts[1]for n in paper if return_paper_member(n)in RETURN_PAPER_ORIGINALS}
-  for group in return_groups:
-   prefix='papers/'+group+'/'
-   need(all(prefix+n in files for n in RETURN_PAPER_ORIGINALS)
-    and prefix+'strategies'in dirs and prefix[:-1]in dirs,'PAPER_RETURN_ORIGINAL_SET')
-   return_paper_bundle(group,{n:tf.extractfile(prefix+n).read(limits['file']+1)for n in RETURN_PAPER_ORIGINALS})
+   member=return_paper_member(m.name)
+   if member in RETURN_PAPER_ORIGINALS:
+    # Use the already hash-verified bytes, never seek back through gzip. Normal
+    # captures group these members together; release each complete set at once.
+    return_bytes+=len(b);need(return_bytes<=len(RETURN_PAPER_ORIGINALS)*limits['file'],'PAPER_RETURN_CACHE_BOUND')
+    group=PurePosixPath(m.name).parts[1]
+    originals=return_pending.setdefault(group,{})
+    originals[member]=b
+    if len(originals)==len(RETURN_PAPER_ORIGINALS):
+     return_paper_bundle(group,originals)
+     return_bytes-=sum(map(len,originals.values()));del return_pending[group];del originals
+  need(not return_pending,'PAPER_RETURN_ORIGINAL_SET')
   prospective_members={n for n in files.keys()|dirs.keys() if n==PROSPECTIVE_PAPER or n.startswith(PROSPECTIVE_PAPER+'/')}
   prospective=meta.get('paper_prospective')
   if prospective is not None:
