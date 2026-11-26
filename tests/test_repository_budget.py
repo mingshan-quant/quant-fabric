@@ -54,16 +54,35 @@ class RepositoryBudget(unittest.TestCase):
 
     def test_only_exact_readme_overview_svg_is_allowed_and_static(self):
         name = "docs/overview.svg"
-        ok = b'<svg xmlns="http://www.w3.org/2000/svg"><text>a</text><use xlink:href="#m"/></svg>\n'
+        head = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">'
+        ok = head + b'<style>#a{fill:#333}@keyframes k{to{opacity:1}}</style><defs><marker id="m"/></defs>' \
+            b'<path d="M0 0" marker-end="url( #m )"/><text y="1"><tspan x="0">a</tspan></text></svg>\n'
         self.assertTrue(self.run_case({name: ok})["ok"])
+        self.assertTrue(self.run_case({name: (ROOT / name).read_bytes()})["ok"])
         for other in ("docs/other.svg", "tools/overview.svg", "docs/Overview.svg", "docs/overview.png"):
             with self.subTest(path=other):
                 self.assertIn("type_not_allowed", self.codes(self.run_case({other: ok})))
-        for bad in (b'<svg><script>x</script></svg>', b'<svg><a href="https://x">a</a></svg>',
-                    b'<svg><foreignObject><div/></foreignObject></svg>', b'<svg onload="x()"></svg>',
-                    b'<svg><image href="javascript:x"/></svg>'):
-            with self.subTest(content=bad):
-                self.assertIn("active_svg_content", self.codes(self.run_case({name: bad})))
+        bad = (b"plain harmless text\n",  # not XML: a text-pattern matcher would pass it
+               b'<html xmlns="http://www.w3.org/1999/xhtml"><p>a</p></html>',  # wrong root
+               b"<svg><text>no namespace</text></svg>",
+               head + b'<script>x</script></svg>', head + b'<a href="https://x">a</a></svg>',
+               head + b'<foreignObject><div/></foreignObject></svg>', head[:-1] + b' onload="x()"></svg>',
+               head + b'<image href="javascript:x"/></svg>', head + b'<use href="#m"/></svg>',
+               head + b'<path xmlns:x="http://www.w3.org/1999/xlink" x:href="#m"/></svg>',
+               head + b'<rect style="fill:url(https://x/p)"/></svg>',
+               head + b'<rect style=\'background-image:image-set("https://x/p" 1x)\'/></svg>',
+               head + b'<style>rect{background-image:-webkit-image-set("/p" 1x)}</style></svg>',
+               head + b'<style>rect{background-image:<text>image-set("/p" 1x)</text>}</style></svg>',
+               head + b'<rect style="fill:url(#m) url(https://x/p)"/></svg>',
+               head + b'<rect style="fill:url(/*comment*/https://x/p)"/></svg>',
+               head + b'<style>@import "https://x/c.css";</style></svg>',
+               head + b'<style>#a{background:u\\72l(x)}</style></svg>',
+               b'<!DOCTYPE svg [<!ENTITY e "x">]>' + head + b'<text>&e;</text></svg>',
+               b'<?xml-stylesheet href="https://x/c.css"?>' + head + b'</svg>',
+               head + b'<g xmlns:h="http://www.w3.org/1999/xhtml"><h:div/></g></svg>')
+        for case in bad:
+            with self.subTest(content=case):
+                self.assertIn("svg_not_static_subset", self.codes(self.run_case({name: case})))
         altered = copy.deepcopy(POLICY)
         altered["extensions"].append(".svg")
         with self.assertRaisesRegex(ValueError, "policy_allowlist_boundary"):
