@@ -52,6 +52,23 @@ class RepositoryBudget(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "policy_allowlist_boundary"):
             budget.validate_policy(altered)
 
+    def test_only_exact_readme_overview_svg_is_allowed_and_static(self):
+        name = "docs/overview.svg"
+        ok = b'<svg xmlns="http://www.w3.org/2000/svg"><text>a</text><use xlink:href="#m"/></svg>\n'
+        self.assertTrue(self.run_case({name: ok})["ok"])
+        for other in ("docs/other.svg", "tools/overview.svg", "docs/Overview.svg", "docs/overview.png"):
+            with self.subTest(path=other):
+                self.assertIn("type_not_allowed", self.codes(self.run_case({other: ok})))
+        for bad in (b'<svg><script>x</script></svg>', b'<svg><a href="https://x">a</a></svg>',
+                    b'<svg><foreignObject><div/></foreignObject></svg>', b'<svg onload="x()"></svg>',
+                    b'<svg><image href="javascript:x"/></svg>'):
+            with self.subTest(content=bad):
+                self.assertIn("active_svg_content", self.codes(self.run_case({name: bad})))
+        altered = copy.deepcopy(POLICY)
+        altered["extensions"].append(".svg")
+        with self.assertRaisesRegex(ValueError, "policy_allowlist_boundary"):
+            budget.validate_policy(altered)
+
     def test_fixed_freeze_sql_keeps_size_secret_binary_and_mode_checks(self):
         name = "deploy/r55_local01_new_writes_freeze.sql"
         cases = ((b"x" * (POLICY["max_file_bytes"] + 1), "file_byte_cap"),

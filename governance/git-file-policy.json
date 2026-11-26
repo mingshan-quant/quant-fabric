@@ -44,8 +44,7 @@
     ".service",
     ".txt",
     ".diff",
-    ".patch",
-    ".svg"
+    ".patch"
   ],
   "max_file_bytes": 262144,
   "max_changed_files": 80,

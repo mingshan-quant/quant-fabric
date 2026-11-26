@@ -30,6 +30,10 @@ ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md"
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.
 # Retire this exact-path exception with that migration; SQL is not a general type.
 FIXED_MIGRATION_SOURCE_TYPES = {"deploy/r55_local01_new_writes_freeze.sql"}
+# README overview image: phone Git clients do not render mermaid. Source docs/overview.md,
+# consumer README.md; only this exact path, static text SVG. Retire with that image.
+FIXED_DOC_IMAGE_TYPES = {"docs/overview.svg"}
+ACTIVE_SVG = re.compile(r"<script|javascript:|<foreignObject|\son[a-z]+\s*=|(?:href|src)\s*=\s*[\"'](?!#)", re.I)
 # These are code boundaries, not policy exceptions. Expanding them needs reviewed
 # code + contract + fixed negatives, with explicit source/consumer/expiry.
 
@@ -127,7 +131,7 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
         suffix = PurePosixPath(name).suffix.lower()
         if (canonical not in (".gitignore", ".env.example")
                 and suffix not in policy["extensions"]
-                and name not in FIXED_MIGRATION_SOURCE_TYPES):
+                and name not in FIXED_MIGRATION_SOURCE_TYPES and name not in FIXED_DOC_IMAGE_TYPES):
             issues.append({"code": "type_not_allowed", "path": name})
         cap = policy["max_file_bytes"]  # Actual per-blob scan bound, shared by source and documents.
         changed_bytes += row["bytes"]
@@ -153,6 +157,8 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
             issues.append({"code": "possible_secret", "path": name})
         if BULK_INLINE.search(text):
             issues.append({"code": "bulk_inline_payload", "path": name})
+        if name in FIXED_DOC_IMAGE_TYPES and ACTIVE_SVG.search(text):
+            issues.append({"code": "active_svg_content", "path": name})
         if canonical == "agents.md":
             if not all(x in text for x in ("按AGENTS.md续接quant-fabric", "/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md")):
                 issues.append({"code": "shared_entry_authority", "path": name})
