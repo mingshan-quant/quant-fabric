@@ -851,6 +851,91 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), prefix)
         self.assertFalse((self.root / "records/native-generated-archive").exists())
 
+    @patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="a" * 64)
+    def test_archive_reuses_only_intact_decided_equivalent_rejections(self):
+        pinned_sources = supply.history.pinned_sources
+
+        def check_checkout_sources(*args, **kwargs):
+            # This fixture simulates two installed manifests. The source bytes
+            # are those of the ARM64 test checkout, with its original pin check.
+            with patch.dict(os.environ):
+                del os.environ["QF_NODE_SOURCE_MANIFEST_SHA256"]
+                return pinned_sources(*args, **kwargs)
+
+        patcher = patch.object(supply.history, "pinned_sources", side_effect=check_checkout_sources)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        old, _, _ = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102")
+        self.archive_policy(old, [source])
+        finish = self.fixture.complete_automatic_block
+        journal = self.root / "records/qfthin_research.jsonl"
+        source_file = Path(source["path"])
+        manifest = supply._read(self.root, source)
+        funding = manifest["download_receipt"]["funding_completion"]["BTC_USDT_USDT-1h-funding_rate.json"]
+        with patch.object(supply, "_coarse_result", side_effect=lambda *args, **kw: finish(*args, verdict="REJECT", **kw)):
+            self.drive()
+            origin = self.origins()[-1]
+            original_decision = supply._coarse_latest(self.root, origin)
+            base, ready = supply._coarse_plan(self.root, origin)
+            prior_ids = set(ready["members"])
+            prefix = journal.read_bytes()
+            self.assertEqual(len(prior_ids), 2)
+            self.assertEqual(original_decision["result"]["state"], "DECIDED")
+
+            manifest["download_receipt"]["transfer_attempt"] = "same evaluation, new envelope"
+            copied = self.fixture.pin(source_file, manifest)
+            self.archive_policy(old, [copied])
+            self.drive()
+            reused_origin = self.origins()[-1]
+            _, reused = supply._coarse_plan(self.root, reused_origin)
+            self.assertEqual(reused["members"], {})
+            self.assertEqual({row["prior_trial"] for row in reused["rejected"]}, prior_ids)
+            self.assertEqual({row["reason"] for row in reused["rejected"]}, {"EQUIVALENT_EVALUATION_REUSED"})
+            self.assertEqual({row["prior_decided_record"] for row in reused["rejected"]},
+                             {original_decision["record_id"]})
+            self.assertTrue(journal.read_bytes().startswith(prefix))
+
+            self.assertEqual(supply._reuse_coarse_rejections(
+                self.root, ready["members"], ready["minimum_trades"] + 1, {}), {})
+            # A matching archive under a different evaluator still has work.
+            manifest["download_receipt"]["transfer_attempt"] = "new evaluator"
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            with patch.dict(os.environ, QF_NODE_SOURCE_MANIFEST_SHA256="b" * 64):
+                self.drive()
+            self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
+
+            # Damaged retained evidence must be visible and never reused.
+            manifest["download_receipt"]["transfer_attempt"] = "corrupt prior outcome"
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            damaged = base / "members" / (next(iter(ready["members"])) + ".json")
+            member_bytes = damaged.read_bytes()
+            damaged.write_bytes(b" " + member_bytes[1:])
+            with self.assertRaisesRegex(ValueError, "historical_input_changed"):
+                self.drive()
+            damaged.write_bytes(member_bytes)
+            self.drive()
+            self.assertEqual(self.origins()[-1]["result"]["members"], [])
+
+            # If the referenced evidence disappeared, allow the same input to run.
+            for path in (base / "members").glob("*.json"):
+                path.unlink()
+            manifest["download_receipt"]["transfer_attempt"] = "missing prior outcome"
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            self.drive()
+            self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
+
+            # Change just the exact settlement event, keeping the SDK candles untouched.
+            page = funding["pages"][0]
+            path = source_file.parent / page["path"]
+            events = json.loads(path.read_bytes())
+            events[0]["fundingRate"] = "0.0002"
+            page.update({k: v for k, v in self.fixture.pin(path, events).items() if k != "path"})
+            self.archive_policy(old, [self.fixture.pin(source_file, manifest)])
+            self.drive()
+            self.assertEqual(len(self.origins()[-1]["result"]["members"]), 2)
+            self.assertTrue(journal.read_bytes().startswith(prefix))
+
     def test_archive_gap_cannot_hide_changed_mark_or_funding_bytes(self):
         old, _, prefix = self.ended_declaration()
         source = self.archive_source("20261018", "20261102", gap=True)
