@@ -1,6 +1,6 @@
 """Offline filesystem/Core combinations; no Docker, research, key or network."""
 from pathlib import Path
-import contextlib, copy, gzip, importlib.util, io, json, os, plistlib, stat
+import contextlib, copy, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
 import subprocess, sys, tarfile, tempfile, unittest, zlib
 import threading
 from types import SimpleNamespace
@@ -1568,6 +1568,41 @@ class Backups(unittest.TestCase):
     self.assertFalse(any("dst=/backup"in x and not x.endswith(",readonly")for x in mounts))
     self.assertTrue(all("volume-subpath=runtime"in x for x in mounts if "dst=/code"in x))
     self.assertFalse(any("readonly"in x for x in mounts if "dst=/restore"in x))
+ def test_capture_deadline_releases_lock_while_output_is_blocked(self):
+  lock=self.root/"capture.lock";lock.touch()
+  with patch.dict(B.MINI_PHASE_TIMEOUT,capture=16):
+   prefix,separator,suffix=B.helper_source("capture").rpartition("\ntry:\n capture_consistent(")
+  self.assertTrue(separator)
+  fixture=(
+   f"\ndef capture_consistent(root,out):\n with open({str(lock)!r},'rb') as lease:\n"
+   "  fcntl.flock(lease,fcntl.LOCK_EX)\n"
+   "  out.write(b'x'*4194304)\n"
+  )
+  with subprocess.Popen([sys.executable,"-I","-B","-c",prefix+fixture+separator+suffix],
+                        stdout=subprocess.PIPE)as child:
+   try:
+    self.assertEqual(child.wait(timeout=8),B.MINI_CAPTURE_TIMEOUT_EXIT)
+   finally:
+    if child.poll() is None:child.kill();child.wait(timeout=3)
+   partial=child.stdout.read()
+  self.assertTrue(0<len(partial)<4194304)
+  with lock.open("rb")as lease:
+   fcntl.flock(lease,fcntl.LOCK_EX|fcntl.LOCK_NB)
+
+ def test_capture_deadline_retains_partial_and_previous_verified_backup(self):
+  _,_,_,_,plist,_,_,fake=self.paired();directory=self.root/"backups"
+  self.assertEqual(B.once(plist,directory,fake)["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  def stopped(argv,**kwargs):
+   if "qf.backup.purpose=capture" in argv:
+    kwargs["stdout"].write(b"partial")
+    return subprocess.CompletedProcess(argv,B.MINI_CAPTURE_TIMEOUT_EXIT,b"",b"")
+   return fake(argv,**kwargs)
+  outcome=B.once(plist,directory,stopped)
+  self.assertEqual((outcome["state"],outcome["reason"]),("INSPECT_REQUIRED","MINI_CAPTURE_DEADLINE"))
+  self.assertEqual((directory/(outcome["run_id"]+".partial")).read_bytes(),b"partial")
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+
  def test_known_failure_and_unknown_timeout_preserve_last_good_no_second_run(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
   directory=self.root/"backups";good=B.once(p,directory,fake);self.assertEqual(good["state"],"VERIFIED")

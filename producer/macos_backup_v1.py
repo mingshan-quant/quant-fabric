@@ -11,6 +11,7 @@ LIMITS = dict(HUB_LIMITS, data=18000000000, gzip=20000000000, archive=1800000000
 # Mini's research and paper data share one capture/restore envelope.
 MINI_LIMITS = dict(LIMITS, data=32_000_000_000, files=680_000, manifest=224_000_000, gzip=35_000_000_000)
 MINI_PHASE_TIMEOUT = {"capture":840, "restore":1200}
+MINI_CAPTURE_TIMEOUT_EXIT = 124
 MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
@@ -1144,7 +1145,17 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   # read-only capture/restore helpers, before Core imports and after their work.
   probe="verify_source(Path('/code'),*%r)"%(expected,)
   tail=probe+";"+tail+";"+probe
- return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND','WAIT_BUSY') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
+ deadline_cleanup=""
+ if action=="capture":
+  # A timed-out Docker client can leave its container holding both fences.
+  # Exit inside the helper, including during a blocked write. Flushing a
+  # partial archive in the signal handler could wait on the same broken pipe.
+  text+=("\nimport signal\n"
+         f"signal.signal(signal.SIGALRM,lambda *_:os._exit({MINI_CAPTURE_TIMEOUT_EXIT}))\n"
+         f"signal.setitimer(signal.ITIMER_REAL,{MINI_PHASE_TIMEOUT['capture']-15!r})\n")
+  tail+=";sys.stdout.buffer.flush()"
+  deadline_cleanup="finally:\n signal.setitimer(signal.ITIMER_REAL,0)\n"
+ return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND','WAIT_BUSY') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"+deadline_cleanup
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  raw=raw or b""
@@ -1479,6 +1490,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
                    unsigned_journal_source=unsigned_source,model_source_root=model_source_root,
                    model_source_manifest=model_source_manifest),stdout=out,paper=bool(paper))
     out.flush();os.fsync(out.fileno())
+   if r.returncode==MINI_CAPTURE_TIMEOUT_EXIT:
+    raise Refusal("MINI_CAPTURE_DEADLINE",True)
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
