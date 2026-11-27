@@ -1721,6 +1721,7 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
   exclusive(partial,b'')
  check=transfer_prefix(partial,offset,digest)
  deadline=time.monotonic()+MINI_TRANSFER_SECONDS
+ retried_route=False
  while offset<expected["bytes"]:
   # Start only a bounded chunk within this invocation. Hub runs independently
   # after this Mini invocation and retains its own pending-state policy.
@@ -1734,6 +1735,15 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
    except Refusal as error:
     if error.code=="DOCKER_RESULT_UNKNOWN":return offset
     raise
+   if (not retried_route and docker.transfer_route is not None and result.returncode==1
+       and scratch.tell()==0 and re.fullmatch(
+        rb'time="[^"\r\n]{1,64}" level=fatal msg="colima \[profile=quant-fabric\] not running"\r?\n?',
+        result.stderr or b"")):
+    # Recheck host and guest daemon identities before retrying the same offset.
+    # The loop's original deadline also bounds this retry.
+    docker.transfer_route=None
+    retried_route=True
+    continue
    if result.returncode not in (0,2):return offset
    need(result.returncode==0,"GUEST_TRANSFER_REJECTED")
    need(scratch.tell()==length,"GUEST_TRANSFER_SHORT")
@@ -1754,6 +1764,7 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
      and after.st_size==offset+length,"GUEST_TRANSFER_LOCAL_CHANGED")
   offset+=length
   commit(offset,check.hexdigest())
+  retried_route=False
  need(archive_pin(partial)=={k:expected[k] for k in ("bytes","sha256")},"GUEST_TRANSFER_HASH")
  return offset
 

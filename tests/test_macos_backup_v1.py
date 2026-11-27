@@ -1941,6 +1941,45 @@ class Backups(unittest.TestCase):
   self.assertFalse((directory/'LATEST_VERIFIED.json.tmp').exists())
   self.assertFalse(fake.volumes)
 
+ def test_transfer_rechecks_same_daemon_once_after_colima_profile_error(self):
+  archive=self.root/"synthetic.tar.gz"
+  archive.write_bytes(b"same archive bytes")
+  archive.chmod(0o400)
+  expected=B.guest_archive_pin(archive)
+  root=self.root/"docker-cli";root.mkdir()
+  (root/"colima").touch();(root/"colima").chmod(0o700)
+  reason=b'time="2026-11-28T04:47:29+09:00" level=fatal msg="colima [profile=quant-fabric] not running"\n'
+  for behavior,tries,identities in (("recover",2,4),("repeat",2,4),("partial",1,2),("different_daemon",1,4)):
+   with self.subTest(behavior=behavior):
+    checks=[];offsets=[];saved=[]
+    dest=self.root/("scratch-"+behavior+".partial")
+    B.exclusive(dest,b"same")
+    def runner(argv,**kwargs):
+     if argv[-3:]==["info","--format","{{.ID}}"]:
+      checks.append(argv)
+      identity=b"other-daemon" if behavior=="different_daemon" and len(checks)==4 else b"same-daemon"
+      return subprocess.CompletedProcess(argv,0,identity,b"")
+     self.assertIn("/usr/bin/docker",argv)
+     code=argv[-1]
+     line=next(x.strip() for x in code.splitlines() if x.strip().startswith("guest_archive_range(Path("))
+     offset=ast.literal_eval(ast.parse(line).body[0].value.args[2]);offsets.append(offset)
+     if len(offsets)==1 or behavior=="repeat":
+      if behavior=="partial":kwargs["stdout"].write(b"unknown bytes")
+      return subprocess.CompletedProcess(argv,1,None,reason)
+     B.guest_archive_range(archive,expected,offset,kwargs["stdout"])
+     return subprocess.CompletedProcess(argv,0,None,b"")
+    docker=B.Docker({"docker":str(root/"docker")},runner)
+    def transfer():
+     return B.receive_guest_archive(docker,"a"*32,B.ENGINE_DIGEST,"synthetic",dest,expected,
+          4,B.sha(b"same"),lambda *value:saved.append(value))
+    if behavior=="different_daemon":
+     with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_DAEMON_MISMATCH"):transfer()
+    else:self.assertEqual(transfer(),expected["bytes"] if behavior=="recover" else 4)
+    self.assertEqual(len(checks),identities)
+    self.assertEqual(offsets,[4]*tries)
+    self.assertEqual(saved,[(expected["bytes"],expected["sha256"])] if behavior=="recover" else [])
+    self.assertEqual(dest.read_bytes(),archive.read_bytes() if behavior=="recover" else b"same")
+
  def test_guest_promotion_rejects_same_archive_receipt_with_wrong_scope(self):
   run='c'*32; directory=self.root/'backups';directory.mkdir(mode=0o700)
   final=directory/(run+'.tar.gz');B.exclusive(final,b'full archive')
