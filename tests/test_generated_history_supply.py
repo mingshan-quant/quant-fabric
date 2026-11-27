@@ -112,6 +112,40 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(costs['commission_bps'], '14')
         self.assertEqual(costs['slippage_bps'], '1')
 
+    def test_external_volume_shape_reaches_original_ready_and_cost_binding(self):
+        campaign = supply._read(self.root, self.request['campaign'])
+        campaign['families'] = [dict(family_id='abnormal_volume_attention_adaptation',
+            source_ref='https://sites.duke.edu/sgervais/research/gervais-kaniel-mingelgrin-2001/',
+            expression=dict(op='gt', args=[dict(op='safe_div', args=[
+                dict(op='field', name='volume'),
+                dict(op='rolling_mean', duration='6h', args=[dict(op='field', name='volume')])]),
+                dict(op='const', type='ratio', value=2)]), parameter_grid={}, baseline='flat')]
+        self.request['campaign'] = self.pin(self.root / 'volume-campaign.json', campaign)
+        self.pin(self.root / supply.REQUEST, self.request)
+        # This uses the actual generator and original immutable registration
+        # path; synthetic data pins do not claim market or host execution.
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        self.assertEqual(origin['result']['state'], 'READY')
+        spec = origin['result']['spec']
+        self.assertEqual(spec['hypothesis'], 'abnormal_volume_attention_adaptation')
+        plan = supply._read(self.root, spec['inputs']['plan'])
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        self.assertEqual(candidate['source_ref'], campaign['families'][0]['source_ref'])
+        self.assertEqual(candidate['expression']['args'][0]['args'][0]['name'], 'volume')
+        settings, costs = history._generated_return(plan, origin['experiment_id'])
+        self.assertEqual(settings, dict(lookback_hours=6, hold_hours=6, threshold=2,
+                         signal_kind='volume_mean_ratio', end='2026-10-15T00:00:00Z'))
+        self.assertEqual(costs['commission_bps'], '14')
+        self.assertEqual(costs['slippage_bps'], '1')
+        self.assertEqual(costs['funding'], 'actual_signed')
+        # A different frozen threshold cannot borrow this trial or its plan.
+        changed = json.loads(json.dumps(candidate))
+        changed['expression']['args'][1]['value'] = 3
+        bad = dict(plan, generated_candidate=self.pin(self.root / 'changed-volume.json', changed))
+        with self.assertRaisesRegex(ValueError, 'historical_return_trial_binding'):
+            history._generated_return(bad, origin['experiment_id'])
+
     def test_native_candidate_original_retains_merged_source_attribution(self):
         from copy import deepcopy
         campaign = supply._read(self.root, self.request['campaign'])

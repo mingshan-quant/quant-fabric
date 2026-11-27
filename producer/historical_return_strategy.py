@@ -1,4 +1,4 @@
-"""Single-market delayed closed-price rules for the native research backtester."""
+"""Single-market delayed closed-bar rules for the native research backtester."""
 
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -26,7 +26,7 @@ def precise_sdk_json_candles():
 
 
 def from_candidate(candidate):
-    """Translate the two supported shapes exactly; keep old return settings stable."""
+    """Translate the supported frozen shapes without changing their bar clocks."""
     if (candidate["grammar_version"] != "typed_expression/v1"
             or candidate["cross_sectional"] is not False or candidate["baseline"] != "flat"
             or candidate["observation_clock_seconds"] != 3600
@@ -45,10 +45,21 @@ def from_candidate(candidate):
             or type(level) not in (int, float) or not math.isfinite(level)):
         raise ValueError("historical_return_candidate_expression")
     settings = {}
-    if expression["op"] == "gt":
+    if expression["op"] == "gt" and observed.get("op") == "past_return":
         seconds = observed.get("duration_seconds")
         expected = {"op": "past_return", "duration_seconds": seconds,
                     "args": [{"op": "field", "name": "close"}]}
+    elif expression["op"] == "gt":
+        operands = observed.get("args")
+        mean = operands[1] if type(operands) is list and len(operands) == 2 else {}
+        seconds = mean.get("duration_seconds") if type(mean) is dict else None
+        expected = {"op": "safe_div", "zero_policy": "unresolved", "args": [
+            {"op": "field", "name": "volume"},
+            {"op": "rolling_mean", "duration_seconds": seconds,
+             "args": [{"op": "field", "name": "volume"}]}]}
+        if level < 0:
+            raise ValueError("historical_return_candidate_expression")
+        settings["signal_kind"] = "volume_mean_ratio"
     else:
         operands = observed.get("args")
         peak = operands[1] if type(operands) is list and len(operands) == 2 else {}
@@ -140,7 +151,7 @@ class QFHistoricalReturn(IStrategy):
             raise ValueError("historical_return_backtest_only")
         settings = config.get("qf_return_history", {})
         fields = {"lookback_hours", "hold_hours", "threshold", "end"}
-        if settings.get("signal_kind") == "near_high_ratio":
+        if settings.get("signal_kind") in {"near_high_ratio", "volume_mean_ratio"}:
             fields.add("signal_kind")
         if set(settings) != fields:
             raise ValueError("historical_return_configuration")
@@ -156,6 +167,18 @@ class QFHistoricalReturn(IStrategy):
         if dates.tz is None or dates.has_duplicates or not dates.is_monotonic_increasing:
             raise ValueError("historical_return_candle_clock")
         close = pd.to_numeric(dataframe["close"], errors="coerce")
+        if self.signal_kind == "volume_mean_ratio":
+            # The DSL mean includes its current observed bar. Shift the entire
+            # input once, just as for the other closed-bar generated shapes.
+            volume = pd.to_numeric(dataframe["volume"], errors="coerce").shift(1)
+            mean = volume.rolling(self.lookback_hours, min_periods=self.lookback_hours).mean()
+            valid_volume = (np.isfinite(volume) & volume.ge(0)).astype(int)
+            contiguous = dataframe["date"].diff().eq(pd.Timedelta(hours=1)).astype(int)
+            valid = valid_volume.rolling(self.lookback_hours).sum().eq(self.lookback_hours)
+            valid &= contiguous.rolling(self.lookback_hours).sum().eq(self.lookback_hours)
+            valid &= np.isfinite(mean) & mean.gt(0)
+            dataframe["volume_mean_ratio"] = (volume / mean.where(mean.gt(0))).where(valid)
+            return dataframe
         if self.signal_kind == "near_high_ratio":
             # The signal consumes only complete high bars ending at t-1.
             # Freqtrade enters on t+1, preserving the full closed-bar delay.
@@ -187,6 +210,9 @@ class QFHistoricalReturn(IStrategy):
         if self.signal_kind == "near_high_ratio":
             signal = dataframe["near_high_ratio"].ge(self.threshold)
             tag = "historical_delayed_near_high"
+        elif self.signal_kind == "volume_mean_ratio":
+            signal = dataframe["volume_mean_ratio"].gt(self.threshold)
+            tag = "historical_delayed_volume_mean"
         else:
             signal = dataframe["closed_return"].gt(self.threshold)
             tag = "historical_delayed_closed_return"

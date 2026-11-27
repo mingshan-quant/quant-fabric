@@ -472,7 +472,7 @@ def _configured_member(request):
         raise _CoarseFrozenFailure("coarse_supported_recipe")
     settings = config["qf_return_history"]
     fields = {"lookback_hours", "hold_hours", "threshold", "end"}
-    if settings.get("signal_kind") == "near_high_ratio":
+    if settings.get("signal_kind") in {"near_high_ratio", "volume_mean_ratio"}:
         fields.add("signal_kind")
     if (set(settings) != fields
             or any(type(settings[k]) is not int or settings[k] < 1 for k in ("lookback_hours", "hold_hours"))
