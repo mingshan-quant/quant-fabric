@@ -58,6 +58,43 @@ class Panel(unittest.TestCase):
         for p in PAIRS:
             pd.testing.assert_frame_equal(before[p],self.signals(s,p).iloc[:900])
 
+    def test_stake_cap_uses_exact_previous_closed_bar_and_never_increases_stake(self):
+        setting = config()
+        setting["qf_panel_history"]["volatility_stake_cap"] = True
+        steps = np.where(np.arange(len(self.dates)) % 2, 1, -1)
+        for pair, volatility in zip(PAIRS, (.01, .02, .04)):
+            self.frames[pair]["close"] = 100 * np.exp(np.cumsum(steps * volatility))
+        strategy = self.strategy(setting)
+        noisy = PAIRS[-1]
+        entry = self.dates[745]
+
+        def stake(pair, frame, *, minimum=10, maximum=100):
+            strategy.dp.get_analyzed_dataframe = lambda pair, timeframe: (frame, None)
+            return strategy.custom_stake_amount(pair, entry, 100, 100, minimum, maximum, 1, None, "long")
+
+        frame = self.signals(strategy, noisy)
+        self.assertAlmostEqual(stake(noisy, frame.iloc[:745]), 50)
+        self.assertAlmostEqual(stake(noisy, frame.iloc[:746]), 50)
+        self.assertEqual(stake(noisy, frame.iloc[:745], minimum=55), 0)
+        self.assertEqual(stake(noisy, frame.iloc[:745], maximum=30), 30)
+        self.assertEqual(stake(noisy, frame.iloc[:744]), 0)
+        self.assertEqual(stake(noisy, frame.iloc[:745].drop(columns="panel_stake_fraction")), 0)
+        self.assertEqual(stake(PAIRS[0], self.signals(strategy, PAIRS[0]).iloc[:745]), 100)
+
+        self.frames[noisy].loc[745:, "close"] = np.arange(len(self.dates)-745) + 2
+        revised = self.signals(strategy, noisy)
+        self.assertAlmostEqual(stake(noisy, revised.iloc[:746]), 50)
+
+        # A peer with an intervening missing hour cannot silently count 168 rows
+        # as 168 contiguous hours, even when the rank endpoints are valid.
+        self.frames[PAIRS[0]] = self.frames[PAIRS[0]].drop(index=700)
+        self.assertEqual(stake(noisy, self.signals(strategy, noisy).iloc[:746]), 0)
+
+    def test_fixed_notional_ignores_volatility_inputs(self):
+        strategy = self.strategy()
+        self.assertEqual(strategy.custom_stake_amount(PAIRS[0], self.dates[745], 100, 100,
+                                                      10, 100, 1, None, "long"), 100)
+
     def test_thirteen_peers_are_consumed_by_actual_sdk_strategy_without_eight_coin_cap(self):
         pairs = [f'P{i:02d}/USDT:USDT' for i in range(13)]
         self.frames = {p:pd.DataFrame(dict(date=self.dates,
@@ -102,7 +139,8 @@ class Panel(unittest.TestCase):
         variants=[]
         for key,value in [('dry_run',False),('runmode',RunMode.LIVE),('timeframe','5m')]:
             c=config();c[key]=value;variants.append(c)
-        for k,v in [('lookback_hours',168.),('rebalance_hours',1),('pairs',PAIRS[::-1])]:
+        for k,v in [('lookback_hours',168.),('rebalance_hours',1),('pairs',PAIRS[::-1]),
+                    ('volatility_stake_cap',False),('volatility_stake_cap',1)]:
             c=config();c['qf_panel_history'][k]=v;variants.append(c)
         c=config();c['exchange']['pair_whitelist']=[PAIRS[0]];variants.append(c)
         for c in variants:

@@ -29,7 +29,8 @@ class QFHistoricalPanel(IStrategy):
             raise ValueError("historical_panel_backtest_only")
         s = self.config.get("qf_panel_history")
         if (self.config.get("timeframe") != "1h" or type(s) is not dict
-                or set(s) != {"pairs", "lookback_hours", "rebalance_hours"}
+                or set(s) - {"volatility_stake_cap"} != {"pairs", "lookback_hours", "rebalance_hours"}
+                or ("volatility_stake_cap" in s and s["volatility_stake_cap"] is not True)
                 or type(s["pairs"]) is not list or len(s["pairs"]) < 2
                 or s["pairs"] != sorted(set(s["pairs"]))
                 or self.config.get("exchange", {}).get("pair_whitelist") != s["pairs"]
@@ -42,9 +43,10 @@ class QFHistoricalPanel(IStrategy):
         s = self._settings()
         index = pd.DatetimeIndex(dataframe["date"])
         scores = {}
+        volatilities = {}
         for pair in s["pairs"]:
             peer = self.dp.get_pair_dataframe(pair=pair, timeframe=self.timeframe)
-            series = pd.Series(dtype=float)
+            series = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
             if not peer.empty:
                 dates = pd.DatetimeIndex(peer["date"])
                 if dates.tz is None or dates.has_duplicates or not dates.is_monotonic_increasing:
@@ -56,6 +58,11 @@ class QFHistoricalPanel(IStrategy):
             current = series.reindex(index).to_numpy()
             previous = series.reindex(index-pd.Timedelta(hours=s["lookback_hours"])).to_numpy()
             scores[pair] = current/previous-1
+            if s.get("volatility_stake_cap"):
+                # A missing hour interrupts the window even if later rows exist.
+                hourly = series.index.to_series().diff().eq(pd.Timedelta(hours=1))
+                returns = np.log(series).diff().where(hourly)
+                volatilities[pair] = returns.rolling(168).std().reindex(index)
         panel = pd.DataFrame(scores, index=index)
         known = np.isfinite(panel).all(axis=1) & panel.max(axis=1).gt(panel.min(axis=1))
         # All columns are pre-sorted; numpy argmax/argmin deterministically pick
@@ -69,7 +76,32 @@ class QFHistoricalPanel(IStrategy):
         dataframe["panel_rebalance"] = rebalance
         dataframe["panel_long"] = known.to_numpy() & (top == metadata["pair"])
         dataframe["panel_short"] = known.to_numpy() & (bottom == metadata["pair"])
+        if volatilities:
+            vol = pd.DataFrame(volatilities, index=index)
+            known_volatility = np.isfinite(vol).all(axis=1) & vol.gt(0).all(axis=1)
+            fraction = (vol.median(axis=1) / vol[metadata["pair"]]).clip(upper=1)
+            dataframe["panel_stake_fraction"] = fraction.where(known_volatility).to_numpy()
         return dataframe
+
+    def custom_stake_amount(self, pair, current_time, current_rate, proposed_stake,
+                            min_stake, max_stake, leverage, entry_tag, side, **kwargs):
+        if not self.config["qf_panel_history"].get("volatility_stake_cap"):
+            return proposed_stake
+        try:
+            frame, _ = self.dp.get_analyzed_dataframe(pair=pair, timeframe=self.timeframe)
+            previous = pd.Timestamp(current_time).floor("h") - pd.Timedelta(hours=1)
+            tail = frame.tail(2)
+            factors = tail.loc[tail["date"].eq(previous), "panel_stake_fraction"]
+            if len(factors) != 1:
+                return 0.0
+            fraction = float(factors.iloc[0])
+            size = min(proposed_stake * fraction, max_stake)
+            if np.isfinite(size) and 0 < fraction <= 1 and size >= (min_stake or 0):
+                return size
+        except (AttributeError, KeyError, OSError, TypeError, ValueError):
+            # The engine's exception fallback would otherwise use the unscaled stake.
+            return 0.0
+        return 0.0
 
     def populate_entry_trend(self, dataframe, metadata):
         self._settings()
