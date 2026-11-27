@@ -659,10 +659,54 @@ class ClaudeLaunch(unittest.TestCase):
                  patch.object(L,'current_issue',return_value=228), \
                  patch.object(L,'latest_comments',return_value={'status':'UNKNOWN','error':'original forbidden step'}), \
                  patch.object(L,'bounded_process',return_value=0)as start:
-                self.assertEqual(L.main(),0)
+                self.assertEqual(L.main(),1)
             self.assertEqual(json.loads(start.call_args.args[2])['status'],'UNKNOWN')
             self.assertFalse((root/L.STATE_NAME).exists())
             self.assertIn('original forbidden step',(root/'quant-fabric-claude-field-check.stderr.log').read_text())
+
+    def test_read_ack_without_published_field_report_is_not_a_successful_launch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); (root/'docs').mkdir()
+            (root/'docs/CLAUDE_FIELD_CHECK.md').write_text('Owner original')
+            settings = root/'settings.json'
+            settings.write_text(json.dumps({'permissions':{'allow':['Read']}}))
+            args = ['launcher','field-check','--claude','/fixed/claude','--project',folder,
+                    '--logs',folder,'--settings',str(settings),'--evidence',folder]
+            previous = saved()
+            path = root/L.STATE_NAME
+            path.write_text(json.dumps(previous))
+
+            def local_report(_command, _logs, payload, capture):
+                capture.update(output(json.loads(payload)))
+                return 0
+
+            with patch.object(sys,'argv',args), patch.object(L.os,'chdir'), patch.object(L,'fast_forward'), \
+                 patch.object(L.subprocess,'run',side_effect=self.api([page([11])])), \
+                 patch.object(L,'bounded_process',side_effect=local_report):
+                self.assertEqual(L.main(),1)
+
+            self.assertEqual(json.loads(path.read_bytes())['read_comment_id'],11)
+            diagnostic = root/'quant-fabric-claude-field-check.stderr.log'
+            self.assertEqual(json.loads(diagnostic.read_bytes())['status'],'UNVERIFIED')
+
+    def test_publication_binds_exact_id_issue_and_invocation_time(self):
+        started = datetime(2026,11,20,0,0,1,tzinfo=timezone.utc)
+        capture = {'stdout':json.dumps({'is_error':False,'result':'QF_FIELD_POST 40'}).encode()}
+        raw = json.loads(rest(40,'Claude·现场核证 09:00 JST\n本轮原件').stdout)
+        raw.update(created_at='2026-11-20T00:00:01Z',updated_at='2026-11-20T00:00:01Z')
+        with patch.object(L,'_json_command',return_value=raw) as fetch:
+            value = L.verify_field_publication(228,started,capture)
+        fetch.assert_called_once_with([L.GH,'api',f'repos/{L.REPOSITORY}/issues/comments/40'])
+        self.assertEqual(value,dict(status='VERIFIED',comment_id=40,url=raw['html_url'],
+            issue_number=228,updated_at=raw['updated_at'],body_sha256=hashlib.sha256(raw['body'].encode()).hexdigest()))
+
+        for change in ({'created_at':'2026-11-20T00:00:00Z'},
+                {'issue_url':raw['issue_url'].replace('/228','/229')},
+                {'body':'其他来源'},
+                {'id':41,'html_url':raw['html_url'].replace('-40','-41')}):
+            with self.subTest(change=change), patch.object(L,'_json_command',return_value=dict(raw,**change)):
+                with self.assertRaises(ValueError):
+                    L.verify_field_publication(228,started,capture)
 
     def test_real_process_delivery_and_success_or_failure_control_checkpoint(self):
         for returncode in (0,7):
@@ -670,9 +714,16 @@ class ClaudeLaunch(unittest.TestCase):
                 root=Path(folder);(root/'docs').mkdir();(root/'docs/CLAUDE_FIELD_CHECK.md').write_text('Owner original')
                 settings=root/'settings.json';settings.write_text(json.dumps({'permissions':{'allow':['Read']}}))
                 args=['launcher','field-check','--claude','/fixed/claude','--project',folder,'--logs',folder,'--settings',str(settings),'--evidence',folder]
-                code="import sys,json;r=json.load(sys.stdin);print(json.dumps({'is_error':False,'result':'QF_COMMENT_READ '+json.dumps({'read_through':r['read_receipt_contract']['read_through'],'unresolved':[11]})}));sys.exit("+str(returncode)+")"
+                code="import sys,json;r=json.load(sys.stdin);print(json.dumps({'is_error':False,'result':'QF_COMMENT_READ '+json.dumps({'read_through':r['read_receipt_contract']['read_through'],'unresolved':[11]})+'\\nQF_FIELD_POST 40'}));sys.exit("+str(returncode)+")"
+                original_api = self.api([page([11])])
+                published = json.loads(rest(40,'Claude·现场核证 09:00 JST\n本轮原件').stdout)
+                published.update(created_at='2026-11-20T00:00:01Z',updated_at='2026-11-20T00:00:01Z')
+                def api(command,**kwargs):
+                    if command[2]==f'repos/{L.REPOSITORY}/issues/comments/40':
+                        return response(published)
+                    return original_api(command,**kwargs)
                 with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
-                     patch.object(L.subprocess,'run',side_effect=self.api([page([11])])), \
+                     patch.object(L.subprocess,'run',side_effect=api), \
                      patch.object(L,'field_command',return_value=[sys.executable,'-c',code]):
                     self.assertEqual(L.main(),returncode)
                 path=root/L.STATE_NAME
@@ -680,6 +731,8 @@ class ClaudeLaunch(unittest.TestCase):
                 if returncode==0:
                     state=json.loads(path.read_bytes());self.assertEqual(state['read_comment_id'],11)
                     self.assertEqual(set(state['pending']),{'11'})
+                    log=root/'quant-fabric-claude-field-check.stdout.log'
+                    self.assertEqual(json.loads(log.read_bytes().splitlines()[-1])['comment_id'],40)
 
     def test_field_uses_original_prompt_and_no_interactive_or_mcp_fallback(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -770,7 +823,7 @@ class FieldAuthPreflight(unittest.TestCase):
                 self.assertEqual(L.main(),1)
                 self.assertEqual(L._state(state)['read_comment_id'],10)
                 status.write_text(json.dumps({'body':{'loggedIn':True,'authMethod':'claude.ai'},'returncode':0}))
-                self.assertEqual(L.main(),0)
+                self.assertEqual(L.main(),1)
             self.assertEqual(L._state(state)['read_comment_id'],11)
             calls=[json.loads(line) for line in (root/'calls.jsonl').read_text().splitlines()]
             self.assertEqual(len(calls),3)
@@ -963,7 +1016,7 @@ class OperationalContext(unittest.TestCase):
                  patch.object(L,'current_issue',return_value=228),patch.object(L,'operational_context',return_value=context), \
                  patch.object(L,'latest_comments',return_value={'status':'UNKNOWN','error':'no comments'}) as comments, \
                  patch.object(L,'bounded_process',return_value=0) as start:
-                self.assertEqual(L.main(),0)
+                self.assertEqual(L.main(),1)
             delivered=json.loads(start.call_args.args[2])
             self.assertEqual(delivered['native_operational_snapshot_context'],context)
             fixed=len(json.dumps(start.call_args.args[0],ensure_ascii=False).encode())
@@ -985,7 +1038,7 @@ class OperationalContext(unittest.TestCase):
             with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
                  patch.object(L,'operational_context',return_value=context),patch.object(L.subprocess,'run',side_effect=api), \
                  patch.object(L,'bounded_process',side_effect=start):
-                self.assertEqual(L.main(),0)
+                self.assertEqual(L.main(),1)
             self.assertEqual(seen['native_operational_snapshot_context'],context)
             nodes=seen['comments']['nodes'];self.assertTrue(nodes);self.assertLess(len(nodes),5)
             self.assertTrue(all(n['body']==original for n in nodes))
