@@ -1025,6 +1025,13 @@ class Backups(unittest.TestCase):
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
    with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
     self.archive(d,unsigned_journal=(unsigned,identity))
+   source=B.helper_source('capture',unsigned_journal_source=identity)
+   source=source.replace("'/unsigned-source'",repr(str(unsigned)))
+   helper=subprocess.run([sys.executable,'-I','-B','-c',source],capture_output=True,timeout=10)
+   self.assertEqual(helper.returncode,2)
+   self.assertEqual(helper.stderr.splitlines(),[
+     json.dumps(dict(stage='unsigned_snapshot',fence='.core-snapshot-gate.lock'),sort_keys=True).encode(),
+     b'WAIT_BUSY'])
   self.assertEqual(B.inspect_backup(p,directory,fake,unsigned_journal_volume='unsigned-vol')['unsigned_journal_source'],identity)
   with self.assertRaisesRegex(B.Refusal,'UNSIGNED_JOURNAL_SOURCE_ALIAS'):
    B.once(p,directory,fake,unsigned_journal_volume='data-vol')
@@ -1293,11 +1300,15 @@ class Backups(unittest.TestCase):
   source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
   state=S.load(runtime/"state/continuation.json");state["supply"]["jobs"][0]["status"]="RESEARCHING"
   state.pop(J.CONTEXT,None);(runtime/"state/continuation.json").write_bytes(B.wire(state))
-  with patch.object(B,"core_modules",return_value=(S,F)),self.assertRaisesRegex(B.Refusal,"WAIT_BUSY"):B.quiescent(runtime)
+  with patch.object(B,"core_modules",return_value=(S,F)),self.assertRaisesRegex(B.Refusal,"WAIT_BUSY")as busy:
+   B.quiescent(runtime)
+  self.assertEqual(busy.exception.diagnostic,dict(stage='resident_quiescence',condition='research_jobs'))
   state["supply"]["jobs"][0]["status"]="PACKAGED"
   state["native_test"]={"bo2_preheat":{"state":"DECLARED"}}
   (runtime/"state/continuation.json").write_bytes(B.wire(state))
-  with patch.object(B,"core_modules",return_value=(S,F)),self.assertRaisesRegex(B.Refusal,"WAIT_BUSY"):B.quiescent(runtime)
+  with patch.object(B,"core_modules",return_value=(S,F)),self.assertRaisesRegex(B.Refusal,"WAIT_BUSY")as busy:
+   B.quiescent(runtime)
+  self.assertEqual(busy.exception.diagnostic,dict(stage='resident_quiescence',condition='bo2_preheat'))
 
  def test_cli_preflight_failure_persists_one_local_slot_without_alert_claim(self):
   directory=self.root/"backups"
