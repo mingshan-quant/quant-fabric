@@ -1949,7 +1949,10 @@ class Backups(unittest.TestCase):
   root=self.root/"docker-cli";root.mkdir()
   (root/"colima").touch();(root/"colima").chmod(0o700)
   reason=b'time="2026-11-28T04:47:29+09:00" level=fatal msg="colima [profile=quant-fabric] not running"\n'
-  for behavior,tries,identities in (("recover",2,4),("repeat",2,4),("partial",1,2),("different_daemon",1,4)):
+  cases=(("recover",2,4),("repeat",2,4),("partial",1,2),("different_daemon",1,4),
+         ("both_daemons_changed",1,4),("near_deadline",1,2),("route_missing",1,2))
+  for behavior,tries,identities in cases:
+   (root/"colima").touch();(root/"colima").chmod(0o700)
    with self.subTest(behavior=behavior):
     checks=[];offsets=[];saved=[]
     dest=self.root/("scratch-"+behavior+".partial")
@@ -1957,14 +1960,17 @@ class Backups(unittest.TestCase):
     def runner(argv,**kwargs):
      if argv[-3:]==["info","--format","{{.ID}}"]:
       checks.append(argv)
-      identity=b"other-daemon" if behavior=="different_daemon" and len(checks)==4 else b"same-daemon"
+      changed=(behavior=="different_daemon" and len(checks)==4
+               or behavior=="both_daemons_changed" and len(checks)>=3)
+      identity=b"other-daemon" if changed else b"same-daemon"
       return subprocess.CompletedProcess(argv,0,identity,b"")
-     self.assertIn("/usr/bin/docker",argv)
+     self.assertTrue("/usr/bin/docker" in argv,"retry fell back to the host CLI")
      code=argv[-1]
      line=next(x.strip() for x in code.splitlines() if x.strip().startswith("guest_archive_range(Path("))
      offset=ast.literal_eval(ast.parse(line).body[0].value.args[2]);offsets.append(offset)
      if len(offsets)==1 or behavior=="repeat":
       if behavior=="partial":kwargs["stdout"].write(b"unknown bytes")
+      if behavior=="route_missing":(root/"colima").unlink()
       return subprocess.CompletedProcess(argv,1,None,reason)
      B.guest_archive_range(archive,expected,offset,kwargs["stdout"])
      return subprocess.CompletedProcess(argv,0,None,b"")
@@ -1972,8 +1978,12 @@ class Backups(unittest.TestCase):
     def transfer():
      return B.receive_guest_archive(docker,"a"*32,B.ENGINE_DIGEST,"synthetic",dest,expected,
           4,B.sha(b"same"),lambda *value:saved.append(value))
-    if behavior=="different_daemon":
+    if behavior in ("different_daemon","both_daemons_changed"):
      with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_DAEMON_MISMATCH"):transfer()
+    elif behavior=="near_deadline":
+     # There is time for a normal chunk, but not for the daemon probes too.
+     with patch.object(B.time,"monotonic",side_effect=(0,0,B.MINI_TRANSFER_SECONDS-100)):
+      self.assertEqual(transfer(),4)
     else:self.assertEqual(transfer(),expected["bytes"] if behavior=="recover" else 4)
     self.assertEqual(len(checks),identities)
     self.assertEqual(offsets,[4]*tries)

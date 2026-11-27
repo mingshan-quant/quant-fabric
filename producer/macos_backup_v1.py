@@ -17,6 +17,7 @@ MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 MINI_GUEST_PHASES = MINI_PHASES+("transfer",)
 MINI_TRANSFER_CHUNK = 16*1048576
 MINI_TRANSFER_SECONDS = 1800
+MINI_TRANSFER_IDENTITY_TIMEOUT = 15
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
@@ -1242,6 +1243,7 @@ class Docker:
   self.phase_sink=phase_sink
   self.model_source_manifest=model_source_manifest
   self.transfer_route=None
+  self.transfer_daemon=None
  def call(self,args,timeout=30,input=None,stdout=None,*,route=None):
   prefix,env=route if route is not None else (self.prefix,None)
   incoming={'stdin':input}if input is not None and not isinstance(input,bytes)else{'input':input}
@@ -1262,16 +1264,20 @@ class Docker:
   if self.transfer_route is None:
    docker=Path(self.prefix[0]);colima=docker.with_name('colima')
    if not docker.is_absolute() or not colima.is_file() or not os.access(colima,os.X_OK):
+    need(self.transfer_daemon is None,'DOCKER_RESULT_UNKNOWN')
     return None
    env=dict(os.environ)
    env['PATH']=str(colima.parent)+os.pathsep+(env.get('PATH') or os.defpath)
    route=([str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker'],env)
    identity=['info','--format','{{.ID}}']
-   host=self.call(identity,timeout=15)
-   guest=self.call(identity,timeout=15,route=route)
+   host=self.call(identity,timeout=MINI_TRANSFER_IDENTITY_TIMEOUT)
+   guest=self.call(identity,timeout=MINI_TRANSFER_IDENTITY_TIMEOUT,route=route)
    need(host.returncode==guest.returncode==0 and bool(host.stdout.strip())
     and bool(guest.stdout.strip()),'DOCKER_RESULT_UNKNOWN')
-   need(host.stdout.strip()==guest.stdout.strip(),'GUEST_TRANSFER_DAEMON_MISMATCH')
+   daemon=host.stdout.strip()
+   need(daemon==guest.stdout.strip() and self.transfer_daemon in (None,daemon),
+    'GUEST_TRANSFER_DAEMON_MISMATCH')
+   self.transfer_daemon=daemon
    self.transfer_route=route
   return self.transfer_route
  def current(self,s):
@@ -1725,7 +1731,8 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
  while offset<expected["bytes"]:
   # Start only a bounded chunk within this invocation. Hub runs independently
   # after this Mini invocation and retains its own pending-state policy.
-  if time.monotonic()+MINI_PHASE_TIMEOUT["transfer"]>=deadline:return offset
+  probe_budget=2*MINI_TRANSFER_IDENTITY_TIMEOUT if docker.transfer_route is None else 0
+  if time.monotonic()+probe_budget+MINI_PHASE_TIMEOUT["transfer"]>=deadline:return offset
   length=min(MINI_TRANSFER_CHUNK,expected["bytes"]-offset)
   with tempfile.TemporaryFile(dir=partial.parent) as scratch:
    try:
