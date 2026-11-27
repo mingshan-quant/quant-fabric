@@ -91,7 +91,7 @@ def _read_bundle(bundle, owner):
             protected(bundle / 'metadata.json', owner=owner, maximum=1_000_000))
 
 
-def retain_trainer_originals(directory, owner, captures):
+def retain_trainer_originals(directory, owner, captures, *, expected_sha256=None):
     """Publish already captured native originals from the trusted trainer reader.
 
     The installed policy is input to this publisher. Neither an incoming
@@ -103,6 +103,7 @@ def retain_trainer_originals(directory, owner, captures):
         raise ContractError('live_renewal_original_custody')
     root, pins = _store(directory, owner)
     verified = {}
+    original_refs = {}
     for pair, (raw_export, raw_meta) in captures.items():
         if (type(raw_export) is not bytes or not 0 < len(raw_export) <= 64_000
                 or type(raw_meta) is not bytes or not 0 < len(raw_meta) <= 1_000_000):
@@ -113,6 +114,11 @@ def retain_trainer_originals(directory, owner, captures):
             raise ContractError('live_renewal_trainer_checkpoint_changed')
         verified_fit(raw_meta, export, observer_source_sha256=pins['observer_source_sha256'])
         verified[pair] = (bundle, export)
+        original_refs[pair] = {'export_sha256': sha256(raw_export), 'metadata_sha256': sha256(raw_meta)}
+
+    original_sha = sha256(canonical({'source_pins': pins, 'originals': original_refs}))
+    if expected_sha256 is not None and original_sha != expected_sha256:
+        raise ContractError('live_renewal_expected_original')
 
     for pair, (bundle, _) in verified.items():
         original = captures[pair]
@@ -142,7 +148,10 @@ def retain_trainer_originals(directory, owner, captures):
             before = _read_bundle(bundle, owner)
         if before != original:
             raise ContractError('live_renewal_original_conflict')
-    return original_training_sha256(directory, owner, {pair: value[1] for pair, value in verified.items()})
+    readback = original_training_sha256(directory, owner, {pair: value[1] for pair, value in verified.items()})
+    if readback != original_sha:
+        raise ContractError('live_renewal_training_original_changed')
+    return readback
 
 
 def original_training_sha256(directory, owner, exports, *, observer_pin=None):

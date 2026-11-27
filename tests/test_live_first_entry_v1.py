@@ -1,8 +1,11 @@
 from datetime import datetime, timedelta, timezone
+from base64 import b64encode
+import io
 import json
 import os
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -146,8 +149,9 @@ class LiveFirstPreparation(unittest.TestCase):
         self.now = datetime.now(timezone.utc).replace(microsecond=0)
         self.expiry = (self.now + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
         self.key = Ed25519PrivateKey.generate()
-        self.store = Intake(self.root / 'intake')
-        self.consumer = Consumer(self.store, self.root / 'consumer')
+        ledgers = self.root / '14_ledgers'
+        self.store = Intake(ledgers / 'research_intake_v1')
+        self.consumer = Consumer(self.store, ledgers / 'research_live_consumer_v1')
         self.profile = LivePreparation.make_profile(self)
         settings = json.loads(self.profile.read_bytes())
         settings.update(account_policy=dynamic_policy(), entry_sizing=MINIMUM_ENTRY_SIZING)
@@ -344,6 +348,73 @@ class LiveFirstPreparation(unittest.TestCase):
             self.assertEqual(admission['trainer_observation_transition'], transition)
             self.assertEqual(admission['previous_digest'], old)
             self.consumer.check_live_selection(new, now=self.now, predecessor=old)
+
+    def test_fixed_controller_imports_originals_and_releases_waiting_successor(self):
+        from executor import live_ctl
+
+        stamp = int(self.now.timestamp())
+        old, files = self.package(trained=stamp - 20)
+        install_holdout_receipt(self.consumer, old, self.profile, files, self.now, self.expiry)
+        incumbent = self.prepare(old)
+        successor, _ = self.package(trained=stamp - 10)
+        custodied = self.consumer.directory / 'native_fit_originals'
+        custodied.mkdir(mode=0o700)
+        originals = self.native_originals[successor]
+        pins = json.loads(originals['source_pins.json'])
+        (custodied / 'source_pins.json').write_bytes(canonical(pins))
+        export = next(raw for name, raw in originals.items() if name.endswith('.export.json'))
+        metadata = originals[json.loads(export)['native_files']['metadata']['sha256'] + '.metadata.json']
+        pair = json.loads(export)['pair']
+        capture = dict(schema_version=1, source_pins=pins,
+            captures={pair: [b64encode(raw).decode() for raw in (export, metadata)]})
+        original = sha256(canonical({'source_pins': pins, 'originals': {pair:
+            {'export_sha256': sha256(export), 'metadata_sha256': sha256(metadata)}}}))
+        release = self.root / 'approved-release'
+        release.mkdir()
+        (release / 'live-profile.json').write_bytes(self.profile.read_bytes())
+        source = 'd' * 40
+        manifest = dict(files=dict.fromkeys(('executor/live_ctl.py', 'executor/native_renewal_custody.py',
+            'executor/freqtrade_consumer.py', 'executor/live_first_entry_v1.py', 'producer/freqai_fit_observation.py',
+            'executor/engineering_source_v1.py', 'live-profile.json')))
+        controller = live_ctl.Controller(root=self.root, clock=lambda: self.now)
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (old,))
+            old_record = c.execute('SELECT record FROM runs WHERE digest=?', (old,)).fetchone()[0]
+        original_lstat = Path.lstat
+
+        def lstat(path):
+            value = original_lstat(path)
+            if path in (self.store.db, self.consumer.db):
+                return SimpleNamespace(st_uid=0, st_mode=value.st_mode, st_nlink=value.st_nlink)
+            return value
+
+        def submit(pin, previous_record=sha256(old_record)):
+            args = (source, successor, pin, old, incumbent['run_id'], previous_record)
+            return live_ctl.renewal_command(controller, args, io.BytesIO(canonical(dict(capture, original_sha256=pin))))
+
+        with (self._live_predecessor(old, incumbent),
+              patch.object(live_ctl, '__file__', str(release/'executor/live_ctl.py')),
+              patch.object(live_ctl, 'read_fixed', return_value=manifest),
+              patch.object(live_ctl, 'selection_lock') as lock,
+              patch.object(controller, 'deployment', return_value={'source_commit': source, 'release_root': str(release)}),
+              patch.object(Path, 'lstat', lstat), patch('executor.native_test_rotation._market_possible')):
+            rejected = {}
+            self.assertIsNone(_candidate(self.consumer, self.profile, self.now, rejected,
+                                         execution_mode='LIVE', predecessor=old))
+            self.assertEqual(rejected[successor], PENDING_LIVE_RECEIPT)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_publisher_predecessor_changed'):
+                submit(original, 'f' * 64)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_expected_original'):
+                submit('f' * 64)
+            self.assertEqual(list(custodied.iterdir()), [custodied / 'source_pins.json'])
+            self.assertFalse(self.consumer.live_entry_receipt_path(successor).exists())
+            shown = submit(original)
+            self.assertEqual(shown, submit(original))
+            self.assertEqual(lock.return_value.__enter__.call_count, 4)
+            self.assertFalse((self.consumer.directory / successor).exists())
+            prepared = _candidate(self.consumer, self.profile, self.now, rejected,
+                                  execution_mode='LIVE', predecessor=old)
+            self.assertEqual(prepared['live_entry_admission']['receipt_sha256'], shown['receipt_sha256'])
 
     def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):
         from executor import engineering_source_v1

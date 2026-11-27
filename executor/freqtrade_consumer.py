@@ -372,10 +372,8 @@ class Consumer:
         _policy_strategy(files['strategy.py'], manifest['strategy_class'], profile['account_gate_scope'])
         return profile, artifacts
 
-    def plan_live_renewal(self, digest, native_profile, *, now):
-        """Return the exact receipt bytes to a separate protected local writer."""
+    def _live_renewal_inputs(self, digest, native_profile, now):
         from executor.native_prepare_profile import execution_run_id
-        from executor.native_renewal_custody import original_training_sha256
 
         if type(digest) is not str or not HEX.fullmatch(digest):
             raise ContractError('consumer_package_hash')
@@ -397,6 +395,11 @@ class Consumer:
         if rolling is None:
             raise ContractError('live_renewal_training_binding')
         decision, originals = rolling
+        return record, files, decision, originals
+
+    def _live_renewal_receipt(self, digest, record, files, decision, originals, now):
+        from executor.native_renewal_custody import original_training_sha256
+
         original_sha = original_training_sha256(self.directory, self.db.stat().st_uid, originals,
             observer_pin=decision.get('trainer_observation_transition', {}).get('observer'))
         valid_until = min(utc(record['expires_at']),
@@ -408,20 +411,22 @@ class Consumer:
         protected_first_entry(raw, record, files, now, renewal=decision, renewal_original_sha256=original_sha)
         return raw
 
-    def publish_live_renewal(self, digest, native_profile, *, now, expected_original_sha256, expected_predecessor):
+    def plan_live_renewal(self, digest, native_profile, *, now):
+        """Return the exact receipt bytes to a separate protected local writer."""
+        inputs = self._live_renewal_inputs(digest, native_profile, now)
+        return self._live_renewal_receipt(digest, *inputs, now)
+
+    def publish_live_renewal(self, digest, native_profile, *, now, expected_original_sha256, expected_predecessor,
+                             captures=None):
         """Publish a reviewed custody binding under the caller's live selection lock."""
         from executor.native_prepare_profile import protected
         from executor.native_test_rotation import atomic
 
         if type(expected_original_sha256) is not str or not HEX.fullmatch(expected_original_sha256):
             raise ContractError('live_renewal_expected_original')
-        raw = self.plan_live_renewal(digest, native_profile, now=now)
-        receipt = strict_json(raw)
-        if receipt['original_sha256'] != expected_original_sha256:
-            raise ContractError('live_renewal_expected_original')
-        previous = receipt['decision']
-        if (previous['previous_digest'], previous['previous_run_id'],
-                previous['previous_record_sha256']) != expected_predecessor:
+        record, files, decision, originals = self._live_renewal_inputs(digest, native_profile, now)
+        if (decision['previous_digest'], decision['previous_run_id'],
+                decision['previous_record_sha256']) != expected_predecessor:
             raise ContractError('live_renewal_publisher_predecessor_changed')
         owner = self.db.stat().st_uid
         target = self.live_entry_receipt_path(digest)
@@ -433,6 +438,16 @@ class Consumer:
         if (owner != os.geteuid() or not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
                 or identity.st_mode & 0o022 or root.resolve() != root):
             raise ContractError('live_entry_receipt_directory')
+        if captures is not None:
+            from executor.native_renewal_custody import retain_trainer_originals
+
+            if not originals.keys() <= captures.keys() or any(
+                    json.loads(captures[pair][0]) != export for pair, export in originals.items()):
+                raise ContractError('live_renewal_export_original_changed')
+            retain_trainer_originals(self.directory, owner, captures, expected_sha256=expected_original_sha256)
+        raw = self._live_renewal_receipt(digest, record, files, decision, originals, now)
+        if captures is None and strict_json(raw)['original_sha256'] != expected_original_sha256:
+            raise ContractError('live_renewal_expected_original')
         try:
             saved = protected(target, owner=owner, maximum=8192)
         except FileNotFoundError:

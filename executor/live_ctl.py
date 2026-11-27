@@ -1,4 +1,4 @@
-"""Owner-operated fixed qf-live on/off/status. No order API exists here.
+"""Protected qf-live operations. No order API exists here.
 
 Only `on` hands the existing systemd supervisor to the LIVE environment.
 `off` closes new entries and leaves the sole Freqtrade writer managing stock.
@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import subprocess
 
 # on() verifies signed candidates; a missing verifier must also fail status.
@@ -106,6 +107,42 @@ class Controller:
             expected=pin.get('sha256')if type(pin)is dict else pin
             need(path.resolve()==path and sha256(path.read_bytes())==expected,'release_content_changed')
         return d
+
+    def renewal_receipt(self, source, digest, original_sha256, previous, captures):
+        """Hold the existing selection lock while accepting a separate captured original."""
+        from executor.freqtrade_consumer import _ClosingConnection
+
+        class ReadOnlyIntake(Intake):
+            def __init__(self, database):
+                self.db = database
+
+            def connect(self):
+                return sqlite3.connect(self.db.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
+
+        with selection_lock(self.root):
+            deployment = self.deployment()
+            release = Path(deployment['release_root'])
+            need(source == deployment['source_commit'] and Path(__file__).resolve().parents[1] == release,
+                 'renewal_publisher_release_changed')
+            manifest = read_fixed(release / 'SOURCE_MANIFEST.json', 0, 50000)
+            members = manifest.get('files', manifest.get('file_sha256'))
+            need({'executor/live_ctl.py', 'executor/native_renewal_custody.py', 'executor/freqtrade_consumer.py',
+                  'executor/live_first_entry_v1.py', 'producer/freqai_fit_observation.py',
+                  'executor/engineering_source_v1.py', 'live-profile.json'} <= members.keys(),
+                 'renewal_publisher_release_scope')
+            ledgers = self.root / '14_ledgers'
+            intake = ledgers / 'research_intake_v1/intake.sqlite3'
+            consumer = Consumer.__new__(Consumer)
+            consumer.directory = ledgers / 'research_live_consumer_v1'
+            consumer.db = consumer.directory / 'consumer.sqlite3'
+            for path in (intake, consumer.db):
+                info = path.lstat()
+                need(path.resolve() == path and stat.S_ISREG(info.st_mode) and info.st_uid == 0
+                     and info.st_nlink == 1 and not info.st_mode & 0o022, 'renewal_publisher_ledger_boundary')
+            consumer.intake = ReadOnlyIntake(intake)
+            pin = consumer.publish_live_renewal(digest, release / 'live-profile.json', now=self.clock(),
+                expected_original_sha256=original_sha256, expected_predecessor=previous, captures=captures)
+        return {'state': 'CUSTODIED_RENEWAL_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
 
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
@@ -257,12 +294,39 @@ class Controller:
             return self.status()
 
 
+def renewal_command(controller, args, stream):
+    from base64 import b64decode
+    from producer.contract_v1 import AUTHORIZED_USDM_PAIRS, strict_json
+
+    source, digest, original, previous_digest, previous_run, previous_record = args
+    need(re.fullmatch('[0-9a-f]{40}', source) and all(re.fullmatch('[0-9a-f]{64}', value)
+         for value in (digest, original, previous_digest, previous_record))
+         and re.fullmatch('live-[0-9a-f]{32}', previous_run), 'renewal_receipt_identity')
+    limit = len(AUTHORIZED_USDM_PAIRS) * 1_500_000
+    document = strict_json(stream.read(limit + 1), limit=limit)
+    need(type(document) is dict and set(document) == {'schema_version', 'source_pins', 'original_sha256', 'captures'}
+         and type(document['schema_version']) is int and document['schema_version'] == 1
+         and document['original_sha256'] == original, 'renewal_capture_document')
+    # The transported source pins are descriptive. The protected store supplies
+    # the actual policy when it recomputes the independently pinned digest.
+    values = document['captures']
+    need(type(values) is dict and values and values.keys() <= AUTHORIZED_USDM_PAIRS, 'renewal_capture_pairs')
+    captures = {}
+    for pair, parts in values.items():
+        need(type(parts) is list and len(parts) == 2 and all(type(x) is str for x in parts), 'renewal_capture_bytes')
+        captures[pair] = tuple(b64decode(part, validate=True) for part in parts)
+    return controller.renewal_receipt(source, digest, original, (previous_digest, previous_run, previous_record), captures)
+
+
 def main():
     import sys
     need(os.geteuid()==0,'root_required')
-    need(sys.argv[1:]in(['on'],['off'],['status']),'fixed_command_only')
+    args = sys.argv[1:]
+    renewal = len(args) == 7 and args[0] == 'renewal-receipt'
+    need(args in (['on'], ['off'], ['status']) or renewal, 'fixed_command_only')
     c=Controller()
-    try:result=getattr(c,sys.argv[1])()
+    try:
+        result = renewal_command(c, args[1:], sys.stdin.buffer) if renewal else getattr(c, args[0])()
     except Exception as error:
         # No raw vendor exception, signed URL, configuration or secret output.
         code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_]+',str(error))else type(error).__name__
