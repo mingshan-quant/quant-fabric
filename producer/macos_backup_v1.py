@@ -1101,17 +1101,10 @@ def restore_guest_archive(path,expected,dest):
  fsync_dir(dest.parent)
  return proof
 
-def guest_archive_range(path,expected,offset,prefix,out):
+def guest_archive_range(path,expected,offset,out):
  need(type(offset)is int and 0<=offset<expected["bytes"],"GUEST_TRANSFER_OFFSET")
  with archive_reader(path) as original:
   need(list(ident(os.fstat(original.fileno())))==expected["identity"],"GUEST_ARCHIVE_CHANGED")
-  if prefix is not None:
-   need(hexval(prefix),"GUEST_TRANSFER_PREFIX")
-   check=hashlib.sha256();remaining=offset
-   while remaining:
-    block=original.read(min(1048576,remaining));need(block,"GUEST_TRANSFER_SHORT")
-    check.update(block);remaining-=len(block)
-   need(check.hexdigest()==prefix,"GUEST_TRANSFER_PREFIX")
   original.seek(offset)
   remaining=min(MINI_TRANSFER_CHUNK,expected["bytes"]-offset)
   while remaining:
@@ -1179,7 +1172,7 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   tail="print(json.dumps(restore_frozen_paper_owners(Path(%r))))"%("/restore/restored"if staged else"/restore")
  elif action=="transfer":
   need(staged and guest_pin is not None and transfer is not None,"GUEST_TRANSFER_SCOPE")
-  tail="guest_archive_range(Path('/restore/archive.tar.gz'),%r,%r,%r,sys.stdout.buffer)"%(guest_pin,*transfer)
+  tail="guest_archive_range(Path('/restore/archive.tar.gz'),%r,%r,sys.stdout.buffer)"%(guest_pin,transfer)
  else:
   need(action=="restore","HELPER_ACTION")
   tail=("proof=restore_guest_archive(Path('/restore/archive.tar.gz'),%r,Path('/restore/restored'))"%guest_pin if staged
@@ -1515,19 +1508,8 @@ def retain_interrupted_capture(directory,prior,run,docker,before):
  with archive_reader(partial)as archive:
   identity=ident(os.fstat(archive.fileno()))
   need(0<=identity[2]<=MINI_LIMITS["archive"],"CAPTURE_RESUME_PARTIAL_BOUND")
-  for purpose in MINI_PHASES:
-   name="qf-backup-"+purpose+"-"+run
-   result=docker.call(["inspect","--type","container","--format","{{.Id}}",name])
-   need(result.returncode==1 and not result.stdout.strip()
-    and (result.stderr or b"").strip().lower()==("Error response from daemon: No such container: "+name).lower().encode(),
-    "CAPTURE_RESUME_HELPER_UNKNOWN")
-  result=docker.call(["ps","-a","--no-trunc","--filter","label=qf.backup.run_id="+run,"--format","{{.ID}}"])
-  need(result.returncode==0 and not result.stdout.strip(),"CAPTURE_RESUME_HELPER_UNKNOWN")
-  name="qf-backup-restore-"+run
-  result=docker.call(["volume","inspect","--format","{{.Name}}",name])
-  need(result.returncode==1 and not result.stdout.strip()
-   and (result.stderr or b"").strip().lower()==("Error response from daemon: get "+name+": no such volume").lower().encode(),
-   "CAPTURE_RESUME_RESTORE_UNKNOWN")
+  prove_backup_helpers_absent(docker,run)
+  need(not guest_volume_exists(docker,run,check_owner=False),"CAPTURE_RESUME_RESTORE_UNKNOWN")
   partial_pin=archive_pin(partial)
  retained=wire(dict(run_id=run,original=prior,diagnostic=evidence,stderr_b64=base64.b64encode(stderr).decode(),
   partial=partial.name,partial_identity=identity,partial_pin=partial_pin))
@@ -1536,7 +1518,62 @@ def retain_interrupted_capture(directory,prior,run,docker,before):
  need(read_file(receipt,1048576)==retained,"CAPTURE_RESUME_ORIGINAL_CHANGED")
  return dict(run_id=run,receipt=receipt.name,sha256=sha(retained))
 
-def receive_guest_archive(docker,run,image,volume,partial,expected):
+def prove_backup_helpers_absent(docker,run):
+ need(hexval(run,32),"CAPTURE_RESUME_RUN")
+ for purpose in MINI_PHASES:
+  name="qf-backup-"+purpose+"-"+run
+  result=docker.call(["inspect","--type","container","--format","{{.Id}}",name])
+  need(result.returncode==1 and not result.stdout.strip()
+   and (result.stderr or b"").strip().lower().endswith(("No such container: "+name).lower().encode()),
+   "CAPTURE_RESUME_HELPER_UNKNOWN")
+ result=docker.call(["ps","-a","--no-trunc","--filter","label=qf.backup.run_id="+run,"--format","{{.ID}}"])
+ need(result.returncode==0 and not result.stdout.strip(),"CAPTURE_RESUME_HELPER_UNKNOWN")
+
+def guest_volume_exists(docker,run,check_owner=True):
+ need(hexval(run,32),"GUEST_TRANSFER_RUN")
+ name="qf-backup-restore-"+run
+ result=docker.call(["volume","inspect","--format","{{.Name}}",name])
+ if result.returncode==0:
+  need(result.stdout.strip()==name.encode(),"RESTORE_VOLUME_OWNER")
+  if check_owner:docker.check_restore_volume(name,run)
+  return True
+ error=(result.stderr or b"").strip().lower()
+ if result.returncode==1 and not result.stdout.strip() and name.encode() in error and b"no such volume" in error:
+  return False
+ raise Refusal("GUEST_VOLUME_UNAVAILABLE",True)
+
+def retain_interrupted_guest(directory,prior,run,docker):
+ need(hexval(run,32)and prior.get("run_id")==run and prior.get("guest_stage") is True
+  and prior.get("state")=="INSPECT_REQUIRED","GUEST_RESUME_RUN")
+ need(not any(os.path.lexists(directory/(run+s)) for s in (".verified.json",".tar.gz")),
+  "GUEST_RESUME_LATER_ARTIFACT")
+ prove_backup_helpers_absent(docker,run)
+ # Keep the old stage state, pins and all host bytes. Only the disposable VM
+ # volume with these labels may be removed; a stale source can then be replaced.
+ retained=wire(prior);receipt=directory/(run+".interrupted-guest.json")
+ if not os.path.lexists(receipt):exclusive(receipt,retained)
+ need(read_file(receipt,1048576)==retained,"GUEST_RESUME_ORIGINAL_CHANGED")
+ cleanup_guest_volume(docker,run)
+ return dict(run_id=run,receipt=receipt.name,sha256=sha(retained))
+
+def transfer_prefix(partial,offset,digest):
+ check=hashlib.sha256()
+ with archive_reader(partial) as original:
+  before=os.fstat(original.fileno())
+  need(offset<=before.st_size,"GUEST_TRANSFER_LOCAL_CHANGED")
+  remaining=offset
+  while remaining:
+   block=original.read(min(1048576,remaining));need(block,"GUEST_TRANSFER_SHORT")
+   check.update(block);remaining-=len(block)
+  need(check.hexdigest()==digest,"GUEST_TRANSFER_LOCAL_CHANGED")
+ if before.st_size>offset:
+  # Only uncommitted bytes beyond the last durable, reverified checkpoint.
+  with os.fdopen(os.open(partial,os.O_WRONLY|os.O_NOFOLLOW),'wb') as out:
+   need(ident(os.fstat(out.fileno()))==ident(before)==ident(partial.lstat()),"GUEST_TRANSFER_LOCAL_CHANGED")
+   out.truncate(offset);out.flush();os.fsync(out.fileno())
+ return check
+
+def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest,commit):
  """Receive one immutable guest archive without a writable live data mount."""
  need(type(expected)is dict and set(expected)=={"bytes","sha256","identity"}
   and type(expected["bytes"])is int and 0<expected["bytes"]<=MINI_LIMITS["archive"]
@@ -1544,10 +1581,11 @@ def receive_guest_archive(docker,run,image,volume,partial,expected):
   and len(expected["identity"])==6 and all(type(n)is int for n in expected["identity"])
   and expected["identity"][2]==expected["bytes"] and expected["identity"][5]==0o400,
   "GUEST_ARCHIVE_DESCRIPTOR")
- docker.check_restore_volume(volume,run)
- if not os.path.lexists(partial):exclusive(partial,b'')
- local=archive_pin(partial);offset=local["bytes"];prefix=local["sha256"]
- need(offset<=expected["bytes"],"GUEST_TRANSFER_BOUND")
+ need(type(offset)is int and 0<=offset<=expected["bytes"]and hexval(digest),"GUEST_TRANSFER_BOUND")
+ if not os.path.lexists(partial):
+  need(offset==0,"GUEST_TRANSFER_LOCAL_CHANGED")
+  exclusive(partial,b'')
+ check=transfer_prefix(partial,offset,digest)
  deadline=time.monotonic()+MINI_TRANSFER_SECONDS
  while offset<expected["bytes"]:
   # Start only a bounded chunk within this invocation. Hub runs independently
@@ -1558,11 +1596,11 @@ def receive_guest_archive(docker,run,image,volume,partial,expected):
    try:
     result=docker.helper(run,"transfer",image,
      ["type=volume,src="+volume+",dst=/restore,readonly,volume-nocopy"],
-     helper_source("transfer",guest_pin=expected,transfer=(offset,prefix),staged=True),stdout=scratch)
+     helper_source("transfer",guest_pin=expected,transfer=offset,staged=True),stdout=scratch)
    except Refusal as error:
     if error.code=="DOCKER_RESULT_UNKNOWN":return offset
     raise
-   if result.returncode==MINI_CAPTURE_TIMEOUT_EXIT:return offset
+   if result.returncode in (MINI_CAPTURE_TIMEOUT_EXIT,125,126,127):return offset
    need(result.returncode==0,"GUEST_TRANSFER_REJECTED")
    need(scratch.tell()==length,"GUEST_TRANSFER_SHORT")
    scratch.seek(0)
@@ -1575,22 +1613,18 @@ def receive_guest_archive(docker,run,image,volume,partial,expected):
      block=scratch.read(1048576)
      if not block:break
      need(out.write(block)==len(block),"GUEST_TRANSFER_SHORT")
+     check.update(block)
     out.flush();os.fsync(out.fileno())
     after=os.fstat(out.fileno())
     need(ident(after)[:2]==token and ident(after)==ident(partial.lstat())
      and after.st_size==offset+length,"GUEST_TRANSFER_LOCAL_CHANGED")
-  offset+=length;prefix=None
+  offset+=length
+  commit(offset,check.hexdigest())
  need(archive_pin(partial)=={k:expected[k] for k in ("bytes","sha256")},"GUEST_TRANSFER_HASH")
  return offset
 
 def cleanup_guest_volume(docker,run):
- need(hexval(run,32),"GUEST_TRANSFER_RUN")
- name="qf-backup-restore-"+run
- result=docker.call(["volume","inspect","--format","{{.Name}}",name])
- if (result.returncode==1 and not result.stdout.strip()
-  and (result.stderr or b"").strip().lower()==("Error response from daemon: get "+name+": no such volume").lower().encode()):
-  return
- docker.remove_volume(name,run)
+ if guest_volume_exists(docker,run):docker.remove_volume("qf-backup-restore-"+run,run)
 
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None,
          model_source_manifest=None,resume_capture=None,guest_stage=False):
@@ -1600,11 +1634,21 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   prior_raw=None;continuing=False
   if statepath.exists():
    prior_raw=read_file(statepath,524288);prior=decode(prior_raw)
-   continuing=guest_stage and resume_capture is None and prior.get("state")=="GUEST_TRANSFERRING"
+   continuing=(guest_stage and resume_capture is None and prior.get("guest_stage") is True
+    and prior.get("state")=="GUEST_TRANSFERRING")
    if resume_capture is None:
     need(continuing or prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
   else:need(resume_capture is None,"CAPTURE_RESUME_RUN")
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
+  if continuing and index["history"]and index["history"][0]["run_id"]==prior.get("run_id"):
+   # Publication already succeeded before a process stop. The normal reader
+   # just verified the full archive and receipt; finish the same transaction.
+   published=index["history"][0]
+   need(published["bytes"]==prior["guest_archive"]["bytes"]
+    and published["sha256"]==prior["guest_archive"]["sha256"],"GUEST_PROMOTION_CHANGED")
+   prior.update(state="VERIFIED",last_verified=published,guest_cleanup_pending=True,at_epoch=time.time())
+   cas(statepath,wire(prior),sha(prior_raw))
+   return prior
   selected=selector(plist,allow_stopped=True)
   docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d),model_source_manifest)
   if prior_raw is not None and prior.get("guest_cleanup_pending"):
@@ -1625,14 +1669,21 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
+  if guest_stage:state["guest_stage"]=True
   if resume_capture is not None:
-   state["resumed_capture"]=retain_interrupted_capture(directory,prior,resume_capture,docker,before)
+   if prior.get("guest_stage"):
+    need(guest_stage,"GUEST_RESUME_RUN")
+    state["resumed_capture"]=retain_interrupted_guest(directory,prior,resume_capture,docker)
+   else:state["resumed_capture"]=retain_interrupted_capture(directory,prior,resume_capture,docker,before)
   if unsigned_source:state['unsigned_journal_source']=unsigned_source
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   if continuing:
-   need(all(prior.get(k)==state.get(k) for k in
-    ("instance","last_verified","paper_source","paper_prospective","unsigned_journal_source")),"GUEST_TRANSFER_SOURCE_CHANGED")
+   if any(prior.get(k)!=state.get(k) for k in
+     ("instance","last_verified","paper_source","paper_prospective","unsigned_journal_source")):
+    prior.update(state="INSPECT_REQUIRED",reason="GUEST_TRANSFER_SOURCE_CHANGED",at_epoch=time.time())
+    cas(statepath,wire(prior),sha(prior_raw))
+    return prior
    state=prior
   else:cas(statepath,wire(state),sha(prior_raw)if prior_raw is not None else None)
   partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz")
@@ -1642,6 +1693,16 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    state.update(state=name,at_epoch=time.time())
    if reason:state["reason"]=reason
    cas(statepath,wire(state),sha(read_file(statepath,524288)));return state
+  def transfer_checkpoint(offset,digest):
+   state.update(received_bytes=offset,received_sha256=digest,transfer_stalls=0)
+   status("GUEST_TRANSFERRING")
+  def transfer_pending():
+   if not advanced_transfer:
+    state["transfer_stalls"]=state.get("transfer_stalls",0)+1
+    if state["transfer_stalls"]>=2:return status("INSPECT_REQUIRED","GUEST_TRANSFER_STALLED")
+   status("GUEST_TRANSFERRING")
+   return dict(state="TRANSFER_PENDING",run_id=run,received_bytes=state["received_bytes"],
+    total_bytes=state["guest_archive"]["bytes"],previous_verified_retained=state["previous_verified_retained"])
   def init_restore():
    nonlocal volume_known
    r=docker.call(["volume","inspect",volume])
@@ -1655,6 +1716,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(MINI_LIMITS["archive"]+MINI_LIMITS["data"]+MINI_LIMITS["manifest"]))
    r=docker.helper(run,"init",before["image"],[restore_mount],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
+  advanced_transfer=False
   try:
    dm="type=volume,src="+before["data"]+",dst=/backup,readonly"
    cm="type=volume,src="+before["code"]+",dst=/code,readonly,volume-subpath=runtime"
@@ -1694,22 +1756,23 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
      need(r.returncode==0,"ISOLATED_RESTORE_FAILED")
      state["guest_restore"]=decode(r.stdout)
      need(state["guest_restore"].get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
-     status("GUEST_TRANSFERRING")
+     transfer_checkpoint(0,sha(b''))
    local_archive=partial
    if guest_stage:
     expected=state["guest_archive"];proof=state["guest_restore"]
     need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
+    need(guest_volume_exists(docker,run),"GUEST_STAGED_VOLUME_MISSING")
     if os.path.lexists(captured):
      need(not os.path.lexists(partial)and archive_pin(captured)=={k:expected[k] for k in ("bytes","sha256")},
       "GUEST_TRANSFER_HASH")
      local_archive=captured
     else:
-     offset=receive_guest_archive(docker,run,before["image"],volume,partial,expected)
+     previous_offset=state["received_bytes"]
+     offset=receive_guest_archive(docker,run,before["image"],volume,partial,expected,
+      previous_offset,state["received_sha256"],transfer_checkpoint)
+     advanced_transfer=offset>previous_offset
      if offset<expected["bytes"]:
-      state["received_bytes"]=offset
-      status("GUEST_TRANSFERRING")
-      return dict(state="TRANSFER_PENDING",run_id=run,received_bytes=offset,total_bytes=expected["bytes"],
-       previous_verified_retained=state["previous_verified_retained"])
+      return transfer_pending()
    with archive_reader(local_archive)as source:meta=validate_archive(source)
    if model_source_root:
     need(paper_model_record(meta.get("paper_model_source"))["manifest"]==model_source_manifest,"PAPER_MODEL_SOURCE_PIN")
@@ -1770,6 +1833,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   except Exception as error:
    unknown=(isinstance(error,Refusal)and error.unknown)or state.get("state")=="GUEST_TRANSFERRING"
    code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
+   if (state.get("state")=="GUEST_TRANSFERRING" and code in ("DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE")
+    and not (directory/(run+".verified.json")).exists()):
+    return transfer_pending()
    if(directory/(run+".verified.json")).exists():unknown=True
    if not unknown:
     if volume_known:

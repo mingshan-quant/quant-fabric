@@ -1680,12 +1680,16 @@ class Backups(unittest.TestCase):
   first=B.once(plist,directory,fake)
   self.assertEqual(first["state"],"VERIFIED")
   old=(directory/"LATEST_VERIFIED.json").read_bytes()
-  lifecycle=[];offsets=[];interrupted=False
+  lifecycle=[];offsets=[];interrupted=False;volume_unavailable=False
   def runner(argv,**kwargs):
    nonlocal interrupted
    code=argv[-1]
    def okay(value=None):
     return subprocess.CompletedProcess(argv,0,B.wire(value)if value is not None else b"",b"")
+   if argv[3:7]==["volume","inspect","--format","{{.Name}}"]:
+    if volume_unavailable:return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
+    if code in fake.volumes:return subprocess.CompletedProcess(argv,0,code.encode()+b"\n",b"")
+    return subprocess.CompletedProcess(argv,1,b"",("Error response from daemon: get "+code+": no such volume").encode())
    if "qf.backup.purpose=capture" in argv and "proof=capture_guest_archive" in code:
     lifecycle.append("capture")
     with patch.object(B,"core_modules",return_value=(S,F)):
@@ -1703,11 +1707,11 @@ class Backups(unittest.TestCase):
     line=next(line.strip()for line in code.splitlines()
       if line.strip().startswith("guest_archive_range(Path("))
     args=ast.parse(line).body[0].value.args
-    pin,offset,prefix=(ast.literal_eval(arg)for arg in args[1:4]);offsets.append((offset,prefix))
+    pin,offset=(ast.literal_eval(arg)for arg in args[1:3]);offsets.append(offset)
     if len(offsets)==2 and not interrupted:
      interrupted=True;kwargs["stdout"].write(b"unknown short transfer")
      raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
-    B.guest_archive_range(archive,pin,offset,prefix,kwargs["stdout"])
+    B.guest_archive_range(archive,pin,offset,kwargs["stdout"])
     return okay()
    return fake(argv,**kwargs)
   with patch.object(B,"MINI_TRANSFER_CHUNK",512):
@@ -1717,15 +1721,61 @@ class Backups(unittest.TestCase):
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
    prefix=(directory/(run+".partial")).read_bytes()
    self.assertEqual(prefix,archive.read_bytes()[:512])
+   volume_unavailable=True
+   waiting=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((waiting["state"],waiting["run_id"],waiting["received_bytes"]),("TRANSFER_PENDING",run,512))
+   volume_unavailable=False
+   # A crash can leave a tail that was fsynced but not yet checkpointed.
+   with (directory/(run+".partial")).open("ab") as out:out.write(b"uncommitted tail")
    with B.snapshot_boundary(runtime,timeout=0):pass
    complete=B.once(plist,directory,runner,guest_stage=True)
   self.assertEqual(lifecycle,["capture","restore"])
-  self.assertIn((512,B.sha(prefix)),offsets[2:])
+  self.assertIn(512,offsets[2:])
   self.assertEqual((complete["state"],complete["run_id"]),("VERIFIED",run))
   self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
   receipt=B.decode((directory/(run+".verified.json")).read_bytes())
   self.assertEqual(receipt["restore"]["cursor"],cursor)
   self.assertFalse(fake.volumes)
+
+ def test_guest_transfer_preserves_wrong_committed_prefix_and_rejects_resume(self):
+  partial=self.root/"bad.partial"
+  partial.write_bytes(b"changed committed bytes and an unfinished tail")
+  original=partial.read_bytes()
+  with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_LOCAL_CHANGED"):
+   B.transfer_prefix(partial,23,B.sha(b"correct committed bytes"))
+  self.assertEqual(partial.read_bytes(),original)
+
+ def test_idle_staged_transfer_reports_stall_and_can_retire_only_its_own_stage(self):
+  _,_,_,_,plist,_,_,fake=self.paired()
+  directory=self.root/"backups";first=B.once(plist,directory,fake)
+  self.assertEqual(first["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  run="c"*32;statepath=directory/"RUN_STATE.json"
+  stage=dict(first,run_id=run,state="GUEST_TRANSFERRING",guest_stage=True,
+    guest_archive=dict(bytes=16,sha256="b"*64),guest_restore=dict(state="RESTORE_VERIFIED"),
+    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0)
+  B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
+  unavailable=True
+  def runner(argv,**kwargs):
+   args=argv[3:];name=args[-1]
+   if args[:4]==["volume","inspect","--format","{{.Name}}"]:
+    stderr=b"docker unavailable" if unavailable else ("Error response from daemon: get "+name+": no such volume").encode()
+    return subprocess.CompletedProcess(argv,1,b"",stderr)
+   if args[:3]==["inspect","--type","container"]:
+    return subprocess.CompletedProcess(argv,1,b"",("Error: No such container: "+name).encode())
+   if args[:2]==["ps","-a"]:
+    return subprocess.CompletedProcess(argv,0,b"",b"")
+   self.assertNotEqual(args[0],"run")
+   return fake(argv,**kwargs)
+  wait=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((wait["state"],wait["run_id"]),("TRANSFER_PENDING",run))
+  failed=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((failed["state"],failed["reason"]),("INSPECT_REQUIRED","GUEST_TRANSFER_STALLED"))
+  unavailable=False
+  kept=B.retain_interrupted_guest(directory,failed,run,B.Docker({"docker":"docker"},runner))
+  receipt=(directory/kept["receipt"]).read_bytes()
+  self.assertEqual(B.decode(receipt),failed)
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
 
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
