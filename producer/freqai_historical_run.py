@@ -535,7 +535,7 @@ def _prediction_cache(root, plan, *, match_neighbor=False):
     return pins, metadata
 
 
-def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
+def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, direct_admission=None):
     # Resolve installed runner dependencies before creating immutable stage
     # files; a missing import is not a partially prepared execution.
     import research_item
@@ -657,7 +657,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
         raise ValueError('historical_engine')
     # The original RUNNING binds the admission made before claiming. Both
     # prepare and the finite child retain its effective thread/CPU decision.
-    guard = running['result'].get('resource_admission') if host else None
+    guard = running['result'].get('resource_admission') if host else direct_admission
     if guard is None and admit:guard=R.execution_guard(root)
     if guard is not None and guard['ok'] is not True:
         raise BlockingIOError('historical_resource_wait')
@@ -1330,7 +1330,8 @@ def collect(root, pointer):
 
 def execute(root, experiment_id, spec):
     if not _host_mode():
-        context = _build(root, experiment_id, spec)
+        _, running = _running(root, experiment_id, spec)
+        context = _build(root, experiment_id, spec, direct_admission=running['result'].get('resource_admission'))
         return _output(context, _run(context))
     S = F._core_supply(root); root = Path(root).resolve()
     if str(root) in getattr(S._snapshot_scopes, 'active', set()):

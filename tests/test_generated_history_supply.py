@@ -1375,10 +1375,13 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertFalse((self.root/"records/qfthin_research.jsonl").exists())
 
     def test_failed_original_trial_stops_automatic_supply(self):
+        from producer import runtime_context_v1
+
         with patch.object(research, "_joint_once_loopback"):
             row = supply.refill(self.root)
             trial = row["experiment_id"]
-            with patch.object(research, "_offline_evaluate", side_effect=ValueError("isolated_child_failure")):
+            with patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}), \
+                    patch.object(research, "_offline_evaluate", side_effect=ValueError("isolated_child_failure")):
                 attempt = research.run_registered_batch(self.root, [trial])
             self.assertEqual(attempt["experiments"][0]["state"], "FAILED")
             self.assertIsNone(supply.refill(self.root))
@@ -1388,6 +1391,8 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertIsNone(scan["last_trial"])
 
     def test_journal_recovers_failed_trial_when_cursor_write_never_happened(self):
+        from producer import runtime_context_v1
+
         real_atomic = supply.core.atomic
 
         def skip_cursor(path, value):
@@ -1401,7 +1406,8 @@ class NativeGeneratedSupply(unittest.TestCase):
                     supply.refill(self.root)
             self.assertFalse((self.root/supply.SCAN_STATE).exists())
             trial = research.next_registered_evaluation(self.root)["experiment_id"]
-            with patch.object(research, "_offline_evaluate", side_effect=ValueError("child_failed")):
+            with patch.object(runtime_context_v1, "execution_guard", return_value={"ok": True}), \
+                    patch.object(research, "_offline_evaluate", side_effect=ValueError("child_failed")):
                 outcome = research.run_registered_batch(self.root, [trial])
             self.assertEqual(outcome["experiments"][0]["state"], "FAILED")
             self.assertIsNone(supply.refill(self.root))
