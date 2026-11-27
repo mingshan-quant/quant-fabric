@@ -1270,7 +1270,8 @@ class Docker:
    host=self.call(identity,timeout=15)
    guest=self.call(identity,timeout=15,route=route)
    need(host.returncode==guest.returncode==0 and bool(host.stdout.strip())
-    and host.stdout.strip()==guest.stdout.strip(),'GUEST_TRANSFER_DAEMON_MISMATCH')
+    and bool(guest.stdout.strip()),'DOCKER_RESULT_UNKNOWN')
+   need(host.stdout.strip()==guest.stdout.strip(),'GUEST_TRANSFER_DAEMON_MISMATCH')
    self.transfer_route=route
   return self.transfer_route
  def current(self,s):
