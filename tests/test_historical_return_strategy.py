@@ -40,6 +40,16 @@ def near_high_candidate(hours=2):
     return candidate
 
 
+def volume_candidate(hours=3, threshold=2):
+    candidate = fixture_candidate()
+    candidate['expression'] = dict(op='gt', args=[
+        dict(op='safe_div', zero_policy='unresolved', args=[dict(op='field', name='volume'),
+             dict(op='rolling_mean', duration_seconds=hours * 3600,
+                  args=[dict(op='field', name='volume')])]),
+        dict(op='const', type='ratio', value=threshold)])
+    return candidate
+
+
 class GeneratedReturnTests(unittest.TestCase):
     def test_sdk_loader_uses_exact_candle_boundaries_and_restores_original_reader(self):
         from freqtrade.data.history.datahandlers import jsondatahandler as data
@@ -107,6 +117,84 @@ class GeneratedReturnTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'coarse_member_coordinates'):
                 _configured_member(prepare('3', dict(high_rule,
                     qf_return_history=dict(high_rule['qf_return_history'], signal_kind='unreviewed'))))
+
+            volume_rule = dict(config, qf_return_history=dict(config['qf_return_history'],
+                              signal_kind='volume_mean_ratio', threshold=2))
+            volume = _configured_member(prepare('4', volume_rule))
+            self.assertNotEqual(original[2], volume[2])
+            self.assertNotEqual(high[2], volume[2])
+            self.assertEqual(volume[2], _configured_member(prepare('5', dict(volume_rule,
+                qf_return_history=dict(volume_rule['qf_return_history'], threshold=3, hold_hours=18))))[2])
+
+    def test_volume_translates_only_the_exact_frozen_expression(self):
+        candidate = volume_candidate(168)
+        self.assertEqual(from_candidate(candidate), dict(lookback_hours=168, hold_hours=1,
+                         threshold=2, signal_kind='volume_mean_ratio'))
+        self.assertEqual(from_candidate(volume_candidate(threshold=0))['threshold'], 0)
+        for mutate in (
+            lambda c: c['expression']['args'][0].update(zero_policy='zero'),
+            lambda c: c['expression']['args'][0]['args'][0].update(name='close'),
+            lambda c: c['expression']['args'][0]['args'][1].update(op='rolling_max'),
+            lambda c: c['expression']['args'][0]['args'][1]['args'][0].update(name='close'),
+            lambda c: c['expression']['args'][1].update(value=-.1),
+            lambda c: c['expression']['args'][1].update(value=float('nan')),
+            lambda c: c['expression']['args'][1].update(value=True),
+            lambda c: c['expression'].update(op='gte'),
+        ):
+            changed = deepcopy(candidate)
+            mutate(changed)
+            with self.subTest(expression=changed['expression']):
+                with self.assertRaisesRegex(ValueError, 'historical_return_candidate_expression'):
+                    from_candidate(changed)
+
+    def test_volume_matches_closed_dsl_mean_and_ignores_future_bars(self):
+        settings = dict(from_candidate(volume_candidate()), end='2025-01-02T00:00:00Z')
+        strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                           timeframe='1h', qf_return_history=settings))
+        volumes = [1., 1., 10., 0., 3., 6., 2., 1., 1.]
+        bars = pd.DataFrame(dict(date=pd.date_range('2025-01-01', periods=len(volumes), freq='h', tz='UTC'),
+                                 close=100., volume=volumes))
+        before = strategy.populate_entry_trend(strategy.populate_indicators(bars.copy(), {}), {})
+        for row in range(3, len(volumes)):
+            # Direct DSL arithmetic at the last available bar, independently
+            # of the strategy's vectorized rolling implementation.
+            expected = volumes[row - 1] / (sum(volumes[row - 3:row]) / 3)
+            self.assertAlmostEqual(before['volume_mean_ratio'].iloc[row], expected)
+            self.assertEqual(before['enter_long'].iloc[row], int(expected > 2))
+        self.assertAlmostEqual(before['volume_mean_ratio'].iloc[3], 2.5)
+        self.assertEqual(before['volume_mean_ratio'].iloc[4], 0)
+        changed = bars.copy()
+        changed.loc[4:, 'volume'] = [1000., 5., 1., 10., 2.]
+        after = strategy.populate_entry_trend(strategy.populate_indicators(changed, {}), {})
+        pd.testing.assert_series_equal(before['volume_mean_ratio'].iloc[:5], after['volume_mean_ratio'].iloc[:5])
+        pd.testing.assert_series_equal(before['enter_long'].iloc[:5], after['enter_long'].iloc[:5])
+        self.assertNotEqual(before['volume_mean_ratio'].iloc[5], after['volume_mean_ratio'].iloc[5])
+        strategy.end = datetime(2025, 1, 1, 5, tzinfo=timezone.utc)
+        censored = strategy.populate_entry_trend(before.copy(), {})
+        self.assertEqual(censored['enter_long'].iloc[3], 0)  # next-open + holding reaches the cutoff
+
+    def test_volume_zero_mean_invalid_values_and_missing_bars_stay_unresolved(self):
+        settings = dict(from_candidate(volume_candidate()), end='2025-01-02T00:00:00Z')
+        strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                           timeframe='1h', qf_return_history=settings))
+        bars = pd.DataFrame(dict(date=pd.date_range('2025-01-01', periods=9, freq='h', tz='UTC'),
+                                 close=100., volume=1.))
+        zeros = bars.copy()
+        zeros.loc[:2, 'volume'] = 0.
+        result = strategy.populate_entry_trend(strategy.populate_indicators(zeros, {}), {})
+        self.assertTrue(pd.isna(result['volume_mean_ratio'].iloc[3]))
+        self.assertEqual(result['enter_long'].iloc[3], 0)
+        self.assertAlmostEqual(result['volume_mean_ratio'].iloc[4], 3.)
+        for value in (float('nan'), float('inf'), -1):
+            changed = bars.copy()
+            changed.loc[3, 'volume'] = value
+            result = strategy.populate_indicators(changed, {})
+            self.assertTrue(result['volume_mean_ratio'].iloc[4:7].isna().all())
+            self.assertAlmostEqual(result['volume_mean_ratio'].iloc[7], 1.)
+        missing = bars.drop(index=3).reset_index(drop=True)
+        result = strategy.populate_indicators(missing, {})
+        self.assertTrue(result['volume_mean_ratio'].iloc[3:6].isna().all())
+        self.assertAlmostEqual(result['volume_mean_ratio'].iloc[6], 1.)
 
     def test_near_high_translates_only_exact_frozen_expression(self):
         candidate = near_high_candidate(168)
