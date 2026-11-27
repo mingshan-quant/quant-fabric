@@ -1,13 +1,28 @@
 """Single-market delayed closed-return rules for the native research backtester."""
 
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import partial
 import math
 
 from freqtrade.enums import RunMode
 from freqtrade.strategy import IStrategy
 import numpy as np
 import pandas as pd
+
+
+@contextmanager
+def precise_sdk_json_candles():
+    """Decode original JSON prices without moving an exchange tick by one float."""
+    from freqtrade.data.history.datahandlers import jsondatahandler
+
+    original = jsondatahandler.read_json
+    jsondatahandler.read_json = partial(original, precise_float=True)
+    try:
+        yield
+    finally:
+        jsondatahandler.read_json = original
 
 
 def from_candidate(candidate):

@@ -22,7 +22,7 @@ import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
 from producer import node_runtime_v1, public_market_proxy_v1, research_funding_clock
 from producer.backtest_observation import _terminal_open_only
-from producer.historical_return_strategy import cost_breakdown, from_candidate
+from producer.historical_return_strategy import cost_breakdown, from_candidate, precise_sdk_json_candles
 
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
@@ -512,8 +512,9 @@ def _evaluate_block(requests, *, minimum_trades, has_result, emit):
     state = research_funding_clock.install(raw_funding)
     try:
         args = Arguments(first["argv"][2:]).get_parsed_arg()
-        engine = Backtesting(setup_optimize_configuration(args, RunMode.BACKTEST))
-        data, timerange = engine.load_bt_data()
+        with precise_sdk_json_candles():
+            engine = Backtesting(setup_optimize_configuration(args, RunMode.BACKTEST))
+            data, timerange = engine.load_bt_data()
         strategy, = engine.strategylist
         engine._set_strategy(strategy)
         processed = strategy.advise_all_indicators(data)

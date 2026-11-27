@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from datetime import datetime, timezone
+from gzip import compress
 from hashlib import sha256
 import json
 import math
@@ -12,7 +13,9 @@ import unittest
 from freqtrade.enums import RunMode
 import pandas as pd
 
-from producer.historical_return_strategy import QFHistoricalReturn, cost_breakdown, from_candidate
+from producer.historical_return_strategy import (
+    QFHistoricalReturn, cost_breakdown, from_candidate, precise_sdk_json_candles,
+)
 from producer.generated_history_supply import _configured_member
 
 
@@ -28,6 +31,30 @@ def fixture_candidate():
 
 
 class GeneratedReturnTests(unittest.TestCase):
+    def test_sdk_loader_uses_exact_candle_boundaries_and_restores_original_reader(self):
+        from freqtrade.data.history.datahandlers import jsondatahandler as data
+        from freqtrade.enums import CandleType
+        from freqtrade.optimize.backtesting import Backtesting, HIGH_IDX, LOW_IDX
+
+        pair, timeframe, kind = 'DOGE/USDT:USDT', '1h', CandleType.FUTURES
+        original = data.read_json
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            handler = data.JsonGzDataHandler(root)
+            path = handler._pair_data_filename(root, pair, timeframe, kind)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(compress(b'[[1751443200000,0.160770,0.161880,0.160770,0.161400,189389174]]'))
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                with precise_sdk_json_candles():
+                    price = handler._ohlcv_load(pair, timeframe, None, kind).iloc[0]
+                    self.assertEqual(price['open'], 0.16077)
+                    values = [None] * (max(HIGH_IDX, LOW_IDX) + 1)
+                    values[LOW_IDX], values[HIGH_IDX] = price['low'], price['high']
+                    self.assertTrue(Backtesting._get_order_filled(None, 0.16077, tuple(values)))
+                    self.assertFalse(Backtesting._get_order_filled(None, 0.16076, tuple(values)))
+                    raise RuntimeError('interrupted')
+        self.assertIs(data.read_json, original)
+
     def test_coarse_block_identity_keeps_economic_inputs_and_ignores_only_compatible_coords(self):
         config = dict(dry_run=True, trading_mode="futures", margin_mode="isolated",
                       strategy="QFHistoricalReturn", timeframe="1h", max_open_trades=1,
