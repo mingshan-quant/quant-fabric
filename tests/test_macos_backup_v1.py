@@ -1790,6 +1790,21 @@ class Backups(unittest.TestCase):
    B.promote(directory,dict(run_id=run,guest_stage=True),proof,before,None,dict(history=[]))
   self.assertFalse((directory/'LATEST_VERIFIED.json').exists())
 
+ def test_guest_can_cross_running_boundary_only_with_the_restored_model_identity(self):
+  model=dict(manifest='b'*64,members=41)
+  mounted=dict(image=B.ENGINE_DIGEST,data='data-vol',deps='deps',
+    mounts={B.PAPER_MODEL_SOURCE:['model-source',False]},subpaths={B.PAPER_MODEL_SOURCE:'runtime'})
+  offline=dict(mounted,capture_mode='OFFLINE_NO_WRITERS')
+  running=dict(mounted,paper_model_source=model)
+  self.assertTrue(B.same_guest_data_scope(offline,running,model))
+  self.assertTrue(B.same_guest_data_scope(running,offline,model))
+  self.assertFalse(B.same_guest_data_scope(offline,running,None))
+  self.assertFalse(B.same_guest_data_scope(offline,running,dict(model,members=42)))
+  self.assertFalse(B.same_guest_data_scope(offline,mounted,model))
+  for key,value in [('image','new-image'),('deps','new-deps'),('subpaths',{})]:
+   with self.subTest(field=key):
+    self.assertFalse(B.same_guest_data_scope(running,dict(running,**{key:value}),model))
+
  def test_guest_transfer_preserves_wrong_committed_prefix_and_rejects_resume(self):
   partial=self.root/"bad.partial"
   partial.write_bytes(b"changed committed bytes and an unfinished tail")

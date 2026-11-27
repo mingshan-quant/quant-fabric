@@ -1667,11 +1667,16 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
 def cleanup_guest_volume(docker,run):
  if guest_volume_exists(docker,run):docker.remove_volume("qf-backup-restore-"+run,run)
 
-def same_guest_data_scope(capture,current):
+def same_guest_data_scope(capture,current,restored_model):
  # Source, config and container PID may advance after an isolated restore.
  # A data, interpreter, dependency or model-source change needs inspection.
- fixed=('image','data','deps','paper_model_source')
+ fixed=('image','data','deps')
  if any(capture.get(key)!=current.get(key)for key in fixed):return False
+ if PAPER_MODEL_SOURCE in capture['mounts']:
+  if restored_model is None:return False
+  for instance in (capture,current):
+   if instance.get('capture_mode')!='OFFLINE_NO_WRITERS' and instance.get('paper_model_source')!=restored_model:
+    return False
  mutable={'/qf/runtime','/qf/runtime/config'}
  return capture['subpaths']==current['subpaths'] and (
   {p:v for p,v in capture['mounts'].items()if p not in mutable}==
@@ -1730,7 +1735,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   if continuing:
-   if not same_guest_data_scope(prior['instance'],before) or any(prior.get(k)!=state.get(k) for k in
+   if not same_guest_data_scope(prior['instance'],before,prior['guest_restore'].get('paper_model_source')) or any(prior.get(k)!=state.get(k) for k in
      ("data_storage","last_verified","paper_source","paper_prospective","unsigned_journal_source")):
     prior.update(state="INSPECT_REQUIRED",reason="GUEST_TRANSFER_SOURCE_CHANGED",at_epoch=time.time())
     cas(statepath,wire(prior),sha(prior_raw))
@@ -1747,7 +1752,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   def verify_current(reason,exact=False):
    current=docker.current(selector(plist,allow_stopped=True))
    if not guest_stage or exact:need(current==before,reason)
-   else:need(same_guest_data_scope(state['instance'],current),reason)
+   else:need(same_guest_data_scope(state['instance'],current,state['guest_restore'].get('paper_model_source')),reason)
    if guest_stage:need(docker.data_storage(current)==state['data_storage'],'DATA_VOLUME_CHANGED')
   def transfer_checkpoint(offset,digest):
    state.update(received_bytes=offset,received_sha256=digest,transfer_stalls=0)
