@@ -648,6 +648,25 @@ class OfflineBatch(unittest.TestCase):
                 F._offline_records(self.root, [name])
         self.assertEqual(self.rows(), before)
 
+    def test_selector_skips_terminal_page_duplicate_scan_but_still_checks_later_alias(self):
+        names = [f"closed-{index}" for index in range(8)]
+        for index, name in enumerate(names):
+            self.register(name, self.spec(f"COIN{index}/USDT:USDT"))
+        F.run_registered_batch(self.root, names)
+        with patch.object(F, "_offline_registration_key", wraps=F._offline_registration_key) as verify:
+            self.assertIsNone(F.next_registered_evaluation(self.root))
+            verify.assert_not_called()
+
+        legacy_offline_ready(self.root, "alias", self.spec("COIN0/USDT:USDT"))
+        self.register("independent", self.spec("SOL/USDT:USDT"))
+        before = self.rows()
+        observations = []
+        selected = F.next_registered_evaluation(self.root, observations=observations)
+        self.assertEqual((selected["experiment_id"], selected["state"]), ("independent", "READY"))
+        self.assertIn(dict(experiment_id="alias", state="INSPECT",
+            reason="offline_recipe_already_registered"), observations)
+        self.assertEqual(self.rows(), before)
+
     def test_unready_or_old_source_does_not_block_independent_ready_work(self):
         for state in ("WAIT_MATURITY", "INSPECT_SOURCE_CHANGED"):
             with self.subTest(state=state):
