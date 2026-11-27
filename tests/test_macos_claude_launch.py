@@ -703,6 +703,120 @@ class ClaudeLaunch(unittest.TestCase):
                 run.assert_not_called()
 
 
+class FieldAuthPreflight(unittest.TestCase):
+    def fixture(self, root, body=None, returncode=1):
+        (root/'docs').mkdir()
+        (root/'docs/CLAUDE_FIELD_CHECK.md').write_text('Original field obligations')
+        settings=root/'settings.json'
+        settings.write_text(json.dumps({'fastMode':False,'permissions':{'allow':['Read']}}))
+        status=root/'auth-response.json'
+        status.write_text(json.dumps({'body':body or {'loggedIn':False,'authMethod':'none'},'returncode':returncode}))
+        cli=root/'claude-fixture'
+        cli.write_text('#!'+sys.executable+'\n'+
+            'import json,sys\nfrom pathlib import Path\n'+
+            'root=Path(__file__).parent\n'+
+            'with (root/"calls.jsonl").open("a") as out:out.write(json.dumps(sys.argv[1:])+"\\n")\n'+
+            'if sys.argv[-2:]==["auth","status"]:\n'+
+            ' value=json.loads((root/"auth-response.json").read_text());print(json.dumps(value["body"]));sys.exit(value["returncode"])\n'+
+            'value=json.load(sys.stdin)\n'+
+            'print(json.dumps({"is_error":False,"result":"QF_COMMENT_READ "+json.dumps({"read_through":value["read_receipt_contract"]["read_through"],"unresolved":[]})}))\n')
+        cli.chmod(0o700)
+        args=['launcher','field-check','--claude',str(cli),'--project',str(root),
+            '--logs',str(root),'--settings',str(settings),'--evidence',str(root)]
+        return cli,settings,status,args
+
+    def test_only_exact_absence_and_exit_one_can_stop(self):
+        cases=[({'loggedIn':False,'authMethod':'none'},1,'AUTH_REQUIRED'),
+            ({'loggedIn':False,'authMethod':'none'},0,'UNKNOWN'),
+            ({'loggedIn':False,'authMethod':'none'},2,'UNKNOWN'),
+            ({'loggedIn':True,'authMethod':'claude.ai'},0,'UNKNOWN'),
+            ({'loggedIn':True,'authMethod':'api_key'},0,'UNKNOWN'),
+            ({'loggedIn':False,'authMethod':'third_party'},1,'UNKNOWN'),
+            ({'loggedIn':0,'authMethod':'none'},1,'UNKNOWN'),
+            ({'loggedIn':False},1,'UNKNOWN'),([],1,'UNKNOWN')]
+        for body,rc,expected in cases:
+            with self.subTest(body=body,rc=rc),tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True):
+                root=Path(folder);cli,settings,status,_=self.fixture(root)
+                status.write_text(json.dumps({'body':body,'returncode':rc}))
+                self.assertEqual(L.field_auth_status(str(cli),settings),expected)
+                command=json.loads((root/'calls.jsonl').read_text())
+                self.assertEqual(command[:2],['--restricted','--settings'])
+                self.assertEqual(json.loads(command[2]),json.loads(settings.read_text()))
+
+    def test_explicit_auth_absence_skips_all_reads_and_model_preserves_cursor_and_privacy(self):
+        with tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True):
+            root=Path(folder)
+            body={'loggedIn':False,'authMethod':'none','email':'private@example.test','token':'private-token-value'}
+            _,_,_,args=self.fixture(root,body)
+            state=root/L.STATE_NAME;original=json.dumps(saved()).encode();state.write_bytes(original)
+            with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward') as sync, \
+                 patch.object(L,'operational_context') as operational,patch.object(L,'current_issue') as issue, \
+                 patch.object(L,'latest_comments') as comments,patch.object(L,'bounded_process') as model:
+                self.assertEqual(L.main(),1)
+            for call in (sync,operational,issue,comments,model):call.assert_not_called()
+            self.assertEqual(state.read_bytes(),original)
+            log=(root/'quant-fabric-claude-field-check.stderr.log').read_text()
+            self.assertEqual(json.loads(log),{'step':'claude_auth_status','status':'AUTH_REQUIRED','model_started':False})
+            self.assertNotIn('private',log)
+            self.assertFalse((root/'quant-fabric-claude-field-check.stdout.log').exists())
+
+    def test_next_invocation_recovers_and_only_real_model_ack_advances(self):
+        with tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True):
+            root=Path(folder);cli,settings,status,args=self.fixture(root)
+            state=root/L.STATE_NAME;state.write_text(json.dumps(saved()))
+            with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
+                 patch.object(L,'operational_context',return_value={'status':'UNKNOWN'}), \
+                 patch.object(L.subprocess,'run',side_effect=ClaudeLaunch().api([page([11])])):
+                self.assertEqual(L.main(),1)
+                self.assertEqual(L._state(state)['read_comment_id'],10)
+                status.write_text(json.dumps({'body':{'loggedIn':True,'authMethod':'claude.ai'},'returncode':0}))
+                self.assertEqual(L.main(),0)
+            self.assertEqual(L._state(state)['read_comment_id'],11)
+            calls=[json.loads(line) for line in (root/'calls.jsonl').read_text().splitlines()]
+            self.assertEqual(len(calls),3)
+            dirs=(root,root,Path.home()/'Library/LaunchAgents',Path.home()/'.local/state/quant-fabric/backups/research01')
+            self.assertEqual(calls[-1],L.field_command(str(cli),root,settings,dirs,issue=228)[1:])
+
+    def test_api_provider_or_settings_context_ambiguity_keeps_original_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);cli,settings,_,_=self.fixture(root)
+            for name in ('ANTHROPIC_API_KEY','ANTHROPIC_AUTH_TOKEN','ANTHROPIC_BASE_URL',
+                         'CLAUDE_CODE_OAUTH_TOKEN','CLAUDE_CODE_USE_BEDROCK','CLAUDE_CODE_USE_VERTEX','CLAUDE_CODE_USE_FOUNDRY'):
+                with self.subTest(name=name),patch.dict(L.os.environ,{name:'value-not-read'},clear=True):
+                    self.assertEqual(L.field_auth_status(str(cli),settings),'UNKNOWN')
+            settings.write_text(json.dumps({'permissions':{'allow':['Read']},'apiKeyHelper':'unknown-helper'}))
+            with patch.dict(L.os.environ,{},clear=True):
+                self.assertEqual(L.field_auth_status(str(cli),settings),'UNKNOWN')
+            self.assertFalse((root/'calls.jsonl').exists())
+
+    def test_probe_time_output_and_unsupported_cli_fail_open_without_raw_output(self):
+        for code in ('import time;time.sleep(10)',
+                     'import sys,time;sys.stdout.write("x"*70000);sys.stdout.flush();time.sleep(10)',
+                     'import sys;print("unsupported auth status");sys.exit(2)'):
+            with self.subTest(code=code),tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True):
+                root=Path(folder);cli,settings,_,_=self.fixture(root)
+                cli.write_text('#!'+sys.executable+'\n'+code+'\n')
+                start=L.time.monotonic()
+                with patch.object(L,'AUTH_STATUS_TIMEOUT',0.25):
+                    self.assertEqual(L.field_auth_status(str(cli),settings),'UNKNOWN')
+                self.assertLess(L.time.monotonic()-start,2)
+                self.assertEqual(list(root.glob('*.log')),[])
+            # The absent executable is likewise not an authentication verdict.
+        with tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True):
+            _,settings,_,_=self.fixture(Path(folder))
+            self.assertEqual(L.field_auth_status('/absent/claude',settings),'UNKNOWN')
+
+    def test_remote_control_retains_original_entrypoint_without_auth_preflight(self):
+        with tempfile.TemporaryDirectory() as folder:
+            args=['launcher','remote-control','--claude','/fixed/claude','--project',folder,'--logs',folder]
+            with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'field_auth_status') as auth, \
+                 patch.object(L,'bounded_process',return_value=0) as model:
+                self.assertEqual(L.main(),0)
+            auth.assert_not_called()
+            self.assertEqual(model.call_args.args[0],['/fixed/claude','remote-control','--name','Mac mini Claude·独立审计',
+                '--spawn','same-dir','--permission-mode','default'])
+
+
 class OperationalContext(unittest.TestCase):
     def fixture(self):
         cid='a'*64
@@ -898,3 +1012,4 @@ class OperationalContext(unittest.TestCase):
         self.assertEqual(value['status'],'UNKNOWN');self.assertEqual(value['source_binding'],'UNKNOWN')
         self.assertEqual(value['snapshot']['issue'],'ValueError:original_observer_error')
         self.assertEqual(value['snapshot']['status'],'UNKNOWN');self.assertEqual(value['snapshot_sha256'],'d'*64)
+
