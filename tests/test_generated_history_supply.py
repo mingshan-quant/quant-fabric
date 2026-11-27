@@ -318,6 +318,7 @@ class NativeGeneratedSupply(unittest.TestCase):
                 [[first["candidates"][0]["trial_id"]], [second["candidates"][0]["trial_id"]]])
 
     def test_native_allocation_source_publishes_two_pages_and_stops_at_shared_budget(self):
+        import loop
         from producer import runtime_context_v1
         space = self.automatic_fixture(starts=("01",))
         original = supply._automatic_request(self.root, space, 0)
@@ -348,8 +349,8 @@ class NativeGeneratedSupply(unittest.TestCase):
             request = json.loads((self.root/supply.REQUEST).read_bytes())
             self.assertEqual(supply._read(self.root, request["allocation_progress"])["scanned"], 2)
             self.assertEqual(supply._read(self.root, request["allocation"]["page"])["allocation"]["scan_budget"]["scanned"], 1)
-            self.assertIsNone(supply.refill(self.root))
-            self.assertIsNone(supply.refill(self.root))
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
             self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
             self.assertEqual(list(supply._coarse_scan(self.root)), chain)
 

@@ -1844,8 +1844,12 @@ def _automatic_continuation(root, request, request_sha, current):
         return None
     if digest in edges:
         # Explicit reviewed edges retain precedence and their original cycle check.
+        edge = edges[digest]
+        if type(edge) is dict and set(edge) == {"allocation_source"}:
+            _allocation_source(root, edge["allocation_source"])
+            return _activate_request(root, request_sha, edge, previous_scope=current["scope"])
         seen = {digest}
-        next_space = _validate_automatic_space(root, edges[digest])
+        next_space = _validate_automatic_space(root, edge)
         while digest in edges:
             digest = sha256(core.canonical(edges[digest]) + b"\n").hexdigest()
             if digest in seen:
@@ -1873,6 +1877,16 @@ def _allocation_cursor(page, arm):
     raise ValueError("coarse_allocation_cursor")
 
 
+def _allocation_source(root, pin):
+    source = _read(root, pin)
+    expected = {"schema", "as_of", "criterion_id", "work_unit", "seed", "pilot_budget", "arms", "total_scan_budget"}
+    if (type(source) is not dict or set(source) != expected or source["schema"] != "native_pilot_pool/v1"
+            or type(source["total_scan_budget"]) is not int or source["total_scan_budget"] < 1
+            or type(source["arms"]) is not dict or not source["arms"]):
+        raise ValueError("coarse_allocation_source")
+    return source
+
+
 def _publish_next_allocation(root, request, request_sha, *, previous_scope):
     """Publish one page or its wait receipt using the original coarse pointer."""
     from producer import runtime_context_v1
@@ -1890,12 +1904,7 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
         _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending))
         return COARSE_WAIT
     source_pin = request["allocation_source"]
-    source = _read(root, source_pin)
-    expected = {"schema", "as_of", "criterion_id", "work_unit", "seed", "pilot_budget", "arms", "total_scan_budget"}
-    if (type(source) is not dict or set(source) != expected or source["schema"] != "native_pilot_pool/v1"
-            or type(source["total_scan_budget"]) is not int or source["total_scan_budget"] < 1
-            or type(source["arms"]) is not dict or not source["arms"]):
-        raise ValueError("coarse_allocation_source")
+    source = _allocation_source(root, source_pin)
     now = datetime.now(timezone.utc)
     cutoff = datetime.fromisoformat(source["as_of"].replace("Z", "+00:00"))
     if cutoff.tzinfo is None or cutoff > now:
@@ -1911,7 +1920,7 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
     remaining = source["total_scan_budget"] - progress["scanned"]
     if remaining == 0:
         _coarse_wait(root, "FROZEN_ALLOCATION_BUDGET_USED", source_sha256=source_pin["sha256"], scanned=progress["scanned"])
-        return None
+        return COARSE_WAIT
     arms, requests = [], {}
     waiting = []
     reserved = paths.research_reserved_windows(root)
@@ -1939,7 +1948,7 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
     if not arms:
         observation = "WAIT_ALLOCATED_FROZEN_INPUT" if waiting else "FROZEN_ALLOCATION_EXHAUSTED"
         _coarse_wait(root, observation, source_sha256=source_pin["sha256"], arms=waiting)
-        return COARSE_WAIT if waiting else None
+        return COARSE_WAIT
 
     pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
     pool.update(schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])

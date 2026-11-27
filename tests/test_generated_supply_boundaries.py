@@ -1388,6 +1388,39 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
+    def test_completed_automatic_declaration_enters_configured_pilot_after_original_work(self):
+        old_pin, next_space, before = self.ended_declaration()
+        next_pin = self.fixture.pin(self.root / "pilot-space.json", next_space)
+        arm = supply._automatic_request(self.root, next_pin, 0)
+        del arm["automatic_space"], arm["range_index"]
+        campaign = supply._read(self.root, arm["campaign"])
+        source = self.fixture.pin(self.root / "pilot-pool.json", dict(
+            schema="native_pilot_pool/v1", as_of=campaign["source_cutoff"],
+            criterion_id="fixture", work_unit="one_page", seed=0, total_scan_budget=1,
+            pilot_budget=dict(max_candidates=1, max_scanned=1),
+            arms={"BTC": self.fixture.pin(self.root / "pilot-arm.json", arm)}))
+        entry = {"allocation_source": source}
+        original = (self.root / supply.REQUEST).read_bytes()
+        journal = self.root / "records/qfthin_research.jsonl"
+        self.continuation_policy(old_pin, entry)
+        with patch.object(research, "next_registered_evaluation", return_value={"state": "READY"}):
+            self.assertIsNone(supply.refill(self.root))
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.assertEqual(journal.read_bytes(), before)
+        self.continuation_policy(old_pin, {"allocation_source": dict(source, sha256="0" * 64)})
+        with self.assertRaisesRegex(ValueError, "historical_input_changed"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), original)
+        self.continuation_policy(old_pin, entry)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual(supply.core.load(self.root / supply.REQUEST), entry)
+        self.assertEqual(journal.read_bytes(), before)
+        self.drive()
+        old, new = self.origins()
+        self.assertTrue(set(old["result"]["members"]).isdisjoint(new["result"]["members"]))
+        self.assertEqual(len(new["result"]["members"]), 1)
+        self.assertTrue(journal.read_bytes().startswith(before))
+
     def observe_scope_boundary(self):
         # Identity unit boundary, not two installed-release compatibility.
         # Scope cannot be loosened before evaluator/source closure is complete.
