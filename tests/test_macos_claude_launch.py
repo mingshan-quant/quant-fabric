@@ -691,11 +691,12 @@ class ClaudeLaunch(unittest.TestCase):
 
     def test_publication_binds_exact_id_issue_and_invocation_time(self):
         started = datetime(2026,11,20,0,0,1,tzinfo=timezone.utc)
+        marker = '<!-- qf-field-run:'+'a'*24+' -->'
         capture = {'stdout':json.dumps({'is_error':False,'result':'QF_FIELD_POST 40'}).encode()}
-        raw = json.loads(rest(40,'Claude·现场核证 09:00 JST\n本轮原件').stdout)
+        raw = json.loads(rest(40,'Claude·现场核证 09:00 JST\n本轮原件\n'+marker).stdout)
         raw.update(created_at='2026-11-20T00:00:01Z',updated_at='2026-11-20T00:00:01Z')
         with patch.object(L,'_json_command',return_value=raw) as fetch:
-            value = L.verify_field_publication(228,started,capture)
+            value = L.verify_field_publication(228,started,marker,capture)
         fetch.assert_called_once_with([L.GH,'api',f'repos/{L.REPOSITORY}/issues/comments/40'])
         self.assertEqual(value,dict(status='VERIFIED',comment_id=40,url=raw['html_url'],
             issue_number=228,updated_at=raw['updated_at'],body_sha256=hashlib.sha256(raw['body'].encode()).hexdigest()))
@@ -703,10 +704,12 @@ class ClaudeLaunch(unittest.TestCase):
         for change in ({'created_at':'2026-11-20T00:00:00Z'},
                 {'issue_url':raw['issue_url'].replace('/228','/229')},
                 {'body':'其他来源'},
+                {'body':raw['body'].replace(marker,'<!-- qf-field-run:'+'b'*24+' -->')},
+                {'body':raw['body']+'\n'+marker},
                 {'id':41,'html_url':raw['html_url'].replace('-40','-41')}):
             with self.subTest(change=change), patch.object(L,'_json_command',return_value=dict(raw,**change)):
                 with self.assertRaises(ValueError):
-                    L.verify_field_publication(228,started,capture)
+                    L.verify_field_publication(228,started,marker,capture)
 
     def test_real_process_delivery_and_success_or_failure_control_checkpoint(self):
         for returncode in (0,7):
@@ -716,7 +719,8 @@ class ClaudeLaunch(unittest.TestCase):
                 args=['launcher','field-check','--claude','/fixed/claude','--project',folder,'--logs',folder,'--settings',str(settings),'--evidence',folder]
                 code="import sys,json;r=json.load(sys.stdin);print(json.dumps({'is_error':False,'result':'QF_COMMENT_READ '+json.dumps({'read_through':r['read_receipt_contract']['read_through'],'unresolved':[11]})+'\\nQF_FIELD_POST 40'}));sys.exit("+str(returncode)+")"
                 original_api = self.api([page([11])])
-                published = json.loads(rest(40,'Claude·现场核证 09:00 JST\n本轮原件').stdout)
+                nonce = 'a'*24
+                published = json.loads(rest(40,f'Claude·现场核证 09:00 JST\n本轮原件\n<!-- qf-field-run:{nonce} -->').stdout)
                 published.update(created_at='2026-11-20T00:00:01Z',updated_at='2026-11-20T00:00:01Z')
                 def api(command,**kwargs):
                     if command[2]==f'repos/{L.REPOSITORY}/issues/comments/40':
@@ -724,6 +728,7 @@ class ClaudeLaunch(unittest.TestCase):
                     return original_api(command,**kwargs)
                 with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
                      patch.object(L.subprocess,'run',side_effect=api), \
+                     patch.object(L.secrets,'token_hex',return_value=nonce), \
                      patch.object(L,'field_command',return_value=[sys.executable,'-c',code]):
                     self.assertEqual(L.main(),returncode)
                 path=root/L.STATE_NAME
@@ -814,7 +819,9 @@ class FieldAuthPreflight(unittest.TestCase):
             self.assertFalse((root/'quant-fabric-claude-field-check.stdout.log').exists())
 
     def test_next_invocation_recovers_and_only_real_model_ack_advances(self):
-        with tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True):
+        nonce='b'*24
+        with tempfile.TemporaryDirectory() as folder,patch.dict(L.os.environ,{},clear=True), \
+                patch.object(L.secrets,'token_hex',return_value=nonce):
             root=Path(folder);cli,settings,status,args=self.fixture(root)
             state=root/L.STATE_NAME;state.write_text(json.dumps(saved()))
             with patch.object(sys,'argv',args),patch.object(L.os,'chdir'),patch.object(L,'fast_forward'), \
@@ -828,7 +835,8 @@ class FieldAuthPreflight(unittest.TestCase):
             calls=[json.loads(line) for line in (root/'calls.jsonl').read_text().splitlines()]
             self.assertEqual(len(calls),3)
             dirs=(root,root,Path.home()/'Library/LaunchAgents',Path.home()/'.local/state/quant-fabric/backups/research01')
-            self.assertEqual(calls[-1],L.field_command(str(cli),root,settings,dirs,issue=228)[1:])
+            marker=f'<!-- qf-field-run:{nonce} -->'
+            self.assertEqual(calls[-1],L.field_command(str(cli),root,settings,dirs,issue=228,publication_marker=marker)[1:])
 
     def test_api_provider_or_settings_context_ambiguity_keeps_original_path(self):
         with tempfile.TemporaryDirectory() as folder:
