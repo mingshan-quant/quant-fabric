@@ -1,6 +1,6 @@
 """Offline filesystem/Core combinations; no Docker, research, key or network."""
 from pathlib import Path
-import contextlib, copy, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
+import ast, contextlib, copy, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
 import subprocess, sys, tarfile, tempfile, unittest, zlib
 import threading
 from types import SimpleNamespace
@@ -1672,6 +1672,60 @@ class Backups(unittest.TestCase):
   self.assertEqual(partial.read_bytes(),b"original partial")
   verified=B.decode((directory/"LATEST_VERIFIED.json").read_bytes())
   self.assertEqual(verified["history"][0]["run_id"],outcome["run_id"])
+
+ def test_guest_restore_then_transfer_resumes_same_archive_after_interruption(self):
+  source,runtime,_,cursor,plist,_,_,fake=self.paired()
+  directory=self.root/"backups";stage=self.root/"staged";stage.mkdir()
+  archive=stage/"archive.tar.gz"
+  first=B.once(plist,directory,fake)
+  self.assertEqual(first["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  lifecycle=[];offsets=[];interrupted=False
+  def runner(argv,**kwargs):
+   nonlocal interrupted
+   code=argv[-1]
+   def okay(value=None):
+    return subprocess.CompletedProcess(argv,0,B.wire(value)if value is not None else b"",b"")
+   if "qf.backup.purpose=capture" in argv and "proof=capture_guest_archive" in code:
+    lifecycle.append("capture")
+    with patch.object(B,"core_modules",return_value=(S,F)):
+     return okay(B.capture_guest_archive(source,archive))
+   if "qf.backup.purpose=restore" in argv and "proof=restore_guest_archive" in code:
+    lifecycle.append("restore")
+    self.assertNotIn("--interactive",argv)
+    with patch.object(B,"core_modules",return_value=(S,F)):
+     return okay(B.restore_guest_archive(archive,B.guest_archive_pin(archive),stage/"restored"))
+   if "qf.backup.purpose=transfer" in argv:
+    self.assertEqual(lifecycle,["capture","restore"])
+    mounts=[argv[i+1]for i,arg in enumerate(argv)if arg=="--mount"]
+    self.assertEqual(len(mounts),1)
+    self.assertTrue(mounts[0].endswith(",dst=/restore,readonly,volume-nocopy"))
+    line=next(line.strip()for line in code.splitlines()
+      if line.strip().startswith("guest_archive_range(Path("))
+    args=ast.parse(line).body[0].value.args
+    pin,offset,prefix=(ast.literal_eval(arg)for arg in args[1:4]);offsets.append((offset,prefix))
+    if len(offsets)==2 and not interrupted:
+     interrupted=True;kwargs["stdout"].write(b"unknown short transfer")
+     raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
+    B.guest_archive_range(archive,pin,offset,prefix,kwargs["stdout"])
+    return okay()
+   return fake(argv,**kwargs)
+  with patch.object(B,"MINI_TRANSFER_CHUNK",512):
+   pending=B.once(plist,directory,runner,guest_stage=True)
+   run=pending["run_id"]
+   self.assertEqual((pending["state"],pending["received_bytes"]),("TRANSFER_PENDING",512))
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   prefix=(directory/(run+".partial")).read_bytes()
+   self.assertEqual(prefix,archive.read_bytes()[:512])
+   with B.snapshot_boundary(runtime,timeout=0):pass
+   complete=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual(lifecycle,["capture","restore"])
+  self.assertIn((512,B.sha(prefix)),offsets[2:])
+  self.assertEqual((complete["state"],complete["run_id"]),("VERIFIED",run))
+  self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
+  receipt=B.decode((directory/(run+".verified.json")).read_bytes())
+  self.assertEqual(receipt["restore"]["cursor"],cursor)
+  self.assertFalse(fake.volumes)
 
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"

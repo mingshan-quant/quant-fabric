@@ -10,9 +10,11 @@ HUB_LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
 LIMITS = dict(HUB_LIMITS, data=18000000000, gzip=20000000000, archive=18000000000)
 # Mini's research and paper data share one capture/restore envelope.
 MINI_LIMITS = dict(LIMITS, data=32_000_000_000, files=680_000, manifest=224_000_000, gzip=35_000_000_000)
-MINI_PHASE_TIMEOUT = {"capture":840, "restore":1200}
+MINI_PHASE_TIMEOUT = {"capture":840, "restore":1200, "transfer":90}
 MINI_CAPTURE_TIMEOUT_EXIT = 124
-MINI_PHASES = ("capture", "init", "restore", "paper-owners")
+MINI_PHASES = ("capture", "init", "restore", "paper-owners", "transfer")
+MINI_TRANSFER_CHUNK = 16*1048576
+MINI_TRANSFER_SECONDS = 1800
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
@@ -1074,6 +1076,50 @@ def restore_stream(source,dest,limits=None,modules=None):
   return restore_tree(archive,dest,limits,modules)
 
 
+def guest_archive_pin(path):
+ with archive_reader(path) as original:
+  identity=list(ident(os.fstat(original.fileno())))
+  pin=archive_pin(path)
+  need(pin["bytes"]==identity[2] and 0<pin["bytes"]<=MINI_LIMITS["archive"],"GUEST_ARCHIVE_BOUND")
+  return dict(pin,identity=identity)
+
+def capture_guest_archive(root,path,**sources):
+ need(not list(path.parent.iterdir()),"EMPTY_GUEST_STAGE")
+ fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+ with os.fdopen(fd,"wb") as out:
+  capture_consistent(root,out,**sources)
+  out.flush();os.fchmod(out.fileno(),0o400);os.fsync(out.fileno())
+ fsync_dir(path.parent)
+ return guest_archive_pin(path)
+
+def restore_guest_archive(path,expected,dest):
+ need(guest_archive_pin(path)==expected,"GUEST_ARCHIVE_CHANGED")
+ dest.mkdir(mode=0o700)
+ with archive_reader(path) as original:
+  need(list(ident(os.fstat(original.fileno())))==expected["identity"],"GUEST_ARCHIVE_CHANGED")
+  proof=restore_tree(original,dest)
+ fsync_dir(dest.parent)
+ return proof
+
+def guest_archive_range(path,expected,offset,prefix,out):
+ need(type(offset)is int and 0<=offset<expected["bytes"],"GUEST_TRANSFER_OFFSET")
+ with archive_reader(path) as original:
+  need(list(ident(os.fstat(original.fileno())))==expected["identity"],"GUEST_ARCHIVE_CHANGED")
+  if prefix is not None:
+   need(hexval(prefix),"GUEST_TRANSFER_PREFIX")
+   check=hashlib.sha256();remaining=offset
+   while remaining:
+    block=original.read(min(1048576,remaining));need(block,"GUEST_TRANSFER_SHORT")
+    check.update(block);remaining-=len(block)
+   need(check.hexdigest()==prefix,"GUEST_TRANSFER_PREFIX")
+  original.seek(offset)
+  remaining=min(MINI_TRANSFER_CHUNK,expected["bytes"]-offset)
+  while remaining:
+   block=original.read(min(1048576,remaining));need(block,"GUEST_TRANSFER_SHORT")
+   need(out.write(block)==len(block),"GUEST_TRANSFER_SHORT")
+   remaining-=len(block)
+  out.flush()
+
 def restore_frozen_paper_owners(dest):
     """Restore the fixed Linux ownership only in the disposable restore volume."""
     dest = Path(dest)
@@ -1102,14 +1148,15 @@ def restore_frozen_paper_owners(dest):
 
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
-  streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
+  streamed_data_file,data_file_pin,archive_reader,archive_pin,fsync_dir,exclusive,safe_name,
   verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
-  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
+  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners,
+  guest_archive_pin,capture_guest_archive,restore_guest_archive,guest_archive_range)
 
 def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,unsigned_journal_source=None,
-                  model_source_root=None,model_source_manifest=None):
+                  model_source_root=None,model_source_manifest=None,guest_pin=None,transfer=None,staged=False):
  text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time,sqlite3,tempfile\n"
   +"MINI_LIMITS=LIMITS="+repr(MINI_LIMITS)+"\nRW="+repr(RW)+"\nMANIFEST="+repr(MANIFEST)+"\nJOURNAL="+repr(JOURNAL)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\nUNSIGNED_DIR="+repr(UNSIGNED_DIR)+"\nUNSIGNED_JOURNAL="+repr(UNSIGNED_JOURNAL)+"\n"
@@ -1117,20 +1164,26 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   +"PROSPECTIVE_PAPER="+repr(PROSPECTIVE_PAPER)+"\nPROSPECTIVE_PUBLIC="+repr(PROSPECTIVE_PUBLIC)+"\n"
   +"PROSPECTIVE_QUALIFICATION_ORIGINALS="+repr(PROSPECTIVE_QUALIFICATION_ORIGINALS)+"\n"
   +"RETURN_PAPER_ORIGINALS="+repr(RETURN_PAPER_ORIGINALS)+"\n"
+  +"MINI_TRANSFER_CHUNK="+repr(MINI_TRANSFER_CHUNK)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in (*HELPER_FUNCTIONS,hub_sql_summary)))
  if action=="source":tail="proof=verify_source(Path('/qf/runtime'),*%r)"%(expected,)
  elif action=="capture":
-  tail="capture_consistent(Path('/backup'),sys.stdout.buffer"
+  tail=("proof=capture_guest_archive(Path('/backup'),Path('/restore/archive.tar.gz')" if staged
+        else "capture_consistent(Path('/backup'),sys.stdout.buffer")
   if paper_volume:tail+=",paper_root=Path('/paper-source'),paper_volume="+repr(paper_volume)
   if paper_prospective:tail+=",paper_prospective="+repr(('/paper-prospective',*paper_prospective))
   if unsigned_journal_source:tail+=",unsigned_journal="+repr(('/unsigned-source',unsigned_journal_source))
   if model_source_root is not None:tail+=",paper_model_source=model_source"
   tail+=")"
  elif action=="paper-owners":
-  tail="print(json.dumps(restore_frozen_paper_owners(Path('/restore'))))"
+  tail="print(json.dumps(restore_frozen_paper_owners(Path(%r))))"%("/restore/restored"if staged else"/restore")
+ elif action=="transfer":
+  need(staged and guest_pin is not None and transfer is not None,"GUEST_TRANSFER_SCOPE")
+  tail="guest_archive_range(Path('/restore/archive.tar.gz'),%r,%r,%r,sys.stdout.buffer)"%(guest_pin,*transfer)
  else:
   need(action=="restore","HELPER_ACTION")
-  tail="proof=restore_stream(sys.stdin.buffer,Path('/restore'))"
+  tail=("proof=restore_guest_archive(Path('/restore/archive.tar.gz'),%r,Path('/restore/restored'))"%guest_pin if staged
+        else "proof=restore_stream(sys.stdin.buffer,Path('/restore'))")
  if model_source_root is not None:
   need(hexval(model_source_manifest),"PAPER_MODEL_SOURCE_PIN")
   probe="paper_model_binding(Path(%r),%r)"%(model_source_root,model_source_manifest)
@@ -1139,20 +1192,20 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   if action=="restore":tail+=";need(proof.get('paper_model_source')==model_source,'PAPER_MODEL_SOURCE_RESTORE')"
  elif action=="restore":
   tail+=";need('paper_model_source' not in proof,'PAPER_MODEL_SOURCE_RESTORE_SCOPE')"
- if action in("source","restore"):tail+=";print(json.dumps(proof,sort_keys=True))"
+ if action in("source","restore")or(staged and action=="capture"):tail+=";print(json.dumps(proof,sort_keys=True))"
  if action in("capture","restore")and expected is not None:
   # A stopped resident cannot exec the source probe. Keep it inside the same
   # read-only capture/restore helpers, before Core imports and after their work.
   probe="verify_source(Path('/code'),*%r)"%(expected,)
   tail=probe+";"+tail+";"+probe
  deadline_cleanup=""
- if action=="capture":
+ if action in("capture","transfer"):
   # A timed-out Docker client can leave its container holding both fences.
   # Exit inside the helper, including during a blocked write. Flushing a
   # partial archive in the signal handler could wait on the same broken pipe.
   text+=("\nimport signal\n"
          f"signal.signal(signal.SIGALRM,lambda *_:os._exit({MINI_CAPTURE_TIMEOUT_EXIT}))\n"
-         f"signal.setitimer(signal.ITIMER_REAL,{MINI_PHASE_TIMEOUT['capture']-15!r})\n")
+         f"signal.setitimer(signal.ITIMER_REAL,{MINI_PHASE_TIMEOUT[action]-15!r})\n")
   tail+=";sys.stdout.buffer.flush()"
   deadline_cleanup="finally:\n signal.setitimer(signal.ITIMER_REAL,0)\n"
  return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND','WAIT_BUSY') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"+deadline_cleanup
@@ -1305,10 +1358,12 @@ class Docker:
    except Exception as e:raise Refusal("PHASE_DIAGNOSTIC_PERSISTENCE_UNKNOWN",True)from e
   return result
  def remove_volume(self,name,run):
+  self.check_restore_volume(name,run)
+  if self.call(["volume","rm",name]).returncode:raise Refusal("RESTORE_VOLUME_REMOVE_UNKNOWN",True)
+ def check_restore_volume(self,name,run):
   r=self.call(["volume","inspect",name]);need(r.returncode==0,"RESTORE_VOLUME_INSPECT")
   rows=decode(r.stdout);need(len(rows)==1 and rows[0]["Name"]==name and rows[0].get("Labels")=={
    "qf.backup.run_id":run,"qf.backup.purpose":"restore"},"RESTORE_VOLUME_OWNER")
-  if self.call(["volume","rm",name]).returncode:raise Refusal("RESTORE_VOLUME_REMOVE_UNKNOWN",True)
 
 def read_index(directory):
  p=directory/"LATEST_VERIFIED.json"
@@ -1480,23 +1535,88 @@ def retain_interrupted_capture(directory,prior,run,docker,before):
  need(read_file(receipt,1048576)==retained,"CAPTURE_RESUME_ORIGINAL_CHANGED")
  return dict(run_id=run,receipt=receipt.name,sha256=sha(retained))
 
+def receive_guest_archive(docker,run,image,volume,partial,expected):
+ """Receive one immutable guest archive without a writable live data mount."""
+ need(type(expected)is dict and set(expected)=={"bytes","sha256","identity"}
+  and type(expected["bytes"])is int and 0<expected["bytes"]<=MINI_LIMITS["archive"]
+  and hexval(expected["sha256"]) and type(expected["identity"])is list
+  and len(expected["identity"])==6 and all(type(n)is int for n in expected["identity"])
+  and expected["identity"][2]==expected["bytes"] and expected["identity"][5]==0o400,
+  "GUEST_ARCHIVE_DESCRIPTOR")
+ docker.check_restore_volume(volume,run)
+ if not os.path.lexists(partial):exclusive(partial,b'')
+ local=archive_pin(partial);offset=local["bytes"];prefix=local["sha256"]
+ need(offset<=expected["bytes"],"GUEST_TRANSFER_BOUND")
+ deadline=time.monotonic()+MINI_TRANSFER_SECONDS
+ while offset<expected["bytes"]:
+  # Start only a bounded chunk within this invocation. Hub runs independently
+  # after this Mini invocation and retains its own pending-state policy.
+  if time.monotonic()+MINI_PHASE_TIMEOUT["transfer"]>=deadline:return offset
+  length=min(MINI_TRANSFER_CHUNK,expected["bytes"]-offset)
+  with tempfile.TemporaryFile(dir=partial.parent) as scratch:
+   try:
+    result=docker.helper(run,"transfer",image,
+     ["type=volume,src="+volume+",dst=/restore,readonly,volume-nocopy"],
+     helper_source("transfer",guest_pin=expected,transfer=(offset,prefix),staged=True),stdout=scratch)
+   except Refusal as error:
+    if error.code=="DOCKER_RESULT_UNKNOWN":return offset
+    raise
+   if result.returncode==MINI_CAPTURE_TIMEOUT_EXIT:return offset
+   need(result.returncode==0,"GUEST_TRANSFER_REJECTED")
+   need(scratch.tell()==length,"GUEST_TRANSFER_SHORT")
+   scratch.seek(0)
+   with os.fdopen(os.open(partial,os.O_WRONLY|os.O_APPEND|os.O_NOFOLLOW),'ab') as out:
+    before=os.fstat(out.fileno());token=ident(before)[:2]
+    need(ident(before)==ident(partial.lstat()) and stat.S_ISREG(before.st_mode) and before.st_nlink==1
+     and before.st_uid==os.getuid() and stat.S_IMODE(before.st_mode)==0o600
+     and before.st_size==offset,"GUEST_TRANSFER_LOCAL_CHANGED")
+    while True:
+     block=scratch.read(1048576)
+     if not block:break
+     need(out.write(block)==len(block),"GUEST_TRANSFER_SHORT")
+    out.flush();os.fsync(out.fileno())
+    after=os.fstat(out.fileno())
+    need(ident(after)[:2]==token and ident(after)==ident(partial.lstat())
+     and after.st_size==offset+length,"GUEST_TRANSFER_LOCAL_CHANGED")
+  offset+=length;prefix=None
+ need(archive_pin(partial)=={k:expected[k] for k in ("bytes","sha256")},"GUEST_TRANSFER_HASH")
+ return offset
+
+def cleanup_guest_volume(docker,run):
+ need(hexval(run,32),"GUEST_TRANSFER_RUN")
+ name="qf-backup-restore-"+run
+ result=docker.call(["volume","inspect","--format","{{.Name}}",name])
+ if (result.returncode==1 and not result.stdout.strip()
+  and (result.stderr or b"").strip().lower()==("Error response from daemon: get "+name+": no such volume").lower().encode()):
+  return
+ docker.remove_volume(name,run)
+
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None,
-         model_source_manifest=None,resume_capture=None):
+         model_source_manifest=None,resume_capture=None,guest_stage=False):
  directory=private_dir(directory)
  with backup_lock(directory):
   statepath=directory/"RUN_STATE.json"
-  prior_raw=None
+  prior_raw=None;continuing=False
   if statepath.exists():
    prior_raw=read_file(statepath,524288);prior=decode(prior_raw)
+   continuing=guest_stage and resume_capture is None and prior.get("state")=="GUEST_TRANSFERRING"
    if resume_capture is None:
-    need(prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
+    need(continuing or prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
   else:need(resume_capture is None,"CAPTURE_RESUME_RUN")
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
   selected=selector(plist,allow_stopped=True)
   docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d),model_source_manifest)
+  if prior_raw is not None and prior.get("guest_cleanup_pending"):
+   need(prior.get("state")=="VERIFIED"and index["history"]and index["history"][0]["run_id"]==prior.get("run_id"),
+    "GUEST_CLEANUP_PREIMAGE")
+   cleanup_guest_volume(docker,prior["run_id"])
+   prior["guest_cleanup_pending"]=False
+   cleaned=wire(prior);cas(statepath,cleaned,sha(prior_raw));prior_raw=cleaned
   before=docker.current(selected)
   prospective=paper_capture_scope(before,paper_volume,paper_prospective)
-  paper=docker.paper_source(paper_volume,before)if paper_volume else None;run=uuid.uuid4().hex
+  paper=docker.paper_source(paper_volume,before)if paper_volume else None
+  run=prior["run_id"] if continuing else uuid.uuid4().hex
+  need(hexval(run,32),"GUEST_TRANSFER_RUN")
   prospective_source=None
   if prospective:
    prospective_source=docker.paper_source(prospective['volume'],before,prospective['cohort'])
@@ -1509,13 +1629,31 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   if unsigned_source:state['unsigned_journal_source']=unsigned_source
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
-  cas(statepath,wire(state),sha(prior_raw)if prior_raw is not None else None)
+  if continuing:
+   need(all(prior.get(k)==state.get(k) for k in
+    ("instance","last_verified","paper_source","paper_prospective","unsigned_journal_source")),"GUEST_TRANSFER_SOURCE_CHANGED")
+   state=prior
+  else:cas(statepath,wire(state),sha(prior_raw)if prior_raw is not None else None)
   partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz")
-  volume="qf-backup-restore-"+run;volume_known=False
+  volume="qf-backup-restore-"+run;volume_known=continuing
+  restore_mount="type=volume,src="+volume+",dst=/restore"
   def status(name,reason=None):
    state.update(state=name,at_epoch=time.time())
    if reason:state["reason"]=reason
    cas(statepath,wire(state),sha(read_file(statepath,524288)));return state
+  def init_restore():
+   nonlocal volume_known
+   r=docker.call(["volume","inspect",volume])
+   if r.returncode==0 or b"no such volume"not in r.stderr.lower():raise Refusal("RESTORE_VOLUME_UNKNOWN",True)
+   r=docker.call(["volume","create","--label","qf.backup.run_id="+run,"--label","qf.backup.purpose=restore",volume])
+   if r.returncode:raise Refusal("RESTORE_VOLUME_CREATE_UNKNOWN",True)
+   volume_known=True
+   # Only the new, labeled empty volume is writable by root.
+   init=("from pathlib import Path;import os\np=Path('/restore')\n"
+    "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
+    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(MINI_LIMITS["archive"]+MINI_LIMITS["data"]+MINI_LIMITS["manifest"]))
+   r=docker.helper(run,"init",before["image"],[restore_mount],init,root=True)
+   need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
   try:
    dm="type=volume,src="+before["data"]+",dst=/backup,readonly"
    cm="type=volume,src="+before["code"]+",dst=/code,readonly,volume-subpath=runtime"
@@ -1530,19 +1668,48 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    if paper:mounts+=["type=volume,src="+paper_volume+",dst=/paper-source,readonly"]
    if prospective:mounts+=["type=volume,src="+prospective['volume']+",dst=/paper-prospective,readonly,volume-nocopy"]
    if unsigned_source:mounts+=["type=volume,src="+unsigned_source['volume']+",dst=/unsigned-source,readonly,volume-nocopy"]
-   fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
-   with os.fdopen(fd,"wb")as out:
-    r=docker.helper(run,"capture",before["image"],mounts,
-     helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective,
-                   unsigned_journal_source=unsigned_source,model_source_root=model_source_root,
-                   model_source_manifest=model_source_manifest),stdout=out,paper=bool(paper))
-    out.flush();os.fsync(out.fileno())
-   if r.returncode==MINI_CAPTURE_TIMEOUT_EXIT:
-    raise Refusal("MINI_CAPTURE_DEADLINE",True)
-   if r.returncode:
-    reason=r.stderr.strip().splitlines()[-1:]
-    raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
-   with archive_reader(partial)as source:meta=validate_archive(source)
+   if not continuing:
+    capture=helper_source("capture",source_check,paper_volume=paper_volume,paper_prospective=paper_prospective,
+     unsigned_journal_source=unsigned_source,model_source_root=model_source_root,
+     model_source_manifest=model_source_manifest,staged=guest_stage)
+    if guest_stage:
+     init_restore()
+     r=docker.helper(run,"capture",before["image"],mounts+[restore_mount],capture,paper=bool(paper))
+    else:
+     fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+     with os.fdopen(fd,"wb")as out:
+      r=docker.helper(run,"capture",before["image"],mounts,capture,stdout=out,paper=bool(paper))
+      out.flush();os.fsync(out.fileno())
+    if r.returncode==MINI_CAPTURE_TIMEOUT_EXIT:
+     raise Refusal("MINI_CAPTURE_DEADLINE",True)
+    if r.returncode:
+     reason=r.stderr.strip().splitlines()[-1:]
+     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
+    if guest_stage:
+     state["guest_archive"]=decode(r.stdout)
+     r=docker.helper(run,"restore",before["image"],[restore_mount,cm,deps]+model_mounts,
+      helper_source("restore",source_check,model_source_root=model_source_root,model_source_manifest=model_source_manifest,
+       staged=True,guest_pin=state["guest_archive"]))
+     need(r.returncode==0,"ISOLATED_RESTORE_FAILED")
+     state["guest_restore"]=decode(r.stdout)
+     need(state["guest_restore"].get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
+     status("GUEST_TRANSFERRING")
+   local_archive=partial
+   if guest_stage:
+    expected=state["guest_archive"];proof=state["guest_restore"]
+    need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
+    if os.path.lexists(captured):
+     need(not os.path.lexists(partial)and archive_pin(captured)=={k:expected[k] for k in ("bytes","sha256")},
+      "GUEST_TRANSFER_HASH")
+     local_archive=captured
+    else:
+     offset=receive_guest_archive(docker,run,before["image"],volume,partial,expected)
+     if offset<expected["bytes"]:
+      state["received_bytes"]=offset
+      status("GUEST_TRANSFERRING")
+      return dict(state="TRANSFER_PENDING",run_id=run,received_bytes=offset,total_bytes=expected["bytes"],
+       previous_verified_retained=state["previous_verified_retained"])
+   with archive_reader(local_archive)as source:meta=validate_archive(source)
    if model_source_root:
     need(paper_model_record(meta.get("paper_model_source"))["manifest"]==model_source_manifest,"PAPER_MODEL_SOURCE_PIN")
    need(meta.get('unsigned_journal_source')==unsigned_source,'UNSIGNED_JOURNAL_CAPTURE_SCOPE')
@@ -1550,30 +1717,25 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     need(docker.unsigned_journal_source(unsigned_journal_volume,before,paper_volume,prospective)==unsigned_source,
       'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    state['captured_inventory']=captured_inventory(meta)
-   captured_pin=archive_pin(partial)
+   captured_pin=archive_pin(local_archive)
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_CAPTURE")
-   os.rename(partial,captured);fsync_dir(directory);status("CAPTURED")
-   r=docker.call(["volume","inspect",volume])
-   if r.returncode==0 or b"no such volume"not in r.stderr.lower():raise Refusal("RESTORE_VOLUME_UNKNOWN",True)
-   r=docker.call(["volume","create","--label","qf.backup.run_id="+run,"--label","qf.backup.purpose=restore",volume])
-   if r.returncode:raise Refusal("RESTORE_VOLUME_CREATE_UNKNOWN",True)
-   volume_known=True
-   # Explicit guards, including under -O; only this newly created, labeled empty volume is mounted.
-   init=("from pathlib import Path;import os\np=Path('/restore')\n"
-    "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
-    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(MINI_LIMITS["archive"]+MINI_LIMITS["data"]+MINI_LIMITS["manifest"]))
-   r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
-   need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
-   with archive_reader(captured)as source:
-    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps]+model_mounts,
-     helper_source("restore",source_check,model_source_root=model_source_root,model_source_manifest=model_source_manifest),input=source)
-   need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
+   if local_archive==partial:os.rename(partial,captured);fsync_dir(directory)
+   if not guest_stage:
+    status("CAPTURED")
+    init_restore()
+    with archive_reader(captured)as source:
+     r=docker.helper(run,"restore",before["image"],[restore_mount,cm,deps]+model_mounts,
+      helper_source("restore",source_check,model_source_root=model_source_root,model_source_manifest=model_source_manifest),input=source)
+    need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED"and proof.get("paper_volume")==paper_volume
     and proof.get("paper_prospective")==prospective
     and (not prospective or proof.get("paper_qualification_originals")is True),"FULL_RESTORE_REQUIRED")
+   if guest_stage:
+    need(proof.get("files")==len(meta["files"])and proof.get("logical_bytes")==meta["logical_bytes"],
+     "GUEST_RESTORE_ARCHIVE_SCOPE")
    if model_source_root:
     restored_model=proof.get("paper_model_source")
     need(restored_model==meta["paper_model_source"] and (source_check is not None
@@ -1587,20 +1749,26 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
       'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    frozen_members=sum(frozen_paper_spec(n)is not None for ns in (meta["directories"],meta["files"]) for n in ns)
    if frozen_members:
-    r=docker.helper(run,"paper-owners",before["image"],["type=volume,src="+volume+",dst=/restore"],
-     helper_source("paper-owners"),root=True)
+    r=docker.helper(run,"paper-owners",before["image"],[restore_mount],
+     helper_source("paper-owners",staged=guest_stage),root=True)
     need(r.returncode==0 and decode(r.stdout)==frozen_members,"PAPER_FROZEN_RESTORE_OWNERS")
     proof["frozen_paper_members_with_verified_owners"]=frozen_members
-   docker.remove_volume(volume,run);volume_known=False
+   if not guest_stage:docker.remove_volume(volume,run);volume_known=False
    need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
+   if guest_stage:state["guest_cleanup_pending"]=True
    status("VERIFIED")
+   if guest_stage:
+    try:cleanup_guest_volume(docker,run)
+    except Refusal:return state
+    state["guest_cleanup_pending"]=False;volume_known=False
    state['storage_reclaim']=reclaim_storage(selected,runner)
    return status("VERIFIED")
   except Exception as error:
-   unknown=isinstance(error,Refusal)and error.unknown;code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
+   unknown=(isinstance(error,Refusal)and error.unknown)or state.get("state")=="GUEST_TRANSFERRING"
+   code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
    if(directory/(run+".verified.json")).exists():unknown=True
    if not unknown:
     if volume_known:
@@ -2525,10 +2693,12 @@ def main(argv=None):
  parser.add_argument("--paper-model-source-manifest",metavar="SHA256")
  parser.add_argument("--unsigned-journal-volume")
  parser.add_argument("--resume-capture",metavar="RUN_ID")
+ parser.add_argument("--guest-stage",action="store_true",help="Verify the Mini restore in the VM before receiving the archive")
  args=parser.parse_args(argv)
  if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
  if args.resume_capture is not None and (not args.once or args.hub_ssh_config or not hexval(args.resume_capture,32)):
   parser.error("--resume-capture requires --once, a Mini run ID and no Hub operation")
+ if args.guest_stage and not args.once:parser.error("--guest-stage requires --once")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
   hub=hub or code.startswith('HUB_')
@@ -2550,7 +2720,7 @@ def main(argv=None):
  try:
   capture_options=dict(paper_volume=args.paper_volume,paper_prospective=args.paper_prospective,
                        unsigned_journal_volume=args.unsigned_journal_volume,model_source_manifest=args.paper_model_source_manifest)
-  v=inspect_backup(args.agent_plist,args.backup_dir,**capture_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,resume_capture=args.resume_capture,**capture_options)
+  v=inspect_backup(args.agent_plist,args.backup_dir,**capture_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,resume_capture=args.resume_capture,guest_stage=args.guest_stage,**capture_options)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
@@ -2558,7 +2728,7 @@ def main(argv=None):
  except Exception as e:
   v=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
- if (args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY')
+ if (args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY','TRANSFER_PENDING')
   and (args.resume_capture is None or hexval(v.get('run_id'),32))):report_failure(v)
  if args.once and v['state']=='WAIT_BUSY':report_busy(v)
  # Serial sources retain their own locks and prerequisites; neither needs the other's success.
@@ -2571,6 +2741,6 @@ def main(argv=None):
   if hub['state']=='WAIT_BUSY':report_busy(hub,hub=True)
   v=dict(hub,mini=v,hub=hub)if hub['state']!='VERIFIED'else dict(v,hub=hub)
  if startup_alarm is not None:v['startup_alarm']=startup_alarm
- print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED')else 2
+ print(json.dumps(v,sort_keys=True));return 0 if v['state']in('INSPECTED_NO_WRITE','VERIFIED','TRANSFER_PENDING')else 2
 
 if __name__=="__main__":raise SystemExit(main())
