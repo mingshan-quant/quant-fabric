@@ -646,12 +646,15 @@ def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_siz
     scanned = page["counts"]["proposed"]
     budget = receipt["scan_budget"]
     ceiling = receipt["pilot_budget"]
+    limits = receipt["selected_page_limits"]
     if (any(type(n) is not int for n in (scanned, budget["scanned"], budget["limit"], budget["remaining"],
-                                       ceiling["max_scanned"], ceiling["max_candidates"]))
-            or not 0 < len(candidates) <= min(ceiling["max_candidates"], block_size)
+                                       ceiling["max_scanned"], ceiling["max_candidates"],
+                                       limits["candidates"], limits["scan"]))
+            or not 0 < len(candidates) <= limits["candidates"] <= min(ceiling["max_candidates"], block_size)
             or not any(candidate["status"] == "PROPOSED" for candidate in candidates)
             or not 0 < scanned <= budget["scanned"] <= budget["limit"] <= ceiling["max_scanned"]
-            or budget["remaining"] != budget["limit"] - budget["scanned"]):
+            or budget["remaining"] != budget["limit"] - budget["scanned"]
+            or limits["scan"] != budget["remaining"] + scanned):
         raise ValueError("coarse_allocation_budget")
 
     def earlier(pin):
@@ -680,7 +683,7 @@ def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_siz
     # Check the selected coordinates and original dedup history before READY.
     # Revalidation is bounded to this page; it may never draw a larger successor.
     checked = generator.generate_page(campaign, universe, rows, cursor=cursor,
-                                      limit=len(candidates), scan_limit=scanned)
+                                      limit=limits["candidates"], scan_limit=limits["scan"])
     binding = ("counts", "invalids", "scanned_total", "emitted_total",
                "next_cursor", "space_size", "exhausted", "budget_exhausted")
     # Unrelated rows may change the coverage diagnostic between allocation
@@ -1872,7 +1875,7 @@ def _allocation_cursor(page, arm):
     if receipt.get("selected_arm_id") == arm:
         return page["next_cursor"]
     for skipped in receipt["skipped_pages"]:
-        if skipped["arm_id"] == arm and skipped["reason"] == "NO_NEW_PROPOSALS":
+        if skipped["arm_id"] == arm and skipped["reason"] in {"NO_NEW_PROPOSALS", "DATA_PENDING"}:
             return skipped["next_cursor"]
     raise ValueError("coarse_allocation_cursor")
 
@@ -1974,7 +1977,7 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
         page_pin = _coarse_seal(root, directory / (sha256(raw).hexdigest() + ".json"), page)
         arm_pages = dict(progress["arm_pages"])
         for skipped in decision["skipped_pages"]:
-            if skipped["reason"] == "NO_NEW_PROPOSALS":
+            if skipped["reason"] in {"NO_NEW_PROPOSALS", "DATA_PENDING"}:
                 arm_pages[skipped["arm_id"]] = page_pin
         if selected is not None:
             arm_pages[selected] = page_pin

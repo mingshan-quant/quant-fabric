@@ -260,14 +260,14 @@ def allocate_page(pool, history_rows, *, limit, scan_limit, previous=None):
         receipt["scan_budget"]["remaining"] = remaining_scan
         if not any(row["status"] == "PROPOSED" for row in page["candidates"]):
             reason = "DATA_PENDING" if page["candidates"] else "NO_NEW_PROPOSALS"
-            skipped = {"arm_id": arm["arm_id"], "reason": reason}
-            if not page["candidates"]:
-                skipped["next_cursor"] = page["next_cursor"]
+            skipped = {"arm_id": arm["arm_id"], "reason": reason,
+                       "next_cursor": page["next_cursor"]}
             receipt["skipped_pages"].append(skipped)
             if diagnostic_page is None:
                 diagnostic_page = (arm["arm_id"], page)
             continue
         receipt["selected_arm_id"] = arm["arm_id"]
+        receipt["selected_page_limits"] = {"candidates": limit, "scan": remaining_scan + scanned}
         # Preserve only prior scan debt not yet tried; successful ranking does
         # not force an equal-share round robin across all arms.
         receipt["unattempted_arms"] = [{"arm_id": row["arm_id"], "reason": "PRIOR_SCAN_DEBT"}
