@@ -2,10 +2,15 @@
 from copy import deepcopy
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
-from freqtrade.enums import RunMode
+from freqtrade.data.dataprovider import DataProvider
+from freqtrade.enums import CandleType, RunMode, TradingMode
+from freqtrade.optimize.backtesting import Backtesting
+from freqtrade.persistence import Trade
+from freqtrade.wallets import Wallets
 from producer.historical_panel_strategy import QFHistoricalPanel
 
 PAIRS = ['BNB/USDT:USDT', 'BTC/USDT:USDT', 'ETH/USDT:USDT']
@@ -58,6 +63,84 @@ class Panel(unittest.TestCase):
         for p in PAIRS:
             pd.testing.assert_frame_equal(before[p],self.signals(s,p).iloc[:900])
 
+    def test_stake_cap_uses_exact_previous_closed_bar_and_never_increases_stake(self):
+        setting = config()
+        setting["qf_panel_history"]["volatility_stake_cap"] = True
+        steps = np.where(np.arange(len(self.dates)) % 2, 1, -1)
+        for pair, volatility in zip(PAIRS, (.01, .02, .04)):
+            self.frames[pair]["close"] = 100 * np.exp(np.cumsum(steps * volatility))
+        strategy = self.strategy(setting)
+        noisy = PAIRS[-1]
+        entry = self.dates[745]
+
+        def stake(pair, frame, *, minimum=10, maximum=100):
+            strategy.dp.get_analyzed_dataframe = lambda pair, timeframe: (frame, None)
+            return strategy.custom_stake_amount(pair, entry, 100, 100, minimum, maximum, 1, None, "long")
+
+        frame = self.signals(strategy, noisy)
+        self.assertAlmostEqual(stake(noisy, frame.iloc[:745]), 50)
+        self.assertAlmostEqual(stake(noisy, frame.iloc[:746]), 50)
+        self.assertEqual(stake(noisy, frame.iloc[:745], minimum=55), 0)
+        self.assertEqual(stake(noisy, frame.iloc[:745], maximum=30), 30)
+        self.assertEqual(stake(noisy, frame.iloc[:744]), 0)
+        self.assertEqual(stake(noisy, frame.iloc[:745].drop(columns="panel_stake_fraction")), 0)
+        self.assertEqual(stake(PAIRS[0], self.signals(strategy, PAIRS[0]).iloc[:745]), 100)
+
+        self.frames[noisy].loc[745:, "close"] = np.arange(len(self.dates)-745) + 2
+        revised = self.signals(strategy, noisy)
+        self.assertAlmostEqual(stake(noisy, revised.iloc[:746]), 50)
+
+        # A peer with an intervening missing hour cannot silently count 168 rows
+        # as 168 contiguous hours, even when the rank endpoints are valid.
+        self.frames[PAIRS[0]] = self.frames[PAIRS[0]].drop(index=700)
+        self.assertEqual(stake(noisy, self.signals(strategy, noisy).iloc[:746]), 0)
+
+    def test_fixed_notional_ignores_volatility_inputs(self):
+        strategy = self.strategy()
+        self.assertEqual(strategy.custom_stake_amount(PAIRS[0], self.dates[745], 100, 100,
+                                                      10, 100, 1, None, "long"), 100)
+
+    def test_sdk_entry_and_wallet_do_not_fall_back_to_full_stake(self):
+        setting = dict(config(), stake_currency="USDT", stake_amount=100, dry_run_wallet=1000,
+                       tradable_balance_ratio=1.0, amend_last_stake_amount=False,
+                       trading_mode=TradingMode.FUTURES, candle_type_def=CandleType.FUTURES)
+        setting["qf_panel_history"]["volatility_stake_cap"] = True
+        strategy = self.strategy(setting)
+        strategy.max_open_trades = 3
+        strategy.order_types = {"entry": "market"}
+        minimum = 10
+        exchange = SimpleNamespace(get_proxy_coin=lambda: "USDT", get_max_leverage=lambda *_: 1,
+            get_min_pair_stake_amount=lambda *args, **kwargs: minimum,
+            get_max_pair_stake_amount=lambda *args, **kwargs: 1000)
+        case = Backtesting.__new__(Backtesting)
+        case.strategy = strategy
+        case.exchange = exchange
+        case.trading_mode = TradingMode.FUTURES
+        case.get_pair_precision = lambda *args: (.01, 4)
+        at = self.dates[745]
+        row = (at, 100, 102, 98)
+        pair = PAIRS[-1]
+        strategy.dp = DataProvider(setting, exchange)
+        with patch.object(Trade, "use_db", False):
+            case.wallets = Wallets(setting, exchange, is_backtest=True)
+            strategy.dp._set_cached_df(pair, "1h", pd.DataFrame({
+                "date": [self.dates[744], at], "panel_stake_fraction": [.5, 1.0]}),
+                CandleType.FUTURES)
+            strategy.dp._set_dataframe_max_index(pair, 2)
+            _, stake, _, _ = case.get_valid_entry_price_and_stake(
+                pair, row, 100, 0, "long", at.to_pydatetime(), None, None, "market", .01, 4)
+            self.assertEqual(stake, 50)
+
+            minimum = 55
+            self.assertIsNone(case._enter_trade(pair, row, "long"))
+            minimum = 10
+            strategy.dp._set_dataframe_max_index(pair, 0)
+            self.assertIsNone(case._enter_trade(pair, row, "long"))
+
+            with patch.object(strategy.dp, "get_analyzed_dataframe", side_effect=RuntimeError), \
+                    self.assertLogs("producer.historical_panel_strategy", level="WARNING"):
+                self.assertIsNone(case._enter_trade(pair, row, "long"))
+
     def test_thirteen_peers_are_consumed_by_actual_sdk_strategy_without_eight_coin_cap(self):
         pairs = [f'P{i:02d}/USDT:USDT' for i in range(13)]
         self.frames = {p:pd.DataFrame(dict(date=self.dates,
@@ -102,7 +185,8 @@ class Panel(unittest.TestCase):
         variants=[]
         for key,value in [('dry_run',False),('runmode',RunMode.LIVE),('timeframe','5m')]:
             c=config();c[key]=value;variants.append(c)
-        for k,v in [('lookback_hours',168.),('rebalance_hours',1),('pairs',PAIRS[::-1])]:
+        for k,v in [('lookback_hours',168.),('rebalance_hours',1),('pairs',PAIRS[::-1]),
+                    ('volatility_stake_cap',False),('volatility_stake_cap',1)]:
             c=config();c['qf_panel_history'][k]=v;variants.append(c)
         c=config();c['exchange']['pair_whitelist']=[PAIRS[0]];variants.append(c)
         for c in variants:

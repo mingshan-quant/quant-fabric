@@ -574,7 +574,7 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
     if 'datadir' not in plan['base_config']:
         raise ValueError('pit_native_template_datadir')
     cfg.update(timeframe=identity['timeframe'], dry_run=True, runmode=RunMode.BACKTEST,
-               qf_panel_history={k:identity[k] for k in ('pairs','lookback_hours','rebalance_hours')})
+               qf_panel_history=N.panel_history_config(identity))
     cfg['exchange']['pair_whitelist'] = identity['pairs']
     startup = QFHistoricalPanel(cfg).startup_candle_count
     if (clock(state['config']['start']) > start - startup*3600000

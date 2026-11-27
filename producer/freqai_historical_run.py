@@ -117,6 +117,9 @@ def recipe_key(spec):
     if plan.get('schema') != expected_schema:
         raise ValueError('historical_plan_schema')
     identity = dict(plan['recipe_identity'])
+    if 'volatility_stake_cap' in identity and (spec['backend'] != 'NATIVE_RULE_BACKTEST'
+            or identity['strategy'] != 'QFHistoricalPanel' or identity['volatility_stake_cap'] is not True):
+        raise ValueError('historical_panel_volatility_stake_cap')
     raw_funding = plan.get('raw_funding_manifest')
     if raw_funding is not None:
         if (type(raw_funding) is not dict or not re.fullmatch('[a-f0-9]{64}', str(raw_funding.get('sha256')))
@@ -355,6 +358,11 @@ def _panel_history_coverage(data, plan, as_of, funding, events):
             raise ValueError('historical_panel_funding_coverage')
         _trend_history_coverage(data, plan, as_of, required_warmup=PANEL_WARMUP_BARS,
                                 pair=pair, funding_events=events[pair])
+
+
+def panel_history_config(identity):
+    fields = ('pairs', 'lookback_hours', 'rebalance_hours', 'volatility_stake_cap')
+    return {key: identity[key] for key in fields if key in identity}
 
 
 def _validate_fee(plan, *, backend):
@@ -696,8 +704,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True):
             if 'residual_calibration' in identity:
                 config['qf_freqai_historical']['residual_calibration'] = identity['residual_calibration']
         elif panel:
-            config['qf_panel_history']=dict(lookback_hours=identity['lookback_hours'],
-                rebalance_hours=identity['rebalance_hours'],pairs=pairs)
+            config['qf_panel_history'] = panel_history_config(identity)
         elif generated:
             config['qf_return_history']=return_config
         else:

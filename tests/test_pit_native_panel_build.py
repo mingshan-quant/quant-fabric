@@ -20,7 +20,7 @@ class WiderPanelBuild(unittest.TestCase):
         plan = fixture.plan
         identity = plan['recipe_identity']
         identity.update(strategy='QFHistoricalPanel',timeframe='1h',pairs=pairs,
-                        lookback_hours=168,rebalance_hours=24)
+                        lookback_hours=168,rebalance_hours=24,volatility_stake_cap=True)
         for key in ('pair','fast','slow'):
             identity.pop(key)
         plan['data_files'] = {}
@@ -41,6 +41,7 @@ class WiderPanelBuild(unittest.TestCase):
         request = json.loads(Path(pointer['request']['path']).read_bytes())
         config = json.loads((Path(pointer['request']['path']).parent/'config.json').read_bytes())
         self.assertEqual(config['qf_panel_history']['pairs'],pairs)
+        self.assertIs(config['qf_panel_history']['volatility_stake_cap'], True)
         self.assertEqual(config['exchange']['pair_whitelist'],pairs)
         self.assertEqual(config['max_open_trades'],13)
         self.assertEqual(len(request['binding']['data_sha256']),39)
