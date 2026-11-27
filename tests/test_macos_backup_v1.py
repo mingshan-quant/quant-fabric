@@ -119,7 +119,7 @@ class FakeDocker:
      Mounts=[dict(Type="volume",Source=volume,Target="/restore")],Devices=[],DeviceRequests=None,
      Tmpfs=None,VolumesFrom=None,GroupAdd=None,PidMode="",IpcMode="private",UsernsMode="",
      PortBindings={},RestartPolicy=dict(Name="no",MaximumRetryCount=0),Runtime="runc",
-     PublishAllPorts=False,CgroupnsMode="private"))
+     PublishAllPorts=False,CgroupnsMode="private",Memory=8192*1048576,NanoCpus=1000000000,PidsLimit=16))
    return result(out=(cid+"\n").encode())
   if a[0]=="start":
    name,=tuple(n for n,v in self.created_init.items()if v["Id"]==a[-1])
@@ -1856,6 +1856,32 @@ class Backups(unittest.TestCase):
      reviewed.helper(run,"init",B.ENGINE_DIGEST,["type=volume,src="+volume+",dst=/restore"],"fixture",
                      root=True,init_mode="create")
     self.assertFalse(any(a[3]=="start" for a,k in fake.calls))
+
+ def test_staged_capture_failure_after_successful_init_still_retires_old_stage(self):
+  _,_,_,_,plist,_,_,fake=self.paired()
+  directory=self.root/"backups"
+  self.assertEqual(B.once(plist,directory,fake)["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  captures=[]
+  def runner(argv,**kwargs):
+   args=argv[3:];name=args[-1]
+   if args[:4]==["volume","inspect","--format","{{.Name}}"] and name in fake.volumes:
+    return subprocess.CompletedProcess(argv,0,(name+"\n").encode(),b"")
+   if args[:3]==["inspect","--type","container"] and name not in fake.created_init:
+    return subprocess.CompletedProcess(argv,1,b"",("Error: No such container: "+name).encode())
+   if "qf.backup.purpose=capture" in args:
+    captures.append(next(x.split("=",2)[-1]for x in args if x.startswith("qf.backup.run_id=")))
+    raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
+   return fake(argv,**kwargs)
+  failed=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((failed["state"],failed["reason"]),("INSPECT_REQUIRED","DOCKER_RESULT_UNKNOWN"))
+  first=failed["run_id"]
+  self.assertEqual(B.decode((directory/"init.stderr.json").read_bytes())["returncode"],0)
+  resumed=B.once(plist,directory,runner,guest_stage=True,resume_capture=first)
+  self.assertEqual(resumed["resumed_capture"]["run_id"],first)
+  self.assertNotEqual(resumed["run_id"],first)
+  self.assertEqual(captures,[first,resumed["run_id"]])
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
 
  def test_guest_can_cross_running_boundary_only_with_the_restored_model_identity(self):
   model=dict(manifest='b'*64,members=41)

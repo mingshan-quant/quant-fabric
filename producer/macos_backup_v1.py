@@ -1395,7 +1395,8 @@ class Docker:
    ".HostConfig.IpcMode":"private",".HostConfig.UsernsMode":"",".HostConfig.PortBindings":{},
    ".HostConfig.RestartPolicy":{"Name":"no","MaximumRetryCount":0},
    ".HostConfig.Runtime":"runc",".HostConfig.PublishAllPorts":False,
-   ".HostConfig.CgroupnsMode":"private",
+   ".HostConfig.CgroupnsMode":"private",".HostConfig.Memory":8192*1048576,
+   ".HostConfig.NanoCpus":1000000000,".HostConfig.PidsLimit":16,
   }
   # The environment may contain unrelated values. Read only the fields above.
   fmt=["{{json .Id}}"]
@@ -1657,9 +1658,10 @@ def interrupted_guest_init(directory,prior,run):
  if not meta.exists():return None
  evidence=decode(read_file(meta,65536))
  if evidence.get("run_id")!=run:return None
- need(hexval(run,32) and evidence.get("phase")=="init" and evidence.get("exception_type")=="TimeoutExpired"
+ if not (evidence.get("phase")=="init" and evidence.get("exception_type")=="TimeoutExpired"
   and evidence.get("partial") is True and evidence.get("returncode") is None
-  and evidence.get("timeout_seconds")==MINI_INIT_TIMEOUT,"GUEST_INIT_DIAGNOSTIC")
+  and evidence.get("timeout_seconds")==MINI_INIT_TIMEOUT):return None
+ need(hexval(run,32),"GUEST_INIT_DIAGNOSTIC")
  stderr=read_file(directory/"init.stderr.raw",65536)
  need(evidence.get("bytes")==len(stderr) and evidence.get("sha256")==sha(stderr),"GUEST_INIT_DIAGNOSTIC")
  need("guest_archive" not in prior and "guest_restore" not in prior and "resumed_init" not in prior
