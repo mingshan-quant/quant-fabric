@@ -141,14 +141,17 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
             training = datetime.fromtimestamp(max(model['trained_timestamp'] for model in models.values()), timezone.utc)
             preregistered, start, end = (training + timedelta(seconds=i) for i in (0, 1, 2))
     costs = dict(gross_usdt='1.00', commission_usdt='0.25', funding_usdt='-0.10', slippage_usdt='0.10', unfilled_usdt='0.05')
+    model = canonical(dict(schema='qf.live.holdout-cost-model.v1', evaluator_sha256='a' * 64,
+        commission_multiplier=2, coverage=dict(commission='QUOTE_COMMISSION_PER_FILL', funding='SIGNED_SETTLEMENT',
+            slippage='DEBIT_OUTSIDE_REFERENCE_GROSS', unfilled='COST_ON_ALL_ELIGIBLE_UNFILLED')))
     freeze = canonical(dict(schema='qf.live.holdout-freeze.v1', candidate_sha256=holdout_candidate_sha256(files),
-        cost_model_sha256='e' * 64, preregistered_at=stamp(preregistered), start=stamp(start), end=stamp(end),
+        cost_model_sha256=sha256(model), preregistered_at=stamp(preregistered), start=stamp(start), end=stamp(end),
         training_cutoff=stamp(training) if training is not None else 'NOT_APPLICABLE'))
     native = canonical(dict(schema='qf.live.holdout-cost-result.v1', freeze_sha256=sha256(freeze),
-        cost_model_sha256='e' * 64, **costs))
+        cost_model_sha256=sha256(model), evaluator_sha256='a' * 64, **costs))
     evaluation = canonical(dict(schema='qf.live.holdout-evaluation.v1', freeze_sha256=sha256(freeze),
         evaluated_at=stamp(now), raw_evaluation_sha256=sha256(native), lookahead='PASS', recursive='PASS'))
-    for raw in (native, freeze, evaluation):
+    for raw in (native, freeze, evaluation, model):
         original = originals / (sha256(raw) + '.json')
         original.write_bytes(raw)
         original.chmod(0o600)
@@ -392,19 +395,46 @@ class LiveFirstPreparation(unittest.TestCase):
         freeze = (originals / (refs['freeze_sha256'] + '.json')).read_bytes()
         native = (originals / (refs['raw_evaluation_sha256'] + '.json')).read_bytes()
         registration = (originals / (refs['freeze_sha256'] + '.registered.json')).read_bytes()
+        model = (originals / (json.loads(freeze)['cost_model_sha256'] + '.json')).read_bytes()
         altered = dict(files)
         altered['config_fragment.json'] += b' '
         with self.assertRaisesRegex(ContractError, 'live_holdout_freeze_binding'):
-            verified_holdout_decision(freeze, evaluation, native, registration, altered, self.now)
+            verified_holdout_decision(freeze, evaluation, native, registration, model, altered, self.now)
         frozen = json.loads(freeze)
         frozen['training_cutoff'] = 'NOT_APPLICABLE'
         freeze = canonical(frozen)
         native = canonical(dict(json.loads(native), freeze_sha256=sha256(freeze)))
         evaluation = canonical(dict(refs, freeze_sha256=sha256(freeze), raw_evaluation_sha256=sha256(native)))
         observed = datetime.fromisoformat(json.loads(registration)['observed_at'].replace('Z', '+00:00'))
-        registration = holdout_registration(freeze, 'd' * 40, observed)
+        registration = holdout_registration(freeze, 'd' * 40, observed, model_raw=model)
         with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
-            verified_holdout_decision(freeze, evaluation, native, registration, files, self.now)
+            verified_holdout_decision(freeze, evaluation, native, registration, model, files, self.now)
+
+    def test_model_digest_without_its_original_cannot_register_or_prepare(self):
+        digest, files = self.package()
+        receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        originals = receipt.parent / 'originals'
+        evaluation = json.loads((originals / (body['original_sha256'] + '.json')).read_bytes())
+        pin = evaluation['freeze_sha256']
+        freeze = json.loads((originals / (pin + '.json')).read_bytes())
+        model = originals / (freeze['cost_model_sha256'] + '.json')
+        original = model.read_bytes()
+        model.unlink()
+        with self.assertRaisesRegex(ContractError, 'live_holdout_cost_model_missing'):
+            self.prepare(digest)
+        registration = originals / (pin + '.registered.json')
+        registration.unlink()
+        before_start = datetime.fromisoformat(freeze['preregistered_at'].replace('Z', '+00:00'))
+        with self.assertRaisesRegex(ContractError, 'live_holdout_cost_model_missing'):
+            self.consumer.register_live_holdout(pin, clock=lambda: before_start, source='d' * 40)
+        self.assertFalse(registration.exists())
+        model.write_bytes(original + b' ')
+        with self.assertRaisesRegex(ContractError, 'live_holdout_original_changed'):
+            self.consumer.register_live_holdout(pin, clock=lambda: before_start, source='d' * 40)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        model.write_bytes(original)
+        self.consumer.register_live_holdout(pin, clock=lambda: before_start, source='d' * 40)
+        self.assertEqual(self.prepare(digest)['live_entry_admission']['original_sha256'], body['original_sha256'])
 
     def test_late_registration_cannot_turn_matching_summaries_into_admission(self):
         from contextlib import nullcontext

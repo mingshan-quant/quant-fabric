@@ -34,6 +34,8 @@ HOLDOUT = 'FROZEN_HOLDOUT_MINIMUM_V1'
 PROBE = 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
 RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
 _COSTS = ['DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES']
+_COST_BASES = {'commission': 'QUOTE_COMMISSION_PER_FILL', 'funding': 'SIGNED_SETTLEMENT',
+               'slippage': 'DEBIT_OUTSIDE_REFERENCE_GROSS', 'unfilled': 'COST_ON_ALL_ELIGIBLE_UNFILLED'}
 
 
 class LiveEntryReceiptPending(ContractError):
@@ -69,9 +71,21 @@ def _holdout_freeze(freeze_raw):
     return freeze
 
 
-def holdout_registration(freeze_raw, source, now):
+def _holdout_model(freeze, model_raw):
+    model = strict_json(model_raw)
+    _need(sha256(model_raw) == freeze['cost_model_sha256'] and type(model) is dict
+          and set(model) == {'schema', 'evaluator_sha256', 'commission_multiplier', 'coverage'}
+          and model['schema'] == 'qf.live.holdout-cost-model.v1'
+          and _digest(model['evaluator_sha256'])
+          and type(model['commission_multiplier']) is int and model['commission_multiplier'] == 2
+          and model['coverage'] == _COST_BASES, 'live_holdout_cost_model_binding')
+    return model
+
+
+def holdout_registration(freeze_raw, source, now, *, model_raw):
     """Bind the exact freeze to the publisher's pre-window clock."""
     freeze = _holdout_freeze(freeze_raw)
+    _holdout_model(freeze, model_raw)
     _need(utc(freeze['preregistered_at']) <= now < utc(freeze['start']),
           'live_holdout_registration_window')
     _need(type(source) is str and re.fullmatch('[0-9a-f]{40}', source),
@@ -81,21 +95,23 @@ def holdout_registration(freeze_raw, source, now):
                       'publisher_source_commit': source})
 
 
-def verify_holdout_registration(freeze_raw, registration_raw, now):
+def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw):
     registration = strict_json(registration_raw)
     _need(type(registration) is dict and set(registration) == {
           'schema', 'freeze_sha256', 'observed_at', 'publisher_source_commit'},
           'live_holdout_registration_binding')
     observed = utc(registration['observed_at'])
     _need(observed <= now
-          and holdout_registration(freeze_raw, registration['publisher_source_commit'], observed) == registration_raw,
+          and holdout_registration(freeze_raw, registration['publisher_source_commit'], observed,
+                                   model_raw=model_raw) == registration_raw,
           'live_holdout_registration_binding')
 
 
-def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, files, now):
+def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, model_raw, files, now):
     freeze = _holdout_freeze(freeze_raw)
     _need(freeze['candidate_sha256'] == holdout_candidate_sha256(files), 'live_holdout_freeze_binding')
-    verify_holdout_registration(freeze_raw, registration_raw, now)
+    verify_holdout_registration(freeze_raw, registration_raw, now, model_raw=model_raw)
+    model = _holdout_model(freeze, model_raw)
     evaluation = strict_json(evaluation_raw)
     native = strict_json(native_evaluation_raw, limit=1_000_000)
     _need(type(evaluation) is dict and set(evaluation) == {'schema', 'freeze_sha256', 'evaluated_at',
@@ -104,10 +120,11 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
           and evaluation['raw_evaluation_sha256'] == sha256(native_evaluation_raw)
           and evaluation['lookahead'] == evaluation['recursive'] == 'PASS', 'live_holdout_evaluation_binding')
     _need(type(native) is dict and set(native) == {'schema', 'freeze_sha256', 'cost_model_sha256',
-          'gross_usdt', 'commission_usdt', 'funding_usdt', 'slippage_usdt', 'unfilled_usdt'}
+          'evaluator_sha256', 'gross_usdt', 'commission_usdt', 'funding_usdt', 'slippage_usdt', 'unfilled_usdt'}
           and native['schema'] == 'qf.live.holdout-cost-result.v1'
           and native['freeze_sha256'] == evaluation['freeze_sha256']
-          and native['cost_model_sha256'] == freeze['cost_model_sha256'], 'live_holdout_cost_source_binding')
+          and native['cost_model_sha256'] == freeze['cost_model_sha256']
+          and native['evaluator_sha256'] == model['evaluator_sha256'], 'live_holdout_cost_source_binding')
     _need(utc(freeze['end']) <= utc(evaluation['evaluated_at']) <= now, 'live_holdout_window_binding')
     # Known native frozen fits carry their training cutoff in the candidate.
     # Other strategies still require an independently frozen input assertion.
@@ -133,8 +150,8 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
 
     with localcontext() as decimal:
         decimal.prec = 60
-        net = (cost('gross_usdt', signed=True) - 2 * cost('commission_usdt') + cost('funding_usdt', signed=True)
-               - cost('slippage_usdt') - cost('unfilled_usdt'))
+        net = (cost('gross_usdt', signed=True) - model['commission_multiplier'] * cost('commission_usdt')
+               + cost('funding_usdt', signed=True) - cost('slippage_usdt') - cost('unfilled_usdt'))
     _need(net > 0, 'live_holdout_net_not_positive')
     return {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
             'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'), 'costs': _COSTS}

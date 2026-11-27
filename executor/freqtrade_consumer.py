@@ -311,6 +311,15 @@ class Consumer:
             raise ContractError('live_holdout_original_changed')
         return raw
 
+    def _holdout_model_original(self, root, owner, freeze):
+        document = strict_json(freeze)
+        if type(document) is not dict:
+            raise ContractError('live_holdout_freeze_binding')
+        try:
+            return self._holdout_original(root, owner, document.get('cost_model_sha256'), 50000)
+        except FileNotFoundError as error:
+            raise ContractError('live_holdout_cost_model_missing') from error
+
     def _holdout_originals(self, path, owner, evaluation_pin):
         from executor.native_prepare_profile import protected
 
@@ -329,7 +338,8 @@ class Consumer:
             registration = protected(root / (freeze_pin + '.registered.json'), owner=owner, maximum=8192)
         except FileNotFoundError as error:
             raise ContractError('live_holdout_registration_missing') from error
-        return freeze, evaluation, native, registration
+        model = self._holdout_model_original(root, owner, freeze)
+        return freeze, evaluation, native, registration, model
 
     def register_live_holdout(self, freeze_pin, *, clock, source):
         """Seal an existing freeze before its window opens, without preparing a run."""
@@ -346,18 +356,19 @@ class Consumer:
             raise ContractError('live_entry_receipt_directory')
         root = directory / 'originals'
         freeze = self._holdout_original(root, owner, freeze_pin, 50000)
+        model = self._holdout_model_original(root, owner, freeze)
         path = root / (freeze_pin + '.registered.json')
         now = clock()
         try:
             raw = protected(path, owner=owner, maximum=8192)
         except FileNotFoundError:
-            registration = holdout_registration(freeze, source, now)
+            registration = holdout_registration(freeze, source, now, model_raw=model)
             try:
                 publish_nonce(path, registration)
             except FileExistsError:
                 pass
             raw = protected(path, owner=owner, maximum=8192)
-        verify_holdout_registration(freeze, raw, now)
+        verify_holdout_registration(freeze, raw, now, model_raw=model)
         return sha256(raw)
 
     def _first_entry_receipt(self, c, manifest, files, record, now, saved):
