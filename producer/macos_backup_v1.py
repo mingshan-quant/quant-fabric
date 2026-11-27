@@ -1241,9 +1241,12 @@ class Docker:
   self.prefix=[selected["docker"],"--context","colima-quant-fabric"];self.runner=subprocess.run if runner is None else runner
   self.phase_sink=phase_sink
   self.model_source_manifest=model_source_manifest
- def call(self,args,timeout=30,input=None,stdout=None):
+  self.transfer_route=None
+ def call(self,args,timeout=30,input=None,stdout=None,*,route=None):
+  prefix,env=route if route is not None else (self.prefix,None)
   incoming={'stdin':input}if input is not None and not isinstance(input,bytes)else{'input':input}
-  try:r=self.runner([*self.prefix,*args],stdout=subprocess.PIPE if stdout is None else stdout,
+  if env is not None:incoming['env']=env
+  try:r=self.runner([*prefix,*args],stdout=subprocess.PIPE if stdout is None else stdout,
    stderr=subprocess.PIPE,timeout=timeout,**incoming)
   except subprocess.TimeoutExpired as e:
    diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__);diagnostic["timeout_seconds"]=e.timeout
@@ -1254,6 +1257,22 @@ class Docker:
    raise Refusal("DOCKER_STDERR_BOUND",diagnostic=stderr_diagnostic(r.stderr,r.returncode))
   if stdout is None:need(len(r.stdout or b"")<=524288,"DOCKER_RESPONSE_BOUND")
   return r
+ def guest_transfer_route(self):
+  """Stream only archive chunks via the VM-local socket of the same daemon."""
+  if self.transfer_route is None:
+   docker=Path(self.prefix[0]);colima=docker.with_name('colima')
+   if not docker.is_absolute() or not colima.is_file() or not os.access(colima,os.X_OK):
+    return None
+   env=dict(os.environ)
+   env['PATH']=str(colima.parent)+os.pathsep+(env.get('PATH') or os.defpath)
+   route=([str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker'],env)
+   identity=['info','--format','{{.ID}}']
+   host=self.call(identity,timeout=15)
+   guest=self.call(identity,timeout=15,route=route)
+   need(host.returncode==guest.returncode==0 and bool(host.stdout.strip())
+    and host.stdout.strip()==guest.stdout.strip(),'GUEST_TRANSFER_DAEMON_MISMATCH')
+   self.transfer_route=route
+  return self.transfer_route
  def current(self,s):
   r=self.call(["inspect",s["cid"]]);need(r.returncode==0,"WAIT_DEPENDENCY");rows=decode(r.stdout)
   need(type(rows)is list and len(rows)==1,"CONTAINER_INSPECT_SHAPE");v=container_contract(s,rows[0])
@@ -1353,7 +1372,8 @@ class Docker:
    # Restore includes a durable flush of every file and the normal Core reader.
    budget=MINI_PHASE_TIMEOUT.get("restore" if purpose=="paper-owners" else purpose,MINI_INIT_TIMEOUT)
    if init_mode is None:
-    result=self.call(a,timeout=budget,input=input,stdout=stdout)
+    route=self.guest_transfer_route() if purpose=="transfer" else None
+    result=self.call(a,timeout=budget,input=input,stdout=stdout,route=route)
    else:
     need(root and purpose=="init" and image==ENGINE_DIGEST and init_mode in ("create","resume")
      and input is None and stdout is None,"GUEST_INIT_SCOPE")
