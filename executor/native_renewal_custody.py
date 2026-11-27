@@ -14,6 +14,46 @@ _HEX = re.compile(r'[0-9a-f]{64}\Z')
 _POLICY = {'schema_version', 'observer_source_sha256', 'trainer_source_sha256'}
 
 
+def capture_trainer_originals(registry, pairs, *, owner, trainer_source_sha256, observer_source_sha256):
+    """Read the registered checkpoints on the trainer's separate, read-only mount.
+
+    This capture reads trainer files by native registry identity. It never accepts
+    paths or bytes from an incoming strategy package and never writes a receipt.
+    """
+    registry = Path(registry)
+    pairs = tuple(pairs)
+    try:
+        snapshot = json.loads(protected(registry, owner=owner, maximum=64_000))
+        originals = {}
+        for pair in pairs:
+            loaded = snapshot[pair]
+            folder = Path(loaded['data_path'])
+            version = loaded['model_filename']
+            if (folder.parent != registry.parent or not folder.name.startswith('sub-train-')
+                    or not version or Path(version).name != version):
+                raise ContractError('live_renewal_trainer_registry_path')
+            raw_export = protected(folder / (version + '_qf_affine_export.json'), owner=owner, maximum=64_000)
+            export = json.loads(raw_export)
+            if (export['pair'] != pair or export['model_version'] != version
+                    or export['trained_timestamp'] != loaded['trained_timestamp']
+                    or export['sources']['freqai/QFMultiTargetRegressor.py'] != trainer_source_sha256):
+                raise ContractError('live_renewal_trainer_checkpoint_changed')
+            raw_meta = protected(folder / (version + '_metadata.json'), owner=owner, maximum=1_000_000)
+            verified_fit(raw_meta, export, observer_source_sha256=observer_source_sha256)
+            originals[pair] = (raw_export, raw_meta)
+        current = json.loads(protected(registry, owner=owner, maximum=64_000))
+        identities = ('data_path', 'model_filename', 'trained_timestamp')
+        if not originals or any(current[pair][k] != snapshot[pair][k] for pair in pairs for k in identities):
+            raise ContractError('live_renewal_trainer_registry_changed')
+        return originals
+    except ContractError:
+        raise
+    except FileNotFoundError:
+        raise ContractError('live_renewal_trainer_checkpoint_missing') from None
+    except (OSError, RecursionError, TypeError, ValueError, KeyError, AttributeError, IndexError) as exc:
+        raise ContractError('live_renewal_trainer_fit_unverified') from exc
+
+
 def original_training_sha256(directory, owner, exports):
     """Hash exact export and fit metadata bytes from the separate local store."""
     directory = Path(directory)

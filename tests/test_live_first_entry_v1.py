@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -255,6 +256,7 @@ class LiveFirstPreparation(unittest.TestCase):
 
     def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):
         from executor import native_prepare_profile
+        from executor.native_renewal_custody import capture_trainer_originals
 
         stamp = int(self.now.timestamp())
         old, files = self.package(trained=stamp - 20)
@@ -300,9 +302,33 @@ class LiveFirstPreparation(unittest.TestCase):
                 self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             custody.chmod(0o700)
             training_originals = self.native_originals[new]
-            for name, raw in training_originals.items():
-                (custody / name).write_bytes(raw)
-                (custody / name).chmod(0o600)
+            (custody / 'source_pins.json').write_bytes(training_originals['source_pins.json'])
+            _, raw_export = next((name, raw) for name, raw in training_originals.items() if name.endswith('.export.json'))
+            export = json.loads(raw_export)
+            version = export['model_version']
+            pair = export['pair']
+            trainer = self.root / 'native-models' / ('sub-train-' + version)
+            trainer.mkdir(parents=True)
+            registry = trainer.parent / 'pair_dictionary.json'
+            entry = dict(data_path=str(trainer), model_filename=version, trained_timestamp=export['trained_timestamp'])
+            registry.write_bytes(canonical({pair: entry}))
+            marker = trainer / (version + '_qf_affine_export.json')
+            marker.write_bytes(raw_export)
+            metadata = export['native_files']['metadata']
+            original_metadata = training_originals[metadata['sha256'] + '.metadata.json']
+            (trainer / metadata['filename']).write_bytes(original_metadata)
+            def capture():
+                return capture_trainer_originals(registry, [pair], owner=os.getuid(),
+                    trainer_source_sha256='a'*64, observer_source_sha256='b'*64)
+
+            registry.write_bytes(canonical({pair: dict(entry, data_path=str(custody))}))
+            with self.assertRaisesRegex(ContractError, 'live_renewal_trainer_registry_path'):
+                capture()
+            registry.write_bytes(canonical({pair: entry}))
+            (first, second) = capture()[pair]
+            self.assertEqual((first, second), (raw_export, original_metadata))
+            (custody / (export['export_sha256'] + '.export.json')).write_bytes(first)
+            (custody / (metadata['sha256'] + '.metadata.json')).write_bytes(second)
             receipt = self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT 1 FROM runs WHERE digest=?', (new,)).fetchone())
