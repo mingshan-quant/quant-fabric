@@ -708,6 +708,38 @@ class AutomaticTurnover(unittest.TestCase):
         feedback.assert_not_called()
         sync.assert_not_called()
 
+    def test_admission_near_expiry_cannot_stop_the_live_predecessor(self):
+        from datetime import timedelta
+
+        values, root, sync = self.live_rotation_fixture()
+        supervisor, record, following, observed, before, command, feedback = values
+        profile = self.root/'06_services/research-executor-v1/releases/original/live-profile.json'
+        _, _, _, now = self.market_network_fixture(supervisor, record, before)
+        cutoff = now + timedelta(seconds=100)
+
+        def proof(digest, *, now, predecessor):
+            self.assertEqual(digest, following['package_sha256'])
+            self.assertEqual(predecessor, record['package_sha256'])
+            if now >= cutoff:
+                raise ContractError('live_first_entry_receipt_binding')
+            return 'e' * 64
+
+        self.c.check_live_selection.side_effect = proof
+        with (patch.object(N.NativeLimits, 'validate'),
+              patch.object(self.T, '_live_profiles', return_value=(profile, None, None))):
+            self.assertIsNone(self.T.consider(supervisor, record, observed, now=now))
+        checked_at = self.c.check_live_selection.call_args.kwargs['now']
+        self.assertGreater(checked_at, cutoff)
+        self.assertEqual(self.cfg.read_bytes(), before)
+        transition = json.loads(self.T.transition_path(self.root).read_bytes())
+        self.assertEqual(transition['phase'], 'CANDIDATE_REJECTED')
+        self.assertEqual(transition['rejected'][following['package_sha256']],
+                         'ContractError:live_first_entry_receipt_binding')
+        command.assert_not_called()
+        root.update.assert_not_called()
+        feedback.assert_not_called()
+        sync.assert_not_called()
+
     def test_changed_market_network_after_stop_resumes_original_selection(self):
         values, root, sync=self.live_rotation_fixture()
         supervisor,record,following,observed,before,command,feedback=values

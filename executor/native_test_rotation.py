@@ -748,11 +748,21 @@ def consider(supervisor, record, observed, *, now=None):
         if not live:need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
         else:
             from executor.live_account_v1 import LiveAccountRoot
-            supervisor.consumer.check_live_selection(following['package_sha256'], now=datetime.now(timezone.utc),
-                                                     predecessor=record['package_sha256'])
             account=LiveAccountRoot(supervisor.consumer,record,worker_uid=supervisor.limits.uid)
             with account.gate.tx()as c:
                 need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
+            # Leave the predecessor running if the verified successor cannot
+            # stay eligible through the existing stop and reconciliation budget.
+            commit_by = datetime.now(timezone.utc) + timedelta(seconds=stop_timeout + 30)
+            try:
+                supervisor.consumer.check_live_selection(following['package_sha256'], now=commit_by,
+                                                          predecessor=record['package_sha256'])
+            except ContractError as error:
+                rejected[following['package_sha256']] = (PENDING_LIVE_RECEIPT if isinstance(error, LiveEntryReceiptPending)
+                                                         else type(error).__name__ + ':' + str(error)[:120])
+                save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
+                            'reason': reason, 'rejected': rejected})
+                return None
         event = {'old': record['package_sha256'], 'next': following['package_sha256'],
                  'reason': reason, 'at': now.isoformat(), 'phase': 'STOP_INTENT',
                  'before': base64.b64encode(cfgraw).decode(),
