@@ -36,6 +36,13 @@ RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
 _COSTS = ['DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES']
 
 
+class LiveEntryReceiptPending(ContractError):
+    """Intake reached the consumer before an independent receipt was present."""
+
+    def __init__(self):
+        super().__init__('live_first_entry_admission_required')
+
+
 def _need(condition, reason):
     if not condition:
         raise ContractError(reason)

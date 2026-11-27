@@ -20,6 +20,10 @@ import subprocess
 import urllib.request
 
 from producer.contract_v1 import ContractError, canonical, sha256, utc
+from executor.live_first_entry_v1 import LiveEntryReceiptPending
+
+
+PENDING_LIVE_RECEIPT = 'AWAITING_PROTECTED_LIVE_ENTRY_RECEIPT'
 
 
 def need(value, reason):
@@ -128,13 +132,19 @@ def ranked_packages(consumer,*,live=False):
 def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
                minimum_pairs=1, previous_profile=None, profile_sha256=None, predecessor=None):
     """Active intake slots are bounded; history is not loaded or truncated."""
-    candidates=ranked_packages(consumer,live=execution_mode=='LIVE')
+    live = execution_mode == 'LIVE'
+    candidates=ranked_packages(consumer,live=live)
     active = set(candidates)
     for digest in list(rejected):
         if digest not in active:del rejected[digest]
     for digest in candidates:
         if digest in rejected:
-            continue
+            if (not live or rejected[digest] != PENDING_LIVE_RECEIPT
+                    or not os.path.lexists(consumer.live_entry_receipt_path(digest))):
+                continue
+            # The separately published receipt may arrive after signed intake.
+            # Presence only allows rechecking it through Consumer.prepare.
+            del rejected[digest]
         with consumer.connect() as c:
             old = c.execute('SELECT status,record FROM runs WHERE digest=?', (digest,)).fetchone()
         if old and old[0] != 'PREPARED':
@@ -166,9 +176,11 @@ def _candidate(consumer, profile, now, rejected, *, execution_mode='DRYRUN',
             prepared = consumer.prepare(digest, now=now, native_profile=chosen_profile,
                                         execution_mode=execution_mode, **args)
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
-            if execution_mode == 'LIVE':
+            if live:
                 consumer.check_live_selection(digest, now=now, predecessor=predecessor)
             return prepared
+        except LiveEntryReceiptPending:
+            rejected[digest] = PENDING_LIVE_RECEIPT
         except (ContractError, ValueError, KeyError, TypeError) as error:
             rejected[digest] = type(error).__name__ + ':' + str(error)[:120]
     return None

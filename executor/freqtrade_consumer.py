@@ -20,7 +20,7 @@ import stat
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
-from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, is_forward_checkpoint,
+from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending, is_forward_checkpoint,
                                           protected_first_entry, rolling_checkpoint_identity)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
                                                projection, FrozenMetadataError)
@@ -275,10 +275,13 @@ class Consumer:
         validate_contents(manifest, files)
         return manifest, files
 
+    def live_entry_receipt_path(self, digest):
+        return self.directory / 'live_entry_receipts' / (digest + '.json')
+
     def _first_entry_receipt(self, c, manifest, files, record, now, saved):
         from executor.native_prepare_profile import protected
 
-        path = self.directory / 'live_entry_receipts' / (record['package_sha256'] + '.json')
+        path = self.live_entry_receipt_path(record['package_sha256'])
         owner = self.db.stat().st_uid
         try:
             parent = path.parent.lstat()
@@ -421,7 +424,8 @@ class Consumer:
                 previous['previous_record_sha256']) != expected_predecessor:
             raise ContractError('live_renewal_publisher_predecessor_changed')
         owner = self.db.stat().st_uid
-        root = self.directory / 'live_entry_receipts'
+        target = self.live_entry_receipt_path(digest)
+        root = target.parent
         try:
             identity = root.lstat()
         except FileNotFoundError as error:
@@ -429,7 +433,6 @@ class Consumer:
         if (owner != os.geteuid() or not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
                 or identity.st_mode & 0o022 or root.resolve() != root):
             raise ContractError('live_entry_receipt_directory')
-        target = root / (digest + '.json')
         try:
             saved = protected(target, owner=owner, maximum=8192)
         except FileNotFoundError:
@@ -444,7 +447,9 @@ class Consumer:
             raise ContractError('live_first_entry_expired')
         saved = self._recorded_live_admission(record) if existing else None
         proof = self._first_entry_receipt(c, manifest, files, record, now, saved)
-        if proof is None or existing and proof != saved:
+        if proof is None:
+            raise LiveEntryReceiptPending()
+        if existing and proof != saved:
             raise ContractError('live_first_entry_admission_required')
         return proof
 

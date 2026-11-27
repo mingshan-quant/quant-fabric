@@ -12,7 +12,7 @@ from executor.freqtrade_consumer import Consumer
 from executor.intake_v1 import Intake, unpack
 from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
                                          is_forward_checkpoint, rolling_checkpoint_identity)
-from executor.native_test_rotation import _candidate
+from executor.native_test_rotation import PENDING_LIVE_RECEIPT, _candidate
 from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
 from producer.contract_v1 import ContractError, canonical, sha256
 from producer.freqai_fit_observation import FIT_METADATA, fitted_weights_sha256
@@ -215,8 +215,19 @@ class LiveFirstPreparation(unittest.TestCase):
 
     def test_protected_receipt_controls_prepared_adoption_and_revocation_spares_the_old_writer(self):
         digest, files = self.package()
-        path, _ = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
-        record = self.prepare(digest)
+        rejected = {}
+        with patch('executor.native_test_rotation._market_possible') as market:
+            def candidate():
+                return _candidate(self.consumer, self.profile, self.now, rejected, execution_mode='LIVE')
+
+            self.assertIsNone(candidate())
+            self.assertEqual(rejected, {digest: PENDING_LIVE_RECEIPT})
+            self.assertIsNone(candidate())
+            market.assert_called_once()
+            path, _ = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+            record = candidate()
+            self.assertEqual(market.call_count, 2)
+            self.assertFalse(rejected)
         self.assertEqual(record['live_entry_admission']['kind'], HOLDOUT)
         committed = self.consumer.check_live_selection(digest, now=self.now)
         path.rename(path.with_name('redirected.json'))
@@ -235,6 +246,19 @@ class LiveFirstPreparation(unittest.TestCase):
         recovered = self.consumer.prepare(digest, now=expired, execution_mode='LIVE')
         self.assertTrue(recovered['resumed'])
         self.assertFalse(recovered['new_entries_allowed'])
+
+    def test_rotation_memoizes_an_invalid_receipt_that_arrives_after_signed_intake(self):
+        digest, files = self.package()
+        rejected = {}
+        with patch('executor.native_test_rotation._market_possible') as market:
+            self.assertIsNone(_candidate(self.consumer, self.profile, self.now, rejected, execution_mode='LIVE'))
+            receipt, raw = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+            receipt.write_bytes(canonical(dict(raw, package_sha256='f' * 64)))
+            self.assertIsNone(_candidate(self.consumer, self.profile, self.now, rejected, execution_mode='LIVE'))
+            self.assertEqual(rejected, {digest: 'ContractError:live_first_entry_receipt_binding'})
+            self.assertIsNone(_candidate(self.consumer, self.profile, self.now, rejected, execution_mode='LIVE'))
+            self.assertEqual(market.call_count, 2)
+        self.assertFalse((self.consumer.directory / digest).exists())
 
     def test_preexisting_prepared_without_admission_cannot_be_selected(self):
         digest, files = self.package()
@@ -402,6 +426,16 @@ class LiveFirstPreparation(unittest.TestCase):
             self.assertFalse(path.exists())
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_missing'):
                 self.consumer.plan_live_renewal(changed_fit, self.profile, now=self.now)
+            successor_rejections = {}
+
+            def select_successor():
+                with (patch('executor.native_test_rotation.ranked_packages', return_value=[new]),
+                      patch('executor.native_test_rotation._market_possible')):
+                    return _candidate(self.consumer, self.profile, self.now, successor_rejections,
+                                      execution_mode='LIVE', predecessor=old)
+
+            self.assertIsNone(select_successor())
+            self.assertEqual(successor_rejections, {new: PENDING_LIVE_RECEIPT})
             predecessor = (old, incumbent['run_id'], sha256(old_record))
             publish = self.consumer.publish_live_renewal
             with self.assertRaisesRegex(ContractError, 'live_renewal_expected_original'):
@@ -426,8 +460,9 @@ class LiveFirstPreparation(unittest.TestCase):
             wrong.write_bytes(canonical(dict(bad_body, kind=RENEWAL, decision=json.loads(receipt)['decision'])))
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
                 self.prepare(changed_fit)
-            following = self.prepare(new)
+            following = select_successor()
             self.assertEqual(following['live_entry_admission']['kind'], RENEWAL)
+            self.assertFalse(successor_rejections)
             original_path = custody / export['export_sha256'] / 'metadata.json'
             correct = original_path.read_bytes()
             original_path.write_bytes(correct + b" ")
