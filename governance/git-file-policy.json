@@ -50,6 +50,8 @@
   "max_changed_files": 80,
   "max_changed_bytes": 2097152,
   "max_root_navigation": 12,
+  "max_responsibility_net_growth_bytes": 0,
+  "responsibility_growth_review": "Eight fixed duty/pipeline files in check_repository_budget; zero net growth by default. Necessary growth uses --responsibility-growth-reason for the exact base/head result under existing SOP review; a declaration is not approval and cannot bypass other checks.",
   "new_root_doc_name_pattern": "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)",
   "semantic_source_state_consumer": "Review follows ROLES; the local budget check does not prove business adoption.",
   "legacy_rule": "Untouched history is not certified. Existing root-doc overage may remain only without increase; new root docs above cap fail. Changed files meet current limits."
