@@ -17,6 +17,7 @@ import threading
 import time
 
 import continuing_plan as paths
+import research_allocation as allocation_rules
 import research_generator as generator
 import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
@@ -232,6 +233,8 @@ def refill(root):
     try:
         with core.lock(root / "state/.core-research.lock", wait=False):
             request = json.loads(raw)
+            if set(request) in ({"allocation_source"}, {"allocation_source", "allocation_progress"}):
+                return _publish_next_allocation(root, request, request_sha, previous_scope=None)
             if set(request) == {"automatic_space"}:
                 following = _automatic_request(root, request["automatic_space"], 0)
                 return _activate_request(root, request_sha, following, previous_scope=None)
@@ -628,6 +631,71 @@ def _coarse_seal(root, path, value):
     return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
 
+def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size):
+    """Consume one pinned pilot page within the bounds selected by the allocator."""
+    page = _read(root, allocation["page"])
+    receipt = page.get("allocation", {})
+    arm = receipt.get("selected_arm_id")
+    if (page.get("schema") != "research_candidate_page/v1"
+            or page.get("registration_status") != "NOT_REGISTERED"
+            or page.get("evaluation_status") != "NOT_EVALUATED"
+            or receipt.get("schema") != "research_allocation_decision/v1"
+            or receipt.get("policy") != "pilot" or type(arm) is not str or not arm):
+        raise ValueError("coarse_allocation_page")
+    candidates = page["candidates"]
+    scanned = page["counts"]["proposed"]
+    budget = receipt["scan_budget"]
+    ceiling = receipt["pilot_budget"]
+    limits = receipt["selected_page_limits"]
+    if (any(type(n) is not int for n in (scanned, budget["scanned"], budget["limit"], budget["remaining"],
+                                       ceiling["max_scanned"], ceiling["max_candidates"],
+                                       limits["candidates"], limits["scan"]))
+            or not 0 < len(candidates) <= limits["candidates"] <= min(ceiling["max_candidates"], block_size)
+            or not any(candidate["status"] == "PROPOSED" for candidate in candidates)
+            or not 0 < scanned <= budget["scanned"] <= budget["limit"] <= ceiling["max_scanned"]
+            or budget["remaining"] != budget["limit"] - budget["scanned"]
+            or limits["scan"] != budget["remaining"] + scanned):
+        raise ValueError("coarse_allocation_budget")
+
+    def earlier(pin):
+        previous = _read(root, pin)
+        decision = previous.get("allocation", {})
+        if (previous.get("schema") != page["schema"]
+                or any(decision.get(key) != receipt[key] for key in ("schema", "criterion_id", "work_unit"))):
+            raise ValueError("coarse_allocation_previous")
+        return previous, decision
+
+    pending = []
+    if allocation["previous"] is not None:
+        _, prior_decision = earlier(allocation["previous"])
+        ranked = {row["arm_id"] for row in receipt["rankings"]}
+        pending = list(dict.fromkeys(row["arm_id"] for row in prior_decision["unattempted_arms"]
+                                    if row["arm_id"] in ranked))
+    if receipt.get("carried_unattempted_arms") != pending:
+        raise ValueError("coarse_allocation_previous")
+
+    cursor = None
+    if allocation["arm_previous"] is not None:
+        earlier_page, _ = earlier(allocation["arm_previous"])
+        cursor = _allocation_cursor(earlier_page, arm)
+        if cursor is None:
+            raise ValueError("coarse_allocation_cursor")
+    # Check the selected coordinates and original dedup history before READY.
+    # Revalidation is bounded to this page; it may never draw a larger successor.
+    checked = generator.generate_page(campaign, universe, rows, cursor=cursor,
+                                      limit=limits["candidates"], scan_limit=limits["scan"])
+    binding = ("counts", "invalids", "scanned_total", "emitted_total",
+               "next_cursor", "space_size", "exhausted", "budget_exhausted")
+    # Unrelated rows may change the coverage diagnostic between allocation
+    # and admission. Matching candidates must still survive the live dedup.
+    def identities(entries):
+        return [{key: value for key, value in row.items() if key != "dedup_status"} for row in entries]
+    if (any(page.get(key) != checked[key] for key in binding)
+            or identities(candidates) != identities(checked["candidates"])):
+        raise ValueError("coarse_allocation_page_changed")
+    return page, cursor
+
+
 def _coarse_next(root, request, scope, request_sha, current, campaign, universe):
     """Reserve one finite page. A committed READY also retains its continuation."""
     started = time.monotonic()
@@ -637,9 +705,16 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
         return COARSE_WAIT
     prior = current.get("cursor")
-    cursor = _restore_cursor(root, scope, prior)
     rows = _coarse_rows(_coarse_scan(root), {})
-    page = generator.generate_page(campaign, universe, rows, cursor=cursor, limit=request["coarse"]["block_size"])
+    allocation = request.get("allocation")
+    block_size = request["coarse"]["block_size"]
+    if allocation is None:
+        page = generator.generate_page(campaign, universe, rows, cursor=_restore_cursor(root, scope, prior), limit=block_size)
+    else:
+        try:
+            page, prior = _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size)
+        except (AttributeError, KeyError, TypeError) as error:
+            raise ValueError("coarse_allocation_page") from error
     specs = {}
     rejected = []
     covered_inputs = set()  # At most this page's templates; never retained across blocks.
@@ -705,6 +780,10 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
                        space_size=page["space_size"], space_exhausted=page["exhausted"],
                        budget_exhausted=page["budget_exhausted"],
                        unscanned_coordinates=page["space_size"] - scanned)
+        if allocation is not None:
+            if core.file_hash(paths._safe(root, REQUEST)) != request_sha:
+                raise ValueError("coarse_allocation_request_changed")
+            updated.update(stop="FROZEN_CAMPAIGN_SCANNED", allocation_page=allocation["page"])
         if "automatic_space" in request:
             updated["cursor"] = _seal_cursor(root, scope, updated["cursor"])
             updated.update(automatic_space=request["automatic_space"], range_index=request["range_index"])
@@ -766,6 +845,13 @@ def _coarse_plan(root, origin):
             or value["cursor"]["scope"] != origin["result"]["scope"]
             or value["cursor"]["scanned"] != origin["result"]["scanned"]):
         raise ValueError("coarse_ready_membership")
+    allocation = value["cursor"].get("allocation_page")
+    if allocation is not None:
+        page = _read(root, allocation)
+        candidate_ids = {candidate["trial_id"] for candidate in page["candidates"]}
+        if (page["scanned_total"] != origin["result"]["scanned"]
+                or not set(origin["result"]["members"]) <= candidate_ids):
+            raise ValueError("coarse_allocation_ready")
     return base, value
 
 
@@ -1134,16 +1220,27 @@ def _valid_coarse_block(coarse):
 
 def _validate_coarse_request(request):
     if (type(request) is not dict
-            or set(request) - {"successor_request", "automatic_space", "range_index"}
+            or set(request) - {"successor_request", "automatic_space", "range_index", "allocation",
+                               "allocation_source", "allocation_progress"}
                 != {"campaign", "universe", "templates", "coarse"}
             or not _valid_coarse_block(request["coarse"])
             or type(request["templates"]) is not dict):
         raise ValueError("coarse_campaign_fields")
     if ("automatic_space" in request) != ("range_index" in request):
         raise ValueError("coarse_automatic_range_binding")
-    if "automatic_space" in request and ("successor_request" in request
+    if "automatic_space" in request and ("successor_request" in request or "allocation" in request
             or type(request["range_index"]) is not int or request["range_index"] < 0):
         raise ValueError("coarse_automatic_range_binding")
+    source_fields = {"allocation_source", "allocation_progress"} & set(request)
+    if source_fields and (len(source_fields) != 2 or "allocation" not in request or "successor_request" in request):
+        raise ValueError("coarse_allocation_source_binding")
+    if "allocation" in request:
+        allocation = request["allocation"]
+        if (type(allocation) is not dict or set(allocation) != {"page", "previous", "arm_previous"}
+                or type(allocation["page"]) is not dict
+                or any(allocation[key] is not None and type(allocation[key]) is not dict
+                       for key in ("previous", "arm_previous"))):
+            raise ValueError("coarse_allocation_request")
 
 
 def _automatic_space(root, pin):
@@ -1750,8 +1847,12 @@ def _automatic_continuation(root, request, request_sha, current):
         return None
     if digest in edges:
         # Explicit reviewed edges retain precedence and their original cycle check.
+        edge = edges[digest]
+        if type(edge) is dict and set(edge) == {"allocation_source"}:
+            _allocation_source(root, edge["allocation_source"])
+            return _activate_request(root, request_sha, edge, previous_scope=current["scope"])
         seen = {digest}
-        next_space = _validate_automatic_space(root, edges[digest])
+        next_space = _validate_automatic_space(root, edge)
         while digest in edges:
             digest = sha256(core.canonical(edges[digest]) + b"\n").hexdigest()
             if digest in seen:
@@ -1769,13 +1870,139 @@ def _automatic_continuation(root, request, request_sha, current):
     return _activate_request(root, request_sha, following, previous_scope=current["scope"])
 
 
+def _allocation_cursor(page, arm):
+    receipt = page["allocation"]
+    if receipt.get("selected_arm_id") == arm:
+        return page["next_cursor"]
+    for skipped in receipt["skipped_pages"]:
+        if skipped["arm_id"] == arm and skipped["reason"] in {"NO_NEW_PROPOSALS", "DATA_PENDING"}:
+            return skipped["next_cursor"]
+    raise ValueError("coarse_allocation_cursor")
+
+
+def _allocation_source(root, pin):
+    source = _read(root, pin)
+    expected = {"schema", "as_of", "criterion_id", "work_unit", "seed", "pilot_budget", "arms", "total_scan_budget"}
+    if (type(source) is not dict or set(source) != expected or source["schema"] != "native_pilot_pool/v1"
+            or type(source["total_scan_budget"]) is not int or source["total_scan_budget"] < 1
+            or type(source["arms"]) is not dict or not source["arms"]):
+        raise ValueError("coarse_allocation_source")
+    return source
+
+
+def _publish_next_allocation(root, request, request_sha, *, previous_scope):
+    """Publish one page or its wait receipt using the original coarse pointer."""
+    from producer import runtime_context_v1
+
+    if not runtime_context_v1.execution_guard(root)["ok"]:
+        return None
+    journal = root / "records/qfthin_research.jsonl"
+    if (journal.is_file() and history.other_running(root, None)
+            or research.next_registered_evaluation(root) is not None):
+        return None
+    pending = {}
+    for _ in _coarse_rows(_coarse_scan(root), pending):
+        pass
+    if pending:
+        _coarse_wait(root, "WAIT_COARSE_ORIGINAL_SCOPE", blocks=list(pending))
+        return COARSE_WAIT
+    source_pin = request["allocation_source"]
+    source = _allocation_source(root, source_pin)
+    now = datetime.now(timezone.utc)
+    cutoff = datetime.fromisoformat(source["as_of"].replace("Z", "+00:00"))
+    if cutoff.tzinfo is None or cutoff > now:
+        raise ValueError("coarse_allocation_source_clock")
+    progress = dict(source_sha256=source_pin["sha256"], previous=None, arm_pages={}, scanned=0)
+    if "allocation_progress" in request:
+        progress = _read(root, request["allocation_progress"])
+        if (type(progress) is not dict or set(progress) != {"source_sha256", "previous", "arm_pages", "scanned"}
+                or progress["source_sha256"] != source_pin["sha256"]
+                or type(progress["scanned"]) is not int or not 0 <= progress["scanned"] <= source["total_scan_budget"]
+                or type(progress["arm_pages"]) is not dict or not set(progress["arm_pages"]) <= set(source["arms"])):
+            raise ValueError("coarse_allocation_progress")
+    remaining = source["total_scan_budget"] - progress["scanned"]
+    if remaining == 0:
+        _coarse_wait(root, "FROZEN_ALLOCATION_BUDGET_USED", source_sha256=source_pin["sha256"], scanned=progress["scanned"])
+        return COARSE_WAIT
+    arms, requests = [], {}
+    waiting = []
+    reserved = paths.research_reserved_windows(root)
+    for name, pin in sorted(source["arms"].items()):
+        if type(name) is not str or not name:
+            raise ValueError("coarse_allocation_arm")
+        original = _read(root, pin)
+        _validate_coarse_request(original)
+        if set(original) != {"campaign", "universe", "templates", "coarse"}:
+            raise ValueError("coarse_allocation_arm_request")
+        spec = _read(root, original["campaign"])
+        if (datetime.fromisoformat(spec["source_cutoff"].replace("Z", "+00:00")) > cutoff
+                or paths.research_reserved_overlap(reserved, _campaign_spans(spec)) is not None):
+            waiting.append(name)
+            continue
+        arm = dict(arm_id=name, spec=spec, universe=_read(root, original["universe"]), cpu_seconds_per_unit=None)
+        prior = progress["arm_pages"].get(name)
+        if prior is not None:
+            cursor = _allocation_cursor(_read(root, prior), name)
+            if cursor is None:
+                continue
+            arm["cursor"] = cursor
+        requests[name] = original
+        arms.append(arm)
+    if not arms:
+        observation = "WAIT_ALLOCATED_FROZEN_INPUT" if waiting else "FROZEN_ALLOCATION_EXHAUSTED"
+        _coarse_wait(root, observation, source_sha256=source_pin["sha256"], arms=waiting)
+        return COARSE_WAIT
+
+    pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
+    pool.update(schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])
+    previous_pin = progress["previous"]
+    previous = _read(root, previous_pin) if previous_pin is not None else None
+
+    def history_rows():
+        return _coarse_rows(_coarse_scan(root), {})
+
+    page = allocation_rules.allocate_page(pool, history_rows,
+        limit=min(item["coarse"]["block_size"] for item in requests.values()),
+        scan_limit=remaining, previous=previous)
+    decision = page["allocation"]
+    if decision["scan_budget"]["scanned"] == 0:
+        _coarse_wait(root, "WAIT_ALLOCATED_FROZEN_INPUT", source_sha256=source_pin["sha256"],
+                     arms=waiting, detail=decision["skipped_pages"])
+        return COARSE_WAIT
+    selected = decision["selected_arm_id"]
+    raw = core.canonical(page) + b"\n"
+    directory = root / "freeze/generated_spaces" / source_pin["sha256"] / "allocation"
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        page_pin = _coarse_seal(root, directory / (sha256(raw).hexdigest() + ".json"), page)
+        arm_pages = dict(progress["arm_pages"])
+        for skipped in decision["skipped_pages"]:
+            if skipped["reason"] in {"NO_NEW_PROPOSALS", "DATA_PENDING"}:
+                arm_pages[skipped["arm_id"]] = page_pin
+        if selected is not None:
+            arm_pages[selected] = page_pin
+        following_progress = dict(progress, previous=page_pin, arm_pages=arm_pages,
+                                  scanned=progress["scanned"] + decision["scan_budget"]["scanned"])
+        payload = core.canonical(following_progress) + b"\n"
+        progress_pin = _coarse_seal(root, directory / (sha256(payload).hexdigest() + ".json"), following_progress)
+    following = dict(allocation_source=source_pin, allocation_progress=progress_pin)
+    if selected is not None:
+        following.update(requests[selected], allocation=dict(page=page_pin, previous=previous_pin,
+                         arm_previous=progress["arm_pages"].get(selected)))
+    return _activate_request(root, request_sha, following, previous_scope=previous_scope)
+
+
 def _coarse_advance_scope(root, request, request_sha, scope):
     if research.next_registered_evaluation(root) is not None:
         return None  # Finish the original fine work before using the next frozen scope.
     following = _read(root, request["successor_request"])
     _validate_coarse_request(following)
     if following["campaign"]["sha256"] == request["campaign"]["sha256"]:
-        raise ValueError("coarse_successor_unchanged_campaign")
+        old_allocation, new_allocation = request.get("allocation"), following.get("allocation")
+        if (old_allocation is None or new_allocation is None
+                or new_allocation["previous"] != old_allocation["page"]
+                or new_allocation["page"] == old_allocation["page"]):
+            raise ValueError("coarse_successor_unchanged_campaign")
     campaign = _read(root, following["campaign"])
     reserved = paths.research_reserved_windows(root)
     if reserved and _reserved_window_wait(root, reserved, _campaign_spans(campaign), scope):
@@ -1827,8 +2054,23 @@ def _coarse_locked(root, request, request_sha):
     scope = _request_scope(request, request_sha)
     current = core.load(root / SCAN_STATE, {})
     pending = {}
-    for _ in _coarse_rows(_coarse_scan(root), pending):
-        pass
+    allocation_ready = None
+    for row in _coarse_rows(_coarse_scan(root), pending):
+        result = row.get("result", {})
+        if ("allocation" in request and isinstance(result, dict) and result.get("kind") == COARSE_KIND
+                and result["state"] == "READY" and result["scope"] == scope):
+            if allocation_ready is not None:
+                raise ValueError("coarse_allocation_duplicate_ready")
+            allocation_ready = row
+    if allocation_ready is not None:
+        _, ready = _coarse_plan(root, allocation_ready)
+        if ready["cursor"].get("allocation_page") != request["allocation"]["page"]:
+            raise ValueError("coarse_allocation_ready")
+        if current.get("scope") != scope or current.get("scanned", 0) < ready["cursor"]["scanned"]:
+            with core.snapshot_writes(root, wait=False):
+                _require_unpaused(root)
+                current = ready["cursor"]
+                core.atomic(root / SCAN_STATE, current)
     if pending and runtime_context_v1.execution_guard(root)["ok"]:
         _coarse_close_reserved_pending(root, pending, paths.research_reserved_windows(root))
     if any(((row["result"].get("automatic_space") != request["automatic_space"]
@@ -1877,6 +2119,8 @@ def _coarse_locked(root, request, request_sha):
         return None
     settled = not pending and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED"
     completed = settled and current.get("fine_handoff_complete") is True
+    if completed and "allocation_source" in request:
+        return _publish_next_allocation(root, request, request_sha, previous_scope=scope)
     if completed and "successor_request" not in request:
         return None
     if not runtime_context_v1.execution_guard(root)["ok"]:

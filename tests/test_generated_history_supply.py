@@ -248,6 +248,184 @@ class NativeGeneratedSupply(unittest.TestCase):
         return research.append_trial(root, origin["experiment_id"], dict(binding, state="DECIDED", result=result["record_id"]),
                                      correction_of=result["record_id"])
 
+    def allocated_fixture(self):
+        space = self.automatic_fixture(starts=("01",))
+        request = supply._automatic_request(self.root, space, 0)
+        del request["automatic_space"], request["range_index"]
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        page = supply.generator.generate_page(campaign, universe, [], limit=1, scan_limit=1)
+        self.assertEqual(len(supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]), 2)
+        decision = dict(schema="research_allocation_decision/v1", policy="pilot",
+            criterion_id="fixture", work_unit="one_page", selected_arm_id="B",
+            rankings=[{"arm_id": "B"}], carried_unattempted_arms=["B"], unattempted_arms=[],
+            selected_page_limits=dict(candidates=1, scan=1),
+            pilot_budget=dict(max_candidates=1, max_scanned=1), scan_budget=dict(limit=1, scanned=1, remaining=0))
+        page["allocation"] = decision
+        previous = dict(schema=page["schema"], allocation=dict(decision, selected_arm_id=None,
+                        unattempted_arms=[{"arm_id": "B"}]))
+        request["allocation"] = dict(page=self.pin(self.root/"pilot.json", page),
+            previous=self.pin(self.root/"pilot-prior.json", previous), arm_previous=None)
+        self.pin(self.root/supply.REQUEST, request)
+        return request, page
+
+    def test_allocated_pilot_ready_preserves_one_coordinate_even_after_state_loss(self):
+        from producer import runtime_context_v1
+        request, page = self.allocated_fixture()
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            chain = list(supply._coarse_scan(self.root))
+            self.assertEqual([row["result"]["state"] for row in chain], ["READY", "RUNNING", "RESULT", "DECIDED"])
+            self.assertEqual(chain[0]["result"]["members"], [page["candidates"][0]["trial_id"]])
+            _, ready = supply._coarse_plan(self.root, chain[0])
+            self.assertEqual(ready["cursor"]["cursor"], page["next_cursor"])
+            self.assertEqual(ready["cursor"]["allocation_page"], request["allocation"]["page"])
+            self.assertEqual(ready["cursor"]["scanned"], 1)
+            (self.root/supply.SCAN_STATE).unlink()
+            supply.refill(self.root)
+            supply.refill(self.root)
+            self.assertEqual(list(supply._coarse_scan(self.root)), chain)
+
+    def test_allocated_next_page_starts_from_same_arms_original_cursor(self):
+        from producer import runtime_context_v1
+        request, first = self.allocated_fixture()
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        second = supply.generator.generate_page(campaign, universe, [], cursor=first["next_cursor"], limit=1, scan_limit=1)
+        second["allocation"] = dict(first["allocation"], carried_unattempted_arms=[])
+        first_pin = request["allocation"]["page"]
+        following = dict(request, allocation=dict(page=self.pin(self.root/"second.json", second),
+                         previous=first_pin, arm_previous=first_pin))
+        request["successor_request"] = self.pin(self.root/"second-request.json", following)
+        self.pin(self.root/supply.REQUEST, request)
+
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            for _ in range(4):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual(json.loads((self.root/supply.REQUEST).read_bytes()), following)
+            accepted = [row for row in supply._coarse_scan(self.root) if row["result"]["state"] == "READY"]
+            self.assertEqual([row["result"]["scanned"] for row in accepted], [1, 2])
+            self.assertEqual([row["result"]["members"] for row in accepted],
+                [[first["candidates"][0]["trial_id"]], [second["candidates"][0]["trial_id"]]])
+
+    def test_native_allocation_source_publishes_two_pages_and_stops_at_shared_budget(self):
+        import loop
+        from producer import runtime_context_v1
+        space = self.automatic_fixture(starts=("01",))
+        original = supply._automatic_request(self.root, space, 0)
+        del original["automatic_space"], original["range_index"]
+        campaign = supply._read(self.root, original["campaign"])
+        universe = supply._read(self.root, original["universe"])
+        expected = supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]
+        self.assertEqual(len(expected), 2)
+        arm = self.pin(self.root/"arm.json", original)
+        source = self.pin(self.root/"source.json", dict(schema="native_pilot_pool/v1",
+            as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page",
+            seed=0, pilot_budget=dict(max_candidates=1,max_scanned=1), arms={"B":arm}, total_scan_budget=2))
+        self.pin(self.root/supply.REQUEST, {"allocation_source":source})
+
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            for _ in range(6):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            chain = list(supply._coarse_scan(self.root))
+            self.assertEqual([row["result"]["state"] for row in chain],
+                             ["READY", "RUNNING", "RESULT", "DECIDED"] * 2)
+            self.assertEqual([chain[0]["result"]["members"], chain[4]["result"]["members"]],
+                             [[candidate["trial_id"]] for candidate in expected])
+            request = json.loads((self.root/supply.REQUEST).read_bytes())
+            self.assertEqual(supply._read(self.root, request["allocation_progress"])["scanned"], 2)
+            self.assertEqual(supply._read(self.root, request["allocation"]["page"])["allocation"]["scan_budget"]["scanned"], 1)
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertIsNone(loop._native_registered_evaluation(self.root))
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
+            self.assertEqual(list(supply._coarse_scan(self.root)), chain)
+
+    def test_frozen_missing_data_scans_each_coordinate_once_after_publish_interruption(self):
+        from producer import runtime_context_v1
+        space = self.automatic_fixture(starts=("01",))
+        arm = supply._automatic_request(self.root, space, 0)
+        del arm["automatic_space"], arm["range_index"]
+        campaign = supply._read(self.root, arm["campaign"])
+        universe = supply._read(self.root, arm["universe"])
+        arm["universe"] = self.pin(self.root / "partial-universe.json", dict(universe, coverage="incomplete"))
+        source = self.pin(self.root / "pending-pool.json", dict(schema="native_pilot_pool/v1",
+            as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page",
+            seed=0, pilot_budget=dict(max_candidates=1, max_scanned=1), total_scan_budget=5,
+            arms={"B": self.pin(self.root / "pending-arm.json", arm)}))
+        pointer = self.root / supply.REQUEST
+        self.pin(pointer, {"allocation_source": source})
+        page_dir = self.root / "freeze/generated_spaces" / source["sha256"] / "allocation"
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            with patch.object(supply, "_activate_request", side_effect=OSError("pointer interrupted")):
+                with self.assertRaisesRegex(OSError, "pointer interrupted"):
+                    supply.refill(self.root)
+            self.assertEqual(json.loads(pointer.read_bytes()), {"allocation_source": source})
+            sealed = {path.name: path.read_bytes() for path in page_dir.glob("*.json")}
+            self.assertEqual(len(sealed), 2)
+            for scan in (1, 2):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+                progress = supply._read(self.root, json.loads(pointer.read_bytes())["allocation_progress"])
+                self.assertEqual(progress["scanned"], scan)
+                cursor = supply._allocation_cursor(supply._read(self.root, progress["arm_pages"]["B"]), "B")
+                self.assertEqual(cursor["next_index"] if cursor else None, 1 if scan == 1 else None)
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_EXHAUSTED")
+            self.assertEqual(list(supply._coarse_scan(self.root)), [])
+            self.assertEqual({name: (page_dir / name).read_bytes() for name in sealed}, sealed)
+
+    def test_allocated_page_replays_selected_limits_past_trailing_duplicates(self):
+        request, _ = self.allocated_fixture()
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        first, second = supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]
+        history = [{"trial_id": second["trial_id"], "status": "RESULT"}]
+        pool = dict(schema="research_allocation_pool/v1", as_of=campaign["source_cutoff"],
+            criterion_id="fixture", work_unit="one_page", policy="pilot", seed=0, observations=[],
+            pilot_budget=dict(max_candidates=2, max_scanned=2),
+            arms=[dict(arm_id="B", spec=campaign, universe=universe, cpu_seconds_per_unit=None)])
+        page = supply.allocation_rules.allocate_page(pool, lambda: iter(history), limit=2, scan_limit=2)
+        self.assertEqual([row["trial_id"] for row in page["candidates"]], [first["trial_id"]])
+        self.assertEqual(page["counts"]["duplicate_reused"], 1)
+        binding = dict(page=self.pin(self.root / "trailing-duplicate.json", page), previous=None, arm_previous=None)
+        checked, _ = supply._allocated_coarse_page(self.root, binding, campaign, universe, history, block_size=2)
+        self.assertEqual(checked, page)
+
+    def test_allocated_pilot_refuses_changed_proposal_budget_or_previous_before_ready(self):
+        from copy import deepcopy
+        from producer import runtime_context_v1
+        request, page = self.allocated_fixture()
+        budget, proposal = deepcopy(page), deepcopy(page)
+        budget["allocation"]["scan_budget"]["limit"] = 2
+        proposal["candidates"][0]["trial_id"] = "rg1_" + "b"*64
+        reasons = ("coarse_allocation_budget", "coarse_allocation_page_changed", "coarse_allocation_previous")
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            for num, (value, reason) in enumerate(zip((budget, proposal, page), reasons)):
+                changed = deepcopy(request)
+                changed["allocation"]["page"] = self.pin(self.root/f"invalid-{num}.json", value)
+                if num == 2:
+                    changed["allocation"]["previous"] = None
+                self.pin(self.root/supply.REQUEST, changed)
+                with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                    supply.refill(self.root)
+                self.assertEqual(list(supply._coarse_scan(self.root)), [])
+
     def test_automatic_ranges_register_next_before_empty_and_stream_one_global_U(self):
         from producer import runtime_context_v1
         pin = self.automatic_fixture()
