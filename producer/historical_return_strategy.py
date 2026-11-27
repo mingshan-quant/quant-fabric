@@ -42,6 +42,15 @@ def from_candidate(candidate):
     return {"lookback_hours": seconds // 3600, "hold_hours": duration // 3600, "threshold": level}
 
 
+def _same_reported_price(order_price, trade_price):
+    order, trade = float(order_price), float(trade_price)
+    if not (math.isfinite(order) and math.isfinite(trade) and order > 0 and trade > 0):
+        return False
+    # Freqtrade stores the normalized trade and its order at separate steps.
+    # Allow one binary-float step while keeping the trade price for accounting.
+    return order == trade or order == math.nextafter(trade, order)
+
+
 def cost_breakdown(trades, net_profit, costs, config):
     """Check the documented fill approximation against the original report."""
     decimal = lambda value: Decimal(str(value))
@@ -60,7 +69,8 @@ def cost_breakdown(trades, net_profit, costs, config):
                 or trade["close_timestamp"] >= cutoff_ms
                 or len(orders) != 2 or [o["ft_is_entry"] for o in orders] != [True, False]
                 or any(decimal(o["amount"]) != amount for o in orders)
-                or [decimal(o["safe_price"]) for o in orders] != [opened, closed]
+                or any(not _same_reported_price(order["safe_price"], price)
+                       for order, price in zip(orders, (opened, closed)))
                 or any(decimal(trade[k]) != fee for k in ("fee_open", "fee_close"))):
             raise ValueError("historical_return_unmodelled_trade")
         gross += amount * (closed - opened)
