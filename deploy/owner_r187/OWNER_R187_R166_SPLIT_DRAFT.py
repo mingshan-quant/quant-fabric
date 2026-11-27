@@ -165,6 +165,7 @@ def modules(m):
     from producer.contract_v1 import canonical,identity_hash,validate_manifest,verify
     class ReadOnlyIntake:
         db=HOME/'14_ledgers/research_intake_v1/intake.sqlite3'
+        directory=db.parent
         def connect(self):return sql(self.db)
         key=Intake.key
     class ReadOnlyConsumer(Consumer):

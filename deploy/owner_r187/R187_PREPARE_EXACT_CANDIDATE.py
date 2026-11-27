@@ -42,6 +42,7 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         assert commission_source['reader_source_commit']==PINS['source'],'CURRENT_FEE_READER_SOURCE_CHANGED'
     class ReadOnlyIntake:
         db = Path('/opt/quant-fabric/14_ledgers/research_intake_v1/intake.sqlite3')
+        directory = db.parent
     
         def connect(self):
             return sqlite3.connect(self.db.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)

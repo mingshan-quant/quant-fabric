@@ -115,6 +115,7 @@ class Controller:
         class ReadOnlyIntake(Intake):
             def __init__(self, database):
                 self.db = database
+                self.directory = database.parent
 
             def connect(self):
                 return sqlite3.connect(self.db.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
