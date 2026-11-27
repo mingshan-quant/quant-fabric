@@ -1644,7 +1644,11 @@ class Backups(unittest.TestCase):
    if args[:2]==["volume","inspect"] and name=="qf-backup-restore-"+run:
     if fault=="restore":return response(0,name.encode())
     return response(1,stderr=("Error response from daemon: get "+name+": no such volume\n").encode())
-   if args[0]=="run":attempts.append(args)
+   if args[0]=="run":
+    attempts.append(args)
+    if "qf.backup.purpose=restore" in args:
+     self.assertTrue((directory/(first["run_id"]+".tar.gz")).is_file())
+     self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),index)
    return fake(argv,**kwargs)
   for fault,reason in (("helper","CAPTURE_RESUME_HELPER_UNKNOWN"),
                         ("renamed","CAPTURE_RESUME_HELPER_UNKNOWN"),("restore","CAPTURE_RESUME_RESTORE_UNKNOWN")):
@@ -1662,7 +1666,8 @@ class Backups(unittest.TestCase):
   self.assertEqual(preserved["original"],old)
   self.assertEqual(preserved["diagnostic"],B.decode(old_diag))
   self.assertEqual(partial.read_bytes(),b"original partial")
-  self.assertTrue((directory/(first["run_id"]+".tar.gz")).is_file())
+  verified=B.decode((directory/"LATEST_VERIFIED.json").read_bytes())
+  self.assertEqual(verified["history"][0]["run_id"],outcome["run_id"])
 
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
