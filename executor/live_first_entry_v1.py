@@ -36,7 +36,7 @@ def _digest(value):
     return type(value) is str and _HEX.fullmatch(value) is not None
 
 
-def protected_first_entry(raw, record, files, now, *, renewal=None):
+def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None):
     """Read one externally verified, exact Hub-owned first-entry receipt.
 
     Its protected publisher must already have checked the original holdout and
@@ -76,7 +76,8 @@ def protected_first_entry(raw, record, files, now, *, renewal=None):
               and evidence.get('experiment_id') == decision['experiment_id'],
               'live_first_entry_probe_scope')
     elif kind == RENEWAL:
-        _need(renewal is not None and decision == renewal, 'live_renewal_training_binding')
+        _need(renewal is not None and decision == renewal
+              and receipt['original_sha256'] == renewal_original_sha256, 'live_renewal_training_binding')
         return {'kind': kind, 'receipt_sha256': sha256(raw), **renewal}
     else:
         raise ContractError('live_first_entry_receipt_kind')
@@ -103,7 +104,7 @@ def _utc_seconds(value):
     return int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
 
 
-def rolling_checkpoint_identity(manifest, files, record):
+def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False):
     """Read verified package bytes without evaluating its Python.
 
     Compare this identity only to a separately trusted incumbent. An outbox
@@ -188,7 +189,10 @@ def rolling_checkpoint_identity(manifest, files, record):
         digest = _hash(identity)
     except (KeyError, TypeError, ValueError, OverflowError, SyntaxError, RecursionError):
         return None
-    return {'sha256': digest, 'checkpoints': checkpoints}
+    result = {'sha256': digest, 'checkpoints': checkpoints}
+    if with_exports:
+        result['exports'] = payloads['FROZEN_EXPORTS']
+    return result
 
 
 def is_forward_checkpoint(candidate, incumbent, *, observed_at):

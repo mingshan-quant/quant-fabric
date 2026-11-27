@@ -289,12 +289,18 @@ class Consumer:
             return None
         document = strict_json(raw)
         renewal = None
+        training_sha = None
         if isinstance(document, dict) and document.get('kind') == RENEWAL:
             if saved and saved.get('kind') != RENEWAL:
                 raise ContractError('live_first_entry_admission_required')
             previous = (saved['previous_digest'], saved['previous_run_id']) if saved else None
-            renewal = self._rollover_proof(c, manifest, files, record, now, previous=previous)
-        return protected_first_entry(raw, record, files, now, renewal=renewal)
+            rolling = self._rollover_proof(c, manifest, files, record, now, previous=previous)
+            if rolling is None or document.get('decision') != rolling[0]:
+                raise ContractError('live_renewal_training_binding')
+            renewal, originals = rolling
+            from executor.native_renewal_custody import original_training_sha256
+            training_sha = original_training_sha256(self.directory, owner, originals)
+        return protected_first_entry(raw, record, files, now, renewal=renewal, renewal_original_sha256=training_sha)
 
     def _current_rollover_predecessor(self, record):
         """Use local Root selection and switch, rather than an incoming lineage claim."""
@@ -319,7 +325,7 @@ class Consumer:
         return digest, run
 
     def _rollover_proof(self, c, manifest, files, record, now, previous=None):
-        current = rolling_checkpoint_identity(manifest, files, record)
+        current = rolling_checkpoint_identity(manifest, files, record, with_exports=True)
         if current is None:
             return None
         binding = self._current_rollover_predecessor(record) if previous is None else previous
@@ -337,9 +343,60 @@ class Consumer:
         old = rolling_checkpoint_identity(old_manifest, old_files, before)
         if not is_forward_checkpoint(current, old, observed_at=int(now.timestamp())):
             return None
-        return {'previous_digest': digest, 'previous_run_id': run,
-                'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256'],
-                'checkpoints': current['checkpoints']}
+        decision = {'previous_digest': digest, 'previous_run_id': run,
+                    'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256'],
+                    'checkpoints': current['checkpoints']}
+        advanced = {pair: export for pair, export in current['exports'].items()
+                    if current['checkpoints'][pair]['trained_at'] > old['checkpoints'][pair]['trained_at']}
+        return decision, advanced
+
+    def _candidate_profile(self, digest, manifest, files, path, run_id, mode, version, now, profile_pin):
+        from executor.native_prepare_profile import prepare_profile
+
+        fragment = strict_json(files['config_fragment.json'])
+        current_request = _json_data(files['evidence.json']).get('execution_commission_read')
+        profile, artifacts = prepare_profile(path, owner=self.db.stat().st_uid, record={
+            'run_id': run_id, 'package_sha256': digest, 'mode': mode, 'freqtrade_version_required': version,
+            'expires_at': manifest['expires_at'], 'pairs': fragment['pairs'],
+            **({'execution_commission_read': current_request} if current_request is not None else {})},
+            manifest=manifest, now=now, expected_sha256=profile_pin)
+        _policy_strategy(files['strategy.py'], manifest['strategy_class'], profile['account_gate_scope'])
+        return profile, artifacts
+
+    def plan_live_renewal(self, digest, native_profile, *, now):
+        """Return the exact receipt bytes to a separate protected local writer."""
+        from executor.native_prepare_profile import execution_run_id
+        from executor.native_renewal_custody import original_training_sha256
+
+        if type(digest) is not str or not HEX.fullmatch(digest):
+            raise ContractError('consumer_package_hash')
+        manifest, files = self._verified_package(digest, now)
+        version = _json_data(files['evidence.json'])['freqtrade_version']
+        run_id = execution_run_id(digest, version, 'LIVE')
+        profile, _ = self._candidate_profile(digest, manifest, files, native_profile, run_id, 'LIVE', version, now, None)
+        scope = profile['account_gate_scope']
+        record = dict(profile, package_sha256=digest, mode='LIVE', producer_id=manifest['producer_id'],
+                      strategy_class=manifest['strategy_class'], expires_at=manifest['expires_at'],
+                      pairs=strict_json(files['config_fragment.json'])['pairs'])
+        commission = _current_commission_policy(manifest, files, scope)
+        if commission is not None:
+            record['execution_commission_read'] = commission
+        with self.connect() as c:
+            if c.execute('SELECT 1 FROM runs WHERE digest=?', (digest,)).fetchone():
+                raise ContractError('live_renewal_receipt_existing_run')
+            rolling = self._rollover_proof(c, manifest, files, record, now)
+        if rolling is None:
+            raise ContractError('live_renewal_training_binding')
+        decision, originals = rolling
+        original_sha = original_training_sha256(self.directory, self.db.stat().st_uid, originals)
+        valid_until = min(utc(record['expires_at']),
+                          *(datetime.fromtimestamp(x['valid_until'], timezone.utc) for x in decision['checkpoints'].values()))
+        raw = canonical({'schema_version': 1, 'kind': RENEWAL, 'package_sha256': digest,
+                         'profile_sha256': record['native_profile_sha256'], 'evidence_sha256': sha256(files['evidence.json']),
+                         'original_sha256': original_sha, 'valid_until': valid_until.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                         'decision': decision})
+        protected_first_entry(raw, record, files, now, renewal=decision, renewal_original_sha256=original_sha)
+        return raw
 
     def _admit_live_preparation(self, c, manifest, files, record, now, *, existing=False):
         if utc(record['expires_at']) <= now:
@@ -453,15 +510,8 @@ class Consumer:
             run_id = execution_run_id(digest,version,execution_mode)
             profile_extra, profile_artifacts = {}, {}
             if native_profile is not None:
-                from executor.native_prepare_profile import prepare_profile
-                current_request = _json_data(files['evidence.json']).get('execution_commission_read')
-                profile_extra, profile_artifacts = prepare_profile(native_profile,
-                    owner=self.db.stat().st_uid, record={"run_id":run_id,"package_sha256":digest,
-                        "mode":execution_mode,"freqtrade_version_required":version,
-                        "expires_at":manifest["expires_at"],"pairs":fragment["pairs"],
-                        **({'execution_commission_read':current_request}if current_request is not None else{})},
-                    manifest=manifest, now=now, expected_sha256=native_profile_sha256)
-                _policy_strategy(files['strategy.py'], cls, profile_extra['account_gate_scope'])
+                profile_extra, profile_artifacts = self._candidate_profile(
+                    digest, manifest, files, native_profile, run_id, execution_mode, version, now, native_profile_sha256)
             scope = profile_extra.get('account_gate_scope', {})
             commission_read = _current_commission_policy(manifest, files, scope)
             admission = None

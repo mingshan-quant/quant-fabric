@@ -13,11 +13,13 @@ from executor.live_first_entry_v1 import HOLDOUT, PROBE, RENEWAL, is_forward_che
 from executor.native_test_rotation import _candidate
 from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
 from producer.contract_v1 import ContractError, canonical, sha256
+from producer.freqai_fit_observation import FIT_METADATA, fitted_weights_sha256
+from producer.freqai_research import AFFINE_FEATURES, AFFINE_LABELS, digest as export_digest
 from producer.package_v1 import build
 
 
 def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='registered',
-               account='account-a', extra='', fit=None, lifetime=60, signed_files=False):
+               account='account-a', extra='', fit=None, lifetime=60, signed_files=False, native_originals=None):
     pair = 'ETH/USDT:USDT'
     deadline = datetime.fromtimestamp(stamp+lifetime, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     scaler = dict(scale=[1], min=[0], clip=False, inverse_clips=False, feature_range=[-1, 1])
@@ -30,6 +32,8 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
                  input_dtype='float64', output_dtype='float64', support=[True],
                  coefficients=[stamp / 100 if fit is None else fit], intercept=[0],
                  feature_scaler=scaler, label_scaler=scaler)
+    if native_originals is not None:
+        _native_fit_fixture(model, native_originals)
     fee = dict(mode='ROOT_CURRENT_V1', account_scope=['LIVE', 'binance', account],
                reader_source_commit='a' * 40, model_valid_until={pair: deadline})
     source = (f'FROZEN_EXPORTS = { {pair: model}!r}\n'
@@ -49,6 +53,36 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
     if signed_files:
         return files
     return rolling_checkpoint_identity(manifest, files, record)
+
+
+def _native_fit_fixture(model, originals):
+    """Build one fixture's original bytes before serializing its signed export."""
+    stamp = model['trained_timestamp']
+    clock = lambda seconds: datetime.fromtimestamp(stamp - seconds, timezone.utc).isoformat()
+    weights = [[(float(model['coefficients'][0]) + i + j)/100.0 for j in range(7)] for i in range(4)]
+    model.update(features=list(AFFINE_FEATURES), targets=list(AFFINE_LABELS),
+                 coefficients=weights, intercept=[0.0]*4,
+                 sources={'freqai/QFMultiTargetRegressor.py': 'a'*64})
+    proof = dict(schema_version=1, pair=model['pair'], trained_cutoff=stamp,
+                 training_source_sha256='a'*64, observer_source_sha256='b'*64,
+                 first_candle_open=clock(15_000), last_candle_open=clock(14_700),
+                 dates_sha256='c'*64, date_alignment='SHARED_INDEX',
+                 features=dict(shape=[6, 7], columns=list(AFFINE_FEATURES), sha256='d'*64),
+                 labels=dict(shape=[6, 4], columns=list(AFFINE_LABELS), sha256='e'*64),
+                 weights=dict(shape=[6], columns=[], sha256='f'*64),
+                 fitted_weights_sha256=fitted_weights_sha256(weights, model['intercept']))
+    metadata = canonical(dict(model_filename=model['model_version'], training_features_list=model['features'],
+                              label_list=model['targets'], **{FIT_METADATA: proof}))
+    metadata_pin = sha256(metadata)
+    model['native_files'] = {'metadata': dict(bytes=len(metadata), sha256=metadata_pin,
+                                               filename=model['model_version']+'_metadata.json')}
+    model['export_sha256'] = export_digest({k: v for k, v in model.items() if k != 'export_sha256'})
+    originals.update({
+        'source_pins.json': canonical(dict(schema_version=1, trainer_source_sha256='a'*64,
+                                           observer_source_sha256='b'*64)),
+        model['export_sha256']+'.export.json': json.dumps(model, sort_keys=True).encode(),
+        metadata_pin+'.metadata.json': metadata,
+    })
 
 
 class RollingCheckpointIdentity(unittest.TestCase):
@@ -115,6 +149,7 @@ class LiveFirstPreparation(unittest.TestCase):
         settings = json.loads(self.profile.read_bytes())
         settings.update(account_policy=dynamic_policy(), entry_sizing=MINIMUM_ENTRY_SIZING)
         self.profile.write_bytes(canonical(settings))
+        self.native_originals = {}
 
     def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1, fit=None):
         from test_freqtrade_consumer import IntakeFixture
@@ -131,8 +166,9 @@ class LiveFirstPreparation(unittest.TestCase):
         if diagnostic:
             evidence.update(qualification=PROBE, formal_qualification='NOT_GRANTED', experiment_id='probe-original')
         if trained is not None:
+            originals = {}
             model = checkpoint(trained, threshold=threshold, fit=(trained % 1_000) / 100 if fit is None else fit,
-                               signed_files=True)
+                               signed_files=True, native_originals=originals)
             evidence.update(json.loads(model['evidence.json']))
             files['strategy.py'] = b'\n'.join(line for line in model['strategy.py'].splitlines()
                                               if not line.startswith(b'EXECUTION_COMMISSION_READ = '))
@@ -151,6 +187,8 @@ class LiveFirstPreparation(unittest.TestCase):
         self.store.register(signed['producer_id'], self.key.public_key().public_bytes_raw().hex(), signed,
                             trusted_receipt_sha256='b' * 64, receiver='Main')
         result = self.store.package(raw)
+        if trained is not None:
+            self.native_originals[result['receipt_id'].removeprefix('package-')] = originals
         self.assertEqual(result['status'], 'VERIFIED')
         return result['receipt_id'].removeprefix('package-'), files
 
@@ -244,6 +282,8 @@ class LiveFirstPreparation(unittest.TestCase):
         with patch.object(native_prepare_profile, 'protected', side_effect=read_fixture):
             with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
                 self.prepare(new)  # A locally selected PREPARED row has not actually run.
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
+                self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             with self.consumer.connect() as c:
                 c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (old,))
             with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
@@ -251,20 +291,40 @@ class LiveFirstPreparation(unittest.TestCase):
             for digest in (new, changed_fit):
                 with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
                     self.prepare(digest)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_missing'):
+                self.consumer.plan_live_renewal(new, self.profile, now=self.now)
+            custody = self.consumer.directory / 'native_fit_originals'
+            custody.mkdir()
+            custody.chmod(0o770)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_original_custody'):
+                self.consumer.plan_live_renewal(new, self.profile, now=self.now)
+            custody.chmod(0o700)
+            training_originals = self.native_originals[new]
+            for name, raw in training_originals.items():
+                (custody / name).write_bytes(raw)
+                (custody / name).chmod(0o600)
+            receipt = self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             with self.consumer.connect() as c:
-                signed, payloads = self.consumer._verified_package(new, self.now)
-                decision = self.consumer._rollover_proof(c, signed, payloads,
-                                                         dict(incumbent, package_sha256=new), self.now)
-            self.assertIsNotNone(decision)
-            path, body = install_holdout_receipt(self.consumer, new, self.profile, files, self.now, self.expiry)
-            path.write_bytes(canonical(dict(body, kind=RENEWAL, decision=decision)))
+                self.assertIsNone(c.execute('SELECT 1 FROM runs WHERE digest=?', (new,)).fetchone())
+            self.assertFalse((self.consumer.directory / new).exists())
+            self.assertFalse((self.consumer.directory / 'live_entry_receipts' / (new + '.json')).exists())
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_missing'):
+                self.consumer.plan_live_renewal(changed_fit, self.profile, now=self.now)
+            path, _ = install_holdout_receipt(self.consumer, new, self.profile, files, self.now, self.expiry)
+            path.write_bytes(receipt)
             wrong, bad_body = install_holdout_receipt(self.consumer, changed_fit, self.profile, changed_files,
                                                       self.now, self.expiry)
-            wrong.write_bytes(canonical(dict(bad_body, kind=RENEWAL, decision=decision)))
+            wrong.write_bytes(canonical(dict(bad_body, kind=RENEWAL, decision=json.loads(receipt)['decision'])))
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
                 self.prepare(changed_fit)
             following = self.prepare(new)
             self.assertEqual(following['live_entry_admission']['kind'], RENEWAL)
+            original_path = next(custody / name for name in training_originals if name.endswith('.metadata.json'))
+            correct = original_path.read_bytes()
+            original_path.write_bytes(correct + b" ")
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_changed'):
+                self.consumer.check_live_selection(new, now=self.now, predecessor=old)
+            original_path.write_bytes(correct)
             with self.assertRaisesRegex(ContractError, 'live_renewal_selection_predecessor_changed'):
                 self.consumer.check_live_selection(new, now=self.now, predecessor='a' * 64)
             self.consumer.check_live_selection(new, now=self.now, predecessor=old)
