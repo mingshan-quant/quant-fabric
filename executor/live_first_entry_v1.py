@@ -1,6 +1,7 @@
 """Identity of a rolling candidate. Identity comparison does not grant admission."""
 
 import ast
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
@@ -8,8 +9,13 @@ import re
 
 _PAYLOADS = {'FROZEN_EXPORTS', 'COMMISSION_OBSERVATIONS', 'MODEL_VALID_UNTIL',
              'EXECUTION_COMMISSION_READ'}
-_MODEL_RECIPE = ('algorithm', 'configuration_sha256', 'sources', 'features', 'targets',
-                 'input_dtype', 'output_dtype', 'support')
+_MODEL_RECIPE = ('schema', 'scope', 'source_binding_scope', 'identifier', 'algorithm',
+                 'configuration_sha256', 'sources', 'features', 'targets', 'input_dtype',
+                 'output_dtype', 'support', 'parity_tolerance', 'input_scope')
+_FIT = ('coefficients', 'intercept', 'feature_scaler', 'label_scaler')
+_MODEL_FIELDS = {*_MODEL_RECIPE, *_FIT, 'pair', 'model_version', 'trained_timestamp',
+                 'native_files', 'export_sha256'}
+_SCALER = {'scale', 'min', 'clip', 'inverse_clips', 'feature_range'}
 _SCOPE = ('environment', 'exchange', 'account_id', 'account_policy', 'entry_sizing')
 _HEX = re.compile(r'[0-9a-f]{64}\Z')
 
@@ -17,6 +23,21 @@ _HEX = re.compile(r'[0-9a-f]{64}\Z')
 def _hash(value):
     raw = json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
     return hashlib.sha256(raw).hexdigest()
+
+
+def _float_values(value):
+    if type(value) is list:
+        return [_float_values(item) for item in value]
+    if type(value) not in (int, float):
+        raise ValueError('rolling_model_non_numeric')
+    number = float(value)
+    return 0.0 if number == 0 else number
+
+
+def _utc_seconds(value):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', value):
+        raise ValueError('rolling_deadline_format')
+    return int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
 
 
 def rolling_checkpoint_identity(manifest, files, record):
@@ -48,6 +69,9 @@ def rolling_checkpoint_identity(manifest, files, record):
         for node in tree.body:
             if (not isinstance(node, ast.Assign) or len(node.targets) != 1
                     or not isinstance(node.targets[0], ast.Name) or node.targets[0].id not in _PAYLOADS):
+                if not isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+                        isinstance(child, ast.Name) and child.id in _PAYLOADS for child in ast.walk(node)):
+                    return None
                 continue
             name = node.targets[0].id
             if name in payloads:
@@ -63,18 +87,33 @@ def rolling_checkpoint_identity(manifest, files, record):
             return None
         recipes, checkpoints = {}, {}
         for pair, model in payloads['FROZEN_EXPORTS'].items():
+            if type(model) is not dict or set(model) != _MODEL_FIELDS:
+                return None
             recipe = {key: model[key] for key in _MODEL_RECIPE}
-            if (model['pair'] != pair or recipe['algorithm'] != 'sklearn.Ridge'
+            if (model['pair'] != pair or recipe['schema'] != 'QF_RIDGE_AFFINE_V1'
+                    or recipe['algorithm'] != 'sklearn.Ridge'
                     or type(model['trained_timestamp']) is not int or model['trained_timestamp'] <= 0
-                    or type(recipe['configuration_sha256']) is not str or not _HEX.fullmatch(recipe['configuration_sha256'])):
+                    or type(recipe['configuration_sha256']) is not str or not _HEX.fullmatch(recipe['configuration_sha256'])
+                    or type(model['model_version']) is not str
+                    or not model['model_version'].endswith('_' + str(model['trained_timestamp']))):
                 return None
             for kind in ('feature_scaler', 'label_scaler'):
+                if set(model[kind]) != _SCALER:
+                    return None
                 recipe[kind] = {key: model[kind][key] for key in ('clip', 'inverse_clips', 'feature_range')}
             recipes[pair] = recipe
-            checkpoints[pair] = {'trained_at': model['trained_timestamp'], 'sha256': _hash(model),
-                                 'valid_until': payloads['MODEL_VALID_UNTIL'][pair]}
+            trained = model['trained_timestamp']
+            expiry = _utc_seconds(payloads['MODEL_VALID_UNTIL'][pair])
+            if expiry <= trained:
+                return None
+            numeric = {key: _float_values(model[key]) for key in ('coefficients', 'intercept')}
+            for kind in ('feature_scaler', 'label_scaler'):
+                numeric[kind] = {key: _float_values(model[kind][key]) for key in ('scale', 'min')}
+            checkpoints[pair] = {'trained_at': trained, 'sha256': _hash(model), 'valid_until': expiry,
+                                 'fit_sha256': _hash(numeric)}
         commission = payloads.get('EXECUTION_COMMISSION_READ')
-        if commission != record.get('execution_commission_read'):
+        if (commission != record.get('execution_commission_read')
+                or commission is not None and commission['model_valid_until'] != payloads['MODEL_VALID_UNTIL']):
             return None
         fee_scope = {k: v for k, v in commission.items() if k != 'model_valid_until'} if commission else None
         identity = dict(origin=trial, experiment=experiment, engine=evidence['freqtrade_version'],
@@ -84,12 +123,12 @@ def rolling_checkpoint_identity(manifest, files, record):
                         fee_scope=fee_scope, account_scope={k: scope[k] for k in _SCOPE},
                         execution_profile=record['execution_profile_sha256'])
         digest = _hash(identity)
-    except (KeyError, TypeError, ValueError, SyntaxError, RecursionError):
+    except (KeyError, TypeError, ValueError, OverflowError, SyntaxError, RecursionError):
         return None
     return {'sha256': digest, 'checkpoints': checkpoints}
 
 
-def is_forward_checkpoint(candidate, incumbent):
+def is_forward_checkpoint(candidate, incumbent, *, observed_at):
     if candidate is None or incumbent is None or candidate['sha256'] != incumbent['sha256']:
         return False
     previous, current = incumbent['checkpoints'], candidate['checkpoints']
@@ -98,9 +137,16 @@ def is_forward_checkpoint(candidate, incumbent):
     advanced = False
     for pair, model in current.items():
         old = previous[pair]
-        if model['trained_at'] < old['trained_at']:
+        if not old['trained_at'] <= model['trained_at'] <= observed_at:
             return False
-        if model['trained_at'] == old['trained_at'] and model != old:
-            return False
-        advanced |= model['trained_at'] > old['trained_at']
+        if model['trained_at'] == old['trained_at']:
+            if model != old:
+                return False
+        else:
+            # The incumbent's independently bound deadline determines the recipe's
+            # lifetime. A renamed, numerically identical fit cannot renew it.
+            if (model['valid_until'] - model['trained_at'] != old['valid_until'] - old['trained_at']
+                    or model['fit_sha256'] == old['fit_sha256']):
+                return False
+            advanced = True
     return advanced
