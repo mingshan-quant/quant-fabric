@@ -133,19 +133,20 @@ def _rename_noreplace(source, target):
     import errno
 
     libc = ctypes.CDLL(None, use_errno=True)
+    symbol = {"linux": "renameat2", "darwin": "renamex_np"}.get(sys.platform)
+    rename = getattr(libc, symbol, None) if symbol else None
+    if rename is None:
+        raise OSError(errno.ENOSYS, "exclusive_rename_unavailable", target)
+
     old, new = os.fsencode(source), os.fsencode(target)
     if sys.platform == "linux":
-        rename = libc.renameat2
         rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
         at_fdcwd, rename_noreplace = -100, 1
         status = rename(at_fdcwd, old, at_fdcwd, new, rename_noreplace)
-    elif sys.platform == "darwin":
-        rename = libc.renamex_np
+    else:
         rename.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
         rename_excl = 0x00000004
         status = rename(old, new, rename_excl)
-    else:
-        raise OSError(errno.ENOSYS, "exclusive_rename_unavailable", target)
     if status:
         error = ctypes.get_errno()
         raise OSError(error, os.strerror(error), target)
@@ -173,10 +174,13 @@ def exclusive(path, raw, *, single_link=False):
             else:
                 os.link(tmp, path)
         except FileExistsError:
-            if path.is_symlink() or (single_link and path.stat().st_nlink != 1) or path.read_bytes() != raw:
+            if (single_link and (path.is_symlink() or path.stat().st_nlink != 1)) or path.read_bytes() != raw:
                 raise ValueError("exclusive_output_conflict:" + path.name)
     finally:
-        Path(tmp).unlink(missing_ok=True)
+        if single_link:
+            Path(tmp).unlink(missing_ok=True)
+        else:
+            os.unlink(tmp)
     sync_file(path, raw)
 
 class LockBusy(BlockingIOError):
