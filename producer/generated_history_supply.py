@@ -1846,28 +1846,41 @@ def _automatic_continuation(root, request, request_sha, current):
     if research.next_registered_evaluation(root) is not None:
         return None
     if digest in edges:
-        # Explicit reviewed edges retain precedence and their original cycle check.
+        return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=current["scope"])
+    next_space = _next_archive_space(root, archive, old_space, current["scope"])
+    if next_space in (None, COARSE_WAIT):
+        return next_space
+    return _activate_automatic_successor(root, next_space, request_sha, previous_scope=current["scope"])
+
+
+def _activate_configured_successor(root, digest, edges, request_sha, *, previous_scope):
+    """Check cycles across both declaration identities before moving the pointer."""
+    following = edges[digest]
+    seen = set()
+    while digest in edges:
+        if digest in seen:
+            raise ValueError("coarse_continuation_cycle")
+        seen.add(digest)
         edge = edges[digest]
         if type(edge) is dict and set(edge) == {"allocation_source"}:
-            _allocation_source(root, edge["allocation_source"])
-            return _activate_request(root, request_sha, edge, previous_scope=current["scope"])
-        seen = {digest}
-        next_space = _validate_automatic_space(root, edge)
-        while digest in edges:
-            digest = sha256(core.canonical(edges[digest]) + b"\n").hexdigest()
-            if digest in seen:
-                raise ValueError("coarse_continuation_cycle")
-            seen.add(digest)
-    else:
-        next_space = _next_archive_space(root, archive, old_space, current["scope"])
-        if next_space in (None, COARSE_WAIT):
-            return next_space
+            pin = edge["allocation_source"]
+            _allocation_source(root, pin)
+            digest = pin["sha256"]
+        else:
+            _validate_automatic_space(root, edge)
+            digest = sha256(core.canonical(edge) + b"\n").hexdigest()
+    if set(following) == {"allocation_source"}:
+        return _activate_request(root, request_sha, following, previous_scope=previous_scope)
+    return _activate_automatic_successor(root, following, request_sha, previous_scope=previous_scope)
+
+
+def _activate_automatic_successor(root, next_space, request_sha, *, previous_scope):
     digest = sha256(core.canonical(next_space) + b"\n").hexdigest()
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
         pin = _coarse_seal(root, paths._safe(root, f"freeze/generated_spaces/{digest}/SPACE.json"), next_space)
     following = _automatic_request(root, pin, 0)
-    return _activate_request(root, request_sha, following, previous_scope=current["scope"])
+    return _activate_request(root, request_sha, following, previous_scope=previous_scope)
 
 
 def _allocation_cursor(page, arm):
@@ -1888,6 +1901,19 @@ def _allocation_source(root, pin):
             or type(source["arms"]) is not dict or not source["arms"]):
         raise ValueError("coarse_allocation_source")
     return source
+
+
+def _continue_exhausted_allocation(root, pin, request_sha, *, previous_scope):
+    _, policy = paths._read_research_slot(root)
+    if not isinstance(policy, dict):
+        return None
+    edges = policy.get("generated_space_continuations", {})
+    digest = pin["sha256"]
+    if digest not in edges:
+        return None
+    if paths._profile_queue(policy) is None:
+        raise ValueError("coarse_continuation_policy_scope")
+    return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=previous_scope)
 
 
 def _publish_next_allocation(root, request, request_sha, *, previous_scope):
@@ -1922,6 +1948,9 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
             raise ValueError("coarse_allocation_progress")
     remaining = source["total_scan_budget"] - progress["scanned"]
     if remaining == 0:
+        successor = _continue_exhausted_allocation(root, source_pin, request_sha, previous_scope=previous_scope)
+        if successor is not None:
+            return successor
         _coarse_wait(root, "FROZEN_ALLOCATION_BUDGET_USED", source_sha256=source_pin["sha256"], scanned=progress["scanned"])
         return COARSE_WAIT
     arms, requests = [], {}
@@ -1949,6 +1978,10 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
         requests[name] = original
         arms.append(arm)
     if not arms:
+        if not waiting:
+            successor = _continue_exhausted_allocation(root, source_pin, request_sha, previous_scope=previous_scope)
+            if successor is not None:
+                return successor
         observation = "WAIT_ALLOCATED_FROZEN_INPUT" if waiting else "FROZEN_ALLOCATION_EXHAUSTED"
         _coarse_wait(root, observation, source_sha256=source_pin["sha256"], arms=waiting)
         return COARSE_WAIT
@@ -2053,12 +2086,17 @@ def _coarse_locked(root, request, request_sha):
         raise ValueError("coarse_automatic_request_changed")
     scope = _request_scope(request, request_sha)
     current = core.load(root / SCAN_STATE, {})
+    allocation = request.get("allocation")
+    settled_prior_allocation = ("allocation_source" in request and allocation is not None
+        and current.get("allocation_page") == allocation["page"] and current.get("scope") not in (None, scope)
+        and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED" and current.get("fine_handoff_complete") is True)
+    allocation_scope = current["scope"] if settled_prior_allocation else scope
     pending = {}
     allocation_ready = None
     for row in _coarse_rows(_coarse_scan(root), pending):
         result = row.get("result", {})
-        if ("allocation" in request and isinstance(result, dict) and result.get("kind") == COARSE_KIND
-                and result["state"] == "READY" and result["scope"] == scope):
+        if (allocation is not None and isinstance(result, dict) and result.get("kind") == COARSE_KIND
+                and result["state"] == "READY" and result["scope"] == allocation_scope):
             if allocation_ready is not None:
                 raise ValueError("coarse_allocation_duplicate_ready")
             allocation_ready = row
@@ -2066,7 +2104,8 @@ def _coarse_locked(root, request, request_sha):
         _, ready = _coarse_plan(root, allocation_ready)
         if ready["cursor"].get("allocation_page") != request["allocation"]["page"]:
             raise ValueError("coarse_allocation_ready")
-        if current.get("scope") != scope or current.get("scanned", 0) < ready["cursor"]["scanned"]:
+        if not settled_prior_allocation and (
+                current.get("scope") != scope or current.get("scanned", 0) < ready["cursor"]["scanned"]):
             with core.snapshot_writes(root, wait=False):
                 _require_unpaused(root)
                 current = ready["cursor"]
@@ -2080,6 +2119,10 @@ def _coarse_locked(root, request, request_sha):
         return COARSE_WAIT
     # First consult the original terminal checkpoint before clearing a cursor
     # whose loaded-source identity differs. Only fully settled work can move on.
+    if settled_prior_allocation and not pending:
+        if allocation_ready is None or current["scanned"] != ready["cursor"]["scanned"]:
+            raise ValueError("coarse_allocation_terminal_binding")
+        return _publish_next_allocation(root, request, request_sha, previous_scope=allocation_scope)
     if (automatic and not pending and current.get("automatic_space") == request["automatic_space"]
             and current.get("range_index") == request["range_index"]
             and current.get("stop") == "FROZEN_CAMPAIGN_SCANNED" and current.get("fine_handoff_complete") is True
