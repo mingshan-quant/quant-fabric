@@ -2,9 +2,12 @@
 
 import ast
 from datetime import datetime, timezone
+from decimal import Decimal
 import hashlib
 import json
 import re
+
+from producer.contract_v1 import ContractError, sha256, strict_json, utc
 
 
 _PAYLOADS = {'FROZEN_EXPORTS', 'COMMISSION_OBSERVATIONS', 'MODEL_VALID_UNTIL',
@@ -18,6 +21,63 @@ _MODEL_FIELDS = {*_MODEL_RECIPE, *_FIT, 'pair', 'model_version', 'trained_timest
 _SCALER = {'scale', 'min', 'clip', 'inverse_clips', 'feature_range'}
 _SCOPE = ('environment', 'exchange', 'account_id', 'account_policy', 'entry_sizing')
 _HEX = re.compile(r'[0-9a-f]{64}\Z')
+HOLDOUT = 'FROZEN_HOLDOUT_MINIMUM_V1'
+PROBE = 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
+RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
+_COSTS = ['DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES']
+
+
+def _need(condition, reason):
+    if not condition:
+        raise ContractError(reason)
+
+
+def _digest(value):
+    return type(value) is str and _HEX.fullmatch(value) is not None
+
+
+def protected_first_entry(raw, record, files, now):
+    """Read one externally verified, exact Hub-owned first-entry receipt.
+
+    Its protected publisher must already have checked the original holdout and
+    execution assumptions, or verified the independent cost-probe permission.
+    Bytes from the signed strategy package cannot issue this receipt.
+    """
+    receipt = strict_json(raw)
+    common = {'schema_version', 'kind', 'package_sha256', 'profile_sha256',
+              'evidence_sha256', 'original_sha256', 'valid_until', 'decision'}
+    _need(type(receipt) is dict and (set(receipt) == common)
+          and type(receipt['schema_version']) is int and receipt['schema_version'] == 1,
+          'live_first_entry_receipt_fields')
+    _need(record['account_gate_scope'].get('entry_sizing') == 'VENUE_MINIMUM'
+          and receipt['package_sha256'] == record['package_sha256']
+          and receipt['profile_sha256'] == record['native_profile_sha256']
+          and receipt['evidence_sha256'] == sha256(files['evidence.json'])
+          and _digest(receipt['original_sha256'])
+          and now < utc(receipt['valid_until']) <= utc(record['expires_at']),
+          'live_first_entry_receipt_binding')
+    evidence = json.loads(files['evidence.json'])
+    kind = receipt['kind']
+    decision = receipt['decision']
+    if kind == HOLDOUT:
+        expected = {'preregistered_at', 'start', 'end', 'net_usdt', 'costs'}
+        _need(type(decision) is dict and set(decision) == expected
+              and type(decision['net_usdt']) is str
+              and re.fullmatch(r'[0-9]{1,18}(?:\.[0-9]{1,18})?', decision['net_usdt'])
+              and Decimal(decision['net_usdt']) > 0 and decision['costs'] == _COSTS
+              and utc(decision['preregistered_at']) <= utc(decision['start']) < utc(decision['end']) <= now
+              and evidence.get('lookahead') == evidence.get('recursive') == 'PASS',
+              'live_first_entry_holdout_unqualified')
+    elif kind == PROBE:
+        _need(type(decision) is dict and set(decision) == {'experiment_id'}
+              and type(decision['experiment_id']) is str and bool(decision['experiment_id'])
+              and evidence.get('qualification') == PROBE
+              and evidence.get('formal_qualification') == 'NOT_GRANTED'
+              and evidence.get('experiment_id') == decision['experiment_id'],
+              'live_first_entry_probe_scope')
+    else:
+        raise ContractError('live_first_entry_receipt_kind')
+    return {'kind': kind, 'receipt_sha256': sha256(raw)}
 
 
 def _hash(value):
@@ -137,7 +197,7 @@ def is_forward_checkpoint(candidate, incumbent, *, observed_at):
     advanced = False
     for pair, model in current.items():
         old = previous[pair]
-        if not old['trained_at'] <= model['trained_at'] <= observed_at:
+        if not old['trained_at'] <= model['trained_at'] <= observed_at < model['valid_until']:
             return False
         if model['trained_at'] == old['trained_at']:
             if model != old:

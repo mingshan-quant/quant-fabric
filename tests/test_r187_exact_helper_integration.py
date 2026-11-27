@@ -27,6 +27,7 @@ from executor import native_test_rotation as T, native_recovery_v1 as R
 from executor import live_ctl, native_prepare_profile as P
 from tools.build_input_support import build
 from test_freqtrade_consumer import IntakeFixture
+from test_live_first_entry_v1 import install_holdout_receipt
 from test_native_supervisor import limits
 from test_r55_ft10_execution import profile as execution_profile
 from tests.test_freqai_frozen_strategy import exports
@@ -70,12 +71,13 @@ class ExactHelperIntegration(unittest.TestCase):
         support = build(self.release, self.release / 'live-input-support', live=True)
         self.assertEqual(set(support), P.LIVE_SUPPORT)
         self.assertEqual(len(support), 11)
-        from executor.position_policy import dynamic_policy
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
         self.policy = dynamic_policy(algorithm='FORECAST_HORIZON_EXPOSURE_V1', horizon_minutes=60)
         self.profile = dict(schema_version=1, environment='LIVE', exchange='binance',
             account_id='SYNTHETIC', source_commit=self.commit, signal_ttl_seconds=60,
             daily_diagnostic=False, legacy_run_ids=[], support_directory=str(self.release / 'live-input-support'),
             support_sha256=support, execution_profile=execution_profile(), account_policy=self.policy,
+            entry_sizing=MINIMUM_ENTRY_SIZING,
             credentials_file='/opt/quant-fabric/09_configs/SYNTHETIC_NEVER_READ',
             credentials_identity=dict(dev=1, ino=2, size=3, mtime_ns='4', ctime_ns='5'),
             live_switch_file='/opt/quant-fabric/09_configs/SYNTHETIC_SWITCH_NEVER_READ')
@@ -101,6 +103,7 @@ class ExactHelperIntegration(unittest.TestCase):
         self.verifier.start()
         self.addCleanup(self.verifier.stop)
         self.old, _, _ = self.package('old')
+        self.install_receipt(self.old, self.release / 'live-profile.json')
         oldrec = self.consumer.prepare(self.old, native_profile=self.release / 'live-profile.json', execution_mode='LIVE')
         with self.consumer.connect() as c:
             c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (self.old,))
@@ -112,6 +115,7 @@ class ExactHelperIntegration(unittest.TestCase):
             execution_profile=self.profile['execution_profile'])
         self.cfgpath.write_bytes(C._json(dict(selected_package_sha256=self.old, limits=asdict(self.native_limits), preflight={})))
         self.digest, self.signed, self.archive = self.package('new')
+        self.install_receipt(self.digest, self.release / 'live-profile.json')
         with self.intake.connect() as c:
             c.execute('ALTER TABLE packages ADD COLUMN receipt TEXT')
             c.execute("UPDATE packages SET receipt='package-'||digest")
@@ -135,7 +139,7 @@ class ExactHelperIntegration(unittest.TestCase):
         fragment.update(pairs=['ETH/USDT:USDT', 'SOL/USDT:USDT'], leverage_max='EXCHANGE')
         files['config_fragment.json'] = canonical(fragment)
         evidence = json.loads(files['evidence.json'])
-        evidence['freqtrade_version'] = '2026.10'
+        evidence.update(freqtrade_version='2026.10', lookahead='PASS', recursive='PASS')
         files['evidence.json'] = json.dumps(evidence).encode()
         manifest.update(producer_id='research-01', package_version=version, strategy_class=strategy_class,
             generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)),
@@ -150,6 +154,14 @@ class ExactHelperIntegration(unittest.TestCase):
             c.execute('INSERT INTO packages VALUES(?,?,?,?)',
                 (new, 'VERIFIED', canonical(manifest), out.getvalue()))
         return new, manifest, out.getvalue()
+
+    def install_receipt(self, digest, profile):
+        from executor.intake_v1 import unpack
+        with self.intake.connect() as c:
+            archive = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()[0]
+        manifest, files = unpack(archive)
+        install_holdout_receipt(self.consumer, digest, profile, files,
+                                datetime.now(timezone.utc), manifest['expires_at'])
 
     def mapped_path(self, *args):
         path = Path(*args)
@@ -234,6 +246,7 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT record FROM runs WHERE digest=?', (self.digest,)).fetchone())
             alternate.write_bytes(raw)
+            self.install_receipt(self.digest, alternate)
             prepared = T._candidate(self.consumer, alternate, datetime.now(timezone.utc), {},
                                     execution_mode='LIVE', previous_profile=approved, profile_sha256=pin)
         self.assertEqual(prepared['native_profile_sha256'], pin)

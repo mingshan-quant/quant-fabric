@@ -128,8 +128,8 @@ class Preparation(unittest.TestCase):
   self.t=tempfile.TemporaryDirectory();self.root=Path(self.t.name).resolve();self.store=IntakeFixture(self.root/'intake.db');self.c=mod.Consumer(self.store,self.root/'consumer')
   self.v=patch.object(mod,'verify',return_value=None);self.v.start()
  def tearDown(self):self.v.stop();self.t.cleanup()
- def add(self,version,*,dynamic=False):
-  d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
+ def add(self,version,*,dynamic=False,evidence=None):
+  d,m,f=self.store.add();e=json.loads(f['evidence.json']);e['freqtrade_version']=version;e.update(evidence or {});f['evidence.json']=json.dumps(e,sort_keys=True,separators=(',',':')).encode()
   if dynamic:
    fragment=json.loads(f['config_fragment.json']);fragment['leverage_max']='EXCHANGE'
    f['config_fragment.json']=canonical(fragment)

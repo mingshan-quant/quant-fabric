@@ -81,7 +81,7 @@ class LiveDailyPreparation(unittest.TestCase):
         config = json.loads(path.read_bytes())
         config['daily_diagnostic'] = True
         path.write_bytes(canonical(config))
-        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        record = live_fixture.prepare_legacy_live(self.c, digest, now=prepared_at, profile=path)
         require_runtime_adapter(record)
         self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
         self.assertEqual(record['account_gate_scope']['entry_mode'], 'STRATEGY')
@@ -102,7 +102,7 @@ class LiveDailyPreparation(unittest.TestCase):
         config = json.loads(path.read_bytes())
         config['daily_diagnostic'] = True
         path.write_bytes(canonical(config))
-        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        record = live_fixture.prepare_legacy_live(self.c, digest, now=prepared_at, profile=path)
         require_runtime_adapter(record)
         self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
         self.assertEqual(record['daily_diagnostic_status'], 'NO_NEXT_SLOT_IN_SIGNED_VALIDITY')
@@ -116,7 +116,7 @@ class LiveDailyPreparation(unittest.TestCase):
         config = json.loads(path.read_bytes())
         config['daily_diagnostic'] = True
         path.write_bytes(canonical(config))
-        record = self.c.prepare(digest, now=prepared_at, native_profile=path, execution_mode='LIVE')
+        record = live_fixture.prepare_legacy_live(self.c, digest, now=prepared_at, profile=path)
         require_runtime_adapter(record)
         self.assertEqual(record['account_execution_role'], 'ORIGINAL_STRATEGY')
         self.assertEqual(record['daily_diagnostic_status'], 'NO_DIAGNOSTIC_PAIR_IN_SIGNED_PACKAGE')

@@ -161,10 +161,14 @@ def modules(m):
         commission_source=commission_policy(m['commission_source'])
         need(commission_source['reader_source_commit']==m['source_commit'],
              'CURRENT_FEE_READER_SOURCE_CHANGED')
-    from executor.intake_v1 import unpack,validate_contents
+    from executor.intake_v1 import Intake,unpack,validate_contents
     from producer.contract_v1 import canonical,identity_hash,validate_manifest,verify
+    class ReadOnlyIntake:
+        db=HOME/'14_ledgers/research_intake_v1/intake.sqlite3'
+        def connect(self):return sql(self.db)
+        key=Intake.key
     class ReadOnlyConsumer(Consumer):
-        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3'
+        def __init__(self):self.directory=ROOT;self.db=ROOT/'consumer.sqlite3';self.intake=ReadOnlyIntake()
         def connect(self):return sql(self.db)
     return locals()
 
@@ -640,6 +644,7 @@ def prepare(*,held=None):
              and newrec['receipt_id']==m['receipt_id']=='package-'+m['package_sha256'],'RECEIPT_PRODUCER_CHANGED')
         key=c.execute('SELECT pubkey FROM producers WHERE producer=?',(signed['producer_id'],)).fetchone();need(key is not None,'REGISTERED_PRODUCER_REQUIRED')
         D['verify'](signed,key[0]);need(D['identity_hash'](signed)==m['package_sha256'] and D['canonical'](signed)==blob(pkg[1]),'PACKAGE_IDENTITY_CHANGED')
+    admission_sha=consumer.check_live_selection(m['package_sha256'], predecessor=m['old_package_sha256'])
     fragment=json.loads(files['config_fragment.json'])
     need(fragment['leverage_max']=='EXCHANGE' and fragment['pairs']==newrec['pairs'],'SIGNED_EXCHANGE_PAIR_BINDING')
     need(read(newbase/'input/manifest.json')==D['canonical'](signed),'PREPARED_MANIFEST_CHANGED')
@@ -694,6 +699,7 @@ def prepare(*,held=None):
         DROP:newdrop,WRAPPER:wrapper,newbase/'control/owner_live_switch.json':D['canonical'](worker)}
     selection={'old':m['old_package_sha256'],'next':m['package_sha256'],'phase':'SELECTED',
         'reason':'OWNER_FIXED_DYNAMIC_SUCCESSOR','at':datetime.now(timezone.utc).isoformat(),
+        'live_entry_admission_sha256':admission_sha,
         'before':base64.b64encode(previous[CONFIG]).decode(),'after':base64.b64encode(runtime_raw).decode()}
     updates[SELECTION]=D['N']._json(selection)
     work=Path(m['work'])
@@ -841,6 +847,8 @@ def commit_selection(p,old_db,old_signals,venue):
     with sql(ROOT/'consumer.sqlite3',write=True)as c:
         record(c,m['old_package_sha256'],m['old_run_id'],m['old_record_sha256'],predecessor_status(m))
         record(c,m['package_sha256'],m['run_id'],m['record_sha256'],'PREPARED');no_pending(c,m)
+        need(p['consumer'].check_live_selection(m['package_sha256'],predecessor=m['old_package_sha256'],connection=c)
+             ==intent['live_entry_admission_sha256'],'LIVE_ENTRY_ADMISSION_CHANGED')
         facts=all_facts(c,m)
         row=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(m['account_scope'],)).fetchone()
         need(row is not None and row[0]==m['old_policy_hash'],'POLICY_CHANGED_INSPECT');body=row[1]

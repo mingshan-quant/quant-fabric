@@ -194,13 +194,13 @@ class OrdinaryRotation(unittest.TestCase):
     def arm_live(self):
         # Use the existing real preparation boundary, including its current
         # LIVE adapter/support/identity contract; no hand-edited TEST binding.
-        from test_live_execution import LivePreparation
+        from test_live_execution import LivePreparation, prepare_legacy_live
         from test_freqtrade_consumer import NOW
         fixture=LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
         fixture.setUp();self.addCleanup(fixture.tearDown)
         digest=fixture.add('2026.10');profile=fixture.make_profile()
         cfg=json.loads(profile.read_bytes());cfg['account_id']='existing-account';profile.write_bytes(canonical(cfg))
-        self.record=fixture.c.prepare(digest,now=NOW,native_profile=profile,execution_mode='LIVE')
+        self.record=prepare_legacy_live(fixture.c,digest,now=NOW,profile=profile)
         self.control=self.root/digest/'control';self.control.mkdir(parents=True)
         with self.c.connect()as c:c.execute('UPDATE runs SET digest=?,run_id=?,record=?',
             (digest,self.record['run_id'],canonical(self.record)))
@@ -378,14 +378,14 @@ class AutomaticTurnover(unittest.TestCase):
     @unittest.skipUnless(__import__('os').geteuid()==0,'actual UID drop requires the Root test container')
     def test_parent_private_umask_keeps_strategy_and_gate_readable_without_ledger_access(self):
         import os,subprocess
-        from test_live_execution import LivePreparation
+        from test_live_execution import LivePreparation, prepare_legacy_live
         from test_freqtrade_consumer import NOW
         from executor.freqtrade_supervisor import _atomic
         fixture=LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
         fixture.setUp();self.addCleanup(fixture.tearDown);fixture.root.chmod(0o711)
         digest=fixture.add('2026.10');profile=fixture.make_profile();previous=os.umask(0o077)
         try:
-            fixture.c.prepare(digest,now=NOW,native_profile=profile,execution_mode='LIVE')
+            prepare_legacy_live(fixture.c,digest,now=NOW,profile=profile)
             base=fixture.c.directory/digest;(base/'control').mkdir(mode=0o755)
             _atomic(base/'control/entry_gate.json',{'new_entries_allowed':False})
             N._sandbox_paths(base)
@@ -513,6 +513,7 @@ class AutomaticTurnover(unittest.TestCase):
         stack.enter_context(patch.object(N,'CONFIG',self.cfg))
         stack.enter_context(patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()))
         stack.enter_context(patch.object(self.T,'_candidate',return_value=following))
+        self.c.check_live_selection=Mock(return_value='e'*64)  # Signed admission is tested separately.
         stack.enter_context(patch.object(self.T,'_prepare_state'))
         stack.enter_context(patch.object(self.T,'_policy',return_value={'unchanged_account_state':True}))
         stack.enter_context(patch.object(N.NativeSupervisor,'plan',return_value=plan))

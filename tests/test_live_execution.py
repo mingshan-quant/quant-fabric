@@ -409,6 +409,12 @@ class OfficialOrmRecovery(unittest.TestCase):
         finally:Trade.session.remove()
 
 
+def prepare_legacy_live(consumer, digest, *, now, profile):
+    """Reconstruct historical LIVE inputs written before first-entry admission."""
+    with patch.object(consumer, '_admit_live_preparation', return_value=None):
+        return consumer.prepare(digest, now=now, native_profile=profile, execution_mode='LIVE')
+
+
 class LivePreparation(unittest.TestCase):
     from test_r55_ft10_execution import Preparation as _Preparation
     setUp=_Preparation.setUp
@@ -429,15 +435,24 @@ class LivePreparation(unittest.TestCase):
     def test_live_prepares_separate_namespace_without_signed_package_or_history_change(self):
         from test_freqtrade_consumer import NOW
         from executor.freqtrade_consumer import Consumer
+        from executor.intake_v1 import unpack
         from executor.native_prepare_profile import require_runtime_adapter
+        from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
         from producer.contract_v1 import canonical
-        d=self.add('2026.10');profile=self.make_profile()
+        from test_live_first_entry_v1 import install_holdout_receipt
+        d=self.add('2026.10',dynamic=True,evidence={'lookahead':'PASS','recursive':'PASS'})
+        profile=self.make_profile()
+        profile.write_bytes(canonical(dict(json.loads(profile.read_bytes()),account_policy=dynamic_policy(),
+                                           entry_sizing=MINIMUM_ENTRY_SIZING)))
         with self.store.connect()as c:before=c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone()
+        manifest, files = unpack(before[1])
+        install_holdout_receipt(self.c, d, profile, files, NOW, manifest['expires_at'])
         r=self.c.prepare(d,now=NOW,native_profile=profile,execution_mode='LIVE');require_runtime_adapter(r)
-        self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],1)
+        self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],'EXCHANGE')
         config=json.loads((self.c.directory/d/'input/config.json').read_bytes())
         self.assertIs(config['dry_run'],False);self.assertNotIn('dry_run_wallet',config)
-        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,-1))
+        self.assertNotIn('available_capital',config)
+        self.assertEqual((config['stake_amount'],config['max_open_trades']),(0.0001,-1))
         self.assertEqual(config['exchange']['key'],'');self.assertEqual(config['exchange']['secret'],'')
         with self.store.connect()as c:self.assertEqual(c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone(),before)
         again=self.c.prepare(d,now=NOW,execution_mode='LIVE');self.assertTrue(again['resumed'])
@@ -629,6 +644,7 @@ raise AssertionError('status must not reach dispatch without signature dependenc
                 def __init__(self,intake,directory):self.intake=intake;self.directory=Path(directory)
                 def prepare(self,*a,**k):return old
                 def _authoritative(self,r):return r
+                def check_live_selection(self,*a,**k):return None
             class N:
                 def __init__(self,*args):pass
                 def plan(self,*args):return{'plan_sha256':'b'*64}

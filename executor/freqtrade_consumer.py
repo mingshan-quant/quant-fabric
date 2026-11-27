@@ -19,6 +19,8 @@ import sqlite3
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
+from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, is_forward_checkpoint,
+                                          protected_first_entry, rolling_checkpoint_identity)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
                                                projection, FrozenMetadataError)
 
@@ -256,6 +258,128 @@ class Consumer:
     def connect(self):
         return sqlite3.connect(self.db, timeout=5, factory=_ClosingConnection)
 
+    def _verified_package(self, digest, manifest_at):
+        with self.intake.connect() as ic:
+            row = ic.execute('SELECT status,manifest,archive FROM packages WHERE digest=?', (digest,)).fetchone()
+            if row is not None and row[2] == b'':
+                from executor.rejected_retention_v1 import read_retired_payload
+                row = (row[0], row[1], read_retired_payload(self.intake, ic, digest))
+        if row is None or row[0] not in ('VERIFIED', 'DRYRUN'):
+            raise ContractError('verified_package_required')
+        manifest, files = unpack(row[2])
+        validate_manifest(manifest, now=manifest_at)
+        if canonical(manifest) != row[1] or identity_hash(manifest) != digest:
+            raise ContractError('stored_manifest_binding')
+        verify(manifest, self.intake.key(manifest['producer_id']))
+        validate_contents(manifest, files)
+        return manifest, files
+
+    def _first_entry_receipt(self, record, files, now):
+        from executor.native_prepare_profile import protected
+
+        path = self.directory / 'live_entry_receipts' / (record['package_sha256'] + '.json')
+        try:
+            raw = protected(path, owner=self.db.stat().st_uid, maximum=8192)
+        except FileNotFoundError:
+            return None
+        return protected_first_entry(raw, record, files, now)
+
+    def _current_rollover_predecessor(self, record):
+        """Use local Root selection and switch, rather than an incoming lineage claim."""
+        from executor.native_prepare_profile import protected
+
+        path = Path(record['account_gate_scope']['live_switch_file'])
+        owner = self.db.stat().st_uid
+        try:
+            switch = strict_json(protected(path, owner=owner, maximum=8192))
+            configuration = strict_json(protected(path.with_name('native_live_runtime.json'),
+                                                   owner=owner, maximum=50000))
+        except FileNotFoundError:
+            return None
+        digest = switch.get('package_sha256')
+        run = switch.get('run_id')
+        if (switch.get('phase') != 'ON' or switch.get('enabled') is not True
+                or switch.get('manage_existing') is not True or type(digest) is not str
+                or not HEX.fullmatch(digest) or type(run) is not str
+                or not re.fullmatch(r'live-[0-9a-f]{32}', run)
+                or configuration.get('selected_package_sha256') != digest):
+            return None
+        return digest, run
+
+    def _rollover_proof(self, c, manifest, files, record, now, previous=None):
+        current = rolling_checkpoint_identity(manifest, files, record)
+        if current is None:
+            return None
+        binding = self._current_rollover_predecessor(record) if previous is None else previous
+        if binding is None:
+            return None
+        digest, run = binding
+        original = c.execute('SELECT prepared_at,record,status FROM runs WHERE digest=? AND run_id=?',
+                             (digest, run)).fetchone()
+        statuses = ('RUNNING',) if previous is None else ('RUNNING', 'STOPPED')
+        if original is None or original[2] not in statuses:
+            return None
+        before = json.loads(original[1])
+        old_manifest, old_files = self._verified_package(digest, utc(original[0]))
+        self._check_prepared(before)
+        old = rolling_checkpoint_identity(old_manifest, old_files, before)
+        if not is_forward_checkpoint(current, old, observed_at=int(now.timestamp())):
+            return None
+        return {'kind': RENEWAL, 'previous_digest': digest, 'previous_run_id': run,
+                'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256']}
+
+    def _admit_live_preparation(self, c, manifest, files, record, now, *, existing=False):
+        if utc(record['expires_at']) <= now:
+            raise ContractError('live_first_entry_expired')
+        saved = self._recorded_live_admission(record) if existing else None
+        if saved and saved.get('kind') == RENEWAL:
+            proof = self._rollover_proof(c, manifest, files, record, now,
+                                         previous=(saved['previous_digest'], saved['previous_run_id']))
+        else:
+            proof = self._first_entry_receipt(record, files, now)
+            if proof is None and not existing:
+                proof = self._rollover_proof(c, manifest, files, record, now)
+        if proof is None or existing and proof != saved:
+            raise ContractError('live_first_entry_admission_required')
+        return proof
+
+    def _recorded_live_admission(self, record):
+        from executor.native_prepare_profile import protected
+
+        proof = record.get('live_entry_admission')
+        if not isinstance(proof, dict) or proof.get('kind') not in (HOLDOUT, PROBE, RENEWAL):
+            raise ContractError('live_prepared_admission_missing')
+        binding = self.directory / record['package_sha256'] / 'input/binding.json'
+        if protected(binding, owner=self.db.stat().st_uid, maximum=50000) != canonical(record):
+            raise ContractError('live_prepared_admission_binding_changed')
+        return proof
+
+    def check_live_selection(self, digest, *, now=None, predecessor=None, connection=None,
+                             committed_proof_sha256=None):
+        """Verify a prepared selection before retiring the predecessor or starting it."""
+        if connection is None:
+            with self.connect() as c:
+                return self.check_live_selection(digest, now=now, predecessor=predecessor, connection=c,
+                                                 committed_proof_sha256=committed_proof_sha256)
+        row = connection.execute('SELECT prepared_at,record,status FROM runs WHERE digest=?', (digest,)).fetchone()
+        if row is None or row[2] != 'PREPARED':
+            raise ContractError('live_first_entry_not_prepared')
+        record = json.loads(row[1])
+        if record.get('mode') != 'LIVE' or record.get('package_sha256') != digest:
+            raise ContractError('live_first_entry_prepared_identity')
+        manifest, files = self._verified_package(digest, utc(row[0]))
+        self._check_prepared(record)
+        if committed_proof_sha256 is not None:
+            proof = self._recorded_live_admission(record)
+            if sha256(canonical(proof)) != committed_proof_sha256:
+                raise ContractError('live_committed_admission_changed')
+        else:
+            proof = self._admit_live_preparation(connection, manifest, files, record,
+                                                 now or datetime.now(timezone.utc), existing=True)
+        if proof['kind'] == RENEWAL and proof['previous_digest'] != predecessor:
+            raise ContractError('live_renewal_selection_predecessor_changed')
+        return sha256(canonical(proof))
+
     def prepare(self, digest, *, now=None, native_profile=None, execution_mode='DRYRUN',
                 native_profile_sha256=None):
         """Reverify stored ZIP/key, then exclusive prepare or resume same run.
@@ -276,20 +400,8 @@ class Consumer:
         with self.connect() as c:
             c.execute("BEGIN IMMEDIATE")
             old = c.execute("SELECT prepared_at,record,status FROM runs WHERE digest=?", (digest,)).fetchone()
-            with closing(self.intake.connect()) as ic:
-                row = ic.execute("SELECT status,manifest,archive FROM packages WHERE digest=?", (digest,)).fetchone()
-                if row is not None and row[2] == b"":
-                    from executor.rejected_retention_v1 import read_retired_payload
-                    row = (row[0], row[1], read_retired_payload(self.intake, ic, digest))
-            if row is None or row[0] not in ("VERIFIED", "DRYRUN"):
-                raise ContractError("verified_package_required")
-            manifest, files = unpack(row[2])
             # Existing runs may manage positions after expiry; never refresh times.
-            validate_manifest(manifest, now=utc(old[0]) if old else now)
-            if canonical(manifest) != row[1] or identity_hash(manifest) != digest:
-                raise ContractError("stored_manifest_binding")
-            verify(manifest, self.intake.key(manifest["producer_id"]))
-            validate_contents(manifest, files)
+            manifest, files = self._verified_package(digest, utc(old[0]) if old else now)
             version=_json_data(files['evidence.json'])['freqtrade_version']
             new_entries = utc(manifest["expires_at"]) > now
             if old:
@@ -312,6 +424,13 @@ class Consumer:
                 if old[2] == 'PREPARED':
                     _policy_strategy(files['strategy.py'], manifest['strategy_class'],
                                      record.get('account_gate_scope', {}))
+                    if execution_mode == 'LIVE':
+                        if native_profile is None:
+                            # The supervisor is reopening the durable selection.
+                            # An elapsed deadline still closes its ordinary entry gate.
+                            self._recorded_live_admission(record)
+                        else:
+                            self._admit_live_preparation(c, manifest, files, record, now, existing=True)
                 return {**record, "resumed": True, "new_entries_allowed": new_entries}
             if execution_mode=='LIVE' and native_profile is None:
                 raise ContractError('consumer_live_protected_profile_required')
@@ -338,6 +457,14 @@ class Consumer:
                 _policy_strategy(files['strategy.py'], cls, profile_extra['account_gate_scope'])
             scope = profile_extra.get('account_gate_scope', {})
             commission_read = _current_commission_policy(manifest, files, scope)
+            admission = None
+            if execution_mode == 'LIVE':
+                binding = dict(profile_extra, package_sha256=digest, mode=execution_mode,
+                               producer_id=manifest['producer_id'], strategy_class=cls, pairs=fragment['pairs'],
+                               expires_at=manifest['expires_at'])
+                if commission_read is not None:
+                    binding['execution_commission_read'] = commission_read
+                admission = self._admit_live_preparation(c, manifest, files, binding, now)
             run = self.directory / digest
             if run.exists():
                 # Interrupted filesystem preparation is not silently adopted.
@@ -380,6 +507,8 @@ class Consumer:
                               source_frozen_validator_sha256=validator_hash)
             if commission_read is not None:
                 record['execution_commission_read'] = commission_read
+            if admission is not None:
+                record['live_entry_admission'] = admission
             if native_profile is not None:
                 # Already validated before creating this run's filesystem.
                 for name, data in profile_artifacts.items():
