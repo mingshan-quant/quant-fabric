@@ -36,6 +36,15 @@ Unmapped legacy identities remain UNKNOWN. An empty provided export does not
 establish that the complete production ledger is empty. This reader neither
 registers a candidate nor changes the original ledger or its execution rules.
 
+Optionally use --allocation-pool frozen-pool.json instead of --spec/--universe.
+Each pool arm embeds those same spec/universe objects and an optional cursor or
+previous page. The selected arm still goes through generate_page; its manifest
+only gains an allocation receipt, not a changed candidate identity. A ranked arm
+with exhausted space or only DATA_PENDING candidates is skipped without moving
+its cursor. Readable original history is replayed for each attempted page.
+Cost, criterion and mature result requirements are in research_allocation.py.
+This selects one page; it neither launches workers nor continuously adjusts CPU.
+
 Output is a candidate manifest, not the existing Freqtrade queue, a screening
 result or a new trial ledger. Main consumes its typed expressions in the coarse
 screener and sends survivors to the existing fine tests; only actual attempts
@@ -53,6 +62,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core/producer"))
 from research_generator import example_spec, generate_page
+if __package__:
+    from .research_allocation import rank_pool
+else:
+    from research_allocation import rank_pool
 
 
 def _json(path):
@@ -125,11 +138,75 @@ def _write(path, value, inputs):
         os.unlink(temporary)
 
 
+def _allocate_page(pool, history, *, limit, scan_limit):
+    receipt = rank_pool(pool)
+    if pool["policy"] == "pilot":
+        limit = min(limit, pool["pilot_budget"]["max_candidates"])
+        bound = pool["pilot_budget"]["max_scanned"]
+        scan_limit = min(scan_limit, bound) if scan_limit is not None else bound
+    # The CLI scan limit bounds this whole call, including fallback pages.
+    scan_limit = max(limit, limit * 10) if scan_limit is None else scan_limit
+    remaining_scan = scan_limit
+    receipt["scan_budget"] = {"limit": scan_limit, "scanned": 0, "remaining": remaining_scan}
+    receipt["unattempted_arms"] = []
+    by_id = {arm["arm_id"]: arm for arm in pool["arms"]}
+    receipt["skipped_pages"] = []
+    diagnostic_page = None
+    for index, rank in enumerate(receipt["rankings"]):
+        if remaining_scan <= 0:
+            receipt["unattempted_arms"] = [{"arm_id": row["arm_id"], "reason": "SCAN_BUDGET_EXHAUSTED"}
+                                           for row in receipt["rankings"][index:]]
+            break
+        arm = by_id[rank["arm_id"]]
+        cursor = arm.get("cursor")
+        if isinstance(cursor, dict) and "next_cursor" in cursor:
+            cursor = cursor["next_cursor"]
+            if cursor is None:
+                receipt["skipped_pages"].append({"arm_id": arm["arm_id"], "reason": "SPACE_EXHAUSTED"})
+                continue
+        try:
+            page = generate_page(arm["spec"], arm["universe"],
+                                 itertools.chain.from_iterable(_history(path) for path in history),
+                                 cursor=cursor, limit=limit, scan_limit=remaining_scan)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            receipt["skipped_pages"].append({"arm_id": arm["arm_id"],
+                                             "reason": "ARM_INPUT_ERROR", "detail": str(error)})
+            continue
+        # Generator's historical name "proposed" counts all raw coordinates
+        # scanned this page, including invalid and reused combinations.
+        scanned = page["counts"]["proposed"]
+        remaining_scan -= scanned
+        receipt["scan_budget"]["scanned"] += scanned
+        receipt["scan_budget"]["remaining"] = remaining_scan
+        if not any(row["status"] == "PROPOSED" for row in page["candidates"]):
+            reason = "DATA_PENDING" if page["candidates"] else "NO_NEW_PROPOSALS"
+            skipped = {"arm_id": arm["arm_id"], "reason": reason}
+            if not page["candidates"]:
+                skipped["next_cursor"] = page["next_cursor"]
+            receipt["skipped_pages"].append(skipped)
+            if diagnostic_page is None:
+                diagnostic_page = (arm["arm_id"], page)
+            continue
+        receipt["selected_arm_id"] = arm["arm_id"]
+        page["allocation"] = receipt
+        return page
+    if diagnostic_page is not None:
+        # Keep a normal generator manifest so bounded scans can advance even
+        # when all scanned proposals were already in the original ledger.
+        arm_id, page = diagnostic_page
+        receipt.update(selected_arm_id=arm_id, status="NO_CONSUMABLE_PAGE")
+        page["allocation"] = receipt
+        return page
+    reasons = receipt["blocked_arms"] + receipt["skipped_pages"]
+    raise ValueError("allocation has no consumable page: " + json.dumps(reasons, ensure_ascii=False))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--example-spec", action="store_true", help="print the grammar example, then exit")
     parser.add_argument("--spec", type=Path, help="frozen campaign grammar JSON")
+    parser.add_argument("--allocation-pool", type=Path, help="frozen comparable arms/outcomes JSON; optional page ranking")
     parser.add_argument("--universe", type=Path, help="historical point-in-time symbol catalogue JSON")
     parser.add_argument("--history", type=Path, action="append", default=[],
                         help="native qfthin_research.jsonl or flat trial export; repeat to combine originals")
@@ -139,20 +216,27 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, help="immutable output page; omitted means stdout")
     args = parser.parse_args(argv)
     try:
-        inputs = [p for p in (args.spec, args.universe, args.cursor) if p] + args.history
+        inputs = [p for p in (args.spec, args.universe, args.cursor, args.allocation_pool) if p] + args.history
         if args.example_spec:
             if inputs:
                 parser.error("--example-spec cannot be combined with generation inputs")
             _write(args.output, example_spec(), ())
             return 0
-        if args.spec is None or args.universe is None:
+        if args.allocation_pool is not None:
+            if any(p is not None for p in (args.spec, args.universe, args.cursor)):
+                parser.error("--allocation-pool cannot be combined with --spec, --universe or --cursor")
+        elif args.spec is None or args.universe is None:
             parser.error("--spec and --universe are required")
         if args.limit < 1 or (args.scan_limit is not None and args.scan_limit < 1):
             parser.error("--limit and --scan-limit must be positive")
-        result = generate_page(_json(args.spec), _json(args.universe),
-                               itertools.chain.from_iterable(_history(path) for path in args.history),
-                               cursor=_cursor(args.cursor) if args.cursor else None,
-                               limit=args.limit, scan_limit=args.scan_limit)
+        if args.allocation_pool is not None:
+            result = _allocate_page(_json(args.allocation_pool), args.history,
+                                    limit=args.limit, scan_limit=args.scan_limit)
+        else:
+            result = generate_page(_json(args.spec), _json(args.universe),
+                                   itertools.chain.from_iterable(_history(path) for path in args.history),
+                                   cursor=_cursor(args.cursor) if args.cursor else None,
+                                   limit=args.limit, scan_limit=args.scan_limit)
         _write(args.output, result, inputs)
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.exit(2, f"candidate generation failed: {error}\n")
