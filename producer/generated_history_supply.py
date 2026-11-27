@@ -178,14 +178,22 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope,
     keys = ("grammar_version", "expression", "observation_clock_seconds",
             "holding_rule", "baseline", "universe_rule", "symbol",
             "decision_delay_seconds", "data_visibility_policy", "candidate_id",
-            "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons",
-            "family_id", "source_ref")
-    candidate_original = {k: candidate[k] for k in keys}
+            "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons")
+    legacy_candidate = {k: candidate[k] for k in keys}
+    candidate_original = dict(legacy_candidate, family_id=candidate["family_id"],
+                              source_ref=candidate["source_ref"])
     if "family_provenance" in candidate:
         candidate_original["family_provenance"] = candidate["family_provenance"]
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
-        plan["generated_candidate"] = freeze("candidate.json", candidate_original)
+        try:
+            plan["generated_candidate"] = freeze("candidate.json", candidate_original)
+        except ValueError as error:
+            if str(error) != "exclusive_output_conflict:candidate.json":
+                raise
+            # An interrupted legacy writer may already have sealed this exact
+            # candidate and plan. Reuse their original bytes and digest.
+            plan["generated_candidate"] = freeze("candidate.json", legacy_candidate)
         plan["recipe_identity"] = dict(identity, generator_mechanism=candidate["candidate_id"],
                                        return_settings=settings)
         plan["counts_as_new_hypothesis"] = True

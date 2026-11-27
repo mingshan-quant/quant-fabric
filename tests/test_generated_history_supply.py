@@ -1296,6 +1296,28 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual(frozen.read_bytes(), raw)
             self.assertEqual(row["result"]["state"], "READY")
 
+    def test_recovery_reuses_candidate_and_plan_sealed_before_provenance_fields(self):
+        with patch.object(research, "_joint_once_loopback"):
+            with patch.object(research, "append_trial", side_effect=OSError("interrupted")):
+                with self.assertRaisesRegex(OSError, "interrupted"):
+                    supply.refill(self.root)
+
+            candidate, = self.root.glob("records/*/generated/*/candidate.json")
+            plan, = self.root.glob("records/*/generated/*/plan.json")
+            legacy_candidate = supply.core.load(candidate)
+            for field in ("family_id", "source_ref", "family_provenance"):
+                legacy_candidate.pop(field, None)
+            legacy_plan = supply.core.load(plan)
+            legacy_plan["generated_candidate"] = self.pin(candidate, legacy_candidate)
+            expected_plan_pin = self.pin(plan, legacy_plan)
+            original = (candidate.read_bytes(), plan.read_bytes())
+
+            row = supply.refill(self.root)
+
+        self.assertEqual(row["result"]["state"], "READY")
+        self.assertEqual(row["result"]["spec"]["inputs"]["plan"], expected_plan_pin)
+        self.assertEqual((candidate.read_bytes(), plan.read_bytes()), original)
+
     def test_mutated_frozen_bars_never_enter_ready(self):
         (self.root/"market/futures/BTC_USDT_USDT-1h-futures.json.gz").write_bytes(b"changed")
         with patch.object(research, "_joint_once_loopback"):
