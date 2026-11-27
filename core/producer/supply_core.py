@@ -127,28 +127,56 @@ def append_once(path, value, identity_key, identity):
     sync_directory(path.parent)
     return True
 
-def exclusive(path, raw):
+def _rename_noreplace(source, target):
+    """Move a complete inode without a second name or replacing an original."""
+    import ctypes
+    import errno
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    old, new = os.fsencode(source), os.fsencode(target)
+    if sys.platform == "linux":
+        rename = libc.renameat2
+        rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+        at_fdcwd, rename_noreplace = -100, 1
+        status = rename(at_fdcwd, old, at_fdcwd, new, rename_noreplace)
+    elif sys.platform == "darwin":
+        rename = libc.renamex_np
+        rename.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
+        rename_excl = 0x00000004
+        status = rename(old, new, rename_excl)
+    else:
+        raise OSError(errno.ENOSYS, "exclusive_rename_unavailable", target)
+    if status:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), target)
+
+
+def exclusive(path, raw, *, single_link=False):
     """Existing identical intent output is recovery, never overwrite B8/B9."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     sync_directory(path.parent)
     if path.exists():
-        if path.is_symlink() or path.read_bytes() != raw:
+        if path.is_symlink() or (single_link and path.stat().st_nlink != 1) or path.read_bytes() != raw:
             raise ValueError("exclusive_output_conflict:" + path.name)
         sync_file(path, raw)
         return
-    # Atomic no-replace publication: a complete temporary inode is linked.
+    # Readers of sealed coarse evidence reject multiple links, even if the
+    # publisher dies between publication and temporary-name cleanup.
     fd, tmp = tempfile.mkstemp(prefix=".core-freeze-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(raw); out.flush(); os.fsync(out.fileno())
         try:
-            os.link(tmp, path)
+            if single_link:
+                _rename_noreplace(tmp, path)
+            else:
+                os.link(tmp, path)
         except FileExistsError:
-            if path.read_bytes() != raw:
+            if path.is_symlink() or (single_link and path.stat().st_nlink != 1) or path.read_bytes() != raw:
                 raise ValueError("exclusive_output_conflict:" + path.name)
     finally:
-        os.unlink(tmp)
+        Path(tmp).unlink(missing_ok=True)
     sync_file(path, raw)
 
 class LockBusy(BlockingIOError):
