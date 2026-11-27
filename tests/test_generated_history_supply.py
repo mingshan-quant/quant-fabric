@@ -877,6 +877,37 @@ class NativeGeneratedSupply(unittest.TestCase):
                          ([], [], plan["rejected"]))
         self.assertFalse(summary["ranking_eligible"])
 
+    def test_coarse_member_is_readable_after_publication_before_cleanup(self):
+        path = self.root / "records/cb1_fixture/members/result.json"
+        value = {"result": "original"}
+        raw = supply.core.canonical(value) + b"\n"
+        publish = supply.core._rename_noreplace
+
+        def interrupted(source, target):
+            publish(source, target)
+            self.assertFalse(Path(source).exists())
+            self.assertEqual(history._regular(target, 1024), raw)
+            raise InterruptedError("after publication")
+
+        with patch.object(supply.core, "_rename_noreplace", side_effect=interrupted):
+            with self.assertRaisesRegex(InterruptedError, "after publication"):
+                supply._coarse_seal(self.root, path, value)
+
+        self.assertEqual(supply._read(self.root, supply._coarse_seal(self.root, path, value)), value)
+        with self.assertRaisesRegex(ValueError, "exclusive_output_conflict"):
+            supply._coarse_seal(self.root, path, {"result": "replacement"})
+        self.assertEqual(history._regular(path, 1024), raw)
+        competing = path.with_name("competing.json")
+        competing.write_bytes(b"competing publication")
+        with self.assertRaises(FileExistsError):
+            publish(competing, path)
+        self.assertEqual(competing.read_bytes(), b"competing publication")
+        self.assertEqual(history._regular(path, 1024), raw)
+        alias = path.with_name("alias.json")
+        os.link(path, alias)
+        with self.assertRaisesRegex(ValueError, "exclusive_output_conflict"):
+            supply._coarse_seal(self.root, path, value)
+
     def test_coarse_manifest_change_waits_without_touching_the_pending_origin(self):
         trial = "cb1_" + "e"*64
         row = research.append_trial(self.root, trial, dict(kind=supply.COARSE_KIND, state="READY",

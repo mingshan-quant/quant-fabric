@@ -607,7 +607,7 @@ def _coarse_wait(root, state, **details):
 def _coarse_seal(root, path, value):
     raw = core.canonical(value) + b"\n"
     with core.snapshot_writes(root):
-        core.exclusive(path, raw)
+        core.exclusive(path, raw, single_link=True)
     return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
 
