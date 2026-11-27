@@ -776,6 +776,30 @@ class HostContract(unittest.TestCase):
         self.assertNotIn('host_execution',output)
         self.assertNotIn(N.HOST_POINTER,F._core_supply(self.root).state_locked(self.root))
 
+    def test_direct_history_wait_preserves_ready_then_reuses_original_admission(self):
+        if not Core.HAVE_PSUTIL:self.skipTest('original runner needs psutil')
+        self.register(running=False)
+        journal = self.root/'records/qfthin_research.jsonl'
+        before = journal.read_bytes()
+        stage = self.root/'records'/self.name/'native_history'
+        with patch.dict(os.environ,{'QF_NATIVE_TEST_OFFLINE_ONCE':'1'}), \
+                patch.object(N,'prepare',side_effect=AssertionError('host route')), \
+                patch.object(Core,'observation_command',return_value=['-B','-c','print("TEST DIRECT ONLY")']):
+            with patch.object(R,'execution_guard',return_value={'ok':False}):
+                first = F.run_registered_batch(self.root,[self.name])
+            self.assertEqual(first['experiments'][0]['state'],'WAIT_RESOURCE')
+            self.assertEqual(journal.read_bytes(),before)
+            self.assertFalse(stage.exists())
+            ready = {'ok':True,'safe_concurrency':1}
+            with patch.object(R,'execution_guard',side_effect=[ready, {'ok':False}]) as guard:
+                second = F.run_registered_batch(self.root,[self.name])
+            self.assertEqual(second['experiments'][0]['state'],'DECIDED')
+            self.assertEqual(guard.call_count,1)
+        rows = list(F._core_supply(self.root).journal_rows(journal))
+        self.assertEqual([r['result']['state'] for r in rows],['READY','RUNNING','RESULT','DECIDED'])
+        self.assertEqual(rows[1]['result']['resource_admission'],ready)
+        self.assertNotIn('host_slot', rows[1]['result'])
+
     def test_prediction_cache_creates_no_stage(self):
         self.plan['prediction_cache']={}
         self.write(self.plan_path,self.plan);self.spec['inputs']['plan']=self.pin(self.plan_path)

@@ -1695,15 +1695,16 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
             host_wait = _native_history_host_wait(spec)
             if host_wait is not None:
                 outcomes.append(dict(experiment_id=name,state=host_wait));continue
+            native_history = spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST')
+            hosted_history = native_history and _native_history_host_mode()
             admission=None
-            if (spec.get('backend') == 'PAIRED_COST_BACKTEST'
-                    or spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST') and _native_history_host_mode()):
+            if native_history or spec.get('backend') == 'PAIRED_COST_BACKTEST':
                 from producer import runtime_context_v1 as R
                 checked_admission=R.execution_guard(root)
                 if not checked_admission['ok']:
                     outcomes.append(dict(experiment_id=name,state='WAIT_RESOURCE'));continue
-                if spec.get('backend') in ('NATIVE_RULE_BACKTEST','NATIVE_FREQAI_BACKTEST'):
-                    if checked_admission.get('safe_concurrency',1) == 0:
+                if native_history:
+                    if hosted_history and checked_admission.get('safe_concurrency',1) == 0:
                         outcomes.append(dict(experiment_id=name,state='WAIT_HOST_CHILD_CAPACITY'));continue
                     admission=checked_admission
             if spec.get('backend') in ('NATIVE_FREQAI_BACKTEST','NATIVE_RULE_BACKTEST','PAIRED_COST_BACKTEST'):
@@ -1718,7 +1719,7 @@ def _run_registered_batch(root, experiment_ids, parent_decision_record_id):
                 if admission is not None:
                     running['resource_admission']=admission
                     import throughput
-                    if throughput.history_limit()>1:
+                    if hosted_history and throughput.history_limit()>1:
                         try:running['host_slot']=history.claim_slot(root, admission.get('safe_concurrency',1))
                         except history.InspectRunning as error:
                             outcomes.append(dict(experiment_id=name,state='WAIT_PRIOR_NATIVE_RUNNING',reason=str(error)))
