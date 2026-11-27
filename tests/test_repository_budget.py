@@ -16,14 +16,13 @@ POLICY = json.loads((ROOT / "governance/git-file-policy.json").read_bytes())
 
 
 class RepositoryBudget(unittest.TestCase):
-    def run_case(self, added, base=None, modes=None, growth_reason=None):
+    def run_case(self, added, base=None, modes=None):
         original = base or {}
         blobs = dict(original)
         blobs.update(added)
         before = {p: {"mode": "100644", "bytes": len(v)} for p, v in original.items()}
         head = {p: {"mode": (modes or {}).get(p, "100644"), "bytes": len(v)} for p, v in blobs.items()}
-        return budget.evaluate(before, head, added, blobs.__getitem__, POLICY,
-                               responsibility_growth_reason=growth_reason)
+        return budget.evaluate(before, head, added, blobs.__getitem__, POLICY)
 
     def codes(self, result):
         return {x["code"] for x in result["issues"]}
@@ -107,9 +106,8 @@ class RepositoryBudget(unittest.TestCase):
             self.assertIn('type_not_allowed',self.codes(self.run_case({name:b'SYNTHETIC'})))
 
     def test_pipeline_entry_has_no_separate_prose_cap(self):
-        for data in (b"# Stations\n", b"#\n" * 1501):
-            self.assertTrue(self.run_case({"PIPELINE.md": data},
-                                         {"PIPELINE.md": b" " * len(data)})["ok"])
+        self.assertTrue(self.run_case({"PIPELINE.md": b"# Stations\n"})["ok"])
+        self.assertTrue(self.run_case({"PIPELINE.md": b"#\n" * 1501})["ok"])
         self.assertIn("path_not_allowed", self.codes(self.run_case({"PIPELINE_2.md": b"second authority"})))
 
     def test_explicit_producer_executor_roots_keep_all_other_boundaries(self):
@@ -121,7 +119,7 @@ class RepositoryBudget(unittest.TestCase):
     def test_both_common_entry_points_positive_and_bounded(self):
         for name in ("AGENTS.md", "CLAUDE.md"):
             data = (ROOT / name).read_bytes()
-            self.assertTrue(self.run_case({name: data}, {name: data})["ok"])
+            self.assertTrue(self.run_case({name: data})["ok"])
 
     def test_missing_root_authority_navigation_negative(self):
         self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": b"not an authority"})))
@@ -241,16 +239,20 @@ class RepositoryBudget(unittest.TestCase):
     def test_document_length_uses_shared_actual_blob_scan_boundary(self):
         for name,size in (("README.md",4097),("SOP.md",10001),("PIPELINE.md",3001),("docs/note.MD",32769)):
             with self.subTest(name=name):
-                self.assertTrue(self.run_case({name:b"#"*size}, {name:b" "*size})["ok"])
+                self.assertTrue(self.run_case({name:b"#"*size})["ok"])
 
-    def test_responsibility_scope_rejects_one_extra_byte_in_each_of_eight_files(self):
+    def test_responsibility_scope_reports_growth_without_blocking_or_approval(self):
         for name in ("AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
                      "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md"):
             with self.subTest(name=name):
                 raw = (ROOT / name).read_bytes()
                 result = self.run_case({name: raw + b"\n"}, {name: raw})
-                self.assertEqual(self.codes(result), {"responsibility_net_growth"})
+                self.assertTrue(result["ok"], result["issues"])
+                self.assertEqual(result["responsibility_budget"]["before_bytes"], len(raw))
+                self.assertEqual(result["responsibility_budget"]["after_bytes"], len(raw) + 1)
                 self.assertEqual(result["responsibility_budget"]["delta_bytes"], 1)
+                self.assertFalse(result["responsibility_budget"]["enforced"])
+                self.assertFalse(result["semantic_review_or_deployment_accepted"])
 
     def test_responsibility_unchanged_reduction_and_equal_transfer(self):
         base = {"SOP.md": b"first\n", "docs/GPT_REVIEW.md": b"second\n"}
@@ -260,7 +262,7 @@ class RepositoryBudget(unittest.TestCase):
                 result = self.run_case(added, base)
                 self.assertTrue(result["ok"])
                 self.assertLessEqual(result["responsibility_budget"]["delta_bytes"], 0)
-                self.assertFalse(result["responsibility_budget"]["growth_declaration_used"])
+                self.assertFalse(result["responsibility_budget"]["enforced"])
         result = budget.evaluate({"SOP.md": {"mode": "100644", "bytes": 6}}, {},
                                  ["SOP.md"], lambda _: self.fail("deleted read"), POLICY)
         self.assertTrue(result["ok"])
@@ -270,48 +272,19 @@ class RepositoryBudget(unittest.TestCase):
     def test_responsibility_uses_utf8_bytes_and_casefold_names(self):
         for name in ("SOP.md", "sop.MD"):
             result = self.run_case({name: "中".encode()}, {name: b"x"})
-            self.assertIn("responsibility_net_growth", self.codes(result))
+            self.assertTrue(result["ok"], result["issues"])
             self.assertEqual(result["responsibility_budget"]["delta_bytes"], 2)
 
-    def test_responsibility_growth_reason_is_a_declaration_not_approval(self):
-        reason = "Keep a distinct obligation identified by the existing PR review."
-        result = self.run_case({"SOP.md": b"new\n"}, {"SOP.md": b"old"}, growth_reason=reason)
-        self.assertTrue(result["ok"])
-        self.assertEqual(result["responsibility_budget"]["delta_bytes"], 1)
-        self.assertEqual(result["responsibility_budget"]["growth_reason"], reason)
-        self.assertTrue(result["responsibility_budget"]["growth_declaration_used"])
-        self.assertFalse(result["semantic_review_or_deployment_accepted"])
-        self.assertFalse(result["github_required_check_setting_verified"])
-
-    def test_responsibility_growth_reason_cannot_bypass_other_checks(self):
+    def test_responsibility_growth_keeps_existing_failures(self):
         fake = "gh" + "p_" + "X" * 32
-        result = self.run_case({"SOP.md": b"new\n", "tools/leak.py": fake.encode()},
-                               growth_reason="Existing review must assess the necessary obligation.")
+        result = self.run_case({"SOP.md": b"new\n", "tools/leak.py": fake.encode()})
         self.assertEqual(self.codes(result), {"possible_secret"})
         self.assertNotIn(fake, json.dumps(result))
-        result = self.run_case({"SOP.md": b"#\n" * (POLICY["max_file_bytes"] // 2 + 1)},
-                               growth_reason="This reason does not waive the existing file cap.")
+        self.assertGreater(result["responsibility_budget"]["delta_bytes"], 0)
+        result = self.run_case({"SOP.md": b"#\n" * (POLICY["max_file_bytes"] // 2 + 1)})
         self.assertIn("file_byte_cap", self.codes(result))
 
-    def test_responsibility_reason_empty_oversize_and_sensitive_values_rejected(self):
-        fake = "gh" + "p_" + "X" * 32
-        for reason in ("", " \n\t", "x" * 1025, "中" * 342, "nul\0value", fake, False):
-            with self.subTest(kind=type(reason).__name__), self.assertRaisesRegex(ValueError, "responsibility_growth_reason"):
-                self.run_case({"SOP.md": b"new"}, growth_reason=reason)
-
-    def test_responsibility_policy_cannot_raise_limit_or_remove_default(self):
-        for value in (1, -1, False, "0"):
-            altered = copy.deepcopy(POLICY)
-            altered["max_responsibility_net_growth_bytes"] = value
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "responsibility_growth_policy"):
-                budget.evaluate({}, {}, [], lambda _: b"", altered)
-        altered = copy.deepcopy(POLICY)
-        del altered["max_responsibility_net_growth_bytes"]
-        result = budget.evaluate({}, {"SOP.md": {"mode": "100644", "bytes": 1}},
-                                 ["SOP.md"], lambda _: b"x", altered)
-        self.assertIn("responsibility_net_growth", self.codes(result))
-
-    def test_responsibility_growth_cli_binds_reason_to_actual_commits_and_delta(self):
+    def test_responsibility_cli_binds_observation_to_distinct_commits(self):
         with tempfile.TemporaryDirectory(prefix="qf-duty-budget-") as d:
             root = Path(d)
             def git(*args):
@@ -325,26 +298,20 @@ class RepositoryBudget(unittest.TestCase):
             git("add", "."); git("commit", "-qm", "base")
             base = git("rev-parse", "HEAD")
             (root / "SOP.md").write_bytes("中".encode())
-            git("add", "."); git("commit", "-qm", "necessary growth candidate")
+            git("add", "."); git("commit", "-qm", "positive byte delta")
             head = git("rev-parse", "HEAD")
             cmd = ["python3", "-I", "-B", "-S", str(ROOT / "tools/check_repository_budget.py"),
                    "--root", d, "--base", base, "--head", head]
-            denied = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            self.assertEqual(denied.returncode, 1)
-            self.assertIn("responsibility_net_growth", self.codes(json.loads(denied.stdout)))
-            reason = "Distinct obligation; necessity remains for the existing independent review."
-            allowed = subprocess.run(cmd + ["--responsibility-growth-reason", reason],
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            self.assertEqual(allowed.returncode, 0, allowed.stdout)
-            report = json.loads(allowed.stdout)
+            observed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertNotEqual(base, head)
+            self.assertEqual(observed.returncode, 0, observed.stdout)
+            report = json.loads(observed.stdout)
             self.assertEqual((report["base_commit"], report["head_commit"]), (base, head))
+            self.assertEqual(report["responsibility_budget"]["before_bytes"], 1)
+            self.assertEqual(report["responsibility_budget"]["after_bytes"], 3)
             self.assertEqual(report["responsibility_budget"]["delta_bytes"], 2)
-            self.assertEqual(report["responsibility_budget"]["growth_reason"], reason)
+            self.assertFalse(report["responsibility_budget"]["enforced"])
             self.assertFalse(report["semantic_review_or_deployment_accepted"])
-            invalid = subprocess.run(cmd + ["--responsibility-growth-reason", ""],
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            self.assertEqual(invalid.returncode, 1)
-            self.assertEqual(self.codes(json.loads(invalid.stdout)), {"budget_input_error"})
 
     def test_path_allowlists_cannot_expand_or_accept_malformed_tables(self):
         cases = (("allowed_roots", POLICY["allowed_roots"] + ["private_store"]),

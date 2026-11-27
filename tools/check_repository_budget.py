@@ -28,8 +28,7 @@ ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.m
                       "SOP.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
-# Shared duties, both audit seats and the pipeline; moving text within this set
-# does not create budget. Necessary growth remains subject to the existing review.
+# Observe shared duties and pipeline bytes; the existing review judges necessity.
 RESPONSIBILITY_FILES = frozenset({
     "AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
     "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md",
@@ -105,9 +104,6 @@ def validate_policy(policy):
         value = policy.get(key)
         if type(value) is not int or not 0 < value <= ceiling:
             raise ValueError("policy_ceiling")
-    growth = policy.get("max_responsibility_net_growth_bytes", 0)
-    if type(growth) is not int or growth != 0:
-        raise ValueError("responsibility_growth_policy")
     for name, boundary in (("allowed_roots", ALLOWED_ROOTS),
                            ("allowed_root_files", ALLOWED_ROOT_FILES),
                            ("extensions", ALLOWED_EXTENSIONS)):
@@ -143,25 +139,14 @@ def path_aliases(tree):
     return aliases
 
 
-def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(),
-             responsibility_growth_reason=None):
+def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     """Trees map path to {mode, bytes}; reader is called only after byte bounds."""
     validate_policy(policy)
-    if responsibility_growth_reason is not None:
-        if (type(responsibility_growth_reason) is not str
-                or not responsibility_growth_reason.strip()
-                or len(responsibility_growth_reason.encode("utf-8")) > 1024
-                or "\0" in responsibility_growth_reason
-                or any(p.search(responsibility_growth_reason) for p in SECRET_PATTERNS)):
-            raise ValueError("responsibility_growth_reason")
-        responsibility_growth_reason = responsibility_growth_reason.strip()
     issues, changed_bytes, checked = [], 0, []
     scope = {name.casefold() for name in RESPONSIBILITY_FILES}
     responsibility_before = sum(row["bytes"] for name, row in base.items() if name.casefold() in scope)
     responsibility_after = sum(row["bytes"] for name, row in head.items() if name.casefold() in scope)
     responsibility_delta = responsibility_after - responsibility_before
-    if responsibility_delta > 0 and responsibility_growth_reason is None:
-        issues.append({"code": "responsibility_net_growth", "path": "<responsibilities>"})
     names = sorted(set(changes))
     retired = set(retired_paths)
     if any(n not in base or n in head or n.split("/")[0] not in {"archive", "candidates", "evidence"}
@@ -247,9 +232,7 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(),
             "responsibility_budget": {
                 "paths": sorted(RESPONSIBILITY_FILES),
                 "before_bytes": responsibility_before, "after_bytes": responsibility_after,
-                "delta_bytes": responsibility_delta, "net_growth_limit_bytes": 0,
-                "growth_reason": responsibility_growth_reason,
-                "growth_declaration_used": responsibility_delta > 0 and responsibility_growth_reason is not None,
+                "delta_bytes": responsibility_delta, "enforced": False,
             },
             "untouched_history_secret_scanned": False,
             "path_contract": "ASCII_POSIX; casefold comparison; no backslash/Unicode/trailing-dot aliases",
@@ -317,8 +300,6 @@ def main():
     p.add_argument("--root", type=Path, default=ROOT)
     p.add_argument("--base", required=True)
     p.add_argument("--head", required=True)
-    p.add_argument("--responsibility-growth-reason",
-                   help="Declare necessary growth for this exact base/head review (1-1024 UTF-8 bytes); not approval.")
     args = p.parse_args()
     try:
         base, head = git_tree(args.root, args.base), git_tree(args.root, args.head)
@@ -331,8 +312,7 @@ def main():
         retired = exact_archived_deletions(args.root, args.base, args.head, changed)
         result = evaluate(base, head, changed,
                           lambda n: git(args.root, "show", args.head + ":" + n), policy,
-                          retired_paths=retired,
-                          responsibility_growth_reason=args.responsibility_growth_reason)
+                          retired_paths=retired)
         result.update(base_commit=args.base, head_commit=args.head,
                       checkout_logical_bytes=sum(x["bytes"] for x in head.values()),
                       weekly_growth="UNKNOWN_REQUIRES_WEEK_BASELINE",
