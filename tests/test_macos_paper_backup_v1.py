@@ -293,6 +293,78 @@ class Papers(unittest.TestCase):
         self.assertEqual(detail['path'],'papers/freqai/user_data/models/native-id/subtrain-pair/model.bin')
         self.assertNotEqual(detail['before'],detail['after'])
 
+    def test_prospective_observer_refreshes_preserve_captured_bytes_and_funding_originals(self):
+        from producer.paper_forward_comparison import _write_analysis_json
+
+        scope = self.prospective_fixture()
+        model = scope[0] / scope[2] / "rolling/user_data/models/model-id"
+        names = {
+            field: model / f"qf_forward_{field}_699945dd0ba1e4fc.json"
+            for field in ("start", "comparison", "current", "dd_sources", "qualification")
+        }
+        for field, path in names.items():
+            _write_analysis_json(path, {"generation": 1, "field": field}, once=field == "start")
+        addfile = tarfile.TarFile.addfile
+        captured = {field: path.read_bytes() for field, path in names.items()}
+
+        def refresh(archive, info, source=None):
+            result = addfile(archive, info, source)
+            if info.name.endswith(names["comparison"].name):
+                _write_analysis_json(names["current"], {"generation": 2, "field": "current"})
+                captured["current"] = names["current"].read_bytes()
+            if info.name.endswith(names["qualification"].name):
+                for field in ("comparison", "current", "dd_sources", "qualification"):
+                    _write_analysis_json(names[field], {"generation": 3, "field": field})
+                names["current"].with_name(names["current"].name + ".m5n26eq6.tmp").write_bytes(b'{"partial":')
+            return result
+
+        with patch.object(tarfile.TarFile, "addfile", refresh):
+            raw, meta = self.capture(paper_prospective=scope)
+        restored = self.root / "observer-restore"
+        restored.mkdir()
+        proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        self.assertEqual(proof["state"], "RESTORE_VERIFIED")
+        self.assertIs(proof["paper_qualification_originals"], True)
+        for field, path in names.items():
+            name = f"papers/prospective_cohorts/{path.relative_to(scope[0])}"
+            self.assertEqual(meta["files"][name]["sha256"], B.sha(captured[field]))
+            self.assertEqual((restored / name).read_bytes(), captured[field])
+        self.assertFalse(any(name.endswith(".tmp") for name in meta["files"]))
+
+    def test_observer_replacement_rule_rejects_removal_in_place_edit_and_initial_boundary_swap(self):
+        from producer.paper_forward_comparison import _write_analysis_json
+
+        scope = self.prospective_fixture()
+        model = scope[0] / scope[2] / "rolling/user_data/models/model-id"
+        addfile = tarfile.TarFile.addfile
+        for change in ("remove", "in_place", "chmod", "initial_boundary"):
+            with self.subTest(change=change):
+                field = "start" if change == "initial_boundary" else "current"
+                target = model / f"qf_forward_{field}_699945dd0ba1e4fc.json"
+                _write_analysis_json(target, {"generation": 1})
+
+                def change_after_read(archive, info, source=None):
+                    result = addfile(archive, info, source)
+                    if not info.name.endswith(target.name):
+                        return result
+                    if change == "remove":
+                        target.unlink()
+                    elif change == "in_place":
+                        target.write_bytes(b"changed in place")
+                    else:
+                        _write_analysis_json(target, {"generation": 2})
+                        if change == "chmod":
+                            target.chmod(0o640)
+                    return result
+
+                try:
+                    with patch.object(tarfile.TarFile, "addfile", change_after_read):
+                        with self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED") as caught:
+                            self.capture(paper_prospective=scope)
+                    self.assertTrue(caught.exception.diagnostic["path"].endswith(target.name))
+                finally:
+                    target.unlink(missing_ok=True)
+
     def test_completed_prediction_pair_survives_the_next_sdk_save(self):
         backup = self.prediction.with_name("historic_predictions.backup.pkl")
         captured = self.prediction.read_bytes()

@@ -549,13 +549,13 @@ def paper_inventory(root,cohort=None,empty_mountpoint=None):
   for path in selected:
    name=prefix+'/'+str(path.relative_to(root));safe_name(name)
    publication=re.fullmatch(r'(.+)\.[a-z0-9_]{8}\.tmp',name)
-   funding_temp=publication is not None and streamed_data_file(publication[1])
-   # The funding writer atomically replaces the published JSON with this sibling.
+   publication_temp=publication is not None and (streamed_data_file(publication[1]) or paper_observation_file(publication[1]))
+   # The observer atomically replaces the published JSON with this sibling.
    try:st=path.lstat()
    except FileNotFoundError:
-    if funding_temp:continue
+    if publication_temp:continue
     raise
-   if funding_temp and stat.S_ISREG(st.st_mode)and st.st_nlink==1:continue
+   if publication_temp and stat.S_ISREG(st.st_mode)and st.st_nlink==1:continue
    need(not stat.S_ISLNK(st.st_mode),'DATA_SYMLINK')
    if stat.S_ISDIR(st.st_mode):
     mode=stat.S_IMODE(st.st_mode)
@@ -583,6 +583,16 @@ def paper_unchanged(before,after,phase,name=None):
    name=min(k for k in before.keys()|after.keys()if before.get(k)!=after.get(k))
    before,after=before.get(name),after.get(name)
  raise Refusal('PAPER_CHANGED',diagnostic=dict(phase=phase,path=name,before=before,after=after))
+
+def paper_observation_file(name):
+ # Prospective arms publish these by atomic replacement and have separately
+ # pinned qualification originals. Keep legacy model coverage unchanged.
+ return re.fullmatch(re.escape(PROSPECTIVE_PAPER)+r'/[^/]+/rolling/user_data/models/[^/]+/'
+  r'qf_forward_(?:current|comparison|qualification|dd_sources)_[0-9a-f]{16}\.json',name)is not None
+
+def paper_observation_replaced(before,after):
+ return (after is not None and before[0]==after[0] and before[1]!=after[1]
+  and before[-1]==after[-1])
 
 def data_bound(total,count,limits,namespace):
  if total>limits['data']or count>limits['files']:
@@ -620,7 +630,12 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
  meta.setdefault('paper_databases',{})
  meta['paper_consistency']='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT'
  for name,path in sorted(paths.items()):
-  mode=stat.S_IMODE(path.stat().st_mode)
+  current=path.lstat()
+  if paper_observation_file(name) and stat.S_ISREG(current.st_mode) and current.st_nlink==1:
+   # Pin one complete generation, even if a new candle published it after inventory.
+   observed=ident(current)
+   if paper_observation_replaced(ids[name],observed):ids[name]=observed
+  mode=stat.S_IMODE(current.st_mode)
   namespace='/'.join(name.split('/')[:2])
   spec=frozen_paper_spec(name)
   uid,gid=spec[1:3]if spec else(1000,1000)
@@ -668,6 +683,12 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root,cohort,empty_mountpoint)
+ # One stable read of a published observation is enough. A subsequent atomic
+ # refresh does not change it. Missing paths, mode changes and in-place edits
+ # still fail the original final inventory check.
+ for name in paths:
+  if paper_observation_file(name) and paper_observation_replaced(ids[name],after_ids.get(name)):
+   after_ids[name]=ids[name]
  # FreqAI writes the prediction pickle in place and then copies it to its
  # recovery file. A later save cannot invalidate an identical pair that this
  # capture already read stably. Keep both files and reject removal, replacement,
@@ -1081,7 +1102,7 @@ def restore_frozen_paper_owners(dest):
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,JournalReader,journal_reader,consume_journal,
   streamed_data_file,data_file_pin,fsync_dir,exclusive,safe_name,
-  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_bundle,paper_path,prospective_paper_scope,paper_inventory,paper_unchanged,data_bound,
+  verify_source,paper_model_binding,paper_model_record,frozen_paper_spec,frozen_paper_inventory,return_paper_member,return_paper_bundle,paper_path,prospective_paper_scope,paper_observation_file,paper_observation_replaced,paper_inventory,paper_unchanged,data_bound,
   cold_frozen_paper_database,capture_papers,rebuildable_observation_file,file_snapshot,BoundedWriter,
   unsigned_journal_scope,capture_unsigned_journal,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
   snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree,restore_stream,restore_frozen_paper_owners)
