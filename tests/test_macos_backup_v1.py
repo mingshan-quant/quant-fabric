@@ -1,6 +1,6 @@
 """Offline filesystem/Core combinations; no Docker, research, key or network."""
 from pathlib import Path
-import ast, contextlib, copy, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
+import ast, contextlib, copy, errno, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
 import subprocess, sys, tarfile, tempfile, unittest, zlib
 import threading
 from types import SimpleNamespace
@@ -1681,11 +1681,15 @@ class Backups(unittest.TestCase):
   self.assertEqual(first["state"],"VERIFIED")
   old=(directory/"LATEST_VERIFIED.json").read_bytes()
   lifecycle=[];offsets=[];interrupted=False;volume_unavailable=False
+  fail_last_inspect=False;transfer_finished=False
   def runner(argv,**kwargs):
-   nonlocal interrupted
+   nonlocal interrupted,fail_last_inspect,transfer_finished
    code=argv[-1]
    def okay(value=None):
     return subprocess.CompletedProcess(argv,0,B.wire(value)if value is not None else b"",b"")
+   if argv[3]=="inspect" and transfer_finished and fail_last_inspect:
+    fail_last_inspect=False
+    return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
    if argv[3:7]==["volume","inspect","--format","{{.Name}}"]:
     if volume_unavailable:return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
     if code in fake.volumes:return subprocess.CompletedProcess(argv,0,code.encode()+b"\n",b"")
@@ -1712,6 +1716,7 @@ class Backups(unittest.TestCase):
      interrupted=True;kwargs["stdout"].write(b"unknown short transfer")
      raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
     B.guest_archive_range(archive,pin,offset,kwargs["stdout"])
+    transfer_finished=offset+512>=pin['bytes']
     return okay()
    return fake(argv,**kwargs)
   with patch.object(B,"MINI_TRANSFER_CHUNK",512):
@@ -1728,14 +1733,52 @@ class Backups(unittest.TestCase):
    # A crash can leave a tail that was fsynced but not yet checkpointed.
    with (directory/(run+".partial")).open("ab") as out:out.write(b"uncommitted tail")
    with B.snapshot_boundary(runtime,timeout=0):pass
+   fail_last_inspect=True
+   waiting=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((waiting['state'],waiting['blocked_by'],waiting['received_bytes']),
+                    ('TRANSFER_PENDING','WAIT_DEPENDENCY',archive.stat().st_size))
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   original_rename=os.rename
+   def fail_before_final(source,target):
+    if target==directory/(run+'.tar.gz'):raise OSError(errno.EIO,'rename unavailable')
+    return original_rename(source,target)
+   with patch.object(B.os,'rename',side_effect=fail_before_final):
+    waiting=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((waiting['state'],waiting['blocked_by']),('TRANSFER_PENDING','OSError'))
+   receipt=(directory/(run+'.verified.json')).read_bytes()
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   original_replace=os.replace
+   def fail_before_index(source,target):
+    if target.name=='LATEST_VERIFIED.json':raise OSError(errno.EIO,'index unavailable')
+    return original_replace(source,target)
+   with patch.object(B.os,'replace',side_effect=fail_before_index):
+    delayed=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((delayed['state'],delayed['reason']),('TRANSFER_DELAYED','GUEST_TRANSFER_STALLED'))
+   self.assertTrue((directory/(run+'.tar.gz')).is_file())
+   self.assertTrue((directory/'LATEST_VERIFIED.json.tmp').is_file())
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   prior_offsets=offsets[:]
    complete=B.once(plist,directory,runner,guest_stage=True)
   self.assertEqual(lifecycle,["capture","restore"])
   self.assertIn(512,offsets[2:])
+  self.assertEqual(offsets,prior_offsets)
   self.assertEqual((complete["state"],complete["run_id"]),("VERIFIED",run))
   self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
-  receipt=B.decode((directory/(run+".verified.json")).read_bytes())
-  self.assertEqual(receipt["restore"]["cursor"],cursor)
+  self.assertEqual((directory/(run+".verified.json")).read_bytes(),receipt)
+  self.assertEqual(B.decode(receipt)["restore"]["cursor"],cursor)
+  self.assertFalse((directory/'LATEST_VERIFIED.json.tmp').exists())
   self.assertFalse(fake.volumes)
+
+ def test_guest_promotion_rejects_same_archive_receipt_with_wrong_scope(self):
+  run='c'*32; directory=self.root/'backups';directory.mkdir(mode=0o700)
+  final=directory/(run+'.tar.gz');B.exclusive(final,b'full archive')
+  proof=dict(state='RESTORE_VERIFIED');before=dict(data='current')
+  receipt=dict(schema=B.SCHEMA,state='RESTORE_VERIFIED',run_id=run,archive_sha256=B.sha(b'full archive'),
+               at_epoch=B.time.time(),instance=dict(data='different'),restore=proof)
+  B.exclusive(directory/(run+'.verified.json'),B.wire(receipt))
+  with self.assertRaisesRegex(B.Refusal,'GUEST_PROMOTION_CHANGED'):
+   B.promote(directory,dict(run_id=run,guest_stage=True),proof,before,None,dict(history=[]))
+  self.assertFalse((directory/'LATEST_VERIFIED.json').exists())
 
  def test_guest_transfer_preserves_wrong_committed_prefix_and_rejects_resume(self):
   partial=self.root/"bad.partial"
@@ -1753,8 +1796,7 @@ class Backups(unittest.TestCase):
   run="c"*32;statepath=directory/"RUN_STATE.json"
   stage=dict(first,run_id=run,state="GUEST_TRANSFERRING",guest_stage=True,
     guest_archive=dict(bytes=16,sha256="b"*64),guest_restore=dict(state="RESTORE_VERIFIED"),
-    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0,
-    guest_staged_at_epoch=B.time.time()-B.MINI_TRANSFER_DELAY_SECONDS-1)
+    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0)
   B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
   unavailable=True
   def runner(argv,**kwargs):
@@ -1769,7 +1811,7 @@ class Backups(unittest.TestCase):
    self.assertNotEqual(args[0],"run")
    return fake(argv,**kwargs)
   wait=B.once(plist,directory,runner,guest_stage=True)
-  self.assertEqual((wait["state"],wait["reason"],wait["run_id"]),("TRANSFER_DELAYED","GUEST_TRANSFER_DELAYED",run))
+  self.assertEqual((wait["state"],wait["blocked_by"],wait["run_id"]),("TRANSFER_PENDING","GUEST_VOLUME_UNAVAILABLE",run))
   failed=B.once(plist,directory,runner,guest_stage=True)
   self.assertEqual((failed["state"],failed["reason"]),("TRANSFER_DELAYED","GUEST_TRANSFER_STALLED"))
   stored=B.decode(statepath.read_bytes())

@@ -1,6 +1,6 @@
 """Import-safe one-shot Mini backups; no scheduler, signer or VM lifecycle."""
 from pathlib import Path, PurePosixPath
-import argparse, base64, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
+import argparse, base64, contextlib, errno, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uuid, zlib
 
 # Keep the deployed Hub helper and live-writer reserve byte-identical.
@@ -16,7 +16,6 @@ MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 MINI_GUEST_PHASES = MINI_PHASES+("transfer",)
 MINI_TRANSFER_CHUNK = 16*1048576
 MINI_TRANSFER_SECONDS = 1800
-MINI_TRANSFER_DELAY_SECONDS = 12*3600
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 SCIENCE_DEPS = 'qf-r159-freqai-deps-py314-arm64'
@@ -156,10 +155,13 @@ def exclusive(p,raw,*,mode=0o600,sync_parent=True):
   os.fchmod(f.fileno(),mode);f.write(raw);f.flush();os.fsync(f.fileno())
  if sync_parent:fsync_dir(Path(p).parent)
 
-def cas(p,raw,expected):
+def cas(p,raw,expected,*,resume=False):
  p=Path(p)
  def pin():return sha(read_file(p,524288))if p.exists()else None
- need(pin()==expected,"CAS_CHANGED");tmp=p.with_name(p.name+".tmp");exclusive(tmp,raw)
+ need(pin()==expected,"CAS_CHANGED");tmp=p.with_name(p.name+".tmp")
+ if resume and os.path.lexists(tmp):
+  need(read_file(tmp,524288)==raw,"CAS_PENDING_CHANGED")
+ else:exclusive(tmp,raw)
  need(pin()==expected,"CAS_CHANGED");os.replace(tmp,p);fsync_dir(p.parent)
 
 def private_dir(p):
@@ -1386,15 +1388,30 @@ def check_space(directory,usage=None):
 
 def promote(directory,state,proof,before,index_pin,index,seed=None,expected_archive=None):
  run=state["run_id"];captured=directory/(run+".captured.tar.gz");final=directory/(run+".tar.gz")
- pin=archive_pin(captured);need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
+ rn=run+".verified.json";receipt_path=directory/rn
+ published_archive=state.get("guest_stage") is True and os.path.lexists(final)
+ if published_archive:
+  need(os.path.lexists(receipt_path) and not os.path.lexists(captured),"GUEST_PROMOTION_CHANGED")
+ pin=archive_pin(final if published_archive else captured)
+ need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
  need(expected_archive is None or pin==expected_archive,'FILE_CHANGED')
  receipt=dict(schema=SCHEMA,state="RESTORE_VERIFIED",run_id=run,archive_sha256=pin['sha256'],
-  at_epoch=time.time(),instance=before,restore=proof);rn=run+".verified.json";exclusive(directory/rn,wire(receipt))
- need(not final.exists(),"FINAL_ALREADY_EXISTS");os.rename(captured,final);fsync_dir(directory)
+  instance=before,restore=proof)
+ if state.get("guest_stage") is True and os.path.lexists(receipt_path):
+  saved=decode(read_file(receipt_path,524288));at=saved.pop("at_epoch",None)
+  need(saved==receipt and type(at) in (float,int) and 0<at<float('inf'),"GUEST_PROMOTION_CHANGED")
+  receipt["at_epoch"]=at
+ else:
+  receipt["at_epoch"]=time.time();exclusive(receipt_path,wire(receipt))
+ if not published_archive:
+  need(not os.path.lexists(final),"FINAL_ALREADY_EXISTS");os.rename(captured,final)
+ fsync_dir(directory)
  row=dict(run_id=run,archive=final.name,receipt=rn,sha256=pin['sha256'],bytes=pin['bytes'],at_epoch=receipt["at_epoch"])
  new=dict(schema=SCHEMA,history=[row])
  if seed or index.get("seed"):new["seed"]=seed or index["seed"]
- cas(directory/"LATEST_VERIFIED.json",wire(new),index_pin)
+ if state.get("guest_stage") is True:
+  cas(directory/"LATEST_VERIFIED.json",wire(new),index_pin,resume=True)
+ else:cas(directory/"LATEST_VERIFIED.json",wire(new),index_pin)
  for old in index["history"]:
   need(archive_pin(directory/old["archive"])['sha256']==old["sha256"],"RETENTION_ARCHIVE_CHANGED")
   old_receipt=decode(read_file(directory/old["receipt"],524288))
@@ -1559,8 +1576,7 @@ def guest_volume_exists(docker,run):
 
 def retain_interrupted_guest(directory,prior,run,docker):
  retired=(prior.get("state")in("INSPECT_REQUIRED","INTENT")or
-          prior.get("state")=="GUEST_TRANSFERRING"and prior.get("transfer_alert")in
-          ("GUEST_TRANSFER_STALLED","GUEST_TRANSFER_DELAYED"))
+          prior.get("state")=="GUEST_TRANSFERRING"and prior.get("transfer_alert")=="GUEST_TRANSFER_STALLED")
  need(hexval(run,32)and prior.get("run_id")==run and prior.get("guest_stage") is True
   and retired,"GUEST_RESUME_RUN")
  need(not any(os.path.lexists(directory/(run+s)) for s in (".verified.json",".tar.gz")),
@@ -1704,7 +1720,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     return prior
    state=prior
   else:cas(statepath,wire(state),sha(prior_raw)if prior_raw is not None else None)
-  partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz")
+  partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz");final=directory/(run+".tar.gz")
   volume="qf-backup-restore-"+run;volume_known=continuing
   restore_mount="type=volume,src="+volume+",dst=/restore"
   def status(name,reason=None):
@@ -1714,16 +1730,18 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   def transfer_checkpoint(offset,digest):
    state.update(received_bytes=offset,received_sha256=digest,transfer_stalls=0)
    status("GUEST_TRANSFERRING")
-  def transfer_pending():
+  def transfer_pending(blocker=None):
    if not advanced_transfer:
     state["transfer_stalls"]=state.get("transfer_stalls",0)+1
-   reason=("GUEST_TRANSFER_STALLED"if state["transfer_stalls"]>=2 else
-           "GUEST_TRANSFER_DELAYED"if time.time()-state["guest_staged_at_epoch"]>=MINI_TRANSFER_DELAY_SECONDS else None)
+   reason="GUEST_TRANSFER_STALLED" if state["transfer_stalls"]>=2 else None
    if reason:state["transfer_alert"]=reason
    else:state.pop("transfer_alert",None)
+   if blocker:state["transfer_blocked_by"]=blocker
+   else:state.pop("transfer_blocked_by",None)
    status("GUEST_TRANSFERRING")
    response=dict(state="TRANSFER_PENDING",run_id=run,received_bytes=state["received_bytes"],
      total_bytes=state["guest_archive"]["bytes"],previous_verified_retained=state["previous_verified_retained"])
+   if blocker:response["blocked_by"]=blocker
    if reason:response.update(state="TRANSFER_DELAYED",reason=reason)
    return response
   def init_restore():
@@ -1779,17 +1797,18 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
      need(r.returncode==0,"ISOLATED_RESTORE_FAILED")
      state["guest_restore"]=decode(r.stdout)
      need(state["guest_restore"].get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
-     state["guest_staged_at_epoch"]=time.time()
      transfer_checkpoint(0,sha(b''))
    local_archive=partial
    if guest_stage:
     expected=state["guest_archive"];proof=state["guest_restore"]
     need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
     need(guest_volume_exists(docker,run),"GUEST_STAGED_VOLUME_MISSING")
-    if os.path.lexists(captured):
-     need(not os.path.lexists(partial)and archive_pin(captured)=={k:expected[k] for k in ("bytes","sha256")},
+    if os.path.lexists(final) or os.path.lexists(captured):
+     local_archive=final if os.path.lexists(final) else captured
+     if local_archive==final:
+      need(not os.path.lexists(captured) and os.path.lexists(directory/(run+".verified.json")),"GUEST_PROMOTION_CHANGED")
+     need(not os.path.lexists(partial)and archive_pin(local_archive)=={k:expected[k] for k in ("bytes","sha256")},
       "GUEST_TRANSFER_HASH")
-     local_archive=captured
     else:
      previous_offset=state["received_bytes"]
      offset=receive_guest_archive(docker,run,before["image"],volume,partial,expected,
@@ -1848,6 +1867,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
    if guest_stage:
     state.pop("transfer_alert",None)
+    state.pop("transfer_blocked_by",None)
     state["guest_cleanup_pending"]=True
    status("VERIFIED")
    if guest_stage:
@@ -1859,9 +1879,12 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   except Exception as error:
    unknown=(isinstance(error,Refusal)and error.unknown)or state.get("state")=="GUEST_TRANSFERRING"
    code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
-   if (state.get("state")=="GUEST_TRANSFERRING" and code in ("DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE")
-    and not (directory/(run+".verified.json")).exists()):
-    return transfer_pending()
+   if state.get("state")=="GUEST_TRANSFERRING":
+    transient=code in {"DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE","WAIT_DEPENDENCY","SOURCE_UNVERIFIED",
+     "DATA_WRITER_LIST_UNKNOWN","DATA_WRITER_MOUNTS_UNKNOWN","PAPER_VOLUME_MISSING",
+     "UNSIGNED_JOURNAL_VOLUME_MISSING","RESTORE_VOLUME_INSPECT"}
+    if transient or isinstance(error,OSError) and error.errno in {errno.EIO,errno.EINTR,errno.ENOSPC,errno.EAGAIN,errno.ETIMEDOUT}:
+     return transfer_pending(code if transient else type(error).__name__)
    if(directory/(run+".verified.json")).exists():unknown=True
    if not unknown:
     if volume_known:
