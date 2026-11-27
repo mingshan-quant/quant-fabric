@@ -904,6 +904,40 @@ class Backups(unittest.TestCase):
   self.assertEqual(capture[capture.index("--log-driver")+1],"none")
   self.assertNotIn("--log-driver",restore)
 
+ def test_only_guest_archive_transfer_uses_colima_after_daemon_identity_check(self):
+  colima=self.root/'colima';colima.touch();colima.chmod(0o700)
+  host=[str(self.root/'docker'),'--context','colima-quant-fabric']
+  guest=[str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker']
+  check=['info','--format','{{.ID}}'];run='a'*32
+  mount='type=volume,src=qf-backup-restore-'+run+',dst=/restore,readonly,volume-nocopy'
+  for same in (False,True):
+   with self.subTest(same_daemon=same),tempfile.TemporaryFile() as out:
+    calls=[]
+    def runner(argv,**kwargs):
+     calls.append((argv,kwargs))
+     identity=b'same-engine\n' if same or argv==host+check else b'other-engine\n'
+     return subprocess.CompletedProcess(argv,0,identity if argv[-3:]==check else b'',b'')
+    docker=B.Docker({'docker':host[0]},runner)
+    def transfer():
+     return docker.helper(run,'transfer',B.ENGINE_DIGEST,[mount],'fixed transfer',stdout=out)
+    if not same:
+     with self.assertRaisesRegex(B.Refusal,'GUEST_TRANSFER_DAEMON_MISMATCH'):transfer()
+     self.assertEqual([argv for argv,_ in calls],[host+check,guest+check])
+     continue
+    with patch.dict(os.environ,{'PATH':'/usr/bin:/bin'}):
+     transfer();transfer()
+    docker.helper(run,'capture',B.ENGINE_DIGEST,[],'fixed capture')
+    self.assertEqual([argv for argv,_ in calls[:2]],[host+check,guest+check])
+    for argv,kwargs in calls[2:4]:
+     self.assertEqual(argv[:len(guest)+1],guest+['run'])
+     self.assertEqual(argv[argv.index('--mount')+1],mount)
+     self.assertEqual(argv[argv.index('--user')+1],'1000:1000')
+     self.assertEqual(argv[argv.index('--network')+1],'none')
+     self.assertIs(kwargs['stdout'],out)
+     self.assertEqual(kwargs['env']['PATH'],str(self.root)+os.pathsep+'/usr/bin:/bin')
+    self.assertEqual(len(calls),5)
+    self.assertEqual(calls[-1][0][:4],host+['run'])
+
  def test_unknown_helper_inspection_does_not_misread_same_named_volume_as_container(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
   self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
