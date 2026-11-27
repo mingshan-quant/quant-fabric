@@ -49,7 +49,8 @@ class WiderPanelBuild(unittest.TestCase):
 
 
 class PriorYearPanel(unittest.TestCase):
-    def make_plan(self, *, missing_peer_hour=False, funding_ends_at_cutoff=False):
+    def make_plan(self, *, missing_peer_hour=False, funding_ends_at_cutoff=False,
+                  missing_settlement=False, wrong_projection=False):
         fixture = fixtures.HostContract()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
@@ -61,7 +62,8 @@ class PriorYearPanel(unittest.TestCase):
         plan = fixture.plan
         identity = plan['recipe_identity']
         identity.update(strategy='QFHistoricalPanel', timeframe='1h', pairs=pairs,
-                        lookback_hours=720, rebalance_hours=168, timerange='20240101-20250101')
+                        lookback_hours=720, rebalance_hours=168, timerange='20240101-20250101',
+                        funding_interval_hours=dict.fromkeys(pairs, 8))
         for key in ('pair', 'fast', 'slow'):
             identity.pop(key)
         grid = dict(start=start.isoformat(), end=end.isoformat(), step_seconds=86400)
@@ -74,9 +76,11 @@ class PriorYearPanel(unittest.TestCase):
         streams = {}
         funding_start = start_ms - 24 * hour
         funding_end = end_ms + (0 if funding_ends_at_cutoff else 1)
-        times = [funding_start, start_ms, end_ms - 8 * hour]
+        times = list(range(funding_start, end_ms, 8 * hour))
         if not funding_ends_at_cutoff:
             times.append(end_ms)
+        if missing_settlement:
+            times.pop(200)
         for pair in pairs:
             coin = pair.split('/')[0]
             prefix = coin + '_USDT_USDT-'
@@ -91,13 +95,21 @@ class PriorYearPanel(unittest.TestCase):
                 plan['data_files'][name] = fixture.pin(path, path=False)
             name = prefix + '1h-funding_rate.json'
             path = fixture.data/'futures'/(name + '.gz')
-            path.write_bytes(gzip.compress(json.dumps([[t, .001] for t in times]).encode(), mtime=0))
+            projected = [[t, .001] for t in times]
+            if wrong_projection and coin == 'ETH':
+                projected[200][1] = .002
+            path.write_bytes(gzip.compress(json.dumps(projected).encode(), mtime=0))
             plan['data_files'][path.name] = fixture.pin(path, path=False)
-            relative = f'public-funding/{coin}USDT/{funding_start}.json'
-            page = fixture.data/relative
-            fixture.write(page, [dict(symbol=coin+'USDT', fundingTime=t, rateType='Regular',
-                                      fundingRate='0.001', markPrice='100') for t in times])
-            streams[name] = dict(pages=[dict(fixture.pin(page, path=False), path=relative, rows=len(times))],
+            pages = []
+            cursor = funding_start
+            for partition in (times[:1000], times[999:]):
+                relative = f'public-funding/{coin}USDT/{cursor}.json'
+                page = fixture.data/relative
+                fixture.write(page, [dict(symbol=coin+'USDT', fundingTime=t, rateType='Regular',
+                                          fundingRate='0.001', markPrice='100') for t in partition])
+                pages.append(dict(fixture.pin(page, path=False), path=relative, rows=len(partition)))
+                cursor = partition[-1]
+            streams[name] = dict(pages=pages,
                 rows=len(times), event_count=len(times), verified_original_events=True,
                 event_identity=funding.EVENT_IDENTITY, start_ms=funding_start, end_ms=funding_end,
                 rate_types=['Regular'], raw_replay_required=False)
@@ -120,15 +132,27 @@ class PriorYearPanel(unittest.TestCase):
         self.assertEqual([rows[-1][0] for rows in funding.load_events(contract).values()], [cutoff, cutoff])
         self.assertEqual(request['argv'][request['argv'].index('--timerange')+1], '20240101-20250101')
 
-    def test_earlier_panel_rejects_missing_peer_warmup_and_incomplete_funding_cutoff(self):
+    def test_earlier_panel_rejects_missing_inputs_even_if_they_are_all_pinned(self):
         for defect, error in (('missing_peer_hour', 'historical_trend_candle_coverage'),
-                              ('funding_ends_at_cutoff', 'historical_panel_funding_window')):
+                              ('funding_ends_at_cutoff', 'historical_panel_funding_window'),
+                              ('missing_settlement', 'historical_panel_funding_coverage'),
+                              ('wrong_projection', 'historical_panel_funding_projection')):
             with self.subTest(defect=defect):
                 fixture, _ = self.make_plan(**{defect: True})
                 fixture.register()
                 with self.assertRaisesRegex(ValueError, error):
                     N.prepare(fixture.root, fixture.name, fixture.spec)
                 self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
+
+    def test_2025_exact_panel_rejects_a_2024_raw_funding_stream(self):
+        fixture, _ = self.make_plan()
+        fixture.plan['recipe_identity']['timerange'] = '20250101-20260101'
+        fixture.write(fixture.plan_path, fixture.plan)
+        fixture.spec['inputs']['plan'] = fixture.pin(fixture.plan_path)
+        fixture.register()
+        with self.assertRaisesRegex(ValueError, 'historical_panel_funding_window'):
+            N.prepare(fixture.root, fixture.name, fixture.spec)
+        self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
 
     def test_reserved_panel_preheat_rejects_the_request_before_preparation(self):
         fixture, _ = self.make_plan()
