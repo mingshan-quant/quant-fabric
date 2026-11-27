@@ -1110,14 +1110,17 @@ def _coarse_fine_handoff(root, scope, current, campaign):
     return SCAN_ADVANCED
 
 
+def _valid_coarse_block(coarse):
+    return (type(coarse) is dict and set(coarse) == {"block_size"}
+            and type(coarse["block_size"]) is int and coarse["block_size"] >= 2)
+
+
 def _validate_coarse_request(request):
     if (type(request) is not dict
             or set(request) - {"successor_request", "automatic_space", "range_index"}
                 != {"campaign", "universe", "templates", "coarse"}
-            or type(request["coarse"]) is not dict
-            or set(request["coarse"]) != {"block_size"}
-            or type(request["templates"]) is not dict
-            or type(request["coarse"]["block_size"]) is not int or request["coarse"]["block_size"] < 2):
+            or not _valid_coarse_block(request["coarse"])
+            or type(request["templates"]) is not dict):
         raise ValueError("coarse_campaign_fields")
     if ("automatic_space" in request) != ("range_index" in request):
         raise ValueError("coarse_automatic_range_binding")
@@ -1142,6 +1145,8 @@ def _validate_automatic_space(root, value):
             or value["schema"] != AUTOMATIC_SPACE or value["selection_order"] != STREAM_SELECTION
             or type(value["profiles"]) is not list or not value["profiles"]):
         raise ValueError("coarse_automatic_space")
+    if not _valid_coarse_block(value["coarse"]):
+        raise ValueError("coarse_campaign_fields")
     fields = {"data_snapshot", "evaluator", "split", "source_cutoff", "universe", "templates"}
     if any(type(profile) is not dict or set(profile) != fields for profile in value["profiles"]):
         raise ValueError("coarse_automatic_profile")
@@ -1505,8 +1510,10 @@ def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, cover
 def _archive_slot(policy, old):
     """Select the next slot in this frozen input order, independently of returns."""
     fields = {"campaign", "sources", "markets", "exit_buffer_days", "block_size"}
-    if (type(policy) is not dict or set(policy) != fields or type(policy["sources"]) is not list
+    if (type(policy) is not dict or set(policy) - {"start_buffer_days"} != fields
+            or type(policy["sources"]) is not list
             or not policy["sources"] or type(policy["markets"]) is not dict or not policy["markets"]
+            or type(policy.get("start_buffer_days", 0)) is not int or policy.get("start_buffer_days", 0) < 0
             or type(policy["exit_buffer_days"]) is not int or not 2 <= policy["exit_buffer_days"] <= 31
             or type(policy["block_size"]) is not int or not 2 <= policy["block_size"] <= 64):
         raise ValueError("coarse_archive_policy")
@@ -1544,12 +1551,14 @@ def _archive_space(root, policy, slot, scope):
     directory = paths._safe(root, f"state/native_input_versions/{version}")
     if Path(source_pin["path"]) != directory / "MANIFEST.json" or manifest.get("version") != version:
         raise ValueError("coarse_archive_identity")
-    start, cutoff = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
-                     for value in original["timerange"].split("-"))
+    archive_start, cutoff = (datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
+                             for value in original["timerange"].split("-"))
     end = cutoff - timedelta(days=policy["exit_buffer_days"])
     coverage_end = cutoff - timedelta(days=1)
-    if not start < end < cutoff <= datetime.now(timezone.utc):
+    start_buffer = policy.get("start_buffer_days", 0)
+    if start_buffer >= (end - archive_start).days or not end < cutoff <= datetime.now(timezone.utc):
         raise ValueError("coarse_archive_window")
+    start = archive_start + timedelta(days=start_buffer)
     template = _read(root, market["template"])
     pair = symbol[:-4] + "/USDT:USDT"
     identity = template["recipe_identity"]
@@ -1586,7 +1595,7 @@ def _archive_space(root, policy, slot, scope):
         raise ValueError("coarse_archive_preheat")
     name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
     fee_source = manifest["download_receipt"]["funding_completion"].get(name)
-    archived_start = min(earliest, start - timedelta(days=days))
+    archived_start = min(earliest, archive_start - timedelta(days=days))
     archived_end = cutoff
     if fee_source and "start_ms" in fee_source:
         archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
