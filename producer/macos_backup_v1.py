@@ -1313,6 +1313,13 @@ class Docker:
   value=decode(result.stdout)
   need(value.get('Name')==volume and value.get('Driver')=='local','UNSIGNED_JOURNAL_VOLUME_IDENTITY')
   return unsigned_journal_scope(dict(volume=volume,created_at=value.get('CreatedAt')))
+ def data_storage(self,instance):
+  volume=instance['data']
+  fmt='{"Name":{{json .Name}},"Driver":{{json .Driver}},"CreatedAt":{{json .CreatedAt}}}'
+  result=self.call(['volume','inspect','--format',fmt,volume]);need(result.returncode==0,'DATA_VOLUME_UNAVAILABLE')
+  value=decode(result.stdout);need(value.get('Name')==volume and value.get('Driver')=='local'
+    and type(value.get('CreatedAt'))is str and bool(value['CreatedAt']),'DATA_VOLUME_IDENTITY')
+  return value
  def helper(self,run,purpose,image,mounts,code,input=None,stdout=None,root=False,paper=False):
   if root:
    need(hexval(run,32) and purpose in ("init","paper-owners")
@@ -1660,6 +1667,16 @@ def receive_guest_archive(docker,run,image,volume,partial,expected,offset,digest
 def cleanup_guest_volume(docker,run):
  if guest_volume_exists(docker,run):docker.remove_volume("qf-backup-restore-"+run,run)
 
+def same_guest_data_scope(capture,current):
+ # Source, config and container PID may advance after an isolated restore.
+ # A data, interpreter, dependency or model-source change needs inspection.
+ fixed=('image','data','deps','paper_model_source')
+ if any(capture.get(key)!=current.get(key)for key in fixed):return False
+ mutable={'/qf/runtime','/qf/runtime/config'}
+ return capture['subpaths']==current['subpaths'] and (
+  {p:v for p,v in capture['mounts'].items()if p not in mutable}==
+  {p:v for p,v in current['mounts'].items()if p not in mutable})
+
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None,
          model_source_manifest=None,resume_capture=None,guest_stage=False):
  directory=private_dir(directory)
@@ -1703,7 +1720,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
-  if guest_stage:state["guest_stage"]=True
+  if guest_stage:state.update(guest_stage=True,data_storage=docker.data_storage(before))
   if resume_capture is not None:
    if prior.get("guest_stage"):
     need(guest_stage,"GUEST_RESUME_RUN")
@@ -1713,8 +1730,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   if continuing:
-   if any(prior.get(k)!=state.get(k) for k in
-     ("instance","last_verified","paper_source","paper_prospective","unsigned_journal_source")):
+   if not same_guest_data_scope(prior['instance'],before) or any(prior.get(k)!=state.get(k) for k in
+     ("data_storage","last_verified","paper_source","paper_prospective","unsigned_journal_source")):
     prior.update(state="INSPECT_REQUIRED",reason="GUEST_TRANSFER_SOURCE_CHANGED",at_epoch=time.time())
     cas(statepath,wire(prior),sha(prior_raw))
     return prior
@@ -1727,6 +1744,11 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    state.update(state=name,at_epoch=time.time())
    if reason:state["reason"]=reason
    cas(statepath,wire(state),sha(read_file(statepath,524288)));return state
+  def verify_current(reason,exact=False):
+   current=docker.current(selector(plist,allow_stopped=True))
+   if not guest_stage or exact:need(current==before,reason)
+   else:need(same_guest_data_scope(state['instance'],current),reason)
+   if guest_stage:need(docker.data_storage(current)==state['data_storage'],'DATA_VOLUME_CHANGED')
   def transfer_checkpoint(offset,digest):
    state.update(received_bytes=offset,received_sha256=digest,transfer_stalls=0)
    status("GUEST_TRANSFERRING")
@@ -1791,6 +1813,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
      raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
     if guest_stage:
      state["guest_archive"]=decode(r.stdout)
+     verify_current('INSTANCE_CHANGED_CAPTURE',exact=True)
      r=docker.helper(run,"restore",before["image"],[restore_mount,cm,deps]+model_mounts,
       helper_source("restore",source_check,model_source_root=model_source_root,model_source_manifest=model_source_manifest,
        staged=True,guest_pin=state["guest_archive"]))
@@ -1828,7 +1851,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
-   need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_CAPTURE")
+   verify_current('INSTANCE_CHANGED_CAPTURE')
    if local_archive==partial:os.rename(partial,captured);fsync_dir(directory)
    if not guest_stage:
     status("CAPTURED")
@@ -1861,10 +1884,10 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     need(r.returncode==0 and decode(r.stdout)==frozen_members,"PAPER_FROZEN_RESTORE_OWNERS")
     proof["frozen_paper_members_with_verified_owners"]=frozen_members
    if not guest_stage:docker.remove_volume(volume,run);volume_known=False
-   need(docker.current(selector(plist,allow_stopped=True))==before,"INSTANCE_CHANGED_PROMOTE")
+   verify_current('INSTANCE_CHANGED_PROMOTE')
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
-   state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,captured_pin)
+   state["last_verified"]=promote(directory,state,proof,state['instance'],index_pin,index,seed,captured_pin)
    if guest_stage:
     state.pop("transfer_alert",None)
     state.pop("transfer_blocked_by",None)
@@ -1882,7 +1905,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    if state.get("state")=="GUEST_TRANSFERRING":
     transient=code in {"DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE","WAIT_DEPENDENCY","SOURCE_UNVERIFIED",
      "DATA_WRITER_LIST_UNKNOWN","DATA_WRITER_MOUNTS_UNKNOWN","PAPER_VOLUME_MISSING",
-     "UNSIGNED_JOURNAL_VOLUME_MISSING","RESTORE_VOLUME_INSPECT"}
+     "UNSIGNED_JOURNAL_VOLUME_MISSING","RESTORE_VOLUME_INSPECT","DATA_VOLUME_UNAVAILABLE"}
     if transient or isinstance(error,OSError) and error.errno in {errno.EIO,errno.EINTR,errno.ENOSPC,errno.EAGAIN,errno.ETIMEDOUT}:
      return transfer_pending(code if transient else type(error).__name__)
    if(directory/(run+".verified.json")).exists():unknown=True

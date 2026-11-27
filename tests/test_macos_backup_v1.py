@@ -99,6 +99,7 @@ class FakeDocker:
  def __init__(self,data,value,fail=None):
   self.data,self.value,self.fail=data,value,fail;self.calls=[];self.volumes={};self.temp=[];self.shared={}
   self.unsigned_journal=None
+  self.data_created_at='original-volume-creation'
  def close(self):
   for t in self.temp:t.cleanup()
  def __call__(self,argv,**kw):
@@ -120,6 +121,9 @@ class FakeDocker:
    return result(out=B.wire(dict(source=self.value["Config"]["Env"][0].split("=",1)[1],
     manifest=self.value["Config"]["Env"][1].split("=",1)[1],members=41)))
   if a[:2]==["volume","inspect"]:
+   data=next(m['Name'] for m in self.value['Mounts'] if m['Destination']=='/qf/runtime/state')
+   if a[2]=='--format' and a[-1]==data:
+    return result(out=B.wire(dict(Name=data,Driver='local',CreatedAt=self.data_created_at)))
    if a[2]=="--format" and self.unsigned_journal and a[-1]==self.unsigned_journal[1]['volume']:
     identity=self.unsigned_journal[1]
     return result(out=B.wire(dict(Name=identity['volume'],Driver="local",CreatedAt=identity['created_at'])))
@@ -1726,6 +1730,11 @@ class Backups(unittest.TestCase):
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
    prefix=(directory/(run+".partial")).read_bytes()
    self.assertEqual(prefix,archive.read_bytes()[:512])
+   capture_identity=B.decode((directory/'RUN_STATE.json').read_bytes())['instance']
+   generation=self.root/'next-release';generation.mkdir()
+   next_plist,_,fake.value=selector_fixture(generation,generation='b')
+   plist.write_bytes(next_plist.read_bytes())
+   self.assertNotEqual(B.selector(plist)['source'],capture_identity['source'])
    volume_unavailable=True
    waiting=B.once(plist,directory,runner,guest_stage=True)
    self.assertEqual((waiting["state"],waiting["run_id"],waiting["received_bytes"]),("TRANSFER_PENDING",run,512))
@@ -1766,6 +1775,7 @@ class Backups(unittest.TestCase):
   self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
   self.assertEqual((directory/(run+".verified.json")).read_bytes(),receipt)
   self.assertEqual(B.decode(receipt)["restore"]["cursor"],cursor)
+  self.assertEqual(B.decode(receipt)['instance'],capture_identity)
   self.assertFalse((directory/'LATEST_VERIFIED.json.tmp').exists())
   self.assertFalse(fake.volumes)
 
@@ -1796,7 +1806,8 @@ class Backups(unittest.TestCase):
   run="c"*32;statepath=directory/"RUN_STATE.json"
   stage=dict(first,run_id=run,state="GUEST_TRANSFERRING",guest_stage=True,
     guest_archive=dict(bytes=16,sha256="b"*64),guest_restore=dict(state="RESTORE_VERIFIED"),
-    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0)
+    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0,
+    data_storage=dict(Name='data-vol',Driver='local',CreatedAt=fake.data_created_at))
   B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
   unavailable=True
   def runner(argv,**kwargs):
@@ -1820,6 +1831,10 @@ class Backups(unittest.TestCase):
   kept=B.retain_interrupted_guest(directory,stored,run,B.Docker({"docker":"docker"},runner))
   receipt=(directory/kept["receipt"]).read_bytes()
   self.assertEqual(B.decode(receipt),stored)
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+  fake.data_created_at='recreated-storage-same-name'
+  refused=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((refused['state'],refused['reason']),('INSPECT_REQUIRED','GUEST_TRANSFER_SOURCE_CHANGED'))
   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
 
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
