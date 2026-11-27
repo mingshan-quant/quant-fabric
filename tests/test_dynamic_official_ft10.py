@@ -37,11 +37,12 @@ DYNAMIC_CASES = (
 
 
 class DynamicOfficialFT10(official.OfficialMultiCoin):
-    # Reuse fixture/helpers, not the eight legacy-policy tests (including init).
+    # Reuse the fixtures and helpers. The legacy-policy cases run in their own suite.
     test_eth_open_then_sol_and_no_duplicate_stack_or_overspend = None
     test_frozen_limit_plan_survives_point_one_percent_price_rise = None
     test_frozen_market_plan_waits_without_consuming_signal_then_expires = None
     test_frozen_market_waits_below_official_minimum_then_uses_same_plan = None
+    test_partial_native_order_keeps_original_writer_after_reopen = None
     test_partial_cancel_recovers_original_id_without_zero_fill_release = None
     test_diagnostic_avoids_ordinary_pair_and_unknown_intent_blocks_new_entry = None
     test_verified_full_init_loads_config_strategy_and_sidecar = None
