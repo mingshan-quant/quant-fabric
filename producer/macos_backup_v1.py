@@ -1326,7 +1326,7 @@ class Docker:
    "--label","qf.backup.purpose="+purpose,"--pull","never","--platform","linux/arm64","--network","none",
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
    "--memory","8192m","--cpus","1","--pids-limit","16"]
-  if purpose=="capture":
+  if purpose in ("capture","transfer"):
    # The attached host stream owns the binary archive and captures stderr separately.
    a+=["--log-driver","none"]
   if paper:
@@ -1438,7 +1438,8 @@ def inspect_backup(plist,directory,runner=None,paper_volume=None,paper_prospecti
   if p.exists():
    state=decode(read_file(p,524288));result["run"]=state
    if state.get("state")not in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"):
-    result["state"]="INSPECT_REQUIRED";result["helpers"]=[]
+    result["state"]="TRANSFER_PENDING"if state.get("state")=="GUEST_TRANSFERRING"else"INSPECT_REQUIRED"
+    result["helpers"]=[]
     need(hexval(state.get("run_id"),32),"RUN_ID_SCOPE")
     for purpose in MINI_PHASES:
      # The restore volume shares this name. Generic inspect can return a volume
