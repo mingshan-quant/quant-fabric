@@ -537,6 +537,52 @@ class Papers(unittest.TestCase):
         with self.assertRaisesRegex(B.Refusal, "PAPER_PROSPECTIVE_SCOPE"):
             self.capture(paper_prospective=(scope[0], VOLUME, scope[2]))
 
+    def test_prospective_prediction_save_after_pair_capture(self):
+        scope = self.prospective_fixture()
+        relative = Path("rolling/user_data/models/model-id")
+        model = scope[0] / scope[2] / relative
+        prefix = Path("papers/prospective_cohorts") / scope[2] / relative
+        prediction = model / "historic_predictions.pkl"
+        fallback = model / "historic_predictions.backup.pkl"
+        captured = b"completed prospective predictions"
+        addfile = tarfile.TarFile.addfile
+
+        for drift in ("same_pair", "mismatched_pair", "replacement", "different_model_file"):
+            with self.subTest(drift=drift):
+                prediction.write_bytes(captured)
+                fallback.write_bytes(b"older fallback" if drift == "mismatched_pair" else captured)
+                checkpoint = model / "pair_dictionary.json"
+                checkpoint.write_bytes(b'{}')
+
+                def save_after_pair(archive, info, fileobj=None):
+                    result = addfile(archive, info, fileobj)
+                    if info.name == str(prefix / checkpoint.name):
+                        prediction.write_bytes(b"next completed predictions")
+                        if drift == "replacement":
+                            replacement = fallback.with_name("replacement.pkl")
+                            replacement.write_bytes(prediction.read_bytes())
+                            os.replace(replacement, fallback)
+                        else:
+                            fallback.write_bytes(prediction.read_bytes())
+                        if drift == "different_model_file":
+                            checkpoint.write_bytes(b'{"changed":true}')
+                    return result
+
+                with patch.object(tarfile.TarFile, "addfile", save_after_pair):
+                    if drift != "same_pair":
+                        with self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED"):
+                            self.capture(paper_prospective=scope)
+                        continue
+                    original, _ = self.capture(paper_prospective=scope)
+
+                restored = self.root / "prospective-restore"
+                restored.mkdir()
+                proof = B.restore_tree(original, restored, modules=(existing.S, existing.F))
+                self.assertEqual(proof["state"], "RESTORE_VERIFIED")
+                for path in (prediction, fallback):
+                    self.assertEqual((restored / prefix / path.name).read_bytes(), captured)
+                    self.assertNotEqual(path.read_bytes(), captured)
+
     @unittest.skipUnless(os.geteuid() == 0, "Linux numeric ownership fixture")
     def test_frozen_paper_readable_owners_and_open_wal_survive_restore(self):
         package, plan, signal = "a" * 64, "b" * 64, "c" * 64
