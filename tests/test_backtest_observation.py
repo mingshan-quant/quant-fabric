@@ -261,7 +261,8 @@ class OfficialObservationComponents(unittest.TestCase):
         self.path = Path(self.temporary.name)/"native.jsonl"
         self.enterContext(patch.object(socket.socket, "connect", side_effect=AssertionError("NETWORK_FORBIDDEN")))
 
-    def component(self, *, observed=True, funding=0, missing_mark=False, partial=False, sample_entries=False):
+    def component(self, *, observed=True, funding=0, missing_mark=False, partial=False,
+                  sample_entries=False, gate_cases=False):
         trade = LocalTrade(id=1, pair=PAIR, exchange="binance", is_open=True, is_short=False,
             amount=1., open_rate=100., open_date=START, stake_amount=100., leverage=1.,
             fee_open=.01, fee_close=.02, fee_open_cost=1., fee_close_cost=None,
@@ -308,6 +309,13 @@ class OfficialObservationComponents(unittest.TestCase):
         if sample_entries:
             engine.manage_open_orders = manage_existing
 
+        def check_from_callback(trade, at, row):
+            B.PairLocks.is_pair_locked(PAIR, row[B.DATE_IDX], "long")
+            return False
+
+        if gate_cases:
+            engine.manage_open_orders = check_from_callback
+
         def bar(hour, price):
             row = [0]*(max(B.DATE_IDX, B.OPEN_IDX, B.LONG_IDX, B.ELONG_IDX, B.SHORT_IDX,
                           B.ESHORT_IDX, B.ENTER_TAG_IDX)+1)
@@ -321,7 +329,8 @@ class OfficialObservationComponents(unittest.TestCase):
         def driver(instance, processed, start_date, end_date):
             converted = instance._get_ohlcv_as_lists(processed)
             for at, pair, row in instance.time_pair_generator(converted):
-                instance.backtest_loop(row, pair, at, "long", True)
+                can_enter = not (gate_cases and pair == BLOCKED and at.hour == 2)
+                instance.backtest_loop(row, pair, at, "long", can_enter)
             return dict(final_balance=1000., open_amount=trade.amount, order_ids=[o.id for o in trade.orders],
                         rejected_signals={pair: len(rows) for pair, rows in instance.rejected_dict.items()},
                         entry_calls=entry_calls)
@@ -332,7 +341,10 @@ class OfficialObservationComponents(unittest.TestCase):
             for name, value in dict(bt_trades=[], bt_trades_open=[trade], bt_trades_open_pp={PAIR: [trade], BLOCKED: []},
                                     bt_total_profit=0., bt_open_open_trade_count=1).items():
                 stack.enter_context(patch.object(LocalTrade, name, value))
-            stack.enter_context(patch.object(B.PairLocks, "is_pair_locked", return_value=False))
+            def pair_lock(pair, now=None, side="*"):
+                return gate_cases and pair == BLOCKED and now.hour == 1
+            stack.enter_context(patch.object(B.PairLocks, "is_pair_locked", staticmethod(pair_lock)))
+            native_pair_lock = vars(B.PairLocks)["is_pair_locked"]
             stack.enter_context(patch.object(B.Backtesting, "backtest", driver))
             stack.enter_context(patch.object(B.Backtesting, "_get_ohlcv_as_lists", lambda instance, processed: processed))
             stack.enter_context(patch.object(B.Backtesting, "time_pair_generator", lambda instance, *args: iter(ticks)))
@@ -343,6 +355,7 @@ class OfficialObservationComponents(unittest.TestCase):
                 self.assertIs(B.Backtesting.backtest, driver)
                 self.assertIs(B.Backtesting._enter_trade, sample_enter)
                 self.assertIs(B.Backtesting._collate_rejected, native_collate)
+                self.assertIs(vars(B.PairLocks)["is_pair_locked"], native_pair_lock)
                 rows = [json.loads(raw) for raw in self.path.read_text().splitlines()]
             else:
                 result, rows = engine.backtest(data, START, END), []
@@ -383,6 +396,19 @@ class OfficialObservationComponents(unittest.TestCase):
         for outcome in outcomes:
             expected = [] if outcome["pair"] == PAIR else [dict(branch="NO_TRADE_SLOT")]
             self.assertEqual(outcome["entry_events"], expected)
+            self.assertEqual(outcome["entry_gate"], dict(position_stacking=False,
+                pair_lock_check="NOT_REACHED" if outcome["pair"] == PAIR else "CLEAR"))
+
+    def test_native_pair_lock_gate_ignores_callbacks_and_unavailable_candles(self):
+        _, baseline = self.component(observed=False, gate_cases=True)
+        rows, observed = self.component(gate_cases=True)
+        self.assertEqual(observed, baseline)
+        self.assertEqual(observed["rejected_signals"], {})
+        outcomes = [r for r in rows if r["kind"] == "OUTCOME"]
+        self.assertEqual([(r["pair"], r["can_enter"], r["entry_gate"]["pair_lock_check"]) for r in outcomes],
+            [(PAIR, True, "NOT_REACHED"), (BLOCKED, True, "LOCKED"),
+             (PAIR, True, "NOT_REACHED"), (BLOCKED, False, "NOT_REACHED")])
+        self.assertTrue(all(not r["entry_events"] for r in outcomes))
 
     def test_native_entry_return_is_recorded_without_counting_existing_order_replacements(self):
         _, baseline = self.component(observed=False, sample_entries=True)
