@@ -48,8 +48,13 @@ class WireJournal:
 
     def entry_allowed(self):
         from executor.account_native_client import read_fixed
-        try:value=read_fixed(Path('/control/owner_live_switch.json'),__import__('os').stat('/control').st_uid)
-        except(OSError,ValueError):return False
+        from executor.execution_environment import entry_deadline
+
+        try:
+            if self.binding.get('live_entry_admission') is not None and datetime.now(timezone.utc) >= entry_deadline(self.binding):
+                return False
+            value=read_fixed(Path('/control/owner_live_switch.json'),__import__('os').stat('/control').st_uid)
+        except(OSError,ValueError,KeyError,TypeError,AttributeError):return False
         return(value.get('enabled')is True and value.get('run_id')==self.binding['run_id']
                and value.get('source_commit')==self.binding['account_gate_scope']['source_commit'])
 
@@ -161,13 +166,15 @@ class WireJournal:
             if row['state']in('RETURNED','ADOPTED'):return row['returned']
             if row['state']in('REJECTED_NO_ORDER','ADOPTED_NO_ORDER'):raise WireRejected('live_wire_confirmed_no_order')
             first=row['state']=='PREPARED'
-        if first and seed['kind']=='ENTRY' and not self.entry_allowed():
-            if self.no_order(client,body,'OWNER_OFF_BEFORE_POST',prepared=True):
-                raise WireRejected('live_wire_owner_OFF_no_order')
-            first=False
         if first:
             with self.tx()as c:
                 first=c.execute("UPDATE live_wire_v1 SET state='SUBMITTING' WHERE client_id=? AND state='PREPARED'",(client,)).rowcount==1
+        if first and seed['kind']=='ENTRY' and not self.entry_allowed():
+            # SQLite can wait on a writer. Read authority after the commit, at
+            # the last boundary before the one possible vendor create.
+            if self.no_order(client,body,'ENTRY_AUTHORITY_CLOSED_BEFORE_POST'):
+                raise WireRejected('live_wire_entry_authority_closed_no_order')
+            first=False
         if not first:
             return self.returned(client,body,self.lookup(client,body))
         try:

@@ -151,6 +151,10 @@ class EntryGuard:
                 return False, 'paper_process_unobserved'
             source=c.get('entry_authority')
             expiry=parsed(self.binding['expires_at'])
+            if self.binding.get('mode') == 'LIVE' and self.binding.get('live_entry_admission') is not None:
+                from executor.execution_environment import entry_deadline
+
+                expiry = entry_deadline(self.binding)
             if source is not None:
                 if (self.binding.get('mode')!='DRYRUN' or source.get('entry_authority_version')!=1
                         or source.get('writer_run_id')!=self.binding['run_id']

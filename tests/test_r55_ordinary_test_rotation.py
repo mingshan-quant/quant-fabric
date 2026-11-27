@@ -427,6 +427,48 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(self.cfg.read_bytes(),self.after)
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
         with self.c.connect()as c:self.assertEqual(c.execute('SELECT digest,status FROM runs ORDER BY digest').fetchall(),[('next','PREPARED'),('old','STOPPED')])
+
+    def test_live_upgrade_preserves_already_running_legacy_selection(self):
+        from contextlib import nullcontext
+
+        self.cfg.write_bytes(self.after)
+        path = self.T.transition_path(self.root)
+        self.T.save(path, dict(self.event, phase='SELECTED'))
+        original = path.read_bytes()
+        with self.c.connect() as c:
+            c.executemany('UPDATE runs SET status=? WHERE digest=?', [('STOPPED', 'old'), ('RUNNING', 'next')])
+        self.c.check_live_selection = Mock(side_effect=AssertionError('legacy writer is already running'))
+        with (patch.object(N, 'EXECUTION_ENVIRONMENT', 'LIVE'), patch.object(self.T, 'sync_live_selection') as sync,
+              patch('executor.live_selection_v1.selection_lock', return_value=nullcontext())):
+            self.resume()
+            sync.assert_called_once_with(self.c, 'next')
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(self.cfg.read_bytes(), self.after)
+        self.c.check_live_selection.assert_not_called()
+
+    def test_live_upgrade_blocks_unadmitted_legacy_prepare_on_either_side_of_rename(self):
+        from contextlib import nullcontext
+
+        path = self.T.transition_path(self.root)
+        with self.c.connect() as c:
+            c.execute("UPDATE runs SET status='STOPPED' WHERE digest='old'")
+        self.c.check_live_selection = Mock(side_effect=ContractError('live_prepared_admission_missing'))
+        for actual, phase in ((self.before, 'SELECTION_COMMIT_INTENT'), (self.after, 'SELECTED')):
+            with self.subTest(phase=phase):
+                self.cfg.write_bytes(actual)
+                self.T.save(path, dict(self.event, phase=phase))
+                original = path.read_bytes()
+                with (patch.object(N, 'EXECUTION_ENVIRONMENT', 'LIVE'), patch.object(self.T, 'sync_live_selection') as sync,
+                      patch('executor.live_selection_v1.selection_lock', return_value=nullcontext()),
+                      self.assertRaisesRegex(ContractError, 'live_prepared_admission_missing')):
+                    self.resume()
+                sync.assert_not_called()
+                self.assertEqual(path.read_bytes(), original)
+                self.assertEqual(self.cfg.read_bytes(), actual)
+        for call in self.c.check_live_selection.call_args_list:
+            self.assertEqual(call.kwargs['predecessor'], 'old')
+            self.assertIsNone(call.kwargs['committed_proof_sha256'])
+
     def test_SQL_rollback_or_stop_unknown_resumes_original_without_resend(self):
         for phase in ('STOP_INTENT','OLD_NEEDS_SAME_RUN_MANAGEMENT','SELECTION_COMMIT_INTENT'):
             with self.subTest(phase=phase):

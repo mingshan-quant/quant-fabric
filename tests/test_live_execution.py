@@ -100,6 +100,25 @@ class Wire(unittest.TestCase):
         with sqlite3.connect(self.db)as c:
             self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0],'REJECTED_NO_ORDER')
 
+    def test_admission_expired_before_wire_call_makes_no_vendor_call(self):
+        guard = copy.deepcopy(BIND)
+        guard['expires_at'] = '2026-11-07T00:00:00Z'
+        guard['live_entry_admission'] = {'valid_until': '2026-11-06T09:00:00Z'}
+        self.j.binding = guard
+        del self.j.entry_allowed
+        native_check = self.j.entry_allowed
+
+        def check_after_reserve():
+            with closing(sqlite3.connect(self.db)) as c:
+                self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0], 'SUBMITTING')
+            return native_check()
+
+        with patch('executor.live_orders_v1.datetime') as clock, patch.object(self.j, 'entry_allowed', side_effect=check_after_reserve):
+            clock.now.return_value = datetime(2026, 11, 6, 9, tzinfo=timezone.utc)
+            with self.assertRaisesRegex(WireRejected, 'entry_authority_closed'):
+                self.submit()
+        self.assertEqual(self.api.calls, 0)
+
     def test_unknown_needs_expired_frozen_signature_and_distinct_negative_queries(self):
         from ccxt import OrderNotFound
         self.api.timeout=True;self.api.missing=True
@@ -292,6 +311,23 @@ class Venue(unittest.TestCase):
                     self.assertEqual(control['new_entries_allowed'], not capacity_blocked)
                     self.assertEqual(result['permit_state'], 'WAIT' if capacity_blocked else 'REJECTED')
                     adapter.reconcile.assert_called_once()
+
+            adapter.record['expires_at'] = '2026-11-07T00:00:00Z'
+            deadline = '2026-11-06T09:00:02Z'
+            adapter.record['live_entry_admission'] = {'valid_until': deadline}
+            adapter.consumer.live_entry_authorized = Mock(return_value=False)
+            reserve.reset_mock()
+            result = adapter.update(native, {'live_candidate_entry_eligible': True}, None)
+            self.assertEqual(result['permit_state'], 'WAIT')
+            reserve.assert_not_called()
+
+            adapter.consumer.live_entry_authorized.return_value = True
+            reserve.return_value = {'state': 'SUBMITTING'}
+            adapter.gate.revalidate_unconsumed_permit = Mock(return_value={'allowed': True})
+            result = adapter.update(native, {'live_candidate_entry_eligible': True}, None)
+            self.assertEqual(result['permit_state'], 'AUTHORIZED')
+            permit = json.loads((base / 'control/account_permit.json').read_bytes())
+            self.assertEqual(permit['valid_until'], deadline)
 
     def test_local_closed_but_venue_still_open_keeps_reconciliation_closed(self):
         native={'trades':[], 'orders':[{'order_id':'7','ft_pair':PAIR,

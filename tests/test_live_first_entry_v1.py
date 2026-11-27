@@ -235,6 +235,10 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual(record['live_entry_admission']['kind'], HOLDOUT)
         committed = self.consumer.check_live_selection(digest, now=self.now)
         path.rename(path.with_name('redirected.json'))
+        self.assertFalse(self.consumer.live_entry_authorized(record, self.now))
+        revoked = self.consumer.prepare(digest, now=self.now, execution_mode='LIVE')
+        self.assertTrue(revoked['resumed'])
+        self.assertFalse(revoked['new_entries_allowed'])
         with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
             self.consumer.check_live_selection(digest, now=self.now)
         with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
@@ -250,6 +254,39 @@ class LiveFirstPreparation(unittest.TestCase):
         recovered = self.consumer.prepare(digest, now=expired, execution_mode='LIVE')
         self.assertTrue(recovered['resumed'])
         self.assertFalse(recovered['new_entries_allowed'])
+
+    def test_selected_receipt_ends_first_entry_before_package_expiry(self):
+        from executor.freqtrade_bootstrap import EntryGuard
+        from executor.freqtrade_supervisor import risk_control
+        from executor.live_orders_v1 import WireJournal
+
+        digest, files = self.package()
+        expiry = self.now + timedelta(seconds=20)
+        deadline = expiry.strftime('%Y-%m-%dT%H:%M:%SZ')
+        install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, deadline)
+        record = self.prepare(digest)
+        self.assertEqual(record['live_entry_admission']['valid_until'], deadline)
+        risk = risk_control({'snapshot_sha256': 'a' * 64}, {}, record, now=expiry - timedelta(seconds=5))
+        self.assertTrue(risk['live_candidate_entry_eligible'])
+        self.assertEqual(risk['valid_until'], deadline)
+        base = self.consumer.directory / digest
+        gate = base / 'control.json'
+        stamp = lambda t: t.strftime('%Y-%m-%dT%H:%M:%SZ')
+        gate.write_bytes(canonical(dict(risk, reconciliation='PASS', new_entries_allowed=True,
+            equity='500', day_start_equity='500', peak_equity='500', valid_until=stamp(expiry + timedelta(seconds=5)))))
+        guard = EntryGuard(record, gate, base / 'state')
+        self.assertTrue(guard.allow(now=expiry - timedelta(seconds=1))[0])
+        self.assertEqual(guard.allow(now=expiry), (False, 'entry_control_closed'))
+        self.assertFalse(self.consumer.live_entry_authorized(record, expiry))
+        recovered = self.consumer.prepare(digest, now=expiry, execution_mode='LIVE')
+        self.assertTrue(recovered['resumed'])
+        self.assertFalse(recovered['new_entries_allowed'])
+        late = risk_control({'snapshot_sha256': 'a' * 64}, {}, record, now=expiry)
+        self.assertFalse(late['live_candidate_entry_eligible'])
+        wire = WireJournal(guard.db, record, SimpleNamespace(create_order=lambda: self.fail('vendor')))
+        with patch('executor.live_orders_v1.datetime') as wire_clock:
+            wire_clock.now.return_value = expiry
+            self.assertFalse(wire.entry_allowed())
 
     def test_rotation_memoizes_an_invalid_receipt_that_arrives_after_signed_intake(self):
         digest, files = self.package()

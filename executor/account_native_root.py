@@ -619,8 +619,10 @@ class NativeAccountRoot:
             'risk_day':account['risk_day'],'state':'WAIT','reason':'WAIT_ORIGINAL_JOURNAL','source_sha256':observation['source_sha256']}
         if 'commission_quote' in body:
             permit['commission_quote']=body['commission_quote']
+        protected_live = self.record['mode'] == 'LIVE' and self.record.get('live_entry_admission') is not None
         if local['phase']=='REQUESTED' and native is None:
             if (current_control['new_entries_allowed'] and
+                    (not protected_live or self.consumer.live_entry_authorized(self.record, now)) and
                     (self.record['mode']!='DRYRUN' or self.clock()<utc(self.record['expires_at'])
                      or (body.get('entry_source') is not None and
                          body['entry_source']==current_control.get('entry_authority')==state.get('entry_source')))):
@@ -644,6 +646,10 @@ class NativeAccountRoot:
             effective_expiry=(utc(source['expires_at']) if source.get('entry_authority_version')==1
                               else min(utc(self.record['expires_at']),utc(source.get('expires_at',self.record['expires_at']))))
             permit['valid_until']=stamp(min(utc(permit['valid_until']),effective_expiry))
+        if permit['state'] == 'AUTHORIZED' and protected_live:
+            from executor.execution_environment import entry_deadline
+
+            permit['valid_until'] = stamp(min(utc(permit['valid_until']), entry_deadline(self.record)))
         if permit['state']=='AUTHORIZED' and 'commission_quote' in body:
             from executor.current_commission import check_quote
             try:

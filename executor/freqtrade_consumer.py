@@ -278,6 +278,23 @@ class Consumer:
     def live_entry_receipt_path(self, digest):
         return self.directory / 'live_entry_receipts' / (digest + '.json')
 
+    def live_entry_authorized(self, record, now):
+        """Observe the existing authority without changing the selected run."""
+        from executor.execution_environment import entry_deadline
+        from executor.native_prepare_profile import protected
+
+        try:
+            if now >= entry_deadline(record):
+                return False
+            proof = record.get('live_entry_admission')
+            if proof is None:
+                return True  # The pre-existing, already-running release keeps its signed expiry.
+            raw = protected(self.live_entry_receipt_path(record['package_sha256']),
+                            owner=self.db.stat().st_uid, maximum=8192)
+            return sha256(raw) == proof['receipt_sha256']
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return False
+
     def _first_entry_receipt(self, c, manifest, files, record, now, saved):
         from executor.native_prepare_profile import protected
 
@@ -528,7 +545,6 @@ class Consumer:
             # Existing runs may manage positions after expiry; never refresh times.
             manifest, files = self._verified_package(digest, utc(old[0]) if old else now)
             version=_json_data(files['evidence.json'])['freqtrade_version']
-            new_entries = utc(manifest["expires_at"]) > now
             if old:
                 record = json.loads(old[1])
                 if record.get('mode')!=execution_mode:
@@ -556,6 +572,8 @@ class Consumer:
                             self._recorded_live_admission(record)
                         else:
                             self._admit_live_preparation(c, manifest, files, record, now, existing=True)
+                new_entries = (self.live_entry_authorized(record, now) if execution_mode == 'LIVE'
+                               else utc(manifest['expires_at']) > now)
                 return {**record, "resumed": True, "new_entries_allowed": new_entries}
             if execution_mode=='LIVE' and native_profile is None:
                 raise ContractError('consumer_live_protected_profile_required')

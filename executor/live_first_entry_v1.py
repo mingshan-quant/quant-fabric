@@ -94,10 +94,10 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
     elif kind == RENEWAL:
         _need(renewal is not None and decision == renewal
               and receipt['original_sha256'] == renewal_original_sha256, 'live_renewal_training_binding')
-        return {'kind': kind, 'receipt_sha256': sha256(raw), **renewal}
+        return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'], **renewal}
     else:
         raise ContractError('live_first_entry_receipt_kind')
-    return {'kind': kind, 'receipt_sha256': sha256(raw)}
+    return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until']}
 
 
 def _hash(value):
