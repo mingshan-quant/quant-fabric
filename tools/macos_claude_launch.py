@@ -24,6 +24,76 @@ EDIT_QUERY = COMMENT_QUERY.replace('query(', 'query RevisionMetadata(', 1).repla
     'updatedAt author', 'updatedAt lastEditedAt author', 1)
 STATE_NAME = "quant-fabric-claude-field-check.comments.json"
 MATERIAL_LIMIT = 200_000  # complete fixed command/context plus UTF-8 stdin, never partial comments
+AUTH_STATUS_TIMEOUT = 5
+AUTH_STATUS_LIMIT = 65_536
+
+
+def field_auth_status(claude, settings):
+    """Only the observed subscription absence can skip a field invocation.
+
+    This is not an authentication repair or a credential reader. Other providers,
+    older CLIs and an inconclusive probe keep the original field-check path.
+    """
+    process = None
+    completed = False
+    try:
+        # -p can select API/provider authentication differently from subcommands.
+        # Inspect names only, never credential values, and do not adjudicate it.
+        if any(name.startswith(("ANTHROPIC_", "CLAUDE_CODE_USE_")) or name == "CLAUDE_CODE_OAUTH_TOKEN"
+               for name in os.environ):
+            return "UNKNOWN"
+        with settings.open("rb") as source:
+            raw_settings = source.read(AUTH_STATUS_LIMIT + 1)
+        if len(raw_settings) > AUTH_STATUS_LIMIT:
+            return "UNKNOWN"
+        value = json.loads(raw_settings)
+        if (not isinstance(value, dict) or not set(value) <= {"permissions", "fastMode"}
+                or not isinstance(value.get("permissions"), dict)):
+            return "UNKNOWN"
+        # Match the field command's configuration sources. Its subsequent issue
+        # and date substitutions only change permission rules, not authentication.
+        command = [claude, "--restricted", "--settings", json.dumps(value, ensure_ascii=False), "auth", "status"]
+        deadline = time.monotonic() + AUTH_STATUS_TIMEOUT
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, start_new_session=True)
+        data = bytearray()
+        with selectors.DefaultSelector() as selector:
+            os.set_blocking(process.stdout.fileno(), False)
+            selector.register(process.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return "UNKNOWN"
+                events = selector.select(remaining)
+                if not events:
+                    return "UNKNOWN"
+                chunk = os.read(process.stdout.fileno(), min(8192, AUTH_STATUS_LIMIT + 1 - len(data)))
+                if not chunk:
+                    break
+                data.extend(chunk)
+                if len(data) > AUTH_STATUS_LIMIT:
+                    return "UNKNOWN"
+        returncode = process.wait(timeout=max(0, deadline - time.monotonic()))
+        completed = True
+        status = json.loads(data)
+        if (returncode == 1 and isinstance(status, dict) and status.get("loggedIn") is False
+                and status.get("authMethod") == "none"):
+            return "AUTH_REQUIRED"
+        return "UNKNOWN"
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        return "UNKNOWN"
+    finally:
+        if process is not None:
+            if not completed:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    pass
+            process.stdout.close()
 
 
 # The existing field-check launcher consumes this local observation without a
@@ -577,8 +647,13 @@ def main():
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     os.chdir(args.project)
+    prefix = "quant-fabric-claude-" + args.mode
+    logs = [args.logs / (prefix + "." + stream + ".log") for stream in ("stdout", "stderr")]
     input_data = None
     if args.mode == "field-check":
+        if field_auth_status(args.claude, args.settings) == "AUTH_REQUIRED":
+            append_tail(logs[1], b'{"step":"claude_auth_status","status":"AUTH_REQUIRED","model_started":false}\n')
+            return 1
         fast_forward(args.project)
         operational=operational_context()
         operational_bytes=len(json.dumps({"native_operational_snapshot_context":operational},ensure_ascii=False).encode())+2
@@ -599,8 +674,6 @@ def main():
     else:
         command = [args.claude, "remote-control", "--name", "Mac mini Claude·独立审计",
                    "--spawn", "same-dir", "--permission-mode", "default"]
-    prefix = "quant-fabric-claude-" + args.mode
-    logs = [args.logs / (prefix + "." + stream + ".log") for stream in ("stdout", "stderr")]
     if args.mode=="field-check" and receipt.get("status")!="READ":
         append_tail(logs[1],(json.dumps({"step":"comment_prefetch","original":receipt},ensure_ascii=False)+"\n").encode())
     if args.mode=="field-check" and len(json.dumps(command,ensure_ascii=False).encode())+len(input_data)>MATERIAL_LIMIT:
@@ -621,3 +694,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
