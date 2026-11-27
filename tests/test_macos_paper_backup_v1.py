@@ -293,6 +293,61 @@ class Papers(unittest.TestCase):
         self.assertEqual(detail['path'],'papers/freqai/user_data/models/native-id/subtrain-pair/model.bin')
         self.assertNotEqual(detail['before'],detail['after'])
 
+    def test_completed_prediction_pair_survives_the_next_sdk_save(self):
+        backup = self.prediction.with_name("historic_predictions.backup.pkl")
+        captured = self.prediction.read_bytes()
+        backup.write_bytes(captured)
+        addfile = tarfile.TarFile.addfile
+
+        def save_after_pair(archive, info, fileobj=None):
+            result = addfile(archive, info, fileobj)
+            if info.name.endswith("/subtrain-pair/model.bin"):
+                current = b"next complete opaque prediction pickle"
+                self.prediction.write_bytes(current)
+                backup.write_bytes(current)
+            return result
+
+        with patch.object(tarfile.TarFile, "addfile", save_after_pair):
+            original, _ = self.capture()
+        restored = self.root / "restored"
+        restored.mkdir()
+        proof = B.restore_tree(original, restored, modules=(existing.S, existing.F))
+        self.assertEqual(proof["state"], "RESTORE_VERIFIED")
+        for path in (self.prediction, backup):
+            name = path.relative_to(self.papers)
+            self.assertEqual((restored / "papers" / name).read_bytes(), captured)
+            self.assertNotEqual(path.read_bytes(), captured)
+
+    def test_changed_prediction_pair_needs_matching_captured_bytes_and_stable_files(self):
+        backup = self.prediction.with_name("historic_predictions.backup.pkl")
+        captured = self.prediction.read_bytes()
+        addfile = tarfile.TarFile.addfile
+
+        for case in ("different_captured_bytes", "missing_fallback", "replacement_fallback",
+                     "primary_changed_before_capture"):
+            with self.subTest(case=case):
+                self.prediction.write_bytes(captured)
+                backup.write_bytes(b"older fallback" if case == "different_captured_bytes" else captured)
+
+                def change(archive, info, fileobj=None):
+                    result = addfile(archive, info, fileobj)
+                    if case == "primary_changed_before_capture":
+                        if info.name.endswith("/historic_predictions.backup.pkl"):
+                            self.prediction.write_bytes(b"changed before the primary was captured")
+                    elif info.name.endswith("/subtrain-pair/model.bin"):
+                        if case == "missing_fallback":
+                            backup.unlink()
+                        elif case == "replacement_fallback":
+                            replacement = backup.with_name("replacement.pkl")
+                            replacement.write_bytes(captured)
+                            os.replace(replacement, backup)
+                        else:
+                            backup.write_bytes(b"next fallback")
+                    return result
+
+                with patch.object(tarfile.TarFile, "addfile", change), self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED"):
+                    self.capture()
+
     def test_exported_helper_preserves_first_difference_and_terminal_error_code(self):
         definition,body=B.helper_source('capture',paper_volume=VOLUME).rsplit('\ntry:\n',1)
         namespace={};exec(compile(definition,'exported-paper-definitions','exec'),namespace)
