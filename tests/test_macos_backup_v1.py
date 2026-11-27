@@ -1,6 +1,6 @@
 """Offline filesystem/Core combinations; no Docker, research, key or network."""
 from pathlib import Path
-import contextlib, copy, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
+import ast, contextlib, copy, errno, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
 import subprocess, sys, tarfile, tempfile, unittest, zlib
 import threading
 from types import SimpleNamespace
@@ -99,6 +99,7 @@ class FakeDocker:
  def __init__(self,data,value,fail=None):
   self.data,self.value,self.fail=data,value,fail;self.calls=[];self.volumes={};self.temp=[];self.shared={}
   self.unsigned_journal=None
+  self.data_created_at='original-volume-creation'
  def close(self):
   for t in self.temp:t.cleanup()
  def __call__(self,argv,**kw):
@@ -120,6 +121,9 @@ class FakeDocker:
    return result(out=B.wire(dict(source=self.value["Config"]["Env"][0].split("=",1)[1],
     manifest=self.value["Config"]["Env"][1].split("=",1)[1],members=41)))
   if a[:2]==["volume","inspect"]:
+   data=next(m['Name'] for m in self.value['Mounts'] if m['Destination']=='/qf/runtime/state')
+   if a[2]=='--format' and a[-1]==data:
+    return result(out=B.wire(dict(Name=data,Driver='local',CreatedAt=self.data_created_at)))
    if a[2]=="--format" and self.unsigned_journal and a[-1]==self.unsigned_journal[1]['volume']:
     identity=self.unsigned_journal[1]
     return result(out=B.wire(dict(Name=identity['volume'],Driver="local",CreatedAt=identity['created_at'])))
@@ -1672,6 +1676,181 @@ class Backups(unittest.TestCase):
   self.assertEqual(partial.read_bytes(),b"original partial")
   verified=B.decode((directory/"LATEST_VERIFIED.json").read_bytes())
   self.assertEqual(verified["history"][0]["run_id"],outcome["run_id"])
+
+ def test_guest_restore_then_transfer_resumes_same_archive_after_interruption(self):
+  source,runtime,_,cursor,plist,_,_,fake=self.paired()
+  directory=self.root/"backups";stage=self.root/"staged";stage.mkdir()
+  archive=stage/"archive.tar.gz"
+  first=B.once(plist,directory,fake)
+  self.assertEqual(first["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  lifecycle=[];offsets=[];interrupted=False;volume_unavailable=False
+  fail_last_inspect=False;transfer_finished=False
+  def runner(argv,**kwargs):
+   nonlocal interrupted,fail_last_inspect,transfer_finished
+   code=argv[-1]
+   def okay(value=None):
+    return subprocess.CompletedProcess(argv,0,B.wire(value)if value is not None else b"",b"")
+   if argv[3]=="inspect" and transfer_finished and fail_last_inspect:
+    fail_last_inspect=False
+    return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
+   if argv[3:7]==["volume","inspect","--format","{{.Name}}"]:
+    if volume_unavailable:return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
+    if code in fake.volumes:return subprocess.CompletedProcess(argv,0,code.encode()+b"\n",b"")
+    return subprocess.CompletedProcess(argv,1,b"",("Error response from daemon: get "+code+": no such volume").encode())
+   if "qf.backup.purpose=capture" in argv and "proof=capture_guest_archive" in code:
+    lifecycle.append("capture")
+    with patch.object(B,"core_modules",return_value=(S,F)):
+     return okay(B.capture_guest_archive(source,archive))
+   if "qf.backup.purpose=restore" in argv and "proof=restore_guest_archive" in code:
+    lifecycle.append("restore")
+    self.assertNotIn("--interactive",argv)
+    with patch.object(B,"core_modules",return_value=(S,F)):
+     return okay(B.restore_guest_archive(archive,B.guest_archive_pin(archive),stage/"restored"))
+   if "qf.backup.purpose=transfer" in argv:
+    self.assertEqual(lifecycle,["capture","restore"])
+    mounts=[argv[i+1]for i,arg in enumerate(argv)if arg=="--mount"]
+    self.assertEqual(len(mounts),1)
+    self.assertTrue(mounts[0].endswith(",dst=/restore,readonly,volume-nocopy"))
+    line=next(line.strip()for line in code.splitlines()
+      if line.strip().startswith("guest_archive_range(Path("))
+    args=ast.parse(line).body[0].value.args
+    pin,offset=(ast.literal_eval(arg)for arg in args[1:3]);offsets.append(offset)
+    if len(offsets)==2 and not interrupted:
+     interrupted=True;kwargs["stdout"].write(b"unknown short transfer")
+     raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
+    B.guest_archive_range(archive,pin,offset,kwargs["stdout"])
+    transfer_finished=offset+512>=pin['bytes']
+    return okay()
+   return fake(argv,**kwargs)
+  with patch.object(B,"MINI_TRANSFER_CHUNK",512):
+   pending=B.once(plist,directory,runner,guest_stage=True)
+   run=pending["run_id"]
+   self.assertEqual((pending["state"],pending["received_bytes"]),("TRANSFER_PENDING",512))
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   prefix=(directory/(run+".partial")).read_bytes()
+   self.assertEqual(prefix,archive.read_bytes()[:512])
+   capture_identity=B.decode((directory/'RUN_STATE.json').read_bytes())['instance']
+   generation=self.root/'next-release';generation.mkdir()
+   next_plist,_,fake.value=selector_fixture(generation,generation='b')
+   plist.write_bytes(next_plist.read_bytes())
+   self.assertNotEqual(B.selector(plist)['source'],capture_identity['source'])
+   volume_unavailable=True
+   waiting=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((waiting["state"],waiting["run_id"],waiting["received_bytes"]),("TRANSFER_PENDING",run,512))
+   volume_unavailable=False
+   # A crash can leave a tail that was fsynced but not yet checkpointed.
+   with (directory/(run+".partial")).open("ab") as out:out.write(b"uncommitted tail")
+   with B.snapshot_boundary(runtime,timeout=0):pass
+   fail_last_inspect=True
+   waiting=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((waiting['state'],waiting['blocked_by'],waiting['received_bytes']),
+                    ('TRANSFER_PENDING','WAIT_DEPENDENCY',archive.stat().st_size))
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   original_rename=os.rename
+   def fail_before_final(source,target):
+    if target==directory/(run+'.tar.gz'):raise OSError(errno.EIO,'rename unavailable')
+    return original_rename(source,target)
+   with patch.object(B.os,'rename',side_effect=fail_before_final):
+    waiting=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((waiting['state'],waiting['blocked_by']),('TRANSFER_PENDING','OSError'))
+   receipt=(directory/(run+'.verified.json')).read_bytes()
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   original_replace=os.replace
+   def fail_before_index(source,target):
+    if target.name=='LATEST_VERIFIED.json':raise OSError(errno.EIO,'index unavailable')
+    return original_replace(source,target)
+   with patch.object(B.os,'replace',side_effect=fail_before_index):
+    delayed=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((delayed['state'],delayed['reason']),('TRANSFER_DELAYED','GUEST_TRANSFER_STALLED'))
+   self.assertTrue((directory/(run+'.tar.gz')).is_file())
+   self.assertTrue((directory/'LATEST_VERIFIED.json.tmp').is_file())
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   prior_offsets=offsets[:]
+   complete=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual(lifecycle,["capture","restore"])
+  self.assertIn(512,offsets[2:])
+  self.assertEqual(offsets,prior_offsets)
+  self.assertEqual((complete["state"],complete["run_id"]),("VERIFIED",run))
+  self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
+  self.assertEqual((directory/(run+".verified.json")).read_bytes(),receipt)
+  self.assertEqual(B.decode(receipt)["restore"]["cursor"],cursor)
+  self.assertEqual(B.decode(receipt)['instance'],capture_identity)
+  self.assertFalse((directory/'LATEST_VERIFIED.json.tmp').exists())
+  self.assertFalse(fake.volumes)
+
+ def test_guest_promotion_rejects_same_archive_receipt_with_wrong_scope(self):
+  run='c'*32; directory=self.root/'backups';directory.mkdir(mode=0o700)
+  final=directory/(run+'.tar.gz');B.exclusive(final,b'full archive')
+  proof=dict(state='RESTORE_VERIFIED');before=dict(data='current')
+  receipt=dict(schema=B.SCHEMA,state='RESTORE_VERIFIED',run_id=run,archive_sha256=B.sha(b'full archive'),
+               at_epoch=B.time.time(),instance=dict(data='different'),restore=proof)
+  B.exclusive(directory/(run+'.verified.json'),B.wire(receipt))
+  with self.assertRaisesRegex(B.Refusal,'GUEST_PROMOTION_CHANGED'):
+   B.promote(directory,dict(run_id=run,guest_stage=True),proof,before,None,dict(history=[]))
+  self.assertFalse((directory/'LATEST_VERIFIED.json').exists())
+
+ def test_guest_can_cross_running_boundary_only_with_the_restored_model_identity(self):
+  model=dict(manifest='b'*64,members=41)
+  mounted=dict(image=B.ENGINE_DIGEST,data='data-vol',deps='deps',
+    mounts={B.PAPER_MODEL_SOURCE:['model-source',False]},subpaths={B.PAPER_MODEL_SOURCE:'runtime'})
+  offline=dict(mounted,capture_mode='OFFLINE_NO_WRITERS')
+  running=dict(mounted,paper_model_source=model)
+  self.assertTrue(B.same_guest_data_scope(offline,running,model))
+  self.assertTrue(B.same_guest_data_scope(running,offline,model))
+  self.assertFalse(B.same_guest_data_scope(offline,running,None))
+  self.assertFalse(B.same_guest_data_scope(offline,running,dict(model,members=42)))
+  self.assertFalse(B.same_guest_data_scope(offline,mounted,model))
+  for key,value in [('image','new-image'),('deps','new-deps'),('subpaths',{})]:
+   with self.subTest(field=key):
+    self.assertFalse(B.same_guest_data_scope(running,dict(running,**{key:value}),model))
+
+ def test_guest_transfer_preserves_wrong_committed_prefix_and_rejects_resume(self):
+  partial=self.root/"bad.partial"
+  partial.write_bytes(b"changed committed bytes and an unfinished tail")
+  original=partial.read_bytes()
+  with self.assertRaisesRegex(B.Refusal,"GUEST_TRANSFER_LOCAL_CHANGED"):
+   B.transfer_prefix(partial,23,B.sha(b"correct committed bytes"))
+  self.assertEqual(partial.read_bytes(),original)
+
+ def test_idle_staged_transfer_reports_stall_and_can_retire_only_its_own_stage(self):
+  _,_,_,_,plist,_,_,fake=self.paired()
+  directory=self.root/"backups";first=B.once(plist,directory,fake)
+  self.assertEqual(first["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  run="c"*32;statepath=directory/"RUN_STATE.json"
+  stage=dict(first,run_id=run,state="GUEST_TRANSFERRING",guest_stage=True,
+    guest_archive=dict(bytes=16,sha256="b"*64),guest_restore=dict(state="RESTORE_VERIFIED"),
+    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0,
+    data_storage=dict(Name='data-vol',Driver='local',CreatedAt=fake.data_created_at))
+  B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
+  unavailable=True
+  def runner(argv,**kwargs):
+   args=argv[3:];name=args[-1]
+   if args[:4]==["volume","inspect","--format","{{.Name}}"]:
+    stderr=b"docker unavailable" if unavailable else ("Error response from daemon: get "+name+": no such volume").encode()
+    return subprocess.CompletedProcess(argv,1,b"",stderr)
+   if args[:3]==["inspect","--type","container"]:
+    return subprocess.CompletedProcess(argv,1,b"",("Error: No such container: "+name).encode())
+   if args[:2]==["ps","-a"]:
+    return subprocess.CompletedProcess(argv,0,b"",b"")
+   self.assertNotEqual(args[0],"run")
+   return fake(argv,**kwargs)
+  wait=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((wait["state"],wait["blocked_by"],wait["run_id"]),("TRANSFER_PENDING","GUEST_VOLUME_UNAVAILABLE",run))
+  failed=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((failed["state"],failed["reason"]),("TRANSFER_DELAYED","GUEST_TRANSFER_STALLED"))
+  stored=B.decode(statepath.read_bytes())
+  self.assertEqual(stored["state"],"GUEST_TRANSFERRING")
+  unavailable=False
+  kept=B.retain_interrupted_guest(directory,stored,run,B.Docker({"docker":"docker"},runner))
+  receipt=(directory/kept["receipt"]).read_bytes()
+  self.assertEqual(B.decode(receipt),stored)
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+  fake.data_created_at='recreated-storage-same-name'
+  refused=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((refused['state'],refused['reason']),('INSPECT_REQUIRED','GUEST_TRANSFER_SOURCE_CHANGED'))
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
 
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
