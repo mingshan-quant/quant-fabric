@@ -938,6 +938,88 @@ class Backups(unittest.TestCase):
     self.assertEqual(len(calls),5)
     self.assertEqual(calls[-1][0][:4],host+['run'])
 
+ def test_staged_transfer_retries_unknown_daemon_identity_but_preserves_real_mismatch(self):
+  # Tiny real archives keep this transport regression independent of host free space.
+  for side,mode in [('host','nonzero'),('guest','nonzero'),('host','empty'),('guest','empty'),
+                    ('host','timeout'),('guest','timeout'),('guest','mismatch')]:
+   with self.subTest(side=side,mode=mode),tempfile.TemporaryDirectory(dir=self.root)as temporary, \
+        patch.object(B,'LIMITS',dict(B.LIMITS,archive=2_000_000)), \
+        patch.object(B,'MINI_LIMITS',dict(B.MINI_LIMITS,archive=2_000_000,data=2_000_000,manifest=2_000_000)):
+    root=Path(temporary);source=root/'data';source.mkdir();data_fixture(source)
+    plist,_,value=selector_fixture(root);fake=FakeDocker(source,value)
+    self.addCleanup(fake.close)
+    directory=root/'backups';first=B.once(plist,directory,fake)
+    self.assertEqual(first['state'],'VERIFIED')
+    old=(directory/'LATEST_VERIFIED.json').read_bytes()
+    raw=(directory/(first['run_id']+'.tar.gz')).read_bytes()
+    archive=root/'archive.tar.gz';archive.write_bytes(raw);archive.chmod(0o400)
+    pin=B.guest_archive_pin(archive)
+    with patch.object(B,'core_modules',return_value=(S,F)):
+     proof=B.restore_guest_archive(archive,pin,root/'restored')
+    run='c'*32;volume='qf-backup-restore-'+run
+    fake.volumes[volume]=dict(Name=volume,Labels={'qf.backup.run_id':run,'qf.backup.purpose':'restore'})
+    partial=directory/(run+'.partial');B.exclusive(partial,raw[:512])
+    stage=dict(first,run_id=run,state='GUEST_TRANSFERRING',guest_stage=True,
+     guest_archive=pin,guest_restore=proof,received_bytes=512,received_sha256=B.sha(raw[:512]),
+     transfer_stalls=0,previous_verified_retained=True,
+     data_storage=dict(Name='data-vol',Driver='local',CreatedAt=fake.data_created_at))
+    statepath=directory/'RUN_STATE.json';B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
+    colima=root/'colima';colima.touch();colima.chmod(0o700)
+    selected=B.selector(plist);selected['docker']=str(root/'docker')
+    host=[selected['docker'],'--context','colima-quant-fabric']
+    guest=[str(colima),'ssh','--profile','quant-fabric','--','/usr/bin/docker']
+    identity=['info','--format','{{.ID}}'];available=False;offsets=[];checks=[]
+    def runner(argv,**kwargs):
+     is_guest=argv[:len(guest)]==guest;args=argv[len(guest):]if is_guest else argv[3:]
+     def reply(code=0,out=b'',err=b''):return subprocess.CompletedProcess(argv,code,out,err)
+     if args==identity:
+      target='guest'if is_guest else'host';checks.append((target,available))
+      if not available and target==side:
+       if mode=='timeout':raise subprocess.TimeoutExpired(argv,kwargs['timeout'],stderr=b'identity unavailable')
+       if mode=='nonzero':return reply(1,err=b'identity unavailable')
+       if mode=='empty':return reply(out=b' \n')
+       if mode=='mismatch':return reply(out=b'another-engine\n')
+      return reply(out=b'same-engine\n')
+     if args[:4]==['volume','inspect','--format','{{.Name}}']:
+      return reply(out=volume.encode()+b'\n')
+     if 'qf.backup.purpose=transfer'in argv:
+      self.assertTrue(available,'identity failure must not launch a transfer helper')
+      self.assertTrue(is_guest)
+      line=next(line.strip()for line in args[-1].splitlines()
+        if line.strip().startswith('guest_archive_range(Path('))
+      parsed=ast.parse(line).body[0].value.args
+      bound,offset=(ast.literal_eval(arg)for arg in parsed[1:3]);offsets.append(offset)
+      B.guest_archive_range(archive,bound,offset,kwargs['stdout'])
+      return reply()
+     self.assertNotIn('qf.backup.purpose=capture',argv)
+     self.assertNotIn('qf.backup.purpose=restore',argv)
+     return fake(host+args,**kwargs)
+    with patch.object(B,'selector',return_value=selected),patch.object(B,'MINI_TRANSFER_CHUNK',512):
+     waiting=B.once(plist,directory,runner,guest_stage=True)
+     self.assertEqual(waiting['run_id'],run)
+     self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),old)
+     self.assertEqual(partial.read_bytes(),raw[:512]);self.assertEqual(offsets,[])
+     saved=B.decode(statepath.read_bytes())
+     self.assertEqual((saved['received_bytes'],saved['received_sha256']),(512,B.sha(raw[:512])))
+     if mode=='mismatch':
+      self.assertEqual((waiting['state'],waiting['reason']),('INSPECT_REQUIRED','GUEST_TRANSFER_DAEMON_MISMATCH'))
+      self.assertEqual(checks,[('host',False),('guest',False)])
+      continue
+     self.assertEqual(waiting['state'],'TRANSFER_PENDING')
+     self.assertEqual(saved['state'],'GUEST_TRANSFERRING')
+     delayed=B.once(plist,directory,runner,guest_stage=True)
+     self.assertEqual((delayed['state'],delayed['run_id']),('TRANSFER_DELAYED',run))
+     self.assertEqual(B.decode(statepath.read_bytes())['state'],'GUEST_TRANSFERRING')
+     self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),old)
+     self.assertEqual(partial.read_bytes(),raw[:512]);self.assertEqual(offsets,[])
+     available=True
+     done=B.once(plist,directory,runner,guest_stage=True)
+    self.assertEqual((done['state'],done['run_id']),('VERIFIED',run))
+    self.assertEqual(offsets[0],512)
+    self.assertEqual(checks[-2:],[('host',True),('guest',True)])
+    self.assertEqual((directory/(run+'.tar.gz')).read_bytes(),raw)
+    self.assertNotEqual((directory/'LATEST_VERIFIED.json').read_bytes(),old)
+
  def test_unknown_helper_inspection_does_not_misread_same_named_volume_as_container(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
   self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
