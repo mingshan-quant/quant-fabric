@@ -335,11 +335,15 @@ class Consumer:
         except FileNotFoundError as error:
             raise ContractError('live_holdout_original_missing') from error
         try:
+            diagnostics = self._holdout_original(root, owner, description.get('diagnostics_sha256'), 1_000_000)
+        except FileNotFoundError as error:
+            raise ContractError('live_holdout_diagnostic_original_missing') from error
+        try:
             registration = protected(root / (freeze_pin + '.registered.json'), owner=owner, maximum=8192)
         except FileNotFoundError as error:
             raise ContractError('live_holdout_registration_missing') from error
         model = self._holdout_model_original(root, owner, freeze)
-        return freeze, evaluation, native, registration, model
+        return freeze, evaluation, native, registration, model, diagnostics
 
     def register_live_holdout(self, freeze_pin, *, clock, source):
         """Seal an existing freeze before its window opens, without preparing a run."""
@@ -528,7 +532,8 @@ class Consumer:
         run_id = execution_run_id(digest, version, 'LIVE')
         profile, _ = self._candidate_profile(digest, manifest, files, native_profile, run_id, 'LIVE', version, now, None)
         _current_commission_policy(manifest, files, profile['account_gate_scope'])
-        record = dict(profile, package_sha256=digest, expires_at=manifest['expires_at'])
+        record = dict(profile, package_sha256=digest, expires_at=manifest['expires_at'],
+                      strategy_class=manifest['strategy_class'])
         target = self.live_entry_receipt_path(digest)
         owner = self.db.stat().st_uid
         directory = target.parent
@@ -540,7 +545,7 @@ class Consumer:
         raw = canonical(dict(schema_version=1, kind=HOLDOUT, package_sha256=digest,
             profile_sha256=record['native_profile_sha256'], evidence_sha256=sha256(files['evidence.json']),
             original_sha256=evaluation_sha256, valid_until=manifest['expires_at'],
-            decision=verified_holdout_decision(*originals, files, now)))
+            decision=verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'])))
         proof = protected_first_entry(raw, record, files, now, holdout=originals)
         if existing is not None and json.loads(existing[0]).get('live_entry_admission') != proof:
             raise ContractError('live_holdout_receipt_existing_run')

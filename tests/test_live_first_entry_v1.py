@@ -149,9 +149,18 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
         training_cutoff=stamp(training) if training is not None else 'NOT_APPLICABLE'))
     native = canonical(dict(schema='qf.live.holdout-cost-result.v1', freeze_sha256=sha256(freeze),
         cost_model_sha256=sha256(model), evaluator_sha256='a' * 64, **costs))
-    evaluation = canonical(dict(schema='qf.live.holdout-evaluation.v1', freeze_sha256=sha256(freeze),
-        evaluated_at=stamp(now), raw_evaluation_sha256=sha256(native), lookahead='PASS', recursive='PASS'))
-    for raw in (native, freeze, evaluation, model):
+    manifest, _ = consumer._verified_package(digest, now)
+    strategy = manifest['strategy_class']
+    csv = ('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
+           f'strategy.py,{strategy},False,14,0,0,\n')
+    diagnostics = canonical(dict(schema='qf.live.holdout-diagnostics.v1', freeze_sha256=sha256(freeze),
+        strategy=strategy, engine='2026.10', lookahead=dict(exit_code=0, csv=csv),
+        recursive=dict(exit_code=0, stdout='', stderr='No variance on indicator(s) found due to recursive formula.\n'
+                                                      'No lookahead bias on indicators found.\n')))
+    evaluation = canonical(dict(schema='qf.live.holdout-evaluation.v2', freeze_sha256=sha256(freeze),
+        evaluated_at=stamp(now), raw_evaluation_sha256=sha256(native), diagnostics_sha256=sha256(diagnostics),
+        lookahead='PASS', recursive='PASS'))
+    for raw in (native, freeze, evaluation, model, diagnostics):
         original = originals / (sha256(raw) + '.json')
         original.write_bytes(raw)
         original.chmod(0o600)
@@ -396,10 +405,12 @@ class LiveFirstPreparation(unittest.TestCase):
         native = (originals / (refs['raw_evaluation_sha256'] + '.json')).read_bytes()
         registration = (originals / (refs['freeze_sha256'] + '.registered.json')).read_bytes()
         model = (originals / (json.loads(freeze)['cost_model_sha256'] + '.json')).read_bytes()
+        diagnostics = (originals / (refs['diagnostics_sha256'] + '.json')).read_bytes()
         altered = dict(files)
         altered['config_fragment.json'] += b' '
         with self.assertRaisesRegex(ContractError, 'live_holdout_freeze_binding'):
-            verified_holdout_decision(freeze, evaluation, native, registration, model, altered, self.now)
+            verified_holdout_decision(freeze, evaluation, native, registration, model, diagnostics, altered, self.now,
+                                      strategy='Frozen')
         frozen = json.loads(freeze)
         frozen['training_cutoff'] = 'NOT_APPLICABLE'
         freeze = canonical(frozen)
@@ -408,7 +419,44 @@ class LiveFirstPreparation(unittest.TestCase):
         observed = datetime.fromisoformat(json.loads(registration)['observed_at'].replace('Z', '+00:00'))
         registration = holdout_registration(freeze, 'd' * 40, observed, model_raw=model)
         with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
-            verified_holdout_decision(freeze, evaluation, native, registration, model, files, self.now)
+            verified_holdout_decision(freeze, evaluation, native, registration, model, diagnostics, files, self.now,
+                                      strategy='Frozen')
+
+    def test_holdout_summary_cannot_substitute_for_valid_diagnostic_originals(self):
+        digest, files = self.package()
+        receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        originals = receipt.parent / 'originals'
+        summary = json.loads((originals / (body['original_sha256'] + '.json')).read_bytes())
+        diagnostic_file = originals / (summary['diagnostics_sha256'] + '.json')
+        raw = diagnostic_file.read_bytes()
+        valid = json.loads(raw)
+        diagnostic_file.unlink()
+        with self.assertRaisesRegex(ContractError, 'live_holdout_diagnostic_original_missing'):
+            self.prepare(digest)
+        diagnostic_file.write_bytes(raw + b' ')
+        with self.assertRaisesRegex(ContractError, 'live_holdout_original_changed'):
+            self.prepare(digest)
+        diagnostic_file.write_bytes(raw)
+        header = valid['lookahead']['csv'].splitlines()[0] + '\n'
+        for invalid, reason in (
+                (dict(valid, freeze_sha256='9' * 64), 'live_holdout_diagnostic_binding'),
+                (dict(valid, strategy='Different'), 'live_holdout_diagnostic_binding'),
+                (dict(valid, lookahead=dict(exit_code=0, csv=header)), 'live_holdout_lookahead_not_passed'),
+                (dict(valid, lookahead=dict(exit_code=0, csv=valid['lookahead']['csv'].replace(',14,', ',10,'))),
+                 'live_holdout_lookahead_not_passed'),
+                (dict(valid, recursive=dict(valid['recursive'], stdout='Recursive Analysis\nclosed_return: nan%')),
+                 'live_holdout_recursive_not_passed')):
+            with self.subTest(reason=reason):
+                changed = canonical(invalid)
+                (originals / (sha256(changed) + '.json')).write_bytes(changed)
+                evaluation = canonical(dict(summary, diagnostics_sha256=sha256(changed)))
+                (originals / (sha256(evaluation) + '.json')).write_bytes(evaluation)
+                receipt.write_bytes(canonical(dict(body, original_sha256=sha256(evaluation))))
+                with self.assertRaisesRegex(ContractError, reason):
+                    self.prepare(digest)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        receipt.write_bytes(canonical(body))
+        self.assertEqual(self.prepare(digest)['live_entry_admission']['kind'], HOLDOUT)
 
     def test_model_digest_without_its_original_cannot_register_or_prepare(self):
         digest, files = self.package()

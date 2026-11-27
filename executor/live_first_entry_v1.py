@@ -1,9 +1,11 @@
 """Identity of a rolling candidate. Identity comparison does not grant admission."""
 
 import ast
+import csv
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
 import hashlib
+import io
 import json
 import re
 
@@ -36,6 +38,8 @@ RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
 _COSTS = ['DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES']
 _COST_BASES = {'commission': 'QUOTE_COMMISSION_PER_FILL', 'funding': 'SIGNED_SETTLEMENT',
                'slippage': 'DEBIT_OUTSIDE_REFERENCE_GROSS', 'unfilled': 'COST_ON_ALL_ELIGIBLE_UNFILLED'}
+_LOOKAHEAD_COLUMNS = ['filename', 'strategy', 'has_bias', 'total_signals',
+                      'biased_entry_signals', 'biased_exit_signals', 'biased_indicators']
 
 
 class LiveEntryReceiptPending(ContractError):
@@ -107,7 +111,43 @@ def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw)
           'live_holdout_registration_binding')
 
 
-def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, model_raw, files, now):
+def _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy):
+    """Check the retained tool artifacts after independent custody and binding."""
+    diagnostics = strict_json(diagnostics_raw, limit=1_000_000)
+    _need(type(diagnostics) is dict and set(diagnostics) == {
+        'schema', 'freeze_sha256', 'strategy', 'engine', 'lookahead', 'recursive'}
+        and diagnostics['schema'] == 'qf.live.holdout-diagnostics.v1'
+        and diagnostics['freeze_sha256'] == sha256(freeze_raw)
+        and diagnostics['strategy'] == strategy and diagnostics['engine'] == '2026.10',
+        'live_holdout_diagnostic_binding')
+    lookahead, recursive = diagnostics['lookahead'], diagnostics['recursive']
+    _need(type(lookahead) is dict and set(lookahead) == {'exit_code', 'csv'}
+          and type(lookahead['exit_code']) is int and lookahead['exit_code'] == 0
+          and type(lookahead['csv']) is str and 0 < len(lookahead['csv'].encode()) <= 50000,
+          'live_holdout_lookahead_original')
+    try:
+        reader = csv.DictReader(io.StringIO(lookahead['csv'], newline=''), strict=True)
+        row = next(reader, None)
+        _need(reader.fieldnames == _LOOKAHEAD_COLUMNS and row is not None and next(reader, None) is None
+              and None not in row and row['strategy'] == strategy and row['has_bias'] == 'False'
+              and re.fullmatch(r'[0-9]{1,8}', row['total_signals'] or '') and int(row['total_signals']) > 10
+              and row['biased_entry_signals'] == row['biased_exit_signals'] == '0'
+              and row['biased_indicators'] == '', 'live_holdout_lookahead_not_passed')
+    except csv.Error as exc:
+        raise ContractError('live_holdout_lookahead_not_passed') from exc
+    _need(type(recursive) is dict and set(recursive) == {'exit_code', 'stdout', 'stderr'}
+          and type(recursive['exit_code']) is int and recursive['exit_code'] == 0
+          and type(recursive['stdout']) is str and type(recursive['stderr']) is str,
+          'live_holdout_recursive_original')
+    output = recursive['stdout'] + '\n' + recursive['stderr']
+    _need('No variance on indicator(s) found due to recursive formula.' in output
+          and 'No lookahead bias on indicators found.' in output
+          and 'Recursive Analysis' not in output and '=> found lookahead in indicator' not in output,
+          'live_holdout_recursive_not_passed')
+
+
+def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, model_raw,
+                              diagnostics_raw, files, now, *, strategy):
     freeze = _holdout_freeze(freeze_raw)
     _need(freeze['candidate_sha256'] == holdout_candidate_sha256(files), 'live_holdout_freeze_binding')
     verify_holdout_registration(freeze_raw, registration_raw, now, model_raw=model_raw)
@@ -115,9 +155,11 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
     evaluation = strict_json(evaluation_raw)
     native = strict_json(native_evaluation_raw, limit=1_000_000)
     _need(type(evaluation) is dict and set(evaluation) == {'schema', 'freeze_sha256', 'evaluated_at',
-          'raw_evaluation_sha256', 'lookahead', 'recursive'} and evaluation['schema'] == 'qf.live.holdout-evaluation.v1'
+          'raw_evaluation_sha256', 'diagnostics_sha256', 'lookahead', 'recursive'}
+          and evaluation['schema'] == 'qf.live.holdout-evaluation.v2'
           and evaluation['freeze_sha256'] == sha256(freeze_raw)
           and evaluation['raw_evaluation_sha256'] == sha256(native_evaluation_raw)
+          and evaluation['diagnostics_sha256'] == sha256(diagnostics_raw)
           and evaluation['lookahead'] == evaluation['recursive'] == 'PASS', 'live_holdout_evaluation_binding')
     _need(type(native) is dict and set(native) == {'schema', 'freeze_sha256', 'cost_model_sha256',
           'evaluator_sha256', 'gross_usdt', 'commission_usdt', 'funding_usdt', 'slippage_usdt', 'unfilled_usdt'}
@@ -141,6 +183,7 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
             _need(utc(freeze['training_cutoff']) <= utc(freeze['preregistered_at']), 'live_holdout_model_freeze')
     except (SyntaxError, ValueError, TypeError, KeyError, OverflowError, RecursionError, OSError) as exc:
         raise ContractError('live_holdout_model_freeze') from exc
+    _holdout_diagnostics(freeze_raw, diagnostics_raw, strategy)
 
     def cost(name, *, signed=False):
         value = native[name]
@@ -185,7 +228,8 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
               and evidence.get('lookahead') == evidence.get('recursive') == 'PASS',
               'live_first_entry_holdout_unqualified')
         _need(holdout is not None and sha256(holdout[1]) == receipt['original_sha256'], 'live_holdout_original_missing')
-        _need(decision == verified_holdout_decision(*holdout, files, now), 'live_holdout_decision_changed')
+        _need(decision == verified_holdout_decision(*holdout, files, now, strategy=record['strategy_class']),
+              'live_holdout_decision_changed')
     elif kind == PROBE:
         _need(type(decision) is dict and set(decision) == {'experiment_id'}
               and type(decision['experiment_id']) is str and bool(decision['experiment_id'])
