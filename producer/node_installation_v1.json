@@ -54,7 +54,8 @@
     "producer/historical_panel_strategy.py",
     "producer/historical_return_strategy.py",
     "producer/generated_history_supply.py",
-    "core/producer/research_generator.py"
+    "core/producer/research_generator.py",
+    "core/producer/research_allocation.py"
   ],
   "excluded": [
     "adapters/windows/",

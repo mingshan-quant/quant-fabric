@@ -317,6 +317,42 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual([row["result"]["members"] for row in accepted],
                 [[first["candidates"][0]["trial_id"]], [second["candidates"][0]["trial_id"]]])
 
+    def test_native_allocation_source_publishes_two_pages_and_stops_at_shared_budget(self):
+        from producer import runtime_context_v1
+        space = self.automatic_fixture(starts=("01",))
+        original = supply._automatic_request(self.root, space, 0)
+        del original["automatic_space"], original["range_index"]
+        campaign = supply._read(self.root, original["campaign"])
+        universe = supply._read(self.root, original["universe"])
+        expected = supply.generator.generate_page(campaign, universe, [], limit=2)["candidates"]
+        self.assertEqual(len(expected), 2)
+        arm = self.pin(self.root/"arm.json", original)
+        source = self.pin(self.root/"source.json", dict(schema="native_pilot_pool/v1",
+            as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page",
+            seed=0, pilot_budget=dict(max_candidates=1,max_scanned=1), arms={"B":arm}, total_scan_budget=2))
+        self.pin(self.root/supply.REQUEST, {"allocation_source":source})
+
+        def finish(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=finish):
+            for _ in range(6):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            chain = list(supply._coarse_scan(self.root))
+            self.assertEqual([row["result"]["state"] for row in chain],
+                             ["READY", "RUNNING", "RESULT", "DECIDED"] * 2)
+            self.assertEqual([chain[0]["result"]["members"], chain[4]["result"]["members"]],
+                             [[candidate["trial_id"]] for candidate in expected])
+            request = json.loads((self.root/supply.REQUEST).read_bytes())
+            self.assertEqual(supply._read(self.root, request["allocation_progress"])["scanned"], 2)
+            self.assertEqual(supply._read(self.root, request["allocation"]["page"])["allocation"]["scan_budget"]["scanned"], 1)
+            self.assertIsNone(supply.refill(self.root))
+            self.assertIsNone(supply.refill(self.root))
+            self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
+            self.assertEqual(list(supply._coarse_scan(self.root)), chain)
+
     def test_allocated_pilot_refuses_changed_proposal_budget_or_previous_before_ready(self):
         from copy import deepcopy
         from producer import runtime_context_v1

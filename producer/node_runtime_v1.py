@@ -16,7 +16,7 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
  'producer/freqai_historical_strategy.py','producer/freqai_multi_target_strategy.py',
  'producer/freqai/QFMultiTargetRegressor.py','producer/freqai/QFCachedPredictionReader.py','producer/historical_trend_strategy.py',
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
- 'producer/generated_history_supply.py','core/producer/research_generator.py')
+ 'producer/generated_history_supply.py','core/producer/research_generator.py','core/producer/research_allocation.py')
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)

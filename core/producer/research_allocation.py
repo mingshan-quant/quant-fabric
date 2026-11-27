@@ -35,6 +35,8 @@ import json
 import math
 import random
 
+from research_generator import generate_page
+
 
 PENDING_STATES = {"PENDING", "MISSING", "INFRA_FAILED", "NO_OPPORTUNITY"}
 POLICIES = {"cost_thompson", "raw_thompson", "equal_cpu", "pilot"}
@@ -193,3 +195,91 @@ def rank_pool(pool):
         result["pilot_budget"] = dict(pool["pilot_budget"])
         result["metric"] = "bounded_pilot_page_choice_cpu_share_unknown"
     return result
+
+
+def _allocation_order(receipt, previous):
+    ranked = receipt["rankings"]
+    if previous is None:
+        return ranked, []
+    prior = previous.get("allocation", {})
+    if (prior.get("schema") != receipt["schema"] or
+            prior.get("criterion_id") != receipt["criterion_id"] or
+            prior.get("work_unit") != receipt["work_unit"]):
+        raise ValueError("previous allocation manifest must share the frozen criterion and work unit")
+    by_id = {row["arm_id"]: row for row in ranked}
+    debt = []
+    for row in prior.get("unattempted_arms", []):
+        arm_id = row["arm_id"]
+        if arm_id in by_id and arm_id not in debt:
+            debt.append(arm_id)
+    return [by_id[arm_id] for arm_id in debt] + [row for row in ranked if row["arm_id"] not in debt], debt
+
+
+def allocate_page(pool, history_rows, *, limit, scan_limit, previous=None):
+    receipt = rank_pool(pool)
+    order, debt = _allocation_order(receipt, previous)
+    receipt["attempt_order"] = [row["arm_id"] for row in order]
+    receipt["carried_unattempted_arms"] = debt
+    if pool["policy"] == "pilot":
+        limit = min(limit, pool["pilot_budget"]["max_candidates"])
+        bound = pool["pilot_budget"]["max_scanned"]
+        scan_limit = min(scan_limit, bound) if scan_limit is not None else bound
+    # The CLI scan limit bounds this whole call, including fallback pages.
+    scan_limit = max(limit, limit * 10) if scan_limit is None else scan_limit
+    remaining_scan = scan_limit
+    receipt["scan_budget"] = {"limit": scan_limit, "scanned": 0, "remaining": remaining_scan}
+    receipt["unattempted_arms"] = []
+    by_id = {arm["arm_id"]: arm for arm in pool["arms"]}
+    receipt["skipped_pages"] = []
+    diagnostic_page = None
+    for index, rank in enumerate(order):
+        if remaining_scan <= 0:
+            receipt["unattempted_arms"] = [{"arm_id": row["arm_id"], "reason": "SCAN_BUDGET_EXHAUSTED"}
+                                           for row in order[index:]]
+            break
+        arm = by_id[rank["arm_id"]]
+        cursor = arm.get("cursor")
+        if isinstance(cursor, dict) and "next_cursor" in cursor:
+            cursor = cursor["next_cursor"]
+            if cursor is None:
+                receipt["skipped_pages"].append({"arm_id": arm["arm_id"], "reason": "SPACE_EXHAUSTED"})
+                continue
+        try:
+            page = generate_page(arm["spec"], arm["universe"],
+                                 history_rows(),
+                                 cursor=cursor, limit=limit, scan_limit=remaining_scan)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            receipt["skipped_pages"].append({"arm_id": arm["arm_id"],
+                                             "reason": "ARM_INPUT_ERROR", "detail": str(error)})
+            continue
+        # Generator's historical name "proposed" counts all raw coordinates
+        # scanned this page, including invalid and reused combinations.
+        scanned = page["counts"]["proposed"]
+        remaining_scan -= scanned
+        receipt["scan_budget"]["scanned"] += scanned
+        receipt["scan_budget"]["remaining"] = remaining_scan
+        if not any(row["status"] == "PROPOSED" for row in page["candidates"]):
+            reason = "DATA_PENDING" if page["candidates"] else "NO_NEW_PROPOSALS"
+            skipped = {"arm_id": arm["arm_id"], "reason": reason}
+            if not page["candidates"]:
+                skipped["next_cursor"] = page["next_cursor"]
+            receipt["skipped_pages"].append(skipped)
+            if diagnostic_page is None:
+                diagnostic_page = (arm["arm_id"], page)
+            continue
+        receipt["selected_arm_id"] = arm["arm_id"]
+        # Preserve only prior scan debt not yet tried; successful ranking does
+        # not force an equal-share round robin across all arms.
+        receipt["unattempted_arms"] = [{"arm_id": row["arm_id"], "reason": "PRIOR_SCAN_DEBT"}
+                                       for row in order[index + 1:] if row["arm_id"] in debt]
+        page["allocation"] = receipt
+        return page
+    if diagnostic_page is not None:
+        # Keep a normal generator manifest so bounded scans can advance even
+        # when all scanned proposals were already in the original ledger.
+        arm_id, page = diagnostic_page
+        receipt.update(selected_arm_id=None, diagnostic_arm_id=arm_id, status="NO_CONSUMABLE_PAGE")
+        page["allocation"] = receipt
+        return page
+    reasons = receipt["blocked_arms"] + receipt["skipped_pages"]
+    raise ValueError("allocation has no consumable page: " + json.dumps(reasons, ensure_ascii=False))
