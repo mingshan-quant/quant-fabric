@@ -1472,8 +1472,9 @@ def retain_interrupted_capture(directory,prior,run,docker,before):
   need(result.returncode==1 and not result.stdout.strip()
    and (result.stderr or b"").strip().lower()==("Error response from daemon: get "+name+": no such volume").lower().encode(),
    "CAPTURE_RESUME_RESTORE_UNKNOWN")
+  partial_pin=archive_pin(partial)
  retained=wire(dict(run_id=run,original=prior,diagnostic=evidence,stderr_b64=base64.b64encode(stderr).decode(),
-  partial=partial.name,partial_identity=identity))
+  partial=partial.name,partial_identity=identity,partial_pin=partial_pin))
  receipt=directory/(run+".interrupted-capture.json")
  if not os.path.lexists(receipt):exclusive(receipt,retained)
  need(read_file(receipt,1048576)==retained,"CAPTURE_RESUME_ORIGINAL_CHANGED")
@@ -2542,7 +2543,7 @@ def main(argv=None):
   except Exception as error:value['stale_backup']=dict(state='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
   return value
  startup_alarm=None
- if args.once:
+ if args.once and args.resume_capture is None:
   try:notify_failure(args.backup_dir,args.alert_gh)
   except Exception as error:
    startup_alarm=dict(alarm_delivery='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
@@ -2557,7 +2558,8 @@ def main(argv=None):
  except Exception as e:
   v=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
- if args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY'):report_failure(v)
+ if (args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY')
+  and (args.resume_capture is None or hexval(v.get('run_id'),32))):report_failure(v)
  if args.once and v['state']=='WAIT_BUSY':report_busy(v)
  # Serial sources retain their own locks and prerequisites; neither needs the other's success.
  if args.once and args.hub_ssh_config:

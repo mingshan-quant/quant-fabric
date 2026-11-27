@@ -1638,6 +1638,7 @@ class Backups(unittest.TestCase):
     return subprocess.CompletedProcess(argv,code,stdout,stderr)
    if args[:3]==["inspect","--type","container"]:
     if fault=="helper" and name=="qf-backup-capture-"+run:return response(0,b"c"*64)
+    if fault=="partial" and name=="qf-backup-capture-"+run:partial.write_bytes(b"changed partial")
     return response(1,stderr=("Error response from daemon: No such container: "+name+"\n").encode())
    if args[:2]==["ps","-a"]:
     return response(0,b"d"*64 if fault=="renamed" else b"")
@@ -1651,12 +1652,14 @@ class Backups(unittest.TestCase):
      self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),index)
    return fake(argv,**kwargs)
   for fault,reason in (("helper","CAPTURE_RESUME_HELPER_UNKNOWN"),
-                        ("renamed","CAPTURE_RESUME_HELPER_UNKNOWN"),("restore","CAPTURE_RESUME_RESTORE_UNKNOWN")):
+                        ("renamed","CAPTURE_RESUME_HELPER_UNKNOWN"),("restore","CAPTURE_RESUME_RESTORE_UNKNOWN"),
+                        ("partial","FILE_CHANGED")):
    with self.subTest(fault=fault),self.assertRaisesRegex(B.Refusal,reason):
     B.once(plist,directory,runner,resume_capture=run)
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),index)
    self.assertEqual(B.decode((directory/"RUN_STATE.json").read_bytes()),old)
   self.assertEqual(attempts,[])
+  partial.write_bytes(b"original partial")
   fault=None;outcome=B.once(plist,directory,runner,resume_capture=run)
   self.assertEqual(outcome["state"],"VERIFIED")
   self.assertNotEqual(outcome["run_id"],run)
@@ -1665,6 +1668,7 @@ class Backups(unittest.TestCase):
   preserved=B.decode(receipt)
   self.assertEqual(preserved["original"],old)
   self.assertEqual(preserved["diagnostic"],B.decode(old_diag))
+  self.assertEqual(preserved["partial_pin"],dict(bytes=16,sha256=B.sha(b"original partial")))
   self.assertEqual(partial.read_bytes(),b"original partial")
   verified=B.decode((directory/"LATEST_VERIFIED.json").read_bytes())
   self.assertEqual(verified["history"][0]["run_id"],outcome["run_id"])
