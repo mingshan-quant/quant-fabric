@@ -851,6 +851,22 @@ class Backups(unittest.TestCase):
   with patch.object(B,"fsync_dir",side_effect=failed),self.assertRaisesRegex(OSError,"durability"):
    B.restore_tree(raw,dest,modules=(S,F))
 
+ def test_capture_stream_does_not_get_a_second_docker_log_copy(self):
+  with tempfile.TemporaryFile()as archive:
+   def runner(argv,**kwargs):
+    if kwargs["stdout"] is archive:archive.write(b"controlled archive")
+    return subprocess.CompletedProcess(argv,0,b"",b"controlled stderr")
+   phases={}
+   docker=B.Docker({"docker":"docker"},runner,lambda _,phase,diagnostic:phases.update({phase:diagnostic}))
+   capture=docker.helper("a"*32,"capture","image",[],"code",stdout=archive).args
+   restore=docker.helper("a"*32,"restore","image",[],"code",input=b"controlled archive").args
+   archive.seek(0)
+   self.assertEqual(archive.read(),b"controlled archive")
+   self.assertEqual(phases["capture"]["raw"],b"controlled stderr")
+  self.assertIn("--log-driver",capture)
+  self.assertEqual(capture[capture.index("--log-driver")+1],"none")
+  self.assertNotIn("--log-driver",restore)
+
  def test_unknown_helper_inspection_does_not_misread_same_named_volume_as_container(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
   self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")

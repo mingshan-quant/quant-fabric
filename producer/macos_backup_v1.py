@@ -1236,6 +1236,9 @@ class Docker:
    "--label","qf.backup.purpose="+purpose,"--pull","never","--platform","linux/arm64","--network","none",
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
    "--memory","8192m","--cpus","1","--pids-limit","16"]
+  if purpose=="capture":
+   # The attached host stream owns the binary archive and captures stderr separately.
+   a+=["--log-driver","none"]
   if paper:
    need(purpose=="capture"and not root,"PAPER_SCRATCH_SCOPE");a += ["--tmpfs","/tmp:rw,nosuid,nodev,noexec,size="+str(2*LIMITS["file"])]
   if input is not None:
