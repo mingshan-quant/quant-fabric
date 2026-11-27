@@ -520,6 +520,63 @@ def write_entry_observation(event):
         pass  # Missing observation is a coverage gap and must never change execution.
 
 
+def install_entry_book_observer(exchange, entry_book_scope, *, clock=stamp):
+    """Copy only the book the pinned SDK actually uses to price this callback."""
+    def capture(pair, side, order_book, name, price_side, order_book_top):
+        rate = original(pair, side, order_book, name, price_side, order_book_top)
+        active = entry_book_scope.get()
+        if active is None or active[0] != pair or side != "entry":
+            return rate
+        samples = active[1]
+        if len(samples) >= 2:
+            return rate
+        sample = None
+        try:
+            reported_pair = order_book.get("symbol")
+            bid, ask, selected = (str(value) for value in (
+                order_book["bids"][0][0], order_book["asks"][0][0], rate))
+            if (reported_pair in (None, pair) and price_side in ("bid", "ask")
+                    and order_book_top == 1 and all(len(value) <= 64 for value in (bid, ask, selected))):
+                left, right, quoted = (Decimal(value) for value in (bid, ask, selected))
+                if (all(value.is_finite() for value in (left, right, quoted)) and 0 < left <= right
+                        and quoted == (left if price_side == "bid" else right)):
+                    sample = dict(status="OBSERVED", source="SDK_ENTRY_RATE_ORDER_BOOK",
+                        observed_at=clock(), best_bid=bid, best_ask=ask,
+                        pricing_side=price_side, level=1, quoted_rate=selected)
+                    raw_time = order_book.get("timestamp")
+                    if type(raw_time) is int and 0 < raw_time < 10_000_000_000_000:
+                        sample["book_timestamp_ms"] = raw_time
+        except Exception:
+            sample = None  # Evidence failure leaves pricing and execution untouched.
+        samples.append(sample)
+        return rate
+
+    try:
+        original = getattr(exchange, "_get_rate_from_ob", None)
+        if callable(original):
+            exchange._get_rate_from_ob = capture
+    except Exception:
+        pass  # Unsupported SDKs continue without this observation.
+
+
+def observed_entry_rate(exchange, pair, is_short, price, observed, entry_book_scope):
+    if observed is None:
+        return price if price is not None else exchange.get_rate(pair, side="entry", is_short=is_short, refresh=True)
+    observed["entry_rate_book"] = {"status": "EVIDENCE_GAP"}
+    if price is not None:
+        return price
+    samples = []
+    token = entry_book_scope.set((pair, samples))
+    try:
+        rate = exchange.get_rate(pair, side="entry", is_short=is_short, refresh=True)
+    finally:
+        entry_book_scope.reset(token)
+    if (len(samples) == 1 and samples[0] is not None and type(rate) in (float, int, str)
+            and samples[0]["quoted_rate"] == str(rate)):
+        observed["entry_rate_book"] = samples[0]
+    return rate
+
+
 def install_current_commission_reader(strategy,guard,*,clock=None):
     """Only the signed opt-in: refresh costs at the original callback, not exits."""
     from copy import deepcopy
@@ -753,6 +810,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             from executor.live_orders_v1 import WireJournal
             bot._qf_live_wire=WireJournal(guard.db,binding,bot.exchange._api)
             bot._qf_live_wire.install()
+        if observe_entries:
+            install_entry_book_observer(bot.exchange, entry_book_scope)
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
@@ -795,6 +854,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
             if isinstance(column, str) and column:
                 forecast_column = column
     pending_observations = ContextVar("qf_entry_observations", default=None)
+    entry_book_scope = ContextVar("qf_entry_rate_order_book", default=None)
     last_analysis = {}
 
     def flush_entry_observations(cursor, attempts, allowed, reason, forecasts):
@@ -914,8 +974,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None, *, paper_stage=None
                 elif observed is not None:
                     observed["commission_quote"] = "ABSENT"
                 if is_dynamic(binding):
-                    rate=price if price is not None else bot.exchange.get_rate(pair,side='entry',
-                        is_short=bool(kw.get('is_short')),refresh=True)
+                    rate=observed_entry_rate(bot.exchange,pair,bool(kw.get('is_short')),price,
+                        observed,entry_book_scope)
                     if observed is not None:
                         observed["price_ready_at"] = stamp()
                     frozen=ordinary.frozen_request(pair,signal_at,direction)
