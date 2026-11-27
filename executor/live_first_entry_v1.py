@@ -21,6 +21,15 @@ _MODEL_FIELDS = {*_MODEL_RECIPE, *_FIT, 'pair', 'model_version', 'trained_timest
 _SCALER = {'scale', 'min', 'clip', 'inverse_clips', 'feature_range'}
 _SCOPE = ('environment', 'exchange', 'account_id', 'account_policy', 'entry_sizing')
 _HEX = re.compile(r'[0-9a-f]{64}\Z')
+_TRAINER_SOURCE = 'freqai/QFMultiTargetRegressor.py'
+# R1314's original trainer -> the same fit with native observations. The
+# compiled edge is directional and excludes any other recipe or source change.
+R1314_TRAINER_OBSERVATION = {
+    'origin': '4ff5ad5110fdbcf4db7b4d20be1497237a97ccee30aff2b8dba93e16ec8b0ab5',
+    'before': 'e87ec90ef2c8199d49a69808e221c7fe82c4d57e9b9fed716f3f1a882e6a45a7',
+    'after': 'ed0f5f2d259a71955a36bc2662a78eeb737f5ef40f69ffeec4bc717f8ee3c917',
+    'observer': 'ed3603830730e4aa3151935f10e00650e783241abd1820d5dc77d46ffc01cefa',
+}
 HOLDOUT = 'FROZEN_HOLDOUT_MINIMUM_V1'
 PROBE = 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
 RENEWAL = 'ROLLING_MINIMUM_RENEWAL_V1'
@@ -104,7 +113,8 @@ def _utc_seconds(value):
     return int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
 
 
-def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False):
+def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False,
+                                normalize_legacy_trainer=False):
     """Read verified package bytes without evaluating its Python.
 
     Compare this identity only to a separately trusted incumbent. An outbox
@@ -116,6 +126,9 @@ def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False):
     trial = evidence.get('origin_trial_record_id')
     experiment = evidence.get('experiment_id')
     if type(trial) is not str or not _HEX.fullmatch(trial) or type(experiment) is not str or not experiment:
+        return None
+    transition = R1314_TRAINER_OBSERVATION if normalize_legacy_trainer else None
+    if transition is not None and trial != transition['origin']:
         return None
 
     fragment = json.loads(files['config_fragment.json'])
@@ -165,6 +178,11 @@ def rolling_checkpoint_identity(manifest, files, record, *, with_exports=False):
                 if set(model[kind]) != _SCALER:
                     return None
                 recipe[kind] = {key: model[kind][key] for key in ('clip', 'inverse_clips', 'feature_range')}
+            if transition is not None:
+                sources = recipe['sources']
+                if type(sources) is not dict or sources.get(_TRAINER_SOURCE) != transition['before']:
+                    return None
+                recipe['sources'] = {**sources, _TRAINER_SOURCE: transition['after']}
             recipes[pair] = recipe
             trained = model['trained_timestamp']
             expiry = _utc_seconds(payloads['MODEL_VALID_UNTIL'][pair])

@@ -20,7 +20,7 @@ import stat
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
-from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, is_forward_checkpoint,
+from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, is_forward_checkpoint,
                                           protected_first_entry, rolling_checkpoint_identity)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
                                                projection, FrozenMetadataError)
@@ -299,7 +299,8 @@ class Consumer:
                 raise ContractError('live_renewal_training_binding')
             renewal, originals = rolling
             from executor.native_renewal_custody import original_training_sha256
-            training_sha = original_training_sha256(self.directory, owner, originals)
+            training_sha = original_training_sha256(self.directory, owner, originals,
+                observer_pin=renewal.get('trainer_observation_transition', {}).get('observer'))
         return protected_first_entry(raw, record, files, now, renewal=renewal, renewal_original_sha256=training_sha)
 
     def _current_rollover_predecessor(self, record):
@@ -341,11 +342,16 @@ class Consumer:
         old_manifest, old_files = self._verified_package(digest, utc(original[0]))
         self._check_prepared(before)
         old = rolling_checkpoint_identity(old_manifest, old_files, before)
+        transition = old is not None and old['sha256'] != current['sha256']
+        if transition:
+            old = rolling_checkpoint_identity(old_manifest, old_files, before, normalize_legacy_trainer=True)
         if not is_forward_checkpoint(current, old, observed_at=int(now.timestamp())):
             return None
         decision = {'previous_digest': digest, 'previous_run_id': run,
                     'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256'],
                     'checkpoints': current['checkpoints']}
+        if transition:
+            decision['trainer_observation_transition'] = dict(R1314_TRAINER_OBSERVATION)
         advanced = {pair: export for pair, export in current['exports'].items()
                     if current['checkpoints'][pair]['trained_at'] > old['checkpoints'][pair]['trained_at']}
         return decision, advanced
@@ -388,7 +394,8 @@ class Consumer:
         if rolling is None:
             raise ContractError('live_renewal_training_binding')
         decision, originals = rolling
-        original_sha = original_training_sha256(self.directory, self.db.stat().st_uid, originals)
+        original_sha = original_training_sha256(self.directory, self.db.stat().st_uid, originals,
+            observer_pin=decision.get('trainer_observation_transition', {}).get('observer'))
         valid_until = min(utc(record['expires_at']),
                           *(datetime.fromtimestamp(x['valid_until'], timezone.utc) for x in decision['checkpoints'].values()))
         raw = canonical({'schema_version': 1, 'kind': RENEWAL, 'package_sha256': digest,

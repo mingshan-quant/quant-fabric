@@ -10,7 +10,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from executor.freqtrade_consumer import Consumer
 from executor.intake_v1 import Intake, unpack
-from executor.live_first_entry_v1 import HOLDOUT, PROBE, RENEWAL, is_forward_checkpoint, rolling_checkpoint_identity
+from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
+                                         is_forward_checkpoint, rolling_checkpoint_identity)
 from executor.native_test_rotation import _candidate
 from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
 from producer.contract_v1 import ContractError, canonical, sha256
@@ -20,7 +21,8 @@ from producer.package_v1 import build
 
 
 def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='registered',
-               account='account-a', extra='', fit=None, lifetime=60, signed_files=False, native_originals=None):
+               account='account-a', extra='', fit=None, lifetime=60, signed_files=False, native_originals=None,
+               origin='b'*64, trainer='a'*64, observer='b'*64):
     pair = 'ETH/USDT:USDT'
     deadline = datetime.fromtimestamp(stamp+lifetime, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     scaler = dict(scale=[1], min=[0], clip=False, inverse_clips=False, feature_range=[-1, 1])
@@ -34,7 +36,7 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
                  coefficients=[stamp / 100 if fit is None else fit], intercept=[0],
                  feature_scaler=scaler, label_scaler=scaler)
     if native_originals is not None:
-        _native_fit_fixture(model, native_originals)
+        _native_fit_fixture(model, native_originals, trainer, observer)
     fee = dict(mode='ROOT_CURRENT_V1', account_scope=['LIVE', 'binance', account],
                reader_source_commit='a' * 40, model_valid_until={pair: deadline})
     source = (f'FROZEN_EXPORTS = { {pair: model}!r}\n'
@@ -43,7 +45,7 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
               f'EXECUTION_COMMISSION_READ = {fee!r}\n'
               f'class Frozen:\n    threshold = {threshold!r}\n{extra}')
     evidence = dict(qualification='TEST_VALIDATION_NOT_ECONOMIC_QUALIFICATION',
-                    origin_trial_record_id='b' * 64, experiment_id=experiment, freqtrade_version='2026.10')
+                    origin_trial_record_id=origin, experiment_id=experiment, freqtrade_version='2026.10')
     manifest = dict(producer_id='research-01', strategy_class='Frozen')
     record = dict(manifest, pairs=[pair], mode='LIVE', execution_profile_sha256='c' * 64,
                   execution_commission_read=fee, account_gate_scope=dict(
@@ -56,16 +58,16 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
     return rolling_checkpoint_identity(manifest, files, record)
 
 
-def _native_fit_fixture(model, originals):
+def _native_fit_fixture(model, originals, trainer, observer):
     """Build one fixture's original bytes before serializing its signed export."""
     stamp = model['trained_timestamp']
     clock = lambda seconds: datetime.fromtimestamp(stamp - seconds, timezone.utc).isoformat()
     weights = [[(float(model['coefficients'][0]) + i + j)/100.0 for j in range(7)] for i in range(4)]
     model.update(features=list(AFFINE_FEATURES), targets=list(AFFINE_LABELS),
                  coefficients=weights, intercept=[0.0]*4,
-                 sources={'freqai/QFMultiTargetRegressor.py': 'a'*64})
+                 sources={'freqai/QFMultiTargetRegressor.py': trainer})
     proof = dict(schema_version=1, pair=model['pair'], trained_cutoff=stamp,
-                 training_source_sha256='a'*64, observer_source_sha256='b'*64,
+                 training_source_sha256=trainer, observer_source_sha256=observer,
                  first_candle_open=clock(15_000), last_candle_open=clock(14_700),
                  dates_sha256='c'*64, date_alignment='SHARED_INDEX',
                  features=dict(shape=[6, 7], columns=list(AFFINE_FEATURES), sha256='d'*64),
@@ -79,8 +81,8 @@ def _native_fit_fixture(model, originals):
                                                filename=model['model_version']+'_metadata.json')}
     model['export_sha256'] = export_digest({k: v for k, v in model.items() if k != 'export_sha256'})
     originals.update({
-        'source_pins.json': canonical(dict(schema_version=1, trainer_source_sha256='a'*64,
-                                           observer_source_sha256='b'*64)),
+        'source_pins.json': canonical(dict(schema_version=1, trainer_source_sha256=trainer,
+                                           observer_source_sha256=observer)),
         model['export_sha256']+'.export.json': json.dumps(model, sort_keys=True).encode(),
         metadata_pin+'.metadata.json': metadata,
     })
@@ -152,7 +154,8 @@ class LiveFirstPreparation(unittest.TestCase):
         self.profile.write_bytes(canonical(settings))
         self.native_originals = {}
 
-    def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1, fit=None):
+    def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1, fit=None,
+                origin='b'*64, trainer='a'*64, observer='b'*64):
         from test_freqtrade_consumer import IntakeFixture
 
         package = Path(tempfile.mkdtemp(dir=self.root))
@@ -169,7 +172,8 @@ class LiveFirstPreparation(unittest.TestCase):
         if trained is not None:
             originals = {}
             model = checkpoint(trained, threshold=threshold, fit=(trained % 1_000) / 100 if fit is None else fit,
-                               signed_files=True, native_originals=originals)
+                               signed_files=True, native_originals=originals, origin=origin, trainer=trainer,
+                               observer=observer)
             evidence.update(json.loads(model['evidence.json']))
             files['strategy.py'] = b'\n'.join(line for line in model['strategy.py'].splitlines()
                                               if not line.startswith(b'EXECUTION_COMMISSION_READ = '))
@@ -254,22 +258,14 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual(record['live_entry_admission']['kind'], PROBE)
         self.consumer.check_live_selection(digest, now=self.now)
 
-    def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):
+    def _live_predecessor(self, digest, record):
         from executor import native_prepare_profile
-        from executor.native_renewal_custody import capture_trainer_originals
 
-        stamp = int(self.now.timestamp())
-        old, files = self.package(trained=stamp - 20)
-        install_holdout_receipt(self.consumer, old, self.profile, files, self.now, self.expiry)
-        incumbent = self.prepare(old)
-        new, files = self.package(trained=stamp - 10)
-        different_recipe, _ = self.package(trained=stamp - 5, threshold=2)
-        changed_fit, changed_files = self.package(trained=stamp - 1, fit=-10)
-        fixed = Path(incumbent['account_gate_scope']['live_switch_file'])
+        fixed = Path(record['account_gate_scope']['live_switch_file'])
         originals = {
             fixed: {'phase': 'ON', 'enabled': True, 'manage_existing': True,
-                    'run_id': incumbent['run_id'], 'package_sha256': old},
-            fixed.with_name('native_live_runtime.json'): {'selected_package_sha256': old},
+                    'run_id': record['run_id'], 'package_sha256': digest},
+            fixed.with_name('native_live_runtime.json'): {'selected_package_sha256': digest},
         }
         original_reader = native_prepare_profile.protected
 
@@ -281,7 +277,57 @@ class LiveFirstPreparation(unittest.TestCase):
             target.chmod(0o600)
             return original_reader(target, **kwargs)
 
-        with patch.object(native_prepare_profile, 'protected', side_effect=read_fixture):
+        return patch.object(native_prepare_profile, 'protected', side_effect=read_fixture)
+
+    def test_r1314_observation_only_migration_needs_exact_new_source_and_originals(self):
+        transition = R1314_TRAINER_OBSERVATION
+        origin, observer = transition['origin'], transition['observer']
+        stamp = int(self.now.timestamp())
+        old, old_files = self.package(trained=stamp-20, origin=origin, trainer=transition['before'])
+        install_holdout_receipt(self.consumer, old, self.profile, old_files, self.now, self.expiry)
+        incumbent = self.prepare(old)
+        new, new_files = self.package(trained=stamp-10, origin=origin, trainer=transition['after'], observer=observer)
+        wrong_source, _ = self.package(trained=stamp-9, origin=origin, trainer='d'*64, observer=observer)
+        wrong_recipe, _ = self.package(trained=stamp-8, origin=origin, trainer=transition['after'], observer=observer,
+                                       threshold=2)
+        wrong_origin, _ = self.package(trained=stamp-7, trainer=transition['after'], observer=observer)
+        with self._live_predecessor(old, incumbent):
+            with self.consumer.connect() as c:
+                c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (old,))
+            for wrong in (wrong_source, wrong_recipe, wrong_origin):
+                with self.subTest(wrong=wrong), self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
+                    self.consumer.plan_live_renewal(wrong, self.profile, now=self.now)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_missing'):
+                self.consumer.plan_live_renewal(new, self.profile, now=self.now)
+            custody = self.consumer.directory / 'native_fit_originals'
+            custody.mkdir(mode=0o700)
+            for name, raw in self.native_originals[new].items():
+                (custody/name).write_bytes(raw)
+            pins = custody/'source_pins.json'
+            good_pins = pins.read_bytes()
+            pins.write_bytes(canonical(dict(json.loads(good_pins), observer_source_sha256='f'*64)))
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_source_pins'):
+                self.consumer.plan_live_renewal(new, self.profile, now=self.now)
+            pins.write_bytes(good_pins)
+            receipt = self.consumer.plan_live_renewal(new, self.profile, now=self.now)
+            path, _ = install_holdout_receipt(self.consumer, new, self.profile, new_files, self.now, self.expiry)
+            path.write_bytes(receipt)
+            admission = self.prepare(new)['live_entry_admission']
+            self.assertEqual(admission['trainer_observation_transition'], transition)
+            self.assertEqual(admission['previous_digest'], old)
+            self.consumer.check_live_selection(new, now=self.now, predecessor=old)
+
+    def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):
+        from executor.native_renewal_custody import capture_trainer_originals
+
+        stamp = int(self.now.timestamp())
+        old, files = self.package(trained=stamp - 20)
+        install_holdout_receipt(self.consumer, old, self.profile, files, self.now, self.expiry)
+        incumbent = self.prepare(old)
+        new, files = self.package(trained=stamp - 10)
+        different_recipe, _ = self.package(trained=stamp - 5, threshold=2)
+        changed_fit, changed_files = self.package(trained=stamp - 1, fit=-10)
+        with self._live_predecessor(old, incumbent):
             with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
                 self.prepare(new)  # A locally selected PREPARED row has not actually run.
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):

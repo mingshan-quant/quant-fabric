@@ -54,7 +54,7 @@ def capture_trainer_originals(registry, pairs, *, owner, trainer_source_sha256, 
         raise ContractError('live_renewal_trainer_fit_unverified') from exc
 
 
-def original_training_sha256(directory, owner, exports):
+def original_training_sha256(directory, owner, exports, *, observer_pin=None):
     """Hash exact export and fit metadata bytes from the separate local store."""
     directory = Path(directory)
     root = directory / 'native_fit_originals'
@@ -66,7 +66,8 @@ def original_training_sha256(directory, owner, exports):
         pins = strict_json(protected(root / 'source_pins.json', owner=owner, maximum=2048))
         if (type(pins) is not dict or set(pins) != _POLICY
                 or type(pins['schema_version']) is not int or pins['schema_version'] != 1
-                or not all(type(pins[k]) is str and _HEX.fullmatch(pins[k]) for k in _POLICY - {'schema_version'})):
+                or not all(type(pins[k]) is str and _HEX.fullmatch(pins[k]) for k in _POLICY - {'schema_version'})
+                or observer_pin is not None and pins['observer_source_sha256'] != observer_pin):
             raise ContractError('live_renewal_training_source_pins')
         originals = {}
         for pair, export in sorted(exports.items()):
