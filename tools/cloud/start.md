@@ -64,6 +64,10 @@ QF_REQUIRE_ASGI=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \
 ```
 
 For entry navigation, run `.work/source-venv/bin/python -I -B tools/validate_current_entry.py`.
+For a PR delta, run `.work/source-venv/bin/python -I -B tools/check_repository_budget.py --base BASE_SHA --head HEAD_SHA`
+with the full, distinct commit SHAs. Responsibility byte changes are observations,
+not an acceptance gate. Existing content, path and file checks still apply; the
+result proves neither semantic approval nor automatic CI adoption.
 If the task calls for the full eight-suite dev baseline, run [validate-dev.sh](validate-dev.sh).
 Avoid repository-wide discovery and bulk imports. Use `git status --short --untracked-files=all`
 to check the working tree after validation. There is no separate application build.
