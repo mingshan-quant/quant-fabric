@@ -174,14 +174,26 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope,
         return {"path": str(path), "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
 
     # History counts and delivery flags can change when retrying the same page.
-    # Preserve only the immutable fields consumed by the existing evaluator.
+    # Preserve immutable evaluator inputs and the original source attribution.
     keys = ("grammar_version", "expression", "observation_clock_seconds",
             "holding_rule", "baseline", "universe_rule", "symbol",
             "decision_delay_seconds", "data_visibility_policy", "candidate_id",
             "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons")
+    legacy_candidate = {k: candidate[k] for k in keys}
+    candidate_original = dict(legacy_candidate, family_id=candidate["family_id"],
+                              source_ref=candidate["source_ref"])
+    if "family_provenance" in candidate:
+        candidate_original["family_provenance"] = candidate["family_provenance"]
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
-        plan["generated_candidate"] = freeze("candidate.json", {k: candidate[k] for k in keys})
+        try:
+            plan["generated_candidate"] = freeze("candidate.json", candidate_original)
+        except ValueError as error:
+            if str(error) != "exclusive_output_conflict:candidate.json":
+                raise
+            # An interrupted legacy writer may already have sealed this exact
+            # candidate and plan. Reuse their original bytes and digest.
+            plan["generated_candidate"] = freeze("candidate.json", legacy_candidate)
         plan["recipe_identity"] = dict(identity, generator_mechanism=candidate["candidate_id"],
                                        return_settings=settings)
         plan["counts_as_new_hypothesis"] = True
@@ -459,7 +471,10 @@ def _configured_member(request):
             or config["max_open_trades"] != 1 or any(exchange.get(k) for k in ("key", "secret", "password"))):
         raise _CoarseFrozenFailure("coarse_supported_recipe")
     settings = config["qf_return_history"]
-    if (set(settings) != {"lookback_hours", "hold_hours", "threshold", "end"}
+    fields = {"lookback_hours", "hold_hours", "threshold", "end"}
+    if settings.get("signal_kind") == "near_high_ratio":
+        fields.add("signal_kind")
+    if (set(settings) != fields
             or any(type(settings[k]) is not int or settings[k] < 1 for k in ("lookback_hours", "hold_hours"))
             or type(settings["threshold"]) not in (int, float) or not math.isfinite(settings["threshold"])):
         raise _CoarseFrozenFailure("coarse_member_coordinates")
@@ -468,6 +483,8 @@ def _configured_member(request):
         common.pop(key)
     for key in ("hold_hours", "threshold"):
         common["qf_return_history"].pop(key)
+    # signal_kind stays in the shared-indicator identity; only holding and
+    # threshold may vary within a prepared block.
     for path_flag in ("--config", "--userdir", "--backtest-directory"):
         if argv.count(path_flag) != 1:
             raise _CoarseFrozenFailure("coarse_native_request")

@@ -30,6 +30,16 @@ def fixture_candidate():
                                   expiry_policy="censor", unfilled_exit_policy="unresolved"))
 
 
+def near_high_candidate(hours=2):
+    candidate = fixture_candidate()
+    candidate['expression'] = dict(op='gte', args=[
+        dict(op='safe_div', zero_policy='unresolved', args=[dict(op='field', name='close'),
+             dict(op='rolling_max', duration_seconds=hours * 3600,
+                  args=[dict(op='field', name='high')])]),
+        dict(op='const', type='ratio', value=.95)])
+    return candidate
+
+
 class GeneratedReturnTests(unittest.TestCase):
     def test_sdk_loader_uses_exact_candle_boundaries_and_restores_original_reader(self):
         from freqtrade.data.history.datahandlers import jsondatahandler as data
@@ -87,6 +97,71 @@ class GeneratedReturnTests(unittest.TestCase):
                 _configured_member(invalid)
             with self.assertRaisesRegex(ValueError, "coarse_config_pin"):
                 _configured_member(prepare("0", config, execution_config_sha256="changed"))
+
+            high_rule = dict(config, qf_return_history=dict(config['qf_return_history'],
+                            signal_kind='near_high_ratio', threshold=.95))
+            high = _configured_member(prepare('1', high_rule))
+            self.assertNotEqual(original[2], high[2])
+            self.assertEqual(high[2], _configured_member(prepare('2', dict(high_rule,
+                qf_return_history=dict(high_rule['qf_return_history'], threshold=.96, hold_hours=18))))[2])
+            with self.assertRaisesRegex(ValueError, 'coarse_member_coordinates'):
+                _configured_member(prepare('3', dict(high_rule,
+                    qf_return_history=dict(high_rule['qf_return_history'], signal_kind='unreviewed'))))
+
+    def test_near_high_translates_only_exact_frozen_expression(self):
+        candidate = near_high_candidate(168)
+        self.assertEqual(from_candidate(candidate), dict(lookback_hours=168, hold_hours=1,
+                         threshold=.95, signal_kind='near_high_ratio'))
+        for mutate in (
+            lambda c: c['expression']['args'][0].update(zero_policy='zero'),
+            lambda c: c['expression']['args'][0]['args'][1]['args'][0].update(name='close'),
+            lambda c: c['expression']['args'][1].update(value=0),
+            lambda c: c['expression']['args'][1].update(value=1.01),
+            lambda c: c['expression'].update(op='gt'),
+        ):
+            changed = deepcopy(candidate)
+            mutate(changed)
+            with self.assertRaisesRegex(ValueError, 'historical_return_candidate_expression'):
+                from_candidate(changed)
+
+    def test_near_high_waits_a_closed_bar_and_ignores_future_highs(self):
+        settings = dict(from_candidate(near_high_candidate()), end='2025-01-02T00:00:00Z')
+        strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                           timeframe='1h', qf_return_history=settings))
+        bars = pd.DataFrame(dict(date=pd.date_range('2025-01-01', periods=7, freq='h', tz='UTC'),
+                                 close=[90, 95, 99, 102, 104, 105, 106],
+                                 high=[100, 100, 100, 110, 110, 110, 110], volume=1))
+        before = strategy.populate_entry_trend(strategy.populate_indicators(bars.copy(), {}), {})
+        self.assertEqual(before['enter_long'].tolist()[:5], [0, 0, 1, 1, 0])
+        self.assertAlmostEqual(before['near_high_ratio'].iloc[2], .95)
+        altered = bars.copy()
+        altered.loc[3:, ['high', 'close']] = 10000
+        after = strategy.populate_entry_trend(strategy.populate_indicators(altered, {}), {})
+        pd.testing.assert_series_equal(before['enter_long'].iloc[:4], after['enter_long'].iloc[:4])
+        self.assertNotEqual(before['near_high_ratio'].iloc[4], after['near_high_ratio'].iloc[4])
+        # The endpoint return stays identical; an interior high can change only
+        # the new path-dependent mechanism, not turn into the old return rule.
+        changed = bars.copy()
+        changed.loc[0, 'high'] = 200
+        result = strategy.populate_entry_trend(strategy.populate_indicators(changed, {}), {})
+        self.assertEqual(result['enter_long'].iloc[2], 0)
+
+    def test_near_high_does_not_bridge_missing_or_invalid_high_bars(self):
+        settings = dict(from_candidate(near_high_candidate(3)), end='2025-01-02T00:00:00Z')
+        strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                           timeframe='1h', qf_return_history=settings))
+        bars = pd.DataFrame(dict(date=pd.date_range('2025-01-01', periods=9, freq='h', tz='UTC'),
+                                 close=99., high=100., volume=1))
+        for value in (float('nan'), float('inf'), 0, -1):
+            changed = bars.copy()
+            changed.loc[3, 'high'] = value
+            result = strategy.populate_indicators(changed, {})
+            self.assertTrue(result['near_high_ratio'].iloc[4:7].isna().all())
+            self.assertAlmostEqual(result['near_high_ratio'].iloc[7], .99)
+        missing = bars.drop(index=3).reset_index(drop=True)
+        result = strategy.populate_indicators(missing, {})
+        self.assertTrue(result['near_high_ratio'].iloc[3:6].isna().all())
+        self.assertAlmostEqual(result['near_high_ratio'].iloc[6], .99)
 
     def test_exact_expression_rejects_an_unsupported_exit_or_clock(self):
         original = fixture_candidate()

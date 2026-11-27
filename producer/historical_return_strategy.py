@@ -1,4 +1,4 @@
-"""Single-market delayed closed-return rules for the native research backtester."""
+"""Single-market delayed closed-price rules for the native research backtester."""
 
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -26,7 +26,7 @@ def precise_sdk_json_candles():
 
 
 def from_candidate(candidate):
-    """Translate this expression exactly. Leave other typed rules unsupported."""
+    """Translate the two supported shapes exactly; keep old return settings stable."""
     if (candidate["grammar_version"] != "typed_expression/v1"
             or candidate["cross_sectional"] is not False or candidate["baseline"] != "flat"
             or candidate["observation_clock_seconds"] != 3600
@@ -35,17 +35,32 @@ def from_candidate(candidate):
         raise ValueError("historical_return_candidate_clock")
     expression = candidate["expression"]
     args = expression.get("args") if type(expression) is dict else None
-    if type(args) is not list or len(args) != 2 or expression.get("op") != "gt":
+    if type(args) is not list or len(args) != 2 or expression.get("op") not in {"gt", "gte"}:
         raise ValueError("historical_return_candidate_expression")
     observed, threshold = args
     if type(observed) is not dict or type(threshold) is not dict:
         raise ValueError("historical_return_candidate_expression")
-    seconds = observed.get("duration_seconds")
     level = threshold.get("value")
-    if (observed != {"op": "past_return", "duration_seconds": seconds,
-                            "args": [{"op": "field", "name": "close"}]}
-            or threshold != {"op": "const", "type": "ratio", "value": level}
+    if (threshold != {"op": "const", "type": "ratio", "value": level}
             or type(level) not in (int, float) or not math.isfinite(level)):
+        raise ValueError("historical_return_candidate_expression")
+    settings = {}
+    if expression["op"] == "gt":
+        seconds = observed.get("duration_seconds")
+        expected = {"op": "past_return", "duration_seconds": seconds,
+                    "args": [{"op": "field", "name": "close"}]}
+    else:
+        operands = observed.get("args")
+        peak = operands[1] if type(operands) is list and len(operands) == 2 else {}
+        seconds = peak.get("duration_seconds") if type(peak) is dict else None
+        expected = {"op": "safe_div", "zero_policy": "unresolved", "args": [
+            {"op": "field", "name": "close"},
+            {"op": "rolling_max", "duration_seconds": seconds,
+             "args": [{"op": "field", "name": "high"}]}]}
+        if not 0 < level <= 1:
+            raise ValueError("historical_return_candidate_expression")
+        settings["signal_kind"] = "near_high_ratio"
+    if observed != expected:
         raise ValueError("historical_return_candidate_expression")
     holding = candidate["holding_rule"]
     duration = holding.get("duration_seconds") if type(holding) is dict else None
@@ -54,7 +69,8 @@ def from_candidate(candidate):
                     "unfilled_exit_policy": "unresolved"}
             or any(type(n) is not int or n < 3600 or n % 3600 for n in (seconds, duration))):
         raise ValueError("historical_return_candidate_holding")
-    return {"lookback_hours": seconds // 3600, "hold_hours": duration // 3600, "threshold": level}
+    return {"lookback_hours": seconds // 3600, "hold_hours": duration // 3600,
+            "threshold": level, **settings}
 
 
 def _same_reported_price(order_price, trade_price):
@@ -123,8 +139,12 @@ class QFHistoricalReturn(IStrategy):
                 or config.get("timeframe") != self.timeframe):
             raise ValueError("historical_return_backtest_only")
         settings = config.get("qf_return_history", {})
-        if set(settings) != {"lookback_hours", "hold_hours", "threshold", "end"}:
+        fields = {"lookback_hours", "hold_hours", "threshold", "end"}
+        if settings.get("signal_kind") == "near_high_ratio":
+            fields.add("signal_kind")
+        if set(settings) != fields:
             raise ValueError("historical_return_configuration")
+        self.signal_kind = settings.get("signal_kind", "past_return")
         self.lookback_hours = settings["lookback_hours"]
         self.hold_hours = settings["hold_hours"]
         self.threshold = settings["threshold"]
@@ -136,6 +156,19 @@ class QFHistoricalReturn(IStrategy):
         if dates.tz is None or dates.has_duplicates or not dates.is_monotonic_increasing:
             raise ValueError("historical_return_candle_clock")
         close = pd.to_numeric(dataframe["close"], errors="coerce")
+        if self.signal_kind == "near_high_ratio":
+            # The signal consumes only complete high bars ending at t-1.
+            # Freqtrade enters on t+1, preserving the full closed-bar delay.
+            high = pd.to_numeric(dataframe["high"], errors="coerce").shift(1)
+            peak = high.rolling(self.lookback_hours, min_periods=self.lookback_hours).max()
+            valid_high = (np.isfinite(high) & high.gt(0)).astype(int)
+            contiguous = dataframe["date"].diff().eq(pd.Timedelta(hours=1)).astype(int)
+            valid = valid_high.rolling(self.lookback_hours).sum().eq(self.lookback_hours)
+            valid &= contiguous.rolling(self.lookback_hours).sum().eq(self.lookback_hours)
+            recent = close.shift(1)
+            valid &= np.isfinite(recent) & recent.gt(0)
+            dataframe["near_high_ratio"] = (recent / peak).where(valid)
+            return dataframe
         # Volume is absent from the frozen price expression, including on
         # a valid closed bar whose volume is zero.
         recent, past = close.shift(1), close.shift(1 + self.lookback_hours)
@@ -151,8 +184,14 @@ class QFHistoricalReturn(IStrategy):
         # Freqtrade consumes the signal on the next bar. An opportunity whose
         # fixed exit cannot be observed inside the window is censored.
         known_exit = dataframe["date"] + pd.Timedelta(hours=1 + self.hold_hours) < self.end
-        dataframe["enter_long"] = (known_exit & dataframe["closed_return"].gt(self.threshold)).astype(int)
-        dataframe["enter_tag"] = "historical_delayed_closed_return"
+        if self.signal_kind == "near_high_ratio":
+            signal = dataframe["near_high_ratio"].ge(self.threshold)
+            tag = "historical_delayed_near_high"
+        else:
+            signal = dataframe["closed_return"].gt(self.threshold)
+            tag = "historical_delayed_closed_return"
+        dataframe["enter_long"] = (known_exit & signal).astype(int)
+        dataframe["enter_tag"] = tag
         return dataframe
 
     def populate_exit_trend(self, dataframe, metadata):

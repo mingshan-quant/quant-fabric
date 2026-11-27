@@ -55,6 +55,7 @@ class QFFrozenReturnPaper(QFHistoricalReturn):
         self._start = datetime.fromisoformat(frozen["forward_start"].replace("Z", "+00:00"))
         self.end = datetime.fromisoformat(frozen["observation_end"].replace("Z", "+00:00"))
         settings = frozen["settings"]
+        self.signal_kind = settings.get("signal_kind", "past_return")
         self.lookback_hours = settings["lookback_hours"]
         self.hold_hours = settings["hold_hours"]
         self.threshold = settings["threshold"]

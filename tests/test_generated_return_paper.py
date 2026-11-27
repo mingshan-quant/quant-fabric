@@ -62,6 +62,7 @@ class GeneratedReturnPaper(unittest.TestCase):
         universe = dict(schema="pit_universe/v1", source_kind="historical_events", coverage="complete",
                         events=[dict(symbol="BTCUSDT", exchange="binance_usdm", market="perpetual", quote="USDT",
                                      effective_at="2026-09-01T00:00:00Z", known_at="2026-09-01T00:00:00Z", eligible=True)])
+        self.campaign, self.universe = spec, universe
         candidate = generator.generate_page(spec, universe, [], limit=1)["candidates"][0]
         self.assertEqual(candidate["status"], "PROPOSED")
         self.trial = candidate["trial_id"]
@@ -125,6 +126,44 @@ class GeneratedReturnPaper(unittest.TestCase):
                              backtest.custom_exit("BTC/USDT:USDT", trade, when, 100, 0))
         self.assertEqual(forward.custom_exit("BTC/USDT:USDT", trade, opened + timedelta(hours=6), 100, 0),
                          "historical_return_duration")
+
+    def test_external_near_high_paper_keeps_historical_signal_instead_of_return_fallback(self):
+        campaign = deepcopy(self.campaign)
+        campaign['families'] = [dict(family_id='distance_to_week_high_continuation',
+            source_ref='https://wp.ffu.vse.cz/pdfs/wps/2023/01/03.pdf',
+            expression=dict(op='gte', args=[dict(op='safe_div', args=[dict(op='field', name='close'),
+                dict(op='rolling_max', duration='6h', args=[dict(op='field', name='high')])]),
+                dict(op='const', type='ratio', value=.95)]), parameter_grid={}, baseline='flat')]
+        candidate, = generator.generate_page(campaign, self.universe, [], limit=1)['candidates']
+        self.trial = candidate['trial_id']
+        path = self.root / 'CANDIDATE.json'
+        raw = paper._raw(candidate)
+        path.write_bytes(raw)
+        self.plan['generated_candidate'] = dict(path=str(path), bytes=len(raw), sha256=paper._hash(raw))
+        self.plan['recipe_identity'].update(generator_mechanism=candidate['candidate_id'],
+                                          return_settings=original.from_candidate(candidate))
+        self.plan_path.write_bytes(paper._raw(self.plan))
+        result = self.prepare()
+        _, forward = self.load(result)
+        self.assertEqual(forward.signal_kind, 'near_high_ratio')
+        settings = dict(original.from_candidate(candidate), end=END)
+        backtest = original.QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST,
+                                                   timeframe='1h', qf_return_history=settings))
+        dates = pd.date_range('2026-12-31T12:00:00Z', '2027-01-04T03:00:00Z', freq='h')
+        close = [100 + i for i in range(len(dates))]
+        high = [value * 2 if i % 12 == 0 else value + 1 for i, value in enumerate(close)]
+        frame = pd.DataFrame(dict(date=dates, close=close, high=high, volume=1))
+        past = backtest.populate_entry_trend(backtest.populate_indicators(frame.copy(), {}), {})
+        future = forward.populate_entry_trend(forward.populate_indicators(frame.copy(), {}), {})
+        active = dates + pd.Timedelta(hours=1) >= pd.Timestamp(START)
+        pd.testing.assert_series_equal(past.loc[active, 'near_high_ratio'], future.loc[active, 'near_high_ratio'])
+        pd.testing.assert_series_equal(past.loc[active, 'enter_long'], future.loc[active, 'enter_long'])
+        self.assertGreater(int(future['enter_long'].sum()), 0)
+        self.assertGreater(int((future.loc[active, 'enter_long'] == 0).sum()), 0)
+        self.assertEqual(future.loc[~active, 'enter_long'].sum(), 0)
+        frozen = json.loads((Path(result['config_path']).parent / 'strategies/FORWARD.json').read_bytes())
+        self.assertEqual(frozen['settings']['signal_kind'], 'near_high_ratio')
+        self.assertEqual(frozen['economic_qualification'], 'NOT_GRANTED')
 
     def test_current_closed_bar_required_and_expiry_never_opens_but_still_exits(self):
         _, strategy = self.load(self.prepare())

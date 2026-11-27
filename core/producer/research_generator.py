@@ -573,7 +573,20 @@ def _prepare(spec, universe):
         semantic_template = {"expression": family["expression"], "grid": grid, "baseline": family["baseline"]}
         families.append({"family": family, "grid": grid, "dimensions": dimensions,
                          "size": math.prod(len(v) for v in dimensions), "template": semantic_template})
-    families = list({_json(f["template"]): f for f in families}.values())
+    grouped = {}
+    for entry in families:
+        grouped.setdefault(_json(entry["template"]), []).append(entry)
+    families = []
+    for entries in grouped.values():
+        entry = dict(entries[0])
+        origins = _unique([{"family_id": item["family"].get("family_id"),
+                            "source_ref": item["family"].get("source_ref")} for item in entries])
+        if len(origins) > 1:
+            # Sources describe one scientific template; they neither create
+            # extra trials nor depend on the order in which cards arrived.
+            entry["family"] = {**entry["family"], **origins[0]}
+            entry["family_provenance"] = origins
+        families.append(entry)
     families.sort(key=lambda f: _json(f["template"]))
     if not families:
         raise ValueError("at least one family required")
@@ -680,6 +693,8 @@ def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverag
     return {**strategy, "candidate_id": candidate_id, "trial_id": trial_id,
             "campaign_id": spec.get("campaign_id"), "revision": spec.get("revision"),
             "family_id": family.get("family_id"), "source_ref": family.get("source_ref"),
+            **({"family_provenance": [dict(origin) for origin in entry["family_provenance"]]}
+               if "family_provenance" in entry else {}),
             "parameters": parameters, "membership_intervals": membership, "cross_sectional": xs,
             "dependency_membership_intervals": dependency_membership,
             "status": "DATA_PENDING" if pending else "PROPOSED",
