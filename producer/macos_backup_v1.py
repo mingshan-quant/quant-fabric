@@ -1438,14 +1438,59 @@ def captured_inventory(meta):
   namespaces=dict(sorted(groups.items())),namespace_overflow=overflow,
   largest_files=[dict(path=name,bytes=size)for size,name in largest])
 
+def retain_interrupted_capture(directory,prior,run,docker,before):
+ """Only an explicitly selected, stopped capture may give way to a new run."""
+ need(hexval(run,32)and prior.get("run_id")==run and prior.get("state")=="INSPECT_REQUIRED",
+  "CAPTURE_RESUME_RUN")
+ evidence=decode(read_file(directory/"capture.stderr.json",65536))
+ stderr=read_file(directory/"capture.stderr.raw",65536)
+ need(evidence.get("run_id")==run and evidence.get("phase")=="capture"
+  and evidence.get("bytes")==len(stderr) and evidence.get("sha256")==sha(stderr),"CAPTURE_RESUME_DIAGNOSTIC")
+ timed_out=(prior.get("reason")=="DOCKER_RESULT_UNKNOWN"and evidence.get("exception_type")=="TimeoutExpired"
+  and evidence.get("partial") is True and evidence.get("returncode") is None
+  and evidence.get("timeout_seconds")==MINI_PHASE_TIMEOUT["capture"])
+ exited=(prior.get("reason")=="MINI_CAPTURE_DEADLINE"and evidence.get("returncode")==MINI_CAPTURE_TIMEOUT_EXIT
+  and evidence.get("partial") is False)
+ need(timed_out or exited,"CAPTURE_RESUME_PHASE")
+ need(prior.get("instance")==before,"CAPTURE_RESUME_INSTANCE_CHANGED")
+ need(not any(os.path.lexists(directory/(run+suffix))for suffix in
+  (".captured.tar.gz",".tar.gz",".verified.json")),"CAPTURE_RESUME_LATER_ARTIFACT")
+ partial=directory/(run+".partial")
+ with archive_reader(partial)as archive:
+  identity=ident(os.fstat(archive.fileno()))
+  need(0<=identity[2]<=MINI_LIMITS["archive"],"CAPTURE_RESUME_PARTIAL_BOUND")
+  for purpose in MINI_PHASES:
+   name="qf-backup-"+purpose+"-"+run
+   result=docker.call(["inspect","--type","container","--format","{{.Id}}",name])
+   need(result.returncode==1 and not result.stdout.strip()
+    and (result.stderr or b"").strip().lower()==("Error response from daemon: No such container: "+name).lower().encode(),
+    "CAPTURE_RESUME_HELPER_UNKNOWN")
+  result=docker.call(["ps","-a","--no-trunc","--filter","label=qf.backup.run_id="+run,"--format","{{.ID}}"])
+  need(result.returncode==0 and not result.stdout.strip(),"CAPTURE_RESUME_HELPER_UNKNOWN")
+  name="qf-backup-restore-"+run
+  result=docker.call(["volume","inspect","--format","{{.Name}}",name])
+  need(result.returncode==1 and not result.stdout.strip()
+   and (result.stderr or b"").strip().lower()==("Error response from daemon: get "+name+": no such volume").lower().encode(),
+   "CAPTURE_RESUME_RESTORE_UNKNOWN")
+  partial_pin=archive_pin(partial)
+ retained=wire(dict(run_id=run,original=prior,diagnostic=evidence,stderr_b64=base64.b64encode(stderr).decode(),
+  partial=partial.name,partial_identity=identity,partial_pin=partial_pin))
+ receipt=directory/(run+".interrupted-capture.json")
+ if not os.path.lexists(receipt):exclusive(receipt,retained)
+ need(read_file(receipt,1048576)==retained,"CAPTURE_RESUME_ORIGINAL_CHANGED")
+ return dict(run_id=run,receipt=receipt.name,sha256=sha(retained))
+
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None,
-         model_source_manifest=None):
+         model_source_manifest=None,resume_capture=None):
  directory=private_dir(directory)
  with backup_lock(directory):
   statepath=directory/"RUN_STATE.json"
+  prior_raw=None
   if statepath.exists():
-   prior=decode(read_file(statepath,524288))
-   need(prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
+   prior_raw=read_file(statepath,524288);prior=decode(prior_raw)
+   if resume_capture is None:
+    need(prior.get("state")in("VERIFIED","FAILED","WAIT_BUSY","WAIT_DEPENDENCY"),"PRIOR_UNKNOWN_INSPECT_ONLY")
+  else:need(resume_capture is None,"CAPTURE_RESUME_RUN")
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
   selected=selector(plist,allow_stopped=True)
   docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d),model_source_manifest)
@@ -1459,10 +1504,12 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   source_check=(before["manifest"],before["source"],before["image"])if before.get("capture_mode")=="OFFLINE_NO_WRITERS"else None
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
+  if resume_capture is not None:
+   state["resumed_capture"]=retain_interrupted_capture(directory,prior,resume_capture,docker,before)
   if unsigned_source:state['unsigned_journal_source']=unsigned_source
   if paper:state["paper_source"]=paper
   if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
-  cas(statepath,wire(state),sha(read_file(statepath,524288))if statepath.exists()else None)
+  cas(statepath,wire(state),sha(prior_raw)if prior_raw is not None else None)
   partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz")
   volume="qf-backup-restore-"+run;volume_known=False
   def status(name,reason=None):
@@ -2476,8 +2523,12 @@ def main(argv=None):
  parser.add_argument("--hub-ssh-config",type=Path);parser.add_argument("--paper-volume")
  parser.add_argument("--paper-prospective",nargs=2,metavar=("VOLUME","COHORT"))
  parser.add_argument("--paper-model-source-manifest",metavar="SHA256")
- parser.add_argument("--unsigned-journal-volume");args=parser.parse_args(argv)
+ parser.add_argument("--unsigned-journal-volume")
+ parser.add_argument("--resume-capture",metavar="RUN_ID")
+ args=parser.parse_args(argv)
  if args.stale_after_seconds<=0:parser.error("--stale-after-seconds must be positive")
+ if args.resume_capture is not None and (not args.once or args.hub_ssh_config or not hexval(args.resume_capture,32)):
+  parser.error("--resume-capture requires --once, a Mini run ID and no Hub operation")
  def report_failure(value,hub=False):
   code=value.get('reason',value['state']);value['alarm_delivery']='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN'
   hub=hub or code.startswith('HUB_')
@@ -2492,14 +2543,14 @@ def main(argv=None):
   except Exception as error:value['stale_backup']=dict(state='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
   return value
  startup_alarm=None
- if args.once:
+ if args.once and args.resume_capture is None:
   try:notify_failure(args.backup_dir,args.alert_gh)
   except Exception as error:
    startup_alarm=dict(alarm_delivery='UNKNOWN',reason=getattr(error,'code',type(error).__name__))
  try:
   capture_options=dict(paper_volume=args.paper_volume,paper_prospective=args.paper_prospective,
                        unsigned_journal_volume=args.unsigned_journal_volume,model_source_manifest=args.paper_model_source_manifest)
-  v=inspect_backup(args.agent_plist,args.backup_dir,**capture_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,**capture_options)
+  v=inspect_backup(args.agent_plist,args.backup_dir,**capture_options)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt,resume_capture=args.resume_capture,**capture_options)
   if args.hub_ssh_config and args.inspect:
    hub=args.backup_dir/'hub';v['hub']={}
    for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
@@ -2507,7 +2558,8 @@ def main(argv=None):
  except Exception as e:
   v=dict(state='WAIT_BUSY'if isinstance(e,Refusal)and e.code=='BACKUP_LOCK_BUSY'else'INSPECT_REQUIRED',reason=e.code if isinstance(e,Refusal)else'BACKUP_REFUSED',
    run_id=getattr(e,'backup_run_id',None)or'UNKNOWN',alarm_delivery='NOT_CONFIGURED'if args.alert_gh is None else'UNKNOWN')
- if args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY'):report_failure(v)
+ if (args.once and v['state']not in('VERIFIED','WAIT_BUSY','WAIT_DEPENDENCY')
+  and (args.resume_capture is None or hexval(v.get('run_id'),32))):report_failure(v)
  if args.once and v['state']=='WAIT_BUSY':report_busy(v)
  # Serial sources retain their own locks and prerequisites; neither needs the other's success.
  if args.once and args.hub_ssh_config:
