@@ -143,12 +143,13 @@ def observe_backtests(path, binding):
     from freqtrade.persistence import LocalTrade
     if freqtrade.__version__ != "2026.10":
         raise ValueError("observation_sdk_not_verified")
-    names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop")
+    names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop",
+             "_enter_trade", "_collate_rejected")
     originals = {name: getattr(B.Backtesting, name) for name in names}
     path = Path(path)
     digest = hashlib.sha256()
     size = count = 0
-    active = None
+    active = entry_context = None
     logical_limit = MAX_LOGICAL_BYTES if observation_name(binding).endswith('.gz') else MAX_BYTES
     with _observation_writer(path, binding) as stream:
         def emit(record, *, terminal=False):
@@ -259,15 +260,46 @@ def observe_backtests(path, binding):
                     previous = at
                 yield value
 
+        def entry_events(engine, pair, row):
+            if (entry_context is not None and entry_context[0] is engine
+                    and entry_context[1] == pair and entry_context[2] is row):
+                return entry_context[4]
+            return None
+
+        def enter_trade(engine, pair, row, direction, *args, **kwargs):
+            trade = originals["_enter_trade"](engine, pair, row, direction, *args, **kwargs)
+            events = entry_events(engine, pair, row)
+            existing = args[1] if len(args) > 1 else kwargs.get("trade")
+            if events is not None and direction == entry_context[3] and existing is None:
+                events.append(dict(branch="ENTRY_CALL_RETURNED", trade_id=None if trade is None else trade.id))
+            return trade
+
+        def collate_rejected(engine, pair, row):
+            result = originals["_collate_rejected"](engine, pair, row)
+            events = entry_events(engine, pair, row)
+            if events is not None:
+                events.append(dict(branch="NO_TRADE_SLOT"))
+            return result
+
         def loop(engine, row, pair, current_time, trade_dir, can_enter):
+            nonlocal entry_context
             def orders():
                 return {(trade.id, order.id): order.to_json(trade.entry_side,minified=False)
                     for trade in LocalTrade.bt_trades_open_pp[pair] for order in trade.orders}
             before = orders()
-            result = originals["backtest_loop"](engine, row, pair, current_time, trade_dir, can_enter)
+            previous_entry = entry_context
+            events = []
+            entry_context = None if trade_dir is None else (engine, pair, row, trade_dir, events)
+            try:
+                result = originals["backtest_loop"](engine, row, pair, current_time, trade_dir, can_enter)
+            finally:
+                entry_context = previous_entry
             after = orders()
             if trade_dir is not None or before != after:
+                # Empty entry_events means the native entry/slot branches were not observed.
+                # It does not explain pair locks, price checks or other skipped paths.
                 emit(dict(kind="OUTCOME", pair=pair, at=_at(current_time), direction=trade_dir,
+                    entry_events=events,
                     can_enter=can_enter, order_state_changed=before != after,
                     new_order_ids=[list(key) for key in after.keys()-before.keys()],
                     changed_orders=[dict(trade_id=key[0],native_order=value) for key,value in after.items()
@@ -278,7 +310,7 @@ def observe_backtests(path, binding):
             return result
 
         try:
-            for name, method in zip(names, (backtest, ohlcv, generator, loop)):
+            for name, method in zip(names, (backtest, ohlcv, generator, loop, enter_trade, collate_rejected)):
                 setattr(B.Backtesting, name, method)
             yield
         finally:
