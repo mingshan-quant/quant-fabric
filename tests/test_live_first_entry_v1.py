@@ -402,6 +402,48 @@ class LiveFirstPreparation(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
             verified_holdout_decision(freeze, evaluation, native, files, self.now)
 
+    def test_holdout_publisher_uses_custody_and_preserves_the_original_on_retry(self):
+        from contextlib import nullcontext
+        from executor.live_ctl import Controller
+
+        digest, files = self.package()
+        path, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        path.unlink()
+        approved = body['original_sha256']
+        evaluation = path.parent / 'originals' / (approved + '.json')
+        original = evaluation.read_bytes()
+        controller = Controller(root=self.root, clock=lambda: self.now)
+        source = 'd' * 40
+        with (patch.object(controller, '_admission_publisher', side_effect=lambda *_: nullcontext((self.consumer, self.profile))),
+              patch.object(controller, 'holdout_custody_ready') as isolated):
+            isolated.side_effect = ValueError('fixture_unisolated_intake')
+            with self.assertRaisesRegex(ValueError, 'fixture_unisolated_intake'):
+                controller.holdout_receipt(source, digest, approved)
+            isolated.side_effect = None
+            evaluation.write_bytes(original + b' ')
+            with self.assertRaisesRegex(ContractError, 'live_holdout_original_changed'):
+                controller.holdout_receipt(source, digest, approved)
+            evaluation.write_bytes(original)
+            self.assertFalse(path.exists())
+            conflict = canonical(dict(body, valid_until=self.now.isoformat()))
+            path.write_bytes(conflict)
+            with self.assertRaisesRegex(ContractError, 'live_holdout_protected_receipt_conflict'):
+                controller.holdout_receipt(source, digest, approved)
+            self.assertEqual(path.read_bytes(), conflict)
+            path.unlink()
+            receipt = controller.holdout_receipt(source, digest, approved)
+            self.assertEqual(path.read_bytes(), canonical(body))
+            self.assertEqual(receipt['receipt_sha256'], sha256(path.read_bytes()))
+            with self.consumer.connect() as connection:
+                self.assertEqual(connection.execute('SELECT count(*) FROM runs').fetchone(), (0,))
+            record = self.prepare(digest)
+            self.assertEqual(record['live_entry_admission']['receipt_sha256'], receipt['receipt_sha256'])
+            self.assertEqual(controller.holdout_receipt(source, digest, approved), receipt)
+            path.unlink()
+            with self.assertRaisesRegex(ContractError, 'live_holdout_receipt_existing_run'):
+                controller.holdout_receipt(source, digest, approved)
+            self.assertFalse(path.exists())
+
     def _live_predecessor(self, digest, record):
         from executor import native_prepare_profile
 

@@ -21,7 +21,7 @@ from producer.contract_v1 import (ContractError, canonical, identity_hash, sha25
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
 from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending, is_forward_checkpoint,
-                                          protected_first_entry, rolling_checkpoint_identity)
+                                          protected_first_entry, rolling_checkpoint_identity, verified_holdout_decision)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
                                                projection, FrozenMetadataError)
 
@@ -463,6 +463,50 @@ class Consumer:
         """Return the exact receipt bytes to a separate protected local writer."""
         inputs = self._live_renewal_inputs(digest, native_profile, now)
         return self._live_renewal_receipt(digest, *inputs, now)
+
+    def publish_live_holdout(self, digest, native_profile, *, now, evaluation_sha256):
+        """Publish from the separately custodied evaluation under the selection lock."""
+        from executor.engineering_source_v1 import publish_nonce
+        from executor.native_prepare_profile import execution_run_id, protected
+
+        if type(digest) is not str or not HEX.fullmatch(digest):
+            raise ContractError('consumer_package_hash')
+        with self.connect() as connection:
+            existing = connection.execute('SELECT record FROM runs WHERE digest=?', (digest,)).fetchone()
+        manifest, files = self._verified_package(digest, now)
+        version = _json_data(files['evidence.json'])['freqtrade_version']
+        run_id = execution_run_id(digest, version, 'LIVE')
+        profile, _ = self._candidate_profile(digest, manifest, files, native_profile, run_id, 'LIVE', version, now, None)
+        _current_commission_policy(manifest, files, profile['account_gate_scope'])
+        record = dict(profile, package_sha256=digest, expires_at=manifest['expires_at'])
+        target = self.live_entry_receipt_path(digest)
+        owner = self.db.stat().st_uid
+        directory = target.parent
+        identity = directory.lstat()
+        if (owner != os.geteuid() or not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
+                or identity.st_mode & 0o022 or directory.resolve() != directory):
+            raise ContractError('live_entry_receipt_directory')
+        originals = self._holdout_originals(target, owner, evaluation_sha256)
+        raw = canonical(dict(schema_version=1, kind=HOLDOUT, package_sha256=digest,
+            profile_sha256=record['native_profile_sha256'], evidence_sha256=sha256(files['evidence.json']),
+            original_sha256=evaluation_sha256, valid_until=manifest['expires_at'],
+            decision=verified_holdout_decision(*originals, files, now)))
+        proof = protected_first_entry(raw, record, files, now, holdout=originals)
+        if existing is not None and json.loads(existing[0]).get('live_entry_admission') != proof:
+            raise ContractError('live_holdout_receipt_existing_run')
+        try:
+            saved = protected(target, owner=owner, maximum=8192)
+        except FileNotFoundError:
+            if existing is not None:
+                raise ContractError('live_holdout_receipt_existing_run') from None
+            try:
+                publish_nonce(target, raw)
+            except FileExistsError:
+                pass
+            saved = protected(target, owner=owner, maximum=8192)
+        if saved != raw:
+            raise ContractError('live_holdout_protected_receipt_conflict')
+        return proof['receipt_sha256']
 
     def publish_live_renewal(self, digest, native_profile, *, now, expected_original_sha256, expected_predecessor,
                              captures=None):

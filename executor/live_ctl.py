@@ -108,9 +108,12 @@ class Controller:
             need(path.resolve()==path and sha256(path.read_bytes())==expected,'release_content_changed')
         return d
 
-    def renewal_receipt(self, source, digest, original_sha256, previous, captures):
-        """Hold the existing selection lock while accepting a separate captured original."""
+    @contextmanager
+    def _admission_publisher(self, source, kind, required):
         from executor.freqtrade_consumer import _ClosingConnection
+
+        def read_database(path):
+            return sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
 
         class ReadOnlyIntake(Intake):
             def __init__(self, database):
@@ -118,32 +121,68 @@ class Controller:
                 self.directory = database.parent
 
             def connect(self):
-                return sqlite3.connect(self.db.as_uri() + '?mode=ro', uri=True, factory=_ClosingConnection)
+                return read_database(self.db)
+
+        class ReadOnlyConsumer(Consumer):
+            def connect(self):
+                return read_database(self.db)
 
         with selection_lock(self.root):
             deployment = self.deployment()
             release = Path(deployment['release_root'])
             need(source == deployment['source_commit'] and Path(__file__).resolve().parents[1] == release,
-                 'renewal_publisher_release_changed')
+                 kind + '_publisher_release_changed')
             manifest = read_fixed(release / 'SOURCE_MANIFEST.json', 0, 50000)
             members = manifest.get('files', manifest.get('file_sha256'))
-            need({'executor/live_ctl.py', 'executor/native_renewal_custody.py', 'executor/freqtrade_consumer.py',
-                  'executor/live_first_entry_v1.py', 'producer/freqai_fit_observation.py',
+            need(required | {'executor/live_ctl.py', 'executor/freqtrade_consumer.py', 'executor/live_first_entry_v1.py',
                   'executor/engineering_source_v1.py', 'live-profile.json'} <= members.keys(),
-                 'renewal_publisher_release_scope')
+                 kind + '_publisher_release_scope')
             ledgers = self.root / '14_ledgers'
             intake = ledgers / 'research_intake_v1/intake.sqlite3'
-            consumer = Consumer.__new__(Consumer)
+            consumer = ReadOnlyConsumer.__new__(ReadOnlyConsumer)
             consumer.directory = ledgers / 'research_live_consumer_v1'
             consumer.db = consumer.directory / 'consumer.sqlite3'
             for path in (intake, consumer.db):
                 info = path.lstat()
                 need(path.resolve() == path and stat.S_ISREG(info.st_mode) and info.st_uid == 0
-                     and info.st_nlink == 1 and not info.st_mode & 0o022, 'renewal_publisher_ledger_boundary')
+                     and info.st_nlink == 1 and not info.st_mode & 0o022, kind + '_publisher_ledger_boundary')
             consumer.intake = ReadOnlyIntake(intake)
-            pin = consumer.publish_live_renewal(digest, release / 'live-profile.json', now=self.clock(),
+            yield consumer, release / 'live-profile.json'
+
+    def renewal_receipt(self, source, digest, original_sha256, previous, captures):
+        """Hold the existing selection lock while accepting a separate captured original."""
+        required = {'executor/native_renewal_custody.py', 'producer/freqai_fit_observation.py'}
+        with self._admission_publisher(source, 'renewal', required) as (consumer, profile):
+            pin = consumer.publish_live_renewal(digest, profile, now=self.clock(),
                 expected_original_sha256=original_sha256, expected_predecessor=previous, captures=captures)
         return {'state': 'CUSTODIED_RENEWAL_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
+
+    def holdout_custody_ready(self, directory):
+        """Check the intake process's actual isolation before using its separate originals."""
+        command = ['/usr/bin/systemctl', 'show', 'cloud-hub-api-tls.service', '--property=MainPID', '--value']
+        pid = self.run(command).stdout.decode().strip()
+        need(pid.isascii() and pid.isdigit() and int(pid) > 1, 'holdout_intake_not_running')
+        proc = Path('/proc') / pid
+        flags = {}
+        for line in (proc / 'status').read_text().splitlines():
+            key, _, value = line.partition(':')
+            if key in ('CapEff', 'CapBnd', 'NoNewPrivs', 'Seccomp'):
+                flags[key] = int(value.strip(), 16 if key.startswith('Cap') else 10)
+        need(flags == dict(CapEff=0, CapBnd=0, NoNewPrivs=1, Seccomp=2), 'holdout_intake_isolation_missing')
+        for path in (Path('/proc'), directory):
+            host = path.stat()
+            masked = (proc / 'root' / path.relative_to('/')).stat()
+            need(stat.S_IMODE(masked.st_mode) == 0
+                 and (host.st_dev, host.st_ino) != (masked.st_dev, masked.st_ino), 'holdout_intake_custody_visible')
+        need(self.run(command).stdout.decode().strip() == pid, 'holdout_intake_changed')
+
+    def holdout_receipt(self, source, digest, evaluation_sha256):
+        need(re.fullmatch('[0-9a-f]{40}', source) and all(re.fullmatch('[0-9a-f]{64}', item)
+             for item in (digest, evaluation_sha256)), 'holdout_receipt_identity')
+        with self._admission_publisher(source, 'holdout', set()) as (consumer, profile):
+            self.holdout_custody_ready(consumer.live_entry_receipt_path(digest).parent)
+            pin = consumer.publish_live_holdout(digest, profile, now=self.clock(), evaluation_sha256=evaluation_sha256)
+        return {'state': 'CUSTODIED_HOLDOUT_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
 
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
@@ -324,10 +363,16 @@ def main():
     need(os.geteuid()==0,'root_required')
     args = sys.argv[1:]
     renewal = len(args) == 7 and args[0] == 'renewal-receipt'
-    need(args in (['on'], ['off'], ['status']) or renewal, 'fixed_command_only')
+    holdout = len(args) == 4 and args[0] == 'holdout-receipt'
+    need(args in (['on'], ['off'], ['status']) or renewal or holdout, 'fixed_command_only')
     c=Controller()
     try:
-        result = renewal_command(c, args[1:], sys.stdin.buffer) if renewal else getattr(c, args[0])()
+        if renewal:
+            result = renewal_command(c, args[1:], sys.stdin.buffer)
+        elif holdout:
+            result = c.holdout_receipt(*args[1:])
+        else:
+            result = getattr(c, args[0])()
     except Exception as error:
         # No raw vendor exception, signed URL, configuration or secret output.
         code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_]+',str(error))else type(error).__name__
