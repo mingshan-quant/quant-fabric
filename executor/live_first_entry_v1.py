@@ -58,14 +58,46 @@ def holdout_candidate_sha256(files):
         for name in ('strategy.py', 'params.json', 'config_fragment.json')}))
 
 
-def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, files, now):
+def _holdout_freeze(freeze_raw):
     freeze = strict_json(freeze_raw)
-    evaluation = strict_json(evaluation_raw)
-    native = strict_json(native_evaluation_raw, limit=1_000_000)
     _need(type(freeze) is dict and set(freeze) == {'schema', 'candidate_sha256', 'cost_model_sha256',
           'preregistered_at', 'start', 'end', 'training_cutoff'} and freeze['schema'] == 'qf.live.holdout-freeze.v1'
-          and freeze['candidate_sha256'] == holdout_candidate_sha256(files)
+          and _digest(freeze['candidate_sha256'])
           and _digest(freeze['cost_model_sha256']), 'live_holdout_freeze_binding')
+    _need(utc(freeze['preregistered_at']) <= utc(freeze['start']) < utc(freeze['end']),
+          'live_holdout_window_binding')
+    return freeze
+
+
+def holdout_registration(freeze_raw, source, now):
+    """Bind the exact freeze to the publisher's pre-window clock."""
+    freeze = _holdout_freeze(freeze_raw)
+    _need(utc(freeze['preregistered_at']) <= now < utc(freeze['start']),
+          'live_holdout_registration_window')
+    _need(type(source) is str and re.fullmatch('[0-9a-f]{40}', source),
+          'live_holdout_registration_source')
+    return canonical({'schema': 'qf.live.holdout-registration.v1', 'freeze_sha256': sha256(freeze_raw),
+                      'observed_at': now.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z'),
+                      'publisher_source_commit': source})
+
+
+def verify_holdout_registration(freeze_raw, registration_raw, now):
+    registration = strict_json(registration_raw)
+    _need(type(registration) is dict and set(registration) == {
+          'schema', 'freeze_sha256', 'observed_at', 'publisher_source_commit'},
+          'live_holdout_registration_binding')
+    observed = utc(registration['observed_at'])
+    _need(observed <= now
+          and holdout_registration(freeze_raw, registration['publisher_source_commit'], observed) == registration_raw,
+          'live_holdout_registration_binding')
+
+
+def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, registration_raw, files, now):
+    freeze = _holdout_freeze(freeze_raw)
+    _need(freeze['candidate_sha256'] == holdout_candidate_sha256(files), 'live_holdout_freeze_binding')
+    verify_holdout_registration(freeze_raw, registration_raw, now)
+    evaluation = strict_json(evaluation_raw)
+    native = strict_json(native_evaluation_raw, limit=1_000_000)
     _need(type(evaluation) is dict and set(evaluation) == {'schema', 'freeze_sha256', 'evaluated_at',
           'raw_evaluation_sha256', 'lookahead', 'recursive'} and evaluation['schema'] == 'qf.live.holdout-evaluation.v1'
           and evaluation['freeze_sha256'] == sha256(freeze_raw)
@@ -76,8 +108,7 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
           and native['schema'] == 'qf.live.holdout-cost-result.v1'
           and native['freeze_sha256'] == evaluation['freeze_sha256']
           and native['cost_model_sha256'] == freeze['cost_model_sha256'], 'live_holdout_cost_source_binding')
-    _need(utc(freeze['preregistered_at']) <= utc(freeze['start']) < utc(freeze['end'])
-          <= utc(evaluation['evaluated_at']) <= now, 'live_holdout_window_binding')
+    _need(utc(freeze['end']) <= utc(evaluation['evaluated_at']) <= now, 'live_holdout_window_binding')
     # Known native frozen fits carry their training cutoff in the candidate.
     # Other strategies still require an independently frozen input assertion.
     try:
@@ -106,7 +137,7 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
                - cost('slippage_usdt') - cost('unfilled_usdt'))
     _need(net > 0, 'live_holdout_net_not_positive')
     return {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
-            'net_usdt': format(net, 'f'), 'costs': _COSTS}
+            'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'), 'costs': _COSTS}
 
 
 def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None):

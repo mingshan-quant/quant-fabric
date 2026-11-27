@@ -184,6 +184,14 @@ class Controller:
             pin = consumer.publish_live_holdout(digest, profile, now=self.clock(), evaluation_sha256=evaluation_sha256)
         return {'state': 'CUSTODIED_HOLDOUT_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
 
+    def register_holdout(self, source, freeze_sha256):
+        need(re.fullmatch('[0-9a-f]{40}', source) and re.fullmatch('[0-9a-f]{64}', freeze_sha256),
+             'holdout_registration_identity')
+        with self._admission_publisher(source, 'holdout', set()) as (consumer, _):
+            self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
+            pin = consumer.register_live_holdout(freeze_sha256, source=source, clock=self.clock)
+        return {'state': 'CUSTODIED_HOLDOUT_REGISTERED', 'freeze_sha256': freeze_sha256, 'registration_sha256': pin}
+
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
         pid=row.stdout.decode().strip()
@@ -364,11 +372,14 @@ def main():
     args = sys.argv[1:]
     renewal = len(args) == 7 and args[0] == 'renewal-receipt'
     holdout = len(args) == 4 and args[0] == 'holdout-receipt'
-    need(args in (['on'], ['off'], ['status']) or renewal or holdout, 'fixed_command_only')
+    registration = len(args) == 3 and args[0] == 'holdout-register'
+    need(args in (['on'], ['off'], ['status']) or renewal or holdout or registration, 'fixed_command_only')
     c=Controller()
     try:
         if renewal:
             result = renewal_command(c, args[1:], sys.stdin.buffer)
+        elif registration:
+            result = c.register_holdout(*args[1:])
         elif holdout:
             result = c.holdout_receipt(*args[1:])
         else:

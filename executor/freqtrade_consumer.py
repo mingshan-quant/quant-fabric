@@ -20,8 +20,10 @@ import stat
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
-from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending, is_forward_checkpoint,
-                                          protected_first_entry, rolling_checkpoint_identity, verified_holdout_decision)
+from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending,
+                                          holdout_registration, is_forward_checkpoint, protected_first_entry,
+                                          rolling_checkpoint_identity, verified_holdout_decision,
+                                          verify_holdout_registration)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
                                                projection, FrozenMetadataError)
 
@@ -295,31 +297,68 @@ class Consumer:
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return False
 
+    def _holdout_original(self, root, owner, pin, maximum):
+        from executor.native_prepare_profile import protected
+
+        if type(pin) is not str or not HEX.fullmatch(pin):
+            raise ContractError('live_holdout_original_binding')
+        boundary = root.lstat()
+        if (not stat.S_ISDIR(boundary.st_mode) or boundary.st_uid != owner
+                or boundary.st_mode & 0o022 or root.resolve() != root):
+            raise ContractError('live_holdout_original_directory')
+        raw = protected(root / (pin + '.json'), owner=owner, maximum=maximum)
+        if sha256(raw) != pin:
+            raise ContractError('live_holdout_original_changed')
+        return raw
+
     def _holdout_originals(self, path, owner, evaluation_pin):
         from executor.native_prepare_profile import protected
 
         root = path.parent / 'originals'
-
-        def read(pin, maximum):
-            if type(pin) is not str or not HEX.fullmatch(pin):
-                raise ContractError('live_holdout_original_binding')
-            raw = protected(root / (pin + '.json'), owner=owner, maximum=maximum)
-            if sha256(raw) != pin:
-                raise ContractError('live_holdout_original_changed')
-            return raw
-
         try:
-            boundary = root.lstat()
-            if not stat.S_ISDIR(boundary.st_mode) or boundary.st_uid != owner or boundary.st_mode & 0o022:
-                raise ContractError('live_holdout_original_directory')
-            evaluation = read(evaluation_pin, 50000)
+            evaluation = self._holdout_original(root, owner, evaluation_pin, 50000)
             description = strict_json(evaluation)
             if type(description) is not dict:
                 raise ContractError('live_holdout_original_binding')
-            return (read(description.get('freeze_sha256'), 50000), evaluation,
-                    read(description.get('raw_evaluation_sha256'), 1_000_000))
+            freeze_pin = description.get('freeze_sha256')
+            freeze = self._holdout_original(root, owner, freeze_pin, 50000)
+            native = self._holdout_original(root, owner, description.get('raw_evaluation_sha256'), 1_000_000)
         except FileNotFoundError as error:
             raise ContractError('live_holdout_original_missing') from error
+        try:
+            registration = protected(root / (freeze_pin + '.registered.json'), owner=owner, maximum=8192)
+        except FileNotFoundError as error:
+            raise ContractError('live_holdout_registration_missing') from error
+        return freeze, evaluation, native, registration
+
+    def register_live_holdout(self, freeze_pin, *, clock, source):
+        """Seal an existing freeze before its window opens, without preparing a run."""
+        from executor.engineering_source_v1 import publish_nonce
+        from executor.native_prepare_profile import protected
+
+        owner = self.db.stat().st_uid
+        if owner != os.geteuid():
+            raise ContractError('live_holdout_registration_owner')
+        directory = self.directory / 'live_entry_receipts'
+        boundary = directory.lstat()
+        if (not stat.S_ISDIR(boundary.st_mode) or boundary.st_uid != owner
+                or boundary.st_mode & 0o022 or directory.resolve() != directory):
+            raise ContractError('live_entry_receipt_directory')
+        root = directory / 'originals'
+        freeze = self._holdout_original(root, owner, freeze_pin, 50000)
+        path = root / (freeze_pin + '.registered.json')
+        now = clock()
+        try:
+            raw = protected(path, owner=owner, maximum=8192)
+        except FileNotFoundError:
+            registration = holdout_registration(freeze, source, now)
+            try:
+                publish_nonce(path, registration)
+            except FileExistsError:
+                pass
+            raw = protected(path, owner=owner, maximum=8192)
+        verify_holdout_registration(freeze, raw, now)
+        return sha256(raw)
 
     def _first_entry_receipt(self, c, manifest, files, record, now, saved):
         from executor.native_prepare_profile import protected

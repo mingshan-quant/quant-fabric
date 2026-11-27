@@ -152,8 +152,9 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
         original = originals / (sha256(raw) + '.json')
         original.write_bytes(raw)
         original.chmod(0o600)
+    registration = consumer.register_live_holdout(sha256(freeze), clock=lambda: preregistered, source='d' * 40)
     decision = dict(preregistered_at=stamp(preregistered), start=stamp(start),
-                    end=stamp(end), net_usdt='0.25', costs=[
+                    end=stamp(end), registration_sha256=registration, net_usdt='0.25', costs=[
                         'DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES'])
     body = dict(schema_version=1, kind=HOLDOUT, package_sha256=digest, profile_sha256=sha256(profile.read_bytes()),
                 evidence_sha256=sha256(files['evidence.json']), original_sha256=sha256(evaluation),
@@ -381,7 +382,7 @@ class LiveFirstPreparation(unittest.TestCase):
         self.assertEqual(record['live_entry_admission']['original_sha256'], body['original_sha256'])
 
     def test_holdout_cannot_be_used_after_its_exact_frozen_candidate_has_changed(self):
-        from executor.live_first_entry_v1 import verified_holdout_decision
+        from executor.live_first_entry_v1 import holdout_registration, verified_holdout_decision
 
         digest, files = self.package(trained=int(self.now.timestamp()) - 20)
         receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
@@ -390,17 +391,55 @@ class LiveFirstPreparation(unittest.TestCase):
         refs = json.loads(evaluation)
         freeze = (originals / (refs['freeze_sha256'] + '.json')).read_bytes()
         native = (originals / (refs['raw_evaluation_sha256'] + '.json')).read_bytes()
+        registration = (originals / (refs['freeze_sha256'] + '.registered.json')).read_bytes()
         altered = dict(files)
         altered['config_fragment.json'] += b' '
         with self.assertRaisesRegex(ContractError, 'live_holdout_freeze_binding'):
-            verified_holdout_decision(freeze, evaluation, native, altered, self.now)
+            verified_holdout_decision(freeze, evaluation, native, registration, altered, self.now)
         frozen = json.loads(freeze)
         frozen['training_cutoff'] = 'NOT_APPLICABLE'
         freeze = canonical(frozen)
         native = canonical(dict(json.loads(native), freeze_sha256=sha256(freeze)))
         evaluation = canonical(dict(refs, freeze_sha256=sha256(freeze), raw_evaluation_sha256=sha256(native)))
+        observed = datetime.fromisoformat(json.loads(registration)['observed_at'].replace('Z', '+00:00'))
+        registration = holdout_registration(freeze, 'd' * 40, observed)
         with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
-            verified_holdout_decision(freeze, evaluation, native, files, self.now)
+            verified_holdout_decision(freeze, evaluation, native, registration, files, self.now)
+
+    def test_late_registration_cannot_turn_matching_summaries_into_admission(self):
+        from contextlib import nullcontext
+        from executor.live_ctl import Controller
+
+        digest, files = self.package()
+        path, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        originals = path.parent / 'originals'
+        evaluation = json.loads((originals / (body['original_sha256'] + '.json')).read_bytes())
+        pin = evaluation['freeze_sha256']
+        registration = originals / (pin + '.registered.json')
+        raw = registration.read_bytes()
+        registered_at = datetime.fromisoformat(json.loads(raw)['observed_at'].replace('Z', '+00:00'))
+        registration.unlink()
+        with self.assertRaisesRegex(ContractError, 'live_holdout_registration_missing'):
+            self.prepare(digest)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        controller = Controller(root=self.root, clock=lambda: self.now)
+        source = 'd' * 40
+        with (patch.object(controller, '_admission_publisher', side_effect=lambda *_: nullcontext((self.consumer, self.profile))),
+              patch.object(controller, 'holdout_custody_ready') as isolated):
+            with self.assertRaisesRegex(ContractError, 'live_holdout_registration_window'):
+                controller.register_holdout(source, pin)
+            self.assertFalse(registration.exists())
+            controller.clock = lambda: registered_at
+            isolated.side_effect = ValueError('fixture_unisolated_intake')
+            with self.assertRaisesRegex(ValueError, 'fixture_unisolated_intake'):
+                controller.register_holdout(source, pin)
+            self.assertFalse(registration.exists())
+            isolated.side_effect = None
+            first = controller.register_holdout(source, pin)
+            self.assertEqual(registration.read_bytes(), raw)
+            controller.clock = lambda: self.now
+            self.assertEqual(controller.register_holdout(source, pin), first)
+        self.assertEqual(self.prepare(digest)['live_entry_admission']['original_sha256'], body['original_sha256'])
 
     def test_holdout_publisher_uses_custody_and_preserves_the_original_on_retry(self):
         from contextlib import nullcontext
