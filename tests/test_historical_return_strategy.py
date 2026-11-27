@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -126,6 +127,20 @@ class GeneratedReturnTests(unittest.TestCase):
         self.assertEqual(observed["commission_usdt"], "0.2940")
         self.assertEqual(observed["slippage_cost_usdt"], "0.0210")
         self.assertEqual(observed["signed_funding_usdt"], "-0.1")
+        adjacent = deepcopy(original)
+        adjacent["orders"][0]["safe_price"] = math.nextafter(100, math.inf)
+        adjacent["orders"][1]["safe_price"] = math.nextafter(110, -math.inf)
+        self.assertEqual(cost_breakdown([adjacent], "9.585", costs, cfg), observed)
+        for wrong_price in (math.nextafter(adjacent["orders"][0]["safe_price"], math.inf), 100.01):
+            with self.subTest(wrong_price=wrong_price):
+                adjacent["orders"][0]["safe_price"] = wrong_price
+                with self.assertRaisesRegex(ValueError, "historical_return_unmodelled_trade"):
+                    cost_breakdown([adjacent], "9.585", costs, cfg)
+        boolean_price = dict(original, open_rate=1, close_rate=2, funding_fees=0,
+                             orders=[dict(ft_is_entry=True, amount=1, safe_price=True),
+                                     dict(ft_is_entry=False, amount=1, safe_price=2)])
+        with self.assertRaisesRegex(ValueError, "historical_return_unmodelled_trade"):
+            cost_breakdown([boolean_price], "0.9955", costs, cfg)
         with self.assertRaisesRegex(ValueError, "historical_return_net_reconciliation"):
             cost_breakdown([original], "10", costs, cfg)
         forced = dict(original, exit_reason="force_exit")
