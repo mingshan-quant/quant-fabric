@@ -36,8 +36,8 @@ class Refusal(RuntimeError):
  def __init__(self, code, unknown=False, diagnostic=None):
   super().__init__(code);self.code,self.unknown,self.diagnostic=code,unknown,diagnostic
 
-def need(ok, code):
- if not ok: raise Refusal(code)
+def need(ok, code, *, diagnostic=None):
+ if not ok: raise Refusal(code, diagnostic=diagnostic)
 
 def sha(raw): return hashlib.sha256(raw).hexdigest()
 def wire(v): return (json.dumps(v,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)+"\n").encode()
@@ -599,7 +599,7 @@ def cold_frozen_paper_database(path, limit):
         try:
             fcntl.flock(lease.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise Refusal('WAIT_BUSY') from None
+            raise Refusal('WAIT_BUSY', diagnostic=dict(stage='frozen_paper_database')) from None
         sidecars = [path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal')]
         need(not any(os.path.lexists(n) for n in sidecars), 'PAPER_FROZEN_DATABASE_SIDECAR')
         original = read_file(path, limit, False)
@@ -745,7 +745,7 @@ def capture_unsigned_journal(tf,root,scope,meta,limits):
  """Keep the unsigned source separate, using its existing writer fence."""
  unsigned_journal_scope(scope)
  # Defer before expensive paper capture if the independent writer is busy.
- with snapshot_boundary(Path(root)/'runtime',timeout=0):
+ with snapshot_boundary(Path(root)/'runtime',timeout=0,stage='unsigned_snapshot'):
   with journal_reader(Path(root)/JOURNAL,limits['data'])as reader:
    need(reader.size>0,'UNSIGNED_JOURNAL_EMPTY')
    total=meta['logical_bytes']+reader.size
@@ -932,13 +932,16 @@ def core_modules(code="/code",deps="/deps"):
 
 def quiescent(root):
  S,_=core_modules();s=S.load(Path(root)/"state/continuation.json")
- need(not any(j.get("status")in("STARTING","RESEARCHING","RECONCILE_REQUIRED")for j in s["supply"]["jobs"]),"WAIT_BUSY")
- need(s.get("input_update",{}).get("state")not in("DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"),"WAIT_BUSY")
+ need(not any(j.get("status")in("STARTING","RESEARCHING","RECONCILE_REQUIRED")for j in s["supply"]["jobs"]),"WAIT_BUSY",
+      diagnostic=dict(stage='resident_quiescence',condition='research_jobs'))
+ need(s.get("input_update",{}).get("state")not in("DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"),"WAIT_BUSY",
+      diagnostic=dict(stage='resident_quiescence',condition='input_update'))
  progress=s.get("native_test",{}).get("bo2_preheat")
- need(progress is None or type(progress)is dict and progress.get("state")not in("DECLARED","UNKNOWN"),"WAIT_BUSY")
+ need(progress is None or type(progress)is dict and progress.get("state")not in("DECLARED","UNKNOWN"),"WAIT_BUSY",
+      diagnostic=dict(stage='resident_quiescence',condition='bo2_preheat'))
 
 @contextlib.contextmanager
-def snapshot_boundary(root,timeout=240):
+def snapshot_boundary(root,timeout=240,*,stage='resident_snapshot'):
  """Only capture at a boundary shared by both existing native write cycles."""
  with contextlib.ExitStack()as files:
   deadline=time.monotonic()+timeout
@@ -951,7 +954,8 @@ def snapshot_boundary(root,timeout=240):
    while True:
     try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);break
     except BlockingIOError:
-     need(time.monotonic()<deadline,"WAIT_BUSY");time.sleep(.1)
+     need(time.monotonic()<deadline,"WAIT_BUSY",diagnostic=dict(stage=stage,fence=name))
+     time.sleep(.1)
    need((s.st_dev,s.st_ino)==(path.stat().st_dev,path.stat().st_ino),"SNAPSHOT_FENCE_CHANGED")
   yield
 
@@ -1118,7 +1122,7 @@ def helper_source(action,expected=None,paper_volume=None,paper_prospective=None,
   # read-only capture/restore helpers, before Core imports and after their work.
   probe="verify_source(Path('/code'),*%r)"%(expected,)
   tail=probe+";"+tail+";"+probe
- return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
+ return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n if getattr(e,'code',None)in('PAPER_CHANGED','DATA_BOUND','WAIT_BUSY') and isinstance(e.diagnostic,dict):print(json.dumps(e.diagnostic,sort_keys=True),file=sys.stderr)\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
  raw=raw or b""
