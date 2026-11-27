@@ -141,11 +141,15 @@ def observe_backtests(path, binding):
     import freqtrade
     import freqtrade.optimize.backtesting as B
     from freqtrade.persistence import LocalTrade
+    from sys import _getframe
     if freqtrade.__version__ != "2026.10":
         raise ValueError("observation_sdk_not_verified")
     names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop",
              "_enter_trade", "_collate_rejected")
     originals = {name: getattr(B.Backtesting, name) for name in names}
+    pair_lock_descriptor = vars(B.PairLocks)["is_pair_locked"]
+    is_pair_locked = B.PairLocks.is_pair_locked
+    loop_code = originals["backtest_loop"].__code__
     path = Path(path)
     digest = hashlib.sha256()
     size = count = 0
@@ -281,6 +285,19 @@ def observe_backtests(path, binding):
                 events.append(dict(branch="NO_TRADE_SLOT"))
             return result
 
+        def observe_pair_lock(pair, now=None, side="*"):
+            blocked = is_pair_locked(pair, now, side)
+            if entry_context is not None:
+                caller = _getframe(1)
+                engine, expected_pair, row, direction, _, checks = entry_context
+                # Only the native entry condition calls from this frame. A
+                # strategy or order callback can check the same lock itself.
+                if caller.f_code is loop_code and caller.f_locals.get("self") is engine:
+                    matches = (pair == expected_pair and now == row[B.DATE_IDX]
+                               and side == direction and type(blocked) is bool)
+                    checks.append(blocked if matches else None)
+            return blocked
+
         def loop(engine, row, pair, current_time, trade_dir, can_enter):
             nonlocal entry_context
             def orders():
@@ -288,18 +305,19 @@ def observe_backtests(path, binding):
                     for trade in LocalTrade.bt_trades_open_pp[pair] for order in trade.orders}
             before = orders()
             previous_entry = entry_context
-            events = []
-            entry_context = None if trade_dir is None else (engine, pair, row, trade_dir, events)
+            events, checks = [], []
+            stacking = engine._position_stacking
+            entry_context = None if trade_dir is None else (engine, pair, row, trade_dir, events, checks)
             try:
                 result = originals["backtest_loop"](engine, row, pair, current_time, trade_dir, can_enter)
             finally:
                 entry_context = previous_entry
             after = orders()
             if trade_dir is not None or before != after:
-                # Empty entry_events means the native entry/slot branches were not observed.
-                # It does not explain pair locks, price checks or other skipped paths.
+                lock_check = ("NOT_REACHED" if not checks else "LOCKED" if checks == [True]
+                              else "CLEAR" if checks == [False] else UNKNOWN)
                 emit(dict(kind="OUTCOME", pair=pair, at=_at(current_time), direction=trade_dir,
-                    entry_events=events,
+                    entry_events=events, entry_gate={"pair_lock_check": lock_check, "position_stacking": stacking},
                     can_enter=can_enter, order_state_changed=before != after,
                     new_order_ids=[list(key) for key in after.keys()-before.keys()],
                     changed_orders=[dict(trade_id=key[0],native_order=value) for key,value in after.items()
@@ -312,8 +330,10 @@ def observe_backtests(path, binding):
         try:
             for name, method in zip(names, (backtest, ohlcv, generator, loop, enter_trade, collate_rejected)):
                 setattr(B.Backtesting, name, method)
+            B.PairLocks.is_pair_locked = staticmethod(observe_pair_lock)
             yield
         finally:
+            B.PairLocks.is_pair_locked = pair_lock_descriptor
             for name, method in originals.items():
                 setattr(B.Backtesting, name, method)
 
