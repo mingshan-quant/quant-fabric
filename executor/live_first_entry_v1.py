@@ -2,12 +2,12 @@
 
 import ast
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, localcontext
 import hashlib
 import json
 import re
 
-from producer.contract_v1 import ContractError, sha256, strict_json, utc
+from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 
 
 _PAYLOADS = {'FROZEN_EXPORTS', 'COMMISSION_OBSERVATIONS', 'MODEL_VALID_UNTIL',
@@ -52,7 +52,64 @@ def _digest(value):
     return type(value) is str and _HEX.fullmatch(value) is not None
 
 
-def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None):
+def holdout_candidate_sha256(files):
+    """The strategy and execution inputs frozen before the holdout opened."""
+    return sha256(canonical({name: sha256(files[name])
+        for name in ('strategy.py', 'params.json', 'config_fragment.json')}))
+
+
+def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw, files, now):
+    freeze = strict_json(freeze_raw)
+    evaluation = strict_json(evaluation_raw)
+    native = strict_json(native_evaluation_raw, limit=1_000_000)
+    _need(type(freeze) is dict and set(freeze) == {'schema', 'candidate_sha256', 'cost_model_sha256',
+          'preregistered_at', 'start', 'end', 'training_cutoff'} and freeze['schema'] == 'qf.live.holdout-freeze.v1'
+          and freeze['candidate_sha256'] == holdout_candidate_sha256(files)
+          and _digest(freeze['cost_model_sha256']), 'live_holdout_freeze_binding')
+    _need(type(evaluation) is dict and set(evaluation) == {'schema', 'freeze_sha256', 'evaluated_at',
+          'raw_evaluation_sha256', 'lookahead', 'recursive'} and evaluation['schema'] == 'qf.live.holdout-evaluation.v1'
+          and evaluation['freeze_sha256'] == sha256(freeze_raw)
+          and evaluation['raw_evaluation_sha256'] == sha256(native_evaluation_raw)
+          and evaluation['lookahead'] == evaluation['recursive'] == 'PASS', 'live_holdout_evaluation_binding')
+    _need(type(native) is dict and set(native) == {'schema', 'freeze_sha256', 'cost_model_sha256',
+          'gross_usdt', 'commission_usdt', 'funding_usdt', 'slippage_usdt', 'unfilled_usdt'}
+          and native['schema'] == 'qf.live.holdout-cost-result.v1'
+          and native['freeze_sha256'] == evaluation['freeze_sha256']
+          and native['cost_model_sha256'] == freeze['cost_model_sha256'], 'live_holdout_cost_source_binding')
+    _need(utc(freeze['preregistered_at']) <= utc(freeze['start']) < utc(freeze['end'])
+          <= utc(evaluation['evaluated_at']) <= now, 'live_holdout_window_binding')
+    # Known native frozen fits carry their training cutoff in the candidate.
+    # Other strategies still require an independently frozen input assertion.
+    try:
+        exports = [ast.literal_eval(node.value) for node in ast.parse(files['strategy.py']).body
+                   if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == 'FROZEN_EXPORTS'
+                       for target in node.targets)]
+        if exports:
+            _need(len(exports) == 1 and type(exports[0]) is dict and exports[0]
+                  and all(type(row['trained_timestamp']) is int for row in exports[0].values()), 'live_holdout_model_freeze')
+            training_cutoff = datetime.fromtimestamp(max(row['trained_timestamp'] for row in exports[0].values()), timezone.utc)
+            _need(training_cutoff == utc(freeze['training_cutoff']), 'live_holdout_model_freeze')
+        if freeze['training_cutoff'] != 'NOT_APPLICABLE':
+            _need(utc(freeze['training_cutoff']) <= utc(freeze['preregistered_at']), 'live_holdout_model_freeze')
+    except (SyntaxError, ValueError, TypeError, KeyError, OverflowError, RecursionError, OSError) as exc:
+        raise ContractError('live_holdout_model_freeze') from exc
+
+    def cost(name, *, signed=False):
+        value = native[name]
+        _need(type(value) is str and re.fullmatch(('-?' if signed else '') + r'[0-9]{1,18}(?:\.[0-9]{1,18})?', value),
+              'live_holdout_cost_number')
+        return Decimal(value)
+
+    with localcontext() as decimal:
+        decimal.prec = 60
+        net = (cost('gross_usdt', signed=True) - 2 * cost('commission_usdt') + cost('funding_usdt', signed=True)
+               - cost('slippage_usdt') - cost('unfilled_usdt'))
+    _need(net > 0, 'live_holdout_net_not_positive')
+    return {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
+            'net_usdt': format(net, 'f'), 'costs': _COSTS}
+
+
+def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None):
     """Read one externally verified, exact Hub-owned first-entry receipt.
 
     Its protected publisher must already have checked the original holdout and
@@ -76,14 +133,11 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
     kind = receipt['kind']
     decision = receipt['decision']
     if kind == HOLDOUT:
-        expected = {'preregistered_at', 'start', 'end', 'net_usdt', 'costs'}
-        _need(type(decision) is dict and set(decision) == expected
-              and type(decision['net_usdt']) is str
-              and re.fullmatch(r'[0-9]{1,18}(?:\.[0-9]{1,18})?', decision['net_usdt'])
-              and Decimal(decision['net_usdt']) > 0 and decision['costs'] == _COSTS
-              and utc(decision['preregistered_at']) <= utc(decision['start']) < utc(decision['end']) <= now
+        _need(evidence.get('qualification') != PROBE
               and evidence.get('lookahead') == evidence.get('recursive') == 'PASS',
               'live_first_entry_holdout_unqualified')
+        _need(holdout is not None and sha256(holdout[1]) == receipt['original_sha256'], 'live_holdout_original_missing')
+        _need(decision == verified_holdout_decision(*holdout, files, now), 'live_holdout_decision_changed')
     elif kind == PROBE:
         _need(type(decision) is dict and set(decision) == {'experiment_id'}
               and type(decision['experiment_id']) is str and bool(decision['experiment_id'])
@@ -94,10 +148,12 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
     elif kind == RENEWAL:
         _need(renewal is not None and decision == renewal
               and receipt['original_sha256'] == renewal_original_sha256, 'live_renewal_training_binding')
-        return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'], **renewal}
+        return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+                'original_sha256': receipt['original_sha256'], **renewal}
     else:
         raise ContractError('live_first_entry_receipt_kind')
-    return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until']}
+    return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+            'original_sha256': receipt['original_sha256']}
 
 
 def _hash(value):

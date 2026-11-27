@@ -295,6 +295,32 @@ class Consumer:
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return False
 
+    def _holdout_originals(self, path, owner, evaluation_pin):
+        from executor.native_prepare_profile import protected
+
+        root = path.parent / 'originals'
+
+        def read(pin, maximum):
+            if type(pin) is not str or not HEX.fullmatch(pin):
+                raise ContractError('live_holdout_original_binding')
+            raw = protected(root / (pin + '.json'), owner=owner, maximum=maximum)
+            if sha256(raw) != pin:
+                raise ContractError('live_holdout_original_changed')
+            return raw
+
+        try:
+            boundary = root.lstat()
+            if not stat.S_ISDIR(boundary.st_mode) or boundary.st_uid != owner or boundary.st_mode & 0o022:
+                raise ContractError('live_holdout_original_directory')
+            evaluation = read(evaluation_pin, 50000)
+            description = strict_json(evaluation)
+            if type(description) is not dict:
+                raise ContractError('live_holdout_original_binding')
+            return (read(description.get('freeze_sha256'), 50000), evaluation,
+                    read(description.get('raw_evaluation_sha256'), 1_000_000))
+        except FileNotFoundError as error:
+            raise ContractError('live_holdout_original_missing') from error
+
     def _first_entry_receipt(self, c, manifest, files, record, now, saved):
         from executor.native_prepare_profile import protected
 
@@ -310,7 +336,11 @@ class Consumer:
         document = strict_json(raw)
         renewal = None
         training_sha = None
-        if isinstance(document, dict) and document.get('kind') == RENEWAL:
+        holdout = None
+        kind = document.get('kind') if isinstance(document, dict) else None
+        if kind == HOLDOUT:
+            holdout = self._holdout_originals(path, owner, document.get('original_sha256'))
+        elif kind == RENEWAL:
             if saved and saved.get('kind') != RENEWAL:
                 raise ContractError('live_first_entry_admission_required')
             previous = (saved['previous_digest'], saved['previous_run_id']) if saved else None
@@ -321,7 +351,8 @@ class Consumer:
             from executor.native_renewal_custody import original_training_sha256
             training_sha = original_training_sha256(self.directory, owner, originals,
                 observer_pin=renewal.get('trainer_observation_transition', {}).get('observer'))
-        return protected_first_entry(raw, record, files, now, renewal=renewal, renewal_original_sha256=training_sha)
+        return protected_first_entry(raw, record, files, now, renewal=renewal,
+                                     renewal_original_sha256=training_sha, holdout=holdout)
 
     def _current_rollover_predecessor(self, record):
         """Use local Root selection and switch, rather than an incoming lineage claim."""

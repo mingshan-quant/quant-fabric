@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from base64 import b64encode
+import ast
 import io
 import json
 import os
@@ -14,7 +15,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from executor.freqtrade_consumer import Consumer
 from executor.intake_v1 import Intake, unpack
 from executor.live_first_entry_v1 import (HOLDOUT, PROBE, RENEWAL, R1314_TRAINER_OBSERVATION,
-                                         is_forward_checkpoint, rolling_checkpoint_identity)
+                                         holdout_candidate_sha256, is_forward_checkpoint,
+                                         rolling_checkpoint_identity)
 from executor.native_test_rotation import PENDING_LIVE_RECEIPT, _candidate
 from executor.position_policy import MINIMUM_ENTRY_SIZING, dynamic_policy
 from producer.contract_v1 import ContractError, canonical, sha256
@@ -127,12 +129,34 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until):
     stamp = lambda ts: ts.isoformat().replace('+00:00', 'Z')
     directory = consumer.directory / 'live_entry_receipts'
     directory.mkdir(mode=0o700, exist_ok=True)
+    originals = directory / 'originals'
+    originals.mkdir(mode=0o700, exist_ok=True)
     receipt = directory / (digest + '.json')
-    decision = dict(preregistered_at=stamp(now - timedelta(days=4)), start=stamp(now - timedelta(days=3)),
-                    end=stamp(now - timedelta(days=1)), net_usdt='0.25', costs=[
+    preregistered, start, end = (now - timedelta(days=days) for days in (4, 3, 1))
+    training = None
+    for statement in ast.parse(files['strategy.py']).body:
+        if isinstance(statement, ast.Assign) and any(isinstance(target, ast.Name) and target.id == 'FROZEN_EXPORTS'
+                                                   for target in statement.targets):
+            models = ast.literal_eval(statement.value)
+            training = datetime.fromtimestamp(max(model['trained_timestamp'] for model in models.values()), timezone.utc)
+            preregistered, start, end = (training + timedelta(seconds=i) for i in (0, 1, 2))
+    costs = dict(gross_usdt='1.00', commission_usdt='0.25', funding_usdt='-0.10', slippage_usdt='0.10', unfilled_usdt='0.05')
+    freeze = canonical(dict(schema='qf.live.holdout-freeze.v1', candidate_sha256=holdout_candidate_sha256(files),
+        cost_model_sha256='e' * 64, preregistered_at=stamp(preregistered), start=stamp(start), end=stamp(end),
+        training_cutoff=stamp(training) if training is not None else 'NOT_APPLICABLE'))
+    native = canonical(dict(schema='qf.live.holdout-cost-result.v1', freeze_sha256=sha256(freeze),
+        cost_model_sha256='e' * 64, **costs))
+    evaluation = canonical(dict(schema='qf.live.holdout-evaluation.v1', freeze_sha256=sha256(freeze),
+        evaluated_at=stamp(now), raw_evaluation_sha256=sha256(native), lookahead='PASS', recursive='PASS'))
+    for raw in (native, freeze, evaluation):
+        original = originals / (sha256(raw) + '.json')
+        original.write_bytes(raw)
+        original.chmod(0o600)
+    decision = dict(preregistered_at=stamp(preregistered), start=stamp(start),
+                    end=stamp(end), net_usdt='0.25', costs=[
                         'DOUBLE_TRADING_FEES', 'FUNDING', 'SLIPPAGE', 'UNFILLED_OPPORTUNITIES'])
     body = dict(schema_version=1, kind=HOLDOUT, package_sha256=digest, profile_sha256=sha256(profile.read_bytes()),
-                evidence_sha256=sha256(files['evidence.json']), original_sha256='a' * 64,
+                evidence_sha256=sha256(files['evidence.json']), original_sha256=sha256(evaluation),
                 valid_until=valid_until, decision=decision)
     receipt.write_bytes(canonical(body))
     receipt.chmod(0o600)
@@ -313,15 +337,70 @@ class LiveFirstPreparation(unittest.TestCase):
             self.consumer.check_live_selection(digest, now=self.now)
 
     def test_signed_probe_label_cannot_substitute_for_its_independent_receipt(self):
-        digest, files = self.package(diagnostic=True, qualified=False)
+        digest, files = self.package(diagnostic=True)
         with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
             self.prepare(digest)
         path, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        with self.assertRaisesRegex(ContractError, 'live_first_entry_holdout_unqualified'):
+            self.prepare(digest)
         body.update(kind=PROBE, decision={'experiment_id': 'probe-original'})
         path.write_bytes(canonical(body))
         record = self.prepare(digest)
         self.assertEqual(record['live_entry_admission']['kind'], PROBE)
         self.consumer.check_live_selection(digest, now=self.now)
+
+    def test_first_holdout_recomputes_costs_and_requires_the_exact_independent_originals(self):
+        digest, files = self.package()
+        receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        originals = receipt.parent / 'originals'
+        evaluation = originals / (body['original_sha256'] + '.json')
+        raw = evaluation.read_bytes()
+        doc = json.loads(raw)
+        native = originals / (doc['raw_evaluation_sha256'] + '.json')
+        evidence = native.read_bytes()
+        native.unlink()
+        with self.assertRaisesRegex(ContractError, 'live_holdout_original_missing'):
+            self.prepare(digest)
+        native.write_bytes(evidence + b' ')
+        with self.assertRaisesRegex(ContractError, 'live_holdout_original_changed'):
+            self.prepare(digest)
+        native.write_bytes(evidence)
+        loss_costs = canonical(dict(json.loads(evidence), unfilled_usdt='0.40'))
+        (originals / (sha256(loss_costs) + '.json')).write_bytes(loss_costs)
+        loss = canonical(dict(doc, raw_evaluation_sha256=sha256(loss_costs)))
+        (originals / (sha256(loss) + '.json')).write_bytes(loss)
+        receipt.write_bytes(canonical(dict(body, original_sha256=sha256(loss))))
+        with self.assertRaisesRegex(ContractError, 'live_holdout_net_not_positive'):
+            self.prepare(digest)
+        receipt.write_bytes(canonical(dict(body, decision=dict(body['decision'], net_usdt='50'))))
+        with self.assertRaisesRegex(ContractError, 'live_holdout_decision_changed'):
+            self.prepare(digest)
+        self.assertFalse((self.consumer.directory / digest).exists())
+        receipt.write_bytes(canonical(body))
+        record = self.prepare(digest)
+        self.assertEqual(record['live_entry_admission']['original_sha256'], body['original_sha256'])
+
+    def test_holdout_cannot_be_used_after_its_exact_frozen_candidate_has_changed(self):
+        from executor.live_first_entry_v1 import verified_holdout_decision
+
+        digest, files = self.package(trained=int(self.now.timestamp()) - 20)
+        receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        originals = receipt.parent / 'originals'
+        evaluation = (originals / (body['original_sha256'] + '.json')).read_bytes()
+        refs = json.loads(evaluation)
+        freeze = (originals / (refs['freeze_sha256'] + '.json')).read_bytes()
+        native = (originals / (refs['raw_evaluation_sha256'] + '.json')).read_bytes()
+        altered = dict(files)
+        altered['config_fragment.json'] += b' '
+        with self.assertRaisesRegex(ContractError, 'live_holdout_freeze_binding'):
+            verified_holdout_decision(freeze, evaluation, native, altered, self.now)
+        frozen = json.loads(freeze)
+        frozen['training_cutoff'] = 'NOT_APPLICABLE'
+        freeze = canonical(frozen)
+        native = canonical(dict(json.loads(native), freeze_sha256=sha256(freeze)))
+        evaluation = canonical(dict(refs, freeze_sha256=sha256(freeze), raw_evaluation_sha256=sha256(native)))
+        with self.assertRaisesRegex(ContractError, 'live_holdout_model_freeze'):
+            verified_holdout_decision(freeze, evaluation, native, files, self.now)
 
     def _live_predecessor(self, digest, record):
         from executor import native_prepare_profile
