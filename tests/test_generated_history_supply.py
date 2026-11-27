@@ -87,6 +87,54 @@ class NativeGeneratedSupply(unittest.TestCase):
         path.write_bytes(raw)
         return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
+    def test_external_near_high_reaches_existing_native_ready_and_bound_settings(self):
+        campaign = supply._read(self.root, self.request['campaign'])
+        campaign['families'] = [dict(family_id='distance_to_week_high_continuation',
+            source_ref='https://wp.ffu.vse.cz/pdfs/wps/2023/01/03.pdf',
+            expression=dict(op='gte', args=[dict(op='safe_div', args=[
+                dict(op='field', name='close'),
+                dict(op='rolling_max', duration='6h', args=[dict(op='field', name='high')])]),
+                dict(op='const', type='ratio', value=.95)]), parameter_grid={}, baseline='flat')]
+        self.request['campaign'] = self.pin(self.root / 'near-high-campaign.json', campaign)
+        self.pin(self.root / supply.REQUEST, self.request)
+        # This fixture checks source/plan registration, not a host network namespace.
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        self.assertEqual(origin['result']['state'], 'READY')
+        spec = origin['result']['spec']
+        self.assertEqual(spec['hypothesis'], 'distance_to_week_high_continuation')
+        plan = supply._read(self.root, spec['inputs']['plan'])
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        self.assertEqual(candidate['expression']['args'][0]['args'][1]['args'][0]['name'], 'high')
+        settings, costs = history._generated_return(plan, origin['experiment_id'])
+        self.assertEqual(settings, dict(lookback_hours=6, hold_hours=6, threshold=.95,
+                         signal_kind='near_high_ratio', end='2026-10-15T00:00:00Z'))
+        self.assertEqual(costs['commission_bps'], '14')
+        self.assertEqual(costs['slippage_bps'], '1')
+
+    def test_native_candidate_original_retains_merged_source_attribution(self):
+        from copy import deepcopy
+        campaign = supply._read(self.root, self.request['campaign'])
+        first = campaign['families'][0]
+        first.update(family_id='a_external_source', source_ref='https://example.test/primary-a')
+        other = deepcopy(first)
+        other.update(family_id='z_independent_source', source_ref='https://example.test/primary-z')
+        campaign['families'] = [other, first]
+        self.request['campaign'] = self.pin(self.root / 'merged-source-campaign.json', campaign)
+        self.pin(self.root / supply.REQUEST, self.request)
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        self.assertEqual(origin['result']['state'], 'READY')
+        plan = supply._read(self.root, origin['result']['spec']['inputs']['plan'])
+        original = supply._read(self.root, plan['generated_candidate'])
+        self.assertEqual(original['family_id'], first['family_id'])
+        self.assertEqual(original['source_ref'], first['source_ref'])
+        self.assertEqual(original['family_provenance'], [
+            {'family_id': entry['family_id'], 'source_ref': entry['source_ref']} for entry in (first, other)])
+        settings, _ = history._generated_return(plan, origin['experiment_id'])
+        self.assertEqual(settings, dict(lookback_hours=6, hold_hours=6, threshold=0,
+                                       end='2026-10-15T00:00:00Z'))
+
     def automatic_fixture(self, *, survivors=1, starts=("01", "02")):
         """One declaration; data profiles are frozen inputs, not successor jobs."""
         from copy import deepcopy

@@ -210,6 +210,27 @@ class GeneratorBehaviorTests(unittest.TestCase):
         self.assertEqual(identifiers(initial, "candidate_id"),
                          identifiers(renamed, "candidate_id"))
 
+    def test_duplicate_science_merges_source_provenance_without_order_or_identity_changes(self):
+        original = G.generate_page(self.spec, self.universe, [], limit=100)
+        first = deepcopy(self.spec['families'][0])
+        self.spec['families'].append(deepcopy(first))
+        self.assertEqual(G.generate_page(self.spec, self.universe, [], limit=100), original)
+        other = deepcopy(first)
+        other.update(family_id='z_independent_source', source_ref='https://example.test/primary')
+        self.spec['families'] = [first, other]
+        combined = G.generate_page(self.spec, self.universe, [], limit=100)
+        self.spec['families'].reverse()
+        self.assertEqual(G.generate_page(self.spec, self.universe, [], limit=100), combined)
+        stripped = deepcopy(combined)
+        expected = [{'family_id': first['family_id'], 'source_ref': first['source_ref']},
+                    {'family_id': other['family_id'], 'source_ref': other['source_ref']}]
+        for row in stripped['candidates']:
+            self.assertEqual(row.pop('family_provenance'), expected)
+        self.assertEqual(stripped, original)
+        self.assertEqual(identifiers(combined), identifiers(original))
+        combined['candidates'][0]['family_provenance'][0]['source_ref'] = 'CALLER_EDIT'
+        self.assertEqual(combined['candidates'][1]['family_provenance'], expected)
+
     def test_equivalent_duration_units_have_one_identity(self):
         self.spec["families"][0]["parameter_grid"]["lookback"] = ["1d", "24h"]
         self.spec["observation_clocks"] = ["1h", "60m"]
