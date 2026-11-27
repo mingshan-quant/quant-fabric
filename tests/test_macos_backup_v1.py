@@ -1753,7 +1753,8 @@ class Backups(unittest.TestCase):
   run="c"*32;statepath=directory/"RUN_STATE.json"
   stage=dict(first,run_id=run,state="GUEST_TRANSFERRING",guest_stage=True,
     guest_archive=dict(bytes=16,sha256="b"*64),guest_restore=dict(state="RESTORE_VERIFIED"),
-    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0)
+    received_bytes=0,received_sha256=B.sha(b""),transfer_stalls=0,
+    guest_staged_at_epoch=B.time.time()-B.MINI_TRANSFER_DELAY_SECONDS-1)
   B.cas(statepath,B.wire(stage),B.sha(statepath.read_bytes()))
   unavailable=True
   def runner(argv,**kwargs):
@@ -1768,13 +1769,15 @@ class Backups(unittest.TestCase):
    self.assertNotEqual(args[0],"run")
    return fake(argv,**kwargs)
   wait=B.once(plist,directory,runner,guest_stage=True)
-  self.assertEqual((wait["state"],wait["run_id"]),("TRANSFER_PENDING",run))
+  self.assertEqual((wait["state"],wait["reason"],wait["run_id"]),("TRANSFER_DELAYED","GUEST_TRANSFER_DELAYED",run))
   failed=B.once(plist,directory,runner,guest_stage=True)
-  self.assertEqual((failed["state"],failed["reason"]),("INSPECT_REQUIRED","GUEST_TRANSFER_STALLED"))
+  self.assertEqual((failed["state"],failed["reason"]),("TRANSFER_DELAYED","GUEST_TRANSFER_STALLED"))
+  stored=B.decode(statepath.read_bytes())
+  self.assertEqual(stored["state"],"GUEST_TRANSFERRING")
   unavailable=False
-  kept=B.retain_interrupted_guest(directory,failed,run,B.Docker({"docker":"docker"},runner))
+  kept=B.retain_interrupted_guest(directory,stored,run,B.Docker({"docker":"docker"},runner))
   receipt=(directory/kept["receipt"]).read_bytes()
-  self.assertEqual(B.decode(receipt),failed)
+  self.assertEqual(B.decode(receipt),stored)
   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
 
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
