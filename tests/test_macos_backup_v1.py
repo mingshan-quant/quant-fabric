@@ -1,6 +1,6 @@
 """Offline filesystem/Core combinations; no Docker, research, key or network."""
 from pathlib import Path
-import ast, contextlib, copy, errno, fcntl, gzip, importlib.util, io, json, os, plistlib, stat
+import ast, contextlib, copy, errno, fcntl, gzip, importlib.util, io, json, os, plistlib, re, stat
 import subprocess, sys, tarfile, tempfile, unittest, zlib
 import threading
 from types import SimpleNamespace
@@ -100,11 +100,44 @@ class FakeDocker:
   self.data,self.value,self.fail=data,value,fail;self.calls=[];self.volumes={};self.temp=[];self.shared={}
   self.unsigned_journal=None
   self.data_created_at='original-volume-creation'
+  self.created_init={}
  def close(self):
   for t in self.temp:t.cleanup()
  def __call__(self,argv,**kw):
   self.calls.append((argv,kw));a=argv[3:]
   def result(code=0,out=b"",err=b""):return subprocess.CompletedProcess(argv,code,out,err)
+  if a[0]=="create":
+   name=a[a.index("--name")+1]
+   cid=B.sha(name.encode())
+   volume=a[a.index("--mount")+1].split(",")[1].removeprefix("src=")
+   labels={a[i+1].split("=",1)[0]:a[i+1].split("=",1)[1]for i,x in enumerate(a)if x=="--label"}
+   self.created_init[name]=dict(Id=cid,Name="/"+name,Image=a[-5],
+    Config=dict(Image=a[-5],Entrypoint=[a[a.index("--entrypoint")+1]],Cmd=a[-4:],User="0:0",Labels=labels),
+    State=dict(Status="created",Running=False,Pid=0,StartedAt="0001-01-01T00:00:00Z"),
+    HostConfig=dict(AutoRemove=True,Privileged=False,ReadonlyRootfs=True,NetworkMode="none",
+     CapAdd=["CAP_CHOWN"],CapDrop=["ALL"],SecurityOpt=["no-new-privileges"],Binds=None,
+     Mounts=[dict(Type="volume",Source=volume,Target="/restore")],Devices=[],DeviceRequests=None,
+     Tmpfs=None,VolumesFrom=None,GroupAdd=None,PidMode="",IpcMode="private",UsernsMode="",
+     PortBindings={},RestartPolicy=dict(Name="no",MaximumRetryCount=0),Runtime="runc",
+     PublishAllPorts=False,CgroupnsMode="private",Memory=8192*1048576,NanoCpus=1000000000,PidsLimit=16))
+   return result(out=(cid+"\n").encode())
+  if a[0]=="start":
+   name,=tuple(n for n,v in self.created_init.items()if v["Id"]==a[-1])
+   del self.created_init[name]
+   return result()
+  if a[:3]==["inspect","--type","container"] and a[-1] in self.created_init:
+   fields=re.findall(r'\{\{json (?:(\.[A-Za-z.]+)|\(index (\.[A-Za-z.]+) "([A-Za-z]+)"\))\}\}',a[-2])
+   values=[]
+   for literal,parent,leaf in fields:
+    field=literal or parent+"."+leaf
+    value=self.created_init[a[-1]]
+    for key in field[1:].split("."):value=value[key]
+    values.append(value)
+   return result(out=B.wire(values))
+  if a[:2]==["ps","-a"] and "label=qf.backup.run_id=" in " ".join(a):
+   run=next(x.split("=",2)[-1]for x in a if x.startswith("label=qf.backup.run_id="))
+   ids=[value["Id"] for value in self.created_init.values()if value["Config"]["Labels"]["qf.backup.run_id"]==run]
+   return result(out="".join(cid+"\n"for cid in ids).encode())
   if a[0]=="ps":
    if self.fail=="writer-list":return result(1,err=b"writer metadata permission denied")
    ids=([self.value["Id"]]if self.value["State"]["Running"]else[])+list(self.shared)
@@ -1686,11 +1719,15 @@ class Backups(unittest.TestCase):
   old=(directory/"LATEST_VERIFIED.json").read_bytes()
   lifecycle=[];offsets=[];interrupted=False;volume_unavailable=False
   fail_last_inspect=False;transfer_finished=False
+  attempts=[]
   def runner(argv,**kwargs):
    nonlocal interrupted,fail_last_inspect,transfer_finished
    code=argv[-1]
    def okay(value=None):
     return subprocess.CompletedProcess(argv,0,B.wire(value)if value is not None else b"",b"")
+   if argv[3:5]==["start","--attach"]:
+    attempts.append(argv[-1])
+    if len(attempts)==1:raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
    if argv[3]=="inspect" and transfer_finished and fail_last_inspect:
     fail_last_inspect=False
     return subprocess.CompletedProcess(argv,1,b"",b"daemon temporarily unavailable")
@@ -1724,8 +1761,17 @@ class Backups(unittest.TestCase):
     return okay()
    return fake(argv,**kwargs)
   with patch.object(B,"MINI_TRANSFER_CHUNK",512):
-   pending=B.once(plist,directory,runner,guest_stage=True)
+   failed=B.once(plist,directory,runner,guest_stage=True)
+   self.assertEqual((failed["state"],failed["reason"]),("INSPECT_REQUIRED","DOCKER_RESULT_UNKNOWN"))
+   self.assertEqual(lifecycle,[])
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+   pending=B.once(plist,directory,runner,guest_stage=True,resume_capture=failed["run_id"])
    run=pending["run_id"]
+   self.assertEqual(run,failed["run_id"])
+   self.assertEqual(attempts,[attempts[0],attempts[0]])
+   saved=B.decode((directory/(run+".interrupted-init.json")).read_bytes())
+   self.assertEqual(saved["original"]["run_id"],run)
+   self.assertEqual(saved["diagnostic"]["phase"],"init")
    self.assertEqual((pending["state"],pending["received_bytes"]),("TRANSFER_PENDING",512))
    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
    prefix=(directory/(run+".partial")).read_bytes()
@@ -1789,6 +1835,53 @@ class Backups(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,'GUEST_PROMOTION_CHANGED'):
    B.promote(directory,dict(run_id=run,guest_stage=True),proof,before,None,dict(history=[]))
   self.assertFalse((directory/'LATEST_VERIFIED.json').exists())
+
+ def test_staged_init_refuses_other_mounts_and_started_helper(self):
+  _,_,_,_,_,_,_,fake=self.paired()
+  run='d'*32;volume='qf-backup-restore-'+run
+  docker=B.Docker(dict(docker='/inert/docker'),fake)
+  docker.call(["volume","create","--label","qf.backup.run_id="+run,"--label","qf.backup.purpose=restore",volume])
+  for field in ("mount","started"):
+   with self.subTest(field=field):
+    def changed(argv,**kwargs):
+     result=fake(argv,**kwargs)
+     if argv[3]=="create":
+      init=fake.created_init["qf-backup-init-"+run]
+      if field=="mount":
+       init["HostConfig"]["Mounts"].append(dict(Type="bind",Source="/etc",Target="/different"))
+      else:init["State"]["StartedAt"]="2026-01-01T00:00:00Z"
+     return result
+    reviewed=B.Docker(dict(docker='/inert/docker'),changed)
+    with self.assertRaisesRegex(B.Refusal,"GUEST_INIT_IDENTITY"):
+     reviewed.helper(run,"init",B.ENGINE_DIGEST,["type=volume,src="+volume+",dst=/restore"],"fixture",
+                     root=True,init_mode="create")
+    self.assertFalse(any(a[3]=="start" for a,k in fake.calls))
+
+ def test_staged_capture_failure_after_successful_init_still_retires_old_stage(self):
+  _,_,_,_,plist,_,_,fake=self.paired()
+  directory=self.root/"backups"
+  self.assertEqual(B.once(plist,directory,fake)["state"],"VERIFIED")
+  old=(directory/"LATEST_VERIFIED.json").read_bytes()
+  captures=[]
+  def runner(argv,**kwargs):
+   args=argv[3:];name=args[-1]
+   if args[:4]==["volume","inspect","--format","{{.Name}}"] and name in fake.volumes:
+    return subprocess.CompletedProcess(argv,0,(name+"\n").encode(),b"")
+   if args[:3]==["inspect","--type","container"] and name not in fake.created_init:
+    return subprocess.CompletedProcess(argv,1,b"",("Error: No such container: "+name).encode())
+   if "qf.backup.purpose=capture" in args:
+    captures.append(next(x.split("=",2)[-1]for x in args if x.startswith("qf.backup.run_id=")))
+    raise subprocess.TimeoutExpired(argv,kwargs["timeout"])
+   return fake(argv,**kwargs)
+  failed=B.once(plist,directory,runner,guest_stage=True)
+  self.assertEqual((failed["state"],failed["reason"]),("INSPECT_REQUIRED","DOCKER_RESULT_UNKNOWN"))
+  first=failed["run_id"]
+  self.assertEqual(B.decode((directory/"init.stderr.json").read_bytes())["returncode"],0)
+  resumed=B.once(plist,directory,runner,guest_stage=True,resume_capture=first)
+  self.assertEqual(resumed["resumed_capture"]["run_id"],first)
+  self.assertNotEqual(resumed["run_id"],first)
+  self.assertEqual(captures,[first,resumed["run_id"]])
+  self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
 
  def test_guest_can_cross_running_boundary_only_with_the_restored_model_identity(self):
   model=dict(manifest='b'*64,members=41)

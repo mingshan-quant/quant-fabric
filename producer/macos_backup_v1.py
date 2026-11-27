@@ -11,6 +11,7 @@ LIMITS = dict(HUB_LIMITS, data=18000000000, gzip=20000000000, archive=1800000000
 # Mini's research and paper data share one capture/restore envelope.
 MINI_LIMITS = dict(LIMITS, data=32_000_000_000, files=680_000, manifest=224_000_000, gzip=35_000_000_000)
 MINI_PHASE_TIMEOUT = {"capture":840, "restore":1200, "transfer":90}
+MINI_INIT_TIMEOUT = 35
 MINI_CAPTURE_TIMEOUT_EXIT = 124
 MINI_PHASES = ("capture", "init", "restore", "paper-owners")
 MINI_GUEST_PHASES = MINI_PHASES+("transfer",)
@@ -1320,7 +1321,7 @@ class Docker:
   value=decode(result.stdout);need(value.get('Name')==volume and value.get('Driver')=='local'
     and type(value.get('CreatedAt'))is str and bool(value['CreatedAt']),'DATA_VOLUME_IDENTITY')
   return value
- def helper(self,run,purpose,image,mounts,code,input=None,stdout=None,root=False,paper=False):
+ def helper(self,run,purpose,image,mounts,code,input=None,stdout=None,root=False,paper=False,init_mode=None):
   if root:
    need(hexval(run,32) and purpose in ("init","paper-owners")
     and mounts==["type=volume,src=qf-backup-restore-"+run+",dst=/restore"],
@@ -1350,8 +1351,21 @@ class Docker:
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
    # Restore includes a durable flush of every file and the normal Core reader.
-   budget=MINI_PHASE_TIMEOUT.get("restore" if purpose=="paper-owners" else purpose,35)
-   result=self.call(a,timeout=budget,input=input,stdout=stdout)
+   budget=MINI_PHASE_TIMEOUT.get("restore" if purpose=="paper-owners" else purpose,MINI_INIT_TIMEOUT)
+   if init_mode is None:
+    result=self.call(a,timeout=budget,input=input,stdout=stdout)
+   else:
+    need(root and purpose=="init" and image==ENGINE_DIGEST and init_mode in ("create","resume")
+     and input is None and stdout is None,"GUEST_INIT_SCOPE")
+    expected=None
+    if init_mode=="create":
+     created=self.call(["create",*a[1:]],timeout=budget)
+     expected=created.stdout.decode("ascii",errors="replace").strip()
+     if created.returncode!=0 or not hexval(expected):raise Refusal("GUEST_INIT_CREATE_UNKNOWN",True)
+    try:cid=self.check_staged_init(run,image,code,expected)
+    except Refusal as error:raise Refusal(error.code,True,error.diagnostic)from error
+    except (ValueError,TypeError)as error:raise Refusal("GUEST_INIT_IDENTITY",True)from error
+    result=self.call(["start","--attach",cid],timeout=budget)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
@@ -1361,6 +1375,45 @@ class Docker:
    try:self.phase_sink(run,purpose,stderr_diagnostic(result.stderr,result.returncode))
    except Exception as e:raise Refusal("PHASE_DIAGNOSTIC_PERSISTENCE_UNKNOWN",True)from e
   return result
+ def check_staged_init(self,run,image,code,expected):
+  """Only reopen the exact never-started helper on its one disposable volume."""
+  name="qf-backup-init-"+run
+  volume="qf-backup-restore-"+run
+  self.check_restore_volume(volume,run)
+  fields={
+   ".Name":"/"+name,".Image":image,".Config.Image":image,
+   ".Config.Entrypoint":["/usr/local/bin/python3.14"],".Config.Cmd":["-I","-B","-c",code],
+   ".Config.User":"0:0",".Config.Labels":{"qf.backup.run_id":run,"qf.backup.purpose":"init"},
+   ".State.Status":"created",".State.Running":False,".State.Pid":0,
+   ".State.StartedAt":"0001-01-01T00:00:00Z",
+   ".HostConfig.AutoRemove":True,".HostConfig.Privileged":False,".HostConfig.ReadonlyRootfs":True,
+   ".HostConfig.NetworkMode":"none",".HostConfig.CapAdd":["CAP_CHOWN"],".HostConfig.CapDrop":["ALL"],
+   ".HostConfig.SecurityOpt":["no-new-privileges"],".HostConfig.Binds":None,
+   ".HostConfig.Mounts":[{"Type":"volume","Source":volume,"Target":"/restore"}],
+   ".HostConfig.Devices":[],".HostConfig.DeviceRequests":None,".HostConfig.Tmpfs":None,
+   ".HostConfig.VolumesFrom":None,".HostConfig.GroupAdd":None,".HostConfig.PidMode":"",
+   ".HostConfig.IpcMode":"private",".HostConfig.UsernsMode":"",".HostConfig.PortBindings":{},
+   ".HostConfig.RestartPolicy":{"Name":"no","MaximumRetryCount":0},
+   ".HostConfig.Runtime":"runc",".HostConfig.PublishAllPorts":False,
+   ".HostConfig.CgroupnsMode":"private",".HostConfig.Memory":8192*1048576,
+   ".HostConfig.NanoCpus":1000000000,".HostConfig.PidsLimit":16,
+  }
+  # The environment may contain unrelated values. Read only the fields above.
+  fmt=["{{json .Id}}"]
+  for key,value in fields.items():
+   if value is None:
+    parent,leaf=key.rsplit(".",1)
+    fmt.append('{{json (index '+parent+' "'+leaf+'")}}')
+   else:fmt.append("{{json "+key+"}}")
+  fmt="["+",".join(fmt)+"]"
+  result=self.call(["inspect","--type","container","--format",fmt,name])
+  need(result.returncode==0,"GUEST_INIT_INSPECT")
+  cid,*values=decode(result.stdout)
+  need(hexval(cid) and (expected is None or cid==expected)and values==list(fields.values()),
+   "GUEST_INIT_IDENTITY")
+  owned=self.call(["ps","-a","--no-trunc","--filter","label=qf.backup.run_id="+run,"--format","{{.ID}}"])
+  need(owned.returncode==0 and owned.stdout.splitlines()==[cid.encode("ascii")],"GUEST_INIT_HELPERS_UNKNOWN")
+  return cid
  def remove_volume(self,name,run):
   self.check_restore_volume(name,run)
   if self.call(["volume","rm",name]).returncode:raise Refusal("RESTORE_VOLUME_REMOVE_UNKNOWN",True)
@@ -1597,6 +1650,25 @@ def retain_interrupted_guest(directory,prior,run,docker):
  cleanup_guest_volume(docker,run)
  return dict(run_id=run,receipt=receipt.name,sha256=sha(retained))
 
+def interrupted_guest_init(directory,prior,run):
+ if not (run and prior.get("run_id")==run and prior.get("guest_stage") is True
+         and prior.get("state")=="INSPECT_REQUIRED" and prior.get("reason")=="DOCKER_RESULT_UNKNOWN"):
+  return None
+ meta=directory/"init.stderr.json"
+ if not meta.exists():return None
+ evidence=decode(read_file(meta,65536))
+ if evidence.get("run_id")!=run:return None
+ if not (evidence.get("phase")=="init" and evidence.get("exception_type")=="TimeoutExpired"
+  and evidence.get("partial") is True and evidence.get("returncode") is None
+  and evidence.get("timeout_seconds")==MINI_INIT_TIMEOUT):return None
+ need(hexval(run,32),"GUEST_INIT_DIAGNOSTIC")
+ stderr=read_file(directory/"init.stderr.raw",65536)
+ need(evidence.get("bytes")==len(stderr) and evidence.get("sha256")==sha(stderr),"GUEST_INIT_DIAGNOSTIC")
+ need("guest_archive" not in prior and "guest_restore" not in prior and "resumed_init" not in prior
+  and not any(os.path.lexists(directory/(run+suffix)) for suffix in
+   (".partial",".captured.tar.gz",".tar.gz",".verified.json")),"GUEST_INIT_LATER_ARTIFACT")
+ return wire(dict(run_id=run,original=prior,diagnostic=evidence,stderr_b64=base64.b64encode(stderr).decode()))
+
 def transfer_prefix(partial,offset,digest):
  check=hashlib.sha256()
  with archive_reader(partial) as original:
@@ -1716,7 +1788,8 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   before=docker.current(selected)
   prospective=paper_capture_scope(before,paper_volume,paper_prospective)
   paper=docker.paper_source(paper_volume,before)if paper_volume else None
-  run=prior["run_id"] if continuing else uuid.uuid4().hex
+  init_original=interrupted_guest_init(directory,prior,resume_capture)if guest_stage and resume_capture else None
+  run=prior["run_id"] if continuing or init_original is not None else uuid.uuid4().hex
   need(hexval(run,32),"GUEST_TRANSFER_RUN")
   prospective_source=None
   if prospective:
@@ -1726,14 +1799,22 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
   state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
   if guest_stage:state.update(guest_stage=True,data_storage=docker.data_storage(before))
-  if resume_capture is not None:
+  if unsigned_source:state['unsigned_journal_source']=unsigned_source
+  if paper:state["paper_source"]=paper
+  if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
+  if init_original is not None:
+   need(all(prior.get(key)==state.get(key)for key in ("instance","data_storage","last_verified",
+    "paper_source","paper_prospective","unsigned_journal_source")),"GUEST_INIT_SOURCE_CHANGED")
+   receipt=directory/(run+".interrupted-init.json")
+   if not os.path.lexists(receipt):exclusive(receipt,init_original)
+   need(read_file(receipt,1048576)==init_original,"GUEST_INIT_ORIGINAL_CHANGED")
+   state["resumed_init"]=dict(run_id=run,receipt=receipt.name,sha256=sha(init_original))
+   if "resumed_capture" in prior:state["resumed_capture"]=prior["resumed_capture"]
+  elif resume_capture is not None:
    if prior.get("guest_stage"):
     need(guest_stage,"GUEST_RESUME_RUN")
     state["resumed_capture"]=retain_interrupted_guest(directory,prior,resume_capture,docker)
    else:state["resumed_capture"]=retain_interrupted_capture(directory,prior,resume_capture,docker,before)
-  if unsigned_source:state['unsigned_journal_source']=unsigned_source
-  if paper:state["paper_source"]=paper
-  if prospective:state["paper_prospective"]=dict(prospective,source=prospective_source)
   if continuing:
    if not same_guest_data_scope(prior['instance'],before,prior['guest_restore'].get('paper_model_source')) or any(prior.get(k)!=state.get(k) for k in
      ("data_storage","last_verified","paper_source","paper_prospective","unsigned_journal_source")):
@@ -1771,18 +1852,19 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    if blocker:response["blocked_by"]=blocker
    if reason:response.update(state="TRANSFER_DELAYED",reason=reason)
    return response
-  def init_restore():
+  def init_restore(mode=None):
    nonlocal volume_known
-   r=docker.call(["volume","inspect",volume])
-   if r.returncode==0 or b"no such volume"not in r.stderr.lower():raise Refusal("RESTORE_VOLUME_UNKNOWN",True)
-   r=docker.call(["volume","create","--label","qf.backup.run_id="+run,"--label","qf.backup.purpose=restore",volume])
-   if r.returncode:raise Refusal("RESTORE_VOLUME_CREATE_UNKNOWN",True)
+   if mode!="resume":
+    r=docker.call(["volume","inspect",volume])
+    if r.returncode==0 or b"no such volume"not in r.stderr.lower():raise Refusal("RESTORE_VOLUME_UNKNOWN",True)
+    r=docker.call(["volume","create","--label","qf.backup.run_id="+run,"--label","qf.backup.purpose=restore",volume])
+    if r.returncode:raise Refusal("RESTORE_VOLUME_CREATE_UNKNOWN",True)
    volume_known=True
    # Only the new, labeled empty volume is writable by root.
    init=("from pathlib import Path;import os\np=Path('/restore')\n"
     "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
     "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(MINI_LIMITS["archive"]+MINI_LIMITS["data"]+MINI_LIMITS["manifest"]))
-   r=docker.helper(run,"init",before["image"],[restore_mount],init,root=True)
+   r=docker.helper(run,"init",before["image"],[restore_mount],init,root=True,init_mode=mode)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
   advanced_transfer=False
   try:
@@ -1804,7 +1886,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
      unsigned_journal_source=unsigned_source,model_source_root=model_source_root,
      model_source_manifest=model_source_manifest,staged=guest_stage)
     if guest_stage:
-     init_restore()
+     init_restore("resume" if init_original is not None else "create")
      r=docker.helper(run,"capture",before["image"],mounts+[restore_mount],capture,paper=bool(paper))
     else:
      fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
