@@ -8,7 +8,7 @@ execution, not a venue fill or proof of complete real-world execution costs.
 The initial contract covers linear isolated, single-entry/full-exit positions;
 partial/adjusted open positions produce UNKNOWN rather than invented equity.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
@@ -292,7 +292,11 @@ def run(path, binding):
     from freqtrade.main import main
     if sys.argv[1:2] != ["backtesting"]:
         raise ValueError("observation_backtesting_only")
-    with observe_backtests(path, binding):
+    decoder = nullcontext()
+    if 'generated_return_costs' in binding:
+        from producer.historical_return_strategy import precise_sdk_json_candles
+        decoder = precise_sdk_json_candles()
+    with decoder, observe_backtests(path, binding):
         code = main(sys.argv[1:])
     raise SystemExit(code)
 
