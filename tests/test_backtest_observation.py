@@ -261,7 +261,7 @@ class OfficialObservationComponents(unittest.TestCase):
         self.path = Path(self.temporary.name)/"native.jsonl"
         self.enterContext(patch.object(socket.socket, "connect", side_effect=AssertionError("NETWORK_FORBIDDEN")))
 
-    def component(self, *, observed=True, funding=0, missing_mark=False, partial=False):
+    def component(self, *, observed=True, funding=0, missing_mark=False, partial=False, sample_entries=False):
         trade = LocalTrade(id=1, pair=PAIR, exchange="binance", is_open=True, is_short=False,
             amount=1., open_rate=100., open_date=START, stake_amount=100., leverage=1.,
             fee_open=.01, fee_close=.02, fee_open_cost=1., fee_close_cost=None,
@@ -287,10 +287,27 @@ class OfficialObservationComponents(unittest.TestCase):
         engine._position_stacking = False
         engine.wallets = SimpleNamespace(update=lambda: None)
         engine.manage_open_orders = lambda *args: False
-        engine.trade_slot_available = lambda *args: False  # BLOCKED has insufficient free slot/capital.
+        engine.trade_slot_available = lambda *args: sample_entries
         engine._try_close_open_order = lambda *args: False
         engine._check_trade_exit = lambda *args: None  # No exit is executed in this component fixture.
-        engine._enter_trade = lambda *args: self.fail("blocked raw signal must not place an entry")
+        entry_calls = []
+        def sample_enter(instance, pair, row, direction, stake_amount=None, trade=None):
+            entry_calls.append((pair, row[B.DATE_IDX].hour, trade.id if trade else None))
+            if trade is not None:
+                return trade
+            return LocalTrade(id=2) if row[B.DATE_IDX].hour == 2 else None
+
+        def manage_existing(trade, at, row):
+            # An existing order can be replaced through the same SDK method.
+            if at.hour == 1:
+                engine._enter_trade(PAIR, row, "long", None, trade)
+            else:
+                engine._enter_trade(PAIR, row, "long", trade=trade)
+            return False
+
+        if sample_entries:
+            engine.manage_open_orders = manage_existing
+
         def bar(hour, price):
             row = [0]*(max(B.DATE_IDX, B.OPEN_IDX, B.LONG_IDX, B.ELONG_IDX, B.SHORT_IDX,
                           B.ESHORT_IDX, B.ENTER_TAG_IDX)+1)
@@ -306,9 +323,12 @@ class OfficialObservationComponents(unittest.TestCase):
             for at, pair, row in instance.time_pair_generator(converted):
                 instance.backtest_loop(row, pair, at, "long", True)
             return dict(final_balance=1000., open_amount=trade.amount, order_ids=[o.id for o in trade.orders],
-                        rejected_signals={pair: len(rows) for pair, rows in instance.rejected_dict.items()})
+                        rejected_signals={pair: len(rows) for pair, rows in instance.rejected_dict.items()},
+                        entry_calls=entry_calls)
         native_loop = B.Backtesting.backtest_loop
         with ExitStack() as stack:
+            stack.enter_context(patch.object(B.Backtesting, "_enter_trade", sample_enter))
+            native_collate = B.Backtesting._collate_rejected
             for name, value in dict(bt_trades=[], bt_trades_open=[trade], bt_trades_open_pp={PAIR: [trade], BLOCKED: []},
                                     bt_total_profit=0., bt_open_open_trade_count=1).items():
                 stack.enter_context(patch.object(LocalTrade, name, value))
@@ -321,6 +341,8 @@ class OfficialObservationComponents(unittest.TestCase):
                     result = engine.backtest(data, START, END)
                 self.assertIs(B.Backtesting.backtest_loop, native_loop)
                 self.assertIs(B.Backtesting.backtest, driver)
+                self.assertIs(B.Backtesting._enter_trade, sample_enter)
+                self.assertIs(B.Backtesting._collate_rejected, native_collate)
                 rows = [json.loads(raw) for raw in self.path.read_text().splitlines()]
             else:
                 result, rows = engine.backtest(data, START, END), []
@@ -357,6 +379,22 @@ class OfficialObservationComponents(unittest.TestCase):
         self.assertEqual((len(signals), {r["pair"] for r in signals}), (4, {PAIR, BLOCKED}))
         self.assertEqual(len(outcomes), 4)
         self.assertTrue(all(not r["new_order_ids"] and not r["order_state_changed"] for r in outcomes))
+        self.assertEqual(baseline["entry_calls"], [])
+        for outcome in outcomes:
+            expected = [] if outcome["pair"] == PAIR else [dict(branch="NO_TRADE_SLOT")]
+            self.assertEqual(outcome["entry_events"], expected)
+
+    def test_native_entry_return_is_recorded_without_counting_existing_order_replacements(self):
+        _, baseline = self.component(observed=False, sample_entries=True)
+        rows, observed = self.component(sample_entries=True)
+        self.assertEqual(observed, baseline)
+        self.assertEqual(observed["entry_calls"], [(PAIR, 1, 1), (BLOCKED, 1, None),
+                                                    (PAIR, 2, 1), (BLOCKED, 2, None)])
+        outcomes = [r for r in rows if r["kind"] == "OUTCOME"]
+        self.assertEqual([r["entry_events"] for r in outcomes], [
+            [], [dict(branch="ENTRY_CALL_RETURNED", trade_id=None)],
+            [], [dict(branch="ENTRY_CALL_RETURNED", trade_id=2)]])
+        self.assertTrue(all(not r["new_order_ids"] for r in outcomes))
 
 
 if __name__ == "__main__":
