@@ -1,11 +1,14 @@
 """13-peer actual _build/prepare path; Host OS/SDK launch remain explicit boundaries."""
+from datetime import datetime, timedelta, timezone
 import gzip
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 import test_native_history_host_contract as fixtures
 from producer import freqai_historical_run as N
+from producer import research_funding_clock as funding
 
 
 class WiderPanelBuild(unittest.TestCase):
@@ -43,6 +46,99 @@ class WiderPanelBuild(unittest.TestCase):
         self.assertEqual(len(request['binding']['data_sha256']),39)
         # These empty fixtures establish request construction, never a backtest,
         # dataset qualification, trade fill or economic PASS.
+
+
+class PriorYearPanel(unittest.TestCase):
+    def make_plan(self, *, missing_peer_hour=False, funding_ends_at_cutoff=False):
+        fixture = fixtures.HostContract()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+        end = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        hour = 3_600_000
+        start_ms, end_ms = (int(t.timestamp()) * 1000 for t in (start, end))
+        pairs = ['BTC/USDT:USDT', 'ETH/USDT:USDT']
+        plan = fixture.plan
+        identity = plan['recipe_identity']
+        identity.update(strategy='QFHistoricalPanel', timeframe='1h', pairs=pairs,
+                        lookback_hours=720, rebalance_hours=168, timerange='20240101-20250101')
+        for key in ('pair', 'fast', 'slow'):
+            identity.pop(key)
+        grid = dict(start=start.isoformat(), end=end.isoformat(), step_seconds=86400)
+        plan.update(backtest_valuation_grid=grid, warmup_bars=721, data_files={})
+        plan['source_files'].pop('producer/historical_trend_strategy.py')
+        for source in ('producer/historical_panel_strategy.py', 'producer/research_funding_clock.py'):
+            plan['source_files'][source] = fixture.pin(fixture.root/source, path=False)
+        fixture.stack.enter_context(patch.object(funding, '__file__',
+            str(fixture.root/'producer/research_funding_clock.py')))
+        streams = {}
+        funding_start = start_ms - 24 * hour
+        funding_end = end_ms + (0 if funding_ends_at_cutoff else 1)
+        times = [funding_start, start_ms, end_ms - 8 * hour]
+        if not funding_ends_at_cutoff:
+            times.append(end_ms)
+        for pair in pairs:
+            coin = pair.split('/')[0]
+            prefix = coin + '_USDT_USDT-'
+            for suffix, warmup in (('1h-futures', 721), ('1h-mark', 24)):
+                rows = [[t, 100, 100, 100, 100, int(t < end_ms)]
+                        for t in range(start_ms - warmup * hour, end_ms + 1, hour)]
+                if missing_peer_hour and coin == 'ETH' and suffix == '1h-futures':
+                    rows.pop(10)
+                name = prefix + suffix + '.json.gz'
+                path = fixture.data/'futures'/name
+                path.write_bytes(gzip.compress(json.dumps(rows).encode(), mtime=0))
+                plan['data_files'][name] = fixture.pin(path, path=False)
+            name = prefix + '1h-funding_rate.json'
+            path = fixture.data/'futures'/(name + '.gz')
+            path.write_bytes(gzip.compress(json.dumps([[t, .001] for t in times]).encode(), mtime=0))
+            plan['data_files'][path.name] = fixture.pin(path, path=False)
+            relative = f'public-funding/{coin}USDT/{funding_start}.json'
+            page = fixture.data/relative
+            fixture.write(page, [dict(symbol=coin+'USDT', fundingTime=t, rateType='Regular',
+                                      fundingRate='0.001', markPrice='100') for t in times])
+            streams[name] = dict(pages=[dict(fixture.pin(page, path=False), path=relative, rows=len(times))],
+                rows=len(times), event_count=len(times), verified_original_events=True,
+                event_identity=funding.EVENT_IDENTITY, start_ms=funding_start, end_ms=funding_end,
+                rate_types=['Regular'], raw_replay_required=False)
+        original = fixture.data/'MANIFEST.json'
+        fixture.write(original, dict(download_receipt=dict(funding_completion=streams)))
+        plan['raw_funding_manifest'] = fixture.pin(original)
+        identity['raw_funding_manifest_sha256'] = plan['raw_funding_manifest']['sha256']
+        identity['data_sha256'] = {k:v['sha256'] for k,v in plan['data_files'].items()}
+        fixture.write(fixture.plan_path, plan)
+        fixture.spec['inputs']['plan'] = fixture.pin(fixture.plan_path)
+        return fixture, end_ms
+
+    def test_earlier_civil_year_binds_every_peer_and_exact_cutoff_settlement(self):
+        fixture, cutoff = self.make_plan()
+        fixture.register()
+        pointer = N.prepare(fixture.root, fixture.name, fixture.spec)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        contract = request['binding']['research_funding_clock']['contract']
+        self.assertEqual(set(contract['pairs']), {'BTC/USDT:USDT', 'ETH/USDT:USDT'})
+        self.assertEqual([rows[-1][0] for rows in funding.load_events(contract).values()], [cutoff, cutoff])
+        self.assertEqual(request['argv'][request['argv'].index('--timerange')+1], '20240101-20250101')
+
+    def test_earlier_panel_rejects_missing_peer_warmup_and_incomplete_funding_cutoff(self):
+        for defect, error in (('missing_peer_hour', 'historical_trend_candle_coverage'),
+                              ('funding_ends_at_cutoff', 'historical_panel_funding_window')):
+            with self.subTest(defect=defect):
+                fixture, _ = self.make_plan(**{defect: True})
+                fixture.register()
+                with self.assertRaisesRegex(ValueError, error):
+                    N.prepare(fixture.root, fixture.name, fixture.spec)
+                self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
+
+    def test_reserved_panel_preheat_rejects_the_request_before_preparation(self):
+        fixture, _ = self.make_plan()
+        fixture.register()
+        start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+        blocked = (start - timedelta(hours=700), start - timedelta(hours=699))
+        with patch('continuing_plan.research_reserved_windows', return_value={'preheat-fixture': blocked}):
+            with self.assertRaisesRegex(ValueError, 'historical_panel_reserved_window'):
+                N.prepare(fixture.root, fixture.name, fixture.spec)
+        self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
 
 
 if __name__ == '__main__':
