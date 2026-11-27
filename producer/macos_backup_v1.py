@@ -668,6 +668,22 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
   meta['files'][name]=dict(bytes=len(raw),sha256=sha(raw),mode=mode)
   info.size=len(raw);archive.addfile(info,io.BytesIO(raw))
  _,after_dirs,after_ids,after_db=paper_inventory(root,cohort,empty_mountpoint)
+ # FreqAI writes the prediction pickle in place and then copies it to its
+ # recovery file. A later save cannot invalidate an identical pair that this
+ # capture already read stably. Keep both files and reject removal, replacement,
+ # permission changes, or drift when the captured pair did not agree.
+ if cohort is None:
+  for primary in paths:
+   if not re.fullmatch(r'papers/freqai/user_data/models/[^/]+/historic_predictions\.pkl',primary):
+    continue
+   fallback=primary.removesuffix('.pkl')+'.backup.pkl'
+   pair=(primary,fallback)
+   if fallback not in paths or any(name not in after_ids for name in pair):
+    continue
+   if meta['files'][primary]!=meta['files'][fallback]:
+    continue
+   if all(ids[name][:2]+ids[name][-1:]==after_ids[name][:2]+after_ids[name][-1:] for name in pair):
+    for name in pair:after_ids[name]=ids[name]
  # New frozen rounds are append-only. They can be included by the next capture.
  # Losing or replacing anything in this capture's initial view still fails.
  paper_unchanged(ids,{n:v for n,v in after_ids.items()if n in ids or frozen_paper_spec(n)is None},'inventory_identity')
