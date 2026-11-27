@@ -1,4 +1,5 @@
 from contextlib import closing, nullcontext
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 import hashlib
 import os
@@ -9,8 +10,62 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from executor import live_account_v1 as live
+from executor import freqtrade_bootstrap as bootstrap, live_account_v1 as live
 from executor.position_policy import dynamic_policy
+
+
+class EntryBookObservation(unittest.TestCase):
+    pair = "ETH/USDT:USDT"
+    now = "2026-11-27T03:08:00Z"
+
+    def setUp(self):
+        self.scope = ContextVar("entry_rate_book_test", default=None)
+        self.calls = []
+        self.book = dict(symbol=self.pair, bids=[[1715.06, 5]], asks=[[1715.08, 6]], timestamp=1795748880000)
+        self.exchange = SimpleNamespace(get_rate=self.get_rate, _get_rate_from_ob=self.price)
+        bootstrap.install_entry_book_observer(self.exchange, self.scope, clock=lambda: self.now)
+
+    def get_rate(self, pair, *, side, is_short, refresh):
+        self.calls.append((pair, side, is_short, refresh))
+        return self.exchange._get_rate_from_ob(pair, side, self.book, "Entry", "ask" if is_short else "bid", 1)
+
+    def price(self, pair, side, book, name, pricing_side, level):
+        return book["asks" if pricing_side == "ask" else "bids"][level - 1][0]
+
+    def test_capture_both_sides_from_the_original_native_call(self):
+        observed = {}
+        rate = bootstrap.observed_entry_rate(self.exchange, self.pair, True, None, observed, self.scope)
+        self.assertEqual(rate, 1715.08)
+        self.assertEqual(self.calls, [(self.pair, "entry", True, True)])
+        self.assertEqual(observed["entry_rate_book"], dict(status="OBSERVED", source="SDK_ENTRY_RATE_ORDER_BOOK",
+            observed_at=self.now, best_bid="1715.06", best_ask="1715.08", pricing_side="ask", level=1,
+            quoted_rate="1715.08", book_timestamp_ms=self.book["timestamp"]))
+        self.assertIsNone(self.scope.get())
+
+    def test_explicit_and_scalar_prices_do_not_reuse_any_quote(self):
+        observed = {}
+        self.assertEqual(bootstrap.observed_entry_rate(self.exchange, self.pair, False, 200, observed, self.scope), 200)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(observed["entry_rate_book"], {"status": "EVIDENCE_GAP"})
+        self.exchange.get_rate = lambda *args, **kwargs: 300
+        self.assertEqual(bootstrap.observed_entry_rate(self.exchange, self.pair, True, None, observed, self.scope), 300)
+        self.assertEqual(observed["entry_rate_book"], {"status": "EVIDENCE_GAP"})
+
+    def test_wrong_pair_or_crossed_book_is_not_evidence_and_does_not_change_rate(self):
+        for change in ({"symbol": "SOL/USDT:USDT"}, {"bids": [[1715.09, 5]]}, {"bids": [[True, 5]]}):
+            with patch.dict(self.book, change):
+                observed = {}
+                rate = bootstrap.observed_entry_rate(self.exchange, self.pair, True, None, observed, self.scope)
+                self.assertEqual(rate, 1715.08)
+                self.assertEqual(observed["entry_rate_book"], {"status": "EVIDENCE_GAP"})
+
+    def test_sdk_pricing_error_propagates_with_scope_reset(self):
+        self.book["asks"] = []
+        observed = {}
+        with self.assertRaises(IndexError):
+            bootstrap.observed_entry_rate(self.exchange, self.pair, True, None, observed, self.scope)
+        self.assertEqual(observed["entry_rate_book"], {"status": "EVIDENCE_GAP"})
+        self.assertIsNone(self.scope.get())
 
 
 class LiveEntryObservationRetention(unittest.TestCase):

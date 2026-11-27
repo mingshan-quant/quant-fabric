@@ -23,6 +23,9 @@ def nested(name,scope):
     tree=ast.parse((ROOT/'executor/freqtrade_bootstrap.py').read_bytes())
     node=next(n for f in tree.body if isinstance(f,ast.FunctionDef)and f.name=='install_hooks'
               for n in f.body if isinstance(n,ast.FunctionDef)and n.name==name)
+    if name == 'enter':
+        scope.setdefault('observed_entry_rate', B.observed_entry_rate)
+        scope.setdefault('entry_book_scope', ContextVar('entry_book_fixture', default=None))
     exec(compile(ast.Module(body=[node],type_ignores=[]),'<production-'+name+'>','exec'),scope)
     return scope[name]
 
@@ -77,7 +80,7 @@ class Requested(unittest.TestCase):
         scope.update(original_entry=original_entry,native_plan=Mock(side_effect=AssertionError('no replan')),
             read_json=Mock(side_effect=AssertionError('no replan')),stamp=lambda:stamp(NOW),
             atomic=lambda path,value:logs.append(value),timeframe_to_seconds=lambda _:60,timedelta=timedelta,
-            pending_observations=ContextVar('attempts',default=None))
+            state_root=self.state,mini_paper=False,pending_observations=ContextVar('attempts',default=None))
         enter=nested('enter',scope)
         frame=NS(empty=False,iloc=[{'date':NS(to_pydatetime=lambda:NOW-timedelta(minutes=1))}])
         bot=NS(exchange=exchange,strategy=NS(timeframe='1m',order_types={'entry':'market'}),
@@ -111,10 +114,11 @@ class Requested(unittest.TestCase):
             Decimal=Decimal,is_dynamic=P.is_dynamic,read_json=lambda _: {},re=B.re,
             original_entry=original,stamp=lambda:stamp(NOW),atomic=lambda path,value:logs.append(value),
             timeframe_to_seconds=lambda _:60,timedelta=timedelta,
+            state_root=self.state,mini_paper=False,
             pending_observations=ContextVar('attempts',default=observations),
             entry_observation_reason=B.entry_observation_reason,liquidation_refusal_type=P.LiquidationStopRefusal)
         frame=NS(empty=False,iloc=[{'date':NS(to_pydatetime=lambda:NOW-timedelta(minutes=1))}])
-        bot=NS(strategy=NS(timeframe='1m',order_types={'entry':'market'}),
+        bot=NS(exchange=NS(),strategy=NS(timeframe='1m',order_types={'entry':'market'}),
             dataprovider=NS(get_analyzed_dataframe=lambda *a:(frame,None)))
         account={'source_sha256':'a'*64,'observed_at':stamp(NOW)}
         exact=P.LiquidationStopRefusal('73.83','0.49','1','146.92','146.88','0.0005',account)
@@ -130,6 +134,7 @@ class Requested(unittest.TestCase):
                 self.assertEqual(logs[-1]['pair'],PAIR)
                 self.assertEqual(set(logs[-1]),{'run_id','pair','signal_at','at','state','reason'})
                 self.assertEqual(observations[-1]['outcome'],'SKIPPED')
+                self.assertEqual(observations[-1]['entry_rate_book'], {'status':'EVIDENCE_GAP'})
                 self.assertEqual(observations[-1].get('liquidation_refusal'),exact.observation if failure is exact else None)
                 if failure is exact:
                     self.assertEqual(observations[-1]['reason'],reason)
@@ -153,15 +158,15 @@ class Requested(unittest.TestCase):
                     pending_observations=ContextVar('observations', default=None), forecast_column=None,
                     original_process=original, analysis_cursor=lambda *a, **k: {'state': 'CACHED_AFTER_PROCESS'},
                     atomic=writes.__setitem__, stamp=lambda: stamp(NOW), process_start_ticks=lambda: '1', os=os,
-                    liquidation_refusal_type=P.LiquidationStopRefusal,
+                    liquidation_refusal_type=P.LiquidationStopRefusal, state_root=self.state,
                 ))
                 self.assertIs(process(bot), processed)
                 original.assert_called_once_with(bot)
                 daily.controller.disable.assert_called_once_with()
-                self.assertEqual(writes['/state/daily_runtime.json'], dict(
+                self.assertEqual(writes[self.state/'daily_runtime.json'], dict(
                     at=stamp(NOW), run_id=self.binding['run_id'], status='UNKNOWN_NO_RESUBMIT',
                     reason=reason, live=False))
-                self.assertIn('/state/guardian_heartbeat.json', writes)
+                self.assertIn(self.state/'guardian_heartbeat.json', writes)
 
     def test_diagnostic_up_quote_waits_then_down_quote_keeps_original_body(self):
         config=json.loads((ROOT/'tests/fixtures/r40_native_daily.TEST.json').read_bytes())
