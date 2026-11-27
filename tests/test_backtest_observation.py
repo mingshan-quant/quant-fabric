@@ -423,5 +423,68 @@ class OfficialObservationComponents(unittest.TestCase):
         self.assertTrue(all(not r["new_order_ids"] for r in outcomes))
 
 
+    def test_real_sdk_preserves_originals_of_timed_out_replaced_canceled_and_window_end_entries(self):
+        def order(identity, *, amount=2., filled=0., remaining=2.):
+            return Order(id=identity, order_id=str(identity), ft_order_side="buy", side="buy",
+                         ft_pair=PAIR, ft_is_open=True, status="open", amount=amount, filled=filled,
+                         remaining=remaining, price=90., ft_price=90., order_date=START.replace(tzinfo=None))
+
+        def trade(identity, entry):
+            result = LocalTrade(id=identity, pair=PAIR, is_open=True, is_short=False, amount=0.,
+                                leverage=1., open_date=START)
+            result.orders = [entry]
+            return result
+
+        def exercise(observed):
+            timed, replaced, canceled, last = [trade(i, order(i)) for i in range(1, 5)]
+            replaced.orders[0].filled = .5
+            replaced.orders[0].remaining = 1.5
+            engine = object.__new__(B.Backtesting)
+            engine.config = dict(dry_run=True, dry_run_wallet=1000., trading_mode="futures",
+                                 margin_mode="isolated", runmode=RunMode.BACKTEST)
+            engine.strategy = SimpleNamespace(config=engine.config, ft_check_timed_out=lambda *_: True,
+                                              adjust_order_price=lambda **_: 91.)
+            engine.timeframe_td = timedelta(hours=1)
+            engine.timedout_entry_orders = engine.canceled_entry_orders = engine.replaced_entry_orders = 0
+
+            def replace(_engine, pair, row, direction, *, trade, **_):
+                self.assertEqual((pair, direction), (PAIR, "long"))
+                trade.orders.append(order(5, amount=1.5, remaining=1.5))
+
+            def driver(instance, *_):
+                self.assertIs(instance.check_order_cancel(timed, timed.orders[0], START+timedelta(hours=1)), True)
+                self.assertIs(instance.check_order_replace(replaced, replaced.orders[0], START+timedelta(hours=1),
+                                                           (0,) * (B.OPEN_IDX+1)), False)
+                instance.cancel_open_orders(canceled, START+timedelta(hours=2))
+                instance.handle_left_open(LocalTrade.bt_trades_open_pp, {})
+                return dict(final_balance=1000., timeouts=instance.timedout_entry_orders,
+                            replacements=instance.replaced_entry_orders, cancellations=instance.canceled_entry_orders,
+                            replacement_ids=[item.id for item in replaced.orders],
+                            remaining_native_trades=len(LocalTrade.bt_trades_open_pp[PAIR]))
+
+            with ExitStack() as stack:
+                for name, value in dict(bt_trades=[], bt_trades_open=[last], bt_trades_open_pp={PAIR: [last]},
+                                        bt_total_profit=0., bt_open_open_trade_count=1).items():
+                    stack.enter_context(patch.object(LocalTrade, name, value))
+                stack.enter_context(patch.object(B.Backtesting, "backtest", driver))
+                stack.enter_context(patch.object(B.Backtesting, "_enter_trade", replace))
+                if observed:
+                    stack.enter_context(observe_backtests(self.path, BINDING))
+                return engine.backtest({}, START, END)
+
+        self.assertEqual(exercise(True), exercise(False))
+        rows = [json.loads(raw) for raw in self.path.read_bytes().splitlines()]
+        final, = [row for row in rows if row.get("phase") == "FINAL"]
+        terminations = final["entry_order_terminations"]
+        self.assertEqual([row["reason"] for row in terminations], [
+            "NATIVE_ENTRY_TIMEOUT", "NATIVE_ENTRY_CANCEL_OR_REPLACE",
+            "NATIVE_CANCEL_OPEN_ORDERS", "NATIVE_WINDOW_END_DISCARD"])
+        self.assertEqual([row["native_order_id"] for row in terminations], [1, 2, 3, 4])
+        self.assertEqual(terminations[1]["replacement_native_order_ids"], [5])
+        self.assertEqual((terminations[1]["native_order"]["filled"], terminations[1]["native_order"]["remaining"]),
+                         (.5, 1.5))
+        self.assertEqual(terminations[-1]["at"], END.isoformat())
+
+
 if __name__ == "__main__":
     unittest.main()

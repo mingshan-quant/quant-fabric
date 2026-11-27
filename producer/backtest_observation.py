@@ -145,7 +145,8 @@ def observe_backtests(path, binding):
     if freqtrade.__version__ != "2026.10":
         raise ValueError("observation_sdk_not_verified")
     names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop",
-             "_enter_trade", "_collate_rejected")
+             "_enter_trade", "_collate_rejected", "check_order_cancel", "check_order_replace",
+             "cancel_open_orders", "handle_left_open")
     originals = {name: getattr(B.Backtesting, name) for name in names}
     pair_lock_descriptor = vars(B.PairLocks)["is_pair_locked"]
     is_pair_locked = B.PairLocks.is_pair_locked
@@ -167,7 +168,7 @@ def observe_backtests(path, binding):
                 digest.update(raw)
                 count += 1
 
-        def snapshot(engine, at, phase, balance=None):
+        def snapshot(engine, at, phase, balance=None, *, entry_terminations=()):
             closed = Decimal(_number(LocalTrade.bt_total_profit))
             equity = active["capital"] + closed
             positions, gaps = [], []
@@ -207,7 +208,8 @@ def observe_backtests(path, binding):
                         gaps.append("FINAL_BALANCE_DISAGREEMENT")
                 equity = Decimal(_number(balance))
             emit(dict(kind="POINT", at=_at(at), phase=phase, equity_usdt=UNKNOWN if gaps else str(equity),
-                closed_profit_usdt=str(closed), positions=positions, gaps=sorted(set(gaps))))
+                closed_profit_usdt=str(closed), positions=positions, gaps=sorted(set(gaps)),
+                **({"entry_order_terminations": entry_terminations} if entry_terminations else {})))
 
         def backtest(engine, processed, start_date, end_date):
             nonlocal active
@@ -220,7 +222,8 @@ def observe_backtests(path, binding):
                     or type(capital) not in (int, float) or capital <= 0
                     or cfg.get("dry_run") is not True):
                 raise ValueError("observation_linear_isolated_test_required")
-            active = dict(capital=Decimal(_number(capital)), data={}, cursors={})
+            active = dict(capital=Decimal(_number(capital)), data={}, cursors={},
+                          end_date=end_date, entry_terminations=[])
             emit(dict(kind="HEADER", schema_version=1, engine=freqtrade.__version__, binding=binding,
                 start=_at(start_date), end=_at(end_date), step_seconds=int(engine.timeframe_td.total_seconds()),
                 capital_basis="ALL_COMMITTED_ACCOUNT_CAPITAL", initial_capital_usdt=_number(capital),
@@ -228,7 +231,8 @@ def observe_backtests(path, binding):
             emit(dict(kind="POINT", at=_at(start_date), phase="INITIAL", equity_usdt=_number(capital),
                 closed_profit_usdt="0", positions=[], gaps=[]))
             result = originals["backtest"](engine, processed, start_date, end_date)
-            snapshot(engine, end_date, "FINAL", result["final_balance"])
+            snapshot(engine, end_date, "FINAL", result["final_balance"],
+                     entry_terminations=active["entry_terminations"])
             for trade in LocalTrade.bt_trades:
                 # The normal ZIP uses minified orders. Retain native filled/canceled
                 # timestamps, quantities and order funding fields without inventing
@@ -298,6 +302,54 @@ def observe_backtests(path, binding):
                     checks.append(blocked if matches else None)
             return blocked
 
+        def pending_entry(trade, order, at):
+            if active is not None and order.ft_is_open and order.side == trade.entry_side:
+                return dict(at=_at(at), pair=trade.pair, trade_id=trade.id, native_order_id=order.id,
+                            native_order=order.to_json(trade.entry_side, minified=False))
+            return None
+
+        def check_order_cancel(engine, trade, order, current_time):
+            before = pending_entry(trade, order, current_time)
+            result = originals["check_order_cancel"](engine, trade, order, current_time)
+            if before is not None and result is not None:
+                active["entry_terminations"].append(dict(before, reason="NATIVE_ENTRY_TIMEOUT"))
+            return result
+
+        def check_order_replace(engine, trade, order, current_time, row):
+            before = pending_entry(trade, order, current_time)
+            prior_ids = {item.id for item in trade.orders} if before is not None else set()
+            result = originals["check_order_replace"](engine, trade, order, current_time, row)
+            if before is not None and all(item is not order for item in trade.orders):
+                replacement_ids = [item.id for item in trade.orders
+                                   if item.id not in prior_ids and item.side == trade.entry_side]
+                active["entry_terminations"].append(dict(before, reason="NATIVE_ENTRY_CANCEL_OR_REPLACE",
+                                                         replacement_native_order_ids=replacement_ids))
+            return result
+
+        def cancel_open_orders(engine, trade, current_time):
+            pending = [(order, pending_entry(trade, order, current_time)) for order in trade.orders]
+            result = originals["cancel_open_orders"](engine, trade, current_time)
+            for order, before in pending:
+                if before is not None and all(item is not order for item in trade.orders):
+                    active["entry_terminations"].append(dict(before, reason="NATIVE_CANCEL_OPEN_ORDERS"))
+            return result
+
+        def handle_left_open(engine, open_trades, data):
+            pending = []
+            if active is not None:
+                for trades in open_trades.values():
+                    for trade in trades:
+                        if trade.has_open_orders and trade.nr_of_successful_entries == 0:
+                            for order in trade.orders:
+                                before = pending_entry(trade, order, active["end_date"])
+                                if before is not None:
+                                    pending.append((trade, before))
+            result = originals["handle_left_open"](engine, open_trades, data)
+            for trade, before in pending:
+                if all(item is not trade for item in open_trades.get(trade.pair, ())):
+                    active["entry_terminations"].append(dict(before, reason="NATIVE_WINDOW_END_DISCARD"))
+            return result
+
         def loop(engine, row, pair, current_time, trade_dir, can_enter):
             nonlocal entry_context
             def orders():
@@ -313,7 +365,9 @@ def observe_backtests(path, binding):
             finally:
                 entry_context = previous_entry
             after = orders()
-            if trade_dir is not None or before != after:
+            terminations = active["entry_terminations"]
+            active["entry_terminations"] = []
+            if trade_dir is not None or before != after or terminations:
                 lock_check = ("NOT_REACHED" if not checks else "LOCKED" if checks == [True]
                               else "CLEAR" if checks == [False] else UNKNOWN)
                 emit(dict(kind="OUTCOME", pair=pair, at=_at(current_time), direction=trade_dir,
@@ -324,11 +378,14 @@ def observe_backtests(path, binding):
                         if before.get(key) != value],
                     removed_order_ids=[list(key) for key in before.keys()-after.keys()],
                     unobserved_rejection_reason=UNKNOWN if trade_dir and before == after else None,
-                    outcome="NATIVE_PROCESSING_OBSERVED_NOT_A_VENUE_FILL"))
+                    outcome="NATIVE_PROCESSING_OBSERVED_NOT_A_VENUE_FILL",
+                    **({"entry_order_terminations": terminations} if terminations else {})))
             return result
 
         try:
-            for name, method in zip(names, (backtest, ohlcv, generator, loop, enter_trade, collate_rejected)):
+            for name, method in zip(names, (backtest, ohlcv, generator, loop, enter_trade, collate_rejected,
+                                            check_order_cancel, check_order_replace, cancel_open_orders,
+                                            handle_left_open)):
                 setattr(B.Backtesting, name, method)
             B.PairLocks.is_pair_locked = staticmethod(observe_pair_lock)
             yield
