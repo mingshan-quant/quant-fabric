@@ -42,6 +42,11 @@ previous page. The selected arm still goes through generate_page; its manifest
 only gains an allocation receipt, not a changed candidate identity. A ranked arm
 with exhausted space or only DATA_PENDING candidates is skipped without moving
 its cursor. Readable original history is replayed for each attempted page.
+When a scan budget is exhausted, pass the previous immutable manifest via
+--allocation-previous: previously unattempted arms go first next call, subject
+to current rank eligibility. This is a bounded scheduling hint, not evidence,
+not a cursor advance, and not a permanent exclusion of a waiting arm. The
+original pool/cursors remain caller-owned; a diagnostic page is not selected.
 Cost, criterion and mature result requirements are in research_allocation.py.
 This selects one page; it neither launches workers nor continuously adjusts CPU.
 
@@ -138,8 +143,29 @@ def _write(path, value, inputs):
         os.unlink(temporary)
 
 
-def _allocate_page(pool, history, *, limit, scan_limit):
+def _allocation_order(receipt, previous):
+    ranked = receipt["rankings"]
+    if previous is None:
+        return ranked, []
+    prior = previous.get("allocation", {})
+    if (prior.get("schema") != receipt["schema"] or
+            prior.get("criterion_id") != receipt["criterion_id"] or
+            prior.get("work_unit") != receipt["work_unit"]):
+        raise ValueError("previous allocation manifest must share the frozen criterion and work unit")
+    by_id = {row["arm_id"]: row for row in ranked}
+    debt = []
+    for row in prior.get("unattempted_arms", []):
+        arm_id = row["arm_id"]
+        if arm_id in by_id and arm_id not in debt:
+            debt.append(arm_id)
+    return [by_id[arm_id] for arm_id in debt] + [row for row in ranked if row["arm_id"] not in debt], debt
+
+
+def _allocate_page(pool, history, *, limit, scan_limit, previous=None):
     receipt = rank_pool(pool)
+    order, debt = _allocation_order(receipt, previous)
+    receipt["attempt_order"] = [row["arm_id"] for row in order]
+    receipt["carried_unattempted_arms"] = debt
     if pool["policy"] == "pilot":
         limit = min(limit, pool["pilot_budget"]["max_candidates"])
         bound = pool["pilot_budget"]["max_scanned"]
@@ -152,10 +178,10 @@ def _allocate_page(pool, history, *, limit, scan_limit):
     by_id = {arm["arm_id"]: arm for arm in pool["arms"]}
     receipt["skipped_pages"] = []
     diagnostic_page = None
-    for index, rank in enumerate(receipt["rankings"]):
+    for index, rank in enumerate(order):
         if remaining_scan <= 0:
             receipt["unattempted_arms"] = [{"arm_id": row["arm_id"], "reason": "SCAN_BUDGET_EXHAUSTED"}
-                                           for row in receipt["rankings"][index:]]
+                                           for row in order[index:]]
             break
         arm = by_id[rank["arm_id"]]
         cursor = arm.get("cursor")
@@ -188,13 +214,17 @@ def _allocate_page(pool, history, *, limit, scan_limit):
                 diagnostic_page = (arm["arm_id"], page)
             continue
         receipt["selected_arm_id"] = arm["arm_id"]
+        # Preserve only prior scan debt not yet tried; successful ranking does
+        # not force an equal-share round robin across all arms.
+        receipt["unattempted_arms"] = [{"arm_id": row["arm_id"], "reason": "PRIOR_SCAN_DEBT"}
+                                       for row in order[index + 1:] if row["arm_id"] in debt]
         page["allocation"] = receipt
         return page
     if diagnostic_page is not None:
         # Keep a normal generator manifest so bounded scans can advance even
         # when all scanned proposals were already in the original ledger.
         arm_id, page = diagnostic_page
-        receipt.update(selected_arm_id=arm_id, status="NO_CONSUMABLE_PAGE")
+        receipt.update(selected_arm_id=None, diagnostic_arm_id=arm_id, status="NO_CONSUMABLE_PAGE")
         page["allocation"] = receipt
         return page
     reasons = receipt["blocked_arms"] + receipt["skipped_pages"]
@@ -207,6 +237,7 @@ def main(argv=None):
     parser.add_argument("--example-spec", action="store_true", help="print the grammar example, then exit")
     parser.add_argument("--spec", type=Path, help="frozen campaign grammar JSON")
     parser.add_argument("--allocation-pool", type=Path, help="frozen comparable arms/outcomes JSON; optional page ranking")
+    parser.add_argument("--allocation-previous", type=Path, help="prior immutable allocation manifest; carry unattempted scan debt")
     parser.add_argument("--universe", type=Path, help="historical point-in-time symbol catalogue JSON")
     parser.add_argument("--history", type=Path, action="append", default=[],
                         help="native qfthin_research.jsonl or flat trial export; repeat to combine originals")
@@ -216,7 +247,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, help="immutable output page; omitted means stdout")
     args = parser.parse_args(argv)
     try:
-        inputs = [p for p in (args.spec, args.universe, args.cursor, args.allocation_pool) if p] + args.history
+        inputs = [p for p in (args.spec, args.universe, args.cursor, args.allocation_pool, args.allocation_previous) if p] + args.history
         if args.example_spec:
             if inputs:
                 parser.error("--example-spec cannot be combined with generation inputs")
@@ -225,13 +256,16 @@ def main(argv=None):
         if args.allocation_pool is not None:
             if any(p is not None for p in (args.spec, args.universe, args.cursor)):
                 parser.error("--allocation-pool cannot be combined with --spec, --universe or --cursor")
+        elif args.allocation_previous is not None:
+            parser.error("--allocation-previous requires --allocation-pool")
         elif args.spec is None or args.universe is None:
             parser.error("--spec and --universe are required")
         if args.limit < 1 or (args.scan_limit is not None and args.scan_limit < 1):
             parser.error("--limit and --scan-limit must be positive")
         if args.allocation_pool is not None:
             result = _allocate_page(_json(args.allocation_pool), args.history,
-                                    limit=args.limit, scan_limit=args.scan_limit)
+                                    limit=args.limit, scan_limit=args.scan_limit,
+                                    previous=_json(args.allocation_previous) if args.allocation_previous else None)
         else:
             result = generate_page(_json(args.spec), _json(args.universe),
                                    itertools.chain.from_iterable(_history(path) for path in args.history),

@@ -251,6 +251,37 @@ class AllocationConsumerTests(unittest.TestCase):
             self.assertEqual(receipt["selected_arm_id"], "B")
             self.assertEqual(receipt["scan_budget"]["scanned"], 2)
 
+    def test_one_scan_budget_carries_unattempted_arm_without_advancing_waiting_cursor(self):
+        value = pool()
+        value["arms"][0]["cpu_seconds_per_unit"] = 0.000001
+        value["arms"][0]["universe"]["coverage"] = "incomplete"
+        before = deepcopy(value)
+        with tempfile.TemporaryDirectory() as directory:
+            previous = Path(directory) / "waiting.json"
+            first = self.run_pool(directory, value, "--limit", 1, "--scan-limit", 1, "--output", previous)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            receipt = json.loads(previous.read_text())["allocation"]
+            self.assertIsNone(receipt["selected_arm_id"])
+            self.assertEqual(receipt["diagnostic_arm_id"], "A")
+            self.assertEqual(receipt["unattempted_arms"], [{"arm_id": "B", "reason": "SCAN_BUDGET_EXHAUSTED"}])
+            original = previous.read_bytes()
+            second = self.run_pool(directory, value, "--limit", 1, "--scan-limit", 1, "--allocation-previous", previous)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            page = json.loads(second.stdout)
+            self.assertEqual(page["allocation"]["selected_arm_id"], "B")
+            self.assertEqual(page["allocation"]["scan_budget"]["scanned"], 1)
+            self.assertEqual(page["allocation"]["attempt_order"], ["B", "A"])
+            self.assertEqual(previous.read_bytes(), original)
+            self.assertEqual(value, before)
+            # A may become ready; this is not a permanent exclusion.
+            value["arms"][0]["universe"]["coverage"] = "complete"
+            next_manifest = Path(directory) / "ready-b.json"
+            next_manifest.write_text(second.stdout)
+            third = self.run_pool(directory, value, "--limit", 1, "--scan-limit", 1, "--allocation-previous", next_manifest)
+            self.assertEqual(third.returncode, 0, third.stderr)
+            self.assertEqual(json.loads(third.stdout)["allocation"]["selected_arm_id"], "A")
+            self.assertEqual(json.loads(third.stdout)["candidates"][0]["status"], "PROPOSED")
+
     def test_unknown_cost_cannot_emit_a_fake_selected_manifest(self):
         value = pool()
         for arm in value["arms"]:
