@@ -13,7 +13,7 @@ known conditional means; they are not historical market false-positive rates.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 import hashlib
 import json
 from pathlib import Path
@@ -110,6 +110,20 @@ def nonoverlap_entries(signal, hold):
 
 
 def validate_protocol(protocol):
+    # daily_exit_pnl labels complete UTC natural days, not rolling 24-hour buckets.
+    # Reject before integer division can silently move a frozen boundary.
+    stamps = {}
+    for field in ("prewarm_start_utc", "development_start_utc", "end_exclusive_utc"):
+        stamp = datetime.fromisoformat(protocol[field].replace("Z", "+00:00"))
+        if stamp.utcoffset() != timedelta(0):
+            raise ValueError(f"{field} must be explicitly UTC")
+        if stamp.minute or stamp.second or stamp.microsecond:
+            raise ValueError(f"{field} must align to a UTC hour")
+        if field != "prewarm_start_utc" and stamp.hour:
+            raise ValueError(f"{field} must align to UTC midnight")
+        stamps[field] = stamp
+    if not stamps["prewarm_start_utc"] < stamps["development_start_utc"] < stamps["end_exclusive_utc"]:
+        raise ValueError("prewarm, development start and exclusive end must be strictly ordered")
     # These coordinates determine iteration progress and which bars are known.
     # Zero holding can loop forever; negative lookbacks/delays can read the future.
     for field in ("lookbacks_hours", "holds_hours"):
@@ -121,6 +135,13 @@ def validate_protocol(protocol):
     directions = protocol["directions"]
     if type(directions) is not list or not directions or any(type(v) is not int or v not in (-1, 1) for v in directions):
         raise ValueError("directions must contain only +1 or -1")
+    interval = protocol["funding_interval_hours"]
+    if type(interval) is not int or interval < 1:
+        raise ValueError("funding_interval_hours must be a positive integer")
+    if utc_ms(protocol["prewarm_start_utc"]) % (interval * HOUR_MS):
+        raise ValueError("prewarm must align to the declared UTC funding grid")
+    if (stamps["end_exclusive_utc"] - stamps["development_start_utc"]).total_seconds() <= max(protocol["holds_hours"]) * 3600:
+        raise ValueError("development window lacks complete trade exit support")
 
 
 def build_panel(raw_dir, protocol):

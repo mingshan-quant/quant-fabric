@@ -92,6 +92,36 @@ class NullCompareTests(unittest.TestCase):
                 with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                     MOD.build_panel(Path(folder) / "absent", changed)
 
+    def test_cli_rejects_unaligned_or_non_utc_windows_without_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, _, protocol = self.make_tiny_public_fixture(folder)
+            config = root / "protocol.json"
+            cases = [
+                {"development_start_utc": "2024-01-02T00:01:00Z", "end_exclusive_utc": "2024-01-04T00:01:00Z"},
+                {"development_start_utc": "2024-01-02T06:00:00Z", "end_exclusive_utc": "2024-01-03T06:00:00Z"},
+                {"development_start_utc": "2024-01-02T00:00:00"},
+                {"development_start_utc": "2024-01-02T09:00:00+09:00"},
+                {"prewarm_start_utc": "2024-01-01T00:00:00.000001Z"},
+                {"prewarm_start_utc": "2024-01-01T01:00:00Z"},
+                {"end_exclusive_utc": "2024-01-02T00:00:00Z"},
+                {"holds_hours": [48]},
+            ]
+            for index, changes in enumerate(cases):
+                with self.subTest(changes=changes):
+                    config.write_text(json.dumps(dict(protocol, **changes)))
+                    out = root / f"invalid-{index}.json"
+                    run = subprocess.run([sys.executable, str(Path(MOD.__file__)), "--raw-dir", str(root),
+                        "--protocol", str(config), "--output", str(out)], text=True, capture_output=True)
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertIn("ValueError", run.stderr)
+                    self.assertFalse(out.exists())
+            config.write_text(json.dumps(protocol))
+            out = root / "valid.json"
+            run = subprocess.run([sys.executable, str(Path(MOD.__file__)), "--raw-dir", str(root),
+                "--protocol", str(config), "--output", str(out)], text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(json.loads(out.read_text())["utc_day_buckets"], 2)
+
     def test_funding_one_millisecond_after_exit_belongs_to_next_holding(self):
         stamps = np.arange(6) * MOD.HOUR_MS
         events = [stamps[1], stamps[1] + 1, stamps[4], stamps[4] + 1]
