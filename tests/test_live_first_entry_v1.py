@@ -116,7 +116,7 @@ class LiveFirstPreparation(unittest.TestCase):
         settings.update(account_policy=dynamic_policy(), entry_sizing=MINIMUM_ENTRY_SIZING)
         self.profile.write_bytes(canonical(settings))
 
-    def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1):
+    def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1, fit=None):
         from test_freqtrade_consumer import IntakeFixture
 
         package = Path(tempfile.mkdtemp(dir=self.root))
@@ -131,7 +131,8 @@ class LiveFirstPreparation(unittest.TestCase):
         if diagnostic:
             evidence.update(qualification=PROBE, formal_qualification='NOT_GRANTED', experiment_id='probe-original')
         if trained is not None:
-            model = checkpoint(trained, threshold=threshold, fit=(trained % 1_000) / 100, signed_files=True)
+            model = checkpoint(trained, threshold=threshold, fit=(trained % 1_000) / 100 if fit is None else fit,
+                               signed_files=True)
             evidence.update(json.loads(model['evidence.json']))
             files['strategy.py'] = b'\n'.join(line for line in model['strategy.py'].splitlines()
                                               if not line.startswith(b'EXECUTION_COMMISSION_READ = '))
@@ -221,8 +222,9 @@ class LiveFirstPreparation(unittest.TestCase):
         old, files = self.package(trained=stamp - 20)
         install_holdout_receipt(self.consumer, old, self.profile, files, self.now, self.expiry)
         incumbent = self.prepare(old)
-        new, _ = self.package(trained=stamp - 10)
+        new, files = self.package(trained=stamp - 10)
         different_recipe, _ = self.package(trained=stamp - 5, threshold=2)
+        changed_fit, changed_files = self.package(trained=stamp - 1, fit=-10)
         fixed = Path(incumbent['account_gate_scope']['live_switch_file'])
         originals = {
             fixed: {'phase': 'ON', 'enabled': True, 'manage_existing': True,
@@ -246,6 +248,21 @@ class LiveFirstPreparation(unittest.TestCase):
                 c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (old,))
             with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
                 self.prepare(different_recipe)
+            for digest in (new, changed_fit):
+                with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
+                    self.prepare(digest)
+            with self.consumer.connect() as c:
+                signed, payloads = self.consumer._verified_package(new, self.now)
+                decision = self.consumer._rollover_proof(c, signed, payloads,
+                                                         dict(incumbent, package_sha256=new), self.now)
+            self.assertIsNotNone(decision)
+            path, body = install_holdout_receipt(self.consumer, new, self.profile, files, self.now, self.expiry)
+            path.write_bytes(canonical(dict(body, kind=RENEWAL, decision=decision)))
+            wrong, bad_body = install_holdout_receipt(self.consumer, changed_fit, self.profile, changed_files,
+                                                      self.now, self.expiry)
+            wrong.write_bytes(canonical(dict(bad_body, kind=RENEWAL, decision=decision)))
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
+                self.prepare(changed_fit)
             following = self.prepare(new)
             self.assertEqual(following['live_entry_admission']['kind'], RENEWAL)
             with self.assertRaisesRegex(ContractError, 'live_renewal_selection_predecessor_changed'):

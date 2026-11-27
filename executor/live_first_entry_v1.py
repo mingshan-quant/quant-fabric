@@ -36,7 +36,7 @@ def _digest(value):
     return type(value) is str and _HEX.fullmatch(value) is not None
 
 
-def protected_first_entry(raw, record, files, now):
+def protected_first_entry(raw, record, files, now, *, renewal=None):
     """Read one externally verified, exact Hub-owned first-entry receipt.
 
     Its protected publisher must already have checked the original holdout and
@@ -75,6 +75,9 @@ def protected_first_entry(raw, record, files, now):
               and evidence.get('formal_qualification') == 'NOT_GRANTED'
               and evidence.get('experiment_id') == decision['experiment_id'],
               'live_first_entry_probe_scope')
+    elif kind == RENEWAL:
+        _need(renewal is not None and decision == renewal, 'live_renewal_training_binding')
+        return {'kind': kind, 'receipt_sha256': sha256(raw), **renewal}
     else:
         raise ContractError('live_first_entry_receipt_kind')
     return {'kind': kind, 'receipt_sha256': sha256(raw)}

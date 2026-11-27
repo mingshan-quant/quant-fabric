@@ -274,15 +274,26 @@ class Consumer:
         validate_contents(manifest, files)
         return manifest, files
 
-    def _first_entry_receipt(self, record, files, now):
+    def _first_entry_receipt(self, c, manifest, files, record, now, saved):
         from executor.native_prepare_profile import protected
 
         path = self.directory / 'live_entry_receipts' / (record['package_sha256'] + '.json')
+        owner = self.db.stat().st_uid
         try:
-            raw = protected(path, owner=self.db.stat().st_uid, maximum=8192)
+            parent = path.parent.lstat()
+            if not stat.S_ISDIR(parent.st_mode) or parent.st_uid != owner or parent.st_mode & 0o022:
+                raise ContractError('live_entry_receipt_directory')
+            raw = protected(path, owner=owner, maximum=8192)
         except FileNotFoundError:
             return None
-        return protected_first_entry(raw, record, files, now)
+        document = strict_json(raw)
+        renewal = None
+        if isinstance(document, dict) and document.get('kind') == RENEWAL:
+            if saved and saved.get('kind') != RENEWAL:
+                raise ContractError('live_first_entry_admission_required')
+            previous = (saved['previous_digest'], saved['previous_run_id']) if saved else None
+            renewal = self._rollover_proof(c, manifest, files, record, now, previous=previous)
+        return protected_first_entry(raw, record, files, now, renewal=renewal)
 
     def _current_rollover_predecessor(self, record):
         """Use local Root selection and switch, rather than an incoming lineage claim."""
@@ -325,20 +336,15 @@ class Consumer:
         old = rolling_checkpoint_identity(old_manifest, old_files, before)
         if not is_forward_checkpoint(current, old, observed_at=int(now.timestamp())):
             return None
-        return {'kind': RENEWAL, 'previous_digest': digest, 'previous_run_id': run,
-                'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256']}
+        return {'previous_digest': digest, 'previous_run_id': run,
+                'previous_record_sha256': sha256(canonical(before)), 'lineage_sha256': current['sha256'],
+                'checkpoints': current['checkpoints']}
 
     def _admit_live_preparation(self, c, manifest, files, record, now, *, existing=False):
         if utc(record['expires_at']) <= now:
             raise ContractError('live_first_entry_expired')
         saved = self._recorded_live_admission(record) if existing else None
-        if saved and saved.get('kind') == RENEWAL:
-            proof = self._rollover_proof(c, manifest, files, record, now,
-                                         previous=(saved['previous_digest'], saved['previous_run_id']))
-        else:
-            proof = self._first_entry_receipt(record, files, now)
-            if proof is None and not existing:
-                proof = self._rollover_proof(c, manifest, files, record, now)
+        proof = self._first_entry_receipt(c, manifest, files, record, now, saved)
         if proof is None or existing and proof != saved:
             raise ContractError('live_first_entry_admission_required')
         return proof
