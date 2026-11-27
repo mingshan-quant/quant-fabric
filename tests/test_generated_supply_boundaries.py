@@ -745,6 +745,18 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(before))
         self.assertEqual(self.drive(), [None] * 20)
 
+    def test_invalid_successor_page_size_fails_before_sealing_the_space(self):
+        old, next_space, before = self.ended_declaration()
+        next_space["coarse"]["block_size"] = 1
+        self.continuation_policy(old, next_space)
+        request = (self.root / supply.REQUEST).read_bytes()
+        target = self.root / "freeze/generated_spaces" / sha256(supply.core.canonical(next_space) + b"\n").hexdigest()
+        with self.assertRaisesRegex(ValueError, "coarse_campaign_fields"):
+            supply.refill(self.root)
+        self.assertFalse(target.exists())
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), request)
+        self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
+
     def archive_source(self, first, last, *, gap=False, missing_mark=False, legacy_terminal=False, preheat_days=1):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
@@ -1095,6 +1107,35 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         fee_page, = archived["download_receipt"]["funding_completion"]["BTC_USDT_USDT-1h-funding_rate.json"]["pages"]
         events = supply.core.load(directory / fee_page["path"])
         self.assertEqual(events[0]["fundingTime"], start_ms - 120 * hour)
+
+    def test_frozen_entry_buffer_uses_archive_bars_for_warmup_without_moving_raw_span(self):
+        old, _, _ = self.ended_declaration()
+        original = self.archive_source("20261018", "20261102")
+        file = self.archive_policy(old, [original])
+        config = supply.core.load(file)
+        policy = config["generated_archive_supply"]
+        template = supply._read(self.root, policy["markets"]["BTCUSDT"]["template"])
+        template["warmup_bars"] = 74
+        policy["markets"]["BTCUSDT"]["template"] = self.fixture.pin(self.root / "buffer-template.json", template)
+        for invalid in (-1, True, "3"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "coarse_archive_policy"):
+                supply._archive_slot(dict(policy, start_buffer_days=invalid), {})
+        with self.assertRaisesRegex(ValueError, "coarse_archive_window"):
+            supply._next_archive_space(self.root, dict(policy, start_buffer_days=12), {}, "a" * 64)
+        policy["start_buffer_days"] = 4
+        self.fixture.pin(file, config)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        pointer = supply.core.load(self.root / supply.REQUEST)
+        space = supply._read(self.root, pointer["automatic_space"])
+        profile, = space["profiles"]
+        plan = supply._read(self.root, profile["templates"]["BTCUSDT"])
+        self.assertEqual(plan["recipe_identity"]["timerange"], "20261022-20261030")
+        self.assertEqual(profile["split"]["windows"][0]["start"], "2026-10-22T00:00:00Z")
+        context = self.root / "records/native-generated-archive" / space["archive_slot"]["policy_sha256"] / "0"
+        receipt = supply.core.load(context / "ARCHIVE.json")
+        self.assertEqual(receipt["archive_read_span"][0], "2026-10-17T00:00:00Z")
+        self.assertEqual(receipt["checked_hourly_coverage"][0], "2026-10-18T22:00:00Z")
+        self.assertEqual(supply._read(self.root, plan["raw_funding_manifest"]), supply._read(self.root, original))
 
 
     def test_legacy_archive_keeps_inclusive_terminal_funding_event(self):
