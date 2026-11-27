@@ -1624,6 +1624,46 @@ class Backups(unittest.TestCase):
   inspected=B.inspect_backup(p,directory,fake);self.assertEqual(inspected["state"],"INSPECT_REQUIRED")
   self.assertFalse(any(a[3]in("run","stop","rm")for a,k in fake.calls[n:]))
 
+ def test_explicit_resume_proves_old_capture_absent_and_restores_a_new_run(self):
+  _,_,_,_,plist,_,_,fake=self.paired();directory=self.root/"backups"
+  first=B.once(plist,directory,fake);self.assertEqual(first["state"],"VERIFIED")
+  fake.fail="capture-timeout";old=B.once(plist,directory,fake);run=old["run_id"]
+  partial=directory/(run+".partial");partial.write_bytes(b"original partial")
+  old_diag=(directory/"capture.stderr.json").read_bytes()
+  index=(directory/"LATEST_VERIFIED.json").read_bytes()
+  fake.fail=None;fault=None;attempts=[]
+  def runner(argv,**kwargs):
+   args=argv[3:];name=args[-1]
+   def response(code,stdout=b"",stderr=b""):
+    return subprocess.CompletedProcess(argv,code,stdout,stderr)
+   if args[:3]==["inspect","--type","container"]:
+    if fault=="helper" and name=="qf-backup-capture-"+run:return response(0,b"c"*64)
+    return response(1,stderr=("Error response from daemon: No such container: "+name+"\n").encode())
+   if args[:2]==["ps","-a"]:
+    return response(0,b"d"*64 if fault=="renamed" else b"")
+   if args[:2]==["volume","inspect"] and name=="qf-backup-restore-"+run:
+    if fault=="restore":return response(0,name.encode())
+    return response(1,stderr=("Error response from daemon: get "+name+": no such volume\n").encode())
+   if args[0]=="run":attempts.append(args)
+   return fake(argv,**kwargs)
+  for fault,reason in (("helper","CAPTURE_RESUME_HELPER_UNKNOWN"),
+                        ("renamed","CAPTURE_RESUME_HELPER_UNKNOWN"),("restore","CAPTURE_RESUME_RESTORE_UNKNOWN")):
+   with self.subTest(fault=fault),self.assertRaisesRegex(B.Refusal,reason):
+    B.once(plist,directory,runner,resume_capture=run)
+   self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),index)
+   self.assertEqual(B.decode((directory/"RUN_STATE.json").read_bytes()),old)
+  self.assertEqual(attempts,[])
+  fault=None;outcome=B.once(plist,directory,runner,resume_capture=run)
+  self.assertEqual(outcome["state"],"VERIFIED")
+  self.assertNotEqual(outcome["run_id"],run)
+  ref=outcome["resumed_capture"];receipt=(directory/ref["receipt"]).read_bytes()
+  self.assertEqual((ref["run_id"],ref["sha256"]),(run,B.sha(receipt)))
+  preserved=B.decode(receipt)
+  self.assertEqual(preserved["original"],old)
+  self.assertEqual(preserved["diagnostic"],B.decode(old_diag))
+  self.assertEqual(partial.read_bytes(),b"original partial")
+  self.assertTrue((directory/(first["run_id"]+".tar.gz")).is_file())
+
  def test_binary_restore_stdin_is_attached_without_tty_and_old_argv_reproduces_failure(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
   good=B.once(p,directory,fake);self.assertEqual(good["state"],"VERIFIED")
