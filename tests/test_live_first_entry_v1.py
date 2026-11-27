@@ -329,7 +329,7 @@ class LiveFirstPreparation(unittest.TestCase):
         old, files = self.package(trained=stamp - 20)
         install_holdout_receipt(self.consumer, old, self.profile, files, self.now, self.expiry)
         incumbent = self.prepare(old)
-        new, files = self.package(trained=stamp - 10)
+        new, _ = self.package(trained=stamp - 10)
         different_recipe, _ = self.package(trained=stamp - 5, threshold=2)
         changed_fit, changed_files = self.package(trained=stamp - 1, fit=-10)
         with self._live_predecessor(old, incumbent):
@@ -396,12 +396,31 @@ class LiveFirstPreparation(unittest.TestCase):
             receipt = self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT 1 FROM runs WHERE digest=?', (new,)).fetchone())
+                old_record = c.execute('SELECT record FROM runs WHERE digest=?', (old,)).fetchone()[0]
             self.assertFalse((self.consumer.directory / new).exists())
-            self.assertFalse((self.consumer.directory / 'live_entry_receipts' / (new + '.json')).exists())
+            path = self.consumer.directory / 'live_entry_receipts' / (new + '.json')
+            self.assertFalse(path.exists())
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_missing'):
                 self.consumer.plan_live_renewal(changed_fit, self.profile, now=self.now)
-            path, _ = install_holdout_receipt(self.consumer, new, self.profile, files, self.now, self.expiry)
-            path.write_bytes(receipt)
+            predecessor = (old, incumbent['run_id'], sha256(old_record))
+            publish = self.consumer.publish_live_renewal
+            with self.assertRaisesRegex(ContractError, 'live_renewal_expected_original'):
+                publish(new, self.profile, now=self.now, expected_original_sha256='f' * 64,
+                        expected_predecessor=predecessor)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_publisher_predecessor_changed'):
+                publish(new, self.profile, now=self.now, expected_original_sha256=published,
+                        expected_predecessor=(*predecessor[:2], 'f' * 64))
+            self.assertFalse(path.exists())
+            path.write_bytes(b'{"unrelated":"existing"}')
+            with self.assertRaisesRegex(ContractError, 'live_renewal_protected_receipt_conflict'):
+                publish(new, self.profile, now=self.now, expected_original_sha256=published,
+                        expected_predecessor=predecessor)
+            self.assertEqual(path.read_bytes(), b'{"unrelated":"existing"}')
+            path.unlink()
+            for _ in range(2):
+                self.assertEqual(publish(new, self.profile, now=self.now, expected_original_sha256=published,
+                                         expected_predecessor=predecessor), sha256(receipt))
+            self.assertEqual(path.read_bytes(), receipt)
             wrong, bad_body = install_holdout_receipt(self.consumer, changed_fit, self.profile, changed_files,
                                                       self.now, self.expiry)
             wrong.write_bytes(canonical(dict(bad_body, kind=RENEWAL, decision=json.loads(receipt)['decision'])))

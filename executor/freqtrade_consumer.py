@@ -405,6 +405,40 @@ class Consumer:
         protected_first_entry(raw, record, files, now, renewal=decision, renewal_original_sha256=original_sha)
         return raw
 
+    def publish_live_renewal(self, digest, native_profile, *, now, expected_original_sha256, expected_predecessor):
+        """Publish a reviewed custody binding under the caller's live selection lock."""
+        from executor.native_prepare_profile import protected
+        from executor.native_test_rotation import atomic
+
+        if type(expected_original_sha256) is not str or not HEX.fullmatch(expected_original_sha256):
+            raise ContractError('live_renewal_expected_original')
+        raw = self.plan_live_renewal(digest, native_profile, now=now)
+        receipt = strict_json(raw)
+        if receipt['original_sha256'] != expected_original_sha256:
+            raise ContractError('live_renewal_expected_original')
+        previous = receipt['decision']
+        if (previous['previous_digest'], previous['previous_run_id'],
+                previous['previous_record_sha256']) != expected_predecessor:
+            raise ContractError('live_renewal_publisher_predecessor_changed')
+        owner = self.db.stat().st_uid
+        root = self.directory / 'live_entry_receipts'
+        try:
+            identity = root.lstat()
+        except FileNotFoundError as error:
+            raise ContractError('live_entry_receipt_directory') from error
+        if (owner != os.geteuid() or not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
+                or identity.st_mode & 0o022 or root.resolve() != root):
+            raise ContractError('live_entry_receipt_directory')
+        target = root / (digest + '.json')
+        try:
+            saved = protected(target, owner=owner, maximum=8192)
+        except FileNotFoundError:
+            atomic(target, raw)
+            saved = protected(target, owner=owner, maximum=8192)
+        if saved != raw:
+            raise ContractError('live_renewal_protected_receipt_conflict')
+        return sha256(saved)
+
     def _admit_live_preparation(self, c, manifest, files, record, now, *, existing=False):
         if utc(record['expires_at']) <= now:
             raise ContractError('live_first_entry_expired')

@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import Mock, patch
 import zipfile
 
-from producer.contract_v1 import canonical, identity_hash, sha256
+from producer.contract_v1 import ContractError, canonical, identity_hash, sha256
 from producer.freqai_frozen_strategy import render
 from executor import freqtrade_consumer as C, freqtrade_native_supervisor as N
 from executor import native_test_rotation as T, native_recovery_v1 as R
@@ -306,6 +306,27 @@ class ExactHelperIntegration(unittest.TestCase):
             member.write_bytes(member.read_bytes() + b'\n# changed fixture\n')
             with self.assertRaisesRegex(ValueError, 'native_prepared_source_changed'):
                 self.consumer._authoritative(record)
+
+    def test_exact_renewal_does_not_fall_back_to_an_existing_holdout_receipt(self):
+        from executor import live_selection_v1
+
+        target = dict(release=str(self.release), source=self.commit,
+                      manifest=sha256((self.release / 'SOURCE_MANIFEST.json').read_bytes()),
+                      profile=sha256((self.release / 'live-profile.json').read_bytes()))
+        current = dict(old_package_sha256=self.old, old_run_id=self.oldrec['run_id'],
+                       old_record_sha256=sha256(self.oldraw))
+        with self.consumer.connect() as c:
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        receipt = self.consumer.directory / 'live_entry_receipts' / (self.digest + '.json')
+        original = receipt.read_bytes()
+        with self.isolated_host(), patch.object(live_selection_v1, 'selection_lock') as lock:
+            with self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
+                self.helper.prepare_exact_unselected(self.digest, str(self.work), target=target,
+                    current=current, expected_renewal_original_sha256='a' * 64)
+            lock.assert_called_once_with(self.home)
+            lock.return_value.__enter__.assert_called_once()
+        self.assertEqual(receipt.read_bytes(), original)
+        self.assertFalse((self.consumer.directory / self.digest).exists())
 
     def check_operator(self, result, target):
         o = self.operator
