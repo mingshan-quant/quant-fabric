@@ -599,7 +599,7 @@ def cold_frozen_paper_database(path, limit):
         try:
             fcntl.flock(lease.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise Refusal('WAIT_BUSY', diagnostic=dict(stage='frozen_paper_database', database=path.name)) from None
+            raise Refusal('WAIT_BUSY', diagnostic=dict(stage='frozen_paper_database')) from None
         sidecars = [path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal')]
         need(not any(os.path.lexists(n) for n in sidecars), 'PAPER_FROZEN_DATABASE_SIDECAR')
         original = read_file(path, limit, False)

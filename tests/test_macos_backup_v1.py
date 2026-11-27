@@ -1020,18 +1020,26 @@ class Backups(unittest.TestCase):
   self.assertEqual(leaf.read_bytes(),raw)
   compile(B.helper_source('capture',unsigned_journal_source=identity),'fixture_capture','exec')
   compile(B.helper_source('restore'),'fixture_restore','exec')
+  def run_exported_capture(argv,**options):
+   if 'qf.backup.purpose=capture' not in argv:return fake(argv,**options)
+   source=argv[-1].replace("'/unsigned-source'",repr(str(unsigned)))
+   return subprocess.run([sys.executable,'-I','-B','-c',source],stdout=options['stdout'],
+                         stderr=subprocess.PIPE,timeout=10)
   with (unsigned_runtime/'state/.core-snapshot-gate.lock').open('rb')as lock:
    import fcntl
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
    with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
     self.archive(d,unsigned_journal=(unsigned,identity))
-   source=B.helper_source('capture',unsigned_journal_source=identity)
-   source=source.replace("'/unsigned-source'",repr(str(unsigned)))
-   helper=subprocess.run([sys.executable,'-I','-B','-c',source],capture_output=True,timeout=10)
-   self.assertEqual(helper.returncode,2)
-   self.assertEqual(helper.stderr.splitlines(),[
-     json.dumps(dict(stage='unsigned_snapshot',fence='.core-snapshot-gate.lock'),sort_keys=True).encode(),
-     b'WAIT_BUSY'])
+   busy=B.once(p,directory,run_exported_capture,unsigned_journal_volume='unsigned-vol')
+  self.assertEqual((busy['state'],busy['reason']),('WAIT_BUSY','WAIT_BUSY'))
+  report=(directory/'capture.stderr.raw').read_bytes()
+  detail,reason=report.splitlines()
+  self.assertEqual(json.loads(detail),dict(stage='unsigned_snapshot',fence='.core-snapshot-gate.lock'))
+  self.assertEqual(reason,b'WAIT_BUSY')
+  receipt=json.loads((directory/'capture.stderr.json').read_bytes())
+  self.assertEqual((receipt['run_id'],receipt['returncode'],receipt['sha256']),
+                   (busy['run_id'],2,B.sha(report)))
+  self.assertEqual((directory/'LATEST_VERIFIED.json').read_bytes(),index)
   self.assertEqual(B.inspect_backup(p,directory,fake,unsigned_journal_volume='unsigned-vol')['unsigned_journal_source'],identity)
   with self.assertRaisesRegex(B.Refusal,'UNSIGNED_JOURNAL_SOURCE_ALIAS'):
    B.once(p,directory,fake,unsigned_journal_volume='data-vol')
