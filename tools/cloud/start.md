@@ -66,9 +66,11 @@ QF_REQUIRE_ASGI=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \
 For entry navigation, run `.work/source-venv/bin/python -I -B tools/validate_current_entry.py`.
 For a PR delta, run `.work/source-venv/bin/python -I -B tools/check_repository_budget.py --base BASE_SHA --head HEAD_SHA`
 with the full, distinct commit SHAs. Responsibility documents default to zero net
-byte growth. Necessary growth uses the same PR's reason through
-`--responsibility-growth-reason "REASON"`; the result records the exact delta and
-claims no semantic approval or automatic CI adoption.
+byte growth. For necessary growth, the adopting reviewer passes the same PR's
+reason through `--responsibility-growth-reason "REASON"` and compares the
+recorded reason and exact delta with that PR. This is the existing semantic
+review, not an extra approval; the CLI claims neither approval nor automatic CI
+adoption.
 If the task calls for the full eight-suite dev baseline, run [validate-dev.sh](validate-dev.sh).
 Avoid repository-wide discovery and bulk imports. Use `git status --short --untracked-files=all`
 to check the working tree after validation. There is no separate application build.
