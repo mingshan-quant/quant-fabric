@@ -113,7 +113,7 @@ def decide(sample, previous=None, level=DEFAULT, *, max_history_children=1, chil
             free_cores = cpus*(1-vm_cpu/100) - parent_cpu*(1-parent_load/100)
             capacity = max(0, min(max_history_children, math.floor(free_cores/quota),
                                   int((vm_free-parent_ram)//per_child)))
-            if effective == "低" or pressure or not cool or vm_cpu >= 50:
+            if effective == "低" or pressure or not cool:
                 capacity = min(1,capacity)
     result = dict(sample, ok=not pressure, reason="|".join(pressure) or "RESOURCE_READY",
                   requested_level=level, effective_level=effective, safe_samples=min(safe,3),

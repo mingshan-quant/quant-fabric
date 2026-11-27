@@ -607,7 +607,8 @@ def _at(index, families):
     return entry, list(reversed(coordinate))
 
 
-def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage, history_coverage, universe):
+def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage, history_coverage, universe,
+               *, dependency_cache=None):
     family = entry["family"]
     clock, holding, *values = coordinate
     symbol = values.pop()
@@ -630,8 +631,19 @@ def _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverag
         (_time(window["start"]) - timedelta(seconds=lookback),
          _time(window["end"]) + timedelta(seconds=label + delay))
         for window in frozen["split"]["windows"]])
-    dependency_membership, _ = _universe(universe, rule, dependency_windows, _time(frozen["source_cutoff"]))
-    dependency_membership = [row for row in dependency_membership if xs or row["symbol"] == symbol]
+    key = tuple(dependency_windows)
+    # One page has one frozen catalogue, rule and cutoff. Keep only the most
+    # recent dependency window, so a wide grid cannot retain one universe per
+    # coordinate. The cache never survives generate_page or escapes it.
+    if dependency_cache is None or key not in dependency_cache:
+        dependency_membership, _ = _universe(universe, rule, dependency_windows, _time(frozen["source_cutoff"]))
+        if dependency_cache is not None:
+            dependency_cache.clear()
+            dependency_cache[key] = dependency_membership
+    else:
+        dependency_membership = dependency_cache[key]
+    # Returned proposals may be edited by their caller; never alias cached rows.
+    dependency_membership = [dict(row) for row in dependency_membership if xs or row["symbol"] == symbol]
     strategy = {"grammar_version": spec["grammar_version"], "expression": expression,
                 "observation_clock_seconds": clock, "holding_rule": hold, "baseline": family["baseline"],
                 "universe_rule": dict(rule), "symbol": symbol,
@@ -716,12 +728,12 @@ neither can be confirmed.
     # streamed. The coordinate range is regenerated after coverage is known;
     # this avoids materializing the Cartesian product or a million-record set.
     stop_index = min(size, index + scan_limit, index + budget["max_scanned_candidates"] - scanned_total)
-    target_ids = {}
+    target_ids, dependency_cache = {}, {}
     for target_index in range(index, stop_index):
         entry, coordinate = _at(target_index, families)
         try:
             proposed = _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage,
-                                  {"status": "UNKNOWN"}, universe)
+                                  {"status": "UNKNOWN"}, universe, dependency_cache=dependency_cache)
         except (ValueError, TypeError, KeyError):
             continue
         identity = proposed["trial_id"]
@@ -741,7 +753,8 @@ neither can be confirmed.
         scanned_total += 1
         counts["proposed"] += 1
         try:
-            candidate = _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage, history_coverage, universe)
+            candidate = _candidate(spec, entry, coordinate, bounds, rule, frozen, intervals, coverage,
+                                   history_coverage, universe, dependency_cache=dependency_cache)
         except (ValueError, TypeError, KeyError) as error:
             invalids.append({"coordinate": raw_index, "family_id": entry["family"].get("family_id"), "reason": str(error)})
             counts["invalid"] += 1

@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -91,6 +92,41 @@ def rehash_original(record):
 class GeneratorBehaviorTests(unittest.TestCase):
     def setUp(self):
         self.spec, self.universe = G.example_spec(), catalogue()
+
+    def test_page_reuses_equal_dependency_windows_without_changing_proposals(self):
+        self.spec["families"][0]["expression"]["args"][1]["value"] = {"param": "threshold"}
+        self.spec["families"][0]["parameter_grid"]["threshold"] = [-.02, -.01, 0, .01, .02]
+        self.universe["events"].append(event("BTCUSDT", known="2026-10-07T00:00:00Z", eligible=False))
+        candidate = G._candidate
+        def uncached(*args, **kwargs):
+            kwargs["dependency_cache"] = None
+            return candidate(*args, **kwargs)
+        with patch.object(G, "_candidate", side_effect=uncached), patch.object(G, "_universe", wraps=G._universe) as old:
+            expected = G.generate_page(self.spec, self.universe, [], limit=100, scan_limit=100)
+            old_calls = old.call_count
+        with patch.object(G, "_universe", wraps=G._universe) as current:
+            actual = G.generate_page(self.spec, self.universe, [], limit=100, scan_limit=100)
+        self.assertEqual(actual, expected)
+        self.assertGreater(old_calls, len(actual["candidates"]))
+        self.assertLess(current.call_count, len(actual["candidates"]))
+
+    def test_dependency_cache_does_not_alias_outputs_or_survive_a_page_call(self):
+        self.spec["families"][0]["expression"]["args"][1]["value"] = {"param": "threshold"}
+        self.spec["families"][0]["parameter_grid"]["threshold"] = [-.01, .01]
+        before = G.generate_page(self.spec, self.universe, [], limit=100)
+        page = G.generate_page(self.spec, self.universe, [], limit=100)
+        page["candidates"][0]["dependency_membership_intervals"][0]["start"] = "CALLER_EDIT"
+        self.assertEqual(page["candidates"][1:], before["candidates"][1:])
+        self.assertEqual(G.generate_page(self.spec, self.universe, [], limit=100), before)
+        self.universe["events"].append(event("BTCUSDT", known="2026-10-07T00:00:00Z", eligible=False))
+        after = G.generate_page(self.spec, self.universe, [], limit=100)
+        for symbol in ("BTCUSDT", "ETHUSDT"):
+            old_ids = {r["trial_id"] for r in before["candidates"] if r["symbol"] == symbol}
+            new_ids = {r["trial_id"] for r in after["candidates"] if r["symbol"] == symbol}
+            if symbol == "BTCUSDT":
+                self.assertTrue(old_ids.isdisjoint(new_ids))
+            else:
+                self.assertEqual(old_ids, new_ids)
 
     def test_generates_product_without_registering_or_evaluating(self):
         before = deepcopy((self.spec, self.universe))

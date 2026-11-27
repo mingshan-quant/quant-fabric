@@ -38,6 +38,32 @@ class Throughput(unittest.TestCase):
    self.assertEqual(throughput.decide(sample,max_history_children=2)['safe_concurrency'],1)
   with patch.dict(throughput.os.environ,{'QF_RESEARCH_HISTORY_SLOTS':'0'}):
    with self.assertRaisesRegex(ValueError,'throughput_child_limit_invalid'):throughput.history_limit()
+ def test_vm_half_load_keeps_children_whose_frozen_limits_fit(self):
+  gib=1024**3
+  unit=dict(maximum=8,memory_bytes=gib,nano_cpus=1_000_000_000)
+  sources=dict(cpu=dict(visible_cores=18),system_cpu_pct=49,system_memory_available_bytes=20*gib,
+               container=dict(state='OBSERVED',cpu_pct=10,memory_headroom_bytes=gib))
+  frame=dict(self.sample(cpu_capacity=2,resource_sources=sources),cpu_pct=10)
+  def admitted(level='满',previous=None):
+   return throughput.decide(frame,previous,level,max_history_children=8,child_resources=unit)
+  for cpu,expected in ((49,7),(50,7),(60,5),(80,1),(90,0)):
+   sources['system_cpu_pct']=cpu
+   with self.subTest(cpu=cpu):
+    decision=admitted();self.assertTrue(decision['ok'])
+    self.assertEqual(decision['safe_concurrency'],expected)
+  sources['system_cpu_pct']=50
+  self.assertEqual(admitted('中')['safe_concurrency'],7)
+  self.assertEqual(admitted(previous=dict(effective_level='低',safe_samples=0))['safe_concurrency'],1)
+  frame['memory_available_fraction']=.2
+  decision=admitted();self.assertFalse(decision['ok'])
+  self.assertEqual(decision['safe_concurrency'],1)
+  frame['memory_available_fraction']=.6
+  sources['system_memory_available_bytes']=2*gib
+  self.assertEqual(admitted()['safe_concurrency'],1)
+  sources['system_memory_available_bytes']=20*gib
+  sources['system_cpu_pct']=70
+  decision=admitted('中');self.assertEqual(decision['reason'],'CPU_TARGET_BUSY')
+  self.assertEqual(decision['safe_concurrency'],1)
  def test_busy_parent_and_idle_vm_admit_separate_children_at_their_frozen_cost(self):
   unit=dict(maximum=3,memory_bytes=4*1024**3,nano_cpus=2_000_000_000)
   sources=dict(cpu=dict(visible_cores=8),system_cpu_pct=22,system_memory_available_bytes=32*1024**3,

@@ -241,6 +241,78 @@ class RepositoryBudget(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(self.run_case({name:b"#"*size})["ok"])
 
+    def test_responsibility_scope_reports_growth_without_blocking_or_approval(self):
+        for name in ("AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
+                     "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md"):
+            with self.subTest(name=name):
+                raw = (ROOT / name).read_bytes()
+                result = self.run_case({name: raw + b"\n"}, {name: raw})
+                self.assertTrue(result["ok"], result["issues"])
+                self.assertEqual(result["responsibility_budget"]["before_bytes"], len(raw))
+                self.assertEqual(result["responsibility_budget"]["after_bytes"], len(raw) + 1)
+                self.assertEqual(result["responsibility_budget"]["delta_bytes"], 1)
+                self.assertFalse(result["responsibility_budget"]["enforced"])
+                self.assertFalse(result["semantic_review_or_deployment_accepted"])
+
+    def test_responsibility_unchanged_reduction_and_equal_transfer(self):
+        base = {"SOP.md": b"first\n", "docs/GPT_REVIEW.md": b"second\n"}
+        for added in ({}, {"SOP.md": b"\n"},
+                      {"SOP.md": b"fir\n", "docs/GPT_REVIEW.md": b"second++\n"}):
+            with self.subTest(added=added):
+                result = self.run_case(added, base)
+                self.assertTrue(result["ok"])
+                self.assertLessEqual(result["responsibility_budget"]["delta_bytes"], 0)
+                self.assertFalse(result["responsibility_budget"]["enforced"])
+        result = budget.evaluate({"SOP.md": {"mode": "100644", "bytes": 6}}, {},
+                                 ["SOP.md"], lambda _: self.fail("deleted read"), POLICY)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["responsibility_budget"]["delta_bytes"], -6)
+        self.assertFalse(result["semantic_review_or_deployment_accepted"])
+
+    def test_responsibility_uses_utf8_bytes_and_casefold_names(self):
+        for name in ("SOP.md", "sop.MD"):
+            result = self.run_case({name: "中".encode()}, {name: b"x"})
+            self.assertTrue(result["ok"], result["issues"])
+            self.assertEqual(result["responsibility_budget"]["delta_bytes"], 2)
+
+    def test_responsibility_growth_keeps_existing_failures(self):
+        fake = "gh" + "p_" + "X" * 32
+        result = self.run_case({"SOP.md": b"new\n", "tools/leak.py": fake.encode()})
+        self.assertEqual(self.codes(result), {"possible_secret"})
+        self.assertNotIn(fake, json.dumps(result))
+        self.assertGreater(result["responsibility_budget"]["delta_bytes"], 0)
+        result = self.run_case({"SOP.md": b"#\n" * (POLICY["max_file_bytes"] // 2 + 1)})
+        self.assertIn("file_byte_cap", self.codes(result))
+
+    def test_responsibility_cli_binds_observation_to_distinct_commits(self):
+        with tempfile.TemporaryDirectory(prefix="qf-duty-budget-") as d:
+            root = Path(d)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", d, *args], stderr=subprocess.PIPE).decode().strip()
+            git("init", "-q")
+            git("config", "user.name", "Budget fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            (root / "governance").mkdir()
+            (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
+            (root / "SOP.md").write_bytes(b"x")
+            git("add", "."); git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            (root / "SOP.md").write_bytes("中".encode())
+            git("add", "."); git("commit", "-qm", "positive byte delta")
+            head = git("rev-parse", "HEAD")
+            cmd = ["python3", "-I", "-B", "-S", str(ROOT / "tools/check_repository_budget.py"),
+                   "--root", d, "--base", base, "--head", head]
+            observed = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            self.assertNotEqual(base, head)
+            self.assertEqual(observed.returncode, 0, observed.stdout)
+            report = json.loads(observed.stdout)
+            self.assertEqual((report["base_commit"], report["head_commit"]), (base, head))
+            self.assertEqual(report["responsibility_budget"]["before_bytes"], 1)
+            self.assertEqual(report["responsibility_budget"]["after_bytes"], 3)
+            self.assertEqual(report["responsibility_budget"]["delta_bytes"], 2)
+            self.assertFalse(report["responsibility_budget"]["enforced"])
+            self.assertFalse(report["semantic_review_or_deployment_accepted"])
+
     def test_path_allowlists_cannot_expand_or_accept_malformed_tables(self):
         cases = (("allowed_roots", POLICY["allowed_roots"] + ["private_store"]),
                  ("allowed_root_files", POLICY["allowed_root_files"] + ["private.json"]),

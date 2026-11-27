@@ -28,6 +28,11 @@ ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.m
                       "SOP.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
+# Observe shared duties and pipeline bytes; the existing review judges necessity.
+RESPONSIBILITY_FILES = frozenset({
+    "AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
+    "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md",
+})
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.
 # Retire this exact-path exception with that migration; SQL is not a general type.
 FIXED_MIGRATION_SOURCE_TYPES = {"deploy/r55_local01_new_writes_freeze.sql"}
@@ -138,6 +143,10 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     """Trees map path to {mode, bytes}; reader is called only after byte bounds."""
     validate_policy(policy)
     issues, changed_bytes, checked = [], 0, []
+    scope = {name.casefold() for name in RESPONSIBILITY_FILES}
+    responsibility_before = sum(row["bytes"] for name, row in base.items() if name.casefold() in scope)
+    responsibility_after = sum(row["bytes"] for name, row in head.items() if name.casefold() in scope)
+    responsibility_delta = responsibility_after - responsibility_before
     names = sorted(set(changes))
     retired = set(retired_paths)
     if any(n not in base or n in head or n.split("/")[0] not in {"archive", "candidates", "evidence"}
@@ -220,6 +229,11 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
             "docs_root_navigation_before": len(before), "docs_root_navigation_after": len(after),
             "docs_root_navigation_cap": policy["max_root_navigation"],
             "legacy_root_navigation_debt": max(0, len(after) - policy["max_root_navigation"]),
+            "responsibility_budget": {
+                "paths": sorted(RESPONSIBILITY_FILES),
+                "before_bytes": responsibility_before, "after_bytes": responsibility_after,
+                "delta_bytes": responsibility_delta, "enforced": False,
+            },
             "untouched_history_secret_scanned": False,
             "path_contract": "ASCII_POSIX; casefold comparison; no backslash/Unicode/trailing-dot aliases",
             "drive_gate_enforced": False, "github_required_check_setting_verified": False,
