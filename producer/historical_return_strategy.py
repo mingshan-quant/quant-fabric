@@ -1,7 +1,7 @@
 """Single-market delayed closed-return rules for the native research backtester."""
 
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import math
 
 from freqtrade.enums import RunMode
@@ -43,7 +43,11 @@ def from_candidate(candidate):
 
 
 def _same_reported_price(order_price, trade_price):
-    order, trade = float(order_price), float(trade_price)
+    try:
+        order = float(Decimal(str(order_price)))
+    except InvalidOperation:
+        return False
+    trade = float(trade_price)
     if not (math.isfinite(order) and math.isfinite(trade) and order > 0 and trade > 0):
         return False
     # Freqtrade stores the normalized trade and its order at separate steps.

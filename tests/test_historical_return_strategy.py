@@ -136,6 +136,11 @@ class GeneratedReturnTests(unittest.TestCase):
                 adjacent["orders"][0]["safe_price"] = wrong_price
                 with self.assertRaisesRegex(ValueError, "historical_return_unmodelled_trade"):
                     cost_breakdown([adjacent], "9.585", costs, cfg)
+        boolean_price = dict(original, open_rate=1, close_rate=2, funding_fees=0,
+                             orders=[dict(ft_is_entry=True, amount=1, safe_price=True),
+                                     dict(ft_is_entry=False, amount=1, safe_price=2)])
+        with self.assertRaisesRegex(ValueError, "historical_return_unmodelled_trade"):
+            cost_breakdown([boolean_price], "0.9955", costs, cfg)
         with self.assertRaisesRegex(ValueError, "historical_return_net_reconciliation"):
             cost_breakdown([original], "10", costs, cfg)
         forced = dict(original, exit_reason="force_exit")
