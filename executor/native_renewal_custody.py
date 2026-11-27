@@ -1,9 +1,13 @@
 """Verify kept trainer originals separately from a submitted strategy archive."""
 
+import errno
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import stat
+import tempfile
 
 from executor.native_prepare_profile import protected
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json
@@ -54,32 +58,104 @@ def capture_trainer_originals(registry, pairs, *, owner, trainer_source_sha256, 
         raise ContractError('live_renewal_trainer_fit_unverified') from exc
 
 
+def _protected_directory(path, owner):
+    identity = path.lstat()
+    if (not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
+            or identity.st_mode & 0o022 or path != path.resolve()):
+        raise ContractError('live_renewal_original_custody')
+
+
+def _store(directory, owner, observer_pin=None):
+    root = Path(directory) / 'native_fit_originals'
+    _protected_directory(root, owner)
+    pins = strict_json(protected(root / 'source_pins.json', owner=owner, maximum=2048))
+    if (type(pins) is not dict or set(pins) != _POLICY
+            or type(pins['schema_version']) is not int or pins['schema_version'] != 1
+            or not all(type(pins[k]) is str and _HEX.fullmatch(pins[k]) for k in _POLICY - {'schema_version'})
+            or observer_pin is not None and pins['observer_source_sha256'] != observer_pin):
+        raise ContractError('live_renewal_training_source_pins')
+    return root, pins
+
+
+def _bundle(root, export, pins):
+    pin = export['export_sha256']
+    if (not _HEX.fullmatch(pin)
+            or export['sources']['freqai/QFMultiTargetRegressor.py'] != pins['trainer_source_sha256']):
+        raise ContractError('live_renewal_training_source_pins')
+    return root / pin
+
+
+def _read_bundle(bundle, owner):
+    _protected_directory(bundle, owner)
+    return (protected(bundle / 'export.json', owner=owner, maximum=64_000),
+            protected(bundle / 'metadata.json', owner=owner, maximum=1_000_000))
+
+
+def retain_trainer_originals(directory, owner, captures):
+    """Publish already captured native originals from the trusted trainer reader.
+
+    The installed policy is input to this publisher. Neither an incoming
+    package nor a new bundle can install or update that policy.
+    """
+    from executor.engineering_source_v1 import write_once
+
+    if owner != os.geteuid() or not captures:
+        raise ContractError('live_renewal_original_custody')
+    root, pins = _store(directory, owner)
+    verified = {}
+    for pair, (raw_export, raw_meta) in captures.items():
+        if (type(raw_export) is not bytes or not 0 < len(raw_export) <= 64_000
+                or type(raw_meta) is not bytes or not 0 < len(raw_meta) <= 1_000_000):
+            raise ContractError('live_renewal_training_original_changed')
+        export = json.loads(raw_export)
+        bundle = _bundle(root, export, pins)
+        if export['pair'] != pair:
+            raise ContractError('live_renewal_trainer_checkpoint_changed')
+        verified_fit(raw_meta, export, observer_source_sha256=pins['observer_source_sha256'])
+        verified[pair] = (bundle, export)
+
+    for pair, (bundle, _) in verified.items():
+        original = captures[pair]
+        try:
+            before = _read_bundle(bundle, owner)
+        except FileNotFoundError:
+            before = None
+        if before is None and not os.path.lexists(bundle):
+            stage = Path(tempfile.mkdtemp(prefix='.fit-stage-', dir=root))
+            try:
+                write_once(stage / 'export.json', original[0])
+                write_once(stage / 'metadata.json', original[1])
+                try:
+                    stage.rename(bundle)  # An existing complete bundle is nonempty and cannot be replaced.
+                except OSError as exc:
+                    if exc.errno not in (errno.EEXIST, errno.ENOTEMPTY):
+                        raise
+                finally:
+                    descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                    try:
+                        os.fsync(descriptor)
+                    finally:
+                        os.close(descriptor)
+            finally:
+                if stage.exists():
+                    shutil.rmtree(stage)
+            before = _read_bundle(bundle, owner)
+        if before != original:
+            raise ContractError('live_renewal_original_conflict')
+    return original_training_sha256(directory, owner, {pair: value[1] for pair, value in verified.items()})
+
+
 def original_training_sha256(directory, owner, exports, *, observer_pin=None):
     """Hash exact export and fit metadata bytes from the separate local store."""
-    directory = Path(directory)
-    root = directory / 'native_fit_originals'
     try:
-        identity = root.lstat()
-        if (not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
-                or identity.st_mode & 0o022 or root != root.resolve() or not exports):
+        if not exports:
             raise ContractError('live_renewal_original_custody')
-        pins = strict_json(protected(root / 'source_pins.json', owner=owner, maximum=2048))
-        if (type(pins) is not dict or set(pins) != _POLICY
-                or type(pins['schema_version']) is not int or pins['schema_version'] != 1
-                or not all(type(pins[k]) is str and _HEX.fullmatch(pins[k]) for k in _POLICY - {'schema_version'})
-                or observer_pin is not None and pins['observer_source_sha256'] != observer_pin):
-            raise ContractError('live_renewal_training_source_pins')
+        root, pins = _store(directory, owner, observer_pin)
         originals = {}
         for pair, export in sorted(exports.items()):
-            export_pin = export['export_sha256']
-            metadata_pin = export['native_files']['metadata']['sha256']
-            if (not _HEX.fullmatch(export_pin) or not _HEX.fullmatch(metadata_pin)
-                    or export['sources']['freqai/QFMultiTargetRegressor.py'] != pins['trainer_source_sha256']):
-                raise ContractError('live_renewal_training_source_pins')
-            raw_export = protected(root / f'{export_pin}.export.json', owner=owner, maximum=64_000)
+            raw_export, raw_metadata = _read_bundle(_bundle(root, export, pins), owner)
             if json.loads(raw_export) != export:
                 raise ContractError('live_renewal_export_original_changed')
-            raw_metadata = protected(root / f'{metadata_pin}.metadata.json', owner=owner, maximum=1_000_000)
             verified_fit(raw_metadata, export, observer_source_sha256=pins['observer_source_sha256'])
             originals[pair] = {'export_sha256': sha256(raw_export), 'metadata_sha256': sha256(raw_metadata)}
         return sha256(canonical({'source_pins': pins, 'originals': originals}))

@@ -280,6 +280,8 @@ class LiveFirstPreparation(unittest.TestCase):
         return patch.object(native_prepare_profile, 'protected', side_effect=read_fixture)
 
     def test_r1314_observation_only_migration_needs_exact_new_source_and_originals(self):
+        from executor.native_renewal_custody import retain_trainer_originals
+
         transition = R1314_TRAINER_OBSERVATION
         origin, observer = transition['origin'], transition['observer']
         stamp = int(self.now.timestamp())
@@ -301,14 +303,16 @@ class LiveFirstPreparation(unittest.TestCase):
                 self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             custody = self.consumer.directory / 'native_fit_originals'
             custody.mkdir(mode=0o700)
-            for name, raw in self.native_originals[new].items():
-                (custody/name).write_bytes(raw)
             pins = custody/'source_pins.json'
-            good_pins = pins.read_bytes()
+            originals = self.native_originals[new]
+            good_pins = originals['source_pins.json']
             pins.write_bytes(canonical(dict(json.loads(good_pins), observer_source_sha256='f'*64)))
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_source_pins'):
                 self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             pins.write_bytes(good_pins)
+            raw_export = next(raw for name, raw in originals.items() if name.endswith('.export.json'))
+            raw_metadata = next(raw for name, raw in originals.items() if name.endswith('.metadata.json'))
+            retain_trainer_originals(self.consumer.directory, os.geteuid(), {'ETH/USDT:USDT': (raw_export, raw_metadata)})
             receipt = self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             path, _ = install_holdout_receipt(self.consumer, new, self.profile, new_files, self.now, self.expiry)
             path.write_bytes(receipt)
@@ -318,7 +322,8 @@ class LiveFirstPreparation(unittest.TestCase):
             self.consumer.check_live_selection(new, now=self.now, predecessor=old)
 
     def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):
-        from executor.native_renewal_custody import capture_trainer_originals
+        from executor import engineering_source_v1
+        from executor.native_renewal_custody import capture_trainer_originals, retain_trainer_originals
 
         stamp = int(self.now.timestamp())
         old, files = self.package(trained=stamp - 20)
@@ -371,10 +376,23 @@ class LiveFirstPreparation(unittest.TestCase):
             with self.assertRaisesRegex(ContractError, 'live_renewal_trainer_registry_path'):
                 capture()
             registry.write_bytes(canonical({pair: entry}))
-            (first, second) = capture()[pair]
-            self.assertEqual((first, second), (raw_export, original_metadata))
-            (custody / (export['export_sha256'] + '.export.json')).write_bytes(first)
-            (custody / (metadata['sha256'] + '.metadata.json')).write_bytes(second)
+            originals = capture()
+            self.assertEqual(originals[pair], (raw_export, original_metadata))
+            owner = os.geteuid()
+            original_write = engineering_source_v1.write_once
+
+            def interrupted(path, raw):
+                if path.name == 'metadata.json':
+                    raise OSError('interrupted custody write')
+                original_write(path, raw)
+
+            with patch.object(engineering_source_v1, 'write_once', side_effect=interrupted):
+                with self.assertRaisesRegex(OSError, 'interrupted custody write'):
+                    retain_trainer_originals(self.consumer.directory, owner, originals)
+            self.assertFalse((custody / export['export_sha256']).exists())
+            self.assertFalse(list(custody.glob('.fit-stage-*')))
+            published = retain_trainer_originals(self.consumer.directory, owner, originals)
+            self.assertEqual(retain_trainer_originals(self.consumer.directory, owner, originals), published)
             receipt = self.consumer.plan_live_renewal(new, self.profile, now=self.now)
             with self.consumer.connect() as c:
                 self.assertIsNone(c.execute('SELECT 1 FROM runs WHERE digest=?', (new,)).fetchone())
@@ -391,11 +409,14 @@ class LiveFirstPreparation(unittest.TestCase):
                 self.prepare(changed_fit)
             following = self.prepare(new)
             self.assertEqual(following['live_entry_admission']['kind'], RENEWAL)
-            original_path = next(custody / name for name in training_originals if name.endswith('.metadata.json'))
+            original_path = custody / export['export_sha256'] / 'metadata.json'
             correct = original_path.read_bytes()
             original_path.write_bytes(correct + b" ")
             with self.assertRaisesRegex(ContractError, 'live_renewal_training_original_changed'):
                 self.consumer.check_live_selection(new, now=self.now, predecessor=old)
+            with self.assertRaisesRegex(ContractError, 'live_renewal_original_conflict'):
+                retain_trainer_originals(self.consumer.directory, owner, originals)
+            self.assertEqual(original_path.read_bytes(), correct + b' ')
             original_path.write_bytes(correct)
             with self.assertRaisesRegex(ContractError, 'live_renewal_selection_predecessor_changed'):
                 self.consumer.check_live_selection(new, now=self.now, predecessor='a' * 64)
