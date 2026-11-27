@@ -2,10 +2,15 @@
 from copy import deepcopy
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
-from freqtrade.enums import RunMode
+from freqtrade.data.dataprovider import DataProvider
+from freqtrade.enums import CandleType, RunMode, TradingMode
+from freqtrade.optimize.backtesting import Backtesting
+from freqtrade.persistence import Trade
+from freqtrade.wallets import Wallets
 from producer.historical_panel_strategy import QFHistoricalPanel
 
 PAIRS = ['BNB/USDT:USDT', 'BTC/USDT:USDT', 'ETH/USDT:USDT']
@@ -94,6 +99,47 @@ class Panel(unittest.TestCase):
         strategy = self.strategy()
         self.assertEqual(strategy.custom_stake_amount(PAIRS[0], self.dates[745], 100, 100,
                                                       10, 100, 1, None, "long"), 100)
+
+    def test_sdk_entry_and_wallet_do_not_fall_back_to_full_stake(self):
+        setting = dict(config(), stake_currency="USDT", stake_amount=100, dry_run_wallet=1000,
+                       tradable_balance_ratio=1.0, amend_last_stake_amount=False,
+                       trading_mode=TradingMode.FUTURES, candle_type_def=CandleType.FUTURES)
+        setting["qf_panel_history"]["volatility_stake_cap"] = True
+        strategy = self.strategy(setting)
+        strategy.max_open_trades = 3
+        strategy.order_types = {"entry": "market"}
+        minimum = 10
+        exchange = SimpleNamespace(get_proxy_coin=lambda: "USDT", get_max_leverage=lambda *_: 1,
+            get_min_pair_stake_amount=lambda *args, **kwargs: minimum,
+            get_max_pair_stake_amount=lambda *args, **kwargs: 1000)
+        case = Backtesting.__new__(Backtesting)
+        case.strategy = strategy
+        case.exchange = exchange
+        case.trading_mode = TradingMode.FUTURES
+        case.get_pair_precision = lambda *args: (.01, 4)
+        at = self.dates[745]
+        row = (at, 100, 102, 98)
+        pair = PAIRS[-1]
+        strategy.dp = DataProvider(setting, exchange)
+        with patch.object(Trade, "use_db", False):
+            case.wallets = Wallets(setting, exchange, is_backtest=True)
+            strategy.dp._set_cached_df(pair, "1h", pd.DataFrame({
+                "date": [self.dates[744], at], "panel_stake_fraction": [.5, 1.0]}),
+                CandleType.FUTURES)
+            strategy.dp._set_dataframe_max_index(pair, 2)
+            _, stake, _, _ = case.get_valid_entry_price_and_stake(
+                pair, row, 100, 0, "long", at.to_pydatetime(), None, None, "market", .01, 4)
+            self.assertEqual(stake, 50)
+
+            minimum = 55
+            self.assertIsNone(case._enter_trade(pair, row, "long"))
+            minimum = 10
+            strategy.dp._set_dataframe_max_index(pair, 0)
+            self.assertIsNone(case._enter_trade(pair, row, "long"))
+
+            with patch.object(strategy.dp, "get_analyzed_dataframe", side_effect=RuntimeError), \
+                    self.assertLogs("producer.historical_panel_strategy", level="WARNING"):
+                self.assertIsNone(case._enter_trade(pair, row, "long"))
 
     def test_thirteen_peers_are_consumed_by_actual_sdk_strategy_without_eight_coin_cap(self):
         pairs = [f'P{i:02d}/USDT:USDT' for i in range(13)]

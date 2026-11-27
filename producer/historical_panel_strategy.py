@@ -5,10 +5,15 @@ weakest at the next native bar. Ties use sorted symbols; a flat/unknown panel
 cannot create an entry. Daily/weekly decisions use Monday 00UTC as the anchor.
 No FreqAI, LIVE export or inference of complete execution costs is provided.
 """
+import logging
+
 from freqtrade.enums import RunMode
 from freqtrade.strategy import IStrategy
 import numpy as np
 import pandas as pd
+
+
+logger = logging.getLogger(__name__)
 
 
 class QFHistoricalPanel(IStrategy):
@@ -98,8 +103,10 @@ class QFHistoricalPanel(IStrategy):
             size = min(proposed_stake * fraction, max_stake)
             if np.isfinite(size) and 0 < fraction <= 1 and size >= (min_stake or 0):
                 return size
-        except (AttributeError, KeyError, OSError, TypeError, ValueError):
+        except Exception as error:
             # The engine's exception fallback would otherwise use the unscaled stake.
+            logger.warning("Cannot size offline panel entry for %s at %s: %s",
+                           pair, current_time, type(error).__name__)
             return 0.0
         return 0.0
 
