@@ -1085,7 +1085,7 @@ def _offline_registration_key(row, *, replacement_plan=None):
     return _offline_spec_key(spec)
 
 
-def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=None):
+def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=None, selection_only=False):
     if journal_rows is None:
         journal_rows = _core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
@@ -1120,11 +1120,15 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
                 raise ValueError("offline_decision_result")
     if set(records) != set(experiment_ids):
         raise ValueError("offline_experiment_not_registered")
+    isolated = dict(count=0, examples=[])
+    if selection_only and all(v["latest"]["result"]["state"] in ("DECIDED", "FAILED") for v in records.values()):
+        # The verified terminal chains offer no work to select. Active pages
+        # and parent-decision checks still compare against the whole journal.
+        return records, isolated
     # Scan all registrations, retaining only the at-most-eight requested keys.
     keys = {_offline_spec_key(v["origin"]["result"]["spec"]):n for n,v in records.items()}
     if len(keys) != len(records):
         raise ValueError("offline_duplicate_recipe")
-    isolated = dict(count=0, examples=[])
     seen_keys = set()
 
     def note(name, error):
@@ -1548,7 +1552,8 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     def note(value):
         if len(observations)<3:observations.append(value)
     def eligible(ids):
-        try:records,_=_offline_records(root, ids, journal_rows=read_rows, duplicate_rows=read_duplicates)
+        try:records,_=_offline_records(root, ids, journal_rows=read_rows, duplicate_rows=read_duplicates,
+            selection_only=True)
         except (ValueError,KeyError,TypeError,AttributeError)as error:
             if len(ids)==1:
                 note(dict(experiment_id=ids[0],state='INSPECT',reason=str(error)[:256]))
