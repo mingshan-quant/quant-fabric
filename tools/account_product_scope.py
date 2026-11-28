@@ -52,8 +52,11 @@ def _margin(data, route):
         supplemental.append(wallet._wallet_amount(data["TotalCollateralValueInUSDT"]))
     if any(value < 0 for row in amounts for value in row[:4]) or any(value < 0 for value in totals[:2] + supplemental):
         raise ValueError("ACCOUNT_REPORT_PRODUCT_AMOUNT_SIGN")
+    if route == CROSS and not rows:
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_PRODUCT_NO_ROWS"}
     return dict(
         status="READ", asset_rows=len(rows),
+        basis="ROW_LEVEL" if rows else "NO_ISOLATED_PAIRS_REPORTED",
         liability="NONZERO_REPORTED" if totals[0] or any(row[0] or row[1] for row in amounts) else "ZERO_REPORTED",
         exposure="NONZERO_REPORTED" if any(totals + supplemental) or any(any(row) for row in amounts) else "ZERO_REPORTED",
     )
@@ -67,7 +70,10 @@ def _coin(data):
     pos_fields = ("positionAmt", "notionalValue", "isolatedWallet", "unrealizedProfit", *margin_fields)
     balance_or_margin = [wallet._wallet_amount(row[key]) for row in assets for key in asset_fields]
     position_or_order = [wallet._wallet_amount(row[key]) for row in positions for key in pos_fields]
+    if not assets:
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_PRODUCT_NO_ROWS"}
     return dict(status="READ", asset_rows=len(assets), position_rows=len(positions),
+                basis="ROW_LEVEL",
                 liability="DERIVATIVE_ACCOUNT_EXPOSURE_ONLY",
                 exposure="NONZERO_REPORTED" if any(balance_or_margin + position_or_order) else "ZERO_REPORTED")
 
@@ -116,6 +122,8 @@ def collect(selected):
     if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
         raise ValueError("ACCOUNT_REPORT_PRODUCT_SELECTION")
     reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=ProductReads)
+    if type(original) is not str:
+        raise ValueError("ACCOUNT_REPORT_PRODUCT_BINDING")
     name = f"account-product-scope-{selected}.json"
     status = "UNKNOWN"
     with wallet._private_capture(name) as output:
@@ -136,7 +144,10 @@ def collect(selected):
                          for key in ("monotonic_sent_ns", "monotonic_received_ns")]
                 span = times[-1] - times[0]
                 if (times != sorted(times) or span > wallet.DETAIL_WINDOW_NS or
-                        bracket.get("reason") == "ACCOUNT_REPORT_WALLET_SAMPLE_WINDOW"):
+                        bracket.get("reason") in {
+                            "ACCOUNT_REPORT_WALLET_SAMPLE_WINDOW",
+                            "ACCOUNT_REPORT_WALLET_SAMPLE_MOVED",
+                        }):
                     complete = False
             else:
                 bracket, span = {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_PRODUCT_WINDOW"}, None
@@ -173,7 +184,7 @@ def main(argv):
         if option != "--product-scope":
             raise ValueError("ACCOUNT_REPORT_PRODUCT_USAGE")
         result = collect(selected)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except Exception as error:
         reason = str(error)
         if not re.fullmatch(r"ACCOUNT_REPORT_[A-Z0-9_]{1,100}|live_read_[a-z0-9_]{1,100}", reason):
             reason = type(error).__name__
