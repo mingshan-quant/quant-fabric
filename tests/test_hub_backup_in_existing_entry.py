@@ -239,7 +239,7 @@ class HubBackupTests(unittest.TestCase):
   run='b'*32;request=dict(run=run,action='prepare');text=B.hub_helper_source(request)
   sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
    ('hub_remote_archive','     os.fchmod(stream.fileno(),0o600);hub_capture(stream,root,ledger,observe)'),
-   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+   ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code, diagnostic=diagnostic)')]
   frames=[dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
   last=dict(code='HUB_SELECTION_CHANGED',error_class='Refusal',sqlite_error=None,frames=frames)
   raw=B.wire(dict(stage='status_begin'))+B.wire(dict(stage='status_done'))

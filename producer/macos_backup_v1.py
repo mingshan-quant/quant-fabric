@@ -2740,7 +2740,7 @@ def hub_selection_refusal_frames(text,request):
  capture+=',**capture_options)'if 'reuse_hermes'in request else ')'
  sites=[('<module>',' result=hub_remote_archive(**REQUEST,out=sys.stdout.buffer)'),
   ('hub_remote_archive',capture),
-  ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code)')]
+  ('hub_capture',"  after=observe();need(after.get('run_id')==run,'HUB_SELECTION_CHANGED')"),('need',' if not ok: raise Refusal(code, diagnostic=diagnostic)')]
  return [dict(file='<stdin>',line=text[:text.index(line)].count('\n')+1,function=name)for name,line in sites]
 
 def hub_truncated_selection_refusal_retry(prior,meta,raw):
@@ -2758,7 +2758,7 @@ def hub_truncated_selection_refusal_retry(prior,meta,raw):
  # This exact Root program has one selection-change throw, before archive_begin.
  # Any source change requires its own evidence; never infer this from an error name.
  template=hub_helper_source(dict(run='0'*32,action='prepare'))
- need(sha(template.encode())=='17f1e0064cfab4deb7ac1e214b45434f367b9b1de9b32098222527f5db96d5e6',
+ need(sha(template.encode())=='2f82437ad6f647b92303b30dea0ca7e5c5e4a74d999ba254c1aad412f7a46642',
   'HUB_SOURCE_REFUSAL_TRUNCATED_HELPER_CHANGED')
  text=hub_helper_source(request)
  need(meta.get('helper_sha256')==sha(text.encode()),'HUB_SOURCE_REFUSAL_HELPER_CHANGED')
