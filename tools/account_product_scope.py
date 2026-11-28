@@ -3,6 +3,8 @@ from hashlib import sha256
 import json
 import re
 import os
+from types import SimpleNamespace
+from urllib.request import Request
 
 from executor.live_venue_v1 import BinanceReads, ReadError, SAPI
 from tools import account_wallet_source as wallet
@@ -18,6 +20,10 @@ EARN_PAGE = {"current": 1, "size": 100}
 EARN_FIELDS = ("totalAmountInBTC", "totalAmountInUSDT",
                "totalFlexibleAmountInBTC", "totalFlexibleAmountInUSDT",
                "totalLockedInBTC", "totalLockedInUSDT")
+FUNDING_QUERY = "/sapi/v1/asset/get-funding-asset"
+FUNDING_WALLET = "Funding"
+FUNDING_ASSET_FIELDS = ("free", "locked", "freeze", "withdrawing")
+FUNDING_SIGNED_FORM = re.compile(r"timestamp=[0-9]{13}&recvWindow=5000&signature=[a-f0-9]{64}")
 PRODUCTS = {CROSS: "Cross Margin", ISOLATED: "Isolated Margin", COIN: "COIN-M Futures"}
 STOP_READ = {"live_read_http_401", "live_read_http_403", "live_read_http_418", "live_read_http_429",
              "live_read_network", "live_read_redirect"}
@@ -40,6 +46,31 @@ class EarnReads(wallet._asset_detail_reader(BinanceReads)):
         EARN_FLEXIBLE: (SAPI, frozenset(EARN_PAGE)),
         EARN_LOCKED: (SAPI, frozenset(EARN_PAGE)),
     }
+
+
+class FundingReads(wallet._asset_detail_reader(BinanceReads)):
+    _routes = {
+        wallet.WALLET_BALANCE: (SAPI, frozenset(WALLET_PARAMS)),
+        FUNDING_QUERY: (SAPI, frozenset()),
+    }
+
+    def __init__(self, credentials_file, **options):
+        super().__init__(credentials_file, **options)
+        original_opener = self.opener
+
+        def open_query(request, timeout):
+            url, _, signature_form = request.full_url.partition("?")
+            if url == SAPI + FUNDING_QUERY:
+                if request.method != "GET" or not FUNDING_SIGNED_FORM.fullmatch(signature_form):
+                    raise ReadError("live_read_funding_form")
+                # Binance documents POST for this one USER_DATA query. Move
+                # the exact signed bytes to the form; the origin never varies.
+                headers = dict(request.header_items())
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+                request = Request(url, data=signature_form.encode("ascii"), headers=headers, method="POST")
+            return original_opener.open(request, timeout=timeout)
+
+        self.opener = SimpleNamespace(open=open_query)
 
 
 def _unique(rows, identity):
@@ -296,6 +327,88 @@ def collect_earn(selected):
     }
 
 
+def _funding_overview(data):
+    wallets, _ = wallet._wallet_rows(data)
+    item = wallets[FUNDING_WALLET]
+    amount = wallet._wallet_amount(item["balance"])
+    if item["active"] is not True or amount < 0:
+        raise ValueError("ACCOUNT_REPORT_FUNDING_OVERVIEW")
+    return amount
+
+
+def _funding_report(route, data):
+    try:
+        if route == wallet.WALLET_BALANCE:
+            return {"status": "READ", "overview_nonzero": bool(_funding_overview(data))}
+        rows = _unique(data, ("asset",))
+        amounts = [wallet._wallet_amount(row[key]) for row in rows for key in FUNDING_ASSET_FIELDS]
+        if any(value < 0 for value in amounts):
+            raise ValueError("ACCOUNT_REPORT_FUNDING_NEGATIVE")
+        # These fields report different states of the same asset, so expose
+        # only whether any balance was reported.
+        return {"status": "READ", "asset_rows": len(rows), "direct_nonzero": any(amounts)}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_FUNDING_SCHEMA"}
+
+
+def collect_funding(selected):
+    """Capture current Funding business assets within its own wallet bracket."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_FUNDING_SELECTION")
+    reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=FundingReads)
+    if type(original) is not str or not original:
+        raise ValueError("ACCOUNT_REPORT_FUNDING_BINDING")
+    steps = (
+        ("overview_before", wallet.WALLET_BALANCE, WALLET_PARAMS),
+        ("funding_query", FUNDING_QUERY, {}),
+        ("overview_after", wallet.WALLET_BALANCE, WALLET_PARAMS),
+    )
+    name = f"account-funding-scope-{selected}.json"
+    status, span = "UNKNOWN", None
+    with wallet._private_capture(name) as output:
+        try:
+            requests, replies, results = _observe(reader, steps, _funding_report)
+            if binding(wallet.ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            reason = "ACCOUNT_REPORT_FUNDING_SOURCE_INCOMPLETE"
+            if len(reader.sources) == len(steps) and all(row["status"] == "READ" for row in results.values()):
+                times = [item[key] for item in reader.sources for key in ("monotonic_sent_ns", "monotonic_received_ns")]
+                span = times[-1] - times[0]
+                opening = _funding_overview(replies["overview_before"])
+                if times != sorted(times) or span > wallet.DETAIL_WINDOW_NS:
+                    reason = "ACCOUNT_REPORT_FUNDING_WINDOW"
+                elif opening != _funding_overview(replies["overview_after"]):
+                    reason = "ACCOUNT_REPORT_FUNDING_OVERVIEW_MOVED"
+                elif bool(opening) != results["funding_query"]["direct_nonzero"]:
+                    reason = "ACCOUNT_REPORT_FUNDING_SCOPE_DISAGREES"
+                else:
+                    reason = None
+            status = "OBSERVED" if reason is None else "PARTIAL"
+        finally:
+            for source in reader.sources:
+                source["http_method"] = "POST" if source["endpoint"] == FUNDING_QUERY else "GET"
+            receipt = {
+                "schema": "qf.account-funding-scope.v1", "status": status,
+                "run_id": scope["run_id"], "selected_package_sha256": selected,
+                "binding_record_sha256": sha256(original.encode()).hexdigest(),
+                "reader_module_sha256": reader_pin, "sources": reader.sources,
+            }
+            raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+    return {key: value for key, value in receipt.items() if key != "sources"} | {
+        "scope": "DOCUMENTED_FUNDING_BUSINESS_ASSETS_CURRENT_ONLY",
+        "request_attempts": [{"endpoint": route, "http_method": "POST" if route == FUNDING_QUERY else "GET"}
+                             for route in requests],
+        "reason": reason, "reads": results, "monotonic_span_ns": span,
+        "whole_account_valuation": "UNKNOWN",
+        "source_pins": [wallet._source_pin(source) for source in reader.sources],
+        "private_original": {"path": str(wallet.PRIVATE_ROOT / name), "bytes": len(raw),
+                             "sha256": sha256(raw).hexdigest()},
+    }
+
+
 def main(argv):
     try:
         option, selected = argv
@@ -303,6 +416,8 @@ def main(argv):
             result = collect(selected)
         elif option == "--earn-scope":
             result = collect_earn(selected)
+        elif option == "--funding-scope":
+            result = collect_funding(selected)
         else:
             raise ValueError("ACCOUNT_REPORT_PRODUCT_USAGE")
     except Exception as error:
