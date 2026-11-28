@@ -121,6 +121,10 @@ def recipe_key(spec):
             or identity['strategy'] != 'QFHistoricalPanel' or identity['volatility_stake_cap'] is not True):
         raise ValueError('historical_panel_volatility_stake_cap')
     raw_funding = plan.get('raw_funding_manifest')
+    if 'historical_delisted_entry_cutoffs_ms' in identity and (
+            spec['backend'] != 'NATIVE_RULE_BACKTEST' or identity['strategy'] != 'QFHistoricalPanel'
+            or raw_funding is None):
+        raise ValueError('historical_panel_delisted_scope')
     if raw_funding is not None:
         if (type(raw_funding) is not dict or not re.fullmatch('[a-f0-9]{64}', str(raw_funding.get('sha256')))
                 or identity.get('raw_funding_manifest_sha256') != raw_funding['sha256']):
@@ -394,6 +398,47 @@ def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, war
 def panel_history_config(identity):
     fields = ('pairs', 'lookback_hours', 'rebalance_hours', 'volatility_stake_cap')
     return {key: identity[key] for key in fields if key in identity}
+
+
+def _delisted_panel_pairlists(identity, warmup, markets):
+    """Keep the fixed historical cohort inside its listing and new-entry bounds."""
+    cutoffs = identity['historical_delisted_entry_cutoffs_ms']
+    pairs = identity['pairs']
+    if type(cutoffs) is not dict or not cutoffs or not set(cutoffs) <= set(pairs):
+        raise ValueError('historical_panel_delisted_scope')
+    start, end = (datetime.strptime(day, '%Y%m%d').replace(tzinfo=timezone.utc)
+                  for day in identity['timerange'].split('-'))
+    first_ms = int((start - timedelta(hours=warmup)).timestamp()) * 1000
+    last_ms = int(end.timestamp()) * 1000
+    symbols = {pair.split('/')[0] + 'USDT': pair for pair in pairs}
+    matched = {}
+    for row in markets:
+        if type(row) is not dict or type(row.get('symbol')) is not str:
+            raise ValueError('historical_panel_market_identity')
+        symbol = row['symbol']
+        if symbol in symbols:
+            if symbol in matched:
+                raise ValueError('historical_panel_market_identity')
+            matched[symbol] = row
+    if set(matched) != set(symbols):
+        raise ValueError('historical_panel_market_identity')
+    for symbol, pair in symbols.items():
+        row = matched[symbol]
+        listed, delivery = row.get('onboardDate'), row.get('deliveryDate')
+        if (row.get('contractType') != 'PERPETUAL'
+                or row.get('quoteAsset') != 'USDT' or row.get('marginAsset') != 'USDT'
+                or type(listed) is not int or type(delivery) is not int
+                or not 0 < listed <= first_ms < last_ms <= delivery):
+            raise ValueError('historical_panel_market_window')
+        if pair in cutoffs:
+            cutoff = cutoffs[pair]
+            if (row.get('status') not in ('SETTLING', 'DELIVERED', 'CLOSE')
+                    or type(cutoff) is not int or not last_ms <= cutoff <= delivery):
+                raise ValueError('historical_panel_delisted_entry_cutoff')
+        elif row.get('status') != 'TRADING':
+            raise ValueError('historical_panel_undeclared_inactive_pair')
+    # The existing final report check still binds the full cohort.
+    return [{'method': 'StaticPairList', 'allow_inactive': True}]
 
 
 def _validate_fee(plan, *, backend):
@@ -725,6 +770,10 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         ledger_sha256=plan['public_ledger_sha256'], freeze_sha256=plan['public_freeze_sha256'])
     if cache.sha256 != identity['public_metadata_sha256']:
         raise ValueError('historical_public_source')
+    delisted_pairlists = None
+    if 'historical_delisted_entry_cutoffs_ms' in identity:
+        delisted_pairlists = _delisted_panel_pairlists(
+            identity, exact_warmup, Public.document(cache.raw)['symbols'])
     if not host:F._joint_once_loopback()
     # The direct runner can share the resident's namespace and its cache already owns 8080.
     # Hosted children keep their original config in their separate namespace.
@@ -765,6 +814,8 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
                 config['qf_freqai_historical']['residual_calibration'] = identity['residual_calibration']
         elif panel:
             config['qf_panel_history'] = panel_history_config(identity)
+            if delisted_pairlists is not None:
+                config['pairlists'] = delisted_pairlists
         elif generated:
             config['qf_return_history']=return_config
         else:
