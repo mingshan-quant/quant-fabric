@@ -480,6 +480,121 @@ class Acquisition(unittest.TestCase):
                               as_of='2026-03-01T00:00:00Z')
         self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
 
+    def exact_funding_input(self):
+        self.root = Path(self.temp.name).resolve() / 'exact'
+        self.source = PublicFixture(('BTCUSDT', 'OLDUSDT'))
+        P.initialize(self.root, '2025-01-01T00:00:00Z', '2025-02-04T00:00:00Z')
+        self.discover()
+        P.collect(self.root, files=100, read=self.source.read)
+        template = self.template()
+        plan = json.loads(template.read_bytes())
+        first_iso, last_iso = '2025-02-01T00:00:00Z', '2025-02-03T00:00:00Z'
+        first, last = map(P.clock, (first_iso, last_iso))
+        hour = 3_600_000
+        runtime = self.root / 'runtime'
+        data = runtime / 'records' / 'exact-input'
+        (data / 'futures').mkdir(parents=True)
+        data_files, sources = {}, {}
+        for pair in plan['recipe_identity']['pairs']:
+            market = pair.split('/')[0]
+            name = market + '_USDT_USDT-1h-'
+            def store(suffix, rows):
+                path = data / 'futures' / (name + suffix + '.json.gz')
+                raw = gzip.compress(P.canonical(rows), mtime=0)
+                path.write_bytes(raw)
+                data_files[path.name] = dict(bytes=len(raw), sha256=P.digest(raw))
+            for suffix, seed in (('futures', N.PANEL_WARMUP_BARS), ('mark', 24)):
+                series = [[t, 100., 110., 90., 101., 5.] for t in range(first - seed * hour, last, hour)]
+                store(suffix, [*series, [last, 100., 100., 100., 100., 0]])
+            funding_hours = list(range(first - 24 * hour, last + 1, 8 * hour))
+            store('funding_rate', [[t, .0001] for t in funding_hours])
+            relative = f'public-funding/{market}USDT/{funding_hours[0]}.json'
+            page = data / relative
+            page.parent.mkdir(parents=True)
+            rows = [dict(symbol=market+'USDT', fundingTime=t+15, fundingRate='0.0001',
+                         markPrice='100', rateType='Regular') for t in funding_hours]
+            page.write_bytes(P.canonical(rows))
+            sources[name+'funding_rate.json'] = dict(verified_original_events=True, rows=len(rows),
+                event_count=len(rows), event_identity='SYMBOL_TIME_RATE_TYPE_V1', start_ms=funding_hours[0],
+                end_ms=last+16, rate_types=['Regular'], raw_replay_required=False,
+                pages=[dict(path=relative, bytes=page.stat().st_size, sha256=P.digest(page.read_bytes()), rows=len(rows))])
+        manifest = data / 'MANIFEST.json'
+        manifest.write_bytes(P.canonical(dict(download_receipt=dict(funding_completion=sources))))
+        pin = dict(path=str(manifest), bytes=manifest.stat().st_size, sha256=P.digest(manifest.read_bytes()))
+        plan.update(warmup_bars=N.PANEL_WARMUP_BARS, raw_funding_manifest=pin, datadir=str(data),
+                    data_files=data_files, backtest_valuation_grid=dict(start=first_iso, end=last_iso, step_seconds=86400))
+        plan['source_files']['producer/research_funding_clock.py'] = dict(
+            bytes=(ROOT/'producer/research_funding_clock.py').stat().st_size,
+            sha256=P.digest((ROOT/'producer/research_funding_clock.py').read_bytes()))
+        plan['recipe_identity'].update(timerange='20250201-20250203', raw_funding_manifest_sha256=pin['sha256'],
+            funding_interval_hours={pair:8 for pair in plan['recipe_identity']['pairs']},
+            data_sha256={key: row['sha256'] for key, row in data_files.items()})
+        template.write_bytes(P.canonical(plan))
+        return template, runtime, dict(hypothesis='exact archived test input', as_of='2025-02-04T00:00:00Z')
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_prepared_exact_funding_registers_once_without_reprojecting(self):
+        template, runtime, args = self.exact_funding_input()
+        source = template.read_bytes()
+        first = P.register_native(self.root, runtime, template, **args)
+        self.assertEqual(first, P.register_native(self.root, runtime, template, **args))
+        self.assertEqual(first['qualification'], 'NOT_GRANTED')
+        self.assertEqual(first['settlement_mark'], 'PINNED_FUNDING_PAGE_ONLY')
+        self.assertEqual(first['archive_checked'], ['candle_rows', 'funding_time_ms', 'funding_rate'])
+        spec = self.origin_spec(runtime, first)
+        self.assertEqual(N.pinned(spec['inputs']['plan'], limit=500000).read_bytes(), source)
+        self.assertFalse((self.root / 'native').exists())
+        history = F._core_supply(runtime).journal_rows(runtime / 'records/qfthin_research.jsonl')
+        self.assertEqual(len(list(history)), 1)
+
+    def test_exact_registration_refuses_caller_claim_of_acquisition(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        plan['pit_acquisition'] = {'qualification': 'PIT_VERIFIED'}
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_template_acquisition_claim'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_exact_funding_plan_with_rehashed_changed_candle_is_rejected(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        name = 'BTC_USDT_USDT-1h-futures.json.gz'
+        path = Path(plan['datadir']) / 'futures' / name
+        rows = json.loads(gzip.decompress(path.read_bytes()))
+        rows[0][4] = 102.
+        raw = gzip.compress(P.canonical(rows), mtime=0)
+        path.write_bytes(raw)
+        plan['data_files'][name] = dict(bytes=len(raw), sha256=P.digest(raw))
+        plan['recipe_identity']['data_sha256'][name] = P.digest(raw)
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_candles_differ:BTCUSDT:klines'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_exact_funding_rejects_clock_drift_with_unchanged_hourly_projection(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        manifest = Path(plan['raw_funding_manifest']['path'])
+        original = json.loads(manifest.read_bytes())
+        pin = original['download_receipt']['funding_completion']['BTC_USDT_USDT-1h-funding_rate.json']['pages'][0]
+        page = manifest.parent / pin['path']
+        events = json.loads(page.read_bytes())
+        events[1]['fundingTime'] += 2
+        raw = P.canonical(events)
+        page.write_bytes(raw)
+        pin.update(bytes=len(raw), sha256=P.digest(raw))
+        raw = P.canonical(original)
+        manifest.write_bytes(raw)
+        plan['raw_funding_manifest'].update(bytes=len(raw), sha256=P.digest(raw))
+        plan['recipe_identity']['raw_funding_manifest_sha256'] = P.digest(raw)
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_settlement_differs:BTCUSDT'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_full_fixture_uses_existing_ready_reader_and_reuses_registration(self):
         template,runtime,args=self.full_input()
