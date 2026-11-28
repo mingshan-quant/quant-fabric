@@ -50,8 +50,10 @@ def _source(item):
     return json.loads(raw)
 
 
-def _wallet_point(selected, pin):
-    path = wallet.PRIVATE_ROOT / f"account-wallet-detail-{selected}.json"
+def _wallet_point(selected, pin, *, product_scope=False):
+    prefix, schema = (("account-product-scope", "qf.account-product-scope.v1") if product_scope
+                      else ("account-wallet-detail", "qf.account-wallet-asset-detail.v1"))
+    path = wallet.PRIVATE_ROOT / f"{prefix}-{selected}.json"
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
         info = os.fstat(stream.fileno())
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
@@ -61,18 +63,22 @@ def _wallet_point(selected, pin):
     if len(raw) != info.st_size or sha256(raw).hexdigest() != pin:
         raise ValueError("ACCOUNT_SPOT_POINT_DIGEST")
     point = json.loads(raw)
-    if (point["schema"] != "qf.account-wallet-asset-detail.v1" or point["status"] != "OBSERVED"
-            or point["selected_package_sha256"] != selected or point["requested_quote_asset"] != "USDT"):
+    if (point["schema"] != schema or point["status"] != "OBSERVED"
+            or point["selected_package_sha256"] != selected):
         raise ValueError("ACCOUNT_SPOT_POINT_SCOPE")
 
-    first, view, last = point["sources"]
-    if ([row["endpoint"] for row in (first, view, last)]
-            != [wallet.FUTURES_ACCOUNT, wallet.WALLET_BALANCE, wallet.FUTURES_ACCOUNT]
-            or view["request_parameters"] != {"quoteAsset": "USDT", "needBalanceDetail": "true"}
+    sources = point["sources"]
+    product_reads = ["/sapi/v1/margin/account", "/sapi/v1/margin/isolated/account", "/dapi/v1/account"] if product_scope else []
+    expected = [wallet.FUTURES_ACCOUNT, wallet.WALLET_BALANCE, *product_reads, wallet.FUTURES_ACCOUNT]
+    if [row["endpoint"] for row in sources] != expected:
+        raise ValueError("ACCOUNT_SPOT_POINT_SOURCE_ROUTE")
+    first, view, last = sources[0], sources[1], sources[-1]
+    if (view["request_parameters"] != {"quoteAsset": "USDT", "needBalanceDetail": "true"}
             or first["sha256"] != last["sha256"]):
         raise ValueError("ACCOUNT_SPOT_POINT_BRACKET")
-    before, bound, after = (_ms(row["received_at"]) for row in (first, view, last))
-    if not before <= bound <= after <= before + 5000:
+    timeline = [_ms(row["received_at"]) for row in sources]
+    bound = timeline[1]
+    if timeline != sorted(timeline) or timeline[-1] > timeline[0] + 5000:
         raise ValueError("ACCOUNT_SPOT_POINT_TIME")
     opened, closed = _source(first), _source(last)
     amounts = wallet._usdt_account_amounts(opened)
@@ -162,7 +168,8 @@ def collect(selected, opening, opening_pin, closing, closing_pin):
     if any(type(arg) is not str or not HEX.fullmatch(arg)
            for arg in (selected, opening, opening_pin, closing, closing_pin)):
         raise ValueError("ACCOUNT_SPOT_ARGUMENTS")
-    first, last = _wallet_point(opening, opening_pin), _wallet_point(closing, closing_pin)
+    first = _wallet_point(opening, opening_pin)
+    last = _wallet_point(closing, closing_pin, product_scope=True)
     base = first["asset"]
     start, stop = first["at"], last["at"]
     flow._validate_window(start, stop)

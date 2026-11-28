@@ -1,7 +1,13 @@
+from base64 import b64encode
 from contextlib import contextmanager
 from decimal import Decimal
+from hashlib import sha256
 from io import BytesIO
 import json
+from pathlib import Path
+import stat
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -48,6 +54,40 @@ class SpotAttributionTest(TestCase):
             with self.subTest(expected=expected):
                 self.assertEqual(spot._fit("TEST", START, STOP, spot=rows, convert=conversions, expected=EXPECTED),
                                  expected)
+
+    def test_original_snapshot_route_lists_are_distinct(self):
+        def wire(endpoint, value, *, wallet_view=False):
+            raw = json.dumps(value).encode()
+            parameters = {"needBalanceDetail": "true", "quoteAsset": "USDT"} if wallet_view else {}
+            return dict(endpoint=endpoint, bytes=len(raw), sha256=sha256(raw).hexdigest(),
+                        body_base64=b64encode(raw).decode(), request_parameters=parameters,
+                        received_at="2026-11-28T18:34:19.984882Z")
+
+        selected = "d"*64
+        account = dict(positions=[], assets=[dict(asset="USDT", walletBalance="500",
+                                                   unrealizedProfit="0", marginBalance="500")])
+        detail = [dict(walletName="Spot", activate=True,
+                       assetBalances=[dict(asset="USDT", free="50", locked="0", freeze="0", withdrawing="0")])]
+        futures = wire(spot.wallet.FUTURES_ACCOUNT, account)
+        wallet_view = wire(spot.wallet.WALLET_BALANCE, detail, wallet_view=True)
+        products = [wire(endpoint, {}) for endpoint in ("/sapi/v1/margin/account",
+                    "/sapi/v1/margin/isolated/account", "/dapi/v1/account")]
+        with TemporaryDirectory() as home, patch.object(spot.wallet, "PRIVATE_ROOT", Path(home)):
+            for product_scope, prefix, schema, sources in (
+                (False, "account-wallet-detail", "qf.account-wallet-asset-detail.v1", [futures, wallet_view, futures]),
+                (True, "account-product-scope", "qf.account-product-scope.v1", [futures, wallet_view, *products, futures]),
+            ):
+                path = Path(home) / f"{prefix}-{selected}.json"
+                raw = json.dumps(dict(schema=schema, status="OBSERVED", selected_package_sha256=selected,
+                                      sources=sources, run_id="history")).encode()
+                path.write_bytes(raw)
+                meta = SimpleNamespace(st_mode=stat.S_IFREG | 0o600, st_uid=0, st_nlink=1, st_size=len(raw))
+                with patch.object(spot.os, "fstat", return_value=meta):
+                    result = spot._wallet_point(selected, sha256(raw).hexdigest(), product_scope=product_scope)
+                    self.assertEqual((result["asset"], result["quantity"]), ("USDT", Decimal(50)))
+                    self.assertEqual(result["at"], 1795890859984)
+                    with self.assertRaisesRegex(ValueError, "ACCOUNT_SPOT_POINT_DIGEST"):
+                        spot._wallet_point(selected, "0"*64, product_scope=product_scope)
 
     def run_collection(self, *, changed=False, scope_mismatch=False, prior_capture=False):
         calls = []
