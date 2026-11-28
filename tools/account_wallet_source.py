@@ -1,4 +1,5 @@
 """Read the wallet view returned by Binance using the existing account binding."""
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
@@ -211,13 +212,8 @@ def _asset_row_counts(rows):
     return counts
 
 
-def collect_detail(selected):
-    """Get one paired asset-detail observation and publish only its coverage."""
-    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
-        raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_SELECTION")
-    reader, scope, binding, original, reader_pin = _reader_for(selected, asset_detail=True)
-    minute = int(time.time()) // 60
-    name = f"account-wallet-detail-{selected}.json"
+@contextmanager
+def _private_capture(name):
     directory = os.open(PRIVATE_ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         info = os.fstat(directory)
@@ -230,33 +226,44 @@ def collect_detail(selected):
             raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_EXISTS") from None
         with os.fdopen(fd, "wb") as output:
             os.fsync(directory)
-            status = "UNKNOWN"
-            try:
-                opening = reader.read(FUTURES_ACCOUNT)
-                rows = reader.read(WALLET_BALANCE, {"quoteAsset": QUOTE_ASSET, "needBalanceDetail": "true"})
-                closing = reader.read(FUTURES_ACCOUNT)
-                if [item["endpoint"] for item in reader.sources] != [FUTURES_ACCOUNT, WALLET_BALANCE, FUTURES_ACCOUNT]:
-                    raise ValueError("ACCOUNT_REPORT_WALLET_SOURCE_PIN")
-                wallets, _ = _wallet_rows(rows)
-                counts = _asset_row_counts(rows)
-                pair = _detail_basis(wallets, opening, closing, reader.sources)
-                if binding(ROOT)[2] != original:
-                    raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
-                status = "OBSERVED"
-            finally:
-                receipt = {
-                    "schema": "qf.account-wallet-asset-detail.v1", "status": status,
-                    "run_id": scope["run_id"], "selected_package_sha256": selected,
-                    "binding_record_sha256": hashlib.sha256(original.encode()).hexdigest(),
-                    "reader_module_sha256": reader_pin, "utc_minute": minute,
-                    "requested_quote_asset": QUOTE_ASSET, "sources": reader.sources,
-                }
-                raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
-                output.write(raw)
-                output.flush()
-                os.fsync(output.fileno())
+            yield output
     finally:
         os.close(directory)
+
+
+def collect_detail(selected):
+    """Get one paired asset-detail observation and publish only its coverage."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_SELECTION")
+    reader, scope, binding, original, reader_pin = _reader_for(selected, asset_detail=True)
+    minute = int(time.time()) // 60
+    name = f"account-wallet-detail-{selected}.json"
+    with _private_capture(name) as output:
+        status = "UNKNOWN"
+        try:
+            opening = reader.read(FUTURES_ACCOUNT)
+            rows = reader.read(WALLET_BALANCE, {"quoteAsset": QUOTE_ASSET, "needBalanceDetail": "true"})
+            closing = reader.read(FUTURES_ACCOUNT)
+            if [item["endpoint"] for item in reader.sources] != [FUTURES_ACCOUNT, WALLET_BALANCE, FUTURES_ACCOUNT]:
+                raise ValueError("ACCOUNT_REPORT_WALLET_SOURCE_PIN")
+            wallets, _ = _wallet_rows(rows)
+            counts = _asset_row_counts(rows)
+            pair = _detail_basis(wallets, opening, closing, reader.sources)
+            if binding(ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            status = "OBSERVED"
+        finally:
+            receipt = {
+                "schema": "qf.account-wallet-asset-detail.v1", "status": status,
+                "run_id": scope["run_id"], "selected_package_sha256": selected,
+                "binding_record_sha256": hashlib.sha256(original.encode()).hexdigest(),
+                "reader_module_sha256": reader_pin, "utc_minute": minute,
+                "requested_quote_asset": QUOTE_ASSET, "sources": reader.sources,
+            }
+            raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
 
     return {
         k: receipt[k] for k in ("status", "run_id", "selected_package_sha256", "binding_record_sha256",
