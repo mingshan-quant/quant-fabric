@@ -587,11 +587,13 @@ def _adopt(root, plan, version):
             if old!=plan["identity"]["previous_input_version"]:
                 raise ValueError("input_publish_cursor_conflict")
             before=safe(root,"records/native-input-adoption/"+plan["plan_id"]+"/continuation.before.json")
+            if state.get("native_input_publication_base") is None:
+                base, _ = _native_publication_chain(root, state)
+                state["native_input_publication_base"] = base
             if not before.exists():
                 S.exclusive(before,safe(root,"state/continuation.json").read_bytes())
             elif S.load(before).get("input_version_current")!=old:
                 raise ValueError("native_input_preimage_conflict")
-            state.setdefault("native_input_publication_base", old)
             state.update(input_version_current=version,
                 input_update={"state":"PUBLISHED","version":version,"plan_id":plan["plan_id"],
                 "timerange":plan["identity"]["timerange"],"published_at":S.now(),
@@ -607,13 +609,22 @@ def _adopt(root, plan, version):
     return version
 
 
-def committed_native_inputs(root):
-    """Read native publications after the first committed predecessor, in order."""
-    state = S.state_locked(root)
+def _publication_original(root, relative):
+    path = safe(root, relative)
+    try:
+        path.stat()
+    except FileNotFoundError:
+        return None
+    value = json.loads(_context_bytes(root, relative, S.MAX_STATE))
+    if type(value) is not dict:
+        raise ValueError("native_input_publication_originals")
+    return value
+
+
+def _native_publication_chain(root, state):
     base = state.get("native_input_publication_base")
-    if base is None:
-        return []
-    if not isinstance(base, str) or not re.fullmatch("[0-9a-f]{64}", base):
+    recover = base is None
+    if not recover and (not isinstance(base, str) or not re.fullmatch("[0-9a-f]{64}", base)):
         raise ValueError("native_input_publication_cursor")
     version = state.get("input_version_current")
     originals = []
@@ -623,10 +634,29 @@ def committed_native_inputs(root):
             raise ValueError("native_input_publication_chain")
         seen.add(version)
         path = version_path(root, version, native=True) / "MANIFEST.json"
+        if recover and not path.exists():
+            legacy = _publication_original(root, version_path(root, version).relative_to(root) / "MANIFEST.json")
+            if (legacy is None or legacy.get("version") != version
+                    or S.digest(legacy.get("identity")) != version or native_plan(legacy)):
+                raise ValueError("native_input_publication_chain")
+            base = version
+            break
         raw = _context_bytes(root, path.relative_to(root), S.MAX_STATE)
         manifest = json.loads(raw)
-        if (manifest.get("version") != version or S.digest(manifest.get("identity")) != version
-                or not native_plan(manifest) or native_preheat(manifest)):
+        if manifest.get("version") != version or S.digest(manifest.get("identity")) != version:
+            raise ValueError("native_input_publication_manifest")
+        identity = manifest["identity"]
+        if recover and "reviewed_profile_order" not in identity:
+            # The immutable manifest identifies where the reviewed queue began.
+            # Missing commit files alone cannot truncate this recovered queue.
+            base = version
+            break
+        if recover:
+            order = identity["reviewed_profile_order"]
+            if (not isinstance(order, list) or not order
+                    or not all(isinstance(item, str) and re.fullmatch("[0-9a-f]{64}", item) for item in order)):
+                raise ValueError("native_input_publication_manifest")
+        if not native_plan(manifest) or native_preheat(manifest):
             raise ValueError("native_input_publication_manifest")
         receipt = manifest["download_receipt"]
         plan_id = receipt.get("plan_id")
@@ -636,13 +666,27 @@ def committed_native_inputs(root):
                 or receipt.get("resource_stop") or receipt.get("engine_version") != "2026.10"):
             raise ValueError("native_input_publication_receipt")
         pin = dict(path=str(path), bytes=len(raw), sha256=S.digest(raw))
-        intent = json.loads(_context_bytes(root, "state/input_download/" + plan_id + ".publish.json", S.MAX_STATE))
+        intent_path = "state/input_download/" + plan_id + ".publish.json"
+        if recover:
+            # Older continuations have the original commit files but no explicit base.
+            intent = _publication_original(root, intent_path)
+            terminal = _publication_original(root, "state/input_download/" + receipt["execution_id"] + ".receipt.json")
+            before = _publication_original(root, "records/native-input-adoption/" + plan_id + "/continuation.before.json")
+            if terminal != receipt or before is None or before.get("input_version_current") != identity["previous_input_version"]:
+                raise ValueError("native_input_publication_originals")
+        else:
+            intent = json.loads(_context_bytes(root, intent_path, S.MAX_STATE))
         if intent != {"version": version, "manifest_sha256": pin["sha256"]}:
             raise ValueError("native_input_publication_intent")
-        identity = manifest["identity"]
         originals.append((pin, identity["timerange"]))
         version = identity["previous_input_version"]
-    return list(reversed(originals))
+    return base, list(reversed(originals))
+
+
+def committed_native_inputs(root):
+    """Read native publications after the first committed predecessor, in order."""
+    _, publications = _native_publication_chain(root, S.state_locked(root))
+    return publications
 
 
 def publish(root, plan, receipt):
