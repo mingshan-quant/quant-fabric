@@ -469,6 +469,35 @@ def native_archive_rows(key, task, all_tasks, failure):
     return [by_hour[hour] for hour in needed]
 
 
+def _native_symbol(state, pair, window_end):
+    if not re.fullmatch(r'[A-Z0-9]{1,24}/USDT:USDT', pair):
+        raise ValueError('pit_existing_native_market_not_supported')
+    symbol = pair.split('/')[0] + 'USDT'
+    market = state['symbols'].get(symbol)
+    if market is None:
+        raise ValueError('pit_export_unknown_symbol')
+    metadata = market.get('current_metadata', {})
+    delivery = metadata.get('deliveryDate')
+    if (market.get('contract_type') == 'PERPETUAL'
+            and metadata.get('status') in {'SETTLING', 'DELIVERED'}
+            and type(delivery) is int and 0 < delivery < window_end):
+        raise ValueError('pit_native_beyond_recorded_delivery:' + symbol)
+    return symbol
+
+
+def _native_archive_window(state, symbol, kind, end, *, start=None):
+    tasks = [(key, task) for key, task in state['tasks'].items()
+             if task['symbol'] == symbol and task['kind'] == kind and 'repairs_monthly' not in task
+             and task['start_ms'] < end and (start is None or task['end_ms'] > start)]
+    failure = 'pit_export_incomplete:' + symbol + ':' + kind
+    if not tasks:
+        raise ValueError(failure)
+    for key, task in tasks:
+        for row in native_archive_rows(key, task, state['tasks'], failure):
+            if row[0] < end and (start is None or row[0] >= start):
+                yield row
+
+
 def export_native(root, pairs, *, cutoff_ms=None):
     """Project actual collected data into the existing native history input names.
 
@@ -486,38 +515,18 @@ def export_native(root, pairs, *, cutoff_ms=None):
         data_files = {}
         window_end = clock(state['config']['end']) if cutoff_ms is None else cutoff_ms + 1
         for pair in sorted(pairs):
-            if not re.fullmatch(r'[A-Z0-9]{1,24}/USDT:USDT', pair):
-                raise ValueError('pit_existing_native_market_not_supported')
-            symbol = pair.split('/')[0] + 'USDT'
-            market = state['symbols'].get(symbol)
-            if market is None:
-                raise ValueError('pit_export_unknown_symbol')
-            metadata = market.get('current_metadata', {})
-            delivery = metadata.get('deliveryDate')
-            if (market.get('contract_type') == 'PERPETUAL'
-                    and metadata.get('status') in {'SETTLING', 'DELIVERED'}
-                    and type(delivery) is int and 0 < delivery < window_end):
-                raise ValueError('pit_native_beyond_recorded_delivery:' + symbol)
+            symbol = _native_symbol(state, pair, window_end)
             for kind, suffix in zip(KINDS, ('1h-futures', '1h-mark', '1h-funding_rate')):
-                tasks = [(key, task) for key, task in state['tasks'].items()
-                         if task['symbol'] == symbol and task['kind'] == kind
-                         and task['start_ms'] < window_end and 'repairs_monthly' not in task]
-                failure = 'pit_export_incomplete:' + symbol + ':' + kind
-                if not tasks:
-                    raise ValueError(failure)
                 values = {}
-                for key, task in tasks:
-                    for row in native_archive_rows(key, task, state['tasks'], failure):
-                        stamp = row[0]
-                        if cutoff_ms is not None and stamp > cutoff_ms:
-                            continue
-                        native = ([stamp // 3600000 * 3600000, float(row[2])]
-                                  if kind == 'fundingRate' else [stamp, *map(float, row[1:])])
-                        if kind != 'fundingRate' and stamp == cutoff_ms:
-                            native = [stamp, *([float(row[1])] * 4), 0]
-                        if native[0] in values:
-                            raise ValueError('pit_native_duplicate_timestamp')
-                        values[native[0]] = native
+                for row in _native_archive_window(state, symbol, kind, window_end):
+                    stamp = row[0]
+                    native = ([stamp // 3600000 * 3600000, float(row[2])]
+                              if kind == 'fundingRate' else [stamp, *map(float, row[1:])])
+                    if kind != 'fundingRate' and stamp == cutoff_ms:
+                        native = [stamp, *([float(row[1])] * 4), 0]
+                    if native[0] in values:
+                        raise ValueError('pit_native_duplicate_timestamp')
+                    values[native[0]] = native
                 if kind != 'fundingRate' and cutoff_ms is not None and cutoff_ms not in values:
                     raise ValueError('pit_native_cutoff_open_missing')
                 raw = gzip.compress(canonical([values[t] for t in sorted(values)]), mtime=0)
@@ -555,6 +564,55 @@ def _register_ready(runtime, name, spec):
                 state=old['latest']['result']['state'], qualification='NOT_GRANTED', pit_eligibility='DEFER_NOT_FAILED')
 
 
+def _verify_exact_native_data(root, runtime, plan, state, as_of, start, end):
+    from continuing_plan import research_reserved_overlap, research_reserved_windows
+    from producer import freqai_historical_run as history, research_funding_clock as funding
+
+    data = Path(plan['datadir'])
+    if not data.is_absolute() or data.resolve() != data or not any(
+            data.is_relative_to(Path(owner).resolve()) for owner in (root, runtime)):
+        raise ValueError('pit_exact_native_data_root')
+    funding_pin = plan['raw_funding_manifest']
+    manifest = history.pinned(funding_pin, limit=LIMIT)
+    identity = plan['recipe_identity']
+    if manifest != data / 'MANIFEST.json' or identity.get('raw_funding_manifest_sha256') != funding_pin['sha256']:
+        raise ValueError('pit_exact_native_funding_manifest')
+    file_pins = plan['data_files']
+    pairs = identity['pairs']
+    names = {pair.replace('/', '_').replace(':', '_') + '-1h-' + suffix + '.json.gz'
+             for pair in pairs for suffix in ('futures', 'mark', 'funding_rate')}
+    if set(file_pins) != names or identity.get('data_sha256') != {name: pin['sha256'] for name, pin in file_pins.items()}:
+        raise ValueError('pit_exact_native_file_scope')
+    for name, pin in file_pins.items():
+        history.pinned(dict(pin, path=str(data / 'futures' / name)), limit=LIMIT)
+    reserved = research_reserved_windows(runtime)
+    if research_reserved_overlap(reserved, [history.generated_input_span(plan)]) is not None:
+        raise ValueError('pit_exact_native_reserved_window')
+    original_funding = json.loads(manifest.read_bytes())
+    binding = history._exact_history_coverage(data, plan, as_of, original_funding, reserved,
+        pairs=pairs, warmup=history.PANEL_WARMUP_BARS, scope='panel')
+    events = funding.load_events(binding)
+    hour = 3600000
+    for pair in pairs:
+        clock_source = binding['pairs'][pair]
+        symbol = _native_symbol(state, pair, clock_source['end_ms'])
+        stem = pair.replace('/', '_').replace(':', '_') + '-1h-'
+        original_events = sorted((row[0], float(row[2])) for row in _native_archive_window(
+            state, symbol, 'fundingRate', clock_source['end_ms'], start=clock_source['start_ms']))
+        if original_events != [(stamp, rate) for stamp, rate, _ in events[pair]]:
+            raise ValueError('pit_exact_native_settlement_differs:' + symbol)
+        for kind, suffix, warmup in (('klines', 'futures', history.PANEL_WARMUP_BARS),
+                                     ('markPriceKlines', 'mark', 24)):
+            rows = sorted(_native_archive_window(state, symbol, kind, end + 1, start=start - warmup * hour))
+            expected = [[row[0], *map(float, row[1:])] for row in rows]
+            if expected and expected[-1][0] == end:
+                expected[-1] = [end, *([expected[-1][1]] * 4), 0]
+            with gzip.open(data / 'futures' / (stem + suffix + '.json.gz'), 'rb') as stream:
+                actual = json.loads(stream.read((len(expected) + 1) * 1024))
+            if actual != expected:
+                raise ValueError('pit_exact_native_candles_differ:' + symbol + ':' + kind)
+
+
 def register_native(root, runtime, template, *, hypothesis, as_of):
     """Bind a frozen existing panel plan to acquired data and its original journal.
 
@@ -582,9 +640,8 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
         raise ValueError('pit_native_template_contract')
     if not N._frozen_history_window(plan, 'NATIVE_RULE_BACKTEST'):
         raise ValueError('pit_existing_frozen_window_required')
-    # This archive exporter has hourly rate data only. It cannot replace the
-    # pinned data root or sources of a separately prepared exact-funding plan.
-    if plan.get('raw_funding_manifest') is not None:
+    exact = plan.get('raw_funding_manifest')
+    if exact is not None and (type(exact) is not dict or set(exact) != {'path', 'bytes', 'sha256'}):
         raise ValueError('pit_archive_projection_has_no_exact_settlement_marks')
     state = load_manifest(root, recover=True)
     start, end = [int(datetime.strptime(v, '%Y%m%d').replace(tzinfo=timezone.utc).timestamp()*1000)
@@ -592,6 +649,8 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
     names = set(N.SOURCES) - {'producer/freqai_historical_strategy.py',
         'producer/freqai_multi_target_strategy.py', 'producer/freqai/QFMultiTargetRegressor.py'}
     names.add('producer/historical_panel_strategy.py')
+    if exact is not None:
+        names.add('producer/research_funding_clock.py')
     if set(plan.get('source_files', {})) != names:
         raise ValueError('pit_existing_template_sources_required')
     source = Path(N.__file__).resolve().parents[1]
@@ -624,13 +683,18 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
     if cache.sha256 != identity.get('public_metadata_sha256'):
         raise ValueError('pit_existing_template_public_source')
     N._validate_fee(plan, backend='NATIVE_RULE_BACKTEST')
-    data = export_native(root, identity['pairs'], cutoff_ms=end)
-    plan.update(datadir=data['datadir'], data_files=data['data_files'])
-    identity['data_sha256'] = {k:v['sha256'] for k,v in data['data_files'].items()}
-    plan['pit_acquisition'] = {k:v for k,v in data.items() if k not in ('datadir', 'data_files')}
-    # The current consumer uses the frozen pairs/data, not unused archive
-    # candidates. Inventory growth alone must not manufacture another trial.
-    N._validate_fee(plan, backend='NATIVE_RULE_BACKTEST')
+    if exact is not None:
+        # The hourly exporter cannot synthesize settlement marks. Check the
+        # prepared plan against acquired originals and preserve all its pins.
+        _verify_exact_native_data(root, runtime, plan, state, as_of, start, end)
+    else:
+        data = export_native(root, identity['pairs'], cutoff_ms=end)
+        plan.update(datadir=data['datadir'], data_files=data['data_files'])
+        identity['data_sha256'] = {k:v['sha256'] for k,v in data['data_files'].items()}
+        plan['pit_acquisition'] = {k:v for k,v in data.items() if k not in ('datadir', 'data_files')}
+        # The current consumer uses the frozen pairs/data, not unused archive
+        # candidates. Inventory growth alone must not manufacture another trial.
+        N._validate_fee(plan, backend='NATIVE_RULE_BACKTEST')
     pin = original(Path(root).resolve(), canonical(plan), '.json')
     spec = dict(backend='NATIVE_RULE_BACKTEST', hypothesis=hypothesis, data_use='SEEN_DEVELOPMENT',
                 source_sha256=F.digest(Path(F.__file__).read_bytes()), as_of=as_of, ready_at=as_of,
