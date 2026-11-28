@@ -23,7 +23,7 @@ import research_allocation as allocation_rules
 import research_generator as generator
 import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
-from producer import node_runtime_v1, public_market_proxy_v1, research_funding_clock
+from producer import historical_return_strategy, node_runtime_v1, public_market_proxy_v1, research_funding_clock
 from producer.backtest_observation import _terminal_open_only
 from producer.historical_return_strategy import (
     QFHistoricalReturn, cost_breakdown, from_candidate, precise_sdk_json_candles,
@@ -705,6 +705,12 @@ def _screen_calculate(config, settings, binding, market_data, minimum_trades):
     return pnl, verdict, list(zip(stamps[entries].tolist(), stamps[exits].tolist(), quantity.tolist()))
 
 
+def _screen_evaluator_sha256():
+    return core.digest([core.file_hash(path) for path in (
+        __file__, history.__file__, historical_return_strategy.__file__, research_funding_clock.__file__,
+    )])
+
+
 def _screen_negative(context, config, settings, binding, minimum_trades):
     import ccxt
 
@@ -1049,7 +1055,7 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             ready = dict(cursor=updated, members=specs, rejected=rejected,
                          minimum_trades=campaign["selection"]["minimum_trades"])
             if specs and request["coarse"].get("screen_rejections"):
-                ready["screen_evaluator_sha256"] = core.file_hash(__file__)
+                ready["screen_evaluator_sha256"] = _screen_evaluator_sha256()
             raw = core.canonical(ready) + b"\n"
             if len(raw) > core.MAX_STATE:
                 raise ValueError("coarse_ready_bound")
@@ -1323,9 +1329,6 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     if evaluator is not None and (type(evaluator) is not str or not re.fullmatch(r"[0-9a-f]{64}", evaluator)):
         raise ValueError("coarse_screen_identity")
     fresh = state["result"]["state"] == "READY"
-    if state["result"]["state"] == "READY" and reserved_interval is None:
-        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
-                                     correction_of=state["record_id"])
     by_trial = {}
     screened = {}
 
@@ -1421,6 +1424,15 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
         return fail("coarse_pending_input_reserved", failure_kind="RESERVED_WINDOW",
                     reserved_interval=reserved_interval)
 
+    # Fully written receipts can finish under a different reader. Incomplete
+    # work must reconnect the original evaluator before recording an attempt.
+    evaluator_changed = evaluator is not None and _screen_evaluator_sha256() != evaluator
+    if evaluator_changed and not all(read_member(trial) for trial in plan["members"]):
+        raise ValueError("coarse_screen_evaluator_changed")
+    if fresh:
+        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
+                                     correction_of=state["record_id"])
+
     wall, cpu = time.monotonic(), time.process_time()
     existing = [trial for trial in plan["members"] if (base / "members" / (trial + ".json")).is_file()]
     attempt = _coarse_attempt_start(root, origin, base, fresh=fresh,
@@ -1433,9 +1445,9 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
             local_journal.touch()
             (scratch / "state").mkdir()
             groups = {}
-            pending = {trial: spec for trial, spec in plan["members"].items() if not read_member(trial)}
-            if evaluator is not None and pending and core.file_hash(__file__) != evaluator:
-                raise ValueError("coarse_screen_evaluator_changed")
+            pending = {} if evaluator_changed else {
+                trial: spec for trial, spec in plan["members"].items() if not read_member(trial)
+            }
             for trial, spec in pending.items():
                 # The ordinary immutable stage is temporary here. Frozen sources
                 # and data are the original pins, and a coarse run never creates

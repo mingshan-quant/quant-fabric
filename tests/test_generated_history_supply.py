@@ -1474,8 +1474,20 @@ class NativeGeneratedSupply(unittest.TestCase):
         universe = supply._read(self.root, request["universe"])
         origin = supply._coarse_next(self.root, request, "a" * 64, "b" * 64, {}, campaign, universe)
         base, plan = supply._coarse_plan(self.root, origin)
-        self.assertEqual(plan["screen_evaluator_sha256"], supply.core.file_hash(supply.__file__))
+        self.assertEqual(plan["screen_evaluator_sha256"], supply._screen_evaluator_sha256())
         self.assertTrue(plan["members"])
+        file_hash = supply.core.file_hash
+
+        def changed_funding_reader(path):
+            if path == supply.research_funding_clock.__file__:
+                return "0" * 64
+            return file_hash(path)
+
+        with patch.object(supply.core, "file_hash", side_effect=changed_funding_reader):
+            with self.assertRaisesRegex(ValueError, "coarse_screen_evaluator_changed"):
+                supply._coarse_result(self.root, origin, base, plan)
+        self.assertEqual(supply._coarse_latest(self.root, origin)["result"]["state"], "READY")
+        self.assertFalse((base / "resource_attempts").exists())
         for trial, spec in plan["members"].items():
             path = base / "screened" / (trial + ".json")
             verdict = dict(state="INSUFFICIENT", net_usdt="0", trades=0, clocks_sha256="1" * 64)
@@ -1490,7 +1502,8 @@ class NativeGeneratedSupply(unittest.TestCase):
                 supply._coarse_result(self.root, origin, base, plan)
             self.assertFalse((base / "RESULT.json").exists())
             path.write_bytes(original)
-            terminal = supply._coarse_result(self.root, origin, base, plan)
+            with patch.object(supply.core, "file_hash", side_effect=changed_funding_reader):
+                terminal = supply._coarse_result(self.root, origin, base, plan)
             prepare.assert_not_called()
         self.assertEqual(terminal["result"]["state"], "DECIDED")
         result = json.loads((base / "RESULT.json").read_bytes())
