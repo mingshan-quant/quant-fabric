@@ -224,6 +224,26 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(busy.stdout, '')
         self.assertEqual(json.loads(receipt.read_text()), {'attempt':'a'*64, 'exit_code':75})
 
+    def test_host_budget_completes_a_market_before_spreading_to_all_funding(self):
+        self.discover()
+        snapshots = []
+
+        def record(report):
+            snapshots.append({(task['symbol'], task['kind']) for task in self.state()['tasks'].values()
+                              if task['state'] == 'ACQUIRED'})
+
+        first = P.collect(self.root, files=2, workers=2, batches=2,
+                          read=self.source.read, record=record)
+        self.assertEqual({kind for symbol, kind in snapshots[0] if symbol == 'BTCUSDT'},
+                         {'fundingRate', 'klines', 'markPriceKlines'})
+        self.assertEqual(len(snapshots[0]), 4)
+        second = P.collect(self.root, files=2, workers=2, batches=2,
+                           read=self.source.read, record=record)
+        self.assertEqual(second['manifest_before_sha256'], first['manifest_after_sha256'])
+        self.assertEqual(len(snapshots[1] - snapshots[0]), 4)
+        self.assertTrue(all(count == 1 for url, count in self.source.calls.items()
+                            if url.startswith(P.ARCHIVE)))
+
     def test_interrupted_original_publication_does_not_leave_a_truncated_object(self):
         raw = b'original public archive bytes'
         path = self.root/'objects'/(P.digest(raw)+'.zip')

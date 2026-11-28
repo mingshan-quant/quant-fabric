@@ -400,7 +400,8 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         before = digest(path.read_bytes()) if batches > 1 else None
         for _ in range(batches):
             result, outcomes = _collect_batch(folder, files=files, symbols=symbols, retry=retry,
-                                              read=read, workers=min(workers, files))
+                                              read=read, workers=min(workers, files),
+                                              group_markets=record is not None)
             if batches == 1:
                 return result
             reports.append(outcomes)
@@ -413,7 +414,7 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         return report
 
 
-def _collect_batch(folder, *, files, symbols, retry, read, workers):
+def _collect_batch(folder, *, files, symbols, retry, read, workers, group_markets):
     outcomes = {}
     selected = set(symbols) if symbols else None
     path = folder / 'manifest.json'
@@ -423,8 +424,14 @@ def _collect_batch(folder, *, files, symbols, retry, read, workers):
     if selected and not selected <= state['symbols'].keys():
         raise ValueError('pit_unknown_selection')
 
+    tasks = state['tasks'].items()
+    if group_markets:
+        # The manifest sorts archive paths by kind. For bounded Host passes,
+        # keep the funding, candles and marks for each market together.
+        tasks = sorted(tasks, key=lambda item: (item[1]['symbol'], item[1]['start_ms'], item[0]))
+
     def pending():
-        for key, task in state['tasks'].items():
+        for key, task in tasks:
             if (selected and task['symbol'] not in selected) or task['state'] == 'ACQUIRED':
                 continue
             receipt = recover_task(folder, key, task)
