@@ -977,8 +977,12 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         supply.core.observe(self.root, input_version_current=base)
         _, _, version, intent = self.stage_native_publication(
             self.archive_source("20261018", "20261102"), base)
+        supply.core.observe(self.root, native_input_publication_base=None)
         before = (self.root / supply.REQUEST).read_bytes()
         self.fixture.pin(intent, dict(version=version, manifest_sha256="0" * 64))
+        with patch.object(research, "next_registered_evaluation", return_value={"state": "READY"}) as lookup:
+            self.assertIsNone(supply.refill(self.root))
+        lookup.assert_called_once_with(self.root)
         with self.assertRaisesRegex(ValueError, "native_input_publication_intent"):
             supply.refill(self.root)
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)

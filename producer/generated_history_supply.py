@@ -1774,11 +1774,12 @@ def _archive_slot(policy, old):
     return (policy_sha, index, markets, waits) if index < count or waits else None
 
 
-def _published_archive_sources(root, archive, old_space):
+def _published_archive_sources(root, archive, old_space, *, publications=None):
     """Derive an append-only suffix from the native publisher's commit chain."""
-    from input_versions import committed_native_inputs
+    if publications is None:
+        from input_versions import committed_native_inputs
 
-    publications = committed_native_inputs(root)
+        publications = committed_native_inputs(root)
     if not publications:
         return archive, {}
     start_buffer = timedelta(days=archive.get("start_buffer_days", 0))
@@ -2051,11 +2052,31 @@ def _automatic_continuation(root, request, request_sha, current):
             or {row["range_index"] for row in terminal.get("range_summaries", [])} != set(range(len(old_space["profiles"])))
             or current.get("range_waits")):
         raise ValueError("coarse_continuation_terminal_scope")
+    publications = None
+    publication_error = None
+    if digest not in edges and old_space.get("archive_slot") is not None:
+        try:
+            archive_exhausted = _archive_slot(archive, old_space) is None
+        except ValueError:
+            # Keep fine work ahead of diagnosing a malformed successor policy.
+            archive_exhausted = False
+        if archive_exhausted and core.state_locked(root).get("native_input_publication_base") is None:
+            from input_versions import committed_native_inputs
+
+            try:
+                publications = committed_native_inputs(root)
+            except (ValueError, OSError, KeyError, TypeError) as error:
+                # Other registered work still takes precedence over this archive.
+                publication_error = error
+            if publications == []:
+                return None
     if research.next_registered_evaluation(root) is not None:
         return None
+    if publication_error is not None:
+        raise publication_error
     if digest in edges:
         return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=current["scope"])
-    archive, published = _published_archive_sources(root, archive, old_space)
+    archive, published = _published_archive_sources(root, archive, old_space, publications=publications)
     next_space = _next_archive_space(root, archive, old_space, current["scope"], published=published)
     if next_space in (None, COARSE_WAIT):
         return next_space
