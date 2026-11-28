@@ -16,14 +16,18 @@ from tempfile import TemporaryDirectory
 import threading
 import time
 
+import numpy as np
+
 import continuing_plan as paths
 import research_allocation as allocation_rules
 import research_generator as generator
 import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
-from producer import node_runtime_v1, public_market_proxy_v1, research_funding_clock
+from producer import historical_return_strategy, node_runtime_v1, public_market_proxy_v1, research_funding_clock
 from producer.backtest_observation import _terminal_open_only
-from producer.historical_return_strategy import cost_breakdown, from_candidate, precise_sdk_json_candles
+from producer.historical_return_strategy import (
+    QFHistoricalReturn, cost_breakdown, from_candidate, precise_sdk_json_candles,
+)
 
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
@@ -498,6 +502,236 @@ def _configured_member(request):
     return trial, settings, (common, common_args, common_binding, request["engine"])
 
 
+_SCREEN_HOUR_MS = 3_600_000
+
+
+def _screen_funding_between(prefix, entry, exit_):
+    """Prefix has leading zero; include settlements strictly after entry to exit."""
+    return prefix[np.asarray(exit_) + 1] - prefix[np.asarray(entry) + 1]
+
+
+def _screen_funding_prefix(stamps, event_stamps, event_values):
+    """Keep exact event milliseconds; +1ms after entry belongs to this holding."""
+    positions = np.searchsorted(stamps, event_stamps, side="left")
+    if np.any(positions >= len(stamps)) or np.any(np.asarray(event_stamps) < stamps[0]):
+        raise ValueError("funding event outside supplied price support")
+    events = np.zeros(len(stamps))
+    np.add.at(events, positions, event_values)
+    return np.r_[0.0, events.cumsum()]
+
+
+# Only this byte-for-byte strategy has been compared against the native SDK.
+_SCREEN_STRATEGY_SHA256 = "62bee25370615c976c48417d014d897dfabf84394487e5918c2fa40aebb94642"
+_SCREEN_REJECT_MARGIN = Decimal("0.005")
+_SCREEN_ENGINE = {"system": "Linux", "machine": "aarch64", "python": "3.14.10", "freqtrade": "2026.10",
+          "numpy": "2.5.4", "pandas": "3.0.6", "psutil": "7.2.2", "executable": "/usr/local/bin/python3.14"}
+
+
+class _ScreenUnsupported(ValueError):
+    """A prepared SDK run is outside this comparator's supported scope."""
+
+
+def _screen_milliseconds(timestamp):
+    return int(datetime.fromisoformat(timestamp.replace('Z', '+00:00')).timestamp() * 1000)
+
+
+def _screen_signal(stamps, candles, settings, start, end):
+    if not np.all(np.diff(stamps) == _SCREEN_HOUR_MS):
+        raise _ScreenUnsupported('non_contiguous_hourly_candles')
+    if not len(stamps) or stamps[0] > start or stamps[-1] < end - _SCREEN_HOUR_MS:
+        raise _ScreenUnsupported('incomplete_price_window')
+    result = np.zeros(len(stamps), dtype=bool)
+    eligible = np.flatnonzero((stamps >= start + _SCREEN_HOUR_MS)
+                              & (stamps + settings['hold_hours'] * _SCREEN_HOUR_MS < end))
+    if not len(eligible):
+        return result
+    # The strategy shifts to the prior closed bar and Freqtrade consumes the
+    # resulting entry flag on the next bar after that signal.
+    observed = eligible - 2
+    lookback = settings['lookback_hours']
+    if observed[0] < lookback:
+        raise _ScreenUnsupported('missing_signal_warmup')
+    close = candles[:, 3]
+    from numpy.lib.stride_tricks import sliding_window_view
+
+    if settings.get('signal_kind') == 'near_high_ratio':
+        peaks = sliding_window_view(candles[:, 1], lookback).max(axis=1)
+        result[eligible] = close[observed] / peaks[observed - lookback + 1] >= settings['threshold']
+    else:
+        result[eligible] = close[observed] / close[observed - lookback] - 1 > settings['threshold']
+    return result
+
+
+def _screen_entries(signal, hold):
+    possible = np.flatnonzero(signal)
+    cursor = 0
+    entries = []
+    while cursor < len(possible):
+        entry = int(possible[cursor])
+        entries.append(entry)
+        # Native backtesting checks an entry before closing the existing trade
+        # on this candle. It can next enter strictly after its exit candle.
+        cursor = int(np.searchsorted(possible, entry + hold, side='right'))
+    return np.asarray(entries, dtype=np.int64)
+
+
+def _screen_read_market(context, config, pair):
+    import ccxt
+    import pandas as pd
+    from freqtrade.configuration import TimeRange
+    from freqtrade.data.btanalysis.historic_precision import get_tick_size_over_time
+    from freqtrade.data.history import load_data
+    from freqtrade.enums import CandleType
+
+    data = Path(config['datadir'])
+    request = context['request']
+    binding = request['binding']
+    stem = pair.replace('/', '_').replace(':', '_')
+    filename = f'{stem}-1h-futures.json.gz'
+    pin = context['plan']['data_files'][filename]
+    path = history.pinned(dict(pin, path=str(data / 'futures' / filename)), limit=16_000_000)
+    with gzip.open(path, 'rb') as source:
+        rows = json.load(source)
+    raw_stamps = np.asarray([row[0] for row in rows], dtype=np.int64)
+    if not len(raw_stamps) or not np.all(np.diff(raw_stamps) == _SCREEN_HOUR_MS):
+        raise _ScreenUnsupported('non_contiguous_hourly_candles')
+    argv = request['argv']
+    timerange = TimeRange.parse_timerange(argv[argv.index('--timerange') + 1])
+    bounds = binding['backtest_valuation_grid']
+    if (timerange.startts * 1000 != _screen_milliseconds(bounds['start'])
+            or timerange.stopts * 1000 != _screen_milliseconds(bounds['end'])):
+        raise _ScreenUnsupported('native_price_timerange')
+    startup = config['qf_return_history']['lookback_hours'] + 2
+    # Use the same selected candles and monthly tick calculation as
+    # Backtesting.load_bt_data, including the original startup range.
+    with precise_sdk_json_candles():
+        frame = load_data(datadir=data, pairs=[pair], timeframe='1h', timerange=timerange,
+                          startup_candles=startup, fail_without_data=True,
+                          data_format=config['dataformat_ohlcv'], candle_type=CandleType.FUTURES)[pair]
+    dates = pd.DatetimeIndex(frame['date'])
+    stamps = np.asarray(dates.as_unit('ms').asi8, dtype=np.int64)
+    candles = frame[['open', 'high', 'low', 'close', 'volume']].to_numpy(dtype=float)
+    if not len(stamps) or not np.isfinite(candles).all() or (candles[:, :4] <= 0).any():
+        raise _ScreenUnsupported('missing_or_invalid_price')
+    ticks = get_tick_size_over_time(frame).asof(dates).to_numpy(dtype=float)
+    settled = research_funding_clock.load_events(binding['research_funding_clock']['contract']).get(pair)
+    if settled is None:
+        raise _ScreenUnsupported('missing_market_settlements')
+    bounded = [(at, rate * mark) for at, rate, mark in settled if stamps[0] <= at <= stamps[-1]]
+    if not bounded:
+        raise _ScreenUnsupported('missing_settlements_on_price_grid')
+    prefix = _screen_funding_prefix(stamps, *zip(*bounded))
+    symbol = pair.split('/')[0] + 'USDT'
+    metadata = [row for row in json.loads(context['cache'].raw)['symbols'] if row['symbol'] == symbol]
+    if len(metadata) != 1:
+        raise _ScreenUnsupported('market_metadata_cardinality')
+    market = ccxt.binance({'options': {'defaultType': 'future'}}).parse_market(metadata[0])
+    if market['symbol'] != pair:
+        raise _ScreenUnsupported('different_market_metadata')
+    return stamps, candles, prefix, market, ticks
+
+
+def _screen_stake(prices, market, desired, reserve):
+    limits = market['limits']
+    contract = market['contractSize']
+    # This models the SDK's 1x isolated long branch, including the -5% minimum
+    # stake calculation and wallet's 30% upward adjustment limit.
+    min_cost = (limits['cost']['min'] or 0) * contract * min(1.5, reserve / .95)
+    min_amount = (limits['amount']['min'] or 0) * contract * prices * reserve
+    maximum = np.minimum((limits['cost']['max'] or np.inf) * contract,
+                         (limits['amount']['max'] or np.inf) * contract * prices)
+    minimum = np.maximum(min_cost, min_amount)
+    allowed = (minimum <= 1.3 * desired) & (minimum <= maximum)
+    return allowed, np.minimum(np.maximum(desired, minimum), maximum)
+
+
+def _screen_calculate(config, settings, binding, market_data, minimum_trades):
+    from ccxt import ROUND_UP, TICK_SIZE
+    from freqtrade.exchange import amount_to_contract_precision, price_to_precision
+
+    kind = settings.get('signal_kind', 'past_return')
+    if kind not in {'near_high_ratio', 'past_return'} or config.get('timeframe_detail'):
+        raise _ScreenUnsupported('signal_or_detail_timeframe')
+    if config.get('protections') or config.get('position_adjustment_enable'):
+        raise _ScreenUnsupported('protections_or_position_adjustment')
+    stamps, candles, funding, market, historical_ticks = market_data
+    if not market['contractSize'] or not market['precision']['amount']:
+        raise _ScreenUnsupported('missing_amount_precision')
+    start = _screen_milliseconds(binding['backtest_valuation_grid']['start'])
+    end = _screen_milliseconds(settings['end'])
+    prices = candles[:, 0]
+    signal = _screen_signal(stamps, candles, settings, start, end)
+    ticks = np.where(np.isnan(historical_ticks), market['precision'].get('price') or np.nan, historical_ticks)
+    # Entry rounding precedes stake eligibility in the SDK. Check every
+    # signal before applying the unrounded stake limits below.
+    for i in np.flatnonzero(signal):
+        tick = float(ticks[i])
+        price = float(prices[i])
+        if not math.isfinite(tick) or tick <= 0 or price_to_precision(price, tick, TICK_SIZE) != price:
+            raise _ScreenUnsupported('native_entry_price_precision')
+    eligible, amounts = _screen_stake(prices, market, config['stake_amount'],
+                               1 + config.get('amount_reserve_percent', .05))
+    hold = settings['hold_hours']
+    entries = _screen_entries(signal & eligible, hold)
+    exits = entries + hold
+    # _exit_trade rounds with the tick stored on the opened trade. A tick
+    # change between the two bars must not create a false rejection here.
+    if any(price_to_precision(float(prices[j]), float(ticks[i]), TICK_SIZE) != float(prices[j])
+           for i, j in zip(entries, exits, strict=True)):
+        raise _ScreenUnsupported('native_exit_price_precision')
+    low = candles[:, 2]
+    stoploss = config.get('stoploss', QFHistoricalReturn.stoploss)
+    stop_ratio = 1 - abs(stoploss / 1.0)  # The frozen strategy is a 1x long.
+    for i, j in zip(entries, exits, strict=True):
+        # LocalTrade.adjust_stop_loss rounds a long's stop up at the entry tick.
+        stop = price_to_precision(float(prices[i]) * stop_ratio, float(ticks[i]),
+                                  TICK_SIZE, rounding_mode=ROUND_UP)
+        if low[i:j + 1].min() <= stop:
+            raise _ScreenUnsupported('intrabar_stop_scope')
+    quantity = np.asarray([amount_to_contract_precision(float(amounts[i] / prices[i]),
+                          market['precision']['amount'], TICK_SIZE, market['contractSize']) for i in entries])
+    if (quantity <= 0).any():
+        raise _ScreenUnsupported('amount_rounds_to_zero')
+    opening, closing = prices[entries], prices[exits]
+    settlement = -quantity * _screen_funding_between(funding, entries, exits)
+    net = quantity * (closing - opening - config['fee'] * (opening + closing)) + settlement
+    # With one slot, the sum of all losing fills bounds the free wallet from
+    # below. If the largest modeled stake might hit it, retain SDK semantics.
+    balance_floor = min(config['dry_run_wallet'], config['available_capital']) + np.minimum(net, 0).sum()
+    if balance_floor * config.get('tradable_balance_ratio', .99) <= float(amounts[entries].max(initial=0)):
+        raise _ScreenUnsupported('possible_wallet_cap')
+    pnl = sum((Decimal(str(round(float(n), 8))) for n in net), Decimal(0))
+    verdict = 'INSUFFICIENT' if len(entries) < minimum_trades else 'ADVANCE' if pnl > 0 else 'REJECT'
+    return pnl, verdict, list(zip(stamps[entries].tolist(), stamps[exits].tolist(), quantity.tolist()))
+
+
+def _screen_evaluator_sha256():
+    return core.digest([core.file_hash(path) for path in (
+        __file__, history.__file__, historical_return_strategy.__file__, research_funding_clock.__file__,
+    )])
+
+
+def _screen_negative(context, config, settings, binding, minimum_trades):
+    import ccxt
+
+    if (context["request"]["engine"] != _SCREEN_ENGINE or ccxt.__version__ != "4.5.90"
+            or binding["strategy_sha256"] != _SCREEN_STRATEGY_SHA256):
+        return None
+    if config.get("startup_candle_count", settings["lookback_hours"] + 2) != settings["lookback_hours"] + 2:
+        return None
+    if settings.get("signal_kind") not in (None, "near_high_ratio"):
+        return None
+    try:
+        market = _screen_read_market(context, config, config["exchange"]["pair_whitelist"][0])
+        net, verdict, trades = _screen_calculate(config, settings, binding, market, minimum_trades)
+    except _ScreenUnsupported:
+        return None
+    if verdict == "ADVANCE" or (verdict == "REJECT" and net >= -_SCREEN_REJECT_MARGIN):
+        return None
+    return dict(state=verdict, net_usdt=str(net), trades=len(trades),
+                clocks_sha256=core.digest(trades))
+
+
 def _evaluate_block(requests, *, minimum_trades, has_result, emit):
     """Evaluate one compatible block in an existing isolated native worker.
 
@@ -820,6 +1054,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             block = "cb1_" + core.digest([scope, scanned, list(specs), rejected])
             ready = dict(cursor=updated, members=specs, rejected=rejected,
                          minimum_trades=campaign["selection"]["minimum_trades"])
+            if specs and request["coarse"].get("screen_rejections"):
+                ready["screen_evaluator_sha256"] = _screen_evaluator_sha256()
             raw = core.canonical(ready) + b"\n"
             if len(raw) > core.MAX_STATE:
                 raise ValueError("coarse_ready_bound")
@@ -1083,17 +1319,52 @@ def _coarse_attempt_end(root, origin, base, start_pin, outcome):
 
 
 def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
-    """Resume only the missing members of the same READY, using the original SDK."""
+    """Resume the original READY; only SDK results can advance to fine evaluation."""
     state = _coarse_latest(root, origin)
     if state["result"]["state"] in ("DECIDED", "FAILED"):
         return state
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
+    evaluator = plan.get("screen_evaluator_sha256")
+    if evaluator is not None and (type(evaluator) is not str or not re.fullmatch(r"[0-9a-f]{64}", evaluator)):
+        raise ValueError("coarse_screen_identity")
     fresh = state["result"]["state"] == "READY"
-    if state["result"]["state"] == "READY" and reserved_interval is None:
-        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
-                                     correction_of=state["record_id"])
     by_trial = {}
+    screened = {}
+
+    def screen_path(trial):
+        return base / "screened" / (trial + ".json")
+
+    def screen_document(trial, verdict):
+        return dict(schema="coarse_screen_receipt/v1", registration_record_id=origin["record_id"],
+                    trial=trial, plan_sha256=core.digest(plan["members"][trial]),
+                    evaluator_sha256=evaluator, verdict=verdict)
+
+    def read_screen(trial):
+        path = screen_path(trial)
+        if not path.exists() and not path.is_symlink():
+            return False
+        try:
+            raw = history._regular(path, 65536)
+            doc = json.loads(raw)
+            verdict = doc["verdict"]
+            count, outcome = verdict["trades"], verdict["state"]
+            net = Decimal(verdict["net_usdt"])
+            valid = evaluator is not None and (
+                set(verdict) == {"state", "net_usdt", "trades", "clocks_sha256"}
+                and type(count) is int and count >= 0 and net.is_finite()
+                and re.fullmatch(r"[0-9a-f]{64}", verdict["clocks_sha256"])
+                and (outcome == "INSUFFICIENT" and count < plan["minimum_trades"]
+                     or outcome == "REJECT" and count >= plan["minimum_trades"] and net < -_SCREEN_REJECT_MARGIN)
+                and doc == screen_document(trial, verdict)
+                and core.canonical(doc) + b"\n" == raw)
+        except (OSError, ValueError, TypeError, KeyError, ArithmeticError) as error:
+            raise ValueError("coarse_screen_receipt_changed") from error
+        if not valid:
+            raise ValueError("coarse_screen_receipt_changed")
+        screened[trial] = dict(trial=trial, state=outcome, trades=count, path=str(path),
+                               sha256=sha256(raw).hexdigest(), source="FAST_SCREEN_NOT_SDK")
+        return True
 
     def known(trial):
         path = base / "members" / (trial + ".json")
@@ -1107,6 +1378,13 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
         by_trial[trial] = dict(trial=trial, state=result["state"], trades=len(result["trades"]),
             costs=result["costs"], path=str(path), sha256=core.file_hash(path))
         return True
+
+    def read_member(trial):
+        native = known(trial)
+        fast = read_screen(trial) if evaluator is not None else False
+        if native and fast:
+            raise ValueError("coarse_member_multiple_receipts")
+        return native or fast
 
     def emit(trial, result):
         path = base / "members" / (trial + ".json")
@@ -1122,7 +1400,9 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
 
     def fail(reason, *, resource_usage=None, **details):
         completed = [by_trial[key] for key in sorted(by_trial)]
-        unobserved = sorted(set(plan["members"]) - by_trial.keys())
+        unobserved = sorted(set(plan["members"]) - by_trial.keys() - screened.keys())
+        if screened:
+            details["screened"] = [screened[key] for key in sorted(screened)]
         filename = COARSE_RESERVED_FAILURE if reserved_interval is not None else "FAILURE.json"
         pin = _coarse_seal(root, base / filename, dict(reason=reason, completed=completed,
             unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS", **details))
@@ -1132,16 +1412,26 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
 
     if state["result"]["state"] == "RESULT":
         summary = _read(root, state["result"]["output"])
-        if (not all(known(trial) for trial in plan["members"])
-                or summary["members"] != [by_trial[key] for key in sorted(by_trial)]):
+        if (not all(read_member(trial) for trial in plan["members"])
+                or summary["members"] != [by_trial[key] for key in sorted(by_trial)]
+                or summary.get("screened", []) != [screened[key] for key in sorted(screened)]):
             raise ValueError("coarse_result_members_changed")
         return decide(state)
 
     if reserved_interval is not None:
         for trial in plan["members"]:
-            known(trial)
+            read_member(trial)
         return fail("coarse_pending_input_reserved", failure_kind="RESERVED_WINDOW",
                     reserved_interval=reserved_interval)
+
+    # Fully written receipts can finish under a different reader. Incomplete
+    # work must reconnect the original evaluator before recording an attempt.
+    evaluator_changed = evaluator is not None and _screen_evaluator_sha256() != evaluator
+    if evaluator_changed and not all(read_member(trial) for trial in plan["members"]):
+        raise ValueError("coarse_screen_evaluator_changed")
+    if fresh:
+        state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
+                                     correction_of=state["record_id"])
 
     wall, cpu = time.monotonic(), time.process_time()
     existing = [trial for trial in plan["members"] if (base / "members" / (trial + ".json")).is_file()]
@@ -1155,15 +1445,24 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
             local_journal.touch()
             (scratch / "state").mkdir()
             groups = {}
-            for trial, spec in plan["members"].items():
-                if known(trial):
-                    continue
+            pending = {} if evaluator_changed else {
+                trial: spec for trial, spec in plan["members"].items() if not read_member(trial)
+            }
+            for trial, spec in pending.items():
                 # The ordinary immutable stage is temporary here. Frozen sources
                 # and data are the original pins, and a coarse run never creates
                 # a single-candidate child or claims its fine-evaluation namespace.
                 context = history._build(scratch, trial, spec, admit=False)
                 native_request = context["request"]
-                key = core.digest(_configured_member(native_request)[2])
+                _, settings, common = _configured_member(native_request)
+                if evaluator is not None:
+                    config, _, historical_binding, _ = common
+                    verdict = _screen_negative(context, config, settings, historical_binding, plan["minimum_trades"])
+                    if verdict is not None:
+                        _coarse_seal(root, screen_path(trial), screen_document(trial, verdict))
+                        read_screen(trial)
+                        continue
+                key = core.digest(common)
                 group = groups.setdefault(key, (context["cache"], context["cache_port"], []))
                 group[2].append(native_request)
             for cache, port, requests in groups.values():
@@ -1178,13 +1477,15 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
                     server.shutdown()
                     server.server_close()
                     worker.join()
-        if set(by_trial) != set(plan["members"]):
+        if by_trial.keys() | screened.keys() != plan["members"].keys():
             raise ValueError("coarse_block_incomplete")
         # Keep the reproducible result independent of attempts, so publishing
         # it before a crash does not conflict with a later recovery summary.
         summary = dict(members=[by_trial[key] for key in sorted(by_trial)], rejected=plan["rejected"],
                        advance=sorted(key for key, value in by_trial.items() if value["state"] == "ADVANCE"),
                        ranking_eligible=False)
+        if screened:
+            summary["screened"] = [screened[key] for key in sorted(screened)]
         pin = _coarse_seal(root, base / "RESULT.json", summary)
     except _CoarseFrozenFailure as error:
         # Only fixed-input or fixed-result contract failures use this terminal
@@ -1322,7 +1623,8 @@ def _coarse_fine_handoff(root, scope, current, campaign):
 
 
 def _valid_coarse_block(coarse):
-    return (type(coarse) is dict and set(coarse) == {"block_size"}
+    return (type(coarse) is dict and set(coarse) - {"screen_rejections"} == {"block_size"}
+            and type(coarse.get("screen_rejections", False)) is bool
             and type(coarse["block_size"]) is int and coarse["block_size"] >= 2)
 
 

@@ -115,6 +115,30 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertEqual(second["source"]["rows_read_this_poll"], 0)
         self.assertEqual(second["source"]["bytes_read_this_poll"], 0)
 
+    def test_fast_screening_counts_separately_and_cannot_advance(self):
+        for verdict, quarantined in [("REJECT", 0), ("ADVANCE", 1)]:
+            with self.subTest(verdict=verdict):
+                name = "mixed-" + verdict
+                native, fast = verdict[0] * 64, verdict[1] * 64
+                origin = self.append(name, dict(kind=D.COARSE_KIND, state="READY", members=[native, fast],
+                                                registered_at=self.clock(-20)))
+                bind = dict(kind=D.COARSE_KIND, registration_record_id=origin["record_id"])
+                running = self.append(name, dict(bind, state="RUNNING", started_at=self.clock(-19)), origin)
+                output = self.pin(f"records/{name}/RESULT.json", dict(
+                    members=[dict(trial=native, state="ADVANCE", trades=42, sha256="a" * 64)],
+                    screened=[dict(trial=fast, state=verdict, trades=31, sha256="b" * 64,
+                                   source="FAST_SCREEN_NOT_SDK")]))
+                result = self.append(name, dict(bind, state="RESULT", output=output,
+                                                completed_at=self.clock(-10)), running)
+                self.append(name, dict(bind, state="DECIDED", result=result["record_id"],
+                                       decided_at=self.clock(-1)), result)
+                observed = self.view()
+                self.assertEqual(observed["source"]["quarantined_rows"], quarantined)
+                coarse = observed["counts"]["coarse"]
+                self.assertEqual(coarse["unique_completed_trial_ids"], 1)
+                self.assertEqual(coarse["unique_screened_trial_ids"], 1)
+                self.assertEqual(coarse["advance_candidates"], 1)
+
     def test_original_block_measurements_are_separate_from_qualification_and_new_science(self):
         self.block(result_timing={"wall_seconds": 2.5, "process_cpu_seconds": 1.25})
         self.fine(qualification="NOT_GRANTED")
