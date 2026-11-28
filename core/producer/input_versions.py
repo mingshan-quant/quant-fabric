@@ -591,8 +591,10 @@ def _adopt(root, plan, version):
                 S.exclusive(before,safe(root,"state/continuation.json").read_bytes())
             elif S.load(before).get("input_version_current")!=old:
                 raise ValueError("native_input_preimage_conflict")
-            state.update(input_version_current=version,input_update={"state":"PUBLISHED","version":version,
-                "plan_id":plan["plan_id"],"timerange":plan["identity"]["timerange"],"published_at":S.now(),
+            state.setdefault("native_input_publication_base", old)
+            state.update(input_version_current=version,
+                input_update={"state":"PUBLISHED","version":version,"plan_id":plan["plan_id"],
+                "timerange":plan["identity"]["timerange"],"published_at":S.now(),
                 "new_download_bytes":managed_bytes(root),"download_limit_bytes":DOWNLOAD_LIMIT})
             S.save_state(root,state)
             return version
@@ -603,6 +605,44 @@ def _adopt(root, plan, version):
               "plan_id": plan["plan_id"], "timerange": plan["identity"]["timerange"], "published_at": S.now(),
               "new_download_bytes": managed_bytes(root), "download_limit_bytes": DOWNLOAD_LIMIT})
     return version
+
+
+def committed_native_inputs(root):
+    """Read native publications after the first committed predecessor, in order."""
+    state = S.state_locked(root)
+    base = state.get("native_input_publication_base")
+    if base is None:
+        return []
+    if not isinstance(base, str) or not re.fullmatch("[0-9a-f]{64}", base):
+        raise ValueError("native_input_publication_cursor")
+    version = state.get("input_version_current")
+    originals = []
+    seen = set()
+    while version != base:
+        if not isinstance(version, str) or not re.fullmatch("[0-9a-f]{64}", version) or version in seen:
+            raise ValueError("native_input_publication_chain")
+        seen.add(version)
+        path = version_path(root, version, native=True) / "MANIFEST.json"
+        raw = _context_bytes(root, path.relative_to(root), S.MAX_STATE)
+        manifest = json.loads(raw)
+        if (manifest.get("version") != version or S.digest(manifest.get("identity")) != version
+                or not native_plan(manifest) or native_preheat(manifest)):
+            raise ValueError("native_input_publication_manifest")
+        receipt = manifest["download_receipt"]
+        plan_id = receipt.get("plan_id")
+        if (type(plan_id) is not str or not re.fullmatch("[0-9a-f]{64}", plan_id)
+                or not re.fullmatch(plan_id + "-[0-9]{4}", str(receipt.get("execution_id")))
+                or receipt.get("status") != "EXITED" or receipt.get("exit_code") != 0
+                or receipt.get("resource_stop") or receipt.get("engine_version") != "2026.10"):
+            raise ValueError("native_input_publication_receipt")
+        pin = dict(path=str(path), bytes=len(raw), sha256=S.digest(raw))
+        intent = json.loads(_context_bytes(root, "state/input_download/" + plan_id + ".publish.json", S.MAX_STATE))
+        if intent != {"version": version, "manifest_sha256": pin["sha256"]}:
+            raise ValueError("native_input_publication_intent")
+        identity = manifest["identity"]
+        originals.append((pin, identity["timerange"]))
+        version = identity["previous_input_version"]
+    return list(reversed(originals))
 
 
 def publish(root, plan, receipt):

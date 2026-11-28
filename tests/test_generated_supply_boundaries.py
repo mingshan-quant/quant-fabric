@@ -835,6 +835,96 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             member for row in old_origins for member in row["result"]["members"]))
         self.assertTrue(journal.read_bytes().startswith(settled))
 
+    def stage_native_publication(self, pin, previous, *, commit=True, exact_funding=True):
+        import input_versions as inputs
+        source = supply._read(self.root, pin)
+        identity = dict(source["identity"], native_profile=inputs.NATIVE_PROFILE,
+                        previous_input_version=previous)
+        plan_identity = {key: value for key, value in identity.items() if key != "files"}
+        plan_id = supply.core.digest(plan_identity)
+        plan = {"identity": plan_identity, "plan_id": plan_id}
+        version = supply.core.digest(identity)
+        receipt = dict(source["download_receipt"], plan_id=plan_id, execution_id=plan_id + "-0001",
+                       status="EXITED", exit_code=0, engine_version="2026.10", resource_stop=None)
+        if not exact_funding:
+            receipt.pop("funding_completion")
+        new = inputs.version_path(self.root, version, native=True)
+        Path(pin["path"]).parent.rename(new)
+        published = self.fixture.pin(new / "MANIFEST.json",
+                                     dict(identity=identity, version=version, download_receipt=receipt))
+        intent = self.root / ("state/input_download/" + plan_id + ".publish.json")
+        self.fixture.pin(intent, dict(version=version, manifest_sha256=published["sha256"]))
+        if commit:
+            inputs._adopt(self.root, plan, version)
+        return published, plan, version, intent
+
+    def test_committed_native_publications_continue_unchanged_archive_in_order(self):
+        import input_versions as inputs
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        file = self.archive_policy(old, [first])
+        config = file.read_bytes()
+        def settle_generated_work():
+            self.drive()
+            pending = research.next_registered_evaluation(self.root)
+            if pending is not None:
+                with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                    research.run_registered_batch(self.root, [pending["experiment_id"]])
+        settle_generated_work()
+        prior = self.origins()
+        self.assertEqual(self.drive(), [None] * 20)
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        a, plan, ver, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261102"), base, commit=False)
+        self.assertEqual(self.drive(), [None] * 20)
+        inputs._adopt(self.root, plan, ver)
+        gap, _, newer, _ = self.stage_native_publication(
+            self.archive_source("20260910", "20260925"), ver, exact_funding=False)
+        b, _, _, _ = self.stage_native_publication(self.archive_source("20261104", "20261119"), newer)
+        # Later publisher activity replaces its transient UI state. Both committed
+        # versions must survive and enter the old cursor in chronological commit order.
+        supply.core.observe(self.root, input_update={"state": "WAIT_INPUT"})
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            settle_generated_work()
+            settle_generated_work()
+        self.assertEqual([call.args[1] for call in read.call_args_list], [a, gap, b])
+        req = supply.core.load(self.root / supply.REQUEST)
+        slot = supply._read(self.root, req["automatic_space"])["archive_slot"]
+        self.assertEqual(slot["index"], 3)
+        skipped = self.root / "records/native-generated-archive" / slot["policy_sha256"] / "2/UNAVAILABLE.json"
+        self.assertEqual(supply.core.load(skipped)["reason"], "MISSING_PINNED_FUNDING_ORIGINALS")
+        observed = self.origins()
+        self.assertEqual(observed[:-2], prior)
+        self.assertEqual(len({candidate for row in observed for candidate in row["result"]["members"]}),
+                         sum(len(row["result"]["members"]) for row in observed))
+        self.assertEqual(file.read_bytes(), config)
+        self.assertEqual(self.drive(), [None] * 20)
+        before = (self.root / supply.REQUEST).read_bytes()
+        supply.core.observe(self.root, native_input_publication_base=None)
+        with self.assertRaisesRegex(ValueError, "coarse_archive_publication_prefix"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+
+    def test_corrupt_native_publication_intent_does_not_move_archive_pointer(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        self.archive_policy(old, [first])
+        self.drive()
+        pending = research.next_registered_evaluation(self.root)
+        if pending is not None:
+            with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                research.run_registered_batch(self.root, [pending["experiment_id"]])
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        _, _, version, intent = self.stage_native_publication(
+            self.archive_source("20261018", "20261102"), base)
+        before = (self.root / supply.REQUEST).read_bytes()
+        self.fixture.pin(intent, dict(version=version, manifest_sha256="0" * 64))
+        with self.assertRaisesRegex(ValueError, "native_input_publication_intent"):
+            supply.refill(self.root)
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+
     def test_appended_archive_uses_original_unavailable_receipt(self):
         old, _, _ = self.ended_declaration()
         valid = self.archive_source("20261001", "20261015")
