@@ -79,6 +79,53 @@ class WalletObservationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "WALLET_ROW"):
             self.observe([{"walletName": "Spot", "balance": "1", "activate": "true"}])
 
+    def test_paired_wallet_observation_distinguishes_account_bases(self):
+        endpoint = wallet_source.FUTURES_ACCOUNT
+
+        def account(wallet, unrealized, margin):
+            return {"assets": [dict(asset="USDT", walletBalance=wallet, unrealizedProfit=unrealized,
+                                    marginBalance=margin)]}
+
+        stable = account("200", "-3", "197")
+        additional_asset = {"assets": stable["assets"] + [
+            dict(asset="USDC", walletBalance="1", unrealizedProfit="0", marginBalance="1")]}
+        cases = (
+            ("200", stable, stable, "22:00:04", "WALLET_COLLATERAL_MATCH"),
+            ("197", stable, stable, "22:00:04", "MARKED_MARGIN_MATCH"),
+            ("200", stable, account("200", "-4", "196"), "22:00:04", "ACCOUNT_REPORT_WALLET_SAMPLE_MOVED"),
+            ("200", stable, stable, "22:00:07", "ACCOUNT_REPORT_WALLET_SAMPLE_WINDOW"),
+            ("200", additional_asset, additional_asset, "22:00:04", "ACCOUNT_REPORT_WALLET_USDT_SCOPE_UNPROVEN"),
+            ("200", account("200", "0", "200"), account("200", "0", "200"), "22:00:04",
+             "ACCOUNT_REPORT_WALLET_BASIS_INDETERMINATE"),
+            ("199", stable, stable, "22:00:04", "ACCOUNT_REPORT_WALLET_BASIS_NO_MATCH"),
+        )
+        for balance, first, last, final_time, expected in cases:
+            with self.subTest(expected=expected):
+                wallet = dict(walletName=wallet_source.FUTURES_WALLET, balance=balance, activate=True)
+                reader = Reader([first, [wallet], last])
+                reader.sources = [
+                    dict(endpoint=path, received_at=f"2026-11-18T{time}Z", bytes=100,
+                         sha256="a" * 64, body_base64="not-exported")
+                    for path, time in ((endpoint, "22:00:01"), (wallet_source.WALLET_BALANCE, "22:00:02"),
+                                       (endpoint, final_time))
+                ]
+                scope = {"run_id": "run"}
+                with patch.object(wallet_source, "_reader_for", return_value=(
+                        reader, scope, lambda root: (None, None, "selected"), "selected", "b" * 64)):
+                    value = wallet_source.collect("digest", compare_usdm=True)
+                self.assertEqual(reader.calls, [(endpoint, None), (wallet_source.WALLET_BALANCE,
+                    {"quoteAsset": "USDT"}), (endpoint, None)])
+                self.assertEqual(value["source_pin"]["endpoint"], wallet_source.WALLET_BALANCE)
+                self.assertNotIn("not-exported", json.dumps(value))
+                observed = value["usdm_basis_observation"]
+                if expected.endswith("_MATCH") and not expected.endswith("_NO_MATCH"):
+                    self.assertEqual(observed["status"], "READ")
+                    self.assertEqual(observed["basis"], expected)
+                    self.assertEqual(observed["usdm_usdt_samples"][0]["unrealized"], "-3")
+                else:
+                    self.assertEqual(observed["status"], "UNKNOWN")
+                    self.assertEqual(observed["reason"], expected)
+
     def test_wallet_cli_unknown_has_nonzero_status_without_raw_error_text(self):
         from contextlib import redirect_stdout
         from io import StringIO
@@ -92,6 +139,7 @@ class WalletObservationTest(unittest.TestCase):
     def test_bound_wallet_get_uses_bundle_reader_even_with_a_legacy_live_release(self):
         from executor import live_venue_v1 as venue
         from io import BytesIO
+        from urllib.parse import urlsplit
 
         class Response(BytesIO):
             status = 200
@@ -123,7 +171,12 @@ class WalletObservationTest(unittest.TestCase):
 
             def response(request, timeout):
                 requests.append(request)
-                return Response(b'[{"walletName":"Spot","balance":"10","activate":true}]')
+                if urlsplit(request.full_url).path == wallet_source.FUTURES_ACCOUNT:
+                    return Response(b'{"assets":[{"asset":"USDT","walletBalance":"200","unrealizedProfit":"-3","marginBalance":"197"}]}')
+                return Response(json.dumps([
+                    {"walletName": "Spot", "balance": "10", "activate": True},
+                    {"walletName": wallet_source.FUTURES_WALLET, "balance": "197", "activate": True},
+                ]).encode())
 
             original_path = list(sys.path)
             with patch.object(wallet_source, "ROOT", root), \
@@ -135,14 +188,20 @@ class WalletObservationTest(unittest.TestCase):
                 credentials.assert_not_called()
                 value = wallet_source.collect("selected")
                 credentials.assert_called_once_with("/never-real", scope["credentials_identity"])
+                paired = wallet_source.collect("selected", compare_usdm=True)
+                self.assertEqual(credentials.call_count, 2)
             self.assertEqual(sys.path, original_path)
-            self.assertEqual(len(requests), 1)
-            self.assertEqual(requests[0].method, "GET")
+            self.assertEqual([request.method for request in requests], ["GET"] * 4)
+            self.assertEqual([urlsplit(request.full_url).path for request in requests], [
+                wallet_source.WALLET_BALANCE, wallet_source.FUTURES_ACCOUNT,
+                wallet_source.WALLET_BALANCE, wallet_source.FUTURES_ACCOUNT,
+            ])
             self.assertTrue(requests[0].full_url.startswith(
                 "https://api.binance.com/sapi/v1/asset/wallet/balance?quoteAsset=USDT&"))
             self.assertEqual(value["reader_module_sha256"], hashlib.sha256(Path(venue.__file__).read_bytes()).hexdigest())
             self.assertIn("binding_record_sha256", value)
-            self.assertNotIn("SYNTHETIC", json.dumps(value))
+            self.assertEqual(paired["usdm_basis_observation"]["basis"], "MARKED_MARGIN_MATCH")
+            self.assertNotIn("SYNTHETIC", json.dumps([value, paired]))
 
 
 class AccountIncomeTest(unittest.TestCase):
