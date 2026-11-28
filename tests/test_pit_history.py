@@ -539,11 +539,22 @@ class Acquisition(unittest.TestCase):
         first = P.register_native(self.root, runtime, template, **args)
         self.assertEqual(first, P.register_native(self.root, runtime, template, **args))
         self.assertEqual(first['qualification'], 'NOT_GRANTED')
+        self.assertEqual(first['settlement_mark'], 'PINNED_FUNDING_PAGE_ONLY')
+        self.assertEqual(first['archive_checked'], ['candle_rows', 'funding_time_ms', 'funding_rate'])
         spec = self.origin_spec(runtime, first)
         self.assertEqual(N.pinned(spec['inputs']['plan'], limit=500000).read_bytes(), source)
         self.assertFalse((self.root / 'native').exists())
         history = F._core_supply(runtime).journal_rows(runtime / 'records/qfthin_research.jsonl')
         self.assertEqual(len(list(history)), 1)
+
+    def test_exact_registration_refuses_caller_claim_of_acquisition(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        plan['pit_acquisition'] = {'qualification': 'PIT_VERIFIED'}
+        template.write_bytes(P.canonical(plan))
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_template_acquisition_claim'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
 
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_exact_funding_plan_with_rehashed_changed_candle_is_rejected(self):

@@ -591,6 +591,8 @@ def _verify_exact_native_data(root, runtime, plan, state, as_of, start, end):
     original_funding = json.loads(manifest.read_bytes())
     binding = history._exact_history_coverage(data, plan, as_of, original_funding, reserved,
         pairs=pairs, warmup=history.PANEL_WARMUP_BARS, scope='panel')
+    # The monthly archive corroborates only settlement time and rate. The
+    # settlement marks are supplied by the pinned raw funding pages.
     events = funding.load_events(binding)
     hour = 3600000
     for pair in pairs:
@@ -607,8 +609,18 @@ def _verify_exact_native_data(root, runtime, plan, state, as_of, start, end):
             expected = [[row[0], *map(float, row[1:])] for row in rows]
             if expected and expected[-1][0] == end:
                 expected[-1] = [end, *([expected[-1][1]] * 4), 0]
-            with gzip.open(data / 'futures' / (stem + suffix + '.json.gz'), 'rb') as stream:
-                actual = json.loads(stream.read((len(expected) + 1) * 1024))
+            name = stem + suffix + '.json.gz'
+            pin = file_pins[name]
+            with (data / 'futures' / name).open('rb') as encoded_file:
+                raw = encoded_file.read(pin['bytes'] + 1)
+            if len(raw) != pin['bytes'] or digest(raw) != pin['sha256']:
+                raise ValueError('pit_exact_native_candle_pin_changed')
+            with gzip.GzipFile(fileobj=io.BytesIO(raw)) as stream:
+                limit = (len(expected) + 1) * 1024
+                encoded = stream.read(limit + 1)
+            if len(encoded) > limit:
+                raise ValueError('pit_exact_native_candle_projection_bound')
+            actual = json.loads(encoded)
             if actual != expected:
                 raise ValueError('pit_exact_native_candles_differ:' + symbol + ':' + kind)
 
@@ -643,6 +655,8 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
     exact = plan.get('raw_funding_manifest')
     if exact is not None and (type(exact) is not dict or set(exact) != {'path', 'bytes', 'sha256'}):
         raise ValueError('pit_archive_projection_has_no_exact_settlement_marks')
+    if exact is not None and 'pit_acquisition' in plan:
+        raise ValueError('pit_exact_native_template_acquisition_claim')
     state = load_manifest(root, recover=True)
     start, end = [int(datetime.strptime(v, '%Y%m%d').replace(tzinfo=timezone.utc).timestamp()*1000)
                   for v in identity['timerange'].split('-')]
@@ -701,7 +715,11 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
                 inputs={'plan': pin})
     key = N.recipe_key(spec)
     name = 'pit-panel-' + key
-    return _register_ready(runtime, name, spec)
+    receipt = _register_ready(runtime, name, spec)
+    if exact is not None:
+        receipt.update(archive_checked=['candle_rows', 'funding_time_ms', 'funding_rate'],
+                       settlement_mark='PINNED_FUNDING_PAGE_ONLY')
+    return receipt
 
 
 def main():
