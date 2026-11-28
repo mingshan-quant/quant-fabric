@@ -2,12 +2,198 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
+
+
+class CoarseAttemptResources(unittest.TestCase):
+    """Real immutable files and lifecycle; the SDK arithmetic is a fixture."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        (self.root / 'state').mkdir()
+        self.name = 'cb1_' + 'a' * 64
+        self.base = self.root / 'records' / self.name
+        self.trials = ['rg1_' + value * 64 for value in ('b', 'c')]
+        self.plan = dict(cursor=dict(scope='d' * 64, scanned=2),
+                         members={trial: {} for trial in self.trials}, rejected=[], minimum_trades=2)
+        ready = supply._coarse_seal(self.root, self.base / 'READY.json', self.plan)
+        self.origin = research.append_trial(self.root, self.name, dict(kind=supply.COARSE_KIND,
+            state='READY', ready=ready, scope='d' * 64, scanned=2, members=self.trials))
+        self.journal = self.root / 'records/qfthin_research.jsonl'
+        for target, name, replacement in (
+            (history, '_build', lambda root, trial, spec, **kw: dict(
+                request={'trial': trial}, cache=None, cache_port=0)),
+            (supply, '_configured_member', lambda request: (request['trial'], {}, 'one-group')),
+        ):
+            mocked = patch.object(target, name, side_effect=replacement)
+            mocked.start()
+            self.addCleanup(mocked.stop)
+        server = patch.object(supply.public_market_proxy_v1, 'Server')
+        server.start()
+        self.addCleanup(server.stop)
+
+    @staticmethod
+    def evaluation(requests, *, emit, **kwargs):
+        # A little actual process CPU lets recovery prove it retains the first
+        # attempt instead of replacing it with summary-only timing.
+        began = time.process_time()
+        while time.process_time() - began < .01:
+            pass
+        for request in requests:
+            trial = request['trial']
+            emit(trial, dict(candidate=trial, state='REJECT', trades=[], costs={'net_usdt': '0'}))
+
+    def run_block(self, evaluator=None):
+        with patch.object(supply, '_evaluate_block', side_effect=evaluator or self.evaluation):
+            return supply._coarse_result(self.root, self.origin, self.base, self.plan)
+
+    def result(self):
+        return next(row['result'] for row in supply._coarse_scan(self.root)
+                    if row['result']['state'] == 'RESULT')
+
+    def test_closed_attempt_is_pinned_and_repeated_result_does_not_charge_again(self):
+        final = self.run_block()
+        usage = self.result()['resource_usage']
+        self.assertEqual((usage['closed_attempts'], usage['unclosed_attempts']), (1, 0))
+        self.assertEqual(usage['coverage'], 'RECORDED_ATTEMPTS_CLOSED')
+        self.assertEqual(usage['scope'], 'CURRENT_PROCESS_ALL_THREADS_COARSE_ATTEMPT')
+        self.assertTrue(usage['includes_concurrent_preparation'])
+        self.assertEqual(usage['work_unit_cost_status'], 'UNKNOWN')
+        self.assertIsNone(usage['work_unit_cpu_seconds'])
+        self.assertFalse(usage['ranking_eligible'])
+        self.assertGreater(usage['observed_process_cpu_seconds'], .009)
+        start = supply._read(self.root, usage['attempts'][0]['start'])
+        end = supply._read(self.root, usage['attempts'][0]['end'])
+        self.assertEqual(start['registration_record_id'], self.origin['record_id'])
+        self.assertEqual(end['start'], usage['attempts'][0]['start'])
+        self.assertEqual(end['outcome'], 'COMPLETE')
+        before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        self.assertEqual(self.run_block(lambda *a, **kw: self.fail('already decided')), final)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}, before)
+
+    def test_result_append_recovery_retains_cost_and_immutable_member_evidence(self):
+        original = research.append_trial
+
+        def lost_append(root, name, value, **kwargs):
+            if value['state'] == 'RESULT':
+                raise OSError('RESULT append interrupted')
+            return original(root, name, value, **kwargs)
+
+        with patch.object(research, 'append_trial', side_effect=lost_append):
+            with self.assertRaisesRegex(OSError, 'RESULT append interrupted'):
+                self.run_block()
+        members = {p: p.read_bytes() for p in (self.base / 'members').iterdir()}
+        summary = (self.base / 'RESULT.json').read_bytes()
+        first = self.base / 'resource_attempts/000001.end.json'
+        self.assertTrue(first.is_file())
+        first_bytes = first.read_bytes()
+        first_cpu = json.loads(first_bytes)['process_cpu_seconds']
+        self.run_block(lambda *a, **kw: self.fail('durable members must not rerun'))
+        usage = self.result()['resource_usage']
+        self.assertEqual((usage['closed_attempts'], usage['unclosed_attempts']), (2, 0))
+        self.assertGreaterEqual(usage['observed_process_cpu_seconds'], first_cpu)
+        self.assertEqual(first.read_bytes(), first_bytes)
+        self.assertEqual((self.base / 'RESULT.json').read_bytes(), summary)
+        self.assertEqual({p: p.read_bytes() for p in members}, members)
+
+    def test_dead_process_leaves_an_open_attempt_and_resumes_only_missing_members(self):
+        script = '''
+import json, os, sys
+from pathlib import Path
+from unittest.mock import patch
+from producer import generated_history_supply as s
+from producer import freqai_historical_run as h
+root=Path(sys.argv[1]); origin=json.loads(sys.argv[2]); base,plan=s._coarse_plan(root,origin)
+def evaluate(requests, *, emit, **kwargs):
+    trial=requests[0]['trial']
+    emit(trial,dict(candidate=trial,state='REJECT',trades=[],costs={'net_usdt':'0'}))
+    os._exit(23)
+with patch.object(h,'_build',side_effect=lambda root,trial,spec,**kw:dict(request={'trial':trial},cache=None,cache_port=0)), patch.object(s,'_configured_member',side_effect=lambda r:(r['trial'],{},'one-group')), patch.object(s.public_market_proxy_v1,'Server'), patch.object(s,'_evaluate_block',side_effect=evaluate):
+    s._coarse_result(root,origin,base,plan)
+'''
+        child = subprocess.run([sys.executable, '-B', '-c', script, str(self.root), json.dumps(self.origin)],
+                               capture_output=True, text=True, timeout=30)
+        self.assertEqual(child.returncode, 23, child.stderr)
+        first_member = (self.base / 'members' / (self.trials[0] + '.json')).read_bytes()
+        seen = []
+
+        def resume(requests, **kwargs):
+            seen.extend(request['trial'] for request in requests)
+            self.evaluation(requests, **kwargs)
+
+        self.run_block(resume)
+        usage = self.result()['resource_usage']
+        self.assertEqual(seen, self.trials[1:])
+        self.assertEqual((usage['closed_attempts'], usage['unclosed_attempts']), (1, 1))
+        self.assertEqual(usage['coverage'], 'GAPS')
+        self.assertIn('UNFINISHED_ATTEMPT', usage['gaps'])
+        self.assertIsNone(usage['attempts'][0]['end'])
+        self.assertIsNone(usage['work_unit_cpu_seconds'])
+        self.assertEqual((self.base / 'members' / (self.trials[0] + '.json')).read_bytes(), first_member)
+
+    def test_legacy_running_members_do_not_become_complete_cost_on_summary_recovery(self):
+        research.append_trial(self.root, self.name, dict(kind=supply.COARSE_KIND, state='RUNNING',
+            registration_record_id=self.origin['record_id']), correction_of=self.origin['record_id'])
+        for trial in self.trials:
+            value = dict(candidate=trial, state='REJECT', trades=[], costs={'net_usdt': '0'})
+            supply._coarse_seal(self.root, self.base / 'members' / (trial + '.json'), dict(
+                registration_record_id=self.origin['record_id'], value=value, sha256=supply.core.digest(value)))
+        self.run_block(lambda *a, **kw: self.fail('legacy members must not rerun'))
+        usage = self.result()['resource_usage']
+        self.assertEqual(usage['coverage'], 'GAPS')
+        self.assertIn('PRIOR_WORK_UNOBSERVED', usage['gaps'])
+        self.assertEqual(usage['work_unit_cost_status'], 'UNKNOWN')
+
+    def test_fixed_failure_keeps_the_attempt_endpoint(self):
+        def evaluate(*args, **kwargs):
+            raise supply._CoarseFrozenFailure('fixed-input')
+        final = self.run_block(evaluate)
+        self.assertEqual(final['result']['state'], 'FAILED')
+        usage = final['result']['resource_usage']
+        end = supply._read(self.root, usage['attempts'][0]['end'])
+        self.assertEqual(end['outcome'], 'FIXED_FAILURE')
+
+    def test_uncertain_exception_records_resources_without_ending_the_trial(self):
+        with self.assertRaisesRegex(InterruptedError, 'uncertain I/O'):
+            self.run_block(lambda *a, **kw: (_ for _ in ()).throw(InterruptedError('uncertain I/O')))
+        self.assertEqual(supply._coarse_latest(self.root, self.origin)['result']['state'], 'RUNNING')
+        end = json.loads((self.base / 'resource_attempts/000001.end.json').read_bytes())
+        self.assertEqual(end['outcome'], 'INTERRUPTED')
+        self.run_block()
+        self.assertEqual(self.result()['resource_usage']['closed_attempts'], 2)
+
+    def test_resource_endpoint_write_failure_preserves_original_recovery(self):
+        seal = supply._coarse_seal
+
+        def no_endpoint(root, path, value):
+            if str(path).endswith('.end.json'):
+                raise OSError('resource endpoint unavailable')
+            return seal(root, path, value)
+
+        with patch.object(supply, '_coarse_seal', side_effect=no_endpoint):
+            with self.assertRaisesRegex(OSError, 'resource endpoint unavailable'):
+                self.run_block()
+        self.assertEqual(supply._coarse_latest(self.root, self.origin)['result']['state'], 'RUNNING')
+        self.run_block(lambda *a, **kw: self.fail('completed members must not rerun'))
+        self.assertEqual(self.result()['resource_usage']['coverage'], 'GAPS')
+
+    def test_resource_directory_cannot_redirect_writes_outside_the_original_root(self):
+        with tempfile.TemporaryDirectory() as outside:
+            (self.base / 'resource_attempts').symlink_to(outside, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'continuing_path|continuing_symlink'):
+                self.run_block(lambda *a, **kw: self.fail('unsafe resource path'))
+            self.assertEqual(list(Path(outside).iterdir()), [])
+        self.assertEqual(supply._coarse_latest(self.root, self.origin)['result']['state'], 'RUNNING')
 
 
 class NativeGeneratedSupply(unittest.TestCase):
