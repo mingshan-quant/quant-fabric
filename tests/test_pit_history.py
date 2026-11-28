@@ -176,6 +176,45 @@ class Acquisition(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'pin_changed'):
             P.export_native(self.root, ['BTC/USDT:USDT'])
 
+    def test_delisted_market_cutoff_uses_only_relevant_originals(self):
+        root = self.root.parent / 'delisted'
+        symbol = 'OLDUSDT'
+        pair = 'OLD/USDT:USDT'
+        P.initialize(root, '2025-01-30T00:00:00Z', '2025-02-02T00:00:00Z')
+        public = PublicFixture(symbols=(symbol,))
+        P.discover(root, requests=100, read=public.read)
+        manifest = root / 'manifest.json'
+        state = P.load_manifest(root)
+        delivery = P.clock('2025-01-30T09:00:00Z')
+        state['symbols'][symbol].update(contract_type='PERPETUAL',
+            current_metadata=dict(status='SETTLING', deliveryDate=delivery))
+        february = next(key for key, task in state['tasks'].items()
+                        if task['kind']=='fundingRate' and '2025-02' in key)
+        missing_url = P.ARCHIVE + february + '.CHECKSUM'
+        public.failures[missing_url] = HTTPError(missing_url, 404, 'after delivery', None, None)
+        P.atomic(manifest, state)
+        P.collect(root, files=6, read=public.read)
+
+        # Complete January inputs up to a terminal open must be independently
+        # readable even though the post-delivery funding archive is absent.
+        cutoff = delivery - 3600000
+        exported = P.export_native(root, [pair], cutoff_ms=cutoff)
+        raw = Path(exported['datadir']) / 'futures/OLD_USDT_USDT-1h-futures.json.gz'
+        rows = json.loads(gzip.decompress(raw.read_bytes()))
+        self.assertEqual(rows[-1], [cutoff, 100., 100., 100., 100., 0])
+        self.assertEqual(exported['pit_eligibility'], 'DEFER_NOT_FAILED')
+        original = P.load_manifest(root)
+        self.assertEqual(original['tasks'][february]['state'], 'MISSING')
+        for invalid in (delivery, delivery + 3600000, None):
+            with self.subTest(cutoff=invalid):
+                with self.assertRaisesRegex(ValueError, 'pit_native_beyond_recorded_delivery'):
+                    P.export_native(root, [pair], cutoff_ms=invalid)
+        january = next(task for task in original['tasks'].values()
+                       if task['kind']=='fundingRate' and task['state']=='ACQUIRED')
+        Path(january['selected']['path']).write_bytes(b'[]')
+        with self.assertRaisesRegex(ValueError, 'pit_pin_changed'):
+            P.export_native(root, [pair], cutoff_ms=cutoff)
+
     def test_killed_batch_uses_one_durable_receipt_and_no_duplicate_network_fetch(self):
         self.discover()
         writer = P.atomic

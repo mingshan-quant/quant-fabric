@@ -463,15 +463,24 @@ def export_native(root, pairs, *, cutoff_ms=None):
         selection = digest(canonical(dict(pairs=sorted(pairs), cutoff_ms=cutoff_ms)))
         datadir = folder / 'native' / selection
         data_files = {}
+        window_end = clock(state['config']['end']) if cutoff_ms is None else cutoff_ms + 1
         for pair in sorted(pairs):
             if not re.fullmatch(r'[A-Z0-9]{1,24}/USDT:USDT', pair):
                 raise ValueError('pit_existing_native_market_not_supported')
             symbol = pair.split('/')[0] + 'USDT'
-            if symbol not in state['symbols']:
+            market = state['symbols'].get(symbol)
+            if market is None:
                 raise ValueError('pit_export_unknown_symbol')
+            metadata = market.get('current_metadata', {})
+            delivery = metadata.get('deliveryDate')
+            if (market.get('contract_type') == 'PERPETUAL'
+                    and metadata.get('status') in {'SETTLING', 'DELIVERED'}
+                    and type(delivery) is int and 0 < delivery < window_end):
+                raise ValueError('pit_native_beyond_recorded_delivery:' + symbol)
             for kind, suffix in zip(KINDS, ('1h-futures', '1h-mark', '1h-funding_rate')):
                 tasks = [(key, task) for key, task in state['tasks'].items()
-                         if task['symbol'] == symbol and task['kind'] == kind and 'repairs_monthly' not in task]
+                         if task['symbol'] == symbol and task['kind'] == kind
+                         and task['start_ms'] < window_end and 'repairs_monthly' not in task]
                 failure = 'pit_export_incomplete:' + symbol + ':' + kind
                 if not tasks:
                     raise ValueError(failure)
