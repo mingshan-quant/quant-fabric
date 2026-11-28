@@ -65,6 +65,9 @@ def _op_schema(db):
             clock_observed_at REAL, clock_last_observed_at REAL,
             registered REAL, member_count INTEGER,
             result_wall_seconds REAL, result_process_cpu_seconds REAL,
+            resource_recorded REAL, resource_coverage TEXT,
+            resource_closed INTEGER, resource_unclosed INTEGER,
+            resource_cpu REAL, resource_wall REAL,
             qualification TEXT,
             linked INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS exp_state ON experiments(kind,state);
@@ -155,6 +158,36 @@ def _op_registered(body, observed_at):
         return None
 
 
+def _op_attempt_fields(body):
+    """Keep producer attempt coverage separate from complete work-unit cost.
+
+    Optional legacy or malformed metadata must not hide valid research facts.
+    The original ledger binds this projection; it is not an independent meter.
+    """
+    usage = body.get("resource_usage")
+    if (type(usage) is not dict or usage.get("schema") != "coarse_attempt_resources/v1"
+            or usage.get("scope") != "CURRENT_PROCESS_ALL_THREADS_COARSE_ATTEMPT"
+            or usage.get("includes_concurrent_preparation") is not True
+            or usage.get("work_unit_cost_status") != "UNKNOWN"
+            or usage.get("work_unit_cpu_seconds", "MISSING") is not None
+            or usage.get("ranking_eligible") is not False):
+        return (None,) * 5
+    closed, unclosed = usage.get("closed_attempts"), usage.get("unclosed_attempts")
+    coverage, gaps = usage.get("coverage"), usage.get("gaps")
+    cpu, wall = (_op_seconds(usage.get(key)) for key in
+                 ("observed_process_cpu_seconds", "observed_wall_seconds"))
+    if (type(closed) is not int or type(unclosed) is not int or min(closed, unclosed) < 0
+            or cpu is None or wall is None
+            or type(gaps) is not list or any(type(gap) is not str or not gap for gap in gaps)
+            or type(coverage) is not str or coverage not in {"RECORDED_ATTEMPTS_CLOSED", "GAPS"}
+            or closed + unclosed == 0 and gaps != ["NO_RECORDED_ATTEMPTS"]
+            or closed == 0 and (cpu != 0 or wall != 0)
+            or coverage == "RECORDED_ATTEMPTS_CLOSED" and (unclosed or gaps)
+            or coverage == "GAPS" and not gaps):
+        return (None,) * 5
+    return coverage, closed, unclosed, cpu, wall
+
+
 def _op_index_row(db, root, row, observed_at, budget):
     body = row.get("result") if type(row) is dict else None
     if type(body) is not dict or body.get("kind") not in (COARSE_KIND, OFFLINE_KIND):
@@ -209,6 +242,9 @@ def _op_index_row(db, root, row, observed_at, budget):
         clock_observed_at = old["clock_observed_at"]
         result_id, output, action = old["result_id"], old["output"], old["action"]
         result_wall, result_cpu = old["result_wall_seconds"], old["result_process_cpu_seconds"]
+        resource_fields = tuple(old[key] for key in
+            ("resource_coverage", "resource_closed", "resource_unclosed", "resource_cpu", "resource_wall"))
+        resource_recorded = old["resource_recorded"]
         qualification = old["qualification"]
         if state == "RUNNING":
             started = _op_time(body.get("started_at"))
@@ -244,6 +280,9 @@ def _op_index_row(db, root, row, observed_at, budget):
                     db.execute("UPDATE science SET decided=?,verdict=? WHERE id=? AND active_block=?",
                                (decided, member["state"], member["trial"], name))
                 output = None
+        if kind == COARSE_KIND and state in {"RESULT", "FAILED"}:
+            resource_recorded = _op_registered({"registered_at": body.get("completed_at")}, observed_at)
+            resource_fields = _op_attempt_fields(body)
         # Legal ledger links establish event order. Wall clocks do not: old
         # writers can sample DECIDED before the RESULT timestamp is sampled.
         # Keep original times and evidence checks; exclude only time-derived
@@ -259,10 +298,10 @@ def _op_index_row(db, root, row, observed_at, budget):
             clock_issue = clock_issue or "EVENT_TIME_ORDER_UNKNOWN"
         if clock_issue and clock_observed_at is None:
             clock_observed_at = observed_at
-        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=?,clock_last_observed_at=?,result_wall_seconds=?,result_process_cpu_seconds=?,qualification=? WHERE id=?",
+        db.execute("UPDATE experiments SET state=?,latest=?,result_id=?,output=?,recipe=?,started=?,completed=?,decided=?,action=?,clock_issue=?,clock_observed_at=?,clock_last_observed_at=?,result_wall_seconds=?,result_process_cpu_seconds=?,resource_recorded=?,resource_coverage=?,resource_closed=?,resource_unclosed=?,resource_cpu=?,resource_wall=?,qualification=? WHERE id=?",
                    (state, record, result_id, output, recipe, started, completed, decided, action,
                     clock_issue, clock_observed_at, observed_at if clock_issue else None,
-                    result_wall, result_cpu, qualification, name))
+                    result_wall, result_cpu, resource_recorded, *resource_fields, qualification, name))
         if kind == COARSE_KIND:
             db.execute("UPDATE science SET state=?,started=COALESCE(started,?),clock_issue=? WHERE active_block=?",
                        (state, started, clock_issue, name))
@@ -487,11 +526,31 @@ def _op_performance(db, now):
         "lifecycle_seconds": {key: summary(key) for key in intervals},
         "result_attempt_seconds": {
             "wall": summary("attempt_wall"), "self_process_cpu": summary("attempt_cpu")},
-        "result_attempt_coverage": "LAST_ATTEMPT_ONLY_PRIOR_ATTEMPTS_AND_REUSED_MEMBER_WORK_NOT_TIMED",
+        "result_attempt_coverage": "LAST_ATTEMPT_ONLY_SEE_RECORDED_ATTEMPT_RESOURCES_FOR_PRIOR_COVERAGE",
+        "recorded_attempt_resources": _op_attempt_resources(db, now),
         "lifecycle_coverage": "INCLUDES_WAITS_RESTARTS_AND_RESULT_PUBLICATION_NOT_ACTIVE_EVALUATION_ONLY",
         "per_member_service_time": "NOT_RECORDED_DO_NOT_DIVIDE_BLOCK_WALL_BY_MEMBERS",
         "active_evaluator_process_concurrency": "NOT_OBSERVED",
         "complete_evaluation_cpu_or_capacity_estimate_available": False}
+
+
+def _op_attempt_resources(db, now):
+    """Aggregate small indexed fields, including failed work, without payload reads."""
+    row = db.execute("""SELECT COUNT(*) AS blocks, COUNT(resource_coverage) AS known,
+        SUM(CASE WHEN resource_coverage='GAPS' THEN 1 ELSE 0 END) AS gaps,
+        SUM(resource_closed) AS closed, SUM(resource_unclosed) AS unclosed,
+        SUM(resource_cpu) AS cpu, SUM(resource_wall) AS wall
+        FROM experiments WHERE kind=? AND resource_recorded>=? AND resource_recorded<?
+        AND clock_issue IS NULL""", (COARSE_KIND, now.timestamp() - DAY_MS / 1000, now.timestamp())).fetchone()
+    return dict(scope="COARSE_RESULT_OR_FAILED_RESOURCE_RECEIPTS_IN_THIS_JOURNAL_ROLLING_24H",
+        window_basis="TERMINAL_RECEIPT_TIME_ATTEMPTS_MAY_PRECEDE_WINDOW",
+        receipt_blocks=row["blocks"], blocks_with_resource_usage=row["known"],
+        legacy_or_invalid_resource_blocks=row["blocks"] - row["known"],
+        blocks_with_gaps=row["gaps"], closed_attempts=row["closed"], unclosed_attempts=row["unclosed"],
+        observed_process_cpu_seconds=row["cpu"], observed_wall_seconds=row["wall"],
+        cpu_scope="PROCESS_INTERVALS_INCLUDE_CONCURRENT_PREPARATION_NOT_EXCLUSIVE_ARM_CPU",
+        active_unpublished_attempts="NOT_OBSERVED_BY_TERMINAL_RECEIPTS",
+        complete_work_unit_cpu_seconds="UNKNOWN", ranking_eligible=False)
 
 
 def _op_resource_sample(root):

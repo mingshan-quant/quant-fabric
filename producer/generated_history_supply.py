@@ -986,6 +986,102 @@ def _reuse_coarse_rejections(root, specs, minimum_trades, reserved):
     return reused
 
 
+def _coarse_attempt_resources(root, origin, base):
+    """Read closed process-clock intervals; missing endpoints remain unknown.
+
+    The original research lock serializes these attempts. Process CPU includes
+    every thread, including concurrent preparation of another block, and omits
+    child processes. It is never a complete per-arm or pipeline cost.
+    """
+    folder = paths._safe(root, base / "resource_attempts")
+    files = {path.name: path for path in folder.glob("*.json")}
+    starts = sorted(name for name in files if name.endswith(".start.json"))
+    attempts, gaps, expected = [], set(), set()
+    observed_cpu = observed_wall = 0.0
+    previous = None
+
+    def read(path):
+        raw = history._regular(path, 100_000)
+        pin = dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
+        return pin, json.loads(raw)
+
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+    for index, name in enumerate(starts, 1):
+        if name != f"{index:06d}.start.json":
+            raise ValueError("coarse_resource_attempt_sequence")
+        expected.add(name)
+        pin, start = read(files[name])
+        if (start.get("schema") != "coarse_process_attempt/v1"
+                or start.get("registration_record_id") != origin["record_id"]
+                or start.get("experiment_id") != origin["experiment_id"]
+                or start.get("sequence") != index or start.get("previous_start") != previous
+                or type(start.get("prior_work_unknown")) is not bool
+                or not finite(start.get("process_cpu_started"))
+                or not finite(start.get("monotonic_started"))):
+            raise ValueError("coarse_resource_attempt_binding")
+        if start["prior_work_unknown"]:
+            gaps.add("PRIOR_WORK_UNOBSERVED")
+        end_name = name.replace(".start.json", ".end.json")
+        end_pin = None
+        if end_name in files:
+            expected.add(end_name)
+            end_pin, end = read(files[end_name])
+            if (end.get("schema") != "coarse_process_attempt_end/v1" or end.get("start") != pin
+                    or end.get("outcome") not in {"COMPLETE", "FIXED_FAILURE", "INTERRUPTED"}
+                    or end.get("pid") != start.get("pid")
+                    or not finite(end.get("process_cpu_seconds")) or not finite(end.get("wall_seconds"))):
+                raise ValueError("coarse_resource_endpoint_binding")
+            observed_cpu += end["process_cpu_seconds"]
+            observed_wall += end["wall_seconds"]
+        else:
+            gaps.add("UNFINISHED_ATTEMPT")
+        attempts.append(dict(start=pin, end=end_pin))
+        previous = pin
+    if expected != set(files):
+        raise ValueError("coarse_resource_orphan_endpoint")
+    if not attempts:
+        gaps.add("NO_RECORDED_ATTEMPTS")
+    closed = sum(item["end"] is not None for item in attempts)
+    return dict(schema="coarse_attempt_resources/v1",
+        scope="CURRENT_PROCESS_ALL_THREADS_COARSE_ATTEMPT", includes_concurrent_preparation=True,
+        exclusions=["outside_attempt_samples", "child_processes", "terminal_journal_and_decision"],
+        coverage="GAPS" if gaps else "RECORDED_ATTEMPTS_CLOSED", gaps=sorted(gaps),
+        attempts=attempts, closed_attempts=closed, unclosed_attempts=len(attempts) - closed,
+        observed_process_cpu_seconds=observed_cpu, observed_wall_seconds=observed_wall,
+        work_unit_cost_status="UNKNOWN", work_unit_cpu_seconds=None, ranking_eligible=False)
+
+
+def _coarse_attempt_start(root, origin, base, *, fresh, existing_members, wall, cpu):
+    prior = _coarse_attempt_resources(root, origin, base)["attempts"]
+    sequence = len(prior) + 1
+    value = dict(schema="coarse_process_attempt/v1", sequence=sequence,
+        experiment_id=origin["experiment_id"], registration_record_id=origin["record_id"],
+        previous_start=prior[-1]["start"] if prior else None,
+        prior_work_unknown=not prior and (not fresh or bool(existing_members)),
+        existing_members=sorted(existing_members), pid=os.getpid(), started_at=core.now(),
+        monotonic_started=wall, process_cpu_started=cpu,
+        coarse_evaluator_sha256=core.file_hash(__file__),
+        node_source_manifest_sha256=os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256"))
+    path = paths._safe(root, base / "resource_attempts" / f"{sequence:06d}.start.json")
+    return _coarse_seal(root, path, value)
+
+
+def _coarse_attempt_end(root, origin, base, start_pin, outcome):
+    wall, cpu = time.monotonic(), time.process_time()
+    start = _read(root, start_pin)
+    if (start["pid"] != os.getpid() or cpu < start["process_cpu_started"]
+            or wall < start["monotonic_started"]):
+        raise ValueError("coarse_resource_clock_changed")
+    value = dict(schema="coarse_process_attempt_end/v1", start=start_pin, outcome=outcome,
+        pid=os.getpid(), ended_at=core.now(), wall_seconds=wall - start["monotonic_started"],
+        process_cpu_seconds=cpu - start["process_cpu_started"])
+    path = Path(start_pin["path"]).with_name(f"{start['sequence']:06d}.end.json")
+    _coarse_seal(root, path, value)
+    return _coarse_attempt_resources(root, origin, base)
+
+
 def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
     """Resume only the missing members of the same READY, using the original SDK."""
     state = _coarse_latest(root, origin)
@@ -993,6 +1089,7 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
         return state
     binding = dict(kind=COARSE_KIND, registration_record_id=origin["record_id"])
     name = origin["experiment_id"]
+    fresh = state["result"]["state"] == "READY"
     if state["result"]["state"] == "READY" and reserved_interval is None:
         state = research.append_trial(root, name, dict(binding, state="RUNNING", started_at=core.now()),
                                      correction_of=state["record_id"])
@@ -1023,14 +1120,15 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
         return research.append_trial(root, name, dict(binding, state="DECIDED", result=row["record_id"],
             decision="COARSE_DEVELOPMENT_ONLY"), correction_of=row["record_id"], stamp_decided_at=True)
 
-    def fail(reason, **details):
+    def fail(reason, *, resource_usage=None, **details):
         completed = [by_trial[key] for key in sorted(by_trial)]
         unobserved = sorted(set(plan["members"]) - by_trial.keys())
         filename = COARSE_RESERVED_FAILURE if reserved_interval is not None else "FAILURE.json"
         pin = _coarse_seal(root, base / filename, dict(reason=reason, completed=completed,
             unobserved=unobserved, economic_result="NOT_OBSERVED_FOR_UNFINISHED_MEMBERS", **details))
+        usage = resource_usage if resource_usage is not None else _coarse_attempt_resources(root, origin, base)
         return research.append_trial(root, name, dict(binding, state="FAILED", failure=pin,
-            completed_at=core.now(), **details), correction_of=state["record_id"])
+            completed_at=core.now(), resource_usage=usage, **details), correction_of=state["record_id"])
 
     if state["result"]["state"] == "RESULT":
         summary = _read(root, state["result"]["output"])
@@ -1046,6 +1144,9 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
                     reserved_interval=reserved_interval)
 
     wall, cpu = time.monotonic(), time.process_time()
+    existing = [trial for trial in plan["members"] if (base / "members" / (trial + ".json")).is_file()]
+    attempt = _coarse_attempt_start(root, origin, base, fresh=fresh,
+                                   existing_members=existing, wall=wall, cpu=cpu)
     try:
         with TemporaryDirectory(prefix="qf-native-coarse-") as stage:
             scratch = Path(stage)
@@ -1077,21 +1178,28 @@ def _coarse_result(root, origin, base, plan, *, reserved_interval=None):
                     server.shutdown()
                     server.server_close()
                     worker.join()
+        if set(by_trial) != set(plan["members"]):
+            raise ValueError("coarse_block_incomplete")
+        # Keep the reproducible result independent of attempts, so publishing
+        # it before a crash does not conflict with a later recovery summary.
+        summary = dict(members=[by_trial[key] for key in sorted(by_trial)], rejected=plan["rejected"],
+                       advance=sorted(key for key, value in by_trial.items() if value["state"] == "ADVANCE"),
+                       ranking_eligible=False)
+        pin = _coarse_seal(root, base / "RESULT.json", summary)
     except _CoarseFrozenFailure as error:
         # Only fixed-input or fixed-result contract failures use this terminal
         # path. Uncertain I/O and interrupted execution keep the original claim.
-        return fail(str(error))
-    if set(by_trial) != set(plan["members"]):
-        raise ValueError("coarse_block_incomplete")
+        usage = _coarse_attempt_end(root, origin, base, attempt, "FIXED_FAILURE")
+        return fail(str(error), resource_usage=usage)
+    except BaseException:
+        _coarse_attempt_end(root, origin, base, attempt, "INTERRUPTED")
+        raise
     # If RESULT publication was interrupted after all member writes, recompute
     # only the summary from the bytes already present. Timings belong to the
     # execution attempt, separate from the reproducible member evidence.
-    summary = dict(members=[by_trial[key] for key in sorted(by_trial)], rejected=plan["rejected"],
-                   advance=sorted(key for key, value in by_trial.items() if value["state"] == "ADVANCE"),
-                   ranking_eligible=False)
-    pin = _coarse_seal(root, base / "RESULT.json", summary)
+    usage = _coarse_attempt_end(root, origin, base, attempt, "COMPLETE")
     state = research.append_trial(root, name, dict(binding, state="RESULT", output=pin, completed_at=core.now(),
-        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu),
+        wall_seconds=time.monotonic()-wall, process_cpu_seconds=time.process_time()-cpu, resource_usage=usage),
         correction_of=state["record_id"])
     return decide(state)
 
