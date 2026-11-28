@@ -79,6 +79,16 @@ class WalletObservationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "WALLET_ROW"):
             self.observe([{"walletName": "Spot", "balance": "1", "activate": "true"}])
 
+    def test_wallet_cli_unknown_has_nonzero_status_without_raw_error_text(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        output = StringIO()
+        with patch.object(wallet_source.sys, "argv", ["wallet", "selected"]), \
+                patch.object(wallet_source, "collect", side_effect=ValueError("synthetic sensitive text")), \
+                redirect_stdout(output):
+            self.assertEqual(wallet_source.main(), 2)
+        self.assertEqual(json.loads(output.getvalue()), {"status": "UNKNOWN", "reason": "ValueError"})
+
     def test_bound_wallet_get_uses_bundle_reader_even_with_a_legacy_live_release(self):
         from executor import live_venue_v1 as venue
         from io import BytesIO
@@ -116,7 +126,7 @@ class WalletObservationTest(unittest.TestCase):
                 return Response(b'[{"walletName":"Spot","balance":"10","activate":true}]')
 
             original_path = list(sys.path)
-            with patch.object(source, "ROOT", root), \
+            with patch.object(wallet_source, "ROOT", root), \
                     patch.object(venue, "load_protected", return_value={
                         "key": "SYNTHETIC_KEY", "secret": "SYNTHETIC_SECRET"}) as credentials, \
                     patch.object(venue.urllib.request, "build_opener", return_value=SimpleNamespace(open=response)):
@@ -131,6 +141,7 @@ class WalletObservationTest(unittest.TestCase):
             self.assertTrue(requests[0].full_url.startswith(
                 "https://api.binance.com/sapi/v1/asset/wallet/balance?quoteAsset=USDT&"))
             self.assertEqual(value["reader_module_sha256"], hashlib.sha256(Path(venue.__file__).read_bytes()).hexdigest())
+            self.assertIn("binding_record_sha256", value)
             self.assertNotIn("SYNTHETIC", json.dumps(value))
 
 

@@ -1,22 +1,35 @@
 """Read the wallet view returned by Binance using the existing account binding."""
-from decimal import Decimal, localcontext
+from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
 from importlib.util import find_spec
 import json
 from pathlib import Path
+import re
 import runpy
 import sys
 
-from tools import account_report_source as account
-
+ROOT = Path("/opt/quant-fabric")
 WALLET_BALANCE = "/sapi/v1/asset/wallet/balance"
 QUOTE_ASSET = "USDT"
 
 
+def _wallet_amount(value):
+    if type(value) is not str:
+        raise ValueError("ACCOUNT_REPORT_WALLET_AMOUNT")
+    try:
+        amount = Decimal(value)
+    except InvalidOperation:
+        raise ValueError("ACCOUNT_REPORT_WALLET_AMOUNT") from None
+    if (not amount.is_finite() or amount.copy_abs() >= Decimal("1e20")
+            or amount.as_tuple().exponent < -18):
+        raise ValueError("ACCOUNT_REPORT_WALLET_AMOUNT")
+    return amount
+
+
 def _reader_for(selected):
-    path = account.ROOT / "06_services/research-executor-v1/readonly-tools/claude_field_exchange_counts.py"
+    path = ROOT / "06_services/research-executor-v1/readonly-tools/claude_field_exchange_counts.py"
     binding = runpy.run_path(str(path))["_binding"]
-    _, scope, original = binding(account.ROOT)
+    _, scope, original = binding(ROOT)
     if selected != scope["package_sha256"]:
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
 
@@ -58,24 +71,25 @@ def collect(selected):
             if folded in names:
                 raise ValueError("ACCOUNT_REPORT_WALLET_DUPLICATE")
             names.add(folded)
-            balance = account._amount(row["balance"])
-            wallets[name] = dict(active=active, balance=str(balance))
+            balance = _wallet_amount(row["balance"])
+            wallets[name] = dict(active=active, balance=format(balance, "f"))
             total += balance
 
-    if binding(account.ROOT)[2] != original:
+    if binding(ROOT)[2] != original:
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
     pin = reader.sources[0]
     return {
         "schema": "qf.report-wallet-observation.v1",
         "status": "READ",
         "coverage": "VENUE_RETURNED_WALLETS",
+        "valuation": "VENUE_REPORTED_WALLET_BALANCE",
         "requested_quote_asset": QUOTE_ASSET,
         "wallets": wallets,
-        "reported_wallet_rows_sum": str(total),
+        "reported_wallet_rows_sum": format(total, "f"),
         "run_id": scope["run_id"],
         "selected_package_sha256": selected,
         "reader_module_sha256": reader_pin,
-        "binding_sha256": hashlib.sha256(original.encode()).hexdigest()
+        "binding_record_sha256": hashlib.sha256(original.encode()).hexdigest()
         if type(original) is str else None,
         "source_pin": {key: pin[key] for key in ("endpoint", "received_at", "bytes", "sha256")},
     }
@@ -86,9 +100,14 @@ def main():
         selected, = sys.argv[1:]
         reply = collect(selected)
     except Exception as error:
-        reply = {"status": "UNKNOWN", "reason": account._reason(error)}
+        reason = str(error)
+        if not re.fullmatch(r"ACCOUNT_REPORT_[A-Z0-9_]{1,100}|live_read_[a-z0-9_]{1,100}", reason):
+            reason = type(error).__name__
+        print(json.dumps({"status": "UNKNOWN", "reason": reason}, sort_keys=True))
+        return 2
     print(json.dumps(reply, sort_keys=True))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
