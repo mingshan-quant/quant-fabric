@@ -25,7 +25,9 @@ import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
 from producer import node_runtime_v1, public_market_proxy_v1, research_funding_clock
 from producer.backtest_observation import _terminal_open_only
-from producer.historical_return_strategy import cost_breakdown, from_candidate, precise_sdk_json_candles
+from producer.historical_return_strategy import (
+    QFHistoricalReturn, cost_breakdown, from_candidate, precise_sdk_json_candles,
+)
 
 REQUEST = "freeze/native_generated_campaign.json"
 SCAN_STATE = "state/native_generated_supply.json"
@@ -638,7 +640,7 @@ def _screen_stake(prices, market, desired, reserve):
 
 
 def _screen_calculate(config, settings, binding, market_data, minimum_trades):
-    from ccxt import TICK_SIZE
+    from ccxt import ROUND_UP, TICK_SIZE
     from freqtrade.exchange import amount_to_contract_precision, price_to_precision
 
     kind = settings.get('signal_kind', 'past_return')
@@ -672,8 +674,14 @@ def _screen_calculate(config, settings, binding, market_data, minimum_trades):
            for i, j in zip(entries, exits, strict=True)):
         raise _ScreenUnsupported('native_exit_price_precision')
     low = candles[:, 2]
-    if any(low[i:i + hold + 1].min() <= prices[i] * .01 for i in entries):
-        raise _ScreenUnsupported('intrabar_stop_scope')
+    stoploss = config.get('stoploss', QFHistoricalReturn.stoploss)
+    stop_ratio = 1 - abs(stoploss / 1.0)  # The frozen strategy is a 1x long.
+    for i, j in zip(entries, exits, strict=True):
+        # LocalTrade.adjust_stop_loss rounds a long's stop up at the entry tick.
+        stop = price_to_precision(float(prices[i]) * stop_ratio, float(ticks[i]),
+                                  TICK_SIZE, rounding_mode=ROUND_UP)
+        if low[i:j + 1].min() <= stop:
+            raise _ScreenUnsupported('intrabar_stop_scope')
     quantity = np.asarray([amount_to_contract_precision(float(amounts[i] / prices[i]),
                           market['precision']['amount'], TICK_SIZE, market['contractSize']) for i in entries])
     if (quantity <= 0).any():

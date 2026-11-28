@@ -50,6 +50,25 @@ class NativeCoarseShadowTest(unittest.TestCase):
                 with self.assertRaisesRegex(shadow.Unsupported, reason):
                     shadow._calculate(config, settings, binding, (stamps, changed, funding, market, ticks), 1)
 
+    def test_rounded_long_stop_at_entry_tick_only_falls_back_when_touched(self):
+        stamps = np.arange(7, dtype=np.int64) * shadow.HOUR_MS
+        candles = np.tile([100.01, 100.02, 100., 100.01, 1000.], (7, 1))
+        candles[2, 1:4:2] = [101.01, 101.0]
+        settings = dict(lookback_hours=1, hold_hours=1, threshold=.005, end='1970-01-01T06:00:00Z')
+        binding = {'backtest_valuation_grid': {'start': '1970-01-01T03:00:00Z'}}
+        config = dict(stake_amount=100, fee=.001, dry_run_wallet=2500, available_capital=2500)
+        market = dict(contractSize=1, precision={'amount': .01, 'price': .001},
+                      limits={'cost': {'min': 1, 'max': None}, 'amount': {'min': .01, 'max': None}})
+        ticks = np.full(len(stamps), .001)
+        funding = np.zeros(len(stamps) + 1)
+        candles[4, 2] = 1.001
+        with self.assertRaisesRegex(shadow.Unsupported, 'intrabar_stop_scope'):
+            shadow._calculate(config, settings, binding, (stamps, candles, funding, market, ticks), 1)
+        candles[4, 2] = 1.002
+        _, state, trades = shadow._calculate(config, settings, binding, (stamps, candles, funding, market, ticks), 1)
+        self.assertEqual(state, 'REJECT')
+        self.assertEqual(len(trades), 1)
+
     def test_missing_contract_never_gets_a_fast_result(self):
         with self.assertRaisesRegex(shadow.Unsupported, 'signal_or_detail_timeframe'):
             shadow._calculate({}, {'signal_kind': 'volume_mean_ratio'}, {}, None, 1)
