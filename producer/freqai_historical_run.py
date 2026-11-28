@@ -253,21 +253,28 @@ def _frozen_history_window(plan, backend):
     if identity['timerange'] == '20250101-20260101':
         return True  # Established baseline and its other registered families.
     grid = plan.get('backtest_valuation_grid')
-    match = re.fullmatch(r'([0-9]{4})0101-([0-9]{4})0101', str(identity['timerange']))
-    if not match:
+    if (backend != 'NATIVE_RULE_BACKTEST'
+            or not re.fullmatch(r'[0-9]{8}-[0-9]{8}', str(identity['timerange']))
+            or not isinstance(grid, dict) or set(grid) != {'start', 'end', 'step_seconds'}
+            or type(grid['step_seconds']) is not int or grid['step_seconds'] != 86400
+            or type(plan.get('warmup_bars')) is not int):
         return False
-    first, last = map(int, match.groups())
-    if not (1 <= first < 2025 and last == first + 1 and backend == 'NATIVE_RULE_BACKTEST'
-            and isinstance(grid, dict) and set(grid) == {'start', 'end', 'step_seconds'}
-            and grid['start'] in (f'{first:04d}-01-01T00:00:00Z', f'{first:04d}-01-01T00:00:00+00:00')
-            and grid['end'] in (f'{last:04d}-01-01T00:00:00Z', f'{last:04d}-01-01T00:00:00+00:00')
-            and type(grid['step_seconds']) is int and grid['step_seconds'] == 86400
-            and type(plan.get('warmup_bars')) is int):
+    try:
+        start, end = (datetime.strptime(day, '%Y%m%d').replace(tzinfo=timezone.utc)
+                      for day in identity['timerange'].split('-'))
+    except ValueError:
+        return False
+    if (start >= end or grid['start'] not in (start.isoformat(), start.isoformat().replace('+00:00', 'Z'))
+            or grid['end'] not in (end.isoformat(), end.isoformat().replace('+00:00', 'Z'))):
         return False
     if identity['strategy'] == 'QFHistoricalPanel':
+        # Window shape admits the recipe to the exact peer coverage checks.
+        # Those checks still own maturity, funding, and the cutoff-open proof.
         return (identity['timeframe'] == '1h' and plan['warmup_bars'] == PANEL_WARMUP_BARS
                 and isinstance(plan.get('raw_funding_manifest'), dict))
-    return (identity['strategy'] == 'QFHistoricalTrend' and identity['pair'] == 'BTC/USDT:USDT'
+    return (start.year < 2025 and end.year == start.year + 1
+            and (start.month, start.day) == (end.month, end.day) == (1, 1)
+            and identity['strategy'] == 'QFHistoricalTrend' and identity['pair'] == 'BTC/USDT:USDT'
             and identity['timeframe'] == '4h' and plan['warmup_bars'] == 1500
             and plan.get('counts_as_new_hypothesis') is False)
 
