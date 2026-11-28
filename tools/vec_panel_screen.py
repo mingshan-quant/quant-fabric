@@ -1,8 +1,8 @@
 """Vectorized cross-sectional (panel) coarse screen. Research only, unwired.
 
 Families: cross-sectional momentum / reversal on closed bars ("mom", "rev")
-and funding carry ("carry": long the lowest trailing funding, short the
-highest). One shared book; at each rebalance bar r every position is closed
+and funding carry ("carry": long the lowest cumulative funding rate over the
+trailing window, short the highest). One shared book; at each rebalance bar r every position is closed
 at open[r] and the new book opened at open[r] (full round trips, the
 conservative cost case; not the incumbent QFHistoricalPanel one-leg book).
 
@@ -61,9 +61,9 @@ def signal(kind, L, skip, ms, close, funding):
     for j, (ev, cs) in enumerate(_cum(funding, "rate")):
         hi = np.searchsorted(ev, ms, "left")                    # settlements with time < ms[r]
         lo = np.searchsorted(ev, ms - L * HOUR, "left")         # and time >= ms[r] - L hours
-        n = hi - lo
-        with np.errstate(invalid="ignore", divide="ignore"):
-            out[:, j] = np.where(n > 0, -(cs[hi] - cs[lo]) / n, np.nan)
+        # cumulative rate over the same clock window, not the mean per event: coins on 4h and
+        # 8h settlement clocks must be compared per unit time (Main review 6098002533 on #840)
+        out[:, j] = np.where(hi - lo > 0, -(cs[hi] - cs[lo]), np.nan)
     return out
 
 

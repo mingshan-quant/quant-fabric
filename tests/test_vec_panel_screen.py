@@ -37,7 +37,7 @@ def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capi
                 vals = [rt for t, rt in zip(ev, rate) if ms[r] - L * H <= t < ms[r]]
                 if not vals:
                     continue
-                s = -sum(vals) / len(vals)
+                s = -sum(vals)
             cand.append((s, j))
         if len(cand) < max(min_n, 2):
             continue
@@ -163,3 +163,13 @@ def test_unknown_leg_stops_account_path_and_family_verdict():
     assert rows[0]["status"] == "INCOMPLETE" and rows[0]["net_usdt"] is None
     assert math.isclose(rows[0]["known_net_usdt"], 60.0) and rows[0]["periods"] == 1
     assert v.family_verdict(rows, [0.0] * 20)[0] == "UNKNOWN"
+
+
+def test_carry_ranks_by_cumulative_rate_across_settlement_clocks():
+    # Main 6098002533: XLM 3 events mean -0.0000428 sum -0.0001285; WIF 6 events mean -0.0000355 sum -0.0002130
+    ms, opn, close, qvol, _ = _two_coins()
+    r = 40
+    xlm = (ms[r] - np.array([24, 16, 8]) * H, np.array([-0.0000428367] * 3), np.full(3, 100.0))
+    wif = (ms[r] - np.array([24, 20, 16, 12, 8, 4]) * H, np.full(6, -0.00021303 / 6), np.full(6, 100.0))
+    s = v.signal("carry", 24, 0, ms, close, [xlm, wif])
+    assert s[r, 1] > s[r, 0]            # WIF has the lower cumulative rate -> ranks as the long
