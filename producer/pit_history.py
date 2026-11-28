@@ -400,7 +400,8 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         before = digest(path.read_bytes()) if batches > 1 else None
         for _ in range(batches):
             result, outcomes = _collect_batch(folder, files=files, symbols=symbols, retry=retry,
-                                              read=read, workers=min(workers, files))
+                                              read=read, workers=min(workers, files),
+                                              group_markets=record is not None)
             if batches == 1:
                 return result
             reports.append(outcomes)
@@ -413,7 +414,7 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         return report
 
 
-def _collect_batch(folder, *, files, symbols, retry, read, workers):
+def _collect_batch(folder, *, files, symbols, retry, read, workers, group_markets):
     outcomes = {}
     selected = set(symbols) if symbols else None
     path = folder / 'manifest.json'
@@ -423,8 +424,14 @@ def _collect_batch(folder, *, files, symbols, retry, read, workers):
     if selected and not selected <= state['symbols'].keys():
         raise ValueError('pit_unknown_selection')
 
+    tasks = state['tasks'].items()
+    if group_markets:
+        # The manifest sorts archive paths by kind. For bounded Host passes,
+        # keep the funding, candles and marks for each market together.
+        tasks = sorted(tasks, key=lambda item: (item[1]['symbol'], item[1]['start_ms'], item[0]))
+
     def pending():
-        for key, task in state['tasks'].items():
+        for key, task in tasks:
             if (selected and task['symbol'] not in selected) or task['state'] == 'ACQUIRED':
                 continue
             receipt = recover_task(folder, key, task)
@@ -651,6 +658,17 @@ def _verify_exact_native_data(root, runtime, plan, state, as_of, start, end):
         clock_source = binding['pairs'][pair]
         symbol = _native_symbol(state, pair, clock_source['end_ms'])
         stem = pair.replace('/', '_').replace(':', '_') + '-1h-'
+        if identity['funding_interval_hours'][pair] == 'ARCHIVE_EXACT':
+            declared = original_funding['download_receipt']['funding_completion'][
+                stem + 'funding_rate.json']['official_settlement_archives']
+            acquired = {}
+            for key, task in state['tasks'].items():
+                if (task['state'] == 'ACQUIRED' and task['symbol'] == symbol and task['kind'] == 'fundingRate'
+                        and task['start_ms'] < clock_source['end_ms'] and task['end_ms'] > clock_source['start_ms']):
+                    pin = task['originals']['archive']
+                    acquired[Path(key).name] = (pin['bytes'], pin['sha256'])
+            if acquired != {Path(pin['path']).name: (pin['bytes'], pin['sha256']) for pin in declared}:
+                raise ValueError('pit_exact_native_archive_changed:' + symbol)
         original_events = sorted((row[0], float(row[2])) for row in _native_archive_window(
             state, symbol, 'fundingRate', clock_source['end_ms'], start=clock_source['start_ms']))
         if original_events != [(stamp, rate) for stamp, rate, _ in events[pair]]:

@@ -473,9 +473,19 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
                     or set(value) != {"kind", "state", "spec"}):
                 raise ValueError("offline_registration_state")
             registration_key = _offline_spec_key(value["spec"])
+        body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
+        if correction_of is not None:
+            body.update(classification="FREQAI_EXPERIMENT_CORRECTION", correction_of=correction_of)
+        # Stamped decisions take the timestamp after the existing journal read
+        # while holding the same lock as the daily window seal.
+        record_id = None if stamp_decided_at else digest(body)
+        signature = None if stamp_decided_at else core.journal_signature(path)
         collision = False
+        identity_present = False
         if path.exists():
             for row in core.journal_rows(path):
+                if record_id is not None and row.get("record_id") == record_id:
+                    identity_present = True
                 if row.get("experiment_id") == experiment_id:
                     if first is None:
                         first = row
@@ -486,11 +496,9 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
                     except (KeyError, TypeError, ValueError, AttributeError, OSError):
                         # A damaged historical recipe stays a reader inspection item.
                         continue
-        body = dict(classification="FREQAI_EXPERIMENT", experiment_id=experiment_id, result=value)
         if correction_of is not None:
             if latest is None or latest["record_id"] != correction_of:
                 raise ValueError("freqai_correction_parent")
-            body.update(classification="FREQAI_EXPERIMENT_CORRECTION", correction_of=correction_of)
         elif first is not None:
             if first["result"] == value:
                 return first
@@ -498,10 +506,11 @@ def append_trial(root, experiment_id, value, *, correction_of=None, stamp_decide
         elif collision:
             raise ValueError("offline_recipe_already_registered")
         if stamp_decided_at:
-            # The daily reader holds this same lock while sealing its window.
             body["result"] = dict(value, decided_at=core.now())
-        body["record_id"] = digest(body)
-        core.append_once(path, body, "record_id", body["record_id"])
+            record_id = digest(body)
+        body["record_id"] = record_id
+        core.append_once(path, body, "record_id", record_id,
+                         prescan=None if stamp_decided_at else (signature, identity_present))
         return body
 
 

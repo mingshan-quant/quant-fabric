@@ -113,15 +113,28 @@ def journal_rows(path, *, decode=None):
             yield value
 
 
-def append_once(path, value, identity_key, identity):
+def journal_signature(path):
+    try:
+        current = Path(path).stat()
+    except FileNotFoundError:
+        return None
+    return current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns, current.st_ctime_ns
+
+
+def append_once(path, value, identity_key, identity, *, prescan=None):
+    """Append once, or reuse an exact complete scan under the same writer lock."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     sync_directory(path.parent)
-    if path.exists():
-        for row in journal_rows(path):
-            if row.get(identity_key) == identity:
-                sync_file(path)
-                return False
+    identity_present = None
+    if prescan is not None and journal_signature(path) == prescan[0]:
+        identity_present = prescan[1]
+    if identity_present is None:
+        identity_present = path.exists() and any(
+            row.get(identity_key) == identity for row in journal_rows(path))
+    if identity_present:
+        sync_file(path)
+        return False
     with path.open("ab") as out:
         out.write(canonical(value) + b"\n"); out.flush(); os.fsync(out.fileno())
     sync_directory(path.parent)

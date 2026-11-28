@@ -224,6 +224,26 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(busy.stdout, '')
         self.assertEqual(json.loads(receipt.read_text()), {'attempt':'a'*64, 'exit_code':75})
 
+    def test_host_budget_completes_a_market_before_spreading_to_all_funding(self):
+        self.discover()
+        snapshots = []
+
+        def record(report):
+            snapshots.append({(task['symbol'], task['kind']) for task in self.state()['tasks'].values()
+                              if task['state'] == 'ACQUIRED'})
+
+        first = P.collect(self.root, files=2, workers=2, batches=2,
+                          read=self.source.read, record=record)
+        self.assertEqual({kind for symbol, kind in snapshots[0] if symbol == 'BTCUSDT'},
+                         {'fundingRate', 'klines', 'markPriceKlines'})
+        self.assertEqual(len(snapshots[0]), 4)
+        second = P.collect(self.root, files=2, workers=2, batches=2,
+                           read=self.source.read, record=record)
+        self.assertEqual(second['manifest_before_sha256'], first['manifest_after_sha256'])
+        self.assertEqual(len(snapshots[1] - snapshots[0]), 4)
+        self.assertTrue(all(count == 1 for url, count in self.source.calls.items()
+                            if url.startswith(P.ARCHIVE)))
+
     def test_interrupted_original_publication_does_not_leave_a_truncated_object(self):
         raw = b'original public archive bytes'
         path = self.root/'objects'/(P.digest(raw)+'.zip')
@@ -634,6 +654,44 @@ class Acquisition(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'pit_exact_native_template_acquisition_claim'):
             P.register_native(self.root, runtime, template, **args)
         self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_variable_funding_archive_must_match_the_acquired_object(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        plan['recipe_identity']['funding_interval_hours']['BTC/USDT:USDT'] = 'ARCHIVE_EXACT'
+        manifest_path = Path(plan['raw_funding_manifest']['path'])
+        manifest = json.loads(manifest_path.read_bytes())
+        stream = manifest['download_receipt']['funding_completion']['BTC_USDT_USDT-1h-funding_rate.json']
+        state = P.load_manifest(self.root)
+        acquired = [task['originals']['archive'] for key, task in sorted(state['tasks'].items())
+                    if task['kind'] == 'fundingRate' and task['symbol'] == 'BTCUSDT']
+
+        def freeze(change):
+            pins = []
+            for month, pin in enumerate(acquired, 1):
+                relative = f'public-funding/BTCUSDT/BTCUSDT-fundingRate-2025-{month:02d}.zip'
+                copy = manifest_path.parent / relative
+                copy.write_bytes(P.pinned(pin))
+                if change:
+                    with zipfile.ZipFile(copy, 'a') as archive:
+                        archive.comment = b'different ZIP with identical settlement values'
+                pins.append(dict(path=relative, bytes=copy.stat().st_size, sha256=P.digest(copy.read_bytes())))
+            stream['official_settlement_archives'] = pins
+            raw = P.canonical(manifest)
+            manifest_path.write_bytes(raw)
+            plan['raw_funding_manifest'].update(bytes=len(raw), sha256=P.digest(raw))
+            plan['recipe_identity']['raw_funding_manifest_sha256'] = P.digest(raw)
+            template.write_bytes(P.canonical(plan))
+
+        freeze(change=True)
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_archive_changed:BTCUSDT'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+        freeze(change=False)
+        first = P.register_native(self.root, runtime, template, **args)
+        self.assertEqual(first, P.register_native(self.root, runtime, template, **args))
+        self.assertEqual(first['state'], 'READY')
 
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_exact_funding_plan_with_rehashed_changed_candle_is_rejected(self):

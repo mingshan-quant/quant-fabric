@@ -363,14 +363,18 @@ def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, war
     latest_end_ms = last_ms + 1
     for pair in pairs:
         interval = intervals[pair]
-        if type(interval) is not int or not 1 <= interval <= 24 or 24 % interval:
+        if interval == 'ARCHIVE_EXACT' and scope == 'panel':
+            tail_hours = 1
+        elif type(interval) is int and 1 <= interval <= 24 and 24 % interval == 0:
+            tail_hours = interval
+        else:
             raise ValueError(f'historical_{scope}_funding_interval')
         name = pair.replace('/', '_').replace(':', '_') + '-1h-funding_rate.json'
         stream = sources.get(name, {})
         stream_end_ms = stream.get('end_ms')
         if (stream.get('event_identity') != Funding.EVENT_IDENTITY
                 or stream.get('rate_types') != ['Regular'] or stream.get('start_ms') != first_ms
-                or type(stream_end_ms) is not int or not last_ms < stream_end_ms <= last_ms + interval * hour):
+                or type(stream_end_ms) is not int or not last_ms < stream_end_ms <= last_ms + tail_hours * hour):
             raise ValueError(f'historical_{scope}_funding_window')
         latest_end_ms = max(latest_end_ms, stream_end_ms)
     # Source bounds are half-open in milliseconds. Check them before reading
@@ -388,7 +392,13 @@ def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, war
         # The final slot must have an observed settlement even if it arrived
         # after cutoff open. The SDK still charges by original milliseconds.
         observed = [t // hour * hour for t, _, _ in events[pair]]
-        if observed != list(range(first_ms, last_ms + 1, intervals[pair] * hour)):
+        if intervals[pair] == 'ARCHIVE_EXACT':
+            name = pair.replace('/', '_').replace(':', '_') + '-1h-funding_rate.json'
+            expected = Funding.official_archive_events(data, pair, sources[name])
+            if (not observed or observed[-1] != last_ms
+                    or expected != [(stamp, rate) for stamp, rate, _ in events[pair]]):
+                raise ValueError('historical_panel_funding_archive_mismatch')
+        elif observed != list(range(first_ms, last_ms + 1, intervals[pair] * hour)):
             raise ValueError(f'historical_{scope}_funding_coverage')
         _trend_history_coverage(data, plan, as_of, required_warmup=warmup,
                                 pair=pair, funding_events=events[pair], scope=scope)
