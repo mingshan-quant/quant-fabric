@@ -19,7 +19,7 @@ import time
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from xml.sax.saxutils import escape
 import zipfile
 
@@ -156,6 +156,34 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(funding[0], [P.clock('2025-01-01T00:00:00Z'),.0001])
         self.assertEqual(out['pit_eligibility'], 'DEFER_NOT_FAILED')
         self.assertTrue(any('%E5' in url for url in self.source.calls))
+
+    def test_bounded_batches_keep_checkpoints_and_stop_on_new_retryable_failure(self):
+        self.discover()
+        keys = list(self.state()['tasks'])
+        missing = P.ARCHIVE + quote(keys[0]) + '.CHECKSUM'
+        interrupted = P.ARCHIVE + quote(keys[2]) + '.CHECKSUM'
+        self.source.failures[missing] = HTTPError(missing, 404, 'fixture missing', None, None)
+        self.source.failures[interrupted] = TimeoutError('fixture timed out')
+        first = P.collect(self.root, files=2, workers=2, batches=4, read=self.source.read)
+        self.assertEqual(first['batches'], [{'MISSING': 1, 'ACQUIRED': 1},
+                                           {'RETRYABLE_ERROR': 1, 'ACQUIRED': 1}])
+        before = self.state()['tasks']
+        self.assertEqual(first['tasks'], {'MISSING': 1, 'ACQUIRED': 2, 'RETRYABLE_ERROR': 1, 'PENDING': 5})
+        calls_before = self.source.calls.copy()
+        with self.assertRaisesRegex(ValueError, 'pit_retry_is_single_batch'):
+            P.collect(self.root, files=2, batches=2, retry=True, read=self.source.read)
+        self.assertEqual(self.source.calls, calls_before)
+
+        resumed = P.collect(self.root, files=2, workers=2, batches=4, read=self.source.read)
+        self.assertEqual(resumed['batches'], [{'ACQUIRED': 2}, {'ACQUIRED': 2}, {'ACQUIRED': 1}])
+        self.assertEqual(resumed['tasks'], {'MISSING': 1, 'ACQUIRED': 7, 'RETRYABLE_ERROR': 1})
+        after = self.state()['tasks']
+        for key in keys[:4]:
+            self.assertEqual(after[key], before[key])
+        self.assertTrue(all(self.source.calls[url] == count for url, count in calls_before.items()))
+        for key in keys:
+            checkpoint = self.root / 'receipts' / (P.digest(key.encode()) + '.json')
+            self.assertEqual(json.loads(checkpoint.read_bytes()), {'key': key, 'task': after[key]})
 
     def test_missing_and_checksum_failure_are_not_zero_funding_or_success(self):
         self.discover()

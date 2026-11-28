@@ -357,13 +357,30 @@ def _download_archive(key, read):
         return error
 
 
-def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1):
-    """Fetch a bounded batch and persist receipts through the original single writer."""
+def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1, batches=1):
+    """Run a bounded number of batches, committing each to the original manifest."""
     if type(files) is not int or files < 1:
         raise ValueError('pit_file_budget')
     if type(workers) is not int or workers < 1:
         raise ValueError('pit_worker_budget')
-    workers = min(workers, files)
+    if type(batches) is not int or batches < 1:
+        raise ValueError('pit_batch_budget')
+    if retry and batches != 1:
+        raise ValueError('pit_retry_is_single_batch')
+    reports = []
+    for _ in range(batches):
+        result, outcomes = _collect_batch(root, files=files, symbols=symbols, retry=retry,
+                                          read=read, workers=min(workers, files))
+        if batches == 1:
+            return result
+        reports.append(outcomes)
+        if outcomes.get('RETRYABLE_ERROR') or sum(outcomes.values()) < files:
+            break
+    return dict(result, batches=reports)
+
+
+def _collect_batch(root, *, files, symbols, retry, read, workers):
+    outcomes = {}
     selected = set(symbols) if symbols else None
     with locked(root) as folder:
         path = folder / 'manifest.json'
@@ -406,6 +423,8 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
                         task['failed_attempts'] = task.get('failed_attempts', 0) + 1
                         task['last_failure'] = task['error']
                     atomic(receipt, dict(key=key, task=task))
+                    outcome = task['state']
+                    outcomes[outcome] = outcomes.get(outcome, 0) + 1
         # Leave replacement originals and counters in the same task ledger.
         repairs = {daily: candidate for key, task in state['tasks'].items()
                    if not selected or task['symbol'] in selected
@@ -415,7 +434,7 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         # Rehash completed data at export/consumer use, not before every next
         # download batch. Rewrite this potentially large index only once/batch.
         atomic(path, state)
-        return summary(state)
+        return summary(state), outcomes
 
 
 def summary(state):
@@ -737,6 +756,7 @@ def main():
     download = sub.add_parser('collect')
     download.add_argument('--files', type=int, default=8)
     download.add_argument('--workers', type=int, default=1)
+    download.add_argument('--batches', type=int, default=1)
     download.add_argument('--symbols', nargs='+')
     download.add_argument('--retry', action='store_true')
     sub.add_parser('status')
@@ -753,7 +773,8 @@ def main():
     elif args.command == 'exchange-info':
         result = observe_current_exchange_info(args.root)
     elif args.command == 'collect':
-        result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry, workers=args.workers)
+        result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry,
+                         workers=args.workers, batches=args.batches)
     elif args.command == 'export-native':
         result = export_native(args.root, args.pairs)
     elif args.command == 'register-native':
