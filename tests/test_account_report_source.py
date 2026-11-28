@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from tools import account_report_source as source
+from tools import account_wallet_source as wallet_source
 from tools import r55_current_report_assemble as assembly
 
 
@@ -36,6 +37,41 @@ class Reader:
     def read(self, endpoint, params=None):
         self.calls.append((endpoint, params))
         return next(self.pages)
+
+
+class WalletObservationTest(unittest.TestCase):
+    def observe(self, rows, *, binding_value="selected"):
+        reader = Reader([rows])
+        reader.sources = [{
+            "endpoint": wallet_source.WALLET_BALANCE, "received_at": END, "bytes": 123,
+            "sha256": "a" * 64, "body_base64": "not-exported",
+        }]
+        scope = {"run_id": "run"}
+        with patch.object(source, "_reader_for", return_value=(
+                reader, scope, lambda root: (None, None, binding_value), "selected")):
+            value = wallet_source.collect("digest")
+        self.assertEqual(reader.calls, [(wallet_source.WALLET_BALANCE, {"quoteAsset": "USDT"})])
+        self.assertNotIn("body_base64", value["source_pin"])
+        return value
+
+    def test_same_account_wallet_reallocation_preserves_the_sum(self):
+        before = [
+            {"walletName": "Spot", "balance": "120.00", "activate": True},
+            {"walletName": "USDⓈ-M Futures", "balance": "200", "activate": True},
+        ]
+        after = [dict(before[0], balance="50.00"), dict(before[1], balance="270")]
+        first, second = self.observe(before), self.observe(after)
+        self.assertEqual(first["coverage"], "VENUE_RETURNED_WALLETS")
+        self.assertEqual(first["reported_wallet_rows_sum"], "320.00")
+        self.assertEqual(second["reported_wallet_rows_sum"], first["reported_wallet_rows_sum"])
+        self.assertNotEqual(second["wallets"], first["wallets"])
+
+    def test_duplicate_wallet_and_changed_selection_are_refused(self):
+        wallet = {"walletName": "Spot", "balance": "1", "activate": True}
+        with self.assertRaisesRegex(ValueError, "WALLET_DUPLICATE"):
+            self.observe([wallet, dict(wallet, walletName="spot")])
+        with self.assertRaisesRegex(ValueError, "SELECTED_CHANGED"):
+            self.observe([wallet], binding_value="new")
 
 
 class AccountIncomeTest(unittest.TestCase):

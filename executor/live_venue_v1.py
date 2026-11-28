@@ -31,6 +31,7 @@ ALLOWED={
     '/fapi/v1/userTrades':(FAPI,frozenset({'symbol','orderId','fromId','limit'})),
     '/fapi/v1/income':(FAPI,frozenset({'symbol','incomeType','startTime','endTime','page','limit'})),
     '/sapi/v1/account/apiRestrictions':(SAPI,frozenset()),
+    '/sapi/v1/asset/wallet/balance':(SAPI,frozenset({'quoteAsset'})),
 }
 
 
