@@ -20,6 +20,11 @@ EARN_PAGE = {"current": 1, "size": 100}
 EARN_FIELDS = ("totalAmountInBTC", "totalAmountInUSDT",
                "totalFlexibleAmountInBTC", "totalFlexibleAmountInUSDT",
                "totalLockedInBTC", "totalLockedInUSDT")
+DUAL_ACCOUNT = "/sapi/v1/dci/product/accounts"
+DUAL_POSITIONS = "/sapi/v1/dci/product/positions"
+DUAL_PAGE = {"pageIndex": 1, "pageSize": 100}
+DUAL_ONGOING = {"PENDING", "PURCHASE_SUCCESS", "SETTLING", "REFUNDING"}
+DUAL_FINISHED = {"SETTLED", "PURCHASE_FAIL", "REFUND_SUCCESS"}
 FUNDING_QUERY = "/sapi/v1/asset/get-funding-asset"
 FUNDING_WALLET = "Funding"
 FUNDING_ASSET_FIELDS = ("free", "locked", "freeze", "withdrawing")
@@ -45,6 +50,13 @@ class EarnReads(wallet._asset_detail_reader(BinanceReads)):
         EARN_ACCOUNT: (SAPI, frozenset()),
         EARN_FLEXIBLE: (SAPI, frozenset(EARN_PAGE)),
         EARN_LOCKED: (SAPI, frozenset(EARN_PAGE)),
+    }
+
+
+class DualInvestmentReads(wallet._asset_detail_reader(BinanceReads)):
+    _routes = {
+        DUAL_ACCOUNT: (SAPI, frozenset()),
+        DUAL_POSITIONS: (SAPI, frozenset(DUAL_PAGE)),
     }
 
 
@@ -409,6 +421,87 @@ def collect_funding(selected):
     }
 
 
+def _dual_totals(data):
+    totals = tuple(wallet._wallet_amount(data[key]) for key in ("totalAmountInBTC", "totalAmountInUSDT"))
+    if any(value < 0 for value in totals):
+        raise ValueError("ACCOUNT_REPORT_DUAL_NEGATIVE")
+    return totals
+
+
+def _dual_report(route, data):
+    try:
+        if type(data) is not dict or "code" in data:
+            raise ValueError("ACCOUNT_REPORT_DUAL_ENVELOPE")
+        if route == DUAL_ACCOUNT:
+            return {"status": "READ", "summary_nonzero": any(_dual_totals(data))}
+        rows, total = data["list"], data["total"]
+        if type(rows) is not list or type(total) is not int or not 0 <= len(rows) <= total:
+            raise ValueError("ACCOUNT_REPORT_DUAL_PAGE")
+        if len(rows) != total or len(rows) >= DUAL_PAGE["pageSize"]:
+            return {"status": "PARTIAL", "reason": "ACCOUNT_REPORT_DUAL_PAGE_INCOMPLETE"}
+        ongoing = 0
+        for row in _unique(rows, ("id",)):
+            state = row["purchaseStatus"]
+            amount = wallet._wallet_amount(row["subscriptionAmount"])
+            if state not in DUAL_ONGOING | DUAL_FINISHED or amount < 0 or (state in DUAL_ONGOING and not amount):
+                raise ValueError("ACCOUNT_REPORT_DUAL_POSITION")
+            ongoing += state in DUAL_ONGOING
+        return {"status": "READ", "position_rows": total, "ongoing_rows": ongoing}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_DUAL_SCHEMA"}
+
+
+def collect_dual_investment(selected):
+    """Capture one bounded Dual Investment observation on the selected account."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_DUAL_SELECTION")
+    reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=DualInvestmentReads)
+    if type(original) is not str or not original:
+        raise ValueError("ACCOUNT_REPORT_DUAL_BINDING")
+    steps = (("summary_before", DUAL_ACCOUNT, {}), ("positions", DUAL_POSITIONS, DUAL_PAGE),
+             ("summary_after", DUAL_ACCOUNT, {}))
+    name = f"account-dual-investment-scope-{selected}.json"
+    status, span = "UNKNOWN", None
+    with wallet._private_capture(name) as output:
+        try:
+            requests, replies, results = _observe(reader, steps, _dual_report)
+            if binding(wallet.ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            reason = "ACCOUNT_REPORT_DUAL_SOURCE_INCOMPLETE"
+            if len(reader.sources) == len(steps) and all(row["status"] == "READ" for row in results.values()):
+                times = [row[key] for row in reader.sources for key in ("monotonic_sent_ns", "monotonic_received_ns")]
+                span = times[-1] - times[0]
+                opening = _dual_totals(replies["summary_before"])
+                if times != sorted(times) or span > wallet.DETAIL_WINDOW_NS:
+                    reason = "ACCOUNT_REPORT_DUAL_WINDOW"
+                elif opening != _dual_totals(replies["summary_after"]):
+                    reason = "ACCOUNT_REPORT_DUAL_SUMMARY_MOVED"
+                elif any(opening) != bool(results["positions"]["ongoing_rows"]):
+                    reason = "ACCOUNT_REPORT_DUAL_SCOPE_DISAGREES"
+                else:
+                    reason = None
+            status = "OBSERVED" if reason is None else "PARTIAL"
+        finally:
+            receipt = {
+                "schema": "qf.account-dual-investment-scope.v1", "status": status,
+                "run_id": scope["run_id"], "selected_package_sha256": selected,
+                "binding_record_sha256": sha256(original.encode()).hexdigest(),
+                "reader_module_sha256": reader_pin, "sources": reader.sources,
+            }
+            raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+    return {key: value for key, value in receipt.items() if key != "sources"} | {
+        "scope": "CURRENT_DUAL_INVESTMENT_ONLY", "signed_get_attempts": len(requests),
+        "reason": reason, "reads": results, "monotonic_span_ns": span,
+        "whole_account_valuation": "UNKNOWN",
+        "source_pins": [wallet._source_pin(source) for source in reader.sources],
+        "private_original": {"path": str(wallet.PRIVATE_ROOT / name), "bytes": len(raw),
+                             "sha256": sha256(raw).hexdigest()},
+    }
+
+
 def main(argv):
     try:
         option, selected = argv
@@ -418,6 +511,8 @@ def main(argv):
             result = collect_earn(selected)
         elif option == "--funding-scope":
             result = collect_funding(selected)
+        elif option == "--dual-investment-scope":
+            result = collect_dual_investment(selected)
         else:
             raise ValueError("ACCOUNT_REPORT_PRODUCT_USAGE")
     except Exception as error:
