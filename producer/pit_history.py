@@ -23,6 +23,7 @@ import math
 import os
 from pathlib import Path
 import re
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -74,20 +75,37 @@ def atomic(path, value):
         stream.flush()
         os.fsync(stream.fileno())
     os.replace(temporary, path)
+    sync_directory(path.parent)
+
+
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def original(root, raw, suffix):
     key = digest(raw)
     path = Path(root) / 'objects' / (key + suffix)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        if path.read_bytes() != raw:
-            raise ValueError('pit_original_changed')
-    else:
-        with path.open('xb') as stream:
-            stream.write(raw)
-            stream.flush()
-            os.fsync(stream.fileno())
+    if not os.path.lexists(path):
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.pit-original-', delete=False) as stream:
+            staged = Path(stream.name)
+            try:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+                try:
+                    os.link(staged, path)
+                except FileExistsError:
+                    pass
+            finally:
+                staged.unlink()
+    if path.is_symlink() or not path.is_file() or path.read_bytes() != raw:
+        raise ValueError('pit_original_changed')
+    sync_directory(path.parent)
     return dict(path=str(path.resolve()), bytes=len(raw), sha256=key)
 
 
@@ -101,12 +119,19 @@ def pinned(pin):
     return raw
 
 
+class AcquisitionBusy(BlockingIOError):
+    """The original nonblocking lease belongs to another operation."""
+
+
 @contextmanager
 def locked(root):
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / '.acquire.lock').open('a') as stream:
-        fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise AcquisitionBusy('PIT_ACQUIRE_BUSY') from error
         yield root
 
 
@@ -369,6 +394,8 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         raise ValueError('pit_retry_is_single_batch')
     reports = []
     with locked(root) as folder:
+        path = folder / 'manifest.json'
+        before = digest(path.read_bytes()) if batches > 1 else None
         for _ in range(batches):
             result, outcomes = _collect_batch(folder, files=files, symbols=symbols, retry=retry,
                                               read=read, workers=min(workers, files))
@@ -377,7 +404,8 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
             reports.append(outcomes)
             if outcomes.get('RETRYABLE_ERROR') or sum(outcomes.values()) < files:
                 break
-    return dict(result, batches=reports)
+        after = digest(path.read_bytes())
+    return dict(result, batches=reports, manifest_before_sha256=before, manifest_after_sha256=after)
 
 
 def _collect_batch(folder, *, files, symbols, retry, read, workers):
@@ -773,8 +801,11 @@ def main():
     elif args.command == 'exchange-info':
         result = observe_current_exchange_info(args.root)
     elif args.command == 'collect':
-        result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry,
-                         workers=args.workers, batches=args.batches)
+        try:
+            result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry,
+                             workers=args.workers, batches=args.batches)
+        except AcquisitionBusy as error:
+            parser.exit(75, str(error) + '\n')
     elif args.command == 'export-native':
         result = export_native(args.root, args.pairs)
     elif args.command == 'register-native':

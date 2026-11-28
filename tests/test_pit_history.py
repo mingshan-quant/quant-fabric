@@ -13,6 +13,7 @@ import json
 import multiprocessing
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import threading
 import time
@@ -199,10 +200,31 @@ class Acquisition(unittest.TestCase):
             return result
 
         with patch.object(P, '_collect_batch', new=verify_lock):
-            P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read)
+            before = P.digest((self.root/'manifest.json').read_bytes())
+            result = P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read)
         self.assertEqual(checkpoints, [2, 4])
+        self.assertEqual(result['manifest_before_sha256'], before)
+        self.assertEqual(result['manifest_after_sha256'], P.digest((self.root/'manifest.json').read_bytes()))
         with P.locked(self.root):
             self.assertEqual(sum(task['state']=='PENDING' for task in self.state()['tasks'].values()), 5)
+            busy = subprocess.run([sys.executable, '-B', '-m', 'producer.pit_history',
+                                   '--root', str(self.root), 'collect', '--batches', '2'],
+                                  cwd=ROOT, capture_output=True, text=True, timeout=5)
+        self.assertEqual(busy.returncode, 75)
+        self.assertEqual(busy.stderr.strip(), 'PIT_ACQUIRE_BUSY')
+        self.assertEqual(busy.stdout, '')
+
+    def test_interrupted_original_publication_does_not_leave_a_truncated_object(self):
+        raw = b'original public archive bytes'
+        path = self.root/'objects'/(P.digest(raw)+'.zip')
+        with patch.object(P.os, 'link', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            P.original(self.root, raw, '.zip')
+        self.assertFalse(path.exists())
+        self.assertEqual(P.pinned(P.original(self.root, raw, '.zip')), raw)
+        path.write_bytes(raw[:4])
+        with self.assertRaisesRegex(ValueError, 'pit_original_changed'):
+            P.original(self.root, raw, '.zip')
+        self.assertEqual(path.read_bytes(), raw[:4])
 
     def test_missing_and_checksum_failure_are_not_zero_funding_or_success(self):
         self.discover()
