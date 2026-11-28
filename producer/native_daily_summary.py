@@ -173,10 +173,12 @@ def _op_attempt_fields(body):
             or usage.get("ranking_eligible") is not False):
         return (None,) * 5
     closed, unclosed = usage.get("closed_attempts"), usage.get("unclosed_attempts")
+    attempts = usage.get("attempts")
     coverage, gaps = usage.get("coverage"), usage.get("gaps")
     cpu, wall = (_op_seconds(usage.get(key)) for key in
                  ("observed_process_cpu_seconds", "observed_wall_seconds"))
     if (type(closed) is not int or type(unclosed) is not int or min(closed, unclosed) < 0
+            or type(attempts) is not list or len(attempts) != closed + unclosed
             or cpu is None or wall is None
             or type(gaps) is not list or any(type(gap) is not str or not gap for gap in gaps)
             or type(coverage) is not str or coverage not in {"RECORDED_ATTEMPTS_CLOSED", "GAPS"}
@@ -185,7 +187,9 @@ def _op_attempt_fields(body):
             or coverage == "RECORDED_ATTEMPTS_CLOSED" and (unclosed or gaps)
             or coverage == "GAPS" and not gaps):
         return (None,) * 5
-    return coverage, closed, unclosed, cpu, wall
+    # Bind counts to the actual receipt list. Store durations as SQLite REALs,
+    # so a large JSON integer cannot overflow SQLite's parameter binding.
+    return coverage, closed, unclosed, float(cpu), float(wall)
 
 
 def _op_index_row(db, root, row, observed_at, budget):
@@ -547,7 +551,7 @@ def _op_attempt_resources(db, now):
         receipt_blocks=row["blocks"], blocks_with_resource_usage=row["known"],
         legacy_or_invalid_resource_blocks=row["blocks"] - row["known"],
         blocks_with_gaps=row["gaps"], closed_attempts=row["closed"], unclosed_attempts=row["unclosed"],
-        observed_process_cpu_seconds=row["cpu"], observed_wall_seconds=row["wall"],
+        observed_process_cpu_seconds=_op_seconds(row["cpu"]), observed_wall_seconds=_op_seconds(row["wall"]),
         cpu_scope="PROCESS_INTERVALS_INCLUDE_CONCURRENT_PREPARATION_NOT_EXCLUSIVE_ARM_CPU",
         active_unpublished_attempts="NOT_OBSERVED_BY_TERMINAL_RECEIPTS",
         complete_work_unit_cpu_seconds="UNKNOWN", ranking_eligible=False)

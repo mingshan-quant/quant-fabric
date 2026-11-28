@@ -150,11 +150,14 @@ class OperationalSnapshot(unittest.TestCase):
 
     @staticmethod
     def resource_usage(*, gaps=False):
+        attempts = [{"start": {}, "end": {}}, {"start": {}, "end": {}}]
+        if gaps:
+            attempts.append({"start": {}, "end": None})
         return dict(schema="coarse_attempt_resources/v1",
             scope="CURRENT_PROCESS_ALL_THREADS_COARSE_ATTEMPT", includes_concurrent_preparation=True,
             coverage="GAPS" if gaps else "RECORDED_ATTEMPTS_CLOSED",
             gaps=["UNFINISHED_ATTEMPT"] if gaps else [], closed_attempts=2,
-            unclosed_attempts=1 if gaps else 0,
+            unclosed_attempts=1 if gaps else 0, attempts=attempts,
             observed_process_cpu_seconds=2.15, observed_wall_seconds=4.2,
             work_unit_cost_status="UNKNOWN", work_unit_cpu_seconds=None, ranking_eligible=False)
 
@@ -193,8 +196,9 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 1)
 
     def test_malformed_optional_resources_do_not_hide_valid_results_or_grant_complete_cost(self):
-        for replacement in ({"closed_attempts": True}, {"observed_process_cpu_seconds": float("nan")},
-                            {"unclosed_attempts": 1}, {"gaps": "not a list"},
+        for replacement in ({"closed_attempts": True}, {"closed_attempts": 2**63},
+                            {"observed_process_cpu_seconds": float("nan")},
+                            {"unclosed_attempts": 1}, {"gaps": "not a list"}, {"attempts": []},
                             {"coverage": []}, {"coverage": {}},
                             {"ranking_eligible": True}, {"work_unit_cost_status": "COMPLETE"}):
             with self.subTest(replacement=replacement):
@@ -210,7 +214,7 @@ class OperationalSnapshot(unittest.TestCase):
 
     def test_no_attempt_reserved_failure_is_explicit_unknown_not_an_economic_zero(self):
         usage = dict(self.resource_usage(gaps=True), gaps=["NO_RECORDED_ATTEMPTS"],
-                     closed_attempts=0, unclosed_attempts=0,
+                     closed_attempts=0, unclosed_attempts=0, attempts=[],
                      observed_process_cpu_seconds=0, observed_wall_seconds=0)
         self.block(failed=True, result_timing=dict(resource_usage=usage))
         observed = self.view()
@@ -220,6 +224,32 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertEqual(resources["closed_attempts"], 0)
         self.assertEqual(resources["complete_work_unit_cpu_seconds"], "UNKNOWN")
         self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 0)
+
+    def test_out_of_range_resource_count_keeps_scientific_facts(self):
+        self.block(result_timing=dict(
+            resource_usage=dict(self.resource_usage(), closed_attempts=2**63)))
+        before = self.journal.read_bytes()
+        observed = self.view()
+        self.assertEqual(observed["status"], "OBSERVED")
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 3)
+        resources = observed["performance"]["recorded_attempt_resources"]
+        self.assertEqual(resources["legacy_or_invalid_resource_blocks"], 1)
+        self.assertIsNone(resources["closed_attempts"])
+        self.assertEqual(self.journal.read_bytes(), before)
+
+    def test_large_durations_do_not_break_snapshot_or_publish_nonfinite_totals(self):
+        first = dict(self.resource_usage(), observed_process_cpu_seconds=2**63,
+                     observed_wall_seconds=1e308)
+        second = dict(self.resource_usage(), observed_wall_seconds=1e308)
+        self.block("first", {"a"*64: "REJECT"}, result_timing=dict(resource_usage=first))
+        self.block("second", {"b"*64: "REJECT"}, result_timing=dict(resource_usage=second))
+        observed = self.view()
+        self.assertEqual(observed["status"], "OBSERVED")
+        self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 2)
+        resources = observed["performance"]["recorded_attempt_resources"]
+        self.assertEqual(resources["blocks_with_resource_usage"], 2)
+        self.assertEqual(resources["observed_process_cpu_seconds"], float(2**63))
+        self.assertIsNone(resources["observed_wall_seconds"])
 
     def test_performance_aggregation_cannot_read_member_or_result_payload_columns(self):
         self.block(result_timing={"wall_seconds": 2.5, "process_cpu_seconds": 1.25})
