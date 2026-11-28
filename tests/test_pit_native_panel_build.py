@@ -51,19 +51,21 @@ class WiderPanelBuild(unittest.TestCase):
 
 class PriorYearPanel(unittest.TestCase):
     def make_plan(self, *, missing_peer_hour=False, funding_ends_at_cutoff=False,
-                  missing_settlement=False, wrong_projection=False):
+                  missing_settlement=False, wrong_projection=False, window=None,
+                  missing_cutoff=False, cutoff_delay_ms=0):
         fixture = fixtures.HostContract()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
-        start = datetime(2024, 1, 1, tzinfo=timezone.utc)
-        end = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        start, end = window or (datetime(2024, 1, 1, tzinfo=timezone.utc),
+                                datetime(2025, 1, 1, tzinfo=timezone.utc))
         hour = 3_600_000
         start_ms, end_ms = (int(t.timestamp()) * 1000 for t in (start, end))
         pairs = ['BTC/USDT:USDT', 'ETH/USDT:USDT']
         plan = fixture.plan
         identity = plan['recipe_identity']
         identity.update(strategy='QFHistoricalPanel', timeframe='1h', pairs=pairs,
-                        lookback_hours=720, rebalance_hours=168, timerange='20240101-20250101',
+                        lookback_hours=720, rebalance_hours=168,
+                        timerange=f'{start:%Y%m%d}-{end:%Y%m%d}',
                         funding_interval_hours=dict.fromkeys(pairs, 8))
         for key in ('pair', 'fast', 'slow'):
             identity.pop(key)
@@ -76,15 +78,15 @@ class PriorYearPanel(unittest.TestCase):
             str(fixture.root/'producer/research_funding_clock.py')))
         streams = {}
         funding_start = start_ms - 24 * hour
-        funding_end = end_ms + (0 if funding_ends_at_cutoff else 1)
-        times = list(range(funding_start, end_ms, 8 * hour))
-        if not funding_ends_at_cutoff:
-            times.append(end_ms)
-        if missing_settlement:
-            times.pop(200)
+        funding_end = end_ms + (0 if funding_ends_at_cutoff else 8 * hour if cutoff_delay_ms else 1)
         for pair in pairs:
             coin = pair.split('/')[0]
             prefix = coin + '_USDT_USDT-'
+            times = list(range(funding_start, end_ms, 8 * hour))
+            if not funding_ends_at_cutoff and not (missing_cutoff and coin == 'ETH'):
+                times.append(end_ms + (cutoff_delay_ms if coin == 'ETH' else 0))
+            if missing_settlement:
+                times.pop(len(times) // 2)
             for suffix, warmup in (('1h-futures', 721), ('1h-mark', 24)):
                 rows = [[t, 100, 100, 100, 100, int(t < end_ms)]
                         for t in range(start_ms - warmup * hour, end_ms + 1, hour)]
@@ -96,14 +98,16 @@ class PriorYearPanel(unittest.TestCase):
                 plan['data_files'][name] = fixture.pin(path, path=False)
             name = prefix + '1h-funding_rate.json'
             path = fixture.data/'futures'/(name + '.gz')
-            projected = [[t, .001] for t in times]
+            projected = [[t // hour * hour, .001] for t in times]
             if wrong_projection and coin == 'ETH':
                 projected[200][1] = .002
             path.write_bytes(gzip.compress(json.dumps(projected).encode(), mtime=0))
             plan['data_files'][path.name] = fixture.pin(path, path=False)
             pages = []
             cursor = funding_start
-            for partition in (times[:1000], times[999:]):
+            for partition in (times[:1000], times[999:] if len(times) >= 1000 else []):
+                if not partition:
+                    continue
                 relative = f'public-funding/{coin}USDT/{cursor}.json'
                 page = fixture.data/relative
                 fixture.write(page, [dict(symbol=coin+'USDT', fundingTime=t, rateType='Regular',
@@ -122,6 +126,125 @@ class PriorYearPanel(unittest.TestCase):
         fixture.write(fixture.plan_path, plan)
         fixture.spec['inputs']['plan'] = fixture.pin(fixture.plan_path)
         return fixture, end_ms
+
+    def test_frozen_subannual_panel_reaches_native_preparation(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        fixture, cutoff = self.make_plan(window=(start, end))
+        fixture.spec.update(as_of=end.isoformat(), ready_at=end.isoformat())
+        fixture.register()
+        pointer = N.prepare(fixture.root, fixture.name, fixture.spec)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        contract = request['binding']['research_funding_clock']['contract']
+        self.assertEqual([rows[-1][0] for rows in funding.load_events(contract).values()],
+                         [cutoff, cutoff])
+        self.assertEqual(request['argv'][request['argv'].index('--timerange')+1],
+                         '20260201-20260228')
+
+    def test_funded_panel_rejects_a_missing_cutoff_with_a_consistent_manifest(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        fixture, _ = self.make_plan(window=(start, end), missing_cutoff=True)
+        fixture.spec.update(as_of=end.isoformat(), ready_at=end.isoformat())
+        fixture.register()
+        with self.assertRaisesRegex(ValueError, 'historical_panel_funding_coverage'):
+            N.prepare(fixture.root, fixture.name, fixture.spec)
+        self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
+
+    def test_immature_short_panel_without_raw_funding_is_rejected_before_preparation(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        fixture, _ = self.make_plan(window=(start, end))
+        del fixture.plan['raw_funding_manifest']
+        del fixture.plan['recipe_identity']['raw_funding_manifest_sha256']
+        del fixture.plan['source_files']['producer/research_funding_clock.py']
+        fixture.write(fixture.plan_path, fixture.plan)
+        fixture.spec.update(as_of=start.isoformat(), ready_at=start.isoformat())
+        fixture.spec['inputs']['plan'] = fixture.pin(fixture.plan_path)
+        fixture.register()
+        with self.assertRaisesRegex(ValueError, 'historical_frozen_recipe'):
+            N.prepare(fixture.root, fixture.name, fixture.spec)
+        self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
+
+    def test_panel_sdk_exit_charges_exact_but_not_late_cutoff(self):
+        from types import SimpleNamespace
+        from freqtrade.enums import TradingMode
+        from freqtrade.exchange import Exchange
+        from freqtrade.optimize.backtesting import Backtesting
+        from freqtrade.persistence import LocalTrade
+
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        fixture, cutoff = self.make_plan(window=(start, end), cutoff_delay_ms=3)
+        as_of = end + timedelta(hours=8)
+        fixture.spec.update(as_of=as_of.isoformat(), ready_at=as_of.isoformat())
+        fixture.register()
+        pointer = N.prepare(fixture.root, fixture.name, fixture.spec)
+        request = json.loads(Path(pointer['request']['path']).read_bytes())
+        contract = request['binding']['research_funding_clock']['contract']
+        self.assertEqual([rows[-1][0] for rows in funding.load_events(contract).values()],
+                         [cutoff, cutoff + 3])
+        with patch.object(Backtesting, '_load_bt_data_detail'):
+            adapter = funding.install(contract)
+            try:
+                engine = Backtesting.__new__(Backtesting)
+                engine.config = {'datadir': str(fixture.data)}
+                engine.pairlists = SimpleNamespace(whitelist=list(contract['pairs']))
+                engine.exchange = Exchange.__new__(Exchange)
+                engine.exchange._exchange_ws = None
+                engine.trading_mode = TradingMode.FUTURES
+                engine._load_bt_data_detail()
+                for pair, close_profit in zip(contract['pairs'], (-.2, 0.)):
+                    trade = LocalTrade(pair=pair, amount=2., is_short=False,
+                                       open_date=end-timedelta(hours=1), open_rate=100.,
+                                       stake_amount=200., fee_open=0., fee_close=0.,
+                                       exchange='binance', trading_mode=TradingMode.FUTURES)
+                    engine._run_funding_fees(trade, end, force=True)
+                    self.assertAlmostEqual(trade.calc_profit(100.), close_profit)
+                    engine._run_funding_fees(trade, end+timedelta(milliseconds=3), force=True)
+                    self.assertAlmostEqual(trade.calc_profit(100.), -.2)
+            finally:
+                adapter['restore']()
+
+    def test_extended_funding_proof_cannot_read_past_as_of_or_into_reserved_data(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        for defect, reason in (('as_of', 'historical_window_not_mature'),
+                               ('reserved', 'historical_panel_reserved_window')):
+            with self.subTest(defect=defect):
+                fixture, _ = self.make_plan(window=(start, end), cutoff_delay_ms=3)
+                as_of = end if defect == 'as_of' else end + timedelta(hours=8)
+                fixture.spec.update(as_of=as_of.isoformat(), ready_at=as_of.isoformat())
+                fixture.register()
+                interval = (end+timedelta(milliseconds=1), end+timedelta(hours=1))
+                reserved = {'proof-tail': interval} if defect == 'reserved' else {}
+                with patch('continuing_plan.research_reserved_windows', return_value=reserved):
+                    with patch.object(funding, 'make_binding') as bind:
+                        with self.assertRaisesRegex(ValueError, reason):
+                            N.prepare(fixture.root, fixture.name, fixture.spec)
+                        bind.assert_not_called()
+                self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
+
+    def test_frozen_subannual_panel_keeps_maturity_funding_and_reserved_checks(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        for defect, cause in (
+            ('maturity', 'historical_window_not_mature'),
+            ('missing_settlement', 'historical_panel_funding_coverage'),
+            ('reserved', 'historical_panel_reserved_window'),
+        ):
+            with self.subTest(defect=defect):
+                fixture, _ = self.make_plan(window=(start, end),
+                                            missing_settlement=defect == 'missing_settlement')
+                as_of = end - timedelta(seconds=1) if defect == 'maturity' else end
+                fixture.spec.update(as_of=as_of.isoformat(), ready_at=as_of.isoformat())
+                fixture.register()
+                blocked = (start - timedelta(hours=721), start - timedelta(hours=720))
+                reserved = {'warmup-fixture': blocked} if defect == 'reserved' else {}
+                with patch('continuing_plan.research_reserved_windows', return_value=reserved):
+                    with self.assertRaisesRegex(ValueError, cause):
+                        N.prepare(fixture.root, fixture.name, fixture.spec)
+                self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
 
     def test_earlier_civil_year_binds_every_peer_and_exact_cutoff_settlement(self):
         fixture, cutoff = self.make_plan()

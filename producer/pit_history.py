@@ -552,6 +552,10 @@ def register_native(root, runtime, template, *, hypothesis, as_of):
         raise ValueError('pit_native_template_contract')
     if not N._frozen_history_window(plan, 'NATIVE_RULE_BACKTEST'):
         raise ValueError('pit_existing_frozen_window_required')
+    # This archive exporter has hourly rate data only. It cannot replace the
+    # pinned data root or sources of a separately prepared exact-funding plan.
+    if plan.get('raw_funding_manifest') is not None:
+        raise ValueError('pit_archive_projection_has_no_exact_settlement_marks')
     state = load_manifest(root, recover=True)
     start, end = [int(datetime.strptime(v, '%Y%m%d').replace(tzinfo=timezone.utc).timestamp()*1000)
                   for v in identity['timerange'].split('-')]

@@ -385,6 +385,20 @@ class Acquisition(unittest.TestCase):
                 P.register_native(self.root,self.root/'runtime',template,hypothesis='INVALID',as_of='2026-01-02T00:00:00Z')
         self.assertFalse((self.root/'runtime/records/qfthin_research.jsonl').exists())
 
+    def test_archive_registration_cannot_replace_prepared_exact_funding(self):
+        template = self.template()
+        plan = json.loads(template.read_bytes())
+        plan['recipe_identity']['timerange'] = '20260201-20260228'
+        plan.update(warmup_bars=721, raw_funding_manifest={'sha256': 'a' * 64},
+                    backtest_valuation_grid=dict(start='2026-02-01T00:00:00Z',
+                        end='2026-02-28T00:00:00Z', step_seconds=86400))
+        template.write_bytes(P.canonical(plan))
+        runtime = self.root / 'runtime'
+        with self.assertRaisesRegex(ValueError, 'pit_archive_projection_has_no_exact_settlement_marks'):
+            P.register_native(self.root, runtime, template, hypothesis='exact funding input',
+                              as_of='2026-03-01T00:00:00Z')
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_full_fixture_uses_existing_ready_reader_and_reuses_registration(self):
         template,runtime,args=self.full_input()
