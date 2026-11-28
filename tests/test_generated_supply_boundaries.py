@@ -839,7 +839,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         old, _, _ = self.ended_declaration()
         valid = self.archive_source("20261001", "20261015")
         missing = self.archive_source("20261018", "20261102", missing_mark=True)
-        added = self.archive_source("20261104", "20261120")
+        later_gap = self.archive_source("20261104", "20261120", gap=True)
+        added = self.archive_source("20260901", "20260915")
         policy = supply.core.load(self.archive_policy(old, [valid, missing]))["generated_archive_supply"]
         scope = "a" * 64
         previous = supply._next_archive_space(self.root, policy, {}, scope)
@@ -847,17 +848,27 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         old_path = (self.root / "records/native-generated-archive" /
                     supply.core.digest(policy) / "1/UNAVAILABLE.json")
         receipt = old_path.read_bytes()
-        extended = dict(policy, sources=[valid, missing, added])
         changed_receipt = dict(json.loads(receipt), source_sha256=added["sha256"])
         old_path.write_bytes(supply.core.canonical(changed_receipt))
+        intermediate = dict(policy, sources=[valid, missing, later_gap])
         with self.assertRaisesRegex(ValueError, "coarse_archive_unavailable_receipt"):
-            supply._next_archive_space(self.root, extended, previous, scope)
+            supply._next_archive_space(self.root, intermediate, previous, scope)
         old_path.write_bytes(receipt)
+        # This append produces only a gap receipt, so the SPACE cursor still
+        # belongs to the original policy when another source is appended.
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            self.assertIsNone(supply._next_archive_space(self.root, intermediate, previous, scope))
+        self.assertEqual([call.args[1] for call in read.call_args_list], [later_gap])
+        intermediate_path = (self.root / "records/native-generated-archive" /
+                             supply.core.digest(intermediate) / "2/UNAVAILABLE.json")
+        intermediate_receipt = intermediate_path.read_bytes()
+        extended = dict(intermediate, sources=[*intermediate["sources"], added])
         with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
             resumed = supply._next_archive_space(self.root, extended, previous, scope)
         self.assertEqual([call.args[1] for call in read.call_args_list], [added])
-        self.assertEqual(resumed["archive_slot"]["index"], 2)
+        self.assertEqual(resumed["archive_slot"]["index"], 3)
         self.assertEqual(old_path.read_bytes(), receipt)
+        self.assertEqual(intermediate_path.read_bytes(), intermediate_receipt)
         self.assertFalse((self.root / "records/native-generated-archive" /
                           supply.core.digest(extended) / "1/UNAVAILABLE.json").exists())
 

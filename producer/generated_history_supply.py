@@ -1729,13 +1729,11 @@ def _archive_payload(root, source_pin, manifest, pair, warmup, start, end, cover
     return funding, payload, files
 
 
-def _archive_prefix_sources(policy, previous_sha):
-    """An exact policy prefix permits continuity; changes to other fields do not."""
+def _archive_policy_prefixes(policy):
+    """Hash shorter source lists with every other policy field unchanged."""
     sources = policy["sources"]
     for length in range(len(sources) - 1, 0, -1):
-        if core.digest(dict(policy, sources=sources[:length])) == previous_sha:
-            return length
-    return 0
+        yield length, core.digest(dict(policy, sources=sources[:length]))
 
 
 def _archive_slot(policy, old):
@@ -1757,8 +1755,12 @@ def _archive_slot(policy, old):
     previous_count = 0
     if prior:
         previous_sha = prior["policy_sha256"]
-        previous_count = (count if previous_sha == policy_sha else
-                          _archive_prefix_sources(policy, previous_sha) * len(markets))
+        if previous_sha == policy_sha:
+            previous_count = count
+        else:
+            previous_sources = next((length for length, digest in _archive_policy_prefixes(policy)
+                                     if digest == previous_sha), 0)
+            previous_count = previous_sources * len(markets)
     if previous_count:
         index = prior.get("next_index", prior["index"] + 1)
         if index > previous_count:
@@ -1906,8 +1908,14 @@ def _next_archive_space(root, policy, old_space, scope):
     policy_sha, next_index, markets, waits = position
     count = len(policy["sources"]) * len(markets)
     previous_sha = (old_space.get("archive_slot") or {}).get("policy_sha256")
-    previous_count = (_archive_prefix_sources(policy, previous_sha) * len(markets)
-                      if previous_sha and previous_sha != policy_sha else 0)
+    previous_policies = []
+    if previous_sha and previous_sha != policy_sha:
+        for length, digest in _archive_policy_prefixes(policy):
+            previous_policies.append((length * len(markets), digest))
+            if digest == previous_sha:
+                break
+        else:
+            previous_policies.clear()
     receipts = Path("records/native-generated-archive")
     # Retry earlier reservations without rewinding the never-attempted suffix.
     # Both are frozen input order; availability cannot select by returns.
@@ -1919,13 +1927,16 @@ def _next_archive_space(root, policy, old_space, scope):
                         source_sha256=policy["sources"][source_index]["sha256"])
         receipt = paths._safe(root, receipts / policy_sha / str(index) / "UNAVAILABLE.json")
         skipped = core.load(receipt, None)
-        if skipped is None and index < previous_count:
-            # A completed prefix can end with immutable gaps after its last
-            # runnable slot. Reuse those original receipts without rescanning.
-            previous_receipt = paths._safe(root, receipts / previous_sha / str(index) / "UNAVAILABLE.json")
-            skipped = core.load(previous_receipt, None)
+        # A prefix can record immutable gaps without publishing another SPACE.
+        # Check each matching prefix since the last runnable slot.
+        for previous_count, digest in previous_policies:
             if skipped is not None:
-                identity["policy_sha256"] = previous_sha
+                break
+            if index < previous_count:
+                previous_receipt = paths._safe(root, receipts / digest / str(index) / "UNAVAILABLE.json")
+                skipped = core.load(previous_receipt, None)
+                if skipped is not None:
+                    identity["policy_sha256"] = digest
         if skipped is None:
             try:
                 following = _archive_space(root, policy, slot, scope)
