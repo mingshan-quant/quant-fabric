@@ -47,9 +47,20 @@ class PublicArchive(unittest.TestCase):
 from hashlib import sha256
 from pathlib import Path
 assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
-assert sys.argv[3:] == ['collect', '--files', '1', '--workers', '1', '--batches', '2']
+assert sys.argv[3:10] == ['collect', '--files', '1', '--workers', '1', '--batches', '2']
+assert sys.argv[10]=='--host-receipt' and sys.argv[12]=='--host-attempt'
+receipt=Path(sys.argv[11])
+attempt=sys.argv[13]
+def publish(code,result=None):
+    body={'attempt':attempt,'exit_code':code}
+    if result is not None: body['result']=result
+    receipt.parent.mkdir(parents=True,exist_ok=True)
+    draft=receipt.with_suffix('.new')
+    draft.write_text(json.dumps(body))
+    os.replace(draft,receipt)
 manifest=Path(sys.argv[2])/'manifest.json'
 if (manifest.parent/'busy').exists():
+    publish(75)
     sys.exit(75)
 before=manifest.read_bytes()
 value=json.loads(before)
@@ -60,11 +71,11 @@ path=manifest.with_suffix('.new')
 path.write_text(json.dumps(value))
 os.replace(path, manifest)
 status = 'RETRYABLE_ERROR' if value.get('error') else 'ACQUIRED'
-print(json.dumps({'batches':[{status:1}, {status:1}],
-                  'manifest_before_sha256':sha256(before).hexdigest(),
-                  'manifest_after_sha256':sha256(manifest.read_bytes()).hexdigest(),
-                  'tasks':{'ACQUIRED':value['acquired'],'PENDING':limit-value['acquired'],
-                           'RETRYABLE_ERROR':int(bool(value.get('error')))}}))
+publish(0,{'batches':[{status:1}, {status:1}],
+           'manifest_before_sha256':sha256(before).hexdigest(),
+           'manifest_after_sha256':sha256(manifest.read_bytes()).hexdigest(),
+           'tasks':{'ACQUIRED':value['acquired'],'PENDING':limit-value['acquired'],
+                    'RETRYABLE_ERROR':int(bool(value.get('error')))}})
 """)
   self.manifest=self.root/'manifest.json'
   self.manifest.write_text('{"acquired":0}')
@@ -163,17 +174,36 @@ print(json.dumps({'batches':[{status:1}, {status:1}],
   self.assertFalse(self.state['pit_archive']['last']['contiguous_with_previous'])
   self.assertEqual(json.loads(self.manifest.read_bytes())['acquired'],6)
 
- def test_restart_marks_unobserved_child_without_claiming_a_contiguous_result(self):
+ def test_restart_without_the_original_receipt_cannot_launch_a_new_attempt(self):
   job=self.monitor()
   self.tick(job);self.finish(job)
-  self.state['pit_archive'].update(phase='STARTING',next_at=self.now+120)
+  self.state['pit_archive'].update(phase='STARTING',attempt='e'*64,next_at=self.now+120)
   resumed=self.monitor()
   self.tick(resumed)
   self.assertIsNone(resumed.child)
   self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.now+=240
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+
+ def test_restart_recovers_failure_before_launching_again_and_observes_new_backoff(self):
+  self.manifest.write_text('{"acquired":0,"error":true}')
+  first=self.monitor()
+  self.tick(first)
+  start=self.state['pit_archive']['attempt']
+  self.assertEqual(first.child.wait(timeout=6),0)
+  first.child.communicate()
+  self.assertEqual(self.state['pit_archive']['phase'],'STARTING')
   self.now+=120
-  self.tick(resumed);self.finish(resumed)
-  self.assertFalse(self.state['pit_archive']['last']['contiguous_with_previous'])
+  resumed=self.monitor()
+  self.tick(resumed)
+  active=self.state['pit_archive']
+  self.assertEqual(active['phase'],'WAIT_NEXT_AFTER_ERROR')
+  self.assertEqual(active['last']['attempt'],start)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(active['next_at'],self.now+120)
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
 
  def test_signer_control_archive_is_exact_and_invalid_input_fails_closed(self):
   raw=b'{"schema_version":1,"pause_new":false,"pause_upload":false}'

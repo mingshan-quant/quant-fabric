@@ -132,6 +132,7 @@ class PublicPIT:
   area=(Path.home()/'.local/state/quant-fabric').resolve()
   need(self.root.is_relative_to(area) and self.root.resolve(strict=True)==self.root,'pit_host_original_root')
   self.source=HERE/'pit_history.py'
+  self.receipt=HERE/'runtime-state/PIT_LAST_COLLECT.json'
   self.pin=policy['source_sha256']
   need(type(self.pin)is str and re.fullmatch('[a-f0-9]{64}',self.pin),'pit_host_source_pin')
   self.policy=policy
@@ -154,16 +155,64 @@ class PublicPIT:
   self.state['pit_archive']=dict(self.state.get('pit_archive',{}),**fields)
   self.persist(self.state)
 
+ def result(self,prior):
+  try:
+   with os.fdopen(os.open(self.receipt,os.O_RDONLY|os.O_NOFOLLOW),'rb')as source:
+    stat_result=os.fstat(source.fileno())
+    need(stat.S_ISREG(stat_result.st_mode) and 0<stat_result.st_size<=16384,'pit_host_receipt_file')
+    value=strict_json(source.read(16385))
+  except FileNotFoundError:return None
+  attempt=prior.get('attempt')
+  if type(attempt)is not str or not re.fullmatch('[a-f0-9]{64}',attempt):return None
+  if type(value)is not dict or value.get('attempt')!=attempt:return None
+  need(type(value['exit_code'])is int and value['exit_code']in (0,75),'pit_host_receipt_code')
+  return value
+
+ def finish(self,prior,receipt,now):
+  code=receipt['exit_code']
+  if code==75:
+   self.save(phase='WAIT_LOCK',exit_code=code,next_at=now+self.policy['interval_seconds'],blocked_on=None)
+   return
+  result=receipt['result']
+  tasks=result['tasks']
+  batches=result['batches']
+  before=result['manifest_before_sha256']
+  after=result['manifest_after_sha256']
+  need(type(tasks)is dict and type(batches)is list and 0<len(batches)<=self.policy['batches']
+       and all(type(batch)is dict for batch in batches)
+       and all(type(value)is str and re.fullmatch('[a-f0-9]{64}',value)for value in (before,after)),
+       'pit_host_batch_result')
+  postimage=self.manifest()
+  aligned=postimage['sha256']==after
+  last=prior.get('last')or {}
+  contiguous=(last.get('after',{}).get('sha256')==before and not last.get('after_observed_differs')
+              and not prior.get('unobserved_child'))
+  observed=dict(attempt=prior['attempt'],started_at=prior['started_at'],finished_at=now,
+                before={'sha256':before},after={'sha256':after},after_observed_differs=not aligned,
+                contiguous_with_previous=bool(contiguous),batches=batches,tasks=tasks)
+  drained=aligned and not tasks.get('PENDING')
+  failed=any(batch.get('RETRYABLE_ERROR')for batch in batches)
+  if drained:phase='DRAINED_WITH_RETRYABLE'if tasks.get('RETRYABLE_ERROR')else'DRAINED'
+  else:phase='WAIT_NEXT_AFTER_ERROR'if failed else'WAIT_NEXT'
+  self.save(phase=phase,last=observed,previous=prior.get('last'),exit_code=0,last_error=None,
+            next_at=now+self.policy['interval_seconds'] if failed else prior['next_at'],
+            blocked_on=postimage if drained else None,unobserved_child=False)
+
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
   if self.child is not None:
    code=self.child.poll()
    if code is None:return
-   stdout,stderr=self.child.communicate()
+   _,stderr=self.child.communicate()
    self.child=None
-   if code==75:
-    self.save(phase='WAIT_LOCK',exit_code=code,next_at=now+self.policy['interval_seconds'],blocked_on=None)
+   if code in (0,75):
+    receipt=self.result(prior)
+    if receipt is None:
+     self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
+    else:
+     need(receipt['exit_code']==code,'pit_host_child_exit_receipt')
+     self.finish(prior,receipt,now)
     return
    if code:
     observed=self.manifest()
@@ -171,32 +220,11 @@ class PublicPIT:
     self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
               last_error=stderr[-2048:].decode(errors='replace'))
     return
-   result=strict_json(stdout)
-   tasks=result['tasks']
-   batches=result['batches']
-   before=result['manifest_before_sha256']
-   after=result['manifest_after_sha256']
-   need(type(tasks)is dict and type(batches)is list and 0<len(batches)<=self.policy['batches']
-        and all(type(batch)is dict for batch in batches)
-        and all(type(value)is str and re.fullmatch('[a-f0-9]{64}',value)for value in (before,after)),
-        'pit_host_batch_result')
-   postimage=self.manifest()
-   aligned=postimage['sha256']==after
-   last=prior.get('last')or {}
-   contiguous=(last.get('after',{}).get('sha256')==before and not last.get('after_observed_differs')
-               and not prior.get('unobserved_child'))
-   observed=dict(started_at=prior['started_at'],finished_at=now,before={'sha256':before},after={'sha256':after},
-                 after_observed_differs=not aligned,contiguous_with_previous=bool(contiguous),
-                 batches=batches,tasks=tasks)
-   drained=aligned and not tasks.get('PENDING')
-   if drained:phase='DRAINED_WITH_RETRYABLE'if tasks.get('RETRYABLE_ERROR')else'DRAINED'
-   else:phase='WAIT_NEXT_AFTER_ERROR'if any(batch.get('RETRYABLE_ERROR')for batch in batches)else'WAIT_NEXT'
-   self.save(phase=phase,last=observed,previous=prior.get('last'),exit_code=0,last_error=None,
-             blocked_on=postimage if drained else None,unobserved_child=False)
+  if prior.get('phase')in ('STARTING','UNKNOWN_ORPHANED'):
+   receipt=self.result(prior)
+   if receipt is not None:self.finish(prior,receipt,now)
+   elif prior['phase']=='STARTING':self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
    return
-  if prior.get('phase')=='STARTING':
-   self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
-   prior=self.state['pit_archive']
   if now<prior.get('next_at',0):return
   blocked=prior.get('blocked_on')
   if blocked:
@@ -221,8 +249,11 @@ class PublicPIT:
    args=[sys.executable,'-I','-B','-c',raw.decode(),'--root',str(self.root),'collect']
    for key in ('files','workers','batches'):
     args.extend(('--'+key,str(self.policy[key])))
+   hint=self.manifest()
+   attempt=sha(wire({'root':str(self.root),'source':self.pin,'started_at':now,'manifest':hint}))
+   args.extend(('--host-receipt',str(self.receipt),'--host-attempt',attempt))
    self.save(phase='STARTING',started_at=now,next_at=now+self.policy['interval_seconds'],
-             launch_hint=self.manifest(),blocked_on=None)
+             launch_hint=hint,attempt=attempt,blocked_on=None)
   # Only the frozen public reader is inherited. No host key, process environment or shell.
   self.child=subprocess.Popen(args,cwd=self.root,env={'PATH':os.defpath},stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
