@@ -83,6 +83,10 @@ class CurrentDevelopment(unittest.TestCase):
         old=I.resolve(self.root,{'input_version':self.old_input})
         current=I.resolve(self.root,{'input_version':self.version})
         self.assertEqual(old['rules']['ranges']['out_of_sample_reserved'],C.H.OLD_OOS)
+        manifest = I.version_path(self.root, self.version, native=True) / 'MANIFEST.json'
+        self.assertEqual(I.committed_native_inputs(self.root)[-1],
+            (dict(path=str(manifest), bytes=manifest.stat().st_size, sha256=S.file_hash(manifest)),
+             '20251101-20261106'))
         self.assertEqual(current['rules']['ranges']['out_of_sample_reserved'],'20261107-20261121')
         self.assertEqual(current['manifest']['identity']['timerange'],'20251101-20261106')
         self.assertEqual(current['research_configuration']['schema_version'],2)

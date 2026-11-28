@@ -1379,7 +1379,8 @@ def _validate_automatic_space(root, value):
         raise ValueError("coarse_automatic_profile_limits")
     if "archive_slot" in value:
         slot = value["archive_slot"]
-        if (type(slot) is not dict or set(slot) - {"next_index", "reserved_waits"} != {"policy_sha256", "index"}
+        if (type(slot) is not dict or set(slot) - {"next_index", "reserved_waits", "published_inputs"} != {"policy_sha256", "index"}
+                or ("published_inputs" in slot and slot["published_inputs"] is not True)
                 or not re.fullmatch(r"[a-f0-9]{64}", str(slot["policy_sha256"]))
                 or type(slot["index"]) is not int or slot["index"] < 0):
             raise ValueError("coarse_archive_slot")
@@ -1766,12 +1767,70 @@ def _archive_slot(policy, old):
         if index > previous_count:
             raise ValueError("coarse_archive_slot")
         waits = dict(prior.get("reserved_waits", {}))
+    elif prior and prior.get("published_inputs"):
+        raise ValueError("coarse_archive_publication_prefix")
     else:
         index, waits = 0, {}
     return (policy_sha, index, markets, waits) if index < count or waits else None
 
 
-def _archive_space(root, policy, slot, scope):
+def _published_archive_sources(root, archive, old_space):
+    """Derive an append-only suffix from the native publisher's commit chain."""
+    from input_versions import committed_native_inputs
+
+    publications = committed_native_inputs(root)
+    if not publications:
+        return archive, {}
+    start_buffer = timedelta(days=archive.get("start_buffer_days", 0))
+    exit_buffer = timedelta(days=archive["exit_buffer_days"])
+    now = datetime.now(timezone.utc)
+
+    def bounds(window):
+        return tuple(datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc)
+                     for day in window.split("-"))
+
+    windows = {_read(root, pin)["identity"]["timerange"] for pin in archive["sources"]}
+    occupied = [(left + start_buffer, right - exit_buffer)
+                for left, right in map(bounds, windows)]
+    pins, published_starts = [], {}
+    for pin, window in publications:
+        left, right = bounds(window)
+        if right > now:
+            raise ValueError("coarse_published_archive_not_closed")
+        start, end = left + start_buffer, right - exit_buffer
+        # An expanding publisher can repeat the old history in its raw file.
+        # Offer only its unexamined suffix, independent of all outcomes.
+        start = max([start] + [until for since, until in occupied if since < end and start < until])
+        if window in windows or start >= end:
+            continue
+        windows.add(window)
+        occupied.append((start, end))
+        pins.append(pin)
+        published_starts[pin["sha256"]] = start
+    if not pins:
+        return archive, {}
+    derived = dict(archive, sources=[*archive["sources"], *pins])
+    old = old_space.get("archive_slot")
+    if old is not None:
+        identities = chain([core.digest(derived)], (digest for _, digest in _archive_policy_prefixes(derived)))
+        if old["policy_sha256"] not in identities:
+            raise ValueError("coarse_archive_publication_prefix")
+    return derived, published_starts
+
+
+def _bind_published_archive_runner(template):
+    """Freeze the loaded runner in a new plan, leaving old templates untouched."""
+    source = Path(history.__file__).resolve().parents[1]
+    if not (source / "NODE_SOURCE_MANIFEST.json").is_file():
+        return
+    runner = "producer/freqai_historical_run.py"
+    installed = node_runtime_v1._local_source_contract(source)["files"][runner]
+    if installed["git_path"] != runner or runner not in template["source_files"]:
+        raise ValueError("coarse_archive_runner_source")
+    template["source_files"][runner] = {key: installed[key] for key in ("bytes", "sha256")}
+
+
+def _archive_space(root, policy, slot, scope, *, published_start=None):
     """Build one immutable SPACE from reviewed originals, without evaluating returns."""
     policy_sha, index, markets = slot
     windows = [_read(root, pin)["identity"]["timerange"] for pin in policy["sources"]]
@@ -1798,6 +1857,11 @@ def _archive_space(root, policy, slot, scope):
         raise ValueError("coarse_archive_window")
     start = archive_start + timedelta(days=start_buffer)
     template = _read(root, market["template"])
+    if published_start is not None:
+        if not start <= published_start < end:
+            raise ValueError("coarse_published_archive_window")
+        start = published_start
+        _bind_published_archive_runner(template)
     pair = symbol[:-4] + "/USDT:USDT"
     identity = template["recipe_identity"]
     if identity["pair"] != pair or identity["timeframe"] != "1h":
@@ -1832,7 +1896,9 @@ def _archive_space(root, policy, slot, scope):
     if type(days) is not int or days < 0:
         raise ValueError("coarse_archive_preheat")
     name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
-    fee_source = manifest["download_receipt"]["funding_completion"].get(name)
+    receipt = manifest["download_receipt"]
+    clocks = receipt.get("funding_completion", {}) if published_start is not None else receipt["funding_completion"]
+    fee_source = clocks.get(name)
     archived_start = min(earliest, archive_start - timedelta(days=days))
     archived_end = cutoff
     if fee_source and "start_ms" in fee_source:
@@ -1901,7 +1967,7 @@ def _archive_space(root, policy, slot, scope):
                 archive_slot=dict(policy_sha256=policy_sha, index=index))
 
 
-def _next_archive_space(root, policy, old_space, scope):
+def _next_archive_space(root, policy, old_space, scope, *, published=None):
     position = _archive_slot(policy, old_space)
     if position is None:
         return None
@@ -1939,7 +2005,11 @@ def _next_archive_space(root, policy, old_space, scope):
                     identity["policy_sha256"] = digest
         if skipped is None:
             try:
-                following = _archive_space(root, policy, slot, scope)
+                if published and identity["source_sha256"] in published:
+                    following = _archive_space(root, policy, slot, scope,
+                                               published_start=published[identity["source_sha256"]])
+                else:
+                    following = _archive_space(root, policy, slot, scope)
             except _ArchiveReserved as error:
                 waits[str(index)] = str(error)
                 continue
@@ -1949,6 +2019,8 @@ def _next_archive_space(root, policy, old_space, scope):
                     _coarse_seal(root, receipt, dict(identity, reason=str(error)))
             else:
                 waits.pop(str(index), None)
+                if published:
+                    following["archive_slot"]["published_inputs"] = True
                 if waits or next_index > index + 1:
                     following["archive_slot"].update(next_index=next_index, reserved_waits=waits)
                 return following
@@ -1985,13 +2057,14 @@ def _automatic_continuation(root, request, request_sha, current):
         except ValueError:
             # Keep fine work ahead of diagnosing a malformed successor policy.
             archive_exhausted = False
-        if archive_exhausted:
+        if archive_exhausted and core.state_locked(root).get("native_input_publication_base") is None:
             return None
     if research.next_registered_evaluation(root) is not None:
         return None
     if digest in edges:
         return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=current["scope"])
-    next_space = _next_archive_space(root, archive, old_space, current["scope"])
+    archive, published = _published_archive_sources(root, archive, old_space)
+    next_space = _next_archive_space(root, archive, old_space, current["scope"], published=published)
     if next_space in (None, COARSE_WAIT):
         return next_space
     return _activate_automatic_successor(root, next_space, request_sha, previous_scope=current["scope"])
