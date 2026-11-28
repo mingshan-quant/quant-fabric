@@ -80,9 +80,14 @@ def book(sig_r, ok_r, q, min_n):
     idx = np.flatnonzero(ok_r & np.isfinite(sig_r))
     if idx.size < max(min_n, 2):
         return None
+    v = sig_r[idx]
+    if v.max() == v.min():                     # native: no target when every score ties
+        return None
     k = max(1, int(np.floor(idx.size * q)))
-    order = idx[np.argsort(sig_r[idx], kind="stable")]
-    return order[-k:], order[:k]
+    # ties resolve to the lowest column index on both sides, as numpy argmax/argmin do
+    longs = idx[np.lexsort((idx, -v))][:k]
+    shorts = idx[np.lexsort((idx, v))][:k]
+    return longs, shorts
 
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,

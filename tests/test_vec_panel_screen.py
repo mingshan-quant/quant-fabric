@@ -41,10 +41,13 @@ def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capi
             cand.append((s, j))
         if len(cand) < max(min_n, 2):
             continue
-        cand.sort(key=lambda z: z[0])
+        if max(z[0] for z in cand) == min(z[0] for z in cand):
+            continue
         k = max(1, int(np.floor(len(cand) * q)))
+        longs = [j for _, j in sorted(cand, key=lambda z: (-z[0], z[1]))[:k]]
+        shorts = [j for _, j in sorted(cand, key=lambda z: (z[0], z[1]))[:k]]
         net = 0.0
-        for group, side in (([j for _, j in cand[-k:]], 1.0), ([j for _, j in cand[:k]], -1.0)):
+        for group, side in ((longs, 1.0), (shorts, -1.0)):
             for j in group:
                 p0, p1 = opn[r, j], opn[x, j]
                 if not math.isfinite(p1):
@@ -101,7 +104,7 @@ def test_equity_is_not_refilled_after_loss():
                    capital=600.0, fee_bps=0.0, min_n=2)[0]
     # with 60 left the long gets 30 (+30); a refilled 600 would give +300
     assert math.isclose(res["net_usdt"], -510.0), res
-    assert res["periods"] == 4 and not res["ruined"]
+    assert res["periods"] == 2 and not res["ruined"]      # periods 3-4 tie on every score -> no book
 
 
 def test_missing_exit_price_is_unknown_not_filled_from_earlier_close():
@@ -173,3 +176,15 @@ def test_carry_ranks_by_cumulative_rate_across_settlement_clocks():
     wif = (ms[r] - np.array([24, 20, 16, 12, 8, 4]) * H, np.full(6, -0.00021303 / 6), np.full(6, 100.0))
     s = v.signal("carry", 24, 0, ms, close, [xlm, wif])
     assert s[r, 1] > s[r, 0]            # WIF has the lower cumulative rate -> ranks as the long
+
+
+def test_book_ties_follow_native_argmax_argmin():
+    # GPT 7243004077 on #840: native QFHistoricalPanel uses argmax/argmin (first tie) and no target when all tie
+    ok = np.ones(3, dtype=bool)
+    for score, want in (([.1, .1, 0.], ([0], [2])), ([0., 0., 0.], None), ([.1, .2, .3], ([2], [0])),
+                        ([.3, .1, .1], ([0], [1]))):
+        got = v.book(np.array(score), ok, 1 / 3, 3)
+        if want is None:
+            assert got is None
+        else:
+            assert [list(x) for x in got] == [want[0], want[1]], (score, got)
