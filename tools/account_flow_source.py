@@ -1,6 +1,9 @@
 """Capture bounded account-history pages using the existing protected binding."""
 from hashlib import sha256
+from http.client import HTTPException
 import json
+import os
+from pathlib import Path
 import re
 import sys
 import time
@@ -19,6 +22,7 @@ WALLET_TRANSFER = "/sapi/v1/asset/transfer"
 PAGE_SIZE = 100
 DAY_MS = 86_400_000
 RAW_LIMIT = 128_000
+PRIVATE_ROOT = Path("/var/lib/quant-fabric-r51-engineering")
 
 
 class FlowReads(BinanceReads):
@@ -73,17 +77,22 @@ def page_result(body, rows_key, count_expected):
                 rows=len(rows), reported_total=reported_total if count_expected else None)
 
 
-def collect(selected, start, end):
+def _validate_window(start, end):
     now = int(time.time() * 1000)
     if (type(start) is not int or type(end) is not int
             or not now - 90 * DAY_MS < start < end <= now or end - start > DAY_MS):
         raise ValueError("ACCOUNT_FLOW_WINDOW")
-    reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=FlowReads)
+
+
+def collect(selected, start, end, *, bound_reader=None):
+    _validate_window(start, end)
+    reader, scope, binding, original, reader_pin = (
+        bound_reader if bound_reader is not None else wallet._reader_for(selected, reader_type=FlowReads))
     channels = {}
     stop_reason = None
     for name, endpoint, parameters, rows_key, count_expected in queries(start, end):
         if stop_reason is not None:
-            channels[name] = dict(status="NOT_REQUESTED", reason=stop_reason)
+            channels[name] = dict(status="NOT_REQUESTED", reason=stop_reason, private_response_retained=False)
             continue
         before = len(reader.sources)
         try:
@@ -91,15 +100,23 @@ def collect(selected, start, end):
         except ReadError as error:
             reason = str(error)
             value = dict(status="UNKNOWN", reason=reason)
-            if reason in ("live_read_http_418", "live_read_http_429", "live_read_network", "live_read_redirect"):
+            if reason in ("live_read_http_403", "live_read_http_418", "live_read_http_429",
+                          "live_read_network", "live_read_redirect"):
                 stop_reason = reason
+        except HTTPException:
+            stop_reason = "ACCOUNT_FLOW_HTTP_PROTOCOL"
+            value = dict(status="UNKNOWN", reason=stop_reason)
+        value["private_response_retained"] = False
         if len(reader.sources) != before:
             pin = reader.sources[-1]
             if len(reader.sources) != before + 1 or pin["endpoint"] != endpoint:
                 raise ValueError("ACCOUNT_FLOW_SOURCE_PIN")
             value["source_pin"] = wallet._source_pin(pin)
-            if "http_status" not in pin and pin["bytes"] <= RAW_LIMIT:
-                value["private_response_base64"] = pin["body_base64"]
+            if "http_status" not in pin:
+                if pin["bytes"] <= RAW_LIMIT:
+                    value.update(private_response_retained=True, private_response_base64=pin["body_base64"])
+                else:
+                    value.update(status="UNKNOWN", reason="ACCOUNT_FLOW_RAW_LIMIT")
         channels[name] = value
 
     if binding(wallet.ROOT)[2] != original:
@@ -116,7 +133,35 @@ def main():
         selected, start, end = sys.argv[1:]
         if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
             raise ValueError("ACCOUNT_FLOW_SELECTION")
-        result = collect(selected, int(start), int(end))
+        start, end = int(start), int(end)
+        _validate_window(start, end)
+        bound_reader = wallet._reader_for(selected, reader_type=FlowReads)
+        name = f"account-flow-source-{start}-{end}.json"
+        directory = os.open(PRIVATE_ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            info = os.fstat(directory)
+            if os.geteuid() != 0 or info.st_uid != 0 or info.st_mode & 0o077:
+                raise ValueError("ACCOUNT_FLOW_PRIVATE_DIRECTORY")
+            # Reserve before reading so an ambiguous attempt cannot be replayed.
+            try:
+                fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                             0o600, dir_fd=directory)
+            except FileExistsError:
+                raise ValueError("ACCOUNT_FLOW_PRIVATE_EXISTS") from None
+            with os.fdopen(fd, "wb") as output:
+                os.fsync(directory)
+                result = collect(selected, start, end, bound_reader=bound_reader)
+                encoded = (json.dumps(result, sort_keys=True) + "\n").encode()
+                output.write(encoded)
+                output.flush()
+                os.fsync(output.fileno())
+        finally:
+            os.close(directory)
+        public_channels = {name: {key: item for key, item in channel.items() if key != "private_response_base64"}
+                           for name, channel in result["channels"].items()}
+        result = dict(result, channels=public_channels,
+                      private_original=dict(path=str(PRIVATE_ROOT / name), bytes=len(encoded),
+                                            sha256=sha256(encoded).hexdigest()))
     except Exception as error:
         reason = str(error)
         if not re.fullmatch(r"ACCOUNT_(FLOW|REPORT)_[A-Z0-9_]{1,100}|live_read_[a-z0-9_]{1,100}", reason):
