@@ -336,6 +336,13 @@ class Venue(unittest.TestCase):
         self.assertEqual(transport.request.method,'GET')
         self.assertNotIn('SYNTHETIC_KEY',json.dumps(r.sources));self.assertNotIn('signature=',json.dumps(r.sources))
         with self.assertRaisesRegex(ReadError,'endpoint'):r.read('/fapi/v1/order/POST')
+        r.read('/sapi/v1/asset/wallet/balance', {'quoteAsset': 'USDT'})
+        self.assertEqual(transport.request.method, 'GET')
+        self.assertTrue(transport.request.full_url.startswith('https://api.binance.com/sapi/v1/asset/wallet/balance?'))
+        with self.assertRaisesRegex(ReadError, 'parameters'):
+            r.read('/sapi/v1/asset/wallet/balance', {'needBalanceDetail': 'true'})
+        with self.assertRaisesRegex(ReadError, 'endpoint'):
+            r.read('/sapi/v1/asset/transfer')
 
 
 class CommissionRead(unittest.TestCase):
