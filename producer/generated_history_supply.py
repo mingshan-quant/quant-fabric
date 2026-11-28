@@ -881,7 +881,7 @@ def _coarse_latest(root, origin):
     return state
 
 
-def _coarse_evaluation_key(root, trial, spec, reserved):
+def _coarse_evaluation_key(root, trial, spec, reserved, *, fine=False):
     """Ignore custody changes only when the selected replay inputs are identical."""
     plan = _read(root, spec["inputs"]["plan"])
     if (spec["backend"] != "NATIVE_RULE_BACKTEST" or "generated_candidate" not in plan
@@ -906,6 +906,16 @@ def _coarse_evaluation_key(root, trial, spec, reserved):
     candidate.pop("trial_id")
     candidate["frozen_context"]["evaluator"].pop("sha256")
     spec_without_plan = {**spec, "inputs": {k: v for k, v in spec["inputs"].items() if k != "plan"}}
+    if fine:
+        if funding.get("event_identity") != research_funding_clock.EVENT_IDENTITY:
+            return None
+        # Fine admission can move an unchanged study between archive envelopes.
+        # The runtime inputs in plan and the frozen cost and funding pins stay.
+        plan.pop("coarse_allocation", None)
+        plan.pop("counts_as_new_hypothesis", None)
+        spec_without_plan.pop("hypothesis")
+        candidate.pop("source_ref", None)
+        candidate["frozen_context"]["data_snapshot"].pop("source_ref", None)
     return core.digest([spec_without_plan, plan, candidate, funding])
 
 
@@ -1278,12 +1288,41 @@ def _coarse_fine_plan(root, trial, origin, decided, member):
 
 def _coarse_register_fine(root, trial, spec, plan, parent, member, *, allocation=None):
     recipe = history.recipe_key(spec)
+    reserved = paths.research_reserved_windows(root)
+    try:
+        equivalent = _coarse_evaluation_key(root, trial, spec, reserved, fine=True)
+    except (ValueError, OSError, KeyError, TypeError):
+        equivalent = None  # The existing exact admission checks still apply.
+    reused = False
     for row in _coarse_scan(root):
-        if row.get("experiment_id") == trial:
+        name = row.get("experiment_id")
+        if name == trial:
             if (row["result"].get("state") != "READY" or not research._offline_record_digest_valid(row)
                     or history.recipe_key(row["result"]["spec"]) != recipe):
                 raise ValueError("coarse_fine_existing_registration")
             return "EXISTING"
+        if equivalent is None or reused:
+            continue
+        body = row.get("result")
+        if not isinstance(body, dict) or not isinstance(body.get("spec"), dict):
+            continue
+        previous = body["spec"]
+        if (body.get("kind") != research.OFFLINE_BATCH_KIND or body.get("state") != "READY"
+                or previous.get("backend") != spec["backend"] or previous.get("as_of") != spec["as_of"]
+                or not research._offline_record_digest_valid(row)):
+            continue
+        try:
+            if _coarse_evaluation_key(root, name, previous, reserved, fine=True) != equivalent:
+                continue
+            records, _ = research._offline_records(root, [name], selection_only=True)
+            previous_trial = records[name]
+            if previous_trial["latest"]["result"]["state"] == "DECIDED":
+                output = previous_trial["result"]["result"]["output"]
+                reused = output.get("scope") == "NATIVE_RULE_COST_SCENARIO"
+        except (ValueError, OSError, KeyError, TypeError, AttributeError):
+            continue  # Only intact original terminal receipts can save a rerun.
+    if reused:
+        return "RECIPE_EXISTS"
     directory = paths._safe(root, f"records/{trial}/fine_from_coarse/{parent}")
     if allocation is not None:
         plan = dict(plan, coarse_allocation=allocation)

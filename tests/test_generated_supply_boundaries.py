@@ -1059,6 +1059,74 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual(journal.read_bytes(), final)
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
 
+    def test_rewrapped_typed_archive_reuses_completed_fine_recipe(self):
+        old, _, _ = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102")
+        path = Path(source["path"])
+        manifest = supply._read(self.root, source)
+        funding = manifest["download_receipt"]["funding_completion"]["BTC_USDT_USDT-1h-funding_rate.json"]
+        page = funding["pages"][0]
+        events = json.loads((path.parent / page["path"]).read_bytes())
+        for event in events:
+            event["rateType"] = "Regular"
+        pinned = self.fixture.pin(path.parent / page["path"], events)
+        funding["pages"] = [dict(pinned, path=page["path"], rows=len(events))]
+        funding.update(event_identity=supply.research_funding_clock.EVENT_IDENTITY,
+            event_count=len(events), start_ms=events[0]["fundingTime"],
+            end_ms=int(datetime(2026, 11, 2, tzinfo=timezone.utc).timestamp()) * 1000,
+            rate_types=["Regular"], raw_replay_required=False)
+        self.archive_policy(old, [self.fixture.pin(path, manifest)])
+        self.drive()
+        prior = research.next_registered_evaluation(self.root)
+        self.assertIsNotNone(prior)
+        journal = self.root / "records/qfthin_research.jsonl"
+        name = prior["experiment_id"]
+        records, _ = research._offline_records(self.root, [name])
+        original = records[name]["origin"]
+        key = research._offline_spec_key(original["result"]["spec"])
+        binding = dict(kind=research.OFFLINE_BATCH_KIND, registration_record_id=original["record_id"],
+                       recipe_key=key)
+        running = research.append_trial(self.root, name, dict(binding, state="RUNNING"),
+                                        correction_of=original["record_id"])
+        result = research.append_trial(self.root, name, dict(binding, state="RESULT",
+            output={"scope": "NATIVE_RULE_COST_SCENARIO"}), correction_of=running["record_id"])
+        research.append_trial(self.root, name, dict(binding, state="DECIDED",
+            result_record_id=result["record_id"]), correction_of=result["record_id"])
+        previous = journal.read_bytes()
+
+        manifest["download_receipt"]["transfer_attempt"] = "same originals, changed archive receipt"
+        self.archive_policy(old, [self.fixture.pin(path, manifest)])
+        self.drive()
+
+        rows = list(supply.core.journal_rows(journal))
+        fine = [row for row in rows if row.get("classification") == "FREQAI_EXPERIMENT"
+            and row["result"]["kind"] == research.OFFLINE_BATCH_KIND
+            and row["result"]["state"] == "READY"]
+        original_key = supply._coarse_evaluation_key(self.root, name, original["result"]["spec"], {}, fine=True)
+        self.assertIsNotNone(original_key)
+        new_origin = self.origins()[-1]
+        _, new_block = supply._coarse_plan(self.root, new_origin)
+        alias, = [trial for trial, spec in new_block["members"].items()
+                  if supply._coarse_evaluation_key(self.root, trial, spec, {}, fine=True) == original_key]
+        self.assertNotEqual(supply.history.recipe_key(new_block["members"][alias]), key)
+        reused_result, = [row["result"] for row in rows
+                         if row["experiment_id"] == new_origin["experiment_id"] and row["result"]["state"] == "RESULT"]
+        member, = [row for row in supply._read(self.root, reused_result["output"])["members"]
+                   if row["trial"] == alias]
+        decided = supply._coarse_latest(self.root, new_origin)
+        arguments = supply._coarse_fine_plan(self.root, alias, new_origin, decided, member)
+        before = journal.read_bytes()
+        self.assertEqual(supply._coarse_register_fine(self.root, *arguments), "RECIPE_EXISTS")
+        self.assertEqual(journal.read_bytes(), before)
+        self.assertIn(original, fine)
+        self.assertTrue(any(row != original for row in fine))
+        self.assertTrue(before.startswith(previous))
+        for row in fine:
+            if row == original:
+                continue
+            self.assertNotEqual(supply._coarse_evaluation_key(
+                self.root, row["experiment_id"], row["result"]["spec"], {}, fine=True), original_key)
+
     def test_changed_archive_bytes_cannot_publish_a_new_declaration(self):
         old, _, prefix = self.ended_declaration()
         source = self.archive_source("20261018", "20261102")
