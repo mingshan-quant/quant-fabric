@@ -29,7 +29,7 @@ def _wallet_amount(value):
     return amount
 
 
-def _reader_for(selected):
+def _reader_for(selected, *, reader_type=None):
     path = ROOT / "06_services/research-executor-v1/readonly-tools/claude_field_exchange_counts.py"
     binding = runpy.run_path(str(path))["_binding"]
     _, scope, original = binding(ROOT)
@@ -48,7 +48,7 @@ def _reader_for(selected):
 
     from executor.live_venue_v1 import BinanceReads
     pin = hashlib.sha256((executor / "live_venue_v1.py").read_bytes()).hexdigest()
-    reader = BinanceReads(scope["credentials_file"], credential_identity=scope["credentials_identity"])
+    reader = (reader_type or BinanceReads)(scope["credentials_file"], credential_identity=scope["credentials_identity"])
     return reader, scope, binding, original, pin
 
 
