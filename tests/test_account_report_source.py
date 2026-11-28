@@ -47,14 +47,14 @@ class WalletObservationTest(unittest.TestCase):
             "sha256": "a" * 64, "body_base64": "not-exported",
         }]
         scope = {"run_id": "run"}
-        with patch.object(source, "_reader_for", return_value=(
-                reader, scope, lambda root: (None, None, binding_value), "selected")):
+        with patch.object(wallet_source, "_reader_for", return_value=(
+                reader, scope, lambda root: (None, None, binding_value), "selected", "b" * 64)):
             value = wallet_source.collect("digest")
         self.assertEqual(reader.calls, [(wallet_source.WALLET_BALANCE, {"quoteAsset": "USDT"})])
         self.assertNotIn("body_base64", value["source_pin"])
         return value
 
-    def test_same_account_wallet_reallocation_preserves_the_sum(self):
+    def test_fixture_wallet_rows_are_summed_without_discarding_individual_rows(self):
         before = [
             {"walletName": "Spot", "balance": "120.00", "activate": True},
             {"walletName": "USDⓈ-M Futures", "balance": "200", "activate": True},
@@ -72,6 +72,66 @@ class WalletObservationTest(unittest.TestCase):
             self.observe([wallet, dict(wallet, walletName="spot")])
         with self.assertRaisesRegex(ValueError, "SELECTED_CHANGED"):
             self.observe([wallet], binding_value="new")
+
+    def test_missing_rows_and_malformed_activation_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "WALLET_RESPONSE"):
+            self.observe([])
+        with self.assertRaisesRegex(ValueError, "WALLET_ROW"):
+            self.observe([{"walletName": "Spot", "balance": "1", "activate": "true"}])
+
+    def test_bound_wallet_get_uses_bundle_reader_even_with_a_legacy_live_release(self):
+        from executor import live_venue_v1 as venue
+        from io import BytesIO
+
+        class Response(BytesIO):
+            status = 200
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            service = root / "06_services/research-executor-v1"
+            release = service / "releases/legacy"
+            local_executor = release / "executor"
+            local_executor.mkdir(parents=True)
+            (local_executor / "__init__.py").write_text("")
+            (local_executor / "live_venue_v1.py").write_text("ALLOWED = {'/fapi/v3/account': None}\n")
+            helper = service / "readonly-tools/claude_field_exchange_counts.py"
+            helper.parent.mkdir()
+            helper.write_bytes(Path(source.__file__).with_name(helper.name).read_bytes())
+            config = root / "09_configs/research_executor_v1/native_live_runtime.json"
+            config.parent.mkdir(parents=True)
+            config.write_text(json.dumps(dict(selected_package_sha256="selected",
+                                              limits=dict(release_root=str(release)))))
+            db = root / "14_ledgers/research_live_consumer_v1/consumer.sqlite3"
+            db.parent.mkdir(parents=True)
+            scope = dict(environment="LIVE", exchange="binance", package_sha256="selected",
+                         run_id="run", credentials_identity={"mode": "test"}, credentials_file="/never-real")
+            record = dict(mode="LIVE", run_id="run", package_sha256="selected", account_gate_scope=scope)
+            with sqlite3.connect(db) as connection:
+                connection.execute("CREATE TABLE runs (digest TEXT, record TEXT)")
+                connection.execute("INSERT INTO runs VALUES (?, ?)", ("selected", json.dumps(record)))
+            requests = []
+
+            def response(request, timeout):
+                requests.append(request)
+                return Response(b'[{"walletName":"Spot","balance":"10","activate":true}]')
+
+            original_path = list(sys.path)
+            with patch.object(source, "ROOT", root), \
+                    patch.object(venue, "load_protected", return_value={
+                        "key": "SYNTHETIC_KEY", "secret": "SYNTHETIC_SECRET"}) as credentials, \
+                    patch.object(venue.urllib.request, "build_opener", return_value=SimpleNamespace(open=response)):
+                with self.assertRaisesRegex(ValueError, "SELECTED_CHANGED"):
+                    wallet_source.collect("other-selection")
+                credentials.assert_not_called()
+                value = wallet_source.collect("selected")
+                credentials.assert_called_once_with("/never-real", scope["credentials_identity"])
+            self.assertEqual(sys.path, original_path)
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(requests[0].method, "GET")
+            self.assertTrue(requests[0].full_url.startswith(
+                "https://api.binance.com/sapi/v1/asset/wallet/balance?quoteAsset=USDT&"))
+            self.assertEqual(value["reader_module_sha256"], hashlib.sha256(Path(venue.__file__).read_bytes()).hexdigest())
+            self.assertNotIn("SYNTHETIC", json.dumps(value))
 
 
 class AccountIncomeTest(unittest.TestCase):
