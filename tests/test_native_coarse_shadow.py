@@ -20,16 +20,35 @@ class NativeCoarseShadowTest(unittest.TestCase):
                         end=datetime.fromtimestamp(6 * 3600, timezone.utc).isoformat())
         binding = {'backtest_valuation_grid': {'start': '1970-01-01T03:00:00Z'}}
         config = dict(stake_amount=100, fee=.001, dry_run_wallet=2500, available_capital=2500)
-        market = dict(contractSize=1, precision={'amount': .01},
+        market = dict(contractSize=1, precision={'amount': .01, 'price': .01},
                       limits={'cost': {'min': 1, 'max': None}, 'amount': {'min': .01, 'max': None}})
         for exit_funding, expected_pnl, expected_state in ((7, '-6.201', 'REJECT'), (-7, '7.799', 'ADVANCE')):
             with self.subTest(exit_funding=exit_funding):
                 funding = shadow.funding_prefix(stamps, stamps[[4, 5]], [3, exit_funding])
-                result = shadow._calculate(config, settings, binding, (stamps, candles, funding, market), 1)
+                ticks = np.full(len(stamps), np.nan)
+                result = shadow._calculate(config, settings, binding, (stamps, candles, funding, market, ticks), 1)
                 net, state, trades = result
                 self.assertEqual(str(net), expected_pnl)
                 self.assertEqual(state, expected_state)
                 self.assertEqual(trades, [(stamps[4], stamps[5], 1)])
+
+    def test_falls_back_when_native_would_round_an_entry_or_exit(self):
+        stamps = np.arange(7, dtype=np.int64) * shadow.HOUR_MS
+        candles = np.full((7, 5), 100.01)
+        candles[2, 3] = 101.0
+        settings = dict(lookback_hours=1, hold_hours=1, threshold=.005, end='1970-01-01T06:00:00Z')
+        binding = {'backtest_valuation_grid': {'start': '1970-01-01T03:00:00Z'}}
+        config = dict(stake_amount=100, fee=.001, dry_run_wallet=2500, available_capital=2500)
+        market = dict(contractSize=1, precision={'amount': .01, 'price': .001},
+                      limits={'cost': {'min': 1, 'max': None}, 'amount': {'min': .01, 'max': None}})
+        ticks = np.array([.01] * 5 + [.001] * 2)
+        funding = np.zeros(len(stamps) + 1)
+        for bar, reason in ((4, 'native_entry_price_precision'), (5, 'native_exit_price_precision')):
+            with self.subTest(bar=bar):
+                changed = candles.copy()
+                changed[bar, 0] = 100.006
+                with self.assertRaisesRegex(shadow.Unsupported, reason):
+                    shadow._calculate(config, settings, binding, (stamps, changed, funding, market, ticks), 1)
 
     def test_missing_contract_never_gets_a_fast_result(self):
         with self.assertRaisesRegex(shadow.Unsupported, 'signal_or_detail_timeframe'):

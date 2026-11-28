@@ -573,19 +573,43 @@ def _screen_entries(signal, hold):
 
 def _screen_read_market(context, config, pair):
     import ccxt
+    import pandas as pd
+    from freqtrade.configuration import TimeRange
+    from freqtrade.data.btanalysis.historic_precision import get_tick_size_over_time
+    from freqtrade.data.history import load_data
+    from freqtrade.enums import CandleType
 
     data = Path(config['datadir'])
-    binding = context['request']['binding']
+    request = context['request']
+    binding = request['binding']
     stem = pair.replace('/', '_').replace(':', '_')
     filename = f'{stem}-1h-futures.json.gz'
     pin = context['plan']['data_files'][filename]
     path = history.pinned(dict(pin, path=str(data / 'futures' / filename)), limit=16_000_000)
     with gzip.open(path, 'rb') as source:
         rows = json.load(source)
-    stamps = np.asarray([row[0] for row in rows], dtype=np.int64)
-    candles = np.asarray([row[1:] for row in rows], dtype=float)
+    raw_stamps = np.asarray([row[0] for row in rows], dtype=np.int64)
+    if not len(raw_stamps) or not np.all(np.diff(raw_stamps) == _SCREEN_HOUR_MS):
+        raise _ScreenUnsupported('non_contiguous_hourly_candles')
+    argv = request['argv']
+    timerange = TimeRange.parse_timerange(argv[argv.index('--timerange') + 1])
+    bounds = binding['backtest_valuation_grid']
+    if (timerange.startts * 1000 != _screen_milliseconds(bounds['start'])
+            or timerange.stopts * 1000 != _screen_milliseconds(bounds['end'])):
+        raise _ScreenUnsupported('native_price_timerange')
+    startup = config['qf_return_history']['lookback_hours'] + 2
+    # Use the same selected candles and monthly tick calculation as
+    # Backtesting.load_bt_data, including the original startup range.
+    with precise_sdk_json_candles():
+        frame = load_data(datadir=data, pairs=[pair], timeframe='1h', timerange=timerange,
+                          startup_candles=startup, fail_without_data=True,
+                          data_format=config['dataformat_ohlcv'], candle_type=CandleType.FUTURES)[pair]
+    dates = pd.DatetimeIndex(frame['date'])
+    stamps = np.asarray(dates.as_unit('ms').asi8, dtype=np.int64)
+    candles = frame[['open', 'high', 'low', 'close', 'volume']].to_numpy(dtype=float)
     if not len(stamps) or not np.isfinite(candles).all() or (candles[:, :4] <= 0).any():
         raise _ScreenUnsupported('missing_or_invalid_price')
+    ticks = get_tick_size_over_time(frame).asof(dates).to_numpy(dtype=float)
     settled = research_funding_clock.load_events(binding['research_funding_clock']['contract'])[pair]
     bounded = [(at, rate * mark) for at, rate, mark in settled if stamps[0] <= at <= stamps[-1]]
     if not bounded:
@@ -596,7 +620,7 @@ def _screen_read_market(context, config, pair):
     market = ccxt.binance({'options': {'defaultType': 'future'}}).parse_market(metadata)
     if market['symbol'] != pair:
         raise _ScreenUnsupported('different_market_metadata')
-    return stamps, candles, prefix, market
+    return stamps, candles, prefix, market, ticks
 
 
 def _screen_stake(prices, market, desired, reserve):
@@ -615,25 +639,38 @@ def _screen_stake(prices, market, desired, reserve):
 
 def _screen_calculate(config, settings, binding, market_data, minimum_trades):
     from ccxt import TICK_SIZE
-    from freqtrade.exchange import amount_to_contract_precision
+    from freqtrade.exchange import amount_to_contract_precision, price_to_precision
 
     kind = settings.get('signal_kind', 'past_return')
     if kind not in {'near_high_ratio', 'past_return'} or config.get('timeframe_detail'):
         raise _ScreenUnsupported('signal_or_detail_timeframe')
     if config.get('protections') or config.get('position_adjustment_enable'):
         raise _ScreenUnsupported('protections_or_position_adjustment')
-    stamps, candles, funding, market = market_data
+    stamps, candles, funding, market, historical_ticks = market_data
     if not market['contractSize'] or not market['precision']['amount']:
         raise _ScreenUnsupported('missing_amount_precision')
     start = _screen_milliseconds(binding['backtest_valuation_grid']['start'])
     end = _screen_milliseconds(settings['end'])
     prices = candles[:, 0]
+    signal = _screen_signal(stamps, candles, settings, start, end)
+    ticks = np.where(np.isnan(historical_ticks), market['precision'].get('price') or np.nan, historical_ticks)
+    # Entry rounding precedes stake eligibility in the SDK. Check every
+    # signal before applying the unrounded stake limits below.
+    for i in np.flatnonzero(signal):
+        tick = float(ticks[i])
+        price = float(prices[i])
+        if not math.isfinite(tick) or tick <= 0 or price_to_precision(price, tick, TICK_SIZE) != price:
+            raise _ScreenUnsupported('native_entry_price_precision')
     eligible, amounts = _screen_stake(prices, market, config['stake_amount'],
                                1 + config.get('amount_reserve_percent', .05))
-    signal = _screen_signal(stamps, candles, settings, start, end)
     hold = settings['hold_hours']
     entries = _screen_entries(signal & eligible, hold)
     exits = entries + hold
+    # _exit_trade rounds with the tick stored on the opened trade. A tick
+    # change between the two bars must not create a false rejection here.
+    if any(price_to_precision(float(prices[j]), float(ticks[i]), TICK_SIZE) != float(prices[j])
+           for i, j in zip(entries, exits, strict=True)):
+        raise _ScreenUnsupported('native_exit_price_precision')
     low = candles[:, 2]
     if any(low[i:i + hold + 1].min() <= prices[i] * .01 for i in entries):
         raise _ScreenUnsupported('intrabar_stop_scope')
