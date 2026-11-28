@@ -144,12 +144,13 @@ def _calculate(config, settings, binding, market_data, minimum_trades):
     return pnl, verdict, list(zip(stamps[entries].tolist(), stamps[exits].tolist(), quantity.tolist()))
 
 
-def compare_blocks(contexts, *, minimum_trades):
+def compare_blocks(contexts, *, minimum_trades, capture_native=None):
     """Run native and shadow on the same prepared inputs in the no-egress worker.
 
     Contexts are obtained from ``freqai_historical_run._build`` in scratch
     storage. The native evaluator owns trade accounting and the trial verdict.
-    A shadow failure is reported against that existing SDK result.
+    A shadow failure is reported against that existing SDK result. Pass
+    ``capture_native(trial, canonical_bytes)`` to retain the full SDK receipt.
     """
     groups = defaultdict(list)
     for context in contexts:
@@ -179,6 +180,8 @@ def compare_blocks(contexts, *, minimum_trades):
             request = context['request']
             trial, settings, (config, _, binding, _) = supply._configured_member(request)
             result = native[trial]
+            if capture_native is not None:
+                capture_native(trial, supply.core.canonical(result))
             native_net = sum((Decimal(str(t['profit_abs'])) for t in result['trades']), Decimal(0))
             native_rows = [(t['open_timestamp'], t['close_timestamp'], t['amount']) for t in result['trades']]
             report = dict(trial=trial, sdk_state=result['state'], sdk_net=str(native_net), sdk_trades=len(native_rows))
