@@ -72,3 +72,16 @@ class NativeCoarseShadowTest(unittest.TestCase):
     def test_missing_contract_never_gets_a_fast_result(self):
         with self.assertRaisesRegex(shadow.Unsupported, 'signal_or_detail_timeframe'):
             shadow._calculate({}, {'signal_kind': 'volume_mean_ratio'}, {}, None, 1)
+
+    def test_truncated_price_window_never_produces_a_fast_result(self):
+        stamps = np.arange(7, dtype=np.int64) * shadow.HOUR_MS
+        candles = np.full((7, 5), 100.0)
+        candles[2, 3] = 101.0
+        settings = dict(lookback_hours=1, hold_hours=3, threshold=.005, end='1970-01-01T09:00:00Z')
+        binding = {'backtest_valuation_grid': {'start': '1970-01-01T03:00:00Z'}}
+        config = dict(stake_amount=100, fee=.001, dry_run_wallet=2500, available_capital=2500)
+        market = dict(contractSize=1, precision={'amount': .01, 'price': .01},
+                      limits={'cost': {'min': 1, 'max': None}, 'amount': {'min': .01, 'max': None}})
+        market_data = (stamps, candles, np.zeros(len(stamps) + 1), market, np.full(len(stamps), .01))
+        with self.assertRaisesRegex(shadow.Unsupported, 'incomplete_price_window'):
+            shadow._calculate(config, settings, binding, market_data, 1)

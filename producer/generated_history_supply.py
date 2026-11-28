@@ -538,6 +538,8 @@ def _screen_milliseconds(timestamp):
 def _screen_signal(stamps, candles, settings, start, end):
     if not np.all(np.diff(stamps) == _SCREEN_HOUR_MS):
         raise _ScreenUnsupported('non_contiguous_hourly_candles')
+    if not len(stamps) or stamps[0] > start or stamps[-1] < end - _SCREEN_HOUR_MS:
+        raise _ScreenUnsupported('incomplete_price_window')
     result = np.zeros(len(stamps), dtype=bool)
     eligible = np.flatnonzero((stamps >= start + _SCREEN_HOUR_MS)
                               & (stamps + settings['hold_hours'] * _SCREEN_HOUR_MS < end))
@@ -612,14 +614,18 @@ def _screen_read_market(context, config, pair):
     if not len(stamps) or not np.isfinite(candles).all() or (candles[:, :4] <= 0).any():
         raise _ScreenUnsupported('missing_or_invalid_price')
     ticks = get_tick_size_over_time(frame).asof(dates).to_numpy(dtype=float)
-    settled = research_funding_clock.load_events(binding['research_funding_clock']['contract'])[pair]
+    settled = research_funding_clock.load_events(binding['research_funding_clock']['contract']).get(pair)
+    if settled is None:
+        raise _ScreenUnsupported('missing_market_settlements')
     bounded = [(at, rate * mark) for at, rate, mark in settled if stamps[0] <= at <= stamps[-1]]
     if not bounded:
         raise _ScreenUnsupported('missing_settlements_on_price_grid')
     prefix = _screen_funding_prefix(stamps, *zip(*bounded))
     symbol = pair.split('/')[0] + 'USDT'
-    metadata, = [row for row in json.loads(context['cache'].raw)['symbols'] if row['symbol'] == symbol]
-    market = ccxt.binance({'options': {'defaultType': 'future'}}).parse_market(metadata)
+    metadata = [row for row in json.loads(context['cache'].raw)['symbols'] if row['symbol'] == symbol]
+    if len(metadata) != 1:
+        raise _ScreenUnsupported('market_metadata_cardinality')
+    market = ccxt.binance({'options': {'defaultType': 'future'}}).parse_market(metadata[0])
     if market['symbol'] != pair:
         raise _ScreenUnsupported('different_market_metadata')
     return stamps, candles, prefix, market, ticks
