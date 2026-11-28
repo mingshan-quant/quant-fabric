@@ -876,12 +876,12 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         base = Path(first["path"]).parent.name
         supply.core.observe(self.root, input_version_current=base)
         a, plan, ver, _ = self.stage_native_publication(
-            self.archive_source("20261018", "20261102"), base, commit=False)
+            self.archive_source("20261001", "20261102"), base, commit=False)
         self.assertEqual(self.drive(), [None] * 20)
         inputs._adopt(self.root, plan, ver)
         gap, _, newer, _ = self.stage_native_publication(
             self.archive_source("20260910", "20260925"), ver, exact_funding=False)
-        b, _, _, _ = self.stage_native_publication(self.archive_source("20261104", "20261119"), newer)
+        b, _, _, _ = self.stage_native_publication(self.archive_source("20261001", "20261119"), newer)
         # Later publisher activity replaces its transient UI state. Both committed
         # versions must survive and enter the old cursor in chronological commit order.
         supply.core.observe(self.root, input_update={"state": "WAIT_INPUT"})
@@ -889,6 +889,9 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             settle_generated_work()
             settle_generated_work()
         self.assertEqual([call.args[1] for call in read.call_args_list], [a, gap, b])
+        self.assertEqual([(call.args[5].strftime("%Y%m%d"), call.args[6].strftime("%Y%m%d"))
+                          for call in read.call_args_list if call.args[1] != gap],
+                         [("20261012", "20261030"), ("20261030", "20261116")])
         req = supply.core.load(self.root / supply.REQUEST)
         slot = supply._read(self.root, req["automatic_space"])["archive_slot"]
         self.assertEqual(slot["index"], 3)
@@ -924,6 +927,18 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "native_input_publication_intent"):
             supply.refill(self.root)
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+
+    def test_unclosed_publication_cannot_reorder_the_archive_prefix(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        config = self.archive_policy(old, [first])
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        _, _, future, _ = self.stage_native_publication(self.archive_source("20990101", "20990114"), base)
+        self.stage_native_publication(self.archive_source("20261018", "20261102"), future)
+        policy = supply.core.load(config)["generated_archive_supply"]
+        with self.assertRaisesRegex(ValueError, "coarse_published_archive_not_closed"):
+            supply._published_archive_sources(self.root, policy, {})
 
     def test_appended_archive_uses_original_unavailable_receipt(self):
         old, _, _ = self.ended_declaration()

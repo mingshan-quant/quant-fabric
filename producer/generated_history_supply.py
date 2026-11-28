@@ -1780,27 +1780,42 @@ def _published_archive_sources(root, archive, old_space):
 
     publications = committed_native_inputs(root)
     if not publications:
-        return archive, set()
-    windows = {_read(root, pin)["identity"]["timerange"] for pin in archive["sources"]}
-    pins = []
+        return archive, {}
+    start_buffer = timedelta(days=archive.get("start_buffer_days", 0))
+    exit_buffer = timedelta(days=archive["exit_buffer_days"])
     now = datetime.now(timezone.utc)
-    buffer = timedelta(days=archive.get("start_buffer_days", 0) + archive["exit_buffer_days"])
+
+    def bounds(window):
+        return tuple(datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc)
+                     for day in window.split("-"))
+
+    windows = {_read(root, pin)["identity"]["timerange"] for pin in archive["sources"]}
+    occupied = [(left + start_buffer, right - exit_buffer)
+                for left, right in map(bounds, windows)]
+    pins, published_starts = [], {}
     for pin, window in publications:
-        start, end = (datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc)
-                      for day in window.split("-"))
-        if window in windows or end > now or start + buffer >= end:
+        left, right = bounds(window)
+        if right > now:
+            raise ValueError("coarse_published_archive_not_closed")
+        start, end = left + start_buffer, right - exit_buffer
+        # An expanding publisher can repeat the old history in its raw file.
+        # Offer only its unexamined suffix, independent of all outcomes.
+        start = max([start] + [until for since, until in occupied if since < end and start < until])
+        if window in windows or start >= end:
             continue
         windows.add(window)
+        occupied.append((start, end))
         pins.append(pin)
+        published_starts[pin["sha256"]] = start
     if not pins:
-        return archive, set()
+        return archive, {}
     derived = dict(archive, sources=[*archive["sources"], *pins])
     old = old_space.get("archive_slot")
     if old is not None:
         identities = chain([core.digest(derived)], (digest for _, digest in _archive_policy_prefixes(derived)))
         if old["policy_sha256"] not in identities:
             raise ValueError("coarse_archive_publication_prefix")
-    return derived, {pin["sha256"] for pin in pins}
+    return derived, published_starts
 
 
 def _bind_published_archive_runner(template):
@@ -1815,7 +1830,7 @@ def _bind_published_archive_runner(template):
     template["source_files"][runner] = {key: installed[key] for key in ("bytes", "sha256")}
 
 
-def _archive_space(root, policy, slot, scope, *, published=False):
+def _archive_space(root, policy, slot, scope, *, published_start=None):
     """Build one immutable SPACE from reviewed originals, without evaluating returns."""
     policy_sha, index, markets = slot
     windows = [_read(root, pin)["identity"]["timerange"] for pin in policy["sources"]]
@@ -1842,7 +1857,10 @@ def _archive_space(root, policy, slot, scope, *, published=False):
         raise ValueError("coarse_archive_window")
     start = archive_start + timedelta(days=start_buffer)
     template = _read(root, market["template"])
-    if published:
+    if published_start is not None:
+        if not start <= published_start < end:
+            raise ValueError("coarse_published_archive_window")
+        start = published_start
         _bind_published_archive_runner(template)
     pair = symbol[:-4] + "/USDT:USDT"
     identity = template["recipe_identity"]
@@ -1878,7 +1896,9 @@ def _archive_space(root, policy, slot, scope, *, published=False):
     if type(days) is not int or days < 0:
         raise ValueError("coarse_archive_preheat")
     name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
-    fee_source = manifest["download_receipt"].get("funding_completion", {}).get(name)
+    receipt = manifest["download_receipt"]
+    clocks = receipt.get("funding_completion", {}) if published_start is not None else receipt["funding_completion"]
+    fee_source = clocks.get(name)
     archived_start = min(earliest, archive_start - timedelta(days=days))
     archived_end = cutoff
     if fee_source and "start_ms" in fee_source:
@@ -1947,7 +1967,7 @@ def _archive_space(root, policy, slot, scope, *, published=False):
                 archive_slot=dict(policy_sha256=policy_sha, index=index))
 
 
-def _next_archive_space(root, policy, old_space, scope, *, published=frozenset()):
+def _next_archive_space(root, policy, old_space, scope, *, published=None):
     position = _archive_slot(policy, old_space)
     if position is None:
         return None
@@ -1985,8 +2005,9 @@ def _next_archive_space(root, policy, old_space, scope, *, published=frozenset()
                     identity["policy_sha256"] = digest
         if skipped is None:
             try:
-                if identity["source_sha256"] in published:
-                    following = _archive_space(root, policy, slot, scope, published=True)
+                if published and identity["source_sha256"] in published:
+                    following = _archive_space(root, policy, slot, scope,
+                                               published_start=published[identity["source_sha256"]])
                 else:
                     following = _archive_space(root, policy, slot, scope)
             except _ArchiveReserved as error:
