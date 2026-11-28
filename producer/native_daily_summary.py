@@ -145,7 +145,7 @@ def _op_pin(root, pin, budget):
 def _op_seconds(value):
     # Optional measurements must not quarantine an otherwise valid old fact.
     try:
-        return value if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
+        return float(value) if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
     except OverflowError:
         return None
 
@@ -187,9 +187,7 @@ def _op_attempt_fields(body):
             or coverage == "RECORDED_ATTEMPTS_CLOSED" and (unclosed or gaps)
             or coverage == "GAPS" and not gaps):
         return (None,) * 5
-    # Bind counts to the actual receipt list. Store durations as SQLite REALs,
-    # so a large JSON integer cannot overflow SQLite's parameter binding.
-    return coverage, closed, unclosed, float(cpu), float(wall)
+    return coverage, closed, unclosed, cpu, wall
 
 
 def _op_index_row(db, root, row, observed_at, budget):
@@ -513,8 +511,9 @@ def _op_performance(db, now):
     # member payloads or a Python list/sort of all historical block timings.
     row = db.execute("SELECT " + ",".join(columns) + where, args).fetchone()
     def summary(key):
-        value = {label: row[f"{key}_{label}"] for label in ("samples", "min", "mean", "max", "sum")}
-        return dict(value, missing_or_invalid=row["blocks"] - value["samples"])
+        samples = row[f"{key}_samples"]
+        value = {label: _op_seconds(row[f"{key}_{label}"]) for label in ("min", "mean", "max", "sum")}
+        return dict(value, samples=samples, missing_or_invalid=row["blocks"] - samples)
     # Bound only the diagnostic JSON, never the allowed block size or work.
     groups = db.execute("SELECT member_count,COUNT(*) AS blocks" + where +
                         " AND member_count IS NOT NULL GROUP BY member_count ORDER BY member_count LIMIT 65", args).fetchall()

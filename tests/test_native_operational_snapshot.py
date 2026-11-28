@@ -241,8 +241,10 @@ class OperationalSnapshot(unittest.TestCase):
         first = dict(self.resource_usage(), observed_process_cpu_seconds=2**63,
                      observed_wall_seconds=1e308)
         second = dict(self.resource_usage(), observed_wall_seconds=1e308)
-        self.block("first", {"a"*64: "REJECT"}, result_timing=dict(resource_usage=first))
-        self.block("second", {"b"*64: "REJECT"}, result_timing=dict(resource_usage=second))
+        self.block("first", {"a"*64: "REJECT"}, result_timing=dict(
+            resource_usage=first, process_cpu_seconds=2**63, wall_seconds=1e308))
+        self.block("second", {"b"*64: "REJECT"}, result_timing=dict(
+            resource_usage=second, wall_seconds=1e308))
         observed = self.view()
         self.assertEqual(observed["status"], "OBSERVED")
         self.assertEqual(observed["counts"]["coarse"]["unique_completed_trial_ids"], 2)
@@ -250,6 +252,10 @@ class OperationalSnapshot(unittest.TestCase):
         self.assertEqual(resources["blocks_with_resource_usage"], 2)
         self.assertEqual(resources["observed_process_cpu_seconds"], float(2**63))
         self.assertIsNone(resources["observed_wall_seconds"])
+        recent = observed["performance"]["result_attempt_seconds"]
+        self.assertEqual(recent["self_process_cpu"]["sum"], float(2**63))
+        self.assertEqual(recent["wall"]["samples"], 2)
+        self.assertIsNone(recent["wall"]["sum"])
 
     def test_performance_aggregation_cannot_read_member_or_result_payload_columns(self):
         self.block(result_timing={"wall_seconds": 2.5, "process_cpu_seconds": 1.25})
