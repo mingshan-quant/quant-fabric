@@ -1,4 +1,5 @@
 from io import BytesIO
+import hmac
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -154,12 +155,52 @@ class ProductScopeTest(TestCase):
         self.assertEqual([item[2] for item in requests], [products.EARN_ACCOUNT, products.EARN_FLEXIBLE])
         self.assertEqual(len(raw["sources"]), 2)
 
-    def observe(self, block=False, move=False, empty_products=False, earn=False, overrides=None):
+    def test_funding_query_is_the_only_post_and_its_signed_form_is_exact(self):
+        row = {"asset": "FICTIONALASSET", "free": "0", "locked": "0", "freeze": "0", "withdrawing": "123.456"}
+        overview = [{"walletName": "Funding", "balance": "123.456", "activate": True, "assetBalances": []}]
+        result, requests, raw = self.observe(funding=True, overrides={
+            products.FUNDING_QUERY: [row], wallet.WALLET_BALANCE: overview})
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
+        self.assertEqual(result["reads"]["funding_query"]["direct_nonzero"], True)
+        self.assertEqual([(method, host, path) for method, host, path, _ in requests], [
+            ("GET", "api.binance.com", wallet.WALLET_BALANCE),
+            ("POST", "api.binance.com", products.FUNDING_QUERY),
+            ("GET", "api.binance.com", wallet.WALLET_BALANCE),
+        ])
+        self.assertEqual([source["http_method"] for source in raw["sources"]], ["GET", "POST", "GET"])
+        for private in ("123.456", "FICTIONALASSET", "body_base64", "SYNTHETIC_KEY"):
+            self.assertNotIn(private, json.dumps(result))
+
+    def test_funding_zero_partial_and_schema_failure_remain_distinct(self):
+        zero, _, _ = self.observe(funding=True)
+        self.assertEqual(zero["status"], "OBSERVED")
+        self.assertFalse(zero["reads"]["funding_query"]["direct_nonzero"])
+        for invalid in ({"code": 0}, [{"asset": "USDT"}], [
+                {"asset": "USDT", "free": "-1", "locked": "0", "freeze": "0", "withdrawing": "0"}]):
+            result, _, _ = self.observe(funding=True, overrides={products.FUNDING_QUERY: invalid})
+            self.assertEqual(result["status"], "PARTIAL")
+            self.assertEqual(result["reads"]["funding_query"]["status"], "UNKNOWN")
+        positive = [{"walletName": "Funding", "balance": "1", "activate": True, "assetBalances": []}]
+        result, _, _ = self.observe(funding=True, overrides={wallet.WALLET_BALANCE: positive})
+        self.assertEqual(result["reason"], "ACCOUNT_REPORT_FUNDING_SCOPE_DISAGREES")
+        changed, _, _ = self.observe(funding=True, move=True)
+        self.assertEqual(changed["reason"], "ACCOUNT_REPORT_FUNDING_OVERVIEW_MOVED")
+
+    def test_funding_error_stops_and_keeps_observed_attempts(self):
+        result, requests, raw = self.observe(funding=True, block=True)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["reads"]["funding_query"]["venue_code"], -2015)
+        self.assertEqual(result["reads"]["overview_after"]["status"], "NOT_REQUESTED")
+        self.assertEqual([item[2] for item in requests], [wallet.WALLET_BALANCE, products.FUNDING_QUERY])
+        self.assertEqual(len(raw["sources"]), 2)
+
+    def observe(self, block=False, move=False, empty_products=False, earn=False, overrides=None, funding=False):
         requests = []
         clean = {"assets": [{"asset": "USDT", "walletBalance": "123.456", "unrealizedProfit": "0",
                               "marginBalance": "123.456"}]}
         rows = [dict(walletName=name, balance="0", activate=True, assetBalances=[])
-                for name in (*products.PRODUCTS.values(), wallet.FUTURES_WALLET)]
+                for name in (*products.PRODUCTS.values(), wallet.FUTURES_WALLET, products.FUNDING_WALLET)]
         envelopes = {wallet.FUTURES_ACCOUNT: clean, wallet.WALLET_BALANCE: rows,
                      products.CROSS: margin(userAssets=[] if empty_products else [margin_row()]),
                      products.ISOLATED: margin(assets=[]),
@@ -171,6 +212,7 @@ class ProductScopeTest(TestCase):
             products.EARN_FLEXIBLE: {"rows": [{"asset": "FICTIONALASSET", "productId": "example",
                                                 "totalAmount": "123.456"}], "total": 1},
             products.EARN_LOCKED: {"rows": [], "total": 0},
+            products.FUNDING_QUERY: [],
         })
         envelopes.update(overrides or {})
 
@@ -178,6 +220,19 @@ class ProductScopeTest(TestCase):
             url = urlsplit(request.full_url)
             query = {k: v for k, v in parse_qs(url.query).items() if k not in {"timestamp", "recvWindow", "signature"}}
             requests.append((request.method, url.netloc, url.path, query))
+            if url.path == products.FUNDING_QUERY:
+                self.assertEqual(url.query, "")
+                self.assertEqual(request.get_header("Content-type"), "application/x-www-form-urlencoded")
+                self.assertEqual(request.get_header("X-mbx-apikey"), "SYNTHETIC_KEY")
+                signed, separator, signature = request.data.rpartition(b"&signature=")
+                self.assertTrue(separator)
+                self.assertEqual(set(parse_qs(signed)), {b"timestamp", b"recvWindow"})
+                self.assertEqual(signature, hmac.new(b"fixture", signed, "sha256").hexdigest().encode())
+                if block:
+                    raise HTTPError(request.full_url, 403, "", {}, BytesIO(b'{"code":-2015}'))
+            if funding and move and url.path == wallet.WALLET_BALANCE and len(requests) == 3:
+                updated = [dict(r, balance="1") if r["walletName"] == "Funding" else r for r in rows]
+                return Response(json.dumps(updated).encode())
             if block and url.path == products.CROSS:
                 raise HTTPError(request.full_url, 403, "", {}, BytesIO(b'{"code":-2015}'))
             if block and url.path == products.EARN_FLEXIBLE:
@@ -189,13 +244,17 @@ class ProductScopeTest(TestCase):
             return Response(json.dumps(envelopes[url.path]).encode())
 
         with patch.object(venue, "load_protected", return_value={"key": "SYNTHETIC_KEY", "secret": "fixture"}):
-            reader_type = products.EarnReads if earn else products.ProductReads
+            reader_type = products.FundingReads if funding else products.EarnReads if earn else products.ProductReads
             reader = reader_type("/fixture", opener=SimpleNamespace(open=respond))
             old = venue.BinanceReads("/fixture", opener=SimpleNamespace(open=respond))
             with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
-                old.read(products.EARN_ACCOUNT if earn else products.CROSS)
+                old.read(products.FUNDING_QUERY if funding else products.EARN_ACCOUNT if earn else products.CROSS)
             with self.assertRaisesRegex(venue.ReadError, "live_read_parameters"):
-                reader.read(products.EARN_LOCKED if earn else products.ISOLATED, {"symbols": "ETHUSDT"})
+                reader.read(products.FUNDING_QUERY if funding else products.EARN_LOCKED if earn else products.ISOLATED,
+                            {"symbols": "ETHUSDT"})
+            if funding:
+                with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
+                    reader.read("/sapi/v1/asset/transfer")
             if earn:
                 with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
                     reader.read("/sapi/v1/simple-earn/flexible/subscribe")
@@ -205,7 +264,7 @@ class ProductScopeTest(TestCase):
                 patch.object(wallet.os, "fstat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40700)), \
                 patch.object(wallet.os, "geteuid", return_value=0), \
                 patch.object(wallet, "_reader_for", return_value=bound):
-            collect = products.collect_earn if earn else products.collect
+            collect = products.collect_funding if funding else products.collect_earn if earn else products.collect
             result = collect(selected)
             path = Path(result["private_original"]["path"])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
