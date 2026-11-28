@@ -2121,16 +2121,19 @@ def _published_archive_sources(root, archive, old_space, *, publications=None):
     return derived, published_starts
 
 
-def _bind_published_archive_runner(template):
-    """Freeze the loaded runner in a new plan, leaving old templates untouched."""
+def _bind_archive_evaluator_sources(template):
+    """Bind a new archive plan to the verified evaluator loaded in this node."""
     source = Path(history.__file__).resolve().parents[1]
     if not (source / "NODE_SOURCE_MANIFEST.json").is_file():
         return
-    runner = "producer/freqai_historical_run.py"
-    installed = node_runtime_v1._local_source_contract(source)["files"][runner]
-    if installed["git_path"] != runner or runner not in template["source_files"]:
-        raise ValueError("coarse_archive_runner_source")
-    template["source_files"][runner] = {key: installed[key] for key in ("bytes", "sha256")}
+    files = node_runtime_v1._local_source_contract(source)["files"]
+    rebound = {}
+    for name in template["source_files"]:
+        installed = files.get(name.removeprefix("core/"))
+        if installed is None or installed["git_path"] != name:
+            raise ValueError("coarse_archive_evaluator_source")
+        rebound[name] = {key: installed[key] for key in ("bytes", "sha256")}
+    template["source_files"] = rebound
 
 
 def _archive_space(root, policy, slot, scope, *, published_start=None, replacement=None):
@@ -2164,7 +2167,7 @@ def _archive_space(root, policy, slot, scope, *, published_start=None, replaceme
         if not start <= published_start < end:
             raise ValueError("coarse_published_archive_window")
         start = published_start
-        _bind_published_archive_runner(template)
+    _bind_archive_evaluator_sources(template)
     pair = symbol[:-4] + "/USDT:USDT"
     identity = template["recipe_identity"]
     if identity["pair"] != pair or identity["timeframe"] != "1h":
