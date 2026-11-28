@@ -757,7 +757,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), request)
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
-    def archive_source(self, first, last, *, gap=False, missing_mark=False, legacy_terminal=False, preheat_days=1):
+    def archive_source(self, first, last, *, gap=False, missing_mark=False, missing_market_file=False,
+                       legacy_terminal=False, preheat_days=1):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
         hour = 3_600_000
@@ -771,6 +772,8 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         fund = [[at, .0001] for at in range(begin_ms, end_ms, 8 * hour)]
         funding_name = f"{asset}funding_rate.json"
         raw[funding_name] = supply.core.canonical(fund) + b"\n"
+        if missing_market_file:
+            del raw[f"{asset}mark.json"]
         identity = dict(timerange=f"{first}-{last}", files={
             name: dict(bytes=len(body), sha256=sha256(body).hexdigest()) for name, body in raw.items()})
         if preheat_days > 1:
@@ -998,6 +1001,91 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         policy = supply.core.load(config)["generated_archive_supply"]
         with self.assertRaisesRegex(ValueError, "coarse_published_archive_not_closed"):
             supply._published_archive_sources(self.root, policy, {})
+
+    def test_same_window_publication_recovers_only_the_unavailable_archive_slot(self):
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        config = self.archive_policy(old, [first])
+        base = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=base)
+        missing, _, version, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261101", missing_market_file=True), base)
+
+        def settle():
+            self.drive()
+            pending = research.next_registered_evaluation(self.root)
+            if pending is not None:
+                with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                    research.run_registered_batch(self.root, [pending["experiment_id"]])
+
+        settle()
+        self.assertEqual(self.drive(), [None] * 20)
+        policy = supply.core.load(config)["generated_archive_supply"]
+        original_archive = dict(policy, sources=[first, missing])
+        receipt = (self.root / "records/native-generated-archive"
+                   / supply.core.digest(original_archive) / "1/UNAVAILABLE.json")
+        before = receipt.read_bytes()
+        self.assertEqual(json.loads(before)["reason"], "MISSING_PINNED_MARKET_FILES")
+        repaired_receipt = receipt.with_name("REPAIRED.json")
+        journal = self.root / "records/qfthin_research.jsonl"
+        prefix = journal.read_bytes()
+        pointer = (self.root / supply.REQUEST).read_bytes()
+        old_origins = self.origins()
+
+        _, _, same_complete, _ = self.stage_native_publication(
+            self.archive_source("20261001", "20261015", preheat_days=2), version)
+        bad, _, same_bad, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261101", missing_mark=True), same_complete)
+        fixed, _, same_fixed, _ = self.stage_native_publication(
+            self.archive_source("20261018", "20261101"), same_bad)
+        later, _, _, _ = self.stage_native_publication(
+            self.archive_source("20261104", "20261119"), same_fixed)
+        reserved = {"20261108-20261109": (
+            datetime(2026, 11, 8, tzinfo=timezone.utc), datetime(2026, 11, 9, tzinfo=timezone.utc))}
+        atomic = supply.core.atomic
+
+        def interrupted(path, value):
+            if path == self.root / supply.REQUEST:
+                raise OSError("repair pointer interrupted")
+            return atomic(path, value)
+
+        with patch.object(supply.paths, "research_reserved_windows", return_value=reserved), \
+             patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read, \
+             patch.object(supply.core, "atomic", side_effect=interrupted):
+            with self.assertRaisesRegex(OSError, "repair pointer interrupted"):
+                supply.refill(self.root)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [bad, fixed])
+        self.assertEqual(receipt.read_bytes(), before)
+        self.assertFalse(repaired_receipt.exists())
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), pointer)
+        self.assertEqual(journal.read_bytes(), prefix)
+
+        with patch.object(supply.paths, "research_reserved_windows", return_value=reserved):
+            with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            self.assertEqual([call.args[1] for call in read.call_args_list], [fixed])
+            pointer = supply.core.load(self.root / supply.REQUEST)
+            repaired = supply._read(self.root, pointer["automatic_space"])
+            extended = dict(policy, sources=[first, missing, later])
+            self.assertEqual(repaired["archive_slot"], dict(policy_sha256=supply.core.digest(extended),
+                index=1, next_index=3, reserved_waits={"2": next(iter(reserved))}, published_inputs=True))
+            self.assertFalse(repaired_receipt.exists())
+            settle()
+            self.assertEqual(len(self.origins()), len(old_origins)+1)
+            self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        mark = repaired_receipt.read_bytes()
+        self.assertEqual(json.loads(mark)["space_sha256"], pointer["automatic_space"]["sha256"])
+
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [later])
+        settle()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual(self.origins()[:len(old_origins)], old_origins)
+        self.assertEqual(len(self.origins()), len(old_origins)+2)
+        self.assertTrue(journal.read_bytes().startswith(prefix))
+        self.assertEqual(receipt.read_bytes(), before)
+        self.assertEqual(repaired_receipt.read_bytes(), mark)
 
     def test_appended_archive_uses_original_unavailable_receipt(self):
         old, _, _ = self.ended_declaration()

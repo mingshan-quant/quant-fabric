@@ -1831,7 +1831,7 @@ def _bind_published_archive_runner(template):
     template["source_files"][runner] = {key: installed[key] for key in ("bytes", "sha256")}
 
 
-def _archive_space(root, policy, slot, scope, *, published_start=None):
+def _archive_space(root, policy, slot, scope, *, published_start=None, replacement=None):
     """Build one immutable SPACE from reviewed originals, without evaluating returns."""
     policy_sha, index, markets = slot
     windows = [_read(root, pin)["identity"]["timerange"] for pin in policy["sources"]]
@@ -1842,7 +1842,7 @@ def _archive_space(root, policy, slot, scope, *, published_start=None):
     market = policy["markets"][symbol]
     if type(market) is not dict or set(market) != {"template", "universe"}:
         raise ValueError("coarse_archive_market_source")
-    source_pin = policy["sources"][source_index]
+    source_pin, original_gap = (policy["sources"][source_index], None) if replacement is None else replacement
     manifest = _read(root, source_pin)
     original = manifest["identity"]
     version = core.digest(original)
@@ -1951,10 +1951,13 @@ def _archive_space(root, policy, slot, scope, *, published_start=None):
             raise ValueError("coarse_archive_funding_binding")
     with core.snapshot_writes(root, wait=False):
         _require_unpaused(root)
-        _coarse_seal(root, context / "ARCHIVE.json", dict(source=source_pin, market=symbol,
+        description = dict(source=source_pin, market=symbol,
             archive_read_span=[value.isoformat().replace('+00:00', 'Z') for value in (archived_start, archived_end)],
             checked_hourly_coverage=[iso(earliest), iso(coverage_end)],
-            execution_window=[start_iso, end_iso], funding_charge_interval="OPEN_EXCLUSIVE_CLOSE_INCLUSIVE"))
+            execution_window=[start_iso, end_iso], funding_charge_interval="OPEN_EXCLUSIVE_CLOSE_INCLUSIVE")
+        if original_gap is not None:
+            description["original_gap"] = original_gap
+        _coarse_seal(root, context / "ARCHIVE.json", description)
         for name, raw in payload.items():
             core.exclusive(paths._safe(root, data / name), raw)
         template_pin = _coarse_seal(root, context / "TEMPLATE.json", template)
@@ -1968,10 +1971,31 @@ def _archive_space(root, policy, slot, scope, *, published_start=None):
                 archive_slot=dict(policy_sha256=policy_sha, index=index))
 
 
-def _next_archive_space(root, policy, old_space, scope, *, published=None):
+def _archive_gap(root, policy_sha, index, market, source_sha):
+    path = paths._safe(root, f"records/native-generated-archive/{policy_sha}/{index}/UNAVAILABLE.json")
+    identity = dict(policy_sha256=policy_sha, index=index, market=market, source_sha256=source_sha)
+    skipped = core.load(path, None)
+    if skipped is not None and (
+            type(skipped) is not dict or set(skipped) != set(identity) | {"reason"}
+            or any(skipped[key] != value for key, value in identity.items())
+            or type(skipped["reason"]) is not str or not skipped["reason"]):
+        raise ValueError("coarse_archive_unavailable_receipt")
+    return path, identity, skipped
+
+
+def _seal_archive_gap(root, path, identity, error):
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        _coarse_seal(root, path, dict(identity, reason=str(error)))
+
+
+def _next_archive_space(root, policy, old_space, scope, *, published=None, publications=()):
     position = _archive_slot(policy, old_space)
     if position is None:
-        return None
+        if not publications:
+            return None
+        markets = sorted(policy["markets"])
+        position = core.digest(policy), len(policy["sources"]) * len(markets), markets, {}
     policy_sha, next_index, markets, waits = position
     count = len(policy["sources"]) * len(markets)
     previous_sha = (old_space.get("archive_slot") or {}).get("policy_sha256")
@@ -1983,41 +2007,33 @@ def _next_archive_space(root, policy, old_space, scope, *, published=None):
                 break
         else:
             previous_policies.clear()
-    receipts = Path("records/native-generated-archive")
     # Retry earlier reservations without rewinding the never-attempted suffix.
     # Both are frozen input order; availability cannot select by returns.
     for index in chain(sorted(map(int, waits)), range(next_index, count)):
         next_index = max(next_index, index + 1)
         slot = policy_sha, index, markets
         source_index, market_index = divmod(index, len(markets))
-        identity = dict(policy_sha256=policy_sha, index=index, market=markets[market_index],
-                        source_sha256=policy["sources"][source_index]["sha256"])
-        receipt = paths._safe(root, receipts / policy_sha / str(index) / "UNAVAILABLE.json")
-        skipped = core.load(receipt, None)
+        market = markets[market_index]
+        source_sha = policy["sources"][source_index]["sha256"]
+        receipt, identity, skipped = _archive_gap(root, policy_sha, index, market, source_sha)
         # A prefix can record immutable gaps without publishing another SPACE.
         # Check each matching prefix since the last runnable slot.
         for previous_count, digest in previous_policies:
             if skipped is not None:
                 break
             if index < previous_count:
-                previous_receipt = paths._safe(root, receipts / digest / str(index) / "UNAVAILABLE.json")
-                skipped = core.load(previous_receipt, None)
-                if skipped is not None:
-                    identity["policy_sha256"] = digest
+                _, _, skipped = _archive_gap(root, digest, index, market, source_sha)
         if skipped is None:
             try:
-                if published and identity["source_sha256"] in published:
-                    following = _archive_space(root, policy, slot, scope,
-                                               published_start=published[identity["source_sha256"]])
+                if published and source_sha in published:
+                    following = _archive_space(root, policy, slot, scope, published_start=published[source_sha])
                 else:
                     following = _archive_space(root, policy, slot, scope)
             except _ArchiveReserved as error:
                 waits[str(index)] = str(error)
                 continue
             except _ArchiveUnavailable as error:
-                with core.snapshot_writes(root, wait=False):
-                    _require_unpaused(root)
-                    _coarse_seal(root, receipt, dict(identity, reason=str(error)))
+                _seal_archive_gap(root, receipt, identity, error)
             else:
                 waits.pop(str(index), None)
                 if published:
@@ -2025,12 +2041,113 @@ def _next_archive_space(root, policy, old_space, scope, *, published=None):
                 if waits or next_index > index + 1:
                     following["archive_slot"].update(next_index=next_index, reserved_waits=waits)
                 return following
-        elif (type(skipped) is not dict or set(skipped) != set(identity) | {"reason"}
-              or any(skipped[k] != v for k, v in identity.items())
-              or type(skipped["reason"]) is not str or not skipped["reason"]):
-            raise ValueError("coarse_archive_unavailable_receipt")
         waits.pop(str(index), None)
-    return COARSE_WAIT if waits else None
+    repair = _next_archive_repair(root, policy, scope, publications, published or {}) if publications else None
+    if repair not in (None, COARSE_WAIT):
+        # The active repair records its original coordinate as index. The
+        # separate ordinary cursor and reservations remain monotonic.
+        repair["archive_slot"].update(policy_sha256=policy_sha, next_index=next_index,
+                                      reserved_waits=waits, published_inputs=True)
+        return repair
+    return COARSE_WAIT if waits or repair == COARSE_WAIT else None
+
+
+def _archive_repair_identity(gap, pin, start):
+    return "repair-" + core.digest(dict(archive_gap=gap, alternate=pin, start=start.isoformat()))
+
+
+def _archive_repair_receipt(root, gap):
+    path, _, original = _archive_gap(root, gap["policy_sha256"], gap["index"], gap["market"], gap["source_sha256"])
+    if original != gap or gap["reason"] != "MISSING_PINNED_MARKET_FILES":
+        raise ValueError("coarse_archive_repair_original_gap")
+    path = path.with_name("REPAIRED.json")
+    receipt = core.load(path, None)
+    if receipt is not None and (type(receipt) is not dict or set(receipt) != {"gap_sha256", "space_sha256"}
+            or receipt["gap_sha256"] != core.digest(gap)
+            or not re.fullmatch(r"[a-f0-9]{64}", str(receipt["space_sha256"]))):
+        raise ValueError("coarse_archive_repair_receipt")
+    return path, receipt
+
+
+def _record_closed_archive_repair(root, pin, space):
+    """Keep SPACE and cursor compatible with the previous resident reader."""
+    if "archive_slot" not in space or len(space["profiles"]) != 1:
+        return
+    profile = space["profiles"][0]
+    reference = profile["data_snapshot"].get("source_ref")
+    if not isinstance(reference, str):
+        return
+    source = Path(reference)
+    if (source.name != "ARCHIVE.json" or source.parent.parent.parent != root / "records/native-generated-archive"
+            or not re.fullmatch(r"repair-[a-f0-9]{64}", source.parent.parent.name)):
+        return
+    current = core.load(paths._safe(root, source))
+    gap = current["original_gap"]
+    start = datetime.fromisoformat(current["execution_window"][0].replace("Z", "+00:00"))
+    alternate = current["source"]
+    if (source.parent.name != str(gap["index"]) or current["market"] != gap["market"]
+            or source.parent.parent.name != _archive_repair_identity(gap, alternate, start)
+            or alternate["sha256"] != _read(root, profile["templates"][gap["market"]])["raw_funding_manifest"]["sha256"]):
+        raise ValueError("coarse_archive_repair_identity")
+    path, previous = _archive_repair_receipt(root, gap)
+    receipt = dict(gap_sha256=core.digest(gap), space_sha256=pin["sha256"])
+    if previous is None:
+        with core.snapshot_writes(root, wait=False):
+            _require_unpaused(root)
+            _coarse_seal(root, path, receipt)
+    elif previous != receipt:
+        raise ValueError("coarse_archive_repair_receipt")
+
+
+def _next_archive_repair(root, policy, scope, publications, starts):
+    """Use a complete committed same-window source only for a recorded missing market."""
+    markets = sorted(policy["markets"])
+    prefixes = [*_archive_policy_prefixes(policy)][::-1]
+    prefixes.append((len(policy["sources"]), core.digest(policy)))
+    committed = {}
+    for pin, window in publications:
+        committed.setdefault(window, []).append(pin)
+    waiting = False
+    for source_index, incumbent in enumerate(policy["sources"]):
+        original = _read(root, incumbent)["identity"]
+        window = original["timerange"]
+        alternatives = [pin for pin in committed.get(window, ()) if pin != incumbent]
+        if not alternatives:
+            continue
+        start = starts.get(incumbent["sha256"]) or (
+            datetime.strptime(window.split("-")[0], "%Y%m%d").replace(tzinfo=timezone.utc)
+            + timedelta(days=policy.get("start_buffer_days", 0)))
+        for market_index, market in enumerate(markets):
+            index = source_index * len(markets) + market_index
+            names = {f"{market[:-4]}_USDT_USDT-1h-{kind}.json" for kind in ("futures", "mark", "funding_rate")}
+            if names <= original["files"].keys():
+                continue
+            gap = None
+            for length, digest in prefixes:
+                if source_index < length:
+                    _, _, gap = _archive_gap(root, digest, index, market, incumbent["sha256"])
+                    if gap is not None:
+                        break
+            if gap is None or gap["reason"] != "MISSING_PINNED_MARKET_FILES":
+                continue
+            _, completed = _archive_repair_receipt(root, gap)
+            if completed is not None:
+                continue
+            for pin in alternatives:
+                if not names <= _read(root, pin)["identity"]["files"].keys():
+                    continue
+                repair_sha = _archive_repair_identity(gap, pin, start)
+                receipt, identity, skipped = _archive_gap(root, repair_sha, index, market, pin["sha256"])
+                if skipped is not None:
+                    continue
+                try:
+                    return _archive_space(root, policy, (repair_sha, index, markets), scope,
+                                          published_start=start, replacement=(pin, gap))
+                except _ArchiveReserved:
+                    waiting = True
+                except _ArchiveUnavailable as error:
+                    _seal_archive_gap(root, receipt, identity, error)
+    return COARSE_WAIT if waiting else None
 
 
 def _automatic_continuation(root, request, request_sha, current):
@@ -2052,6 +2169,7 @@ def _automatic_continuation(root, request, request_sha, current):
             or {row["range_index"] for row in terminal.get("range_summaries", [])} != set(range(len(old_space["profiles"])))
             or current.get("range_waits")):
         raise ValueError("coarse_continuation_terminal_scope")
+    _record_closed_archive_repair(root, old, old_space)
     publications = None
     publication_error = None
     if digest not in edges and old_space.get("archive_slot") is not None:
@@ -2076,8 +2194,13 @@ def _automatic_continuation(root, request, request_sha, current):
         raise publication_error
     if digest in edges:
         return _activate_configured_successor(root, digest, edges, request_sha, previous_scope=current["scope"])
+    if publications is None:
+        from input_versions import committed_native_inputs
+
+        publications = committed_native_inputs(root)
     archive, published = _published_archive_sources(root, archive, old_space, publications=publications)
-    next_space = _next_archive_space(root, archive, old_space, current["scope"], published=published)
+    next_space = _next_archive_space(root, archive, old_space, current["scope"],
+                                     published=published, publications=publications)
     if next_space in (None, COARSE_WAIT):
         return next_space
     return _activate_automatic_successor(root, next_space, request_sha, previous_scope=current["scope"])
