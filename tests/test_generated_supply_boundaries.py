@@ -1088,8 +1088,15 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
                        recipe_key=key)
         running = research.append_trial(self.root, name, dict(binding, state="RUNNING"),
                                         correction_of=original["record_id"])
+        import zipfile
+        archive = self.root / "records/previous-backtest.zip"
+        with zipfile.ZipFile(archive, "w") as writer:
+            writer.writestr("result.json", "{}")
+        pin = dict(path=str(archive), bytes=archive.stat().st_size, sha256=supply.core.file_hash(archive))
         result = research.append_trial(self.root, name, dict(binding, state="RESULT",
-            output={"scope": "NATIVE_RULE_COST_SCENARIO"}), correction_of=running["record_id"])
+            output={"scope": "NATIVE_RULE_COST_SCENARIO", "recipe_key": key,
+                    "evidence": {"source": "EXACT_FRESH_BACKTEST_ZIP_V1", "artifact": pin}}),
+            correction_of=running["record_id"])
         research.append_trial(self.root, name, dict(binding, state="DECIDED",
             result_record_id=result["record_id"]), correction_of=result["record_id"])
         previous = journal.read_bytes()
@@ -1126,6 +1133,10 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
                 continue
             self.assertNotEqual(supply._coarse_evaluation_key(
                 self.root, row["experiment_id"], row["result"]["spec"], {}, fine=True), original_key)
+
+        archive.unlink()
+        self.assertEqual(supply._coarse_register_fine(self.root, *arguments), "REGISTERED")
+        self.assertTrue(journal.read_bytes().startswith(before))
 
     def test_changed_archive_bytes_cannot_publish_a_new_declaration(self):
         old, _, prefix = self.ended_declaration()

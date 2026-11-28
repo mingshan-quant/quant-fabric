@@ -1316,9 +1316,20 @@ def _coarse_register_fine(root, trial, spec, plan, parent, member, *, allocation
                 continue
             records, _ = research._offline_records(root, [name], selection_only=True)
             previous_trial = records[name]
-            if previous_trial["latest"]["result"]["state"] == "DECIDED":
-                output = previous_trial["result"]["result"]["output"]
-                reused = output.get("scope") == "NATIVE_RULE_COST_SCENARIO"
+            if previous_trial["latest"]["result"]["state"] != "DECIDED":
+                continue
+            result = previous_trial["result"]["result"]
+            output = result["output"]
+            if output.get("scope") != "NATIVE_RULE_COST_SCENARIO" or output.get("recipe_key") != result["recipe_key"]:
+                continue
+            evidence = output["evidence"]
+            archive = evidence["artifact"]
+            path = Path(archive["path"])
+            if (evidence["source"] != "EXACT_FRESH_BACKTEST_ZIP_V1"
+                    or path.suffix != ".zip" or paths._safe(root, path) != path):
+                continue
+            _pin({key: archive[key] for key in ("path", "bytes", "sha256")}, limit=16_000_000)
+            reused = True
         except (ValueError, OSError, KeyError, TypeError, AttributeError):
             continue  # Only intact original terminal receipts can save a rerun.
     if reused:
