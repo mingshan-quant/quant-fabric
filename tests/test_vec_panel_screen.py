@@ -14,7 +14,7 @@ H = v.HOUR
 
 def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capital, fee_bps, min_n=6):
     T, N = opn.shape
-    fee, equity, unknown = fee_bps / 1e4, float(capital), 0
+    fee, equity, unknown, known = fee_bps / 1e4, float(capital), 0, 0.0
     for r in range(start, end - R + 1, R):
         if equity <= 0:
             break
@@ -54,21 +54,32 @@ def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capi
                 ev, rate, mark = funding[j]
                 f = sum(rt * mk for t, rt, mk in zip(ev, rate, mark) if ms[r] < t <= ms[x])
                 net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
+        if unknown:
+            return None, known + net, unknown
+        known += net
         equity += net
-    return equity - capital, unknown
+    return equity - capital, known, unknown
 
 
-def test_panel_equals_literal():
-    data = v.synthetic(T=1400, N=22, seed=5)
+import pytest
+
+
+@pytest.mark.parametrize("gaps", [False, True])
+def test_panel_equals_literal(gaps):
+    data = v.synthetic(T=1400, N=22, seed=5, gaps=gaps)
     cases = [("mom", 24, 0, 24, 0.2), ("mom", 168, 24, 168, 1 / 3), ("rev", 72, 0, 24, 0.2),
              ("carry", 72, 0, 24, 0.2), ("carry", 168, 0, 168, 1 / 3)]
     kw = dict(start=400, end=1399, capital=600.0, fee_bps=15.0)
     res = v.screen(*data, cases, **kw)
     for c, r in zip(cases, res):
-        want, unknown = literal(*data, *c, **kw)
+        want, known, unknown = literal(*data, *c, **kw)
         assert r["periods"] > 0, c
         assert r["unknown_legs"] == unknown, c
-        assert math.isclose(r["net_usdt"], want, rel_tol=1e-9, abs_tol=1e-7), (c, r["net_usdt"], want)
+        assert (r["net_usdt"] is None) == (want is None), c
+        if want is not None:
+            assert math.isclose(r["net_usdt"], want, rel_tol=1e-9, abs_tol=1e-7), (c, r["net_usdt"], want)
+        assert math.isclose(r["known_net_usdt"], known, rel_tol=1e-9, abs_tol=1e-7), c
+        assert gaps or r["status"] == "COMPLETE", c
 
 
 def _two_coins(T=80):
@@ -100,7 +111,7 @@ def test_missing_exit_price_is_unknown_not_filled_from_earlier_close():
     close[39, 1] = 125.0
     res = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, 0.5)], start=30, end=41,
                    capital=600.0, fee_bps=0.0, min_n=2)[0]
-    assert res["unknown_legs"] == 1 and res["net_usdt"] == 0.0
+    assert res["unknown_legs"] == 1 and res["net_usdt"] is None and res["status"] == "INCOMPLETE"
 
 
 def test_carry_signal_ignores_settlement_after_decision_open():
@@ -129,8 +140,26 @@ def test_duplicate_hypothesis_leaves_null_unchanged():
 def test_planted_momentum_beats_null_and_pure_noise_does_not():
     grid = [("mom", L, 0, 168, 0.2) for L in (168, 336)] + [("rev", 168, 0, 168, 0.2)]
     kw = dict(start=800, capital=600.0, fee_bps=5.0)
-    for drift, expect in ((0.004, True), (0.0, False)):
-        data = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift)
-        best = max(r["net_usdt"] for r in v.screen(*data, grid, end=4999, **kw))
+    for drift, expect in ((0.004, "BEATS"), (0.0, "NOT")):
+        data = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift, gaps=False)
+        rows = v.screen(*data, grid, end=4999, **kw)
         null = v.family_max_null(*data, grid, draws=40, seed=2, end=4999, **kw)
-        assert bool(best > null[int(0.95 * (len(null) - 1))]) is expect, (drift, best, null[-3:])
+        assert v.family_verdict(rows, null)[0] == expect, drift
+
+
+def test_unknown_leg_stops_account_path_and_family_verdict():
+    # GPT review 2026-11-28 21:59 on #840: an unpriced long must not free its capital
+    ms = np.arange(80, dtype=np.int64) * H
+    opn = np.full((80, 2), 100.0)
+    close, qvol = opn.copy(), np.ones((80, 2))
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    close[29] = [90.0, 110.0]
+    opn[40] = [80.0, np.nan]
+    close[49] = [90.0, 110.0]
+    opn[60] = [90.0, 110.0]
+    grid = [("mom", 5, 0, 10, 0.5), ("mom", 5, 0, 20, 0.5)]
+    rows = v.screen(ms, opn, close, qvol, [empty, empty], grid, start=30, end=61,
+                    capital=600.0, fee_bps=0.0, min_n=2)
+    assert rows[0]["status"] == "INCOMPLETE" and rows[0]["net_usdt"] is None
+    assert math.isclose(rows[0]["known_net_usdt"], 60.0) and rows[0]["periods"] == 1
+    assert v.family_verdict(rows, [0.0] * 20)[0] == "UNKNOWN"

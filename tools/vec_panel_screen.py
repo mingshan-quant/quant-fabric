@@ -12,7 +12,9 @@ Point-in-time rules:
 * eligibility at r: finite signal, finite open[r], positive quote volume in
   each of the previous 24 bars (trade activity, not archive presence);
 * a leg whose exit bar has no open is UNKNOWN: no earlier price is used as a
-  fill, its outcome is excluded from net and counted in unknown_legs.
+  fill; the account path stops there and the coordinate is INCOMPLETE (net is
+  None, known_net_usdt is diagnostic only). A family with any INCOMPLETE
+  coordinate, observed or in a null draw, has an UNKNOWN verdict.
 
 Account: one equity path. Each side gets equity/2 at the rebalance; realized
 period net updates equity; equity <= 0 stops the run (ruined=True).
@@ -90,6 +92,7 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
     fpu = _cum(funding, "fpu") if fpu is None else fpu
     fee = fee_bps / 1e4
     equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
+    known = 0.0
     for r in range(start, end - R + 1, R):
         if equity <= 0:
             ruined = True
@@ -109,15 +112,18 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
                 p0, p1 = opn[r, j], opn[x, j]
                 if not np.isfinite(p1):
                     unknown += 1
-                    continue
+                    continue                                   # rest of the book still counted as known
                 qty = equity / 2 / group.size / p0
                 ev, cs = fpu[j]
                 f = cs[np.searchsorted(ev, ms[x], "right")] - cs[np.searchsorted(ev, ms[r], "right")]
                 net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
                 legs += 1
-        equity += net
+        known += net
         periods += 1
-    return equity - capital, legs, periods, unknown, ruined
+        if unknown:                                            # capital of the unpriced leg is unknown
+            return None, known, legs, periods, unknown, ruined
+        equity += net
+    return equity - capital, known, legs, periods, unknown, ruined
 
 
 def screen(ms, opn, close, qvol, funding, grid, keys=None, **kw):
@@ -125,10 +131,11 @@ def screen(ms, opn, close, qvol, funding, grid, keys=None, **kw):
     for kind, L, skip, R, q in grid:
         if (kind, L, skip) not in cache:
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding)
-        net, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
+        net, known, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
                                                   R=R, q=q, sig=cache[(kind, L, skip)], ok=ok, fpu=fpu,
                                                   keys=keys, **kw)
         out.append(dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
+                        known_net_usdt=known, status="COMPLETE" if net is not None else "INCOMPLETE",
                         legs=legs, periods=periods, unknown_legs=unknown, ruined=ruined))
     return out
 
@@ -138,11 +145,21 @@ def family_max_null(ms, opn, close, qvol, funding, grid, *, draws, seed, **kw):
     maxima = []
     for _ in range(draws):
         keys = rng.random(opn.shape)
-        maxima.append(max(r["net_usdt"] for r in screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)))
-    return sorted(maxima)
+        rows = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
+        maxima.append(None if any(r["net_usdt"] is None for r in rows) else max(r["net_usdt"] for r in rows))
+    return maxima                                              # None marks an UNKNOWN draw
 
 
-def synthetic(T=6000, N=40, seed=0, drift_signal=0.0):
+def family_verdict(rows, null, level=0.95):
+    """BEATS / NOT / UNKNOWN for the best complete coordinate against the null."""
+    if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null:
+        return "UNKNOWN", None
+    cut = sorted(null)[int(level * (len(null) - 1))]
+    best = max(r["net_usdt"] for r in rows)
+    return ("BEATS" if best > cut else "NOT"), cut
+
+
+def synthetic(T=6000, N=40, seed=0, drift_signal=0.0, gaps=True):
     rng = np.random.default_rng(seed)
     mkt = rng.normal(0, 0.006, T)
     beta = rng.uniform(0.6, 1.6, N)
@@ -157,13 +174,13 @@ def synthetic(T=6000, N=40, seed=0, drift_signal=0.0):
     qvol = np.abs(rng.normal(1e6, 2e5, (T, N)))
     qvol[rng.random((T, N)) < 0.004] = 0.0
     ms = 1_700_000_000_000 // HOUR * HOUR + np.arange(T, dtype=np.int64) * HOUR
-    for j in range(0, N, 7):                                   # delist
+    for j in (range(0, N, 7) if gaps else ()):                 # delist
         cut = rng.integers(T // 3, T - 200)
         opn[cut:, j] = close[cut:, j] = qvol[cut:, j] = np.nan
     for j in range(3, N, 9):                                   # late listing
         lst = rng.integers(100, T // 3)
         opn[:lst, j] = close[:lst, j] = qvol[:lst, j] = np.nan
-    for j in range(5, N, 11):                                  # trading halt, coin returns
+    for j in (range(5, N, 11) if gaps else ()):                # trading halt, coin returns
         h = rng.integers(T // 2, T - 100)
         opn[h:h + 3, j] = np.nan
     funding = []
@@ -192,18 +209,17 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.bench:
         for drift in (0.0, 0.002):
-            data = synthetic(drift_signal=drift)
+            data = synthetic(drift_signal=drift, gaps=False)
             grid = default_grid()
             kw = dict(start=800, end=data[1].shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps)
             t0 = time.perf_counter()
             res = screen(*data, grid, **kw)
             dt = time.perf_counter() - t0
-            best = max(res, key=lambda r: r["net_usdt"])
+            best = max((r for r in res if r["net_usdt"] is not None), key=lambda r: r["net_usdt"])
             line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2), best=best)
             if a.draws:
                 null = family_max_null(*data, grid, draws=a.draws, seed=1, **kw)
-                line["null_family_max_p95"] = null[int(0.95 * (len(null) - 1))]
-                line["best_beats_null"] = bool(best["net_usdt"] > line["null_family_max_p95"])
+                line["verdict"], line["null_family_max_p95"] = family_verdict(res, null)
             print(json.dumps(line, default=float))
     return 0
 
