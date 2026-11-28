@@ -484,6 +484,55 @@ def _owner_retired_money_missing(root, connection, digest, status_, raw, engine)
             reason=str(error)[:100],error_class=type(error).__name__)
 
 
+class _OwnerMoneyConsumer:
+    """Debit the LIVE consumer budget only while that SQLite handle is working."""
+
+    class Rows:
+        def __init__(self, owner, cursor):
+            self.owner = owner
+            self.cursor = cursor
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            return self.owner._sql(next, self.cursor)
+
+        def fetchone(self):
+            return self.owner._sql(self.cursor.fetchone)
+
+    def __init__(self, path):
+        from time import monotonic
+
+        self._clock = monotonic
+        self._elapsed = 0.0
+        self._active_at = None
+        self._checkpoints = 0
+        self._connection = _ri_readonly(path)
+        # Retain the normal 2s and 2M VM-instruction bounds. The outer report
+        # timeout still covers filesystem work and individual trade databases.
+        self._connection.set_progress_handler(self._stop, 1000)
+
+    def _stop(self):
+        self._checkpoints += 1
+        elapsed = self._elapsed + (self._clock() - self._active_at)
+        return int(self._checkpoints > 2000 or elapsed > 2)
+
+    def _sql(self, operation, *args):
+        self._active_at = self._clock()
+        try:
+            return operation(*args)
+        finally:
+            self._elapsed += self._clock() - self._active_at
+            self._active_at = None
+
+    def execute(self, sql, parameters=()):
+        return self.Rows(self, self._sql(self._connection.execute, sql, parameters))
+
+    def close(self):
+        self._connection.close()
+
+
 def _owner_daily_money(root, mode, start, end, engine=None):
     """Recorded fills and closed-round costs, streamed across actual native runs."""
     from contextlib import ExitStack, closing
@@ -497,7 +546,8 @@ def _owner_daily_money(root, mode, start, end, engine=None):
     live_totals={k:0 for k in ('fees','funding','net_profit')};coverage={k:0 for k in live_totals}
     gaps=[];seen_fills=set();counts_complete=True;retired=[]
     try:
-        connection=_ri_readonly(consumer/'consumer.sqlite3')
+        path = consumer/'consumer.sqlite3'
+        connection = _OwnerMoneyConsumer(path) if mode == 'LIVE' else _ri_readonly(path)
         for digest,status_,raw in connection.execute('SELECT digest,status,record FROM runs ORDER BY digest'):
             record=_ri_json(raw)
             if record.get('mode')!=('DRYRUN'if mode=='TEST'else'LIVE'):continue
