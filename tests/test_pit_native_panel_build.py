@@ -151,6 +151,21 @@ class PriorYearPanel(unittest.TestCase):
             N.prepare(fixture.root, fixture.name, fixture.spec)
         self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
 
+    def test_immature_short_panel_without_raw_funding_is_rejected_before_preparation(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 28, tzinfo=timezone.utc)
+        fixture, _ = self.make_plan(window=(start, end))
+        del fixture.plan['raw_funding_manifest']
+        del fixture.plan['recipe_identity']['raw_funding_manifest_sha256']
+        del fixture.plan['source_files']['producer/research_funding_clock.py']
+        fixture.write(fixture.plan_path, fixture.plan)
+        fixture.spec.update(as_of=start.isoformat(), ready_at=start.isoformat())
+        fixture.spec['inputs']['plan'] = fixture.pin(fixture.plan_path)
+        fixture.register()
+        with self.assertRaisesRegex(ValueError, 'historical_frozen_recipe'):
+            N.prepare(fixture.root, fixture.name, fixture.spec)
+        self.assertFalse((fixture.root/'records'/fixture.name/'native_history').exists())
+
     def test_panel_sdk_exit_charges_exact_but_not_late_cutoff(self):
         from types import SimpleNamespace
         from freqtrade.enums import TradingMode
