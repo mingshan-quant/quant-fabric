@@ -2,24 +2,26 @@
 
 Families: cross-sectional momentum / reversal on closed bars ("mom", "rev")
 and funding carry ("carry": long the lowest trailing funding, short the
-highest). One shared book: at each rebalance bar r every position is closed
-at open[r] and the new book opened at open[r] (Freqtrade-style full round
-trips, the conservative cost case).
+highest). One shared book; at each rebalance bar r every position is closed
+at open[r] and the new book opened at open[r] (full round trips, the
+conservative cost case; not the incumbent QFHistoricalPanel one-leg book).
 
 Point-in-time rules:
-* signal uses closed bars only (close up to r-1; funding settled at or
-  before open[r]);
+* momentum uses closes up to r-1; carry uses settlements strictly before
+  ms[r] (events carry their own millisecond clock, never rounded to a bar);
 * eligibility at r: finite signal, finite open[r], positive quote volume in
-  every one of the previous 24 bars (trade activity, not archive presence);
-* a coin whose bars stop during a hold is closed at its last finite close
-  before the exit bar (delisting), never excluded with future knowledge.
+  each of the previous 24 bars (trade activity, not archive presence);
+* a leg whose exit bar has no open is UNKNOWN: no earlier price is used as a
+  fill, its outcome is excluded from net and counted in unknown_legs.
 
-Costs: fee_bps per side on every open and close notional. Funding: for a
-position held over (open[e], open[x]] every settlement at bar s in e+1..x
-charges side * rate[s] * qty * open[s] (longs pay positive rates).
+Account: one equity path. Each side gets equity/2 at the rebalance; realized
+period net updates equity; equity <= 0 stops the run (ruined=True).
+Costs: fee_bps per side on every open and close notional. Funding: for a leg
+held over (ms[e], ms[x]] each settlement charges side * qty * rate * mark.
 
-Null: permute signal labels across eligible coins at every rebalance, keep
-the family maximum net per draw (placebo for cross-sectional information).
+Null: one random key per (bar, coin) per draw, shared by every coordinate, so
+identical or overlapping hypotheses see the same placebo relabelling; the
+family maximum per draw forms the null.
 """
 
 import argparse
@@ -30,32 +32,36 @@ from itertools import product
 
 import numpy as np
 
-FAMILIES = ("mom", "rev", "carry")
+HOUR = 3_600_000
 
 
-def signal(kind, L, skip, close, rate):
+def _cum(funding, value):
+    """Per coin: sorted event ms and cumulative sums of the chosen value."""
+    out = []
+    for ev_ms, rate, mark in funding:
+        ev_ms = np.asarray(ev_ms, dtype=np.int64)
+        v = np.asarray(rate, float) if value == "rate" else np.asarray(rate, float) * np.asarray(mark, float)
+        o = np.argsort(ev_ms, kind="stable")
+        out.append((ev_ms[o], np.r_[0.0, np.cumsum(v[o])]))
+    return out
+
+
+def signal(kind, L, skip, ms, close, funding):
     T, N = close.shape
     out = np.full((T, N), np.nan)
     if kind in ("mom", "rev"):
-        a = 1 + skip
-        b = 1 + skip + L
+        a, b = 1 + skip, 1 + skip + L
         if T > b:
-            recent = close[b - a:T - a]            # close[r-1-skip] for r = b..T-1
-            past = close[:T - b]                   # close[r-1-skip-L]
             with np.errstate(invalid="ignore", divide="ignore"):
-                v = recent / past - 1
+                v = close[b - a:T - a] / close[:T - b] - 1
             out[b:] = v if kind == "mom" else -v
         return out
-    # carry: minus trailing mean of settled rates over bars r-L+1..r (settled at or before open[r])
-    filled = np.where(np.isfinite(rate), rate, 0.0)
-    cnt = np.isfinite(rate).astype(float)
-    cs = np.vstack([np.zeros((1, N)), np.cumsum(filled, 0)])
-    cc = np.vstack([np.zeros((1, N)), np.cumsum(cnt, 0)])
-    r = np.arange(L - 1, T)
-    s = cs[r + 1] - cs[r + 1 - L]
-    c = cc[r + 1] - cc[r + 1 - L]
-    with np.errstate(invalid="ignore", divide="ignore"):
-        out[L - 1:] = np.where(c > 0, -s / c, np.nan)
+    for j, (ev, cs) in enumerate(_cum(funding, "rate")):
+        hi = np.searchsorted(ev, ms, "left")                    # settlements with time < ms[r]
+        lo = np.searchsorted(ev, ms - L * HOUR, "left")         # and time >= ms[r] - L hours
+        n = hi - lo
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out[:, j] = np.where(n > 0, -(cs[hi] - cs[lo]) / n, np.nan)
     return out
 
 
@@ -64,20 +70,8 @@ def eligible(opn, qvol):
     act = np.isfinite(qvol) & (qvol > 0)
     cs = np.vstack([np.zeros((1, N)), np.cumsum(act, 0)])
     ok = np.zeros((T, N), dtype=bool)
-    ok[24:] = (cs[24:T] - cs[0:T - 24]) == 24      # bars r-24..r-1 all active
+    ok[24:] = (cs[24:T] - cs[0:T - 24]) == 24
     return ok & np.isfinite(opn)
-
-
-def exit_prices(opn, close, x):
-    """Exit at open[x]; if missing, last finite close before x (delisting)."""
-    px = opn[x].copy()
-    miss = ~np.isfinite(px)
-    if miss.any():
-        hist = close[:x]
-        for j in np.flatnonzero(miss):
-            fin = np.flatnonzero(np.isfinite(hist[:, j]))
-            px[j] = hist[fin[-1], j] if fin.size else np.nan
-    return px
 
 
 def book(sig_r, ok_r, q, min_n):
@@ -86,77 +80,65 @@ def book(sig_r, ok_r, q, min_n):
         return None
     k = max(1, int(np.floor(idx.size * q)))
     order = idx[np.argsort(sig_r[idx], kind="stable")]
-    return order[-k:], order[:k]                   # longs (highest), shorts (lowest)
+    return order[-k:], order[:k]
 
 
-def run(opn, close, qvol, rate, *, kind, L, skip, R, q, start, end, capital, fee_bps,
-        min_n=6, perm=None, sig=None, ok=None):
-    sig = signal(kind, L, skip, close, rate) if sig is None else sig
+def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
+        min_n=6, keys=None, sig=None, ok=None, fpu=None):
+    sig = signal(kind, L, skip, ms, close, funding) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
+    fpu = _cum(funding, "fpu") if fpu is None else fpu
     fee = fee_bps / 1e4
-    rate0 = np.where(np.isfinite(rate), rate, 0.0)
-    total, legs, periods = 0.0, 0, 0
+    equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
     for r in range(start, end - R + 1, R):
+        if equity <= 0:
+            ruined = True
+            break
         x = r + R
-        s = sig[r] if perm is None else perm(sig[r], ok[r])
+        s = sig[r]
+        if keys is not None:                                   # shared placebo relabelling
+            idx = np.flatnonzero(ok[r] & np.isfinite(s))
+            s = s.copy()
+            s[idx] = s[idx[np.argsort(keys[r, idx])]]
         b = book(s, ok[r], q, min_n)
         if b is None:
             continue
-        longs, shorts = b
-        names = np.r_[longs, shorts]
-        side = np.r_[np.ones(longs.size), -np.ones(shorts.size)]
-        notional = np.r_[np.full(longs.size, capital / 2 / longs.size),
-                         np.full(shorts.size, capital / 2 / shorts.size)]
-        p0 = opn[r, names]
-        qty = notional / p0
-        p1 = exit_prices(opn[:, names], close[:, names], x)
-        gross = side * qty * (p1 - p0)
-        cost = fee * qty * (p0 + p1)
-        seg = slice(r + 1, x + 1)
-        mark = np.where(np.isfinite(opn[seg][:, names]), opn[seg][:, names], 0.0)
-        fund = -side * qty * (rate0[seg][:, names] * mark).sum(0)
-        total += float(np.nansum(gross - cost + fund))
-        legs += names.size
+        net = 0.0
+        for group, side in ((b[0], 1.0), (b[1], -1.0)):
+            for j in group:
+                p0, p1 = opn[r, j], opn[x, j]
+                if not np.isfinite(p1):
+                    unknown += 1
+                    continue
+                qty = equity / 2 / group.size / p0
+                ev, cs = fpu[j]
+                f = cs[np.searchsorted(ev, ms[x], "right")] - cs[np.searchsorted(ev, ms[r], "right")]
+                net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
+                legs += 1
+        equity += net
         periods += 1
-    return total, legs, periods
+    return equity - capital, legs, periods, unknown, ruined
 
 
-def screen(opn, close, qvol, rate, grid, **kw):
-    ok = eligible(opn, qvol)
-    cache, out = {}, []
+def screen(ms, opn, close, qvol, funding, grid, keys=None, **kw):
+    ok, fpu, cache, out = eligible(opn, qvol), _cum(funding, "fpu"), {}, []
     for kind, L, skip, R, q in grid:
-        key = (kind, L, skip)
-        if key not in cache:
-            cache[key] = signal(kind, L, skip, close, rate)
-        net, legs, periods = run(opn, close, qvol, rate, kind=kind, L=L, skip=skip, R=R, q=q,
-                                 sig=cache[key], ok=ok, **kw)
-        out.append(dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q,
-                        net_usdt=net, legs=legs, periods=periods))
+        if (kind, L, skip) not in cache:
+            cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding)
+        net, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
+                                                  R=R, q=q, sig=cache[(kind, L, skip)], ok=ok, fpu=fpu,
+                                                  keys=keys, **kw)
+        out.append(dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
+                        legs=legs, periods=periods, unknown_legs=unknown, ruined=ruined))
     return out
 
 
-def family_max_null(opn, close, qvol, rate, grid, *, draws, seed, **kw):
+def family_max_null(ms, opn, close, qvol, funding, grid, *, draws, seed, **kw):
     rng = np.random.default_rng(seed)
-    ok = eligible(opn, qvol)
-    sigs = {}
     maxima = []
     for _ in range(draws):
-        local = np.random.default_rng(rng.integers(1 << 32))
-
-        def perm(s, m, local=local):
-            s = s.copy()
-            idx = np.flatnonzero(m & np.isfinite(s))
-            s[idx] = s[local.permutation(idx)]
-            return s
-        best = -np.inf
-        for kind, L, skip, R, q in grid:
-            key = (kind, L, skip)
-            if key not in sigs:
-                sigs[key] = signal(kind, L, skip, close, rate)
-            net, _, _ = run(opn, close, qvol, rate, kind=kind, L=L, skip=skip, R=R, q=q,
-                            sig=sigs[key], ok=ok, perm=perm, **kw)
-            best = max(best, net)
-        maxima.append(best)
+        keys = rng.random(opn.shape)
+        maxima.append(max(r["net_usdt"] for r in screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)))
     return sorted(maxima)
 
 
@@ -164,31 +146,34 @@ def synthetic(T=6000, N=40, seed=0, drift_signal=0.0):
     rng = np.random.default_rng(seed)
     mkt = rng.normal(0, 0.006, T)
     beta = rng.uniform(0.6, 1.6, N)
-    alpha = rng.normal(0, 1, N)
-    eps = rng.normal(0, 0.01, (T, N))
-    ret = mkt[:, None] * beta + eps
+    ret = mkt[:, None] * beta + rng.normal(0, 0.01, (T, N))
     if drift_signal:
-        # persistent component: past winners keep drifting (momentum by construction)
         mom = np.zeros((T, N))
         for t in range(1, T):
             mom[t] = 0.995 * mom[t - 1] + ret[t - 1]
         ret = ret + drift_signal * np.tanh(mom)
-    close = 50 * np.exp(np.cumsum(ret, 0)) * np.exp(alpha * 0.1)
+    close = 50 * np.exp(np.cumsum(ret, 0))
     opn = np.vstack([close[:1], close[:-1]]) * (1 + rng.normal(0, 2e-4, (T, N)))
     qvol = np.abs(rng.normal(1e6, 2e5, (T, N)))
-    qvol[rng.random((T, N)) < 0.004] = 0.0          # sporadic no-trade hours
-    rate = np.full((T, N), np.nan)
-    rate[::8] = rng.normal(1e-4, 2e-4, (T // 8 + (T % 8 > 0), N))
-    # listings / delistings
-    for j in range(0, N, 7):
+    qvol[rng.random((T, N)) < 0.004] = 0.0
+    ms = 1_700_000_000_000 // HOUR * HOUR + np.arange(T, dtype=np.int64) * HOUR
+    for j in range(0, N, 7):                                   # delist
         cut = rng.integers(T // 3, T - 200)
         opn[cut:, j] = close[cut:, j] = qvol[cut:, j] = np.nan
-        rate[cut:, j] = np.nan
-    for j in range(3, N, 9):
+    for j in range(3, N, 9):                                   # late listing
         lst = rng.integers(100, T // 3)
         opn[:lst, j] = close[:lst, j] = qvol[:lst, j] = np.nan
-        rate[:lst, j] = np.nan
-    return opn, close, qvol, rate
+    for j in range(5, N, 11):                                  # trading halt, coin returns
+        h = rng.integers(T // 2, T - 100)
+        opn[h:h + 3, j] = np.nan
+    funding = []
+    for j in range(N):
+        bars = np.arange(0, T, 8)
+        bars = bars[np.isfinite(close[bars, j])]
+        ev = ms[bars] + rng.integers(0, 9, bars.size)          # settle 0-8 ms after the bar open
+        mark = close[bars, j] * (1 + rng.normal(0, 1e-4, bars.size))
+        funding.append((ev, rng.normal(1e-4, 2e-4, bars.size), mark))
+    return ms, opn, close, qvol, funding
 
 
 def default_grid():
@@ -207,20 +192,18 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.bench:
         for drift in (0.0, 0.002):
-            opn, close, qvol, rate = synthetic(drift_signal=drift)
+            data = synthetic(drift_signal=drift)
             grid = default_grid()
+            kw = dict(start=800, end=data[1].shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps)
             t0 = time.perf_counter()
-            res = screen(opn, close, qvol, rate, grid, start=800, end=opn.shape[0] - 1,
-                         capital=a.capital, fee_bps=a.fee_bps)
+            res = screen(*data, grid, **kw)
             dt = time.perf_counter() - t0
             best = max(res, key=lambda r: r["net_usdt"])
-            line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2),
-                        coords_per_sec=round(len(res) / dt, 1), best=best)
+            line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2), best=best)
             if a.draws:
-                null = family_max_null(opn, close, qvol, rate, grid, draws=a.draws, seed=1, start=800,
-                                       end=opn.shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps)
+                null = family_max_null(*data, grid, draws=a.draws, seed=1, **kw)
                 line["null_family_max_p95"] = null[int(0.95 * (len(null) - 1))]
-                line["best_beats_null"] = best["net_usdt"] > line["null_family_max_p95"]
+                line["best_beats_null"] = bool(best["net_usdt"] > line["null_family_max_p95"])
             print(json.dumps(line, default=float))
     return 0
 

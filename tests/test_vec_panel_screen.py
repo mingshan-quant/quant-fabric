@@ -1,4 +1,4 @@
-"""Panel screen must equal a literal per-coin loop of the stated rules."""
+"""Panel screen: literal-loop equality plus the review counterexamples on #840."""
 
 import math
 import sys
@@ -9,18 +9,20 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import vec_panel_screen as v  # noqa: E402
 
+H = v.HOUR
 
-def literal(opn, close, qvol, rate, kind, L, skip, R, q, start, end, capital, fee_bps, min_n=6):
+
+def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capital, fee_bps, min_n=6):
     T, N = opn.shape
-    fee = fee_bps / 1e4
-    total = 0.0
+    fee, equity, unknown = fee_bps / 1e4, float(capital), 0
     for r in range(start, end - R + 1, R):
-        x = r + R
-        cand = []
+        if equity <= 0:
+            break
+        x, cand = r + R, []
         for j in range(N):
-            if not math.isfinite(opn[r, j]):
+            if not math.isfinite(opn[r, j]) or r < 24:
                 continue
-            if r < 24 or not all(math.isfinite(qvol[t, j]) and qvol[t, j] > 0 for t in range(r - 24, r)):
+            if not all(math.isfinite(qvol[t, j]) and qvol[t, j] > 0 for t in range(r - 24, r)):
                 continue
             if kind in ("mom", "rev"):
                 i1, i0 = r - 1 - skip, r - 1 - skip - L
@@ -31,8 +33,9 @@ def literal(opn, close, qvol, rate, kind, L, skip, R, q, start, end, capital, fe
                     continue
                 s = s if kind == "mom" else -s
             else:
-                vals = [rate[t, j] for t in range(r - L + 1, r + 1) if t >= 0 and math.isfinite(rate[t, j])]
-                if r - L + 1 < 0 or not vals:
+                ev, rate, _ = funding[j]
+                vals = [rt for t, rt in zip(ev, rate) if ms[r] - L * H <= t < ms[r]]
+                if not vals:
                     continue
                 s = -sum(vals) / len(vals)
             cand.append((s, j))
@@ -40,38 +43,94 @@ def literal(opn, close, qvol, rate, kind, L, skip, R, q, start, end, capital, fe
             continue
         cand.sort(key=lambda z: z[0])
         k = max(1, int(np.floor(len(cand) * q)))
-        shorts = [j for _, j in cand[:k]]
-        longs = [j for _, j in cand[-k:]]
-        for group, side in ((longs, 1.0), (shorts, -1.0)):
+        net = 0.0
+        for group, side in (([j for _, j in cand[-k:]], 1.0), ([j for _, j in cand[:k]], -1.0)):
             for j in group:
-                p0 = opn[r, j]
-                qty = capital / 2 / len(group) / p0
-                p1 = opn[x, j]
+                p0, p1 = opn[r, j], opn[x, j]
                 if not math.isfinite(p1):
-                    p1 = [close[t, j] for t in range(x) if math.isfinite(close[t, j])][-1]
-                f = sum(rate[t, j] * opn[t, j] for t in range(r + 1, x + 1)
-                        if math.isfinite(rate[t, j]) and math.isfinite(opn[t, j]))
-                total += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
-    return total
+                    unknown += 1
+                    continue
+                qty = equity / 2 / len(group) / p0
+                ev, rate, mark = funding[j]
+                f = sum(rt * mk for t, rt, mk in zip(ev, rate, mark) if ms[r] < t <= ms[x])
+                net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
+        equity += net
+    return equity - capital, unknown
 
 
 def test_panel_equals_literal():
-    opn, close, qvol, rate = v.synthetic(T=1400, N=22, seed=5)
+    data = v.synthetic(T=1400, N=22, seed=5)
     cases = [("mom", 24, 0, 24, 0.2), ("mom", 168, 24, 168, 1 / 3), ("rev", 72, 0, 24, 0.2),
              ("carry", 72, 0, 24, 0.2), ("carry", 168, 0, 168, 1 / 3)]
-    res = v.screen(opn, close, qvol, rate, cases, start=400, end=1399, capital=600.0, fee_bps=15.0)
+    kw = dict(start=400, end=1399, capital=600.0, fee_bps=15.0)
+    res = v.screen(*data, cases, **kw)
     for c, r in zip(cases, res):
-        want = literal(opn, close, qvol, rate, *c, start=400, end=1399, capital=600.0, fee_bps=15.0)
+        want, unknown = literal(*data, *c, **kw)
         assert r["periods"] > 0, c
+        assert r["unknown_legs"] == unknown, c
         assert math.isclose(r["net_usdt"], want, rel_tol=1e-9, abs_tol=1e-7), (c, r["net_usdt"], want)
+
+
+def _two_coins(T=80):
+    ms = np.arange(T, dtype=np.int64) * H
+    opn = np.full((T, 2), 100.0)
+    close = opn.copy()
+    qvol = np.ones((T, 2))
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    return ms, opn, close, qvol, [empty, empty]
+
+
+def test_equity_is_not_refilled_after_loss():
+    ms, opn, close, qvol, fund = _two_coins()
+    close[:30, 0], close[:30, 1], close[24] = 90.0, 110.0, 100.0   # coin 1 strong -> long 1, short 0
+    opn[40:, 1], opn[40:, 0] = 10.0, 190.0           # period 1: both legs lose 270 of 300
+    close[39, 1] = 105.0                              # period 2: long coin 1 again
+    opn[50:, 1] = 20.0                                # period 2: long doubles
+    res = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, 0.5)], start=30, end=79,
+                   capital=600.0, fee_bps=0.0, min_n=2)[0]
+    # with 60 left the long gets 30 (+30); a refilled 600 would give +300
+    assert math.isclose(res["net_usdt"], -510.0), res
+    assert res["periods"] == 4 and not res["ruined"]
+
+
+def test_missing_exit_price_is_unknown_not_filled_from_earlier_close():
+    ms, opn, close, qvol, fund = _two_coins()
+    close[:30, 1], close[24] = 110.0, 100.0
+    opn[40, 1] = np.nan                               # halted at the exit bar, back at bar 41
+    close[39, 1] = 125.0
+    res = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, 0.5)], start=30, end=41,
+                   capital=600.0, fee_bps=0.0, min_n=2)[0]
+    assert res["unknown_legs"] == 1 and res["net_usdt"] == 0.0
+
+
+def test_carry_signal_ignores_settlement_after_decision_open():
+    ms, opn, close, qvol, _ = _two_coins()
+    r = 40
+    early = np.array([ms[r] - 8 * H]), np.array([0.0010]), np.array([100.0])
+    # coin 0's settlement lands 8 ms after the decision open: unknowable at ms[r]
+    late = np.array([ms[r] - 8 * H, ms[r] + 8]), np.array([0.0001, 0.0500]), np.array([100.0, 145.93])
+    s = v.signal("carry", 24, 0, ms, close, [late, early])
+    assert s[r, 0] > s[r, 1]                          # coin 0 still the lower trailing funding
+    # and the late event is charged at its own mark to a leg held over it
+    res = v.screen(ms, opn, close, qvol, [late, early], [("carry", 24, 0, 8, 0.5)], start=r, end=48,
+                   capital=600.0, fee_bps=0.0, min_n=2)[0]
+    assert math.isclose(res["net_usdt"], -(300 / 100.0) * 0.05 * 145.93)
+
+
+def test_duplicate_hypothesis_leaves_null_unchanged():
+    data = v.synthetic(T=600, N=8, seed=7)
+    grid = [("mom", 24, 0, 24, 0.25)]
+    kw = dict(start=168, end=599, capital=600.0, fee_bps=5.0)
+    x = v.family_max_null(*data, grid, draws=16, seed=123, **kw)
+    y = v.family_max_null(*data, grid * 2, draws=16, seed=123, **kw)
+    assert x == y
 
 
 def test_planted_momentum_beats_null_and_pure_noise_does_not():
     grid = [("mom", L, 0, 168, 0.2) for L in (168, 336)] + [("rev", 168, 0, 168, 0.2)]
     kw = dict(start=800, capital=600.0, fee_bps=5.0)
     for drift, expect in ((0.004, True), (0.0, False)):
-        opn, close, qvol, rate = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift)
-        res = v.screen(opn, close, qvol, rate, grid, end=4999, **kw)
-        best = max(r["net_usdt"] for r in res)
-        null = v.family_max_null(opn, close, qvol, rate, grid, draws=40, seed=2, end=4999, **kw)
-        assert (best > null[int(0.95 * (len(null) - 1))]) is expect, (drift, best, null[-3:])
+        data = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift)
+        best = max(r["net_usdt"] for r in v.screen(*data, grid, end=4999, **kw))
+        null = v.family_max_null(*data, grid, draws=40, seed=2, end=4999, **kw)
+        assert bool(best > null[int(0.95 * (len(null) - 1))]) is expect, (drift, best, null[-3:])
