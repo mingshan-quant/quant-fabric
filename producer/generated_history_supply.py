@@ -865,8 +865,8 @@ def _coarse_seal(root, path, value):
     return dict(path=str(path), bytes=len(raw), sha256=sha256(raw).hexdigest())
 
 
-def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size):
-    """Consume one pinned pilot page within the bounds selected by the allocator."""
+def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size, *, request=None):
+    """Consume one pinned allocation page within its original limits."""
     page = _read(root, allocation["page"])
     receipt = page.get("allocation", {})
     arm = receipt.get("selected_arm_id")
@@ -874,12 +874,34 @@ def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_siz
             or page.get("registration_status") != "NOT_REGISTERED"
             or page.get("evaluation_status") != "NOT_EVALUATED"
             or receipt.get("schema") != "research_allocation_decision/v1"
-            or receipt.get("policy") != "pilot" or type(arm) is not str or not arm):
+            or receipt.get("policy") not in {"pilot", "cost_thompson"} or type(arm) is not str or not arm):
         raise ValueError("coarse_allocation_page")
+    source_pin = (request or {}).get("allocation_source")
+    source = _allocation_source(root, source_pin) if source_pin is not None else None
+    measured = source is not None and source["schema"] == "native_measured_pool/v1"
+    if measured != (receipt["policy"] == "cost_thompson"):
+        raise ValueError("coarse_allocation_evidence_binding")
+    if measured:
+        if (receipt.get("measured_evidence_sha256") != source["evidence"]["sha256"]
+                or receipt.get("page_budget") != source["page_budget"]):
+            raise ValueError("coarse_allocation_evidence_binding")
+        original = _read(root, source["arms"][arm])
+        if any(request[key] != original[key] for key in ("campaign", "universe", "templates", "coarse")):
+            raise ValueError("coarse_allocation_arm_binding")
+        evidence = _allocation_evidence(root, source)
+        eligible = receipt["eligible_arms"]
+        if type(eligible) is not list or eligible != sorted(set(eligible)) or not set(eligible) <= set(source["arms"]):
+            raise ValueError("coarse_allocation_evidence_binding")
+        frozen = _measured_pool(source, evidence, [dict(arm_id=name) for name in eligible])
+        checked_ranking = allocation_rules.rank_pool(frozen)
+        fields = ("as_of", "criterion_id", "work_unit", "seed", "rankings", "blocked_arms")
+        if (arm not in {row["arm_id"] for row in checked_ranking["rankings"]}
+                or any(receipt.get(key) != checked_ranking[key] for key in fields)):
+            raise ValueError("coarse_allocation_evidence_binding")
     candidates = page["candidates"]
     scanned = page["counts"]["proposed"]
     budget = receipt["scan_budget"]
-    ceiling = receipt["pilot_budget"]
+    ceiling = receipt["pilot_budget" if receipt["policy"] == "pilot" else "page_budget"]
     limits = receipt["selected_page_limits"]
     if (any(type(n) is not int for n in (scanned, budget["scanned"], budget["limit"], budget["remaining"],
                                        ceiling["max_scanned"], ceiling["max_candidates"],
@@ -946,7 +968,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
         page = generator.generate_page(campaign, universe, rows, cursor=_restore_cursor(root, scope, prior), limit=block_size)
     else:
         try:
-            page, prior = _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size)
+            page, prior = _allocated_coarse_page(root, allocation, campaign, universe, rows, block_size,
+                                               request=request)
         except (AttributeError, KeyError, TypeError) as error:
             raise ValueError("coarse_allocation_page") from error
     specs = {}
@@ -2553,12 +2576,53 @@ def _allocation_cursor(page, arm):
 
 def _allocation_source(root, pin):
     source = _read(root, pin)
-    expected = {"schema", "as_of", "criterion_id", "work_unit", "seed", "pilot_budget", "arms", "total_scan_budget"}
-    if (type(source) is not dict or set(source) != expected or source["schema"] != "native_pilot_pool/v1"
+    common = {"schema", "as_of", "criterion_id", "work_unit", "seed", "arms", "total_scan_budget"}
+    fields = {"native_pilot_pool/v1": {"pilot_budget"},
+              "native_measured_pool/v1": {"page_budget", "evidence"}}
+    if (type(source) is not dict or type(source.get("schema")) is not str or source["schema"] not in fields
+            or set(source) != common | fields[source["schema"]]
             or type(source["total_scan_budget"]) is not int or source["total_scan_budget"] < 1
             or type(source["arms"]) is not dict or not source["arms"]):
         raise ValueError("coarse_allocation_source")
     return source
+
+
+def _allocation_evidence(root, source):
+    """Read a frozen projection of independently attributable work-unit measurements."""
+    value = _read(root, source["evidence"])
+    scope = ("as_of", "criterion_id", "work_unit")
+    if (type(value) is not dict or set(value) != {"schema", *scope, "arms", "observations"}
+            or value["schema"] != "research_allocation_evidence/v1"
+            or any(value[key] != source[key] for key in scope)
+            or type(value["arms"]) is not dict or not set(value["arms"]) <= set(source["arms"])
+            or type(value["observations"]) is not list
+            or any(type(row) is not dict or row.get("arm_id") not in source["arms"]
+                   or row.get("criterion_id") != source["criterion_id"] for row in value["observations"])):
+        raise ValueError("coarse_allocation_evidence_scope")
+    # Partial process clocks from coarse attempts are useful diagnostics, but
+    # do not cover the complete unit including failures and shared work.
+    costs = {}
+    for arm, pin in value["arms"].items():
+        cost = _read(root, pin)
+        if type(cost) is not dict:
+            raise ValueError("coarse_allocation_complete_cost_required")
+        measured = cost.get("cpu_seconds")
+        count = cost.get("complete_units")
+        if (cost.get("schema") != "research_allocation_complete_cost/v1"
+                or cost.get("arm_id") != arm or any(cost.get(key) != source[key] for key in scope)
+                or type(measured) not in (int, float) or not math.isfinite(measured) or measured <= 0
+                or type(count) is not int or count < 1):
+            raise ValueError("coarse_allocation_complete_cost_required")
+        costs[arm] = dict(cpu_seconds_per_unit=measured / count, cost_evidence_ref=pin["sha256"])
+    return dict(value, arms=costs)
+
+
+def _measured_pool(source, evidence, arms):
+    eligible = {arm["arm_id"] for arm in arms}
+    pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "page_budget")}
+    return dict(pool, schema="research_allocation_pool/v1", policy="cost_thompson",
+                arms=[dict(arm, **evidence["arms"].get(arm["arm_id"], {})) for arm in arms],
+                observations=[row for row in evidence["observations"] if row["arm_id"] in eligible])
 
 
 def _continue_exhausted_allocation(root, pin, request_sha, *, previous_scope):
@@ -2644,8 +2708,17 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
         _coarse_wait(root, observation, source_sha256=source_pin["sha256"], arms=waiting)
         return COARSE_WAIT
 
-    pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
-    pool.update(schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])
+    measured = source["schema"] == "native_measured_pool/v1"
+    if measured:
+        pool = _measured_pool(source, _allocation_evidence(root, source), arms)
+        ranking = allocation_rules.rank_pool(pool)
+        if ranking["status"] == "WAIT_EVIDENCE":
+            _coarse_wait(root, "WAIT_ALLOCATED_MEASURED_EVIDENCE", source_sha256=source_pin["sha256"],
+                         arms=ranking["blocked_arms"])
+            return COARSE_WAIT
+    else:
+        pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
+        pool.update(schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])
     previous_pin = progress["previous"]
     previous = _read(root, previous_pin) if previous_pin is not None else None
 
@@ -2656,6 +2729,9 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
         limit=min(item["coarse"]["block_size"] for item in requests.values()),
         scan_limit=remaining, previous=previous)
     decision = page["allocation"]
+    if measured:
+        decision.update(measured_evidence_sha256=source["evidence"]["sha256"],
+                        eligible_arms=sorted(requests))
     if decision["scan_budget"]["scanned"] == 0:
         _coarse_wait(root, "WAIT_ALLOCATED_FROZEN_INPUT", source_sha256=source_pin["sha256"],
                      arms=waiting, detail=decision["skipped_pages"])

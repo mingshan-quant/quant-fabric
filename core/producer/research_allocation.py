@@ -17,7 +17,8 @@ back. unit_id de-duplicates a whole frozen work unit, not copies of one result o
 source labels. Its declared comparability/independence still needs real evidence.
 Costs must cover that same complete criterion, including unsuccessful work.
 The explicit pilot policy can select an unmeasured arm without inventing a cost;
-pilot_budget freezes positive max_candidates and max_scanned page bounds. It is
+pilot_budget freezes positive max_candidates and max_scanned page bounds. A
+measured caller can freeze the same bounds with page_budget. A pilot is
 a cold-start page proposal, not a measured CPU share or permission to launch work.
 
 cost_thompson ranks sampled survival probability / CPU seconds per work unit;
@@ -76,11 +77,12 @@ def rank_pool(pool):
     policy = pool["policy"]
     if policy not in POLICIES:
         raise ValueError("unknown allocation policy")
-    if policy == "pilot":
+    budget_key = "pilot_budget" if policy == "pilot" else "page_budget"
+    if policy == "pilot" or budget_key in pool:
         for key in ("max_candidates", "max_scanned"):
-            bound = pool["pilot_budget"][key]
+            bound = pool[budget_key][key]
             if isinstance(bound, bool) or not isinstance(bound, int) or bound < 1:
-                raise ValueError("pilot page bounds must be positive integers")
+                raise ValueError("allocation page bounds must be positive integers")
     seed = pool["seed"]
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("allocation seed must be an integer")
@@ -194,6 +196,8 @@ def rank_pool(pool):
     if policy == "pilot":
         result["pilot_budget"] = dict(pool["pilot_budget"])
         result["metric"] = "bounded_pilot_page_choice_cpu_share_unknown"
+    elif "page_budget" in pool:
+        result["page_budget"] = dict(pool["page_budget"])
     return result
 
 
@@ -220,9 +224,10 @@ def allocate_page(pool, history_rows, *, limit, scan_limit, previous=None):
     order, debt = _allocation_order(receipt, previous)
     receipt["attempt_order"] = [row["arm_id"] for row in order]
     receipt["carried_unattempted_arms"] = debt
-    if pool["policy"] == "pilot":
-        limit = min(limit, pool["pilot_budget"]["max_candidates"])
-        bound = pool["pilot_budget"]["max_scanned"]
+    page_budget = receipt.get("pilot_budget", receipt.get("page_budget"))
+    if page_budget is not None:
+        limit = min(limit, page_budget["max_candidates"])
+        bound = page_budget["max_scanned"]
         scan_limit = min(scan_limit, bound) if scan_limit is not None else bound
     # The CLI scan limit bounds this whole call, including fallback pages.
     scan_limit = max(limit, limit * 10) if scan_limit is None else scan_limit

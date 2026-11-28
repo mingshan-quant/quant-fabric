@@ -567,6 +567,85 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
             self.assertEqual(list(supply._coarse_scan(self.root)), chain)
 
+    def measured_source(self, *, with_cost):
+        space = self.automatic_fixture(starts=("01",))
+        original = supply._automatic_request(self.root, space, 0)
+        del original["automatic_space"], original["range_index"]
+        campaign = supply._read(self.root, original["campaign"])
+        scope = dict(as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page")
+        completed = dict(unit_id="completed-fixture", arm_id="B", criterion_id="fixture", state="COMPLETE",
+                         completed_at=scope["as_of"], survived=False, opportunity_count=2, evidence_ref="fixture-result")
+        costs = {}
+        if with_cost:
+            costs["B"] = self.pin(self.root / "complete-cost.json", dict(scope,
+                schema="research_allocation_complete_cost/v1", arm_id="B", cpu_seconds=2.5, complete_units=2))
+        evidence = self.pin(self.root / "measured-evidence.json", dict(scope,
+            schema="research_allocation_evidence/v1", arms=costs, observations=[completed]))
+        arm = self.pin(self.root / "measured-arm.json", original)
+        source = self.pin(self.root / "measured-source.json", dict(scope, schema="native_measured_pool/v1",
+            seed=0, page_budget=dict(max_candidates=1, max_scanned=1), arms={"A": arm, "B": arm},
+            evidence=evidence, total_scan_budget=2))
+        self.pin(self.root / supply.REQUEST, {"allocation_source": source})
+        return evidence, campaign, supply._read(self.root, original["universe"])
+
+    def test_measured_page_ranks_frozen_observations_and_enters_existing_lifecycle(self):
+        from copy import deepcopy
+        from producer import runtime_context_v1
+        evidence, campaign, universe = self.measured_source(with_cost=True)
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result",
+                side_effect=lambda *args: self.complete_automatic_block(*args, verdict="REJECT")):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            request = json.loads((self.root / supply.REQUEST).read_bytes())
+            page = supply._read(self.root, request["allocation"]["page"])
+            ranked = page["allocation"]
+            self.assertEqual((ranked["selected_arm_id"], ranked["policy"]), ("B", "cost_thompson"))
+            self.assertEqual(ranked["measured_evidence_sha256"], evidence["sha256"])
+            self.assertEqual(ranked["rankings"][0]["failures"], 1)
+            self.assertEqual(ranked["rankings"][0]["cpu_seconds_per_unit"], 1.25)
+            self.assertEqual(ranked["blocked_arms"], [{"arm_id": "A", "reason": "COMPLETE_UNIT_CPU_COST_UNKNOWN"}])
+            for field, replacement in (("page_budget", dict(max_candidates=2, max_scanned=1)),
+                                       ("policy", "pilot"), ("measured_evidence_sha256", "0" * 64)):
+                wrong = deepcopy(page)
+                wrong["allocation"][field] = replacement
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "coarse_allocation_evidence_binding"):
+                    binding = dict(request["allocation"], page=self.pin(self.root / (field + ".json"), wrong))
+                    supply._allocated_coarse_page(self.root, binding, campaign, universe, [], 2, request=request)
+            wrong = deepcopy(page)
+            wrong["allocation"]["rankings"][0]["cpu_seconds_per_unit"] = .01
+            binding = dict(request["allocation"], page=self.pin(self.root / "wrong-ranking.json", wrong))
+            with self.assertRaisesRegex(ValueError, "coarse_allocation_evidence_binding"):
+                supply._allocated_coarse_page(self.root, binding, campaign, universe, [], 2, request=request)
+            self.assertEqual(list(supply._coarse_scan(self.root)), [])
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            rows = list(supply._coarse_scan(self.root))
+            self.assertEqual([row["result"]["state"] for row in rows], ["READY", "RUNNING", "RESULT", "DECIDED"])
+            self.assertEqual(rows[0]["result"]["members"], [page["candidates"][0]["trial_id"]])
+
+    def test_measured_source_waits_without_publishing_when_cpu_attribution_is_missing(self):
+        from producer import runtime_context_v1
+        self.measured_source(with_cost=False)
+        before = (self.root / supply.REQUEST).read_bytes()
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+        self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_ALLOCATED_MEASURED_EVIDENCE")
+        self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+
+    def test_current_coarse_process_clock_is_not_complete_cost_evidence(self):
+        evidence_pin, _, _ = self.measured_source(with_cost=True)
+        request = json.loads((self.root / supply.REQUEST).read_bytes())
+        source = supply._read(self.root, request["allocation_source"])
+        evidence = supply._read(self.root, evidence_pin)
+        partial = dict(schema="coarse_attempt_resources/v1", observed_process_cpu_seconds=2.5,
+                       coverage="RECORDED_ATTEMPTS_CLOSED", ranking_eligible=False)
+        evidence["arms"]["B"] = self.pin(self.root / "partial-cpu.json", partial)
+        source["evidence"] = self.pin(self.root / "partial-evidence.json", evidence)
+        with self.assertRaisesRegex(ValueError, "coarse_allocation_complete_cost_required"):
+            supply._allocation_evidence(self.root, source)
+
     def test_frozen_missing_data_scans_each_coordinate_once_after_publish_interruption(self):
         from producer import runtime_context_v1
         space = self.automatic_fixture(starts=("01",))
