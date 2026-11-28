@@ -13,6 +13,32 @@ from producer import generated_history_supply as supply
 from producer import freqai_historical_run as history, freqai_research as research
 
 
+class ArchiveEvaluatorBinding(unittest.TestCase):
+    def test_new_archive_rebinds_every_evaluator_leaf(self):
+        names = ("core/producer/supply_core.py", "producer/freqai_historical_run.py",
+                 "producer/freqai_research.py", "producer/research_funding_clock.py")
+        original = {name: dict(bytes=3, sha256="a" * 64) for name in names}
+        files = {name.removeprefix("core/"): dict(git_path=name, bytes=4, sha256="b" * 64)
+                 for name in names}
+        template = {"source_files": original}
+        with patch.object(Path, "is_file", return_value=True), patch.object(
+                supply.node_runtime_v1, "_local_source_contract", return_value={"files": files}):
+            supply._bind_archive_evaluator_sources(template)
+        self.assertEqual(template["source_files"], {name: dict(bytes=4, sha256="b" * 64) for name in names})
+        self.assertTrue(all(pin["sha256"] == "a" * 64 for pin in original.values()))
+
+    def test_unbound_evaluator_leaf_rejects_without_partial_rebind(self):
+        original = {"producer/freqai_historical_run.py": dict(bytes=3, sha256="a" * 64)}
+        template = {"source_files": original}
+        files = {"producer/freqai_historical_run.py": dict(
+            git_path="producer/unrelated.py", bytes=4, sha256="b" * 64)}
+        with patch.object(Path, "is_file", return_value=True), patch.object(
+                supply.node_runtime_v1, "_local_source_contract", return_value={"files": files}):
+            with self.assertRaisesRegex(ValueError, "coarse_archive_evaluator_source"):
+                supply._bind_archive_evaluator_sources(template)
+        self.assertIs(template["source_files"], original)
+
+
 class CoarseAttemptResources(unittest.TestCase):
     """Real immutable files and lifecycle; the SDK arithmetic is a fixture."""
 
