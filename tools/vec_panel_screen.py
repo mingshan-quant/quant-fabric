@@ -161,13 +161,21 @@ def family_max_null(ms, opn, close, qvol, funding, grid, *, draws, seed, **kw):
     return maxima                                              # None marks an UNKNOWN draw
 
 
-def family_verdict(rows, null, level=0.95):
-    """BEATS / NOT / UNKNOWN for the best complete coordinate against the null."""
+def family_verdict(rows, null, alpha=0.05):
+    """BEATS / NOT / UNKNOWN for the best complete coordinate against the null.
+
+    Randomisation p-value with the observed statistic counted as one of the
+    B+1 exchangeable draws (Phipson & Smyth 2010): p = (1 + #{null >= best}) / (B + 1),
+    ties counted against the observation.  BEATS only when p <= alpha, so fewer
+    than 1/alpha - 1 draws can never be significant.  Exchangeability of the
+    random hourly coin keys is an assumption of this diagnostic, not a proof that
+    it holds on serially dependent, heterogeneous real markets.
+    """
     if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null:
         return "UNKNOWN", None
-    cut = sorted(null)[int(level * (len(null) - 1))]
     best = max(r["net_usdt"] for r in rows)
-    return ("BEATS" if best > cut else "NOT"), cut
+    p = (1 + sum(m >= best for m in null)) / (len(null) + 1)
+    return ("BEATS" if p <= alpha else "NOT"), p
 
 
 def synthetic(T=6000, N=40, seed=0, drift_signal=0.0, gaps=True):
@@ -230,7 +238,7 @@ def main(argv=None):
             line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2), best=best)
             if a.draws:
                 null = family_max_null(*data, grid, draws=a.draws, seed=1, **kw)
-                line["verdict"], line["null_family_max_p95"] = family_verdict(res, null)
+                line["verdict"], line["null_rank_p"] = family_verdict(res, null)
             print(json.dumps(line, default=float))
     return 0
 

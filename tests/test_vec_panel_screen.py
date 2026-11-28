@@ -222,3 +222,14 @@ def test_book_disjoint_random_ties_match_literal_rule():
             shorts = [j for _, j in sorted((z for z in cand if z[1] not in longs), key=lambda z: (z[0], z[1]))[:k]]
             assert [list(got[0]), list(got[1])] == [longs, shorts]
             assert not set(got[0]) & set(got[1])
+
+
+def test_family_verdict_uses_rank_p_value_with_ties_against_observation():
+    rows = lambda b: [dict(net_usdt=b)]
+    null = [float(i) for i in range(20)]                       # B = 20
+    assert v.family_verdict(rows(18.5), null) == ("NOT", 2 / 21)   # old cut=18 said BEATS
+    assert v.family_verdict(rows(19.0), null) == ("NOT", 2 / 21)   # tie counts against
+    assert v.family_verdict(rows(20.0), null) == ("BEATS", 1 / 21)
+    assert v.family_verdict(rows(1.0), [0.0]) == ("NOT", 0.5)      # B=1 can never be significant
+    assert v.family_verdict(rows(1e9), [0.0] * 18)[0] == "NOT"     # 1/19 > .05
+    assert v.family_verdict(rows(1e9), [0.0] * 19)[0] == "BEATS"   # 1/20 == .05
