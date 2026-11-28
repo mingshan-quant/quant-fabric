@@ -655,6 +655,50 @@ class Papers(unittest.TestCase):
                     self.assertEqual((restored / prefix / path.name).read_bytes(), captured)
                     self.assertNotEqual(path.read_bytes(), captured)
 
+    def test_prospective_prediction_save_before_pair_capture(self):
+        scope = self.prospective_fixture()
+        relative = Path("rolling/user_data/models/model-id")
+        model = scope[0] / scope[2] / relative
+        primary = model / "historic_predictions.pkl"
+        backup = model / "historic_predictions.backup.pkl"
+        original_inventory = B.paper_inventory
+        fresh = b"new completed opaque prediction pickle"
+
+        for outcome in ("stable_pair", "partial_save", "replacement"):
+            with self.subTest(outcome=outcome):
+                for member in (primary, backup):
+                    member.write_bytes(b"previous completed prediction")
+                changed = False
+
+                def advance_after_inventory(root, cohort=None, empty_mountpoint=None):
+                    nonlocal changed
+                    view = original_inventory(root, cohort, empty_mountpoint)
+                    if cohort == scope[2] and not changed:
+                        changed = True
+                        primary.write_bytes(fresh)
+                        if outcome == "stable_pair":
+                            backup.write_bytes(fresh)
+                        elif outcome == "replacement":
+                            other = backup.with_name("replacement.pkl")
+                            other.write_bytes(fresh)
+                            os.replace(other, backup)
+                    return view
+
+                with patch.object(B, "paper_inventory", side_effect=advance_after_inventory):
+                    if outcome != "stable_pair":
+                        with self.assertRaisesRegex(B.Refusal, "PAPER_CHANGED"):
+                            self.capture(paper_prospective=scope)
+                        continue
+                    raw, _ = self.capture(paper_prospective=scope)
+                self.assertTrue(changed)
+                restored = self.root / "prospective-restored-fresh"
+                restored.mkdir()
+                proof = B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+                self.assertEqual(proof["state"], "RESTORE_VERIFIED")
+                prefix = restored / "papers/prospective_cohorts" / scope[2] / relative
+                self.assertEqual((prefix / primary.name).read_bytes(), fresh)
+                self.assertEqual((prefix / backup.name).read_bytes(), fresh)
+
     @unittest.skipUnless(os.geteuid() == 0, "Linux numeric ownership fixture")
     def test_frozen_paper_readable_owners_and_open_wal_survive_restore(self):
         package, plan, signal = "a" * 64, "b" * 64, "c" * 64
