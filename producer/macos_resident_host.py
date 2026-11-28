@@ -1,6 +1,6 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
-import argparse,fcntl,hashlib,io,json,os,re,signal,stat,subprocess,sys,tarfile,time
+import argparse,errno,fcntl,hashlib,io,json,os,re,signal,stat,subprocess,sys,tarfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -255,8 +255,18 @@ class PublicPIT:
    self.save(phase='STARTING',started_at=now,next_at=now+self.policy['interval_seconds'],
              launch_hint=hint,attempt=attempt,blocked_on=None)
   # Only the frozen public reader is inherited. No host key, process environment or shell.
-  self.child=subprocess.Popen(args,cwd=self.root,env={'PATH':os.defpath},stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+  try:
+   self.child=subprocess.Popen(args,cwd=self.root,env={'PATH':os.defpath},stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+  except OSError as error:
+   # An interpreter or cwd rejection reports a failed exec, so no receipt can exist.
+   if (error.errno not in (errno.ENOENT,errno.EACCES,errno.ENOTDIR)
+       or error.filename not in (args[0],str(self.root))):
+    raise
+   now=time.time()
+   self.save(phase='WAIT_SPAWN',next_at=now+self.policy['interval_seconds'],
+             spawn_failure={'attempt':attempt,'at':now,'errno':error.errno,
+                            'target':'interpreter'if error.filename==args[0]else'workdir'})
 
 
 def run(pin):

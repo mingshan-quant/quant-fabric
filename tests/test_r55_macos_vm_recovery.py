@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import io
+import errno
 import json
 import os
 from pathlib import Path
@@ -185,6 +186,41 @@ publish(0,{'batches':[{status:1}, {status:1}],
   self.now+=240
   self.tick(resumed)
   self.assertIsNone(resumed.child)
+
+ def test_definite_spawn_rejection_can_recover_after_the_original_backoff(self):
+  before=self.manifest.read_bytes()
+  job=self.monitor()
+  with patch.object(H.sys,'executable',str(self.home/'unavailable-python')):
+   self.tick(job)
+  failed=self.state['pit_archive']
+  self.assertEqual(failed['phase'],'WAIT_SPAWN')
+  self.assertEqual(failed['spawn_failure']['errno'],errno.ENOENT)
+  self.assertEqual(failed['spawn_failure']['attempt'],failed['attempt'])
+  self.assertEqual(failed['next_at'],self.now+120)
+  self.assertIsNone(job.child)
+  self.assertFalse(job.receipt.exists())
+  self.assertEqual(self.manifest.read_bytes(),before)
+  resumed=self.monitor()
+  self.now+=119
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.now+=1
+  self.tick(resumed);self.finish(resumed)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT')
+  self.assertNotEqual(self.state['pit_archive']['last']['attempt'],failed['attempt'])
+  self.assertEqual(self.state['pit_archive']['last']['tasks']['ACQUIRED'],2)
+
+ def test_unclassified_spawn_error_preserves_unresolved_intent(self):
+  job=self.monitor()
+  with patch.object(H.subprocess,'Popen',side_effect=OSError(errno.EIO,'unknown',sys.executable)):
+   with self.assertRaises(OSError):self.tick(job)
+  original=self.state['pit_archive']['attempt']
+  self.now+=240
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.assertEqual(self.state['pit_archive']['attempt'],original)
 
  def test_restart_recovers_failure_before_launching_again_and_observes_new_backoff(self):
   self.manifest.write_text('{"acquired":0,"error":true}')
