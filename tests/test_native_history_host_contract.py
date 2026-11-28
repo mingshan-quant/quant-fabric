@@ -1107,7 +1107,7 @@ class FreshFreqAIHost(unittest.TestCase):
             decision={}),correction_of=result['record_id'])
         parent=c.name;c.name='TEST_CACHE_CHILD';c.plan=deepcopy(c.plan)
         c.plan['recipe_identity']['threshold_multiple'] = 2
-        if coin == 'BTC':
+        if coin == 'BTC' and timerange == '20250101-20260101':
             c.plan['recipe_identity']['residual_calibration'] = dict(
                 method='MATURED_ERROR_MEAN',lookback_minutes=10080,min_completed=1440)
         c.plan['prediction_cache']=dict(experiment_id=parent,result_record_id=result['record_id'],files=files)
@@ -1125,6 +1125,12 @@ class FreshFreqAIHost(unittest.TestCase):
         first.rename(directory/'cb_eth_1771113600_prediction.feather')
         with self.assertRaisesRegex(ValueError, 'historical_cache_window_required'):
             N._prediction_cache(c.root, c.plan)
+
+    def test_new_btc_window_does_not_inherit_the_legacy_unbound_cache(self):
+        c = self.case
+        self.cached_case('BTC', cache_pin='f'*64, timerange='20260201-20260215')
+        with self.assertRaisesRegex(ValueError, 'historical_cache_parent_predictions'):
+            N._prediction_cache(c.root,c.plan)
 
     def test_cache_parent_identity_private_metadata_and_original_child_completion(self):
         c=self.case;predictions=self.cached_case();before={p.name:p.read_bytes()for p in predictions.iterdir()}

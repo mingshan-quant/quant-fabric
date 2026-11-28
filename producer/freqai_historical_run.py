@@ -484,6 +484,10 @@ def host_wait_reason(spec):
     return None
 
 
+def _legacy_btc_prediction_cache(identity):
+    return identity['pair'] == 'BTC/USDT:USDT' and identity['timerange'] == '20250101-20260101'
+
+
 def _prediction_window_names(coin, timerange):
     start, end = (datetime.strptime(s, '%Y%m%d').replace(tzinfo=timezone.utc)
                   for s in timerange.split('-'))
@@ -525,8 +529,8 @@ def _prediction_cache(root, plan, *, match_neighbor=False):
         if identity[key] != prior['recipe_identity'][key]:
             raise ValueError('historical_cache_recipe_changed')
     output = parent['result']['result']['output']
-    if coin != 'BTC' or match_neighbor:
-        # Previously unsupported per-market reuse starts with one frozen change.
+    if not _legacy_btc_prediction_cache(identity) or match_neighbor:
+        # Each newly supported cache starts with one frozen change.
         baseline = prior['recipe_identity']
         changed = {k for k in set(identity) | set(baseline)
                    if k not in identity or k not in baseline or identity[k] != baseline[k]}
@@ -873,7 +877,7 @@ def _output(context, runner):
         purpose['generated_return_costs'] = binding['generated_return_costs']
         purpose['generation_trial_id'] = binding['experiment_id']
         purpose['counts_as_new_hypothesis'] = context['plan']['counts_as_new_hypothesis']
-    if context['freqai'] and not context['cache_pins'] and identity['pair'] != 'BTC/USDT:USDT':
+    if context['freqai'] and not context['cache_pins'] and not _legacy_btc_prediction_cache(identity):
         coin = identity['pair'].split('/')[0]
         modeldir = userdir/'models'/identity['model_recipe']['identifier']
         # The verified research result remains usable if its optional reuse cache is damaged.
