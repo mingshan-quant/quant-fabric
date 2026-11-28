@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import test_native_history_host_contract as fixtures
 from producer import freqai_historical_run as N
@@ -52,7 +53,7 @@ class WiderPanelBuild(unittest.TestCase):
 class PriorYearPanel(unittest.TestCase):
     def make_plan(self, *, missing_peer_hour=False, funding_ends_at_cutoff=False,
                   missing_settlement=False, wrong_projection=False, window=None,
-                  missing_cutoff=False, cutoff_delay_ms=0):
+                  missing_cutoff=False, cutoff_delay_ms=0, variable=False, omit_variable_event=False):
         fixture = fixtures.HostContract()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
@@ -87,6 +88,27 @@ class PriorYearPanel(unittest.TestCase):
                 times.append(end_ms + (cutoff_delay_ms if coin == 'ETH' else 0))
             if missing_settlement:
                 times.pop(len(times) // 2)
+            archives = []
+            if variable and coin == 'ETH':
+                identity['funding_interval_hours'][pair] = 'ARCHIVE_EXACT'
+                transitional = times[4] - 2 * hour + 7
+                times.insert(4, transitional)
+                per_month = {}
+                for t in times:
+                    token = datetime.fromtimestamp(t / 1000, timezone.utc).strftime('%Y-%m')
+                    per_month.setdefault(token, []).append(t)
+                for token, exact_times in per_month.items():
+                    name = f'{coin}USDT-fundingRate-{token}'
+                    relative = f'public-funding/{coin}USDT/{name}.zip'
+                    archive_path = fixture.data / relative
+                    archive_path.parent.mkdir(parents=True, exist_ok=True)
+                    body = 'calc_time,funding_interval_hours,last_funding_rate\n'
+                    body += ''.join(f'{t},8,0.001\n' for t in exact_times)
+                    with ZipFile(archive_path, 'w') as archive:
+                        archive.writestr(name + '.csv', body)
+                    archives.append(dict(fixture.pin(archive_path, path=False), path=relative))
+                if omit_variable_event:
+                    times.remove(transitional)
             for suffix, warmup in (('1h-futures', 721), ('1h-mark', 24)):
                 rows = [[t, 100, 100, 100, 100, int(t < end_ms)]
                         for t in range(start_ms - warmup * hour, end_ms + 1, hour)]
@@ -118,6 +140,8 @@ class PriorYearPanel(unittest.TestCase):
                 rows=len(times), event_count=len(times), verified_original_events=True,
                 event_identity=funding.EVENT_IDENTITY, start_ms=funding_start, end_ms=funding_end,
                 rate_types=['Regular'], raw_replay_required=False)
+            if archives:
+                streams[name]['official_settlement_archives'] = archives
         original = fixture.data/'MANIFEST.json'
         fixture.write(original, dict(download_receipt=dict(funding_completion=streams)))
         plan['raw_funding_manifest'] = fixture.pin(original)
@@ -140,6 +164,25 @@ class PriorYearPanel(unittest.TestCase):
                          [cutoff, cutoff])
         self.assertEqual(request['argv'][request['argv'].index('--timerange')+1],
                          '20260201-20260228')
+
+    def test_exact_variable_funding_survives_native_prepare_and_rejects_an_omission(self):
+        start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        end = datetime(2026, 2, 3, tzinfo=timezone.utc)
+        for omit in (False, True):
+            with self.subTest(omit=omit):
+                fixture, _ = self.make_plan(window=(start, end), variable=True, omit_variable_event=omit)
+                fixture.spec.update(as_of=end.isoformat(), ready_at=end.isoformat())
+                fixture.register()
+                if omit:
+                    with self.assertRaisesRegex(ValueError, 'historical_panel_funding_archive_mismatch'):
+                        N.prepare(fixture.root, fixture.name, fixture.spec)
+                else:
+                    pointer = N.prepare(fixture.root, fixture.name, fixture.spec)
+                    request = json.loads(Path(pointer['request']['path']).read_bytes())
+                    events = funding.load_events(request['binding']['research_funding_clock']['contract'])
+                    self.assertEqual(len(events['ETH/USDT:USDT']), len(events['BTC/USDT:USDT']) + 1)
+                    self.assertEqual([t for t, _, _ in events['ETH/USDT:USDT'] if t % 1000],
+                                     [int(start.timestamp()) * 1000 + 6 * 3_600_000 + 7])
 
     def test_funded_panel_rejects_a_missing_cutoff_with_a_consistent_manifest(self):
         start = datetime(2026, 2, 1, tzinfo=timezone.utc)

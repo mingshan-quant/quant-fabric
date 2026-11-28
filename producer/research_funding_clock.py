@@ -5,13 +5,17 @@ public funding pages before any backtest order or wallet update. A settlement
 at the same instant as a fill is ordered FUNDING, EXIT, ENTRY: (open, close].
 This is the declared research model, not a claim about venue sub-ms ordering.
 """
+import csv
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
+import io
 import json
 import math
 from pathlib import Path
 import re
 import sys
+import zipfile
 
 CONTRACT = "RAW_MS_FUNDING_EXIT_ENTRY_V1"
 EVENT_IDENTITY = "SYMBOL_TIME_RATE_TYPE_V1"
@@ -47,6 +51,48 @@ def _number(value, label, *, positive=False):
     if not number.is_finite() or not math.isfinite(result) or positive and number <= 0:
         raise ValueError("research_funding_" + label)
     return result
+
+
+def official_archive_events(root, pair, source):
+    """Independently read the frozen Binance monthly settlement ZIPs."""
+    start, end = source['start_ms'], source['end_ms']
+    symbol = pair.split('/')[0] + 'USDT'
+    month = datetime.fromtimestamp(start / 1000, timezone.utc).replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0)
+    pins = source.get('official_settlement_archives')
+    if type(pins) is not list or not pins:
+        raise ValueError('research_funding_archive_scope')
+
+    events = []
+    for pin in pins:
+        first = int(month.timestamp()) * 1000
+        if first >= end or type(pin) is not dict or set(pin) != {'path', 'bytes', 'sha256'}:
+            raise ValueError('research_funding_archive_scope')
+        name = f'{symbol}-fundingRate-{month:%Y-%m}'
+        month = month.replace(year=month.year + 1, month=1) if month.month == 12 else month.replace(month=month.month + 1)
+        stop = int(month.timestamp()) * 1000
+        if (pin['path'] != f'public-funding/{symbol}/{name}.zip'
+                or type(pin['bytes']) is not int or not 0 < pin['bytes'] <= 512_000):
+            raise ValueError('research_funding_archive_pin')
+        with zipfile.ZipFile(io.BytesIO(_read_pin(root, pin))) as archive:
+            member = name + '.csv'
+            if archive.namelist() != [member] or archive.getinfo(member).file_size > 512_000:
+                raise ValueError('research_funding_archive_members')
+            rows = csv.reader(io.StringIO(archive.read(member).decode('utf-8-sig')))
+        if next(rows, None) != ['calc_time', 'funding_interval_hours', 'last_funding_rate']:
+            raise ValueError('research_funding_archive_header')
+        previous = first - 1
+        for raw_time, _, raw_rate in rows:
+            stamp = int(raw_time)
+            if not previous < stamp < stop:
+                raise ValueError('research_funding_archive_clock')
+            previous = stamp
+            rate = _number(raw_rate, 'archive_rate')
+            if start <= stamp < end:
+                events.append((stamp, rate))
+    if stop < end or not events:
+        raise ValueError('research_funding_archive_scope')
+    return events
 
 
 def make_binding(data_root, manifest, pairs):
