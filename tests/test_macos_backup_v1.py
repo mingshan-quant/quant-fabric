@@ -1482,6 +1482,7 @@ class Backups(unittest.TestCase):
 
  def test_cli_capture_failure_updates_existing_alarm_slot(self):
   directory=B.private_dir(self.root/"backups");run="a"*32;error=b"capture-original\xff\n"
+  B.phase_stderr(directory,run,"init",B.stderr_diagnostic(b"",0))
   B.phase_stderr(directory,run,"capture",B.stderr_diagnostic(error,2))
   with patch.object(B,"once",return_value=dict(state="FAILED",reason="CAPTURE_FAILED",run_id=run)),contextlib.redirect_stdout(io.StringIO()):
    rc=B.main(["--once","--agent-plist",str(self.root/"unused.plist"),"--backup-dir",str(directory)])

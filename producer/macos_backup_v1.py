@@ -638,7 +638,23 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
  else:meta['paper_prospective']=prospective_paper_scope(volume,cohort)
  meta.setdefault('paper_databases',{})
  meta['paper_consistency']='PER_DB_SQLITE_BACKUP_AND_STABLE_MODEL_FILES_NOT_GLOBAL_INSTANT'
+ rolling_scope='papers/freqai' if cohort is None else f'{PROSPECTIVE_PAPER}/{cohort}/rolling'
+ prediction_name=re.escape(rolling_scope)+r'/user_data/models/[^/]+/historic_predictions\.pkl'
+ pairs={name.removesuffix('.pkl')+'.backup.pkl':name for name in paths if re.fullmatch(prediction_name,name)}
+ pairs={fallback:primary for fallback,primary in pairs.items() if fallback in paths}
+ refreshed=set()
  for name,path in sorted(paths.items()):
+  if name in pairs:
+   # The inventory can precede this pair by other paper and database reads.
+   # Re-anchor both before the first read, and require an identical captured
+   # pair for a newly saved generation. The original in-read checks still apply.
+   primary=pairs[name];current_pair={member:paths[member].lstat() for member in (name,primary)}
+   observed={member:ident(info) for member,info in current_pair.items()}
+   if any(ids[member]!=identity for member,identity in observed.items()):
+    if all(stat.S_ISREG(info.st_mode) and info.st_nlink==1
+           and ids[member][:2]+ids[member][-1:]==observed[member][:2]+observed[member][-1:]
+           for member,info in current_pair.items()):
+     ids.update(observed);refreshed.add(primary)
   current=path.lstat()
   if paper_observation_file(name) and stat.S_ISREG(current.st_mode) and current.st_nlink==1:
    # Pin one complete generation, even if a new candle published it after inventory.
@@ -702,16 +718,11 @@ def capture_papers(archive,root,volume,meta,limits,cohort=None,*,empty_mountpoin
  # recovery file. A later save cannot invalidate an identical pair that this
  # capture already read stably. Keep both files and reject removal, replacement,
  # permission changes, or drift when the captured pair did not agree.
- rolling_scope='papers/freqai' if cohort is None else f'{PROSPECTIVE_PAPER}/{cohort}/rolling'
- prediction_name=re.escape(rolling_scope)+r'/user_data/models/[^/]+/historic_predictions\.pkl'
- for primary in paths:
-  if not re.fullmatch(prediction_name,primary):
-   continue
-  fallback=primary.removesuffix('.pkl')+'.backup.pkl'
+ for fallback,primary in pairs.items():
   pair=(primary,fallback)
-  if fallback not in paths or any(name not in after_ids for name in pair):
-   continue
-  if meta['files'][primary]!=meta['files'][fallback]:
+  if primary in refreshed:
+   paper_unchanged(meta['files'][primary],meta['files'][fallback],'prediction_pair_generation',primary)
+  if any(name not in after_ids for name in pair) or meta['files'][primary]!=meta['files'][fallback]:
    continue
   if all(ids[name][:2]+ids[name][-1:]==after_ids[name][:2]+after_ids[name][-1:] for name in pair):
    for name in pair:after_ids[name]=ids[name]
@@ -2085,7 +2096,8 @@ def record_source_failure(directory,source,code,run,*,hub):
   value["source"]="hub"if hub else"mini"
   # A mutable phase slot is evidence only for the explicitly supplied run.
   if hexval(run,32):
-   for phase in reversed(MINI_GUEST_PHASES):
+   phases=("capture",) if code=="CAPTURE_FAILED" else reversed(MINI_GUEST_PHASES)
+   for phase in phases:
     meta=source/(phase+".stderr.json")
     if not meta.exists():continue
     try:
