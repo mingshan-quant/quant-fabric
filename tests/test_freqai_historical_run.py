@@ -14,6 +14,49 @@ from producer import freqai_research as F
 from producer import freqai_historical_run as N
 
 
+class HistoricalDelisting(unittest.TestCase):
+    def setUp(self):
+        self.pair = '1000000BOB/USDT:USDT'
+        self.cutoff = 1791189000000
+        self.identity = {
+            'pairs': [self.pair, '1000BONK/USDT:USDT'],
+            'timerange': '20260201-20260228',
+            'historical_delisted_entry_cutoffs_ms': {self.pair: self.cutoff},
+        }
+        self.markets = [
+            dict(symbol='1000000BOBUSDT', contractType='PERPETUAL', quoteAsset='USDT',
+                 marginAsset='USDT', status='SETTLING', onboardDate=1749112200000,
+                 deliveryDate=1791190800000),
+            dict(symbol='1000BONKUSDT', contractType='PERPETUAL', quoteAsset='USDT',
+                 marginAsset='USDT', status='TRADING', onboardDate=1700661600000,
+                 deliveryDate=4133404800000),
+        ]
+
+    def test_frozen_past_window_can_include_the_inactive_market(self):
+        self.assertEqual(
+            N._delisted_panel_pairlists(self.identity, N.PANEL_WARMUP_BARS, self.markets),
+            [{'method': 'StaticPairList', 'allow_inactive': True}])
+
+    def test_window_must_precede_last_entry_and_follow_listing_for_warmup(self):
+        self.identity['timerange'] = '20261001-20261006'
+        with self.assertRaisesRegex(ValueError, 'historical_panel_market_window'):
+            N._delisted_panel_pairlists(self.identity, N.PANEL_WARMUP_BARS, self.markets)
+        self.identity['timerange'] = '20261001-20261005'
+        self.identity['historical_delisted_entry_cutoffs_ms'][self.pair] = 1791158399999
+        with self.assertRaisesRegex(ValueError, 'historical_panel_delisted_entry_cutoff'):
+            N._delisted_panel_pairlists(self.identity, N.PANEL_WARMUP_BARS, self.markets)
+        self.identity['timerange'] = '20250615-20250701'
+        with self.assertRaisesRegex(ValueError, 'historical_panel_market_window'):
+            N._delisted_panel_pairlists(self.identity, N.PANEL_WARMUP_BARS, self.markets)
+
+    def test_refuses_an_unlisted_market_or_an_extra_inactive_market(self):
+        with self.assertRaisesRegex(ValueError, 'historical_panel_market_identity'):
+            N._delisted_panel_pairlists(self.identity, N.PANEL_WARMUP_BARS, self.markets[:1])
+        self.markets[1]['status'] = 'SETTLING'
+        with self.assertRaisesRegex(ValueError, 'historical_panel_undeclared_inactive_pair'):
+            N._delisted_panel_pairlists(self.identity, N.PANEL_WARMUP_BARS, self.markets)
+
+
 class NativeRegistered(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
@@ -186,6 +229,12 @@ class NativeRegistered(unittest.TestCase):
         del self.body['recipe_identity']['raw_funding_manifest_sha256']
         self.write_plan()
         self.assertEqual(original, N.recipe_key(self.spec))
+
+    def test_historical_delisting_cannot_be_requested_for_a_model_recipe(self):
+        self.body['recipe_identity']['historical_delisted_entry_cutoffs_ms'] = {'BTC/USDT:USDT': 1}
+        self.write_plan()
+        with self.assertRaisesRegex(ValueError, 'historical_panel_delisted_scope'):
+            N.recipe_key(self.spec)
 
     def test_rule_backend_uses_same_journal_without_a_model_or_economic_promotion(self):
         self.body=dict(schema='QF_NATIVE_RULE_HISTORY_V1',recipe_identity=dict(
