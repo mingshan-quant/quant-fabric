@@ -18,6 +18,7 @@ FUTURES_ACCOUNT = "/fapi/v3/account"
 FUTURES_WALLET = "USDⓈ-M Futures"
 QUOTE_ASSET = "USDT"
 PRIVATE_ROOT = Path("/var/lib/quant-fabric-r51-engineering")
+DETAIL_WINDOW_NS = 5_000_000_000
 
 
 def _asset_detail_reader(base):
@@ -26,6 +27,17 @@ def _asset_detail_reader(base):
             FUTURES_ACCOUNT: base._routes[FUTURES_ACCOUNT],
             WALLET_BALANCE: (base._routes[WALLET_BALANCE][0], frozenset({"quoteAsset", "needBalanceDetail"})),
         }
+
+        def read(self, path, params=None):
+            count = len(self.sources)
+            sent = time.monotonic_ns()
+            try:
+                return super().read(path, params)
+            finally:
+                received = time.monotonic_ns()
+                for source in self.sources[count:]:
+                    source.update(request_parameters=dict(params or {}),
+                                  monotonic_sent_ns=sent, monotonic_received_ns=received)
 
     return WalletDetailReads
 
@@ -176,6 +188,16 @@ def collect(selected, *, compare_usdm=False):
     return result
 
 
+def _detail_basis(wallets, opening, closing, sources):
+    # Only the detailed path has request bounds. The slow first GET is part
+    # of the sample window even if the three response timestamps are close.
+    intervals = [item[k] for item in sources
+                 for k in ("monotonic_sent_ns", "monotonic_received_ns")]
+    if (intervals != sorted(intervals) or intervals[-1] - intervals[0] > DETAIL_WINDOW_NS):
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_WALLET_DETAIL_SAMPLE_WINDOW"}
+    return _compare_usdm(wallets, opening, closing, sources)
+
+
 def _asset_row_counts(rows):
     counts = {}
     for row in rows:
@@ -195,7 +217,7 @@ def collect_detail(selected):
         raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_SELECTION")
     reader, scope, binding, original, reader_pin = _reader_for(selected, asset_detail=True)
     minute = int(time.time()) // 60
-    name = f"account-wallet-detail-{selected}-{minute}.json"
+    name = f"account-wallet-detail-{selected}.json"
     directory = os.open(PRIVATE_ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         info = os.fstat(directory)
@@ -217,7 +239,7 @@ def collect_detail(selected):
                     raise ValueError("ACCOUNT_REPORT_WALLET_SOURCE_PIN")
                 wallets, _ = _wallet_rows(rows)
                 counts = _asset_row_counts(rows)
-                pair = _compare_usdm(wallets, opening, closing, reader.sources)
+                pair = _detail_basis(wallets, opening, closing, reader.sources)
                 if binding(ROOT)[2] != original:
                     raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
                 status = "OBSERVED"
@@ -242,7 +264,8 @@ def collect_detail(selected):
     } | {
         "asset_rows_by_wallet": counts,
         "asset_detail_scope": "ROW_IDENTITY_ONLY",
-        "source_pins": [_source_pin(item) for item in reader.sources],
+        "source_pins": [{k: item[k] for k in ("endpoint", "received_at", "request_parameters")}
+                        for item in reader.sources],
         "usdm_basis": {k: pair[k] for k in ("status", "basis", "reason") if k in pair},
         "whole_account_valuation": "UNKNOWN",
         "private_original": {"path": str(PRIVATE_ROOT / name), "bytes": len(raw),

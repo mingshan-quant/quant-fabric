@@ -62,7 +62,8 @@ class WalletDetailTest(TestCase):
             self.assertEqual(sha256(payload).hexdigest(), result["private_original"]["sha256"])
             receipt = json.loads(payload)
             self.assertEqual(json.loads(b64decode(receipt["sources"][1]["body_base64"])), wallets)
-            with self.assertRaisesRegex(ValueError, "ACCOUNT_REPORT_WALLET_DETAIL_EXISTS"):
+            with patch.object(wallet.time, "time", return_value=now + 61), \
+                    self.assertRaisesRegex(ValueError, "ACCOUNT_REPORT_WALLET_DETAIL_EXISTS"):
                 wallet.collect_detail(selected)
             self.assertEqual(path.read_bytes(), payload)
         self.assertEqual(requests, [
@@ -74,9 +75,31 @@ class WalletDetailTest(TestCase):
         self.assertEqual(result["usdm_basis"], {"status": "READ", "basis": "MARKED_MARGIN_MATCH"})
         self.assertEqual(result["asset_rows_by_wallet"],
                          {wallet.FUTURES_WALLET: 1, "Spot": 1, "Funding": None, "Earn": 0})
+        self.assertEqual(result["source_pins"][1]["request_parameters"],
+                         {"quoteAsset": "USDT", "needBalanceDetail": "true"})
+        self.assertTrue(all("bytes" not in item and "sha256" not in item for item in result["source_pins"]))
         self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
         for private in ("61.2345", "6.238383", "usdm_usdt_samples", "body_base64"):
             self.assertNotIn(private, json.dumps(result))
+
+    def test_detail_clock_spans_first_send_through_last_receipt(self):
+        rows = {wallet.FUTURES_WALLET: {"active": True, "balance": "73"}}
+        state = {"assets": [{"asset": "USDT", "walletBalance": "70",
+                             "unrealizedProfit": "3", "marginBalance": "73"}]}
+        pins = [{"endpoint": wallet.FUTURES_ACCOUNT, "received_at": f"2026-11-29T02:50:0{i}Z",
+                 "bytes": 100, "sha256": "f" * 64, "monotonic_sent_ns": start,
+                 "monotonic_received_ns": end}
+                for i, (start, end) in enumerate(((0, 3_000_000_000), (3_000_000_000, 4_000_000_000),
+                                                  (4_000_000_000, 5_000_000_000)))]
+        self.assertEqual(wallet._detail_basis(rows, state, state, pins)["basis"], "MARKED_MARGIN_MATCH")
+        for end in (5_000_000_001, 14_000_000_000):
+            pins[-1]["monotonic_received_ns"] = end
+            self.assertEqual(wallet._detail_basis(rows, state, state, pins)["reason"],
+                             "ACCOUNT_REPORT_WALLET_DETAIL_SAMPLE_WINDOW")
+        pins[-1]["monotonic_received_ns"] = 5_000_000_000
+        pins[0]["received_at"] = "2026-11-29T02:50:00"
+        self.assertEqual(wallet._detail_basis(rows, state, state, pins)["reason"],
+                         "ACCOUNT_REPORT_WALLET_SAMPLE_WINDOW")
 
     def test_asset_detail_missing_invalid_and_duplicate_rows_stay_unknown(self):
         variants = [None, {}, [{}], [{"asset": ""}], [{"asset": "USDT"}] * 2, []]
@@ -108,6 +131,7 @@ class WalletDetailTest(TestCase):
             payload = json.loads(next(Path(folder).iterdir()).read_bytes())
             self.assertEqual(payload["status"], "UNKNOWN")
             self.assertEqual(payload["sources"], reader.sources)
-            with self.assertRaisesRegex(ValueError, "ACCOUNT_REPORT_WALLET_DETAIL_EXISTS"):
+            with patch.object(wallet.time, "time", return_value=now + 61), \
+                    self.assertRaisesRegex(ValueError, "ACCOUNT_REPORT_WALLET_DETAIL_EXISTS"):
                 wallet.collect_detail(selected)
         self.assertEqual(requests, [wallet.FUTURES_ACCOUNT, wallet.WALLET_BALANCE])
