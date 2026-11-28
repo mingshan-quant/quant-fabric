@@ -1,11 +1,13 @@
 """Host failure transitions on synthetic files; no Docker, VM or key access."""
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -42,38 +44,51 @@ class PublicArchive(unittest.TestCase):
   self.root=self.home/'.local/state/quant-fabric/PIT';self.root.mkdir(parents=True)
   self.source=self.home/'pit_history.py'
   self.source.write_text("""import json, os, sys
+from hashlib import sha256
 from pathlib import Path
 assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
 assert sys.argv[3:] == ['collect', '--files', '1', '--workers', '1', '--batches', '2']
 manifest=Path(sys.argv[2])/'manifest.json'
-value=json.loads(manifest.read_bytes())
-value['acquired']+=2
+if (manifest.parent/'busy').exists():
+    sys.exit(75)
+before=manifest.read_bytes()
+value=json.loads(before)
+limit=value.get('limit',4)
+increment=min(2,limit-value['acquired'])
+value['acquired']+=increment
 path=manifest.with_suffix('.new')
 path.write_text(json.dumps(value))
 os.replace(path, manifest)
 status = 'RETRYABLE_ERROR' if value.get('error') else 'ACQUIRED'
 print(json.dumps({'batches':[{status:1}, {status:1}],
-                  'tasks':{'ACQUIRED':value['acquired'],'PENDING':4-value['acquired']}}))
+                  'manifest_before_sha256':sha256(before).hexdigest(),
+                  'manifest_after_sha256':sha256(manifest.read_bytes()).hexdigest(),
+                  'tasks':{'ACQUIRED':value['acquired'],'PENDING':limit-value['acquired'],
+                           'RETRYABLE_ERROR':int(bool(value.get('error')))}}))
 """)
   self.manifest=self.root/'manifest.json'
   self.manifest.write_text('{"acquired":0}')
   self.policy=dict(root=str(self.root),source_sha256=H.sha(self.source.read_bytes()),
                    files=1,workers=1,batches=2,interval_seconds=120)
-  self.state={};self.saved=[];self.allowed=True
+  self.state={};self.saved=[];self.allowed=True;self.gate_reads=0
   self.now=1000
 
  def monitor(self):
   with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home):
    return H.PublicPIT(self.policy,self.state,lambda s:self.saved.append(json.loads(json.dumps(s))),
-                      lambda:self.allowed)
+                      self.permitted)
+
+ def permitted(self):
+  self.gate_reads+=1
+  return self.allowed
 
  def tick(self,job):
   with patch.object(H.time,'time',return_value=self.now),patch.dict(os.environ,{'QF_PRIVATE_TEST_VALUE':'fixture'}):
    job.tick()
 
- def finish(self,job):
+ def finish(self,job,code=0):
   self.assertIsNotNone(job.child)
-  self.assertEqual(job.child.wait(timeout=6),0)
+  self.assertEqual(job.child.wait(timeout=6),code)
   self.tick(job)
 
  def test_two_natural_jobs_preserve_original_handoff_and_ignore_terminal_repeat(self):
@@ -90,30 +105,91 @@ print(json.dumps({'batches':[{status:1}, {status:1}],
   self.assertEqual(active['phase'],'DRAINED')
   self.assertEqual(active['previous'],initial)
   self.assertEqual(active['last']['before'],initial['after'])
-  self.assertEqual(active['last']['tasks'],{'ACQUIRED':4,'PENDING':0})
+  self.assertTrue(active['last']['contiguous_with_previous'])
+  self.assertEqual(active['last']['tasks'],{'ACQUIRED':4,'PENDING':0,'RETRYABLE_ERROR':0})
   updates=len(self.saved)
   self.now+=240
   self.tick(resumed)
   self.assertIsNone(resumed.child)
   self.assertEqual(len(self.saved),updates)
 
- def test_pause_original_writer_lock_and_failure_prevent_new_reads(self):
+ def test_pause_and_busy_lock_back_off_without_repeated_reads_of_control(self):
   self.manifest.write_text('{"acquired":0,"error":true}')
   job=self.monitor()
   self.allowed=False
   self.tick(job)
   self.assertEqual(self.state['pit_archive']['phase'],'WAIT_CONTROL')
   self.allowed=True;self.now+=120
+  gate_reads=self.gate_reads
   with (self.root/'.acquire.lock').open('a') as held:
    H.fcntl.flock(held.fileno(),H.fcntl.LOCK_EX)
-   self.tick(job)
+   for _ in range(10):self.tick(job)
    self.assertIsNone(job.child)
+  self.assertEqual(self.gate_reads,gate_reads)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_LOCK')
+  self.now+=120
   self.tick(job);self.finish(job)
-  self.assertEqual(self.state['pit_archive']['phase'],'RETRYABLE_FAILURE')
-  self.now+=240
-  self.tick(self.monitor())
-  self.assertEqual(json.loads(self.manifest.read_bytes())['acquired'],2)
-  self.assertEqual(self.state['pit_archive']['phase'],'RETRYABLE_FAILURE')
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT_AFTER_ERROR')
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'DRAINED_WITH_RETRYABLE')
+
+ def test_child_busy_is_retryable_without_manifest_change(self):
+  job=self.monitor()
+  busy=self.root/'busy';busy.touch()
+  before=self.manifest.read_bytes()
+  self.tick(job);self.finish(job,75)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_LOCK')
+  self.assertEqual(self.manifest.read_bytes(),before)
+  busy.unlink();self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT')
+
+ def test_foreign_manifest_after_exit_neither_counts_nor_blocks_future_work(self):
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.now+=120
+  self.tick(job)
+  self.assertEqual(job.child.wait(timeout=6),0)
+  exact=H.sha(self.manifest.read_bytes())
+  self.manifest.write_text('{"acquired":4,"limit":6}')
+  self.tick(job)
+  active=self.state['pit_archive']
+  self.assertEqual(active['last']['after']['sha256'],exact)
+  self.assertTrue(active['last']['after_observed_differs'])
+  self.assertIsNone(active['blocked_on'])
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertFalse(self.state['pit_archive']['last']['contiguous_with_previous'])
+  self.assertEqual(json.loads(self.manifest.read_bytes())['acquired'],6)
+
+ def test_restart_marks_unobserved_child_without_claiming_a_contiguous_result(self):
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.state['pit_archive'].update(phase='STARTING',next_at=self.now+120)
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.now+=120
+  self.tick(resumed);self.finish(resumed)
+  self.assertFalse(self.state['pit_archive']['last']['contiguous_with_previous'])
+
+ def test_signer_control_archive_is_exact_and_invalid_input_fails_closed(self):
+  raw=b'{"schema_version":1,"pause_new":false,"pause_upload":false}'
+  def snap(body,name='research_control.json',kind=tarfile.REGTYPE,extra=False):
+   out=io.BytesIO()
+   with tarfile.open(fileobj=out,mode='w')as archive:
+    member=tarfile.TarInfo(name);member.type=kind
+    if kind==tarfile.REGTYPE:member.size=len(body)
+    archive.addfile(member,io.BytesIO(body))
+    if extra:archive.addfile(tarfile.TarInfo('unrelated'))
+   return subprocess.CompletedProcess([],0,out.getvalue(),b'')
+  self.assertTrue(H.pit_control_allows_read(snap(raw)))
+  for result in (snap(raw,kind=tarfile.SYMTYPE),snap(raw,name='../research_control.json'),
+                 snap(raw,extra=True),snap(raw.replace(b'false',b'true',1)),snap(b'{}'),snap(b'['*2000),
+                 subprocess.CompletedProcess([],1,b'',b'not found')):
+   self.assertFalse(H.pit_control_allows_read(result))
 
  def test_source_mutation_is_refused_before_spawn(self):
   job=self.monitor()

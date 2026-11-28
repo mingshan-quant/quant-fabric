@@ -1,6 +1,6 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
-import argparse,fcntl,hashlib,json,os,re,signal,stat,subprocess,sys,time
+import argparse,fcntl,hashlib,io,json,os,re,signal,stat,subprocess,sys,tarfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -104,6 +104,22 @@ def paper_monitor(c,parent,call,inspect,state,persist):
      forward_sha=c['forward_prepare']['sha256'],parent=parent,image=IMAGE,call=call,
      inspect=inspect,state=state,persist=persist,module_bytes=raw)
 
+def pit_control_allows_read(result):
+ """Read a tar returned by docker cp, without starting code in the signer."""
+ if result.returncode or not 0<len(result.stdout)<=16384:return False
+ try:
+  with tarfile.open(fileobj=io.BytesIO(result.stdout),mode='r:')as archive:
+   item=archive.next()
+   if item is None or item.name!='research_control.json' or not item.isfile() or not 0<item.size<=4096:return False
+   with archive.extractfile(item)as stream:control=strict_json(stream.read())
+   if archive.next()is not None:return False
+ except (ValueError,OSError,RecursionError,tarfile.TarError):
+  return False
+ return (type(control)is dict and set(control)=={'schema_version','pause_new','pause_upload'}
+         and type(control['schema_version'])is int and control['schema_version']==1
+         and type(control['pause_upload'])is bool and control['pause_new']is False)
+
+
 class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
@@ -146,23 +162,41 @@ class PublicPIT:
    if code is None:return
    stdout,stderr=self.child.communicate()
    self.child=None
+   if code==75:
+    self.save(phase='WAIT_LOCK',exit_code=code,next_at=now+self.policy['interval_seconds'],blocked_on=None)
+    return
    if code:
-    self.save(phase='FAILED',exit_code=code,blocked_on=self.manifest(),
+    observed=self.manifest()
+    stable=observed['sha256']==prior.get('launch_hint',{}).get('sha256')
+    self.save(phase='FAILED',exit_code=code,blocked_on=observed if stable else None,
               last_error=stderr[-2048:].decode(errors='replace'))
     return
    result=strict_json(stdout)
    tasks=result['tasks']
    batches=result['batches']
+   before=result['manifest_before_sha256']
+   after=result['manifest_after_sha256']
    need(type(tasks)is dict and type(batches)is list and 0<len(batches)<=self.policy['batches']
-        and all(type(batch)is dict for batch in batches),'pit_host_batch_result')
+        and all(type(batch)is dict for batch in batches)
+        and all(type(value)is str and re.fullmatch('[a-f0-9]{64}',value)for value in (before,after)),
+        'pit_host_batch_result')
    postimage=self.manifest()
-   observed=dict(started_at=prior['started_at'],finished_at=now,before=prior['before'],
-                 after=postimage,batches=batches,tasks=tasks)
-   phase=('RETRYABLE_FAILURE'if any(batch.get('RETRYABLE_ERROR')for batch in batches)
-          else 'DRAINED'if not tasks.get('PENDING')else 'WAIT_NEXT')
+   aligned=postimage['sha256']==after
+   last=prior.get('last')or {}
+   contiguous=(last.get('after',{}).get('sha256')==before and not last.get('after_observed_differs')
+               and not prior.get('unobserved_child'))
+   observed=dict(started_at=prior['started_at'],finished_at=now,before={'sha256':before},after={'sha256':after},
+                 after_observed_differs=not aligned,contiguous_with_previous=bool(contiguous),
+                 batches=batches,tasks=tasks)
+   drained=aligned and not tasks.get('PENDING')
+   if drained:phase='DRAINED_WITH_RETRYABLE'if tasks.get('RETRYABLE_ERROR')else'DRAINED'
+   else:phase='WAIT_NEXT_AFTER_ERROR'if any(batch.get('RETRYABLE_ERROR')for batch in batches)else'WAIT_NEXT'
    self.save(phase=phase,last=observed,previous=prior.get('last'),exit_code=0,last_error=None,
-             blocked_on=postimage if phase in ('DRAINED','RETRYABLE_FAILURE') else None)
+             blocked_on=postimage if drained else None,unobserved_child=False)
    return
+  if prior.get('phase')=='STARTING':
+   self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
+   prior=self.state['pit_archive']
   if now<prior.get('next_at',0):return
   blocked=prior.get('blocked_on')
   if blocked:
@@ -171,14 +205,15 @@ class PublicPIT:
    if observed['sha256']==blocked['sha256']:
     self.save(blocked_on=observed)
     return
-  if not self.permitted():
-   self.save(phase='WAIT_CONTROL',next_at=now+self.policy['interval_seconds'])
-   return
   # A detached child and concurrent operators use the original collector lock.
   with (self.root/'.acquire.lock').open('a')as lease:
    try:fcntl.flock(lease.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
-   except BlockingIOError:return
-   before=self.manifest()
+   except BlockingIOError:
+    self.save(phase='WAIT_LOCK',next_at=now+self.policy['interval_seconds'])
+    return
+   if not self.permitted():
+    self.save(phase='WAIT_CONTROL',next_at=now+self.policy['interval_seconds'])
+    return
    need(not self.source.is_symlink() and self.source.is_file()
         and 0<self.source.stat().st_size<=65536,'pit_host_source_file')
    raw=self.source.read_bytes()
@@ -186,7 +221,8 @@ class PublicPIT:
    args=[sys.executable,'-I','-B','-c',raw.decode(),'--root',str(self.root),'collect']
    for key in ('files','workers','batches'):
     args.extend(('--'+key,str(self.policy[key])))
-   self.save(phase='STARTING',started_at=now,next_at=now+self.policy['interval_seconds'],before=before)
+   self.save(phase='STARTING',started_at=now,next_at=now+self.policy['interval_seconds'],
+             launch_hint=self.manifest(),blocked_on=None)
   # Only the frozen public reader is inherited. No host key, process environment or shell.
   self.child=subprocess.Popen(args,cwd=self.root,env={'PATH':os.defpath},stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
@@ -254,11 +290,9 @@ def run(pin):
   pit=None
   if c.get('pit_archive')is not None:
    def pit_permitted():
-    probe=("import sys;sys.path.insert(0,'/qf/runtime/producer');from supply_core import control;"
-           "print('QF_PIT_ALLOWED'if not control('/qf/runtime')['pause_new']else'QF_PIT_PAUSED')")
-    try:r=call(['exec','--user','1000:1000',cid,'/usr/local/bin/python3.14','-I','-B','-c',probe],timeout=5)
+    try:r=call(['cp',cid+':/qf/runtime/state/research_control.json','-'],timeout=5)
     except subprocess.TimeoutExpired:return False
-    return r.returncode==0 and r.stdout.strip()==b'QF_PIT_ALLOWED'
+    return pit_control_allows_read(r)
    try:pit=PublicPIT(c['pit_archive'],state,lambda s:atomic(statefile,s),pit_permitted)
    except (ValueError,KeyError,TypeError,OSError) as error:
     state['pit_archive_observation']='PIT_FIXED_POLICY_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
