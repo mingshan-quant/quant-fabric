@@ -14,6 +14,7 @@ import multiprocessing
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -232,6 +233,47 @@ class Acquisition(unittest.TestCase):
         for url,count in calls.items():self.assertEqual(self.source.calls[url],count)
         self.assertEqual(sum(Path(c.args[0]).name=='manifest.json' for c in writes.call_args_list),1)
         self.assertEqual(len(list((self.root/'receipts').glob('*.json'))),9)
+
+    def test_parallel_reads_share_original_order_and_recovery(self):
+        self.discover()
+        keys = list(self.state()['tasks'])[:2]
+        checks = {P.ARCHIVE + key + '.CHECKSUM' for key in keys}
+        together = threading.Barrier(2)
+        checked = set()
+        owner = threading.get_ident()
+        written = []
+        writer = P.atomic
+
+        def read(url):
+            if url in checks and url not in checked:
+                checked.add(url)
+                together.wait(timeout=2)
+            return self.source.read(url)
+
+        def stop_after_first_receipt(path, value):
+            self.assertEqual(threading.get_ident(), owner)
+            writer(path, value)
+            if Path(path).parent.name == 'receipts':
+                written.append(value['key'])
+                raise KeyboardInterrupt('after receipt')
+
+        with patch.object(P, 'atomic', side_effect=stop_after_first_receipt):
+            with self.assertRaises(KeyboardInterrupt):
+                P.collect(self.root, files=2, workers=2, read=read)
+        self.assertEqual(checked, checks)
+        self.assertEqual(written, keys[:1])
+        first = P.ARCHIVE + keys[0]
+        before = self.source.calls.copy()
+        # The next read sees the committed first receipt despite the old
+        # manifest. A missing second archive keeps its own failure and count.
+        missing = P.ARCHIVE + keys[1] + '.CHECKSUM'
+        self.source.failures[missing] = HTTPError(missing, 404, 'fixture absent', None, None)
+        P.collect(self.root, files=2, workers=2, read=self.source.read)
+        state = self.state()['tasks']
+        self.assertEqual(self.source.calls[first], before[first])
+        self.assertEqual(self.source.calls[first + '.CHECKSUM'], before[first + '.CHECKSUM'])
+        self.assertEqual(state[keys[0]]['state'], 'ACQUIRED')
+        self.assertEqual((state[keys[1]]['state'], state[keys[1]]['attempts']), ('MISSING', 1))
 
     def test_mismatch_and_transport_error_can_retry_without_advancing_input_state(self):
         self.discover()

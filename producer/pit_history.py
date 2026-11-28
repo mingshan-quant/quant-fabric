@@ -8,7 +8,8 @@ Run with ``python -m producer.pit_history --help``. Raw archives, SHA256 sidecar
 listing pages and exact funding event clocks survive native-data projection.
 Official format: https://github.com/binance/binance-public-data
 """
-from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 import csv
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -16,6 +17,7 @@ import fcntl
 import gzip
 import hashlib
 import io
+from itertools import islice
 import json
 import math
 import os
@@ -338,10 +340,30 @@ def decode_archive(raw, key, task):
     return rows, report
 
 
-def collect(root, *, files=8, symbols=None, retry=False, read=read_url):
-    """One bounded batch; completed originals are reverified by their consumer."""
+def _download_archive(key, read):
+    """Workers return source bytes or the original error, without touching state."""
+    try:
+        url = ARCHIVE + urllib.parse.quote(key, safe='/')
+        checksum = read(url + '.CHECKSUM')
+        declared = checksum.decode('utf-8').split()
+        if (len(declared) != 2 or not re.fullmatch('[0-9a-fA-F]{64}', declared[0])
+                or Path(declared[1].lstrip('*')).name != Path(key).name):
+            raise ValueError('pit_checksum_schema')
+        raw = read(url)
+        if digest(raw) != declared[0].lower():
+            raise ValueError('pit_checksum_mismatch')
+        return checksum, raw
+    except Exception as error:
+        return error
+
+
+def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1):
+    """Fetch a bounded batch and persist receipts through the original single writer."""
     if type(files) is not int or files < 1:
         raise ValueError('pit_file_budget')
+    if type(workers) is not int or workers < 1:
+        raise ValueError('pit_worker_budget')
+    workers = min(workers, files)
     selected = set(symbols) if symbols else None
     with locked(root) as folder:
         path = folder / 'manifest.json'
@@ -350,41 +372,40 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url):
             raise ValueError('pit_discovery_incomplete')
         if selected and not selected <= state['symbols'].keys():
             raise ValueError('pit_unknown_selection')
-        used = 0
-        for key, task in state['tasks'].items():
-            if selected and task['symbol'] not in selected:
-                continue
-            if task['state'] == 'ACQUIRED':
-                continue
-            if used >= files:
-                break
-            receipt = recover_task(folder, key, task)
-            if task['state'] == 'ACQUIRED' or task['state'] != 'PENDING' and not retry:
-                continue
-            used += 1
-            task['attempts'] = task.get('attempts', 0) + 1
-            try:
-                url = ARCHIVE + urllib.parse.quote(key, safe='/')
-                checksum = read(url + '.CHECKSUM')
-                declared = checksum.decode('utf-8').split()
-                if (len(declared) != 2 or not re.fullmatch('[0-9a-fA-F]{64}', declared[0])
-                        or Path(declared[1].lstrip('*')).name != Path(key).name):
-                    raise ValueError('pit_checksum_schema')
-                raw = read(url)
-                if digest(raw) != declared[0].lower():
-                    raise ValueError('pit_checksum_mismatch')
-                rows, report = decode_archive(raw, key, task)
-                task.update(state='ACQUIRED', originals=dict(archive=original(folder, raw, '.zip'),
-                    checksum=original(folder, checksum, '.CHECKSUM')),
-                    selected=original(folder, canonical(rows), '.json'), coverage=report)
-                task.pop('error', None)
-            except Exception as error:
-                task.update(state='MISSING' if isinstance(error, urllib.error.HTTPError) and error.code == 404 else 'RETRYABLE_ERROR',
-                            error=dict(type=type(error).__name__, reason=str(error),
-                                       http_status=getattr(error, 'code', None)))
-                task['failed_attempts'] = task.get('failed_attempts', 0) + 1
-                task['last_failure'] = task['error']
-            atomic(receipt, dict(key=key, task=task))
+
+        def pending():
+            for key, task in state['tasks'].items():
+                if (selected and task['symbol'] not in selected) or task['state'] == 'ACQUIRED':
+                    continue
+                receipt = recover_task(folder, key, task)
+                if task['state'] != 'ACQUIRED' and (task['state'] == 'PENDING' or retry):
+                    yield key, task, receipt
+
+        ready = islice(pending(), files)
+        with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext()) as pool:
+            # Limit in-flight archive bodies to one chunk, even for a large file budget.
+            while batch := list(islice(ready, workers)):
+                keys = (item[0] for item in batch)
+                results = (pool.map(lambda key: _download_archive(key, read), keys) if pool
+                           else (_download_archive(key, read) for key in keys))
+                for (key, task, receipt), downloaded in zip(batch, results):
+                    task['attempts'] = task.get('attempts', 0) + 1
+                    try:
+                        if isinstance(downloaded, Exception):
+                            raise downloaded
+                        checksum, raw = downloaded
+                        rows, report = decode_archive(raw, key, task)
+                        task.update(state='ACQUIRED', originals=dict(archive=original(folder, raw, '.zip'),
+                            checksum=original(folder, checksum, '.CHECKSUM')),
+                            selected=original(folder, canonical(rows), '.json'), coverage=report)
+                        task.pop('error', None)
+                    except Exception as error:
+                        task.update(state='MISSING' if isinstance(error, urllib.error.HTTPError) and error.code == 404 else 'RETRYABLE_ERROR',
+                                    error=dict(type=type(error).__name__, reason=str(error),
+                                               http_status=getattr(error, 'code', None)))
+                        task['failed_attempts'] = task.get('failed_attempts', 0) + 1
+                        task['last_failure'] = task['error']
+                    atomic(receipt, dict(key=key, task=task))
         # Leave replacement originals and counters in the same task ledger.
         repairs = {daily: candidate for key, task in state['tasks'].items()
                    if not selected or task['symbol'] in selected
@@ -633,6 +654,7 @@ def main():
     sub.add_parser('exchange-info')
     download = sub.add_parser('collect')
     download.add_argument('--files', type=int, default=8)
+    download.add_argument('--workers', type=int, default=1)
     download.add_argument('--symbols', nargs='+')
     download.add_argument('--retry', action='store_true')
     sub.add_parser('status')
@@ -649,7 +671,7 @@ def main():
     elif args.command == 'exchange-info':
         result = observe_current_exchange_info(args.root)
     elif args.command == 'collect':
-        result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry)
+        result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry, workers=args.workers)
     elif args.command == 'export-native':
         result = export_native(args.root, args.pairs)
     elif args.command == 'register-native':
