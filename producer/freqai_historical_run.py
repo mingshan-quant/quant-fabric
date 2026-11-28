@@ -253,7 +253,7 @@ def _frozen_history_window(plan, backend):
     if identity['timerange'] == '20250101-20260101':
         return True  # Established baseline and its other registered families.
     grid = plan.get('backtest_valuation_grid')
-    if (backend != 'NATIVE_RULE_BACKTEST'
+    if (backend not in ('NATIVE_RULE_BACKTEST', 'NATIVE_FREQAI_BACKTEST')
             or not re.fullmatch(r'[0-9]{8}-[0-9]{8}', str(identity['timerange']))
             or not isinstance(grid, dict) or set(grid) != {'start', 'end', 'step_seconds'}
             or type(grid['step_seconds']) is not int or grid['step_seconds'] != 86400
@@ -267,6 +267,9 @@ def _frozen_history_window(plan, backend):
     if (start >= end or grid['start'] not in (start.isoformat(), start.isoformat().replace('+00:00', 'Z'))
             or grid['end'] not in (end.isoformat(), end.isoformat().replace('+00:00', 'Z'))):
         return False
+    if backend == 'NATIVE_FREQAI_BACKTEST':
+        return (identity['strategy'] == 'QFMinuteHistorical' and identity['timeframe'] == '1m'
+                and isinstance(plan.get('raw_funding_manifest'), dict))
     if identity['strategy'] == 'QFHistoricalPanel':
         # Window shape admits the recipe to the exact peer coverage checks.
         # Those checks still own maturity, funding, and the cutoff-open proof.
@@ -279,7 +282,8 @@ def _frozen_history_window(plan, backend):
             and plan.get('counts_as_new_hypothesis') is False)
 
 
-def _trend_history_coverage(datadir, plan, as_of, *, required_warmup=1500, pair=None, funding_events=None):
+def _trend_history_coverage(datadir, plan, as_of, *, required_warmup=1500, pair=None,
+                            funding_events=None, scope='panel'):
     """Check the selected market's frozen UTC rows before SDK resampling."""
     import gzip
     identity = plan['recipe_identity']
@@ -299,7 +303,7 @@ def _trend_history_coverage(datadir, plan, as_of, *, required_warmup=1500, pair=
     hour = 3_600_000
     pair = (identity['pair'] if pair is None else pair).replace('/', '_').replace(':', '_')
     timeframe = identity['timeframe']
-    bar = {'1h': 1, '4h': 4, '1d': 24}[timeframe] * hour
+    bar = {'1m': 60_000, '1h': hour, '4h': 4 * hour, '1d': 24 * hour}[timeframe]
 
     def series(suffix, max_rows):
         # Bound decompression by the frozen row budget, including warm-up and cutoff.
@@ -335,17 +339,17 @@ def _trend_history_coverage(datadir, plan, as_of, *, required_warmup=1500, pair=
             or rates[0][0] >= start_ms or not any(start_ms <= t < end_ms for t,_ in rates)):
         raise ValueError('historical_trend_funding_events')
     if funding_events is not None and rates != [[t // hour * hour, rate] for t, rate, _ in funding_events]:
-        raise ValueError('historical_panel_funding_projection')
+        raise ValueError(f'historical_{scope}_funding_projection')
 
 
-def _panel_history_coverage(data, plan, as_of, original, reserved):
+def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, warmup, scope):
     """Bind exact settlements and prove completeness through the cutoff slot."""
     from producer import research_funding_clock as Funding
 
     identity = plan['recipe_identity']
     intervals = identity.get('funding_interval_hours')
-    if type(intervals) is not dict or set(intervals) != set(identity['pairs']):
-        raise ValueError('historical_panel_funding_interval')
+    if type(intervals) is not dict or set(intervals) != set(pairs):
+        raise ValueError(f'historical_{scope}_funding_interval')
     start, end = (datetime.strptime(value, '%Y%m%d').replace(tzinfo=timezone.utc)
                   for value in identity['timerange'].split('-'))
     first_ms = int((start - timedelta(hours=24)).timestamp()) * 1000
@@ -353,17 +357,17 @@ def _panel_history_coverage(data, plan, as_of, original, reserved):
     hour = 3_600_000
     sources = original['download_receipt'].get('funding_completion', {})
     latest_end_ms = last_ms + 1
-    for pair in identity['pairs']:
+    for pair in pairs:
         interval = intervals[pair]
         if type(interval) is not int or not 1 <= interval <= 24 or 24 % interval:
-            raise ValueError('historical_panel_funding_interval')
+            raise ValueError(f'historical_{scope}_funding_interval')
         name = pair.replace('/', '_').replace(':', '_') + '-1h-funding_rate.json'
         stream = sources.get(name, {})
         stream_end_ms = stream.get('end_ms')
         if (stream.get('event_identity') != Funding.EVENT_IDENTITY
                 or stream.get('rate_types') != ['Regular'] or stream.get('start_ms') != first_ms
                 or type(stream_end_ms) is not int or not last_ms < stream_end_ms <= last_ms + interval * hour):
-            raise ValueError('historical_panel_funding_window')
+            raise ValueError(f'historical_{scope}_funding_window')
         latest_end_ms = max(latest_end_ms, stream_end_ms)
     # Source bounds are half-open in milliseconds. Check them before reading
     # settlement pages, including the evidence that can extend past the exit.
@@ -373,17 +377,17 @@ def _panel_history_coverage(data, plan, as_of, original, reserved):
     if reserved:
         from continuing_plan import research_reserved_overlap
         if research_reserved_overlap(reserved, [(end, through)]) is not None:
-            raise ValueError('historical_panel_reserved_window')
-    binding = Funding.make_binding(data, original, identity['pairs'])
+            raise ValueError(f'historical_{scope}_reserved_window')
+    binding = Funding.make_binding(data, original, pairs)
     events = Funding.load_events(binding)
-    for pair in identity['pairs']:
+    for pair in pairs:
         # The final slot must have an observed settlement even if it arrived
         # after cutoff open. The SDK still charges by original milliseconds.
         observed = [t // hour * hour for t, _, _ in events[pair]]
         if observed != list(range(first_ms, last_ms + 1, intervals[pair] * hour)):
-            raise ValueError('historical_panel_funding_coverage')
-        _trend_history_coverage(data, plan, as_of, required_warmup=PANEL_WARMUP_BARS,
-                                pair=pair, funding_events=events[pair])
+            raise ValueError(f'historical_{scope}_funding_coverage')
+        _trend_history_coverage(data, plan, as_of, required_warmup=warmup,
+                                pair=pair, funding_events=events[pair], scope=scope)
     return binding
 
 
@@ -480,15 +484,22 @@ def host_wait_reason(spec):
     return None
 
 
-def _prediction_files_sha256(modeldir, coin, timerange):
-    """Commit the exact 2025 per-market prediction files at parent RESULT collection."""
-    directory = modeldir/'backtesting_predictions'
-    paths = sorted(directory.glob('*.feather'))
+def _legacy_btc_prediction_cache(identity):
+    return identity['pair'] == 'BTC/USDT:USDT' and identity['timerange'] == '20250101-20260101'
+
+
+def _prediction_window_names(coin, timerange):
     start, end = (datetime.strptime(s, '%Y%m%d').replace(tzinfo=timezone.utc)
                   for s in timerange.split('-'))
-    expected = {f'cb_{coin.lower()}_{int((start + timedelta(days=n)).timestamp())}_prediction.feather'
-                for n in range((end-start).days)}
-    if {path.name for path in paths} != expected:
+    return {f'cb_{coin.lower()}_{int((start + timedelta(days=n)).timestamp())}_prediction.feather'
+            for n in range((end-start).days)}
+
+
+def _prediction_files_sha256(modeldir, coin, timerange):
+    """Commit every frozen per-market prediction day at parent RESULT collection."""
+    directory = modeldir/'backtesting_predictions'
+    paths = sorted(directory.glob('*.feather'))
+    if {path.name for path in paths} != _prediction_window_names(coin, timerange):
         return None
     pins = {}
     for path in paths:
@@ -518,8 +529,8 @@ def _prediction_cache(root, plan, *, match_neighbor=False):
         if identity[key] != prior['recipe_identity'][key]:
             raise ValueError('historical_cache_recipe_changed')
     output = parent['result']['result']['output']
-    if coin != 'BTC' or match_neighbor:
-        # Previously unsupported per-market reuse starts with one frozen change.
+    if not _legacy_btc_prediction_cache(identity) or match_neighbor:
+        # Each newly supported cache starts with one frozen change.
         baseline = prior['recipe_identity']
         changed = {k for k in set(identity) | set(baseline)
                    if k not in identity or k not in baseline or identity[k] != baseline[k]}
@@ -542,8 +553,9 @@ def _prediction_cache(root, plan, *, match_neighbor=False):
     base = Path(root)/'records'/parent_id/'native_history/user_data/models'/identifier
     directory = base/'backtesting_predictions'
     names = sorted(p.name for p in directory.glob('*.feather'))
-    if names != sorted(reuse['files']) or len(names) != 365:
-        raise ValueError('historical_cache_full_year_required')
+    expected = _prediction_window_names(coin, identity['timerange'])
+    if not expected or set(names) != expected or set(reuse['files']) != expected:
+        raise ValueError('historical_cache_window_required')
     pins, metadata = [], {}
     original = output['model_metadata']
     by_path = {r['path']:r['sha256'] for r in original}
@@ -591,6 +603,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     generated = not freqai and identity.get('strategy') == RETURN_STRATEGY
     exact_panel = panel and (identity['timerange'] != '20250101-20260101'
                              or plan.get('raw_funding_manifest') is not None)
+    exact_freqai = freqai and identity['timerange'] != '20250101-20260101'
     # New admission reads the current seal. A pre-existing Host stage keeps
     # its original source and request checks during reconciliation.
     if generated and admit and (not host or write):
@@ -636,12 +649,27 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
             or (not freqai and not panel and not generated
                 and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
-    panel_reserved = None
-    if exact_panel and admit and (not host or write):
+    exact_reserved = None
+    exact_warmup = PANEL_WARMUP_BARS
+    if exact_freqai:
+        from freqtrade.data.dataprovider import DataProvider
+        from producer.freqai_historical_strategy import QFMinuteHistorical
+        startup = dict(freqai=F.render()['freqai'], startup_candle_count=QFMinuteHistorical.startup_candle_count)
+        exact_warmup = DataProvider(startup, None).get_required_startup('1m')
+        if plan['warmup_bars'] != exact_warmup:
+            raise ValueError('historical_freqai_warmup')
+    if (exact_panel or exact_freqai) and admit and (not host or write):
         from continuing_plan import research_reserved_overlap, research_reserved_windows
-        panel_reserved = research_reserved_windows(root)
-        if research_reserved_overlap(panel_reserved, [generated_input_span(plan)]) is not None:
-            raise ValueError('historical_panel_reserved_window')
+        exact_reserved = research_reserved_windows(root)
+        if exact_freqai:
+            start, end = (datetime.strptime(day, '%Y%m%d').replace(tzinfo=timezone.utc)
+                          for day in identity['timerange'].split('-'))
+            span = start - max(timedelta(minutes=exact_warmup), timedelta(days=1)), end + timedelta(milliseconds=1)
+        else:
+            span = generated_input_span(plan)
+        if research_reserved_overlap(exact_reserved, [span]) is not None:
+            scope = 'freqai' if exact_freqai else 'panel'
+            raise ValueError(f'historical_{scope}_reserved_window')
     if not generated:
         _validate_fee(plan, backend=spec['backend'])
     data = Path(plan['datadir'])
@@ -663,14 +691,17 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         if captured != data/'MANIFEST.json' or Path(Funding.__file__).resolve() != sources[funding_source]:
             raise ValueError('historical_raw_funding_source')
         original = json.loads(captured.read_bytes())
-        binding = (_panel_history_coverage(data, plan, spec['as_of'], original, panel_reserved)
-                   if exact_panel else Funding.make_binding(data, original, pairs))
+        if exact_panel or exact_freqai:
+            binding = _exact_history_coverage(data, plan, spec['as_of'], original, exact_reserved,
+                pairs=pairs, warmup=exact_warmup, scope='freqai' if exact_freqai else 'panel')
+        else:
+            binding = Funding.make_binding(data, original, pairs)
         raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
                            contract=binding)
     if generated:
         # The rule's minimum warmup is checked by _generated_return.
         _trend_history_coverage(data, plan, spec['as_of'], required_warmup=plan['warmup_bars'])
-    elif not exact_panel and (identity['timerange'] != '20250101-20260101'
+    elif not (exact_panel or exact_freqai) and (identity['timerange'] != '20250101-20260101'
                               or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
@@ -846,7 +877,7 @@ def _output(context, runner):
         purpose['generated_return_costs'] = binding['generated_return_costs']
         purpose['generation_trial_id'] = binding['experiment_id']
         purpose['counts_as_new_hypothesis'] = context['plan']['counts_as_new_hypothesis']
-    if context['freqai'] and not context['cache_pins'] and identity['pair'] != 'BTC/USDT:USDT':
+    if context['freqai'] and not context['cache_pins'] and not _legacy_btc_prediction_cache(identity):
         coin = identity['pair'].split('/')[0]
         modeldir = userdir/'models'/identity['model_recipe']['identifier']
         # The verified research result remains usable if its optional reuse cache is damaged.
