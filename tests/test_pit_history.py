@@ -656,6 +656,44 @@ class Acquisition(unittest.TestCase):
         self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
 
     @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
+    def test_variable_funding_archive_must_match_the_acquired_object(self):
+        template, runtime, args = self.exact_funding_input()
+        plan = json.loads(template.read_bytes())
+        plan['recipe_identity']['funding_interval_hours']['BTC/USDT:USDT'] = 'ARCHIVE_EXACT'
+        manifest_path = Path(plan['raw_funding_manifest']['path'])
+        manifest = json.loads(manifest_path.read_bytes())
+        stream = manifest['download_receipt']['funding_completion']['BTC_USDT_USDT-1h-funding_rate.json']
+        state = P.load_manifest(self.root)
+        acquired = [task['originals']['archive'] for key, task in sorted(state['tasks'].items())
+                    if task['kind'] == 'fundingRate' and task['symbol'] == 'BTCUSDT']
+
+        def freeze(change):
+            pins = []
+            for month, pin in enumerate(acquired, 1):
+                relative = f'public-funding/BTCUSDT/BTCUSDT-fundingRate-2025-{month:02d}.zip'
+                copy = manifest_path.parent / relative
+                copy.write_bytes(P.pinned(pin))
+                if change:
+                    with zipfile.ZipFile(copy, 'a') as archive:
+                        archive.comment = b'different ZIP with identical settlement values'
+                pins.append(dict(path=relative, bytes=copy.stat().st_size, sha256=P.digest(copy.read_bytes())))
+            stream['official_settlement_archives'] = pins
+            raw = P.canonical(manifest)
+            manifest_path.write_bytes(raw)
+            plan['raw_funding_manifest'].update(bytes=len(raw), sha256=P.digest(raw))
+            plan['recipe_identity']['raw_funding_manifest_sha256'] = P.digest(raw)
+            template.write_bytes(P.canonical(plan))
+
+        freeze(change=True)
+        with self.assertRaisesRegex(ValueError, 'pit_exact_native_archive_changed:BTCUSDT'):
+            P.register_native(self.root, runtime, template, **args)
+        self.assertFalse((runtime / 'records/qfthin_research.jsonl').exists())
+        freeze(change=False)
+        first = P.register_native(self.root, runtime, template, **args)
+        self.assertEqual(first, P.register_native(self.root, runtime, template, **args))
+        self.assertEqual(first['state'], 'READY')
+
+    @unittest.skipUnless(importlib.util.find_spec('freqtrade'), 'actual SDK is needed for the consumer settings')
     def test_exact_funding_plan_with_rehashed_changed_candle_is_rejected(self):
         template, runtime, args = self.exact_funding_input()
         plan = json.loads(template.read_bytes())
