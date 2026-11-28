@@ -635,8 +635,9 @@ def _native_publication_chain(root, state):
         seen.add(version)
         path = version_path(root, version, native=True) / "MANIFEST.json"
         if recover and not path.exists():
-            legacy = version_path(root, version) / "MANIFEST.json"
-            if not legacy.is_file():
+            legacy = _publication_original(root, version_path(root, version).relative_to(root) / "MANIFEST.json")
+            if (legacy is None or legacy.get("version") != version
+                    or S.digest(legacy.get("identity")) != version or native_plan(legacy)):
                 raise ValueError("native_input_publication_chain")
             base = version
             break
@@ -644,11 +645,18 @@ def _native_publication_chain(root, state):
         manifest = json.loads(raw)
         if manifest.get("version") != version or S.digest(manifest.get("identity")) != version:
             raise ValueError("native_input_publication_manifest")
-        native = native_plan(manifest)
-        if not native and recover:
+        identity = manifest["identity"]
+        if recover and "reviewed_profile_order" not in identity:
+            # The immutable manifest identifies where the reviewed queue began.
+            # Missing commit files alone cannot truncate this recovered queue.
             base = version
             break
-        if not native or native_preheat(manifest):
+        if recover:
+            order = identity["reviewed_profile_order"]
+            if (not isinstance(order, list) or not order
+                    or not all(isinstance(item, str) and re.fullmatch("[0-9a-f]{64}", item) for item in order)):
+                raise ValueError("native_input_publication_manifest")
+        if not native_plan(manifest) or native_preheat(manifest):
             raise ValueError("native_input_publication_manifest")
         receipt = manifest["download_receipt"]
         plan_id = receipt.get("plan_id")
@@ -659,15 +667,11 @@ def _native_publication_chain(root, state):
             raise ValueError("native_input_publication_receipt")
         pin = dict(path=str(path), bytes=len(raw), sha256=S.digest(raw))
         intent_path = "state/input_download/" + plan_id + ".publish.json"
-        identity = manifest["identity"]
         if recover:
             # Older continuations have the original commit files but no explicit base.
             intent = _publication_original(root, intent_path)
             terminal = _publication_original(root, "state/input_download/" + receipt["execution_id"] + ".receipt.json")
             before = _publication_original(root, "records/native-input-adoption/" + plan_id + "/continuation.before.json")
-            if intent is None and terminal is None and before is None:
-                base = version
-                break
             if terminal != receipt or before is None or before.get("input_version_current") != identity["previous_input_version"]:
                 raise ValueError("native_input_publication_originals")
         else:

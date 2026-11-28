@@ -835,11 +835,13 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             member for row in old_origins for member in row["result"]["members"]))
         self.assertTrue(journal.read_bytes().startswith(settled))
 
-    def stage_native_publication(self, pin, previous, *, commit=True, exact_funding=True):
+    def stage_native_publication(self, pin, previous, *, commit=True, exact_funding=True, reviewed=True):
         import input_versions as inputs
         source = supply._read(self.root, pin)
         identity = dict(source["identity"], native_profile=inputs.NATIVE_PROFILE,
                         previous_input_version=previous)
+        if reviewed:
+            identity["reviewed_profile_order"] = ["1" * 64]
         plan_identity = {key: value for key, value in identity.items() if key != "files"}
         plan_id = supply.core.digest(plan_identity)
         plan = {"identity": plan_identity, "plan_id": plan_id}
@@ -913,8 +915,10 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
 
     def test_first_new_publication_preserves_recovered_prefix_and_rejects_partial_proof(self):
         import input_versions as inputs
-        first = self.archive_source("20260901", "20260919")
-        base = Path(first["path"]).parent.name
+        _, base_plan, base, base_intent = self.stage_native_publication(
+            self.archive_source("20260901", "20260919"), "2" * 64, commit=False, reviewed=False)
+        base_intent.unlink()
+        base_intent.with_name(base_plan["plan_id"] + "-0001.receipt.json").unlink()
         supply.core.observe(self.root, input_version_current=base)
         source, plan, version, intent = self.stage_native_publication(
             self.archive_source("20261001", "20261015"), base)
@@ -935,6 +939,23 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual(supply.core.load(state)["native_input_publication_base"], base)
         self.assertEqual(inputs.committed_native_inputs(self.root),
                          [(source, "20261001-20261015"), (successor, "20261021-20261107")])
+        # Losing all three files for an interior reviewed publication must
+        # not convert that member into a legacy boundary.
+        supply.core.observe(self.root, native_input_publication_base=None)
+        preimage = self.root / "records/native-input-adoption" / plan["plan_id"] / "continuation.before.json"
+        for path in (receipt, intent, preimage):
+            path.unlink()
+        before = state.read_bytes()
+        with self.assertRaisesRegex(ValueError, "native_input_publication_originals"):
+            inputs.committed_native_inputs(self.root)
+        self.assertEqual(state.read_bytes(), before)
+        current = supply.core.load(state)["input_version_current"]
+        _, pending, pending_version, _ = self.stage_native_publication(
+            self.archive_source("20261111", "20261124"), current, commit=False)
+        with self.assertRaisesRegex(ValueError, "native_input_publication_originals"):
+            inputs._adopt(self.root, pending, pending_version)
+        self.assertEqual(state.read_bytes(), before)
+        self.assertFalse((preimage.parent.parent / pending["plan_id"] / preimage.name).exists())
 
     def test_corrupt_native_publication_intent_does_not_move_archive_pointer(self):
         old, _, _ = self.ended_declaration()
