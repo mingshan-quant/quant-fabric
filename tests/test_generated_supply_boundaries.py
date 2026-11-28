@@ -885,9 +885,16 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         gap, _, newer, _ = self.stage_native_publication(
             self.archive_source("20260910", "20260925"), ver, exact_funding=False)
         b, _, _, _ = self.stage_native_publication(self.archive_source("20261001", "20261119"), newer)
-        # Later publisher activity replaces its transient UI state. Both committed
-        # versions must survive and enter the old cursor in chronological commit order.
-        supply.core.observe(self.root, input_update={"state": "WAIT_INPUT"})
+        # An older node can have valid publications and an exhausted archive
+        # before it gets an explicit publication base. Refill consumes them
+        # without waiting for another publication or changing the old cursor first.
+        supply.core.observe(self.root, input_update={"state": "WAIT_INPUT"},
+                            native_input_publication_base=None)
+        cursor_before_refill = supply.core.load(self.root / supply.REQUEST)
+        preceding_space = supply._read(self.root, cursor_before_refill["automatic_space"])
+        policy = supply.core.load(file)["generated_archive_supply"]
+        self.assertIsNone(supply._archive_slot(policy, preceding_space))
+        self.assertEqual(len(inputs.committed_native_inputs(self.root)), 3)
         with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
             settle_generated_work()
             settle_generated_work()
