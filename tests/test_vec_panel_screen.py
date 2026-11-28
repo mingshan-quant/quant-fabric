@@ -44,8 +44,10 @@ def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capi
         if max(z[0] for z in cand) == min(z[0] for z in cand):
             continue
         k = max(1, int(np.floor(len(cand) * q)))
+        if 2 * k > len(cand):
+            continue
         longs = [j for _, j in sorted(cand, key=lambda z: (-z[0], z[1]))[:k]]
-        shorts = [j for _, j in sorted(cand, key=lambda z: (z[0], z[1]))[:k]]
+        shorts = [j for _, j in sorted((z for z in cand if z[1] not in longs), key=lambda z: (z[0], z[1]))[:k]]
         net = 0.0
         for group, side in ((longs, 1.0), (shorts, -1.0)):
             for j in group:
@@ -188,3 +190,35 @@ def test_book_ties_follow_native_argmax_argmin():
             assert got is None
         else:
             assert [list(x) for x in got] == [want[0], want[1]], (score, got)
+
+
+def test_book_sides_disjoint_when_a_tie_group_straddles_both_edges():
+    # GPT 6099364652 on #840: 10 coins, one big tie group, q=.2 and 1/3 put coin 1 (and 2) on both sides
+    s, ok = np.array([0., 1, 1, 1, 1, 1, 1, 1, 1, 2]), np.ones(10, dtype=bool)
+    for q, want in ((.2, ([9, 1], [0, 2])), (1 / 3, ([9, 1, 2], [0, 3, 4]))):
+        longs, shorts = v.book(s, ok, q, 10)
+        assert [list(longs), list(shorts)] == [want[0], want[1]], (q, longs, shorts)
+        assert not set(longs) & set(shorts)
+    assert v.book(s, ok, .6, 10) is None      # 2k > n: refuse rather than overlap
+
+
+def test_book_disjoint_random_ties_match_literal_rule():
+    rng = np.random.default_rng(7)
+    for _ in range(500):
+        n = int(rng.integers(2, 14))
+        s = rng.integers(0, 3, n).astype(float)
+        ok = rng.random(n) > .2
+        for q in (.2, 1 / 3, .5):
+            got = v.book(s, ok, q, 2)
+            cand = [(s[j], j) for j in range(n) if ok[j]]
+            if len(cand) < 2 or max(c[0] for c in cand) == min(c[0] for c in cand):
+                assert got is None
+                continue
+            k = max(1, int(np.floor(len(cand) * q)))
+            if 2 * k > len(cand):
+                assert got is None
+                continue
+            longs = [j for _, j in sorted(cand, key=lambda z: (-z[0], z[1]))[:k]]
+            shorts = [j for _, j in sorted((z for z in cand if z[1] not in longs), key=lambda z: (z[0], z[1]))[:k]]
+            assert [list(got[0]), list(got[1])] == [longs, shorts]
+            assert not set(got[0]) & set(got[1])

@@ -84,9 +84,15 @@ def book(sig_r, ok_r, q, min_n):
     if v.max() == v.min():                     # native: no target when every score ties
         return None
     k = max(1, int(np.floor(idx.size * q)))
-    # ties resolve to the lowest column index on both sides, as numpy argmax/argmin do
-    longs = idx[np.lexsort((idx, -v))][:k]
-    shorts = idx[np.lexsort((idx, v))][:k]
+    if 2 * k > idx.size:                       # the two sides could not be disjoint
+        return None
+    # ties resolve to the lowest column index on both sides, as numpy argmax/argmin do; the short
+    # side is drawn from the coins not already long, so a tie group straddling both quantile
+    # edges cannot put one coin on both sides (GPT review 6099364652 on #840). k=1 is unchanged.
+    order = np.lexsort((idx, -v))
+    longs = idx[order[:k]]
+    rest = order[k:]
+    shorts = idx[rest[np.lexsort((idx[rest], v[rest]))][:k]]
     return longs, shorts
 
 
