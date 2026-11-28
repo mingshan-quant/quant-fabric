@@ -13,13 +13,14 @@ import json
 import multiprocessing
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import threading
 import time
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from xml.sax.saxutils import escape
 import zipfile
 
@@ -156,6 +157,84 @@ class Acquisition(unittest.TestCase):
         self.assertEqual(funding[0], [P.clock('2025-01-01T00:00:00Z'),.0001])
         self.assertEqual(out['pit_eligibility'], 'DEFER_NOT_FAILED')
         self.assertTrue(any('%E5' in url for url in self.source.calls))
+
+    def test_bounded_batches_keep_checkpoints_and_stop_on_new_retryable_failure(self):
+        self.discover()
+        keys = list(self.state()['tasks'])
+        missing = P.ARCHIVE + quote(keys[0]) + '.CHECKSUM'
+        interrupted = P.ARCHIVE + quote(keys[2]) + '.CHECKSUM'
+        self.source.failures[missing] = HTTPError(missing, 404, 'fixture missing', None, None)
+        self.source.failures[interrupted] = TimeoutError('fixture timed out')
+        first = P.collect(self.root, files=2, workers=2, batches=4, read=self.source.read)
+        self.assertEqual(first['batches'], [{'MISSING': 1, 'ACQUIRED': 1},
+                                           {'RETRYABLE_ERROR': 1, 'ACQUIRED': 1}])
+        before = self.state()['tasks']
+        self.assertEqual(first['tasks'], {'MISSING': 1, 'ACQUIRED': 2, 'RETRYABLE_ERROR': 1, 'PENDING': 5})
+        calls_before = self.source.calls.copy()
+        with self.assertRaisesRegex(ValueError, 'pit_retry_is_single_batch'):
+            P.collect(self.root, files=2, batches=2, retry=True, read=self.source.read)
+        self.assertEqual(self.source.calls, calls_before)
+
+        resumed = P.collect(self.root, files=2, workers=2, batches=4, read=self.source.read)
+        self.assertEqual(resumed['batches'], [{'ACQUIRED': 2}, {'ACQUIRED': 2}, {'ACQUIRED': 1}])
+        self.assertEqual(resumed['tasks'], {'MISSING': 1, 'ACQUIRED': 7, 'RETRYABLE_ERROR': 1})
+        after = self.state()['tasks']
+        for key in keys[:4]:
+            self.assertEqual(after[key], before[key])
+        self.assertTrue(all(self.source.calls[url] == count for url, count in calls_before.items()))
+        for key in keys:
+            checkpoint = self.root / 'receipts' / (P.digest(key.encode()) + '.json')
+            self.assertEqual(json.loads(checkpoint.read_bytes()), {'key': key, 'task': after[key]})
+
+    def test_multi_batch_run_owns_the_original_lock_between_commits(self):
+        self.discover()
+        collect_batch = P._collect_batch
+        checkpoints = []
+
+        def verify_lock(*args, **kwargs):
+            result = collect_batch(*args, **kwargs)
+            with self.assertRaises(BlockingIOError):
+                with P.locked(self.root):
+                    self.fail('another collector acquired the original lock mid-invocation')
+            checkpoints.append(result[0]['tasks']['ACQUIRED'])
+            return result
+
+        with patch.object(P, '_collect_batch', new=verify_lock):
+            before = P.digest((self.root/'manifest.json').read_bytes())
+            recorded = []
+            def record(report):
+                with self.assertRaises(BlockingIOError):
+                    with P.locked(self.root):
+                        self.fail('batch receipt was outside the collector lock')
+                recorded.append(report)
+            result = P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read, record=record)
+        self.assertEqual(checkpoints, [2, 4])
+        self.assertEqual(recorded, [result])
+        self.assertEqual(result['manifest_before_sha256'], before)
+        self.assertEqual(result['manifest_after_sha256'], P.digest((self.root/'manifest.json').read_bytes()))
+        with P.locked(self.root):
+            self.assertEqual(sum(task['state']=='PENDING' for task in self.state()['tasks'].values()), 5)
+            receipt = self.root/'runtime-state/PIT_LAST_COLLECT.json'
+            busy = subprocess.run([sys.executable, '-B', '-m', 'producer.pit_history',
+                                   '--root', str(self.root), 'collect', '--batches', '2',
+                                   '--host-receipt', str(receipt), '--host-attempt', 'a'*64],
+                                  cwd=ROOT, capture_output=True, text=True, timeout=5)
+        self.assertEqual(busy.returncode, 75)
+        self.assertEqual(busy.stderr.strip(), 'PIT_ACQUIRE_BUSY')
+        self.assertEqual(busy.stdout, '')
+        self.assertEqual(json.loads(receipt.read_text()), {'attempt':'a'*64, 'exit_code':75})
+
+    def test_interrupted_original_publication_does_not_leave_a_truncated_object(self):
+        raw = b'original public archive bytes'
+        path = self.root/'objects'/(P.digest(raw)+'.zip')
+        with patch.object(P.os, 'link', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            P.original(self.root, raw, '.zip')
+        self.assertFalse(path.exists())
+        self.assertEqual(P.pinned(P.original(self.root, raw, '.zip')), raw)
+        path.write_bytes(raw[:4])
+        with self.assertRaisesRegex(ValueError, 'pit_original_changed'):
+            P.original(self.root, raw, '.zip')
+        self.assertEqual(path.read_bytes(), raw[:4])
 
     def test_missing_and_checksum_failure_are_not_zero_funding_or_success(self):
         self.discover()
