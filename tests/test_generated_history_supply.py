@@ -1468,6 +1468,36 @@ class NativeGeneratedSupply(unittest.TestCase):
         new, = pending.values()
         self.assertNotEqual(new["result"]["scope"], origin["result"]["scope"])
 
+    def test_opt_in_screen_receipt_resumes_without_rebuilding_native_inputs(self):
+        request = dict(self.request, coarse={"block_size": 2, "screen_rejections": True})
+        campaign = supply._read(self.root, request["campaign"])
+        universe = supply._read(self.root, request["universe"])
+        origin = supply._coarse_next(self.root, request, "a" * 64, "b" * 64, {}, campaign, universe)
+        base, plan = supply._coarse_plan(self.root, origin)
+        self.assertEqual(plan["screen_evaluator_sha256"], supply.core.file_hash(supply.__file__))
+        self.assertTrue(plan["members"])
+        for trial, spec in plan["members"].items():
+            path = base / "screened" / (trial + ".json")
+            verdict = dict(state="INSUFFICIENT", net_usdt="0", trades=0, clocks_sha256="1" * 64)
+            document = dict(schema="coarse_screen_receipt/v1", registration_record_id=origin["record_id"],
+                            trial=trial, plan_sha256=supply.core.digest(spec),
+                            evaluator_sha256=plan["screen_evaluator_sha256"], verdict=verdict)
+            supply._coarse_seal(self.root, path, document)
+        original = path.read_bytes()
+        path.write_bytes(original.replace(b'"evaluator_sha256":"', b'"evaluator_sha256":"0', 1))
+        with patch.object(history, "_build") as prepare:
+            with self.assertRaisesRegex(ValueError, "coarse_screen_receipt_changed"):
+                supply._coarse_result(self.root, origin, base, plan)
+            self.assertFalse((base / "RESULT.json").exists())
+            path.write_bytes(original)
+            terminal = supply._coarse_result(self.root, origin, base, plan)
+            prepare.assert_not_called()
+        self.assertEqual(terminal["result"]["state"], "DECIDED")
+        result = json.loads((base / "RESULT.json").read_bytes())
+        self.assertEqual(result["members"], [])
+        self.assertEqual(result["advance"], [])
+        self.assertEqual({row["trial"] for row in result["screened"]}, set(plan["members"]))
+
     def test_coarse_prefix_reader_does_not_hold_the_original_append_lock(self):
         original = research.append_trial(self.root, "probe1", {"test": 1})
         prefix = supply._coarse_scan(self.root)

@@ -270,17 +270,23 @@ def _op_index_row(db, root, row, observed_at, budget):
                 # result identity is checked. A failed read retries this row.
                 members = json.loads(old["members"])
                 summary = _op_pin(root, json.loads(output), budget)
-                observed = summary.get("members")
-                if (type(observed) is not list or len(observed) != len(members)
-                        or {item.get("trial") for item in observed} != set(members)):
+                observed, screened = summary.get("members"), summary.get("screened", [])
+                if (type(observed) is not list or type(screened) is not list
+                        or len(observed) + len(screened) != len(members)
+                        or any(type(item) is not dict for item in observed + screened)
+                        or {item.get("trial") for item in observed + screened} != set(members)):
                     raise ValueError("operational_result_members")
-                for member in observed:
-                    if (member.get("state") not in {"ADVANCE", "REJECT", "INSUFFICIENT"}
-                            or type(member.get("trades")) is not int or member["trades"] < 0
-                            or not re.fullmatch("[0-9a-f]{64}", str(member.get("sha256")))):
-                        raise ValueError("operational_member_result")
-                    db.execute("UPDATE science SET decided=?,verdict=? WHERE id=? AND active_block=?",
-                               (decided, member["state"], member["trial"], name))
+                for group, fast in ((observed, False), (screened, True)):
+                    for member in group:
+                        verdict = member.get("state")
+                        if (verdict not in {"ADVANCE", "REJECT", "INSUFFICIENT"}
+                                or type(member.get("trades")) is not int or member["trades"] < 0
+                                or not re.fullmatch("[0-9a-f]{64}", str(member.get("sha256")))
+                                or (fast and (verdict == "ADVANCE"
+                                    or member.get("source") != "FAST_SCREEN_NOT_SDK"))):
+                            raise ValueError("operational_member_result")
+                        db.execute("UPDATE science SET decided=?,verdict=? WHERE id=? AND active_block=?",
+                                   (decided, f"SCREENED_{verdict}" if fast else verdict, member["trial"], name))
                 output = None
         if kind == COARSE_KIND and state in {"RESULT", "FAILED"}:
             resource_recorded = _op_registered({"registered_at": body.get("completed_at")}, observed_at)
@@ -449,6 +455,7 @@ def _op_counts(db, now):
               "result_waiting_decision": count("SELECT COUNT(*) FROM science WHERE state='RESULT'"),
               "failed_registered": count("SELECT COUNT(*) FROM science WHERE state='FAILED'"),
               "unique_completed_trial_ids": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict IN ('ADVANCE','REJECT','INSUFFICIENT')", (start, end)),
+              "unique_screened_trial_ids": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict IN ('SCREENED_REJECT','SCREENED_INSUFFICIENT')", (start, end)),
               "advance_candidates": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='ADVANCE'", (start, end)),
               "insufficient": count("SELECT COUNT(*) FROM science WHERE decided>=? AND decided<? AND clock_issue IS NULL AND verdict='INSUFFICIENT'", (start, end))}
     coarse["target_net_new_completed"] = "UNKNOWN_COST_DERIVATION_AND_WINDOW_ELIGIBILITY_NOT_CONNECTED"
