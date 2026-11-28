@@ -4,16 +4,30 @@ from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
 from importlib.util import find_spec
 import json
+import os
 from pathlib import Path
 import re
 import runpy
+import stat
 import sys
+import time
 
 ROOT = Path("/opt/quant-fabric")
 WALLET_BALANCE = "/sapi/v1/asset/wallet/balance"
 FUTURES_ACCOUNT = "/fapi/v3/account"
 FUTURES_WALLET = "USDⓈ-M Futures"
 QUOTE_ASSET = "USDT"
+PRIVATE_ROOT = Path("/var/lib/quant-fabric-r51-engineering")
+
+
+def _asset_detail_reader(base):
+    class WalletDetailReads(base):
+        _routes = {
+            FUTURES_ACCOUNT: base._routes[FUTURES_ACCOUNT],
+            WALLET_BALANCE: (base._routes[WALLET_BALANCE][0], frozenset({"quoteAsset", "needBalanceDetail"})),
+        }
+
+    return WalletDetailReads
 
 
 def _wallet_amount(value):
@@ -29,7 +43,7 @@ def _wallet_amount(value):
     return amount
 
 
-def _reader_for(selected, *, reader_type=None):
+def _reader_for(selected, *, reader_type=None, asset_detail=False):
     path = ROOT / "06_services/research-executor-v1/readonly-tools/claude_field_exchange_counts.py"
     binding = runpy.run_path(str(path))["_binding"]
     _, scope, original = binding(ROOT)
@@ -47,6 +61,8 @@ def _reader_for(selected, *, reader_type=None):
             raise ValueError("ACCOUNT_REPORT_WALLET_READER_SOURCE")
 
     from executor.live_venue_v1 import BinanceReads
+    if asset_detail:
+        reader_type = _asset_detail_reader(BinanceReads)
     pin = hashlib.sha256((executor / "live_venue_v1.py").read_bytes()).hexdigest()
     reader = (reader_type or BinanceReads)(scope["credentials_file"], credential_identity=scope["credentials_identity"])
     return reader, scope, binding, original, pin
@@ -104,17 +120,9 @@ def _compare_usdm(wallets, before, after, sources):
     return dict(result, status="READ", basis=basis)
 
 
-def collect(selected, *, compare_usdm=False):
-    reader, scope, binding, original, reader_pin = _reader_for(selected)
-    before = reader.read(FUTURES_ACCOUNT) if compare_usdm else None
-    rows = reader.read(WALLET_BALANCE, {"quoteAsset": QUOTE_ASSET})
-    after = reader.read(FUTURES_ACCOUNT) if compare_usdm else None
+def _wallet_rows(rows):
     if type(rows) is not list or not rows:
         raise ValueError("ACCOUNT_REPORT_WALLET_RESPONSE")
-    expected = ([FUTURES_ACCOUNT, WALLET_BALANCE, FUTURES_ACCOUNT] if compare_usdm else [WALLET_BALANCE])
-    if [source.get("endpoint") for source in reader.sources] != expected:
-        raise ValueError("ACCOUNT_REPORT_WALLET_SOURCE_PIN")
-
     wallets = {}
     names = set()
     with localcontext() as context:
@@ -132,6 +140,19 @@ def collect(selected, *, compare_usdm=False):
             balance = _wallet_amount(row["balance"])
             wallets[name] = dict(active=active, balance=format(balance, "f"))
             total += balance
+
+    return wallets, total
+
+
+def collect(selected, *, compare_usdm=False):
+    reader, scope, binding, original, reader_pin = _reader_for(selected)
+    before = reader.read(FUTURES_ACCOUNT) if compare_usdm else None
+    rows = reader.read(WALLET_BALANCE, {"quoteAsset": QUOTE_ASSET})
+    after = reader.read(FUTURES_ACCOUNT) if compare_usdm else None
+    expected = ([FUTURES_ACCOUNT, WALLET_BALANCE, FUTURES_ACCOUNT] if compare_usdm else [WALLET_BALANCE])
+    if [source.get("endpoint") for source in reader.sources] != expected:
+        raise ValueError("ACCOUNT_REPORT_WALLET_SOURCE_PIN")
+    wallets, total = _wallet_rows(rows)
 
     if binding(ROOT)[2] != original:
         raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
@@ -155,11 +176,87 @@ def collect(selected, *, compare_usdm=False):
     return result
 
 
+def _asset_row_counts(rows):
+    counts = {}
+    for row in rows:
+        assets = row.get("assetBalances")
+        if type(assets) is list and all(type(item) is dict and type(item.get("asset")) is str
+                                        and item["asset"].strip() for item in assets):
+            unique = {item["asset"] for item in assets}
+            counts[row["walletName"]] = len(assets) if len(unique) == len(assets) else None
+        else:
+            counts[row["walletName"]] = None
+    return counts
+
+
+def collect_detail(selected):
+    """Get one paired asset-detail observation and publish only its coverage."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_SELECTION")
+    reader, scope, binding, original, reader_pin = _reader_for(selected, asset_detail=True)
+    minute = int(time.time()) // 60
+    name = f"account-wallet-detail-{selected}-{minute}.json"
+    directory = os.open(PRIVATE_ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(directory)
+        if os.geteuid() != 0 or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700:
+            raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_DIRECTORY")
+        try:
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         0o600, dir_fd=directory)
+        except FileExistsError:
+            raise ValueError("ACCOUNT_REPORT_WALLET_DETAIL_EXISTS") from None
+        with os.fdopen(fd, "wb") as output:
+            os.fsync(directory)
+            status = "UNKNOWN"
+            try:
+                opening = reader.read(FUTURES_ACCOUNT)
+                rows = reader.read(WALLET_BALANCE, {"quoteAsset": QUOTE_ASSET, "needBalanceDetail": "true"})
+                closing = reader.read(FUTURES_ACCOUNT)
+                if [item["endpoint"] for item in reader.sources] != [FUTURES_ACCOUNT, WALLET_BALANCE, FUTURES_ACCOUNT]:
+                    raise ValueError("ACCOUNT_REPORT_WALLET_SOURCE_PIN")
+                wallets, _ = _wallet_rows(rows)
+                counts = _asset_row_counts(rows)
+                pair = _compare_usdm(wallets, opening, closing, reader.sources)
+                if binding(ROOT)[2] != original:
+                    raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+                status = "OBSERVED"
+            finally:
+                receipt = {
+                    "schema": "qf.account-wallet-asset-detail.v1", "status": status,
+                    "run_id": scope["run_id"], "selected_package_sha256": selected,
+                    "binding_record_sha256": hashlib.sha256(original.encode()).hexdigest(),
+                    "reader_module_sha256": reader_pin, "utc_minute": minute,
+                    "requested_quote_asset": QUOTE_ASSET, "sources": reader.sources,
+                }
+                raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+                output.write(raw)
+                output.flush()
+                os.fsync(output.fileno())
+    finally:
+        os.close(directory)
+
+    return {
+        k: receipt[k] for k in ("status", "run_id", "selected_package_sha256", "binding_record_sha256",
+                                "reader_module_sha256", "utc_minute", "requested_quote_asset")
+    } | {
+        "asset_rows_by_wallet": counts,
+        "asset_detail_scope": "ROW_IDENTITY_ONLY",
+        "source_pins": [_source_pin(item) for item in reader.sources],
+        "usdm_basis": {k: pair[k] for k in ("status", "basis", "reason") if k in pair},
+        "whole_account_valuation": "UNKNOWN",
+        "private_original": {"path": str(PRIVATE_ROOT / name), "bytes": len(raw),
+                             "sha256": hashlib.sha256(raw).hexdigest()},
+    }
+
+
 def main():
     try:
         args = sys.argv[1:]
         if len(args) == 2 and args[0] == "--compare-usdm":
             reply = collect(args[1], compare_usdm=True)
+        elif len(args) == 2 and args[0] == "--asset-detail":
+            reply = collect_detail(args[1])
         else:
             selected, = args
             reply = collect(selected)
