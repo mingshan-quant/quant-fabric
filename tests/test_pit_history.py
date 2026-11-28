@@ -185,6 +185,25 @@ class Acquisition(unittest.TestCase):
             checkpoint = self.root / 'receipts' / (P.digest(key.encode()) + '.json')
             self.assertEqual(json.loads(checkpoint.read_bytes()), {'key': key, 'task': after[key]})
 
+    def test_multi_batch_run_owns_the_original_lock_between_commits(self):
+        self.discover()
+        collect_batch = P._collect_batch
+        checkpoints = []
+
+        def verify_lock(*args, **kwargs):
+            result = collect_batch(*args, **kwargs)
+            with self.assertRaises(BlockingIOError):
+                with P.locked(self.root):
+                    self.fail('another collector acquired the original lock mid-invocation')
+            checkpoints.append(result[0]['tasks']['ACQUIRED'])
+            return result
+
+        with patch.object(P, '_collect_batch', new=verify_lock):
+            P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read)
+        self.assertEqual(checkpoints, [2, 4])
+        with P.locked(self.root):
+            self.assertEqual(sum(task['state']=='PENDING' for task in self.state()['tasks'].values()), 5)
+
     def test_missing_and_checksum_failure_are_not_zero_funding_or_success(self):
         self.discover()
         first = next(iter(self.state()['tasks']))

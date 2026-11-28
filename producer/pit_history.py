@@ -368,73 +368,73 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
     if retry and batches != 1:
         raise ValueError('pit_retry_is_single_batch')
     reports = []
-    for _ in range(batches):
-        result, outcomes = _collect_batch(root, files=files, symbols=symbols, retry=retry,
-                                          read=read, workers=min(workers, files))
-        if batches == 1:
-            return result
-        reports.append(outcomes)
-        if outcomes.get('RETRYABLE_ERROR') or sum(outcomes.values()) < files:
-            break
+    with locked(root) as folder:
+        for _ in range(batches):
+            result, outcomes = _collect_batch(folder, files=files, symbols=symbols, retry=retry,
+                                              read=read, workers=min(workers, files))
+            if batches == 1:
+                return result
+            reports.append(outcomes)
+            if outcomes.get('RETRYABLE_ERROR') or sum(outcomes.values()) < files:
+                break
     return dict(result, batches=reports)
 
 
-def _collect_batch(root, *, files, symbols, retry, read, workers):
+def _collect_batch(folder, *, files, symbols, retry, read, workers):
     outcomes = {}
     selected = set(symbols) if symbols else None
-    with locked(root) as folder:
-        path = folder / 'manifest.json'
-        state = json.loads(path.read_bytes())
-        if not all(p['done'] for p in state['indexes'].values()):
-            raise ValueError('pit_discovery_incomplete')
-        if selected and not selected <= state['symbols'].keys():
-            raise ValueError('pit_unknown_selection')
+    path = folder / 'manifest.json'
+    state = json.loads(path.read_bytes())
+    if not all(p['done'] for p in state['indexes'].values()):
+        raise ValueError('pit_discovery_incomplete')
+    if selected and not selected <= state['symbols'].keys():
+        raise ValueError('pit_unknown_selection')
 
-        def pending():
-            for key, task in state['tasks'].items():
-                if (selected and task['symbol'] not in selected) or task['state'] == 'ACQUIRED':
-                    continue
-                receipt = recover_task(folder, key, task)
-                if task['state'] != 'ACQUIRED' and (task['state'] == 'PENDING' or retry):
-                    yield key, task, receipt
+    def pending():
+        for key, task in state['tasks'].items():
+            if (selected and task['symbol'] not in selected) or task['state'] == 'ACQUIRED':
+                continue
+            receipt = recover_task(folder, key, task)
+            if task['state'] != 'ACQUIRED' and (task['state'] == 'PENDING' or retry):
+                yield key, task, receipt
 
-        ready = islice(pending(), files)
-        with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext()) as pool:
-            # Limit in-flight archive bodies to one chunk, even for a large file budget.
-            while batch := list(islice(ready, workers)):
-                keys = (item[0] for item in batch)
-                results = (pool.map(lambda key: _download_archive(key, read), keys) if pool
-                           else (_download_archive(key, read) for key in keys))
-                for (key, task, receipt), downloaded in zip(batch, results):
-                    task['attempts'] = task.get('attempts', 0) + 1
-                    try:
-                        if isinstance(downloaded, Exception):
-                            raise downloaded
-                        checksum, raw = downloaded
-                        rows, report = decode_archive(raw, key, task)
-                        task.update(state='ACQUIRED', originals=dict(archive=original(folder, raw, '.zip'),
-                            checksum=original(folder, checksum, '.CHECKSUM')),
-                            selected=original(folder, canonical(rows), '.json'), coverage=report)
-                        task.pop('error', None)
-                    except Exception as error:
-                        task.update(state='MISSING' if isinstance(error, urllib.error.HTTPError) and error.code == 404 else 'RETRYABLE_ERROR',
-                                    error=dict(type=type(error).__name__, reason=str(error),
-                                               http_status=getattr(error, 'code', None)))
-                        task['failed_attempts'] = task.get('failed_attempts', 0) + 1
-                        task['last_failure'] = task['error']
-                    atomic(receipt, dict(key=key, task=task))
-                    outcome = task['state']
-                    outcomes[outcome] = outcomes.get(outcome, 0) + 1
-        # Leave replacement originals and counters in the same task ledger.
-        repairs = {daily: candidate for key, task in state['tasks'].items()
-                   if not selected or task['symbol'] in selected
-                   for daily, candidate in daily_repairs(key, task).items()}
-        for key, task in repairs.items():
-            state['tasks'].setdefault(key, task)
-        # Rehash completed data at export/consumer use, not before every next
-        # download batch. Rewrite this potentially large index only once/batch.
-        atomic(path, state)
-        return summary(state), outcomes
+    ready = islice(pending(), files)
+    with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext()) as pool:
+        # Limit in-flight archive bodies to one chunk, even for a large file budget.
+        while batch := list(islice(ready, workers)):
+            keys = (item[0] for item in batch)
+            results = (pool.map(lambda key: _download_archive(key, read), keys) if pool
+                       else (_download_archive(key, read) for key in keys))
+            for (key, task, receipt), downloaded in zip(batch, results):
+                task['attempts'] = task.get('attempts', 0) + 1
+                try:
+                    if isinstance(downloaded, Exception):
+                        raise downloaded
+                    checksum, raw = downloaded
+                    rows, report = decode_archive(raw, key, task)
+                    task.update(state='ACQUIRED', originals=dict(archive=original(folder, raw, '.zip'),
+                        checksum=original(folder, checksum, '.CHECKSUM')),
+                        selected=original(folder, canonical(rows), '.json'), coverage=report)
+                    task.pop('error', None)
+                except Exception as error:
+                    task.update(state='MISSING' if isinstance(error, urllib.error.HTTPError) and error.code == 404 else 'RETRYABLE_ERROR',
+                                error=dict(type=type(error).__name__, reason=str(error),
+                                           http_status=getattr(error, 'code', None)))
+                    task['failed_attempts'] = task.get('failed_attempts', 0) + 1
+                    task['last_failure'] = task['error']
+                atomic(receipt, dict(key=key, task=task))
+                outcome = task['state']
+                outcomes[outcome] = outcomes.get(outcome, 0) + 1
+    # Leave replacement originals and counters in the same task ledger.
+    repairs = {daily: candidate for key, task in state['tasks'].items()
+               if not selected or task['symbol'] in selected
+               for daily, candidate in daily_repairs(key, task).items()}
+    for key, task in repairs.items():
+        state['tasks'].setdefault(key, task)
+    # Rehash completed data at export/consumer use, not before every next
+    # download batch. Rewrite this potentially large index only once/batch.
+    atomic(path, state)
+    return summary(state), outcomes
 
 
 def summary(state):
