@@ -1,11 +1,14 @@
 """Host failure transitions on synthetic files; no Docker, VM or key access."""
 import hashlib
 import importlib.util
+import io
+import errno
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -34,6 +37,233 @@ class RepeatedKeys(unittest.TestCase):
    with patch.object(H,'HERE',root),self.assertRaisesRegex(ValueError,'fixed_json_duplicate_key'):
     H.history_monitor(c,None,None,None,{},lambda state:None)
 
+
+
+class PublicArchive(unittest.TestCase):
+ def setUp(self):
+  tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.home=Path(tmp.name).resolve()
+  self.root=self.home/'.local/state/quant-fabric/PIT';self.root.mkdir(parents=True)
+  self.source=self.home/'pit_history.py'
+  self.source.write_text("""import json, os, sys
+from hashlib import sha256
+from pathlib import Path
+assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
+assert sys.argv[3:10] == ['collect', '--files', '1', '--workers', '1', '--batches', '2']
+assert sys.argv[10]=='--host-receipt' and sys.argv[12]=='--host-attempt'
+receipt=Path(sys.argv[11])
+attempt=sys.argv[13]
+def publish(code,result=None):
+    body={'attempt':attempt,'exit_code':code}
+    if result is not None: body['result']=result
+    receipt.parent.mkdir(parents=True,exist_ok=True)
+    draft=receipt.with_suffix('.new')
+    draft.write_text(json.dumps(body))
+    os.replace(draft,receipt)
+manifest=Path(sys.argv[2])/'manifest.json'
+if (manifest.parent/'busy').exists():
+    publish(75)
+    sys.exit(75)
+before=manifest.read_bytes()
+value=json.loads(before)
+limit=value.get('limit',4)
+increment=min(2,limit-value['acquired'])
+value['acquired']+=increment
+path=manifest.with_suffix('.new')
+path.write_text(json.dumps(value))
+os.replace(path, manifest)
+status = 'RETRYABLE_ERROR' if value.get('error') else 'ACQUIRED'
+publish(0,{'batches':[{status:1}, {status:1}],
+           'manifest_before_sha256':sha256(before).hexdigest(),
+           'manifest_after_sha256':sha256(manifest.read_bytes()).hexdigest(),
+           'tasks':{'ACQUIRED':value['acquired'],'PENDING':limit-value['acquired'],
+                    'RETRYABLE_ERROR':int(bool(value.get('error')))}})
+""")
+  self.manifest=self.root/'manifest.json'
+  self.manifest.write_text('{"acquired":0}')
+  self.policy=dict(root=str(self.root),source_sha256=H.sha(self.source.read_bytes()),
+                   files=1,workers=1,batches=2,interval_seconds=120)
+  self.state={};self.saved=[];self.allowed=True;self.gate_reads=0
+  self.now=1000
+
+ def monitor(self):
+  with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home):
+   return H.PublicPIT(self.policy,self.state,lambda s:self.saved.append(json.loads(json.dumps(s))),
+                      self.permitted)
+
+ def permitted(self):
+  self.gate_reads+=1
+  return self.allowed
+
+ def tick(self,job):
+  with patch.object(H.time,'time',return_value=self.now),patch.dict(os.environ,{'QF_PRIVATE_TEST_VALUE':'fixture'}):
+   job.tick()
+
+ def finish(self,job,code=0):
+  self.assertIsNotNone(job.child)
+  self.assertEqual(job.child.wait(timeout=6),code)
+  self.tick(job)
+
+ def test_two_natural_jobs_preserve_original_handoff_and_ignore_terminal_repeat(self):
+  first=self.monitor()
+  self.tick(first);self.finish(first)
+  initial=self.state['pit_archive']['last']
+  self.now+=30
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.now+=90
+  self.tick(resumed);self.finish(resumed)
+  active=self.state['pit_archive']
+  self.assertEqual(active['phase'],'DRAINED')
+  self.assertEqual(active['previous'],initial)
+  self.assertEqual(active['last']['before'],initial['after'])
+  self.assertTrue(active['last']['contiguous_with_previous'])
+  self.assertEqual(active['last']['tasks'],{'ACQUIRED':4,'PENDING':0,'RETRYABLE_ERROR':0})
+  updates=len(self.saved)
+  self.now+=240
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(len(self.saved),updates)
+
+ def test_pause_and_busy_lock_back_off_without_repeated_reads_of_control(self):
+  self.manifest.write_text('{"acquired":0,"error":true}')
+  job=self.monitor()
+  self.allowed=False
+  self.tick(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_CONTROL')
+  self.allowed=True;self.now+=120
+  gate_reads=self.gate_reads
+  with (self.root/'.acquire.lock').open('a') as held:
+   H.fcntl.flock(held.fileno(),H.fcntl.LOCK_EX)
+   for _ in range(10):self.tick(job)
+   self.assertIsNone(job.child)
+  self.assertEqual(self.gate_reads,gate_reads)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_LOCK')
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT_AFTER_ERROR')
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'DRAINED_WITH_RETRYABLE')
+
+ def test_child_busy_is_retryable_without_manifest_change(self):
+  job=self.monitor()
+  busy=self.root/'busy';busy.touch()
+  before=self.manifest.read_bytes()
+  self.tick(job);self.finish(job,75)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_LOCK')
+  self.assertEqual(self.manifest.read_bytes(),before)
+  busy.unlink();self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT')
+
+ def test_foreign_manifest_after_exit_neither_counts_nor_blocks_future_work(self):
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.now+=120
+  self.tick(job)
+  self.assertEqual(job.child.wait(timeout=6),0)
+  exact=H.sha(self.manifest.read_bytes())
+  self.manifest.write_text('{"acquired":4,"limit":6}')
+  self.tick(job)
+  active=self.state['pit_archive']
+  self.assertEqual(active['last']['after']['sha256'],exact)
+  self.assertTrue(active['last']['after_observed_differs'])
+  self.assertIsNone(active['blocked_on'])
+  self.now+=120
+  self.tick(job);self.finish(job)
+  self.assertFalse(self.state['pit_archive']['last']['contiguous_with_previous'])
+  self.assertEqual(json.loads(self.manifest.read_bytes())['acquired'],6)
+
+ def test_restart_without_the_original_receipt_cannot_launch_a_new_attempt(self):
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.state['pit_archive'].update(phase='STARTING',attempt='e'*64,next_at=self.now+120)
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.now+=240
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+
+ def test_definite_spawn_rejection_can_recover_after_the_original_backoff(self):
+  before=self.manifest.read_bytes()
+  job=self.monitor()
+  with patch.object(H.sys,'executable',str(self.home/'unavailable-python')):
+   self.tick(job)
+  failed=self.state['pit_archive']
+  self.assertEqual(failed['phase'],'WAIT_SPAWN')
+  self.assertEqual(failed['spawn_failure']['errno'],errno.ENOENT)
+  self.assertEqual(failed['spawn_failure']['attempt'],failed['attempt'])
+  self.assertEqual(failed['next_at'],self.now+120)
+  self.assertIsNone(job.child)
+  self.assertFalse(job.receipt.exists())
+  self.assertEqual(self.manifest.read_bytes(),before)
+  resumed=self.monitor()
+  self.now+=119
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.now+=1
+  self.tick(resumed);self.finish(resumed)
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT')
+  self.assertNotEqual(self.state['pit_archive']['last']['attempt'],failed['attempt'])
+  self.assertEqual(self.state['pit_archive']['last']['tasks']['ACQUIRED'],2)
+
+ def test_unclassified_spawn_error_preserves_unresolved_intent(self):
+  job=self.monitor()
+  with patch.object(H.subprocess,'Popen',side_effect=OSError(errno.EIO,'unknown',sys.executable)):
+   with self.assertRaises(OSError):self.tick(job)
+  original=self.state['pit_archive']['attempt']
+  self.now+=240
+  resumed=self.monitor()
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(self.state['pit_archive']['phase'],'UNKNOWN_ORPHANED')
+  self.assertEqual(self.state['pit_archive']['attempt'],original)
+
+ def test_restart_recovers_failure_before_launching_again_and_observes_new_backoff(self):
+  self.manifest.write_text('{"acquired":0,"error":true}')
+  first=self.monitor()
+  self.tick(first)
+  start=self.state['pit_archive']['attempt']
+  self.assertEqual(first.child.wait(timeout=6),0)
+  first.child.communicate()
+  self.assertEqual(self.state['pit_archive']['phase'],'STARTING')
+  self.now+=120
+  resumed=self.monitor()
+  self.tick(resumed)
+  active=self.state['pit_archive']
+  self.assertEqual(active['phase'],'WAIT_NEXT_AFTER_ERROR')
+  self.assertEqual(active['last']['attempt'],start)
+  self.assertIsNone(resumed.child)
+  self.assertEqual(active['next_at'],self.now+120)
+  self.tick(resumed)
+  self.assertIsNone(resumed.child)
+
+ def test_signer_control_archive_is_exact_and_invalid_input_fails_closed(self):
+  raw=b'{"schema_version":1,"pause_new":false,"pause_upload":false}'
+  def snap(body,name='research_control.json',kind=tarfile.REGTYPE,extra=False):
+   out=io.BytesIO()
+   with tarfile.open(fileobj=out,mode='w')as archive:
+    member=tarfile.TarInfo(name);member.type=kind
+    if kind==tarfile.REGTYPE:member.size=len(body)
+    archive.addfile(member,io.BytesIO(body))
+    if extra:archive.addfile(tarfile.TarInfo('unrelated'))
+   return subprocess.CompletedProcess([],0,out.getvalue(),b'')
+  self.assertTrue(H.pit_control_allows_read(snap(raw)))
+  for result in (snap(raw,kind=tarfile.SYMTYPE),snap(raw,name='../research_control.json'),
+                 snap(raw,extra=True),snap(raw.replace(b'false',b'true',1)),snap(b'{}'),snap(b'['*2000),
+                 subprocess.CompletedProcess([],1,b'',b'not found')):
+   self.assertFalse(H.pit_control_allows_read(result))
+
+ def test_source_mutation_is_refused_before_spawn(self):
+  job=self.monitor()
+  self.source.write_text('raise AssertionError("changed bytes")')
+  with self.assertRaisesRegex(ValueError,'pit_host_source_changed'):
+   self.tick(job)
+  self.assertIsNone(job.child)
+  self.assertEqual(self.saved,[])
 
 class Recovery(unittest.TestCase):
  def test_research_only_host_never_opens_or_feeds_a_key(self):
