@@ -804,6 +804,83 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.fixture.pin(path, config)
         return path
 
+    def test_appended_archive_keeps_cursor_and_only_opens_new_window(self):
+        old, _, _ = self.ended_declaration()
+        original = self.archive_source("20261001", "20261015")
+        added = self.archive_source("20261018", "20261102")
+        path = self.archive_policy(old, [original])
+        self.drive()
+        pending = research.next_registered_evaluation(self.root)
+        with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+            research.run_registered_batch(self.root, [pending["experiment_id"]])
+        self.assertEqual(self.drive(), [None] * 20)
+        journal = self.root / "records/qfthin_research.jsonl"
+        settled = journal.read_bytes()
+        old_origins = self.origins()
+        config = supply.core.load(path)
+        config["generated_archive_supply"]["sources"].append(added)
+        self.fixture.pin(path, config)
+
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [added])
+        request = supply.core.load(self.root / supply.REQUEST)
+        self.assertEqual(supply._read(self.root, request["automatic_space"])["archive_slot"]["index"], 1)
+        self.drive()
+        current = self.origins()
+        self.assertEqual(current[:-1], old_origins)
+        new_members = set(current[-1]["result"]["members"])
+        self.assertEqual(len(new_members), 2)
+        self.assertFalse(new_members.intersection(
+            member for row in old_origins for member in row["result"]["members"]))
+        self.assertTrue(journal.read_bytes().startswith(settled))
+
+    def test_appended_archive_uses_original_unavailable_receipt(self):
+        old, _, _ = self.ended_declaration()
+        valid = self.archive_source("20261001", "20261015")
+        missing = self.archive_source("20261018", "20261102", missing_mark=True)
+        added = self.archive_source("20261104", "20261120")
+        policy = supply.core.load(self.archive_policy(old, [valid, missing]))["generated_archive_supply"]
+        scope = "a" * 64
+        previous = supply._next_archive_space(self.root, policy, {}, scope)
+        self.assertIsNone(supply._next_archive_space(self.root, policy, previous, scope))
+        old_path = (self.root / "records/native-generated-archive" /
+                    supply.core.digest(policy) / "1/UNAVAILABLE.json")
+        receipt = old_path.read_bytes()
+        extended = dict(policy, sources=[valid, missing, added])
+        changed_receipt = dict(json.loads(receipt), source_sha256=added["sha256"])
+        old_path.write_bytes(supply.core.canonical(changed_receipt))
+        with self.assertRaisesRegex(ValueError, "coarse_archive_unavailable_receipt"):
+            supply._next_archive_space(self.root, extended, previous, scope)
+        old_path.write_bytes(receipt)
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as read:
+            resumed = supply._next_archive_space(self.root, extended, previous, scope)
+        self.assertEqual([call.args[1] for call in read.call_args_list], [added])
+        self.assertEqual(resumed["archive_slot"]["index"], 2)
+        self.assertEqual(old_path.read_bytes(), receipt)
+        self.assertFalse((self.root / "records/native-generated-archive" /
+                          supply.core.digest(extended) / "1/UNAVAILABLE.json").exists())
+
+    def test_archive_append_carries_reserved_indices_only_for_same_prefix(self):
+        old, _, _ = self.ended_declaration()
+        reserved = self.archive_source("20261018", "20261102")
+        valid = self.archive_source("20261001", "20261015")
+        added = self.archive_source("20261104", "20261120")
+        policy = supply.core.load(self.archive_policy(old, [reserved, valid]))["generated_archive_supply"]
+        old_slot = {"archive_slot": dict(policy_sha256=supply.core.digest(policy), index=1,
+                                        next_index=2, reserved_waits={"0": "original_seal"})}
+        extended = dict(policy, sources=[reserved, valid, added])
+        _, index, _, waits = supply._archive_slot(extended, old_slot)
+        self.assertEqual((index, waits), (2, {"0": "original_seal"}))
+        past_prefix = {"archive_slot": dict(old_slot["archive_slot"], next_index=3)}
+        with self.assertRaisesRegex(ValueError, "coarse_archive_slot"):
+            supply._archive_slot(extended, past_prefix)
+        for changed in (dict(extended, sources=[valid, reserved, added]),
+                        dict(extended, exit_buffer_days=4)):
+            with self.subTest(changed=changed):
+                _, index, _, waits = supply._archive_slot(changed, old_slot)
+                self.assertEqual((index, waits), (0, {}))
+
     def test_frozen_archive_policy_derives_two_new_spaces_and_retries_publication(self):
         old, _, prefix = self.ended_declaration()
         path = self.archive_policy(old, [self.archive_source("20261018", "20261102"),
