@@ -11,6 +11,13 @@ CROSS = "/sapi/v1/margin/account"
 ISOLATED = "/sapi/v1/margin/isolated/account"
 COIN = "/dapi/v1/account"
 DAPI = "https://dapi.binance.com"
+EARN_ACCOUNT = "/sapi/v1/simple-earn/account"
+EARN_FLEXIBLE = "/sapi/v1/simple-earn/flexible/position"
+EARN_LOCKED = "/sapi/v1/simple-earn/locked/position"
+EARN_PAGE = {"current": 1, "size": 100}
+EARN_FIELDS = ("totalAmountInBTC", "totalAmountInUSDT",
+               "totalFlexibleAmountInBTC", "totalFlexibleAmountInUSDT",
+               "totalLockedInBTC", "totalLockedInUSDT")
 PRODUCTS = {CROSS: "Cross Margin", ISOLATED: "Isolated Margin", COIN: "COIN-M Futures"}
 STOP_READ = {"live_read_http_401", "live_read_http_403", "live_read_http_418", "live_read_http_429",
              "live_read_network", "live_read_redirect"}
@@ -24,6 +31,14 @@ class ProductReads(wallet._asset_detail_reader(BinanceReads)):
         CROSS: (SAPI, frozenset()),
         ISOLATED: (SAPI, frozenset()),
         COIN: (DAPI, frozenset()),
+    }
+
+
+class EarnReads(wallet._asset_detail_reader(BinanceReads)):
+    _routes = {
+        EARN_ACCOUNT: (SAPI, frozenset()),
+        EARN_FLEXIBLE: (SAPI, frozenset(EARN_PAGE)),
+        EARN_LOCKED: (SAPI, frozenset(EARN_PAGE)),
     }
 
 
@@ -87,13 +102,7 @@ def _product_report(route, data):
         return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_PRODUCT_SCHEMA"}
 
 
-def _observe(reader):
-    steps = [
-        ("usdm_before", wallet.FUTURES_ACCOUNT, {}),
-        ("wallet", wallet.WALLET_BALANCE, WALLET_PARAMS),
-        *((name, route, {}) for route, name in PRODUCTS.items()),
-        ("usdm_after", wallet.FUTURES_ACCOUNT, {}),
-    ]
+def _observe(reader, steps, report):
     seen, replies, results = [], {}, {}
     stopped = False
     for name, route, params in steps:
@@ -109,12 +118,12 @@ def _observe(reader):
             results[name] = {"status": "UNKNOWN", "reason": reason}
             if exc.venue_code is not None:
                 results[name]["venue_code"] = exc.venue_code
-            stopped = reason in STOP_READ
+            stopped = reason in STOP_READ or exc.venue_code in {-2014, -2015, -1003}
             continue
         if len(reader.sources) != pre + 1 or reader.sources[-1]["endpoint"] != route:
             raise ValueError("ACCOUNT_REPORT_PRODUCT_SOURCE_PIN")
         replies[name] = data
-        results[name] = _product_report(route, data) if route in PRODUCTS else {"status": "READ"}
+        results[name] = report(route, data)
     return seen, replies, results
 
 
@@ -126,9 +135,19 @@ def collect(selected):
         raise ValueError("ACCOUNT_REPORT_PRODUCT_BINDING")
     name = f"account-product-scope-{selected}.json"
     status = "UNKNOWN"
+    steps = [
+        ("usdm_before", wallet.FUTURES_ACCOUNT, {}),
+        ("wallet", wallet.WALLET_BALANCE, WALLET_PARAMS),
+        *((label, route, {}) for route, label in PRODUCTS.items()),
+        ("usdm_after", wallet.FUTURES_ACCOUNT, {}),
+    ]
+
+    def report(route, data):
+        return _product_report(route, data) if route in PRODUCTS else {"status": "READ"}
+
     with wallet._private_capture(name) as output:
         try:
-            requests, replies, products = _observe(reader)
+            requests, replies, products = _observe(reader, steps, report)
             if binding(wallet.ROOT)[2] != original:
                 raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
             wallets, _ = wallet._wallet_rows(replies["wallet"]) if "wallet" in replies else ({}, None)
@@ -178,12 +197,114 @@ def collect(selected):
     }
 
 
+def _earn_summary(data):
+    totals = tuple(wallet._wallet_amount(data[key]) for key in EARN_FIELDS)
+    if any(value < 0 for value in totals):
+        raise ValueError("ACCOUNT_REPORT_EARN_NEGATIVE")
+    return totals
+
+
+def _earn_report(route, data):
+    try:
+        if type(data) is not dict or "code" in data:
+            raise ValueError("ACCOUNT_REPORT_EARN_ENVELOPE")
+        if route == EARN_ACCOUNT:
+            totals = _earn_summary(data)
+            return {"status": "READ", "exposure": "NONZERO_REPORTED" if any(totals) else "ZERO_REPORTED"}
+        rows, total = data["rows"], data["total"]
+        if type(rows) is not list or type(total) is not int or not 0 <= len(rows) <= total:
+            raise ValueError("ACCOUNT_REPORT_EARN_PAGE")
+        if total > len(rows) or len(rows) >= EARN_PAGE["size"]:
+            return {"status": "PARTIAL", "reason": "ACCOUNT_REPORT_EARN_PAGE_INCOMPLETE"}
+        if route == EARN_FLEXIBLE:
+            _unique(rows, ("asset", "productId"))
+            fields = ("totalAmount", "collateralAmount")
+        else:
+            identities = [row["positionId"] for row in rows]
+            if (any(type(value) is not int or value <= 0 for value in identities)
+                    or len(set(identities)) != len(rows)):
+                raise ValueError("ACCOUNT_REPORT_EARN_IDENTITY")
+            fields = ("amount", "redeemingAmt")
+        amounts = []
+        for row in rows:
+            if type(row["asset"]) is not str or not row["asset"].strip():
+                raise ValueError("ACCOUNT_REPORT_EARN_ASSET")
+            amounts.append(wallet._wallet_amount(row[fields[0]]))
+            if fields[1] in row:
+                amounts.append(wallet._wallet_amount(row[fields[1]]))
+        if any(value < 0 for value in amounts):
+            raise ValueError("ACCOUNT_REPORT_EARN_NEGATIVE")
+        return {"status": "READ", "position_rows": len(rows),
+                "exposure": "NONZERO_REPORTED" if any(amounts) else "ZERO_REPORTED"}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_EARN_SCHEMA"}
+
+
+def collect_earn(selected):
+    """Get the current Simple Earn bracket; never extrapolate to the entire Earn wallet."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_EARN_SELECTION")
+    reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=EarnReads)
+    steps = (
+        ("summary_before", EARN_ACCOUNT, {}),
+        ("flexible", EARN_FLEXIBLE, EARN_PAGE),
+        ("locked", EARN_LOCKED, EARN_PAGE),
+        ("summary_after", EARN_ACCOUNT, {}),
+    )
+    name = f"account-simple-earn-scope-{selected}.json"
+    status, span = "UNKNOWN", None
+    with wallet._private_capture(name) as output:
+        try:
+            requests, replies, results = _observe(reader, steps, _earn_report)
+            if binding(wallet.ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            reason = "ACCOUNT_REPORT_EARN_SOURCE_INCOMPLETE"
+            if len(reader.sources) == len(steps) and all(row["status"] == "READ" for row in results.values()):
+                times = [item[key] for item in reader.sources for key in ("monotonic_sent_ns", "monotonic_received_ns")]
+                span = times[-1] - times[0]
+                opening = _earn_summary(replies["summary_before"])
+                sleeve_exposure = tuple(results[name]["exposure"] == "NONZERO_REPORTED"
+                                        for name in ("flexible", "locked"))
+                if times != sorted(times) or span > wallet.DETAIL_WINDOW_NS:
+                    reason = "ACCOUNT_REPORT_EARN_WINDOW"
+                elif opening != _earn_summary(replies["summary_after"]):
+                    reason = "ACCOUNT_REPORT_EARN_SUMMARY_MOVED"
+                elif (any(opening[:2]) != any(sleeve_exposure)
+                      or (any(opening[2:4]), any(opening[4:])) != sleeve_exposure):
+                    reason = "ACCOUNT_REPORT_EARN_SCOPE_DISAGREES"
+                else:
+                    reason = None
+            status = "OBSERVED" if reason is None else "PARTIAL"
+        finally:
+            receipt = {
+                "schema": "qf.account-simple-earn-scope.v1", "status": status,
+                "run_id": scope["run_id"], "selected_package_sha256": selected,
+                "binding_record_sha256": sha256(original.encode()).hexdigest(),
+                "reader_module_sha256": reader_pin, "sources": reader.sources,
+            }
+            raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+    return {key: value for key, value in receipt.items() if key != "sources"} | {
+        "scope": "CURRENT_SIMPLE_EARN_FLEXIBLE_AND_LOCKED_ONLY",
+        "signed_get_attempts": len(requests), "reason": reason, "reads": results,
+        "monotonic_span_ns": span, "whole_account_valuation": "UNKNOWN",
+        "source_pins": [wallet._source_pin(source) for source in reader.sources],
+        "private_original": {"path": str(wallet.PRIVATE_ROOT / name), "bytes": len(raw),
+                             "sha256": sha256(raw).hexdigest()},
+    }
+
+
 def main(argv):
     try:
         option, selected = argv
-        if option != "--product-scope":
+        if option == "--product-scope":
+            result = collect(selected)
+        elif option == "--earn-scope":
+            result = collect_earn(selected)
+        else:
             raise ValueError("ACCOUNT_REPORT_PRODUCT_USAGE")
-        result = collect(selected)
     except Exception as error:
         reason = str(error)
         if not re.fullmatch(r"ACCOUNT_REPORT_[A-Z0-9_]{1,100}|live_read_[a-z0-9_]{1,100}", reason):

@@ -101,7 +101,60 @@ class ProductScopeTest(TestCase):
         self.assertEqual(empty["products"]["COIN-M Futures"]["reason"], "ACCOUNT_REPORT_PRODUCT_NO_ROWS")
         self.assertEqual(len(raw["sources"]), 6)
 
-    def observe(self, block=False, move=False, empty_products=False):
+    def test_earn_signed_scope_is_get_only_and_does_not_expose_assets(self):
+        result, requests, raw = self.observe(earn=True)
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
+        self.assertEqual(result["scope"], "CURRENT_SIMPLE_EARN_FLEXIBLE_AND_LOCKED_ONLY")
+        self.assertEqual(result["signed_get_attempts"], 4)
+        expected = [products.EARN_ACCOUNT, products.EARN_FLEXIBLE, products.EARN_LOCKED,
+                    products.EARN_ACCOUNT]
+        self.assertEqual([path for _, _, path, _ in requests], expected)
+        self.assertTrue(all(method == "GET" and host == "api.binance.com" for method, host, _, _ in requests))
+        self.assertEqual([args for _, _, _, args in requests],
+                         [{}, {"current": ["1"], "size": ["100"]}, {"current": ["1"], "size": ["100"]}, {}])
+        self.assertEqual([source["endpoint"] for source in raw["sources"]], expected)
+        self.assertEqual(result["reads"]["flexible"]["exposure"], "NONZERO_REPORTED")
+        self.assertEqual(result["reads"]["locked"]["exposure"], "ZERO_REPORTED")
+        for private in ("123.456", "FICTIONALASSET", "body_base64", "SYNTHETIC_KEY"):
+            self.assertNotIn(private, json.dumps(result))
+
+    def test_earn_explicit_zero_and_unproven_are_distinct(self):
+        empty = {"rows": [], "total": 0}
+        zero = dict.fromkeys(products.EARN_FIELDS, "0")
+        result, _, _ = self.observe(earn=True, overrides={products.EARN_ACCOUNT: zero,
+                                                            products.EARN_FLEXIBLE: empty})
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["reads"]["summary_before"]["exposure"], "ZERO_REPORTED")
+        self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
+        result, _, _ = self.observe(earn=True, overrides={products.EARN_LOCKED: {"rows": [], "total": 1}})
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["reads"]["locked"]["reason"], "ACCOUNT_REPORT_EARN_PAGE_INCOMPLETE")
+        result, _, _ = self.observe(earn=True, overrides={products.EARN_ACCOUNT: zero})
+        self.assertEqual(result["reason"], "ACCOUNT_REPORT_EARN_SCOPE_DISAGREES")
+        result, _, _ = self.observe(earn=True, move=True)
+        self.assertEqual(result["reason"], "ACCOUNT_REPORT_EARN_SUMMARY_MOVED")
+
+    def test_earn_does_not_summarize_duplicate_or_incomplete_positions(self):
+        row = {"positionId": 9, "asset": "USDT", "amount": "123.456"}
+        for data in ({"rows": [row, row], "total": 2}, {"rows": [dict(row, amount="-1")], "total": 1},
+                     {"rows": [], "total": False}, {"rows": [{"asset": "USDT"}], "total": 1}):
+            self.assertEqual(products._earn_report(products.EARN_LOCKED, data)["status"], "UNKNOWN")
+        self.assertEqual(products._earn_report(products.EARN_LOCKED,
+                           {"rows": [row], "total": 1})["exposure"], "NONZERO_REPORTED")
+        locked = {"rows": [row], "total": 1}
+        result, _, _ = self.observe(earn=True, overrides={products.EARN_LOCKED: locked})
+        self.assertEqual(result["reason"], "ACCOUNT_REPORT_EARN_SCOPE_DISAGREES")
+
+    def test_earn_auth_error_stops_later_signed_reads(self):
+        result, requests, raw = self.observe(earn=True, block=True)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["reads"]["flexible"]["venue_code"], -2015)
+        self.assertEqual(result["reads"]["locked"]["status"], "NOT_REQUESTED")
+        self.assertEqual([item[2] for item in requests], [products.EARN_ACCOUNT, products.EARN_FLEXIBLE])
+        self.assertEqual(len(raw["sources"]), 2)
+
+    def observe(self, block=False, move=False, empty_products=False, earn=False, overrides=None):
         requests = []
         clean = {"assets": [{"asset": "USDT", "walletBalance": "123.456", "unrealizedProfit": "0",
                               "marginBalance": "123.456"}]}
@@ -111,6 +164,15 @@ class ProductScopeTest(TestCase):
                      products.CROSS: margin(userAssets=[] if empty_products else [margin_row()]),
                      products.ISOLATED: margin(assets=[]),
                      products.COIN: {"assets": [] if empty_products else [coin_asset()], "positions": []}}
+        earn_summary = dict.fromkeys(products.EARN_FIELDS, "0")
+        earn_summary.update(totalAmountInUSDT="123.456", totalFlexibleAmountInUSDT="123.456")
+        envelopes.update({
+            products.EARN_ACCOUNT: earn_summary,
+            products.EARN_FLEXIBLE: {"rows": [{"asset": "FICTIONALASSET", "productId": "example",
+                                                "totalAmount": "123.456"}], "total": 1},
+            products.EARN_LOCKED: {"rows": [], "total": 0},
+        })
+        envelopes.update(overrides or {})
 
         def respond(request, timeout):
             url = urlsplit(request.full_url)
@@ -118,29 +180,38 @@ class ProductScopeTest(TestCase):
             requests.append((request.method, url.netloc, url.path, query))
             if block and url.path == products.CROSS:
                 raise HTTPError(request.full_url, 403, "", {}, BytesIO(b'{"code":-2015}'))
+            if block and url.path == products.EARN_FLEXIBLE:
+                raise HTTPError(request.full_url, 400, "", {}, BytesIO(b'{"code":-2015}'))
             if move and url.path == wallet.FUTURES_ACCOUNT and len(requests) == 6:
                 return Response(b'{"assets":[{"asset":"USDT","walletBalance":"124","unrealizedProfit":"0","marginBalance":"124"}]}')
+            if move and url.path == products.EARN_ACCOUNT and len(requests) == 4:
+                return Response(json.dumps(dict(earn_summary, totalAmountInUSDT="99")).encode())
             return Response(json.dumps(envelopes[url.path]).encode())
 
         with patch.object(venue, "load_protected", return_value={"key": "SYNTHETIC_KEY", "secret": "fixture"}):
-            reader = products.ProductReads("/fixture", opener=SimpleNamespace(open=respond))
+            reader_type = products.EarnReads if earn else products.ProductReads
+            reader = reader_type("/fixture", opener=SimpleNamespace(open=respond))
             old = venue.BinanceReads("/fixture", opener=SimpleNamespace(open=respond))
             with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
-                old.read(products.CROSS)
+                old.read(products.EARN_ACCOUNT if earn else products.CROSS)
             with self.assertRaisesRegex(venue.ReadError, "live_read_parameters"):
-                reader.read(products.ISOLATED, {"symbols": "ETHUSDT"})
+                reader.read(products.EARN_LOCKED if earn else products.ISOLATED, {"symbols": "ETHUSDT"})
+            if earn:
+                with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
+                    reader.read("/sapi/v1/simple-earn/flexible/subscribe")
         selected = "f" * 64
         bound = (reader, {"run_id": "fixture"}, lambda root: (None, None, "same"), "same", "reader-pin")
         with TemporaryDirectory() as isolated, patch.object(wallet, "PRIVATE_ROOT", Path(isolated)), \
                 patch.object(wallet.os, "fstat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40700)), \
                 patch.object(wallet.os, "geteuid", return_value=0), \
                 patch.object(wallet, "_reader_for", return_value=bound):
-            result = products.collect(selected)
+            collect = products.collect_earn if earn else products.collect
+            result = collect(selected)
             path = Path(result["private_original"]["path"])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             raw = json.loads(path.read_bytes())
             count = len(requests)
             with self.assertRaisesRegex(ValueError, "EXISTS"):
-                products.collect(selected)
+                collect(selected)
             self.assertEqual(len(requests), count)
         return result, requests, raw
