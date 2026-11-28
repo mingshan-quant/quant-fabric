@@ -201,18 +201,28 @@ class Acquisition(unittest.TestCase):
 
         with patch.object(P, '_collect_batch', new=verify_lock):
             before = P.digest((self.root/'manifest.json').read_bytes())
-            result = P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read)
+            recorded = []
+            def record(report):
+                with self.assertRaises(BlockingIOError):
+                    with P.locked(self.root):
+                        self.fail('batch receipt was outside the collector lock')
+                recorded.append(report)
+            result = P.collect(self.root, files=2, workers=2, batches=2, read=self.source.read, record=record)
         self.assertEqual(checkpoints, [2, 4])
+        self.assertEqual(recorded, [result])
         self.assertEqual(result['manifest_before_sha256'], before)
         self.assertEqual(result['manifest_after_sha256'], P.digest((self.root/'manifest.json').read_bytes()))
         with P.locked(self.root):
             self.assertEqual(sum(task['state']=='PENDING' for task in self.state()['tasks'].values()), 5)
+            receipt = self.root/'runtime-state/PIT_LAST_COLLECT.json'
             busy = subprocess.run([sys.executable, '-B', '-m', 'producer.pit_history',
-                                   '--root', str(self.root), 'collect', '--batches', '2'],
+                                   '--root', str(self.root), 'collect', '--batches', '2',
+                                   '--host-receipt', str(receipt), '--host-attempt', 'a'*64],
                                   cwd=ROOT, capture_output=True, text=True, timeout=5)
         self.assertEqual(busy.returncode, 75)
         self.assertEqual(busy.stderr.strip(), 'PIT_ACQUIRE_BUSY')
         self.assertEqual(busy.stdout, '')
+        self.assertEqual(json.loads(receipt.read_text()), {'attempt':'a'*64, 'exit_code':75})
 
     def test_interrupted_original_publication_does_not_leave_a_truncated_object(self):
         raw = b'original public archive bytes'

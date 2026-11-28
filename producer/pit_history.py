@@ -382,7 +382,7 @@ def _download_archive(key, read):
         return error
 
 
-def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1, batches=1):
+def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1, batches=1, record=None):
     """Run a bounded number of batches, committing each to the original manifest."""
     if type(files) is not int or files < 1:
         raise ValueError('pit_file_budget')
@@ -392,6 +392,8 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
         raise ValueError('pit_batch_budget')
     if retry and batches != 1:
         raise ValueError('pit_retry_is_single_batch')
+    if record is not None and batches == 1:
+        raise ValueError('pit_host_receipt_requires_batches')
     reports = []
     with locked(root) as folder:
         path = folder / 'manifest.json'
@@ -405,7 +407,10 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
             if outcomes.get('RETRYABLE_ERROR') or sum(outcomes.values()) < files:
                 break
         after = digest(path.read_bytes())
-    return dict(result, batches=reports, manifest_before_sha256=before, manifest_after_sha256=after)
+        report = dict(result, batches=reports, manifest_before_sha256=before, manifest_after_sha256=after)
+        if record is not None:
+            record(report)
+        return report
 
 
 def _collect_batch(folder, *, files, symbols, retry, read, workers):
@@ -785,6 +790,8 @@ def main():
     download.add_argument('--files', type=int, default=8)
     download.add_argument('--workers', type=int, default=1)
     download.add_argument('--batches', type=int, default=1)
+    download.add_argument('--host-receipt', type=Path, help=argparse.SUPPRESS)
+    download.add_argument('--host-attempt', help=argparse.SUPPRESS)
     download.add_argument('--symbols', nargs='+')
     download.add_argument('--retry', action='store_true')
     sub.add_parser('status')
@@ -801,10 +808,24 @@ def main():
     elif args.command == 'exchange-info':
         result = observe_current_exchange_info(args.root)
     elif args.command == 'collect':
+        record = None
+        receipt = args.host_receipt
+        if receipt is not None or args.host_attempt is not None:
+            if (receipt is None or not receipt.is_absolute() or receipt.resolve()!=receipt
+                    or receipt.name!='PIT_LAST_COLLECT.json' or receipt.parent.name!='runtime-state'
+                    or not isinstance(args.host_attempt,str) or not re.fullmatch('[a-f0-9]{64}',args.host_attempt)
+                    or args.batches<2):
+                parser.error('pit_host_receipt_identity')
+
+            def record(report):
+                atomic(receipt, dict(attempt=args.host_attempt, exit_code=0, result=report))
+
         try:
             result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry,
-                             workers=args.workers, batches=args.batches)
+                             workers=args.workers, batches=args.batches, record=record)
         except AcquisitionBusy as error:
+            if receipt is not None:
+                atomic(receipt, dict(attempt=args.host_attempt, exit_code=75))
             parser.exit(75, str(error) + '\n')
     elif args.command == 'export-native':
         result = export_native(args.root, args.pairs)
