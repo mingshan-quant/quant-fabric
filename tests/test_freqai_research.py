@@ -200,9 +200,39 @@ class Forecast(unittest.TestCase):
             again=F.append_trial(root,"TEST_FREQAI",dict(net="UNKNOWN"));self.assertEqual(first,again)
             with self.assertRaisesRegex(ValueError,"requires_correction"):
                 F.append_trial(root,"TEST_FREQAI",dict(net=1))
-            F.append_trial(root,"TEST_FREQAI",dict(net=1),correction_of=first["record_id"])
+            core=F._core_supply(root)
+            with patch.object(core,"journal_rows",wraps=core.journal_rows) as scans:
+                changed=F.append_trial(root,"TEST_FREQAI",dict(net=1),correction_of=first["record_id"])
+            self.assertEqual(scans.call_count,1)
             self.assertTrue(path.read_bytes().startswith(old))
             self.assertEqual(len(path.read_text().splitlines()),3)
+            with patch.object(core,"now",return_value="2026-11-29T00:00:00Z"), \
+                    patch.object(core,"journal_rows",wraps=core.journal_rows) as scans:
+                decision=F.append_trial(root,"TEST_FREQAI",dict(net=1),
+                                        correction_of=changed["record_id"],stamp_decided_at=True)
+            self.assertEqual(scans.call_count,2)
+            self.assertEqual(decision["result"]["decided_at"],"2026-11-29T00:00:00Z")
+
+    def test_trial_does_not_append_an_identity_already_present_under_another_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            core=F._core_supply(root)
+            body=dict(classification="FREQAI_EXPERIMENT",experiment_id="CURRENT",result={"net":"UNKNOWN"})
+            record_id=F.digest(body)
+            path=root/"records/qfthin_research.jsonl"
+            path.parent.mkdir()
+            original=core.canonical(dict(experiment_id="OLDER",record_id=record_id))+b"\n"
+            path.write_bytes(original)
+            self.assertEqual(F.append_trial(root,"CURRENT",body["result"])["record_id"],record_id)
+            self.assertEqual(path.read_bytes(),original)
+            path.unlink()
+            append_once=core.append_once
+            def write_before_reusing_scan(*args, **kwargs):
+                path.write_bytes(original)
+                return append_once(*args, **kwargs)
+            with patch.object(core,"append_once",side_effect=write_before_reusing_scan):
+                F.append_trial(root,"CURRENT",body["result"])
+            self.assertEqual(path.read_bytes(),original)
 
     def test_trial_append_waits_for_real_backup_snapshot_then_remains_idempotent(self):
         from core.producer import supply_core as S
