@@ -40,6 +40,8 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     shim=('_SPEC_ID = '+repr(sid)+'\n_SPEC = '+repr(spec)+"\ndef keep_entry(): return 'same'\n").encode()
     if update == 'owner_scale_v1':
         snap=B.compose_owner_scale(snapshot,addon)
+    elif update == 'owner_money_sql_budget_v1':
+        snap=B.compose_owner_money_sql_budget(snapshot,addon)
     elif update == 'retirement_reader_v2':
         snap=B.compose_retirement_reader(snapshot,B.RETIREMENT_READER.read_bytes(),replace_existing=True)
     elif update == 'account_sample_comparison_v1':
@@ -344,6 +346,21 @@ def after(): return 'unchanged'
         new=marker+b'\nVALUE = 2\ndef render_research_operating_v1(value):\n    return VALUE + value\n'
         self.assertEqual(B.compose_snapshot(prefix+old+suffix,new),prefix+new+suffix)
 
+    def test_money_sql_budget_build_replaces_only_daily_cost_collection(self):
+        old = (b"def _ri_readonly(path): return 'original SQL guard'\n\n"
+               b"def _owner_daily_money(*args): return 'previous collector'\n\n"
+               b"def retained_renderer(): return 'same seal'\n")
+        captured, shim, manifest = fixture(snapshot=old, update='owner_money_sql_budget_v1')
+        result = B.build(captured, ADDON, shim, manifest)
+        built = result['generations/new/reporting_snapshot.py']
+        self.assertTrue(built.startswith(old.split(b'def _owner_daily_money')[0]))
+        self.assertTrue(built.endswith(b"def retained_renderer(): return 'same seal'\n"))
+        self.assertIn(b'_OwnerMoneyConsumer(path) if mode', built)
+        for name, raw in captured.items():
+            self.assertEqual(result['generations/old/'+name], raw)
+            if name != 'reporting_snapshot.py':
+                self.assertEqual(result['generations/new/'+name], raw)
+
     def test_owner_scale_keeps_the_account_wrapper_and_collectors(self):
         before = ADDON.replace('ACK只证交接'.encode(), b'old wording', 1)
         self.assertNotEqual(before, ADDON)
@@ -433,7 +450,7 @@ def after(): return 'unchanged'
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertEqual(M['outputs']['operating_report'] == M['external_five']['operating_report.py'],
                              M['source_update'] == 'account_sample_comparison_v1')
-        elif M.get('source_update') == 'owner_scale_v1':
+        elif M.get('source_update') in ('owner_scale_v1', 'owner_money_sql_budget_v1'):
             self.assertEqual(set(M['git_inputs']), {'addon'})
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotIn('operating_report', M['outputs'])
@@ -775,7 +792,9 @@ class OwnerDailyScale(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
         ns={'Path':Path,'sqlite3':sqlite3,'re':re,'os':os,'stat':stat,'json':json,'hashlib':hashlib,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
-        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_retired_money_missing','_owner_test_archive','_owner_venue_original','_owner_live_round_cost','_owner_daily_money','_owner_scale_markdown')]
+        names = ('_owner_retired_money_missing', '_owner_test_archive', '_owner_venue_original',
+                 '_owner_live_round_cost', '_OwnerMoneyConsumer', '_owner_daily_money', '_owner_scale_markdown')
+        nodes = [n for n in ast.parse(ADDON).body if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in names]
         exec(compile(ast.Module(body=nodes,type_ignores=[]),'<owner-scale>','exec'),ns)
         self.read=ns['_owner_daily_money'];self.render=ns['_owner_scale_markdown']
         self.start,self.end='2026-11-08T00:00:00Z','2026-11-09T00:00:00Z'

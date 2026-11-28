@@ -379,6 +379,32 @@ def compose_account_revision(operating):
     return result
 
 
+def compose_owner_money_sql_budget(snapshot, addon):
+    """Install only the LIVE daily money reader and its SQL clock."""
+    helper = '_OwnerMoneyConsumer'
+    reader = '_owner_daily_money'
+
+    def one(tree, kind, name):
+        nodes = [node for node in tree.body if isinstance(node, kind) and node.name == name]
+        need(len(nodes) == 1, 'EXACT_OWNER_MONEY_SQL_BUDGET_SOURCE')
+        return nodes[0]
+
+    previous = ast.parse(snapshot)
+    incoming = ast.parse(addon)
+    need(not any(isinstance(node, ast.ClassDef) and node.name == helper for node in previous.body),
+         'OWNER_MONEY_SQL_BUDGET_ALREADY_PRESENT')
+    old = one(previous, ast.FunctionDef, reader)
+    new = one(incoming, ast.FunctionDef, reader)
+    clock = one(incoming, ast.ClassDef, helper)
+    lines = addon.splitlines(keepends=True)
+    block = b''.join(lines[clock.lineno-1:clock.end_lineno] + [b'\n\n'] +
+                     lines[new.lineno-1:new.end_lineno])
+    lines = snapshot.splitlines(keepends=True)
+    result = b''.join(lines[:old.lineno-1] + [block] + lines[old.end_lineno:])
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_owner_scale(snapshot, addon):
     """Replace only the current daily renderer, retaining installed collectors."""
     def renderer(raw):
@@ -445,7 +471,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
-                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -483,6 +509,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         need(current_summary is not None and ref['path'] == CURRENT_SUMMARY.relative_to(ROOT).as_posix()
              and pin(current_summary) == ref['pin'], 'CURRENT_SUMMARY_SOURCE_PIN')
         snapshot = compose_current_daily_summary(captured['reporting_snapshot.py'], current_summary)
+    elif update == 'owner_money_sql_budget_v1':
+        snapshot = compose_owner_money_sql_budget(captured['reporting_snapshot.py'], addon)
     elif update == 'owner_scale_v1':
         snapshot = compose_owner_scale(captured['reporting_snapshot.py'], addon)
     elif update == 'publication_retirement':

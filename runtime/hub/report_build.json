@@ -2,7 +2,7 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "a6787c479908ffc905c0c7c2b7c3402df5165a02d2593a36564ae67b527ab771"
+    "sha256": "8a1a862e1a9ae8f9c2653680cf0b403d1608b15c1f9c6c2f9edaa427345c47ac"
   },
   "external_five": {
     "operating_report.py": {
@@ -22,44 +22,37 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 252086,
-      "sha256": "b9a4afa4547e2ee912e624e9ed44d7ad323dd28866e47f27d70bec73f755ec02"
+      "bytes": 257205,
+      "sha256": "246206e4745729b4aa4ad966324076b45ac96d736b2e4973dafc31e9703393db"
     }
   },
-  "external_spec_id": "1c7251d6946e1deeac2c66309737d88e868a7b3c0e10b1b096b59a3f355a7130",
+  "external_spec_id": "e653fbaa87306cd18ea213db0d6f1a1ecafd4f5fc15c03a37c621aad43a974c4",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 51861,
-        "sha256": "66fafe636e122607b0ffab6166d0fc5fdf7b46a9757d23be5119fd81801f3e33"
-      }
-    },
-    "retirement_reader": {
-      "path": "producer/macos_backup_v1.py",
-      "pin": {
-        "bytes": 131611,
-        "sha256": "d48f6cb0545a50c3b91c8f427961cc0f3dc79c8ae7848658942bab14b0ced766"
+        "bytes": 53451,
+        "sha256": "1237196dfb5484c6d684e1a7ec6bdae74777ab8bb9b9f7f2ccc8f67ffc5b0476"
       }
     }
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "a85bf0d291d48553349c3e7ebac15e676c6377493fe30a3d38e8448dc296db75"
+      "sha256": "8da49eae0beb2cf030be129514efdb76bd99451b38439f986674eea11118af7c"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "8a1a862e1a9ae8f9c2653680cf0b403d1608b15c1f9c6c2f9edaa427345c47ac"
+      "sha256": "78f887946000d08c434a7ca4728690d7f2bffb3b8d4b79ae34b6128665f0c09f"
     },
     "snapshot": {
-      "bytes": 257205,
-      "sha256": "246206e4745729b4aa4ad966324076b45ac96d736b2e4973dafc31e9703393db"
+      "bytes": 258795,
+      "sha256": "1bf983c85f2af899262cee23d3ad97e9642f27fb9833eae06b6f0e503534ef79"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "e653fbaa87306cd18ea213db0d6f1a1ecafd4f5fc15c03a37c621aad43a974c4"
+      "sha256": "bbcfd1e3cf42df1c588eedc8923a78c68207677935c516a5ff129015b0bb61fb"
     }
   },
-  "source_update": "retirement_reader_v2"
+  "source_update": "owner_money_sql_budget_v1"
 }

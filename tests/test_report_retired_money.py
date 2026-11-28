@@ -1,6 +1,8 @@
 """Only private SQLite/filesystem fixtures; real complete retirement reader, no transport."""
 from pathlib import Path
 import ast,base64,copy,hashlib,importlib.util,json,os,re,sqlite3,stat,sys,unittest
+from contextlib import closing
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'tests')]
 from producer import macos_backup_v1 as B
@@ -10,14 +12,14 @@ F=importlib.util.module_from_spec(spec);spec.loader.exec_module(F)
 from tools import r55_current_report_assemble as A
 PIN=A.pin((ROOT/'producer/macos_backup_v1.py').read_bytes())
 assert {'bytes':len((ROOT/'producer/macos_backup_v1.py').read_bytes()),'sha256':hashlib.sha256((ROOT/'producer/macos_backup_v1.py').read_bytes()).hexdigest()}==PIN
-NAMES={'_current_document','_owner_retired_money_missing','_owner_test_archive','_owner_venue_original','_owner_live_round_cost','_owner_daily_money','_owner_scale_markdown'}
+NAMES={'_OwnerMoneyConsumer','_current_document','_owner_retired_money_missing','_owner_test_archive','_owner_venue_original','_owner_live_round_cost','_owner_daily_money','_owner_scale_markdown'}
 class Classification(unittest.TestCase):
  def setUp(self):
   self.f=F.HubBackupTests();self.f.setUp();self.addCleanup(self.f.doCleanups)
   self.ns=dict(Path=Path,sqlite3=sqlite3,re=re,os=os,stat=stat,json=json,hashlib=hashlib,_ri_json=_ri_json,_ri_readonly=_ri_readonly,_ri_time=_ri_time,
    )
   tree=ast.parse(A.compose_retirement_reader(A.ADDON.read_bytes(),(ROOT/'producer/macos_backup_v1.py').read_bytes()))
-  selected=[n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name in NAMES|{'_owner_bound_retirement_reader'} or isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id in {'_owner_retired_missing_reader','_owner_retirement_reader_pin'}for t in n.targets)]
+  selected=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.ClassDef))and n.name in NAMES|{'_owner_bound_retirement_reader'} or isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id in {'_owner_retired_missing_reader','_owner_retirement_reader_pin'}for t in n.targets)]
   exec(compile(ast.Module(body=selected,type_ignores=[]),'actual-assembled-retirement-reader','exec'),self.ns)
  def fixture(self,kind='R187_IMPORT_FAILED'):
   self.path,self.packet,self.ref=self.f.retired_fixture(kind)
@@ -104,6 +106,22 @@ class Classification(unittest.TestCase):
   self.assertIn(self.f.digest,gaps);self.assertEqual(v['databases'],[str(self.f.paths[-1])])
   text=self.ns['_owner_scale_markdown']({'scheduled_at':'2026-11-17T00:00:00Z'},{'owner_scale_v1':{'LIVE':v,'TEST':dict(v,never_loaded_not_applicable=[])},'engine':{},'feedback':{}},{'window':{'start':'2026-11-16T00:00:00Z','end':'2026-11-17T00:00:00Z'}},False)
   self.assertIn('全日净额 UNKNOWN USDT',text);self.assertIn('不补零',text)
+ def test_live_sql_budget_excludes_time_between_consumer_queries(self):
+  tick = [0.0]
+  query = ('WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<512) '
+           'SELECT n FROM seq')
+  with patch('time.monotonic', side_effect=lambda: tick[0]):
+   with closing(self.ns['_OwnerMoneyConsumer'](self.f.paths[1])) as c:
+    rows = c.execute(query)
+    self.assertEqual(next(rows), (1,))
+    tick[0] += 3.0
+    self.assertEqual(sum(n for n, in rows), sum(range(2, 513)))
+    def active_sql(value):
+     tick[0] += .01
+     return value
+    c._connection.create_function('qf_active_sql', 1, active_sql)
+    with self.assertRaisesRegex(sqlite3.OperationalError, 'interrupted'):
+     c.execute(query.replace('SELECT n FROM seq', 'SELECT SUM(qf_active_sql(n)) FROM seq'))
  def test_rejected_retirement_does_not_discard_its_gap_or_later_valid_database(self):
   self.fixture();self.money_fixture();self.path.unlink();v=self.money()
   self.assertEqual(v['status'],'UNKNOWN');self.assertEqual(v['never_loaded_not_applicable'],[])
