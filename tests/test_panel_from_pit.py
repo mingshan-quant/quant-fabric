@@ -104,6 +104,50 @@ class Load(unittest.TestCase):
                         start=48, end=59, capital=600, fee_bps=15, min_n=3, cost_known=known)
         self.assertTrue(all(r["status"] == "COMPLETE" and r["periods"] > 0 for r in rows), rows)
 
+    def test_exact_settlements_preserve_clock_and_refuse_mismatched_originals(self):
+        self.collect_all()
+        end = "2025-01-03T12:00:00Z"
+        args = dict(end=end, symbols=["BBBUSDT"])
+        baseline = L.load(self.root, **args)
+        stamps, rates, approximate = baseline[4][0]
+        self.assertEqual(baseline[-1]["settlement_mark"]["contract_candle"], len(stamps))
+        events = [dict(symbol="BBBUSDT", fundingTime=int(stamp), fundingRate=str(rate), markPrice="21.5")
+                  for stamp, rate in zip(stamps, rates)]
+        source = self.root / "settlement.json"
+        index = self.root / "settlement-index.json"
+
+        def publish(rows):
+            raw = json.dumps(rows).encode()
+            source.write_bytes(raw)
+            index.write_text(json.dumps({"BBBUSDT": [dict(path=str(source), bytes=len(raw), sha256=P.digest(raw))]}))
+
+        publish(events)
+        exact = L.load(self.root, **args, exact_settlements=index)
+        for old, new in zip((*baseline[:4], *baseline[4][0][:2], baseline[5]),
+                            (*exact[:4], *exact[4][0][:2], exact[5])):
+            np.testing.assert_array_equal(old, new)
+        self.assertTrue((approximate != exact[4][0][2]).all())
+        np.testing.assert_array_equal(exact[4][0][2], np.full(len(stamps), 21.5))
+        self.assertEqual(exact[-1]["settlement_mark"],
+                         dict(mark_candle=0, contract_candle=0, missing_cost_unknown=0, exact=len(stamps)))
+        self.assertEqual(exact[-1]["exact_settlement_index_sha256"], P.digest(index.read_bytes()))
+        bad_pages = [
+            (events[:-1], "panel_exact_archive_mismatch"),
+            (events + [dict(events[0], fundingTime=int(stamps[0]) + 1)], "panel_exact_archive_mismatch"),
+            ([dict(events[0], fundingRate="0.00010000000000000000001"), *events[1:]], "panel_exact_archive_mismatch"),
+            ([dict(events[0], rateType="Special"), *events[1:]], "panel_exact_event_identity"),
+            (events + events[:1], "panel_exact_event_identity"),
+        ]
+        for rows, message in bad_pages:
+            with self.subTest(message=message):
+                publish(rows)
+                with self.assertRaisesRegex(ValueError, message):
+                    L.load(self.root, **args, exact_settlements=index)
+        publish(events)
+        source.write_bytes(source.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "pit_pin_changed"):
+            L.load(self.root, **args, exact_settlements=index)
+
     def test_duplicate_symbols_are_rejected_before_projection(self):
         self.collect_all()
         with self.assertRaisesRegex(ValueError, "panel_duplicate_symbols"):
