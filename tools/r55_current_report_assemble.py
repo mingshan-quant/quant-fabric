@@ -149,6 +149,22 @@ def compose_result_reader(snapshot, reader, *, instruction_budget=False):
     return result
 
 
+def compose_development_registry_reader(snapshot, reader):
+    """Replace the bound registry reader without replacing the active snapshot."""
+    def locate(raw):
+        found = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)
+                 and n.name == 'read_development_bindings']
+        need(len(found) == 1, 'EXACT_DEVELOPMENT_REGISTRY_READER')
+        return found[0]
+    old, new = locate(snapshot), locate(reader)
+    lines = snapshot.decode().splitlines(True)
+    source = reader.decode().splitlines(True)
+    lines[old.lineno-1:old.end_lineno] = source[new.lineno-1:new.end_lineno]
+    result = ''.join(lines).encode()
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_source_scopes(snapshot):
     """Wire the new readers at the existing collector, after module definitions."""
     nodes = [n for n in ast.parse(snapshot).body if isinstance(n, ast.FunctionDef)
@@ -479,7 +495,8 @@ def compose_current_daily_summary(snapshot, source):
 
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
-          account_source=None, current_summary=None, wallet_projection=None, wallet_sources=None):
+          account_source=None, current_summary=None, wallet_projection=None, wallet_sources=None,
+          development_registry_reader=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
@@ -488,7 +505,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
                     'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
-                    'wallet_overview_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'wallet_overview_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -506,7 +523,13 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
                 operating = compose_automatic_correction(operating, body)
                 need(pin(operating) == manifest['outputs']['operating_report'],
                      'FIXED_AUTOMATIC_CORRECTION_OUTPUT_PIN')
-    if update == 'retirement_reader_v2':
+    if update == 'development_registry_paths_v1':
+        registry = manifest['git_inputs'].get('development_registry_reader')
+        need(isinstance(registry, dict) and registry.get('path') == 'runtime/hub/reporting_snapshot.py'
+             and development_registry_reader is not None and pin(development_registry_reader) == registry.get('pin'),
+             'DEVELOPMENT_REGISTRY_READER_PIN')
+        snapshot = compose_development_registry_reader(captured['reporting_snapshot.py'], development_registry_reader)
+    elif update == 'retirement_reader_v2':
         need('retirement_reader' in manifest['git_inputs'], 'RETIREMENT_READER_SOURCE_PIN')
         snapshot = compose_retirement_reader(captured['reporting_snapshot.py'], retirement_reader, replace_existing=True)
     elif update in ('account_readout_v1', 'account_sample_comparison_v1'):
@@ -666,7 +689,9 @@ def main(argv=None):
                    wallet_projection=physical_read(WALLET_OVERVIEW) if wallet else None,
                    wallet_sources={name: physical_read(ROOT / name) for name in WALLET_SOURCES} if wallet else None,
                    current_summary=physical_read(CURRENT_SUMMARY)
-                       if manifest.get('source_update') == 'current_daily_summary_v1' else None)
+                       if manifest.get('source_update') == 'current_daily_summary_v1' else None,
+                   development_registry_reader=physical_read(ROOT / 'runtime/hub/reporting_snapshot.py')
+                       if manifest.get('source_update') == 'development_registry_paths_v1' else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',

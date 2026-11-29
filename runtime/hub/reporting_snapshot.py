@@ -357,6 +357,8 @@ def read_development_bindings(root):
     This reader grants no execution or economic acceptance. A missing/broken
     registry is a coverage gap, never permission to read arbitrary results.
     """
+    from re import fullmatch
+
     path = root / '09_configs/research_programs_v1.json'
     source = {'path': str(path), 'status': UNKNOWN, 'programs': []}
     bindings = {}
@@ -366,6 +368,8 @@ def read_development_bindings(root):
         if len(raw) > 1024*1024:
             raise ValueError('REGISTRY_SIZE')
         registry = json.loads(raw)
+        if not isinstance(registry, dict):
+            raise ValueError('REGISTRY_SCHEMA_OR_LIMIT')
         refs = registry.get('programs')
         if registry.get('schema_version') != 'governed_research_program_registry_v1' or not isinstance(refs, list) or len(refs) > 64:
             raise ValueError('REGISTRY_SCHEMA_OR_LIMIT')
@@ -374,7 +378,14 @@ def read_development_bindings(root):
         while pending:
             ref = pending.pop(0)
             p = (root / ref['path']).resolve(strict=True)
-            p.relative_to((root / '11_packages/research_programs').resolve())
+            try:
+                p.relative_to((root / '11_packages/research_programs').resolve())
+            except ValueError:
+                relative = p.relative_to(root.resolve()).as_posix()
+                # The finite publication registry cites the frozen active copy.
+                if not fullmatch(r'11_packages/research_supply/[A-Za-z0-9_.-]+/requests/[0-9]{3}/active-program[.]json',
+                                 relative):
+                    raise ValueError('PROGRAM_PATH_SCOPE')
             reference = (str(p), ref['sha256'])
             if reference in seen:
                 continue
@@ -386,6 +397,8 @@ def read_development_bindings(root):
             if len(raw) > 1024*1024 or hashlib.sha256(raw).hexdigest() != ref['sha256']:
                 raise ValueError('PROGRAM_FILE_HASH')
             program = json.loads(raw)
+            if not isinstance(program, dict):
+                raise ValueError('PROGRAM_SCHEMA')
             if program.get('parent_mission', program.get('owner_contract')) != MISSION:
                 continue
             if program.get('execution_task_type', 'freqtrade_min_backtest') != 'freqtrade_min_backtest':

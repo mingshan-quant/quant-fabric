@@ -40,7 +40,10 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     spec={'old':copy.deepcopy(previous),'new':copy.deepcopy(previous)}
     sid=B.pin(B.encoded(spec))['sha256']
     shim=('_SPEC_ID = '+repr(sid)+'\n_SPEC = '+repr(spec)+"\ndef keep_entry(): return 'same'\n").encode()
-    if update == 'owner_scale_v1':
+    if update == 'development_registry_paths_v1':
+        reader = (ROOT/'runtime/hub/reporting_snapshot.py').read_bytes()
+        snap = B.compose_development_registry_reader(snapshot, reader)
+    elif update == 'owner_scale_v1':
         snap=B.compose_owner_scale(snapshot,addon)
     elif update == 'owner_money_sql_budget_v1':
         snap=B.compose_owner_money_sql_budget(snapshot,addon)
@@ -61,6 +64,9 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     active=B.encoded({'generation':'new','schema':'quant-fabric/report-closure-pointer/1','spec_id':newid})
     manifest={'external_five':{n:B.pin(raw) for n,raw in captured.items()},'external_entry_shim':B.pin(shim),'external_spec_id':sid,'git_inputs':{'addon':{'pin':B.pin(addon)}},'outputs':{k:B.pin(v) for k,v in [('snapshot',snap),('spec',specraw),('entry',entry),('active',active)]}}
     if update is not None:manifest['source_update']=update
+    if update == 'development_registry_paths_v1':
+        manifest['git_inputs']['development_registry_reader']={
+            'path':'runtime/hub/reporting_snapshot.py','pin':B.pin(reader)}
     if update == 'account_sample_comparison_v1':
         for name,path in (('account_projection',B.ACCOUNT_READOUT),('account_source',B.ACCOUNT_SOURCE)):
             manifest['git_inputs'][name]={'path':path.relative_to(ROOT).as_posix(),'pin':B.pin(path.read_bytes())}
@@ -76,6 +82,64 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_development_registry_uses_published_active_program_only_in_held_scope(self):
+        from runtime.hub import reporting_snapshot as source
+        reader = (ROOT/'runtime/hub/reporting_snapshot.py').read_bytes()
+        before = (b'def preserved_report_side(): return "same"\n'
+                  b'def read_development_bindings(root): raise AssertionError("old reader")\n')
+        captured, shim, manifest = fixture(snapshot=before, update='development_registry_paths_v1')
+        built = B.build(captured, ADDON, shim, manifest, development_registry_reader=reader)
+        for name, raw in captured.items():
+            self.assertEqual(built['generations/old/'+name], raw)
+            if name != 'reporting_snapshot.py':
+                self.assertEqual(built['generations/new/'+name], raw)
+        self.assertRaisesRegex(ValueError, 'DEVELOPMENT_REGISTRY_READER_PIN', B.build,
+                               captured, ADDON, shim, manifest, development_registry_reader=reader+b'\n')
+        ns = {k:getattr(source,k) for k in ('UNKNOWN','MISSION','PAIRED_SAMPLE','_program_digest')}
+        ns.update(json=json,hashlib=hashlib)
+        exec(compile(built['generations/new/reporting_snapshot.py'],'assembled-snapshot','exec'),ns)
+        self.assertEqual(ns['preserved_report_side'](), 'same')
+        body = json.dumps(dict(program_id='program', parent_mission=source.MISSION,
+            sample_class=source.PAIRED_SAMPLE, research_only=True, no_real_funds=True,
+            no_automatic_promotion=True, trials=[{'trial_id':'trial','research_identity':{'window':1}}])).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)/'report-root'
+            registry=root/'09_configs/research_programs_v1.json'
+            registry.parent.mkdir(parents=True)
+            for path, expected, status in (
+                ('11_packages/research_supply/policy/requests/001/active-program.json', digest, 'READ'),
+                ('11_packages/research_programs/legacy/program.json', digest, 'READ'),
+                ('11_packages/research_supply/policy/requests/001/draft-program.json', digest, 'UNKNOWN'),
+                ('11_packages/research_supply/policy/requests/02/active-program.json', digest, 'UNKNOWN'),
+                ('11_packages/research_supply/policy/requests/001/active-program.json', '0'*64, 'UNKNOWN')):
+                p = root/path
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(body)
+                registry.write_text(json.dumps(dict(schema_version='governed_research_program_registry_v1',
+                    programs=[{'path':path,'sha256':expected}])))
+                bindings, view = ns['read_development_bindings'](root)
+                self.assertEqual(view['status'], status, path)
+                self.assertEqual(bool(bindings), status=='READ')
+            outside = Path(folder)/'outside.json'
+            outside.write_bytes(body)
+            active = root/'11_packages/research_supply/policy/requests/001/active-program.json'
+            active.unlink()
+            active.symlink_to(outside)
+            registry.write_text(json.dumps(dict(schema_version='governed_research_program_registry_v1',
+                programs=[{'path':str(active.relative_to(root)),'sha256':digest}])))
+            bindings, view = ns['read_development_bindings'](root)
+            self.assertEqual((bindings, view['status']), ({}, 'UNKNOWN'))
+            active.unlink()
+            active.write_bytes(b'[]')
+            registry.write_text(json.dumps(dict(schema_version='governed_research_program_registry_v1',
+                programs=[{'path':str(active.relative_to(root)),'sha256':hashlib.sha256(b'[]').hexdigest()}])))
+            bindings, view = ns['read_development_bindings'](root)
+            self.assertEqual((bindings, view['status']), ({}, 'UNKNOWN'))
+            registry.write_bytes(b'[]')
+            bindings, view = ns['read_development_bindings'](root)
+            self.assertEqual((bindings, view['status']), ({}, 'UNKNOWN'))
+
     def test_refresh_retirement_reader_retains_other_report_sources(self):
         source=B.RETIREMENT_READER.read_bytes()
         before=b'def existing_account_projection(): return "current"\n\n'
@@ -467,6 +531,13 @@ def after(): return 'unchanged'
             self.assertEqual(set(M['git_inputs']), {'addon', 'wallet_projection', 'wallet_sources'})
             self.assertEqual(M['git_inputs']['wallet_projection']['pin'], B.pin(B.WALLET_OVERVIEW.read_bytes()))
             self.assertEqual(M['git_inputs']['wallet_sources'], {name:B.pin((ROOT/name).read_bytes()) for name in B.WALLET_SOURCES})
+            self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotIn('operating_report', M['outputs'])
+        elif M.get('source_update') == 'development_registry_paths_v1':
+            self.assertEqual(set(M['git_inputs']), {'addon', 'development_registry_reader'})
+            reader_path = 'runtime/hub/reporting_snapshot.py'
+            self.assertEqual(M['git_inputs']['development_registry_reader'],
+                             {'path': reader_path, 'pin': B.pin((ROOT / reader_path).read_bytes())})
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotIn('operating_report', M['outputs'])
         elif M.get('source_update') == 'retirement_reader_v2':
