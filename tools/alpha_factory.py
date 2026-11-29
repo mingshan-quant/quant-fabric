@@ -819,11 +819,34 @@ def alpha_id(expr, rebalance, quantile, window, pool, fee_bps, capital, min_n):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def attempt_id(qid, attempt):
+    """One evaluation of a scientific question: binds the actual inputs, warmup and evaluator, so a rerun on
+    other inputs is a distinguishable attempt while the question id (and the net-new count) stays the same."""
+    body = json.dumps(dict(question=qid, attempt=attempt or {}), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+ELIGIBILITY_HOURS = 24
+
+
+def warmup_split(alphas, warmup_hours):
+    """Split expressions into those whose lookback plus the eligibility window fits in the warmup and those that
+    must WAIT_WARMUP; a short-warmup expression is never scored on the back half of the window as complete."""
+    ready, wait = [], []
+    for a in alphas:
+        expr = a.expr if isinstance(a, Alpha) else a[0]
+        need = lookback(parse(expr)) + ELIGIBILITY_HOURS
+        (ready if need <= warmup_hours else wait).append((a, need))
+    return [a for a, _ in ready], [dict(expr=_text(canonical(a.expr if isinstance(a, Alpha) else a[0])),
+                                        need_hours=int(n)) for a, n in wait]
+
+
 # ---------------------------------------------------------------- the factory
 
 def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=None, high=None, low=None,
             rebalances=(24, 168), q=0.2, min_n=6, capital=600.0, fee_bps=15.0, draws=0, seed=1, rho_max=0.7,
-            alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16):
+            alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16,
+            attempt=None):
     t0 = time.perf_counter()
     T, N = opn.shape
     panel = Panel(ms, opn, close, qvol, funding, cost_known=cost_known, high=high, low=low)
@@ -858,7 +881,8 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
             b = books[R]
             res = b.run(sU[pos[R]])
             st = _status(res)
-            rows.append(dict(id=alpha_id(text, R, q, window, pool, fee_bps, capital, min_n), expr=text, family=family,
+            qid = alpha_id(text, R, q, window, pool, fee_bps, capital, min_n)
+            rows.append(dict(id=qid, attempt_id=attempt_id(qid, attempt), expr=text, family=family,
                              rebalance=R, quantile=q, status=st,
                              net_usdt=None if st == "INCOMPLETE" else float(res["net"][0]),
                              known_net_usdt=float(res["known"][0]), legs=int(res["legs"][0]),
@@ -984,6 +1008,8 @@ def main(argv=None):
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--fdr", choices=("by", "bh"), default="by")
     p.add_argument("--record", help="locked net-new counter file (research_batch.commit_new)")
+    p.add_argument("--exact-settlements",
+                   help="JSON mapping symbols to pinned public funding pages, as panel_from_pit --exact-settlements")
     p.add_argument("--summary-only", action="store_true")
     a = p.parse_args(argv)
     if a.bench:
@@ -997,25 +1023,33 @@ def main(argv=None):
     lo, hi = L.P.clock(a.start) // HOUR * HOUR, L.P.clock(a.end) // HOUR * HOUR
     if hi <= lo:
         raise SystemExit("alpha_window_empty")
+    opts = {"exact_settlements": a.exact_settlements} if a.exact_settlements is not None else {}
     ms, opn, close, qvol, funding, cost_known, report = L.load(
         a.root, start=_iso(lo - a.warmup_hours * HOUR), end=_iso(hi), symbols=a.symbols,
-        reserved=research_reserved_windows(a.runtime))
-    alphas = enumerate_expressions(a.max_expr, a.seed, both_signs=a.both_signs)
+        reserved=research_reserved_windows(a.runtime), **opts)
+    planned = enumerate_expressions(a.max_expr, a.seed, both_signs=a.both_signs)
+    alphas, waiting = warmup_split(planned, a.warmup_hours)
     draws = _planned_draws(a, alphas)
-    longest = max((lookback(parse(x.expr)) for x in alphas), default=0)
+    longest = max((lookback(parse(x.expr)) for x in planned), default=0)
+    attempt = dict(warmup_hours=int(a.warmup_hours),
+                   evaluator=dict(SCOPE, source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()),
+                   load_sha256=hashlib.sha256(json.dumps(_clean(report), sort_keys=True,
+                                                         separators=(",", ":")).encode()).hexdigest(),
+                   exact_settlement_index_sha256=report.get("exact_settlement_index_sha256"))
     base = dict(schema="QF_ALPHA_FACTORY_V1", **SCOPE, load=report, window=[_iso(lo), _iso(hi)],
-                expressions_planned=len(alphas), max_lookback_hours=longest,
-                warmup_covers_lookback=a.warmup_hours >= longest + 24)   # + the 24h eligibility window
+                expressions_planned=len(planned), expressions_wait_warmup=len(waiting), wait_warmup=waiting,
+                max_lookback_hours=longest, attempt=attempt,
+                warmup_covers_lookback=not waiting)          # lookback + the 24h eligibility window, per expression
     missing = sorted(set(a.symbols or ()) - set(report["kept"]))
     if missing:
         out = dict(base, status="WAIT_SYMBOLS", missing=missing)
-    elif opn.shape[0] < a.warmup_hours + 2 or not opn.shape[1]:
+    elif opn.shape[0] < a.warmup_hours + 2 or not opn.shape[1] or not alphas:
         out = dict(base, status="WAIT_WARMUP")
     else:
         res = factory(ms, opn, close, qvol, funding, alphas, start=a.warmup_hours, end=opn.shape[0] - 1,
                       cost_known=cost_known, rebalances=tuple(a.rebalance), q=a.quantile, min_n=a.min_n,
                       capital=a.capital, fee_bps=a.fee_bps, draws=draws, seed=1, rho_max=a.rho_max,
-                      alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"])
+                      alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"], attempt=attempt)
         out = dict(base, status="SCREENED", **res)
         ids = res["effective_ids"]
         if a.record:

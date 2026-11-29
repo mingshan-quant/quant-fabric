@@ -419,8 +419,8 @@ def test_cli_smoke_on_pit_fixture_counts_net_new_once(tmp_path):
     import continuing_plan as C
     root = _cli_root(tmp_path)
     record = tmp_path / "seen.txt"
-    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T06:00:00Z",
-            "--end", "2025-01-04T00:00:00Z", "--warmup-hours", "30", "--min-n", "2", "--draws", "3",
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T07:00:00Z",
+            "--end", "2025-01-04T00:00:00Z", "--warmup-hours", "31", "--min-n", "2", "--draws", "3",
             "--max-expr", "40", "--record", str(record)]
     with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
             mock.patch.object(C, "research_reserved_windows", return_value={}):
@@ -428,10 +428,14 @@ def test_cli_smoke_on_pit_fixture_counts_net_new_once(tmp_path):
         second = _run(args)
         waiting = _run(args[:-2] + ["--symbols", "AAAUSDT", "NOPEUSDT"])
     assert first["status"] == "SCREENED" and first["load"]["reserved_checked"]
-    assert first["counts"]["expressions"] == 40 and first["counts"]["coordinates"] == 80
-    assert first["window"] == ["2025-01-02T06:00:00Z", "2025-01-04T00:00:00Z"]
+    ready = first["counts"]["expressions"]
+    assert ready + first["expressions_wait_warmup"] == 40 and first["counts"]["coordinates"] == 2 * ready
+    assert all(w["need_hours"] > 31 for w in first["wait_warmup"]) and first["expressions_wait_warmup"] > 0
+    assert first["warmup_covers_lookback"] is (first["expressions_wait_warmup"] == 0)
+    assert all(len(r["attempt_id"]) == 64 for r in first["rows"])
+    assert first["window"] == ["2025-01-02T07:00:00Z", "2025-01-04T00:00:00Z"]
     assert first["pool"] == ["AAAUSDT", "BBBUSDT", "LATEUSDT"]
-    assert {f["family"] for f in first["families"]} == set(A.FAMILIES)
+    assert first["families"] and {f["family"] for f in first["families"]} <= set(A.FAMILIES)
     assert all(len(r["id"]) == 64 for r in first["rows"])
     assert first["counts"]["complete"] > 0 and first["counts"]["net_new_effective"] == first["counts"]["effective_tests"] > 0
     assert record.read_text().split() == first["effective_ids"]
@@ -459,3 +463,48 @@ def test_commit_new_appends_each_id_once(tmp_path):
     assert A.commit_new(rec, [a, b, a]) == [a, b]
     assert A.commit_new(rec, [b, c]) == [c]
     assert A.bh([0.001, 0.5, None], 0.05, "by") == {0} and A.bh([0.04, 0.5], 0.05, "by") == set()
+
+
+def test_short_warmup_expressions_wait_and_never_count(tmp_path):
+    exprs = [A.Alpha("ts_mean(ret_24h, 168)", "momentum", "t"), A.Alpha("ret_24h", "momentum", "t")]
+    ready, wait = A.warmup_split(exprs, A.lookback(A.parse("ret_24h")) + 24)
+    assert [a.expr for a in ready] == ["ret_24h"]
+    assert len(wait) == 1 and wait[0]["need_hours"] == A.lookback(A.parse("ts_mean(ret_24h, 168)")) + 24
+    ready, wait = A.warmup_split(exprs, 744)
+    assert len(ready) == 2 and wait == []
+
+
+def test_attempt_id_separates_inputs_but_keeps_question():
+    q = "a" * 64
+    assert A.attempt_id(q, dict(warmup_hours=24)) != A.attempt_id(q, dict(warmup_hours=744))
+    assert A.attempt_id(q, dict(warmup_hours=24)) == A.attempt_id(q, dict(warmup_hours=24))
+
+
+def test_cli_passes_exact_settlements_and_refuses_missing_pages(tmp_path):
+    import continuing_plan as C
+    import panel_from_pit as L
+    root = _cli_root(tmp_path)
+    end = "2025-01-04T00:00:00Z"
+    base = L.load(root, start="2025-01-01T00:00:00Z", end=end, symbols=["BBBUSDT"])
+    stamps, rates, _ = base[4][0]
+    events = [dict(symbol="BBBUSDT", fundingTime=int(t), fundingRate=str(r), markPrice="21.5")
+              for t, r in zip(stamps, rates)]
+    raw = json.dumps(events).encode()
+    page = tmp_path / "settlement.json"
+    page.write_bytes(raw)
+    index = tmp_path / "index.json"
+    index.write_text(json.dumps({"BBBUSDT": [dict(path=str(page), bytes=len(raw), sha256=L.P.digest(raw))]}))
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T07:00:00Z", "--end", end,
+            "--warmup-hours", "31", "--min-n", "1", "--draws", "0", "--max-expr", "40",
+            "--exact-settlements", str(index)]
+    with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+            mock.patch.object(C, "research_reserved_windows", return_value={}):
+        out = _run(args + ["--symbols", "BBBUSDT"])
+        plain = _run(args[:-2] + ["--symbols", "BBBUSDT"])
+        with pytest.raises(ValueError, match="panel_exact_pages_missing:AAAUSDT"):
+            A.main(args + ["--symbols", "AAAUSDT", "BBBUSDT"])
+    assert out["load"]["settlement_mark"]["exact"] == len(stamps) > 0
+    assert out["attempt"]["exact_settlement_index_sha256"] == L.P.digest(index.read_bytes())
+    assert plain["attempt"]["exact_settlement_index_sha256"] is None
+    same = {r["id"]: r["attempt_id"] for r in plain["rows"]}
+    assert same and all(r["id"] in same and same[r["id"]] != r["attempt_id"] for r in out["rows"])
