@@ -254,7 +254,7 @@ class PublicPIT:
 
  def screen_completed_day(self,prior,now):
   if self.screen is None:return
-  daily=prior.get('closed_day') or {}
+  daily=prior.get('closed_day_complete') or prior.get('closed_day') or {}
   if daily.get('policy_sha256')!=self.daily_sha or daily.get('complete') is not True:return
   old=prior.get('closed_day_screen') or {}
   if (old.get('day')==daily['day'] and old.get('scope_sha256')==self.screen.identity
@@ -282,14 +282,26 @@ class PublicPIT:
   self.state['pit_archive']=dict(self.state.get('pit_archive',{}),**fields)
   self.persist(self.state)
 
+ def closed_day_cursor(self,prior):
+  cursor=prior.get('closed_day_cursor') or {}
+  if cursor.get('policy_sha256')==self.daily_sha:return cursor
+  saved=prior.get('closed_day') or {}
+  frontier=(self.daily_start-timedelta(days=1)).isoformat()
+  gaps=[]
+  if saved.get('policy_sha256')==self.daily_sha:
+   frontier=saved['day']
+   if not saved['complete']:gaps.append(frontier)
+  return dict(policy_sha256=self.daily_sha,frontier=frontier,gaps=gaps,last_retry=False)
+
  def next_closed_day(self,prior,now):
   if self.daily is None:return None
-  latest=datetime.fromtimestamp(now,timezone.utc).date()-timedelta(days=1)
-  saved=prior.get('closed_day') or {}
-  day=self.daily_start
-  if saved.get('policy_sha256')==self.daily_sha:
-   day=date.fromisoformat(saved['day'])+timedelta(days=int(saved['complete']))
-  return day.isoformat() if day<=latest else None
+  latest=(datetime.fromtimestamp(now,timezone.utc).date()-timedelta(days=1)).isoformat()
+  cursor=self.closed_day_cursor(prior)
+  following=(date.fromisoformat(cursor['frontier'])+timedelta(days=1)).isoformat()
+  gap=next((day for day in cursor['gaps'] if day<=latest),None)
+  # Use the same bounded child slot, alternating when both lanes have work.
+  if gap and (following>latest or not cursor['last_retry']):return gap
+  return following if following<=latest else None
 
  def result(self,prior):
   try:
@@ -330,20 +342,40 @@ class PublicPIT:
   failed=any(batch.get('RETRYABLE_ERROR')for batch in batches)
   daily=result.get('closed_day')
   advance={}
+  venue_wait=0
   requested=prior.get('requested_closed_day')
   if requested is not None:
    need(type(daily)is dict and daily.get('day')==requested['day'] and type(daily.get('complete'))is bool
         and type(daily.get('symbols'))is dict and bool(daily['symbols'])
-        and set(daily['symbols'])<=set(requested['symbols']),'pit_host_day_result')
+        and set(daily['symbols'])<=set(requested['symbols'])
+        and all(type(v)is dict for v in daily['symbols'].values()),'pit_host_day_result')
    complete=set(daily['symbols'])==set(requested['symbols']) and all(
-      type(v)is dict and v.get('state')=='ACQUIRED' for v in daily['symbols'].values())
+      v.get('state')=='ACQUIRED' for v in daily['symbols'].values())
    need(daily['complete']==complete,'pit_host_day_result')
-   advance['closed_day']=dict(daily,policy_sha256=requested['policy_sha256'])
+   observed_day=dict(daily,policy_sha256=requested['policy_sha256'])
+   advance['closed_day']=observed_day
+   throttled=next((v for v in daily['symbols'].values() if v.get('http_status')in (418,429)),None)
+   if throttled is not None:
+    venue_wait=throttled.get('retry_after_seconds',0)
+    need(type(venue_wait)is int and venue_wait>=0 and not complete,'pit_host_day_throttle')
+   if self.daily is not None and requested['policy_sha256']==self.daily_sha:
+    cursor=self.closed_day_cursor(prior)
+    if throttled is None:
+     day=daily['day']
+     retry=day in cursor['gaps']
+     gaps=[old for old in cursor['gaps'] if old!=day]
+     if not complete:gaps.append(day)
+     cursor=dict(cursor,frontier=max(day,cursor['frontier']),gaps=gaps,last_retry=retry)
+    advance['closed_day_cursor']=cursor
+    latest=prior.get('closed_day_complete') or prior.get('closed_day') or {}
+    if latest.get('policy_sha256')!=self.daily_sha or not latest.get('complete'):latest={}
+    if complete and daily['day']>=latest.get('day',''):latest=observed_day
+    if latest:advance['closed_day_complete']=latest
    if not complete:drained=False;failed=True
   if drained:phase='DRAINED_WITH_RETRYABLE'if tasks.get('RETRYABLE_ERROR')else'DRAINED'
   else:phase='WAIT_NEXT_AFTER_ERROR'if failed else'WAIT_NEXT'
   self.save(phase=phase,last=observed,previous=prior.get('last'),exit_code=0,last_error=None,
-            next_at=now+self.policy['interval_seconds'] if failed else prior['next_at'],
+            next_at=now+max(self.policy['interval_seconds'],venue_wait) if failed else prior['next_at'],
             blocked_on=postimage if drained else None,unobserved_child=False,**advance)
 
  def tick(self):

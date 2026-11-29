@@ -145,6 +145,24 @@ class Acquisition(unittest.TestCase):
                 P.collect_closed_day(root,'2026-11-29',['ETHUSDT'],read=market,now=now)
             self.assertEqual(json.loads(original)['originals']['fundingRate']['rows'],2)
 
+    def test_closed_day_venue_throttle_stops_other_symbols_and_preserves_delay(self):
+        now = datetime(2026, 11, 29, 0, 0, 5, tzinfo=timezone.utc)
+        calls = []
+
+        def throttle(url):
+            calls.append(url)
+            raise HTTPError(url, 429, 'limited', {'Retry-After': '600'}, None)
+
+        report = P.collect_closed_day(self.root, '2026-11-28', ['ETHUSDT', 'SOLUSDT'],
+                                      read=throttle, now=now)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(report['symbols'], {'ETHUSDT': {
+            'state': 'DEFERRED', 'kind': 'klines', 'error': 'HTTPError',
+            'http_status': 429, 'retry_after_seconds': 600,
+        }})
+        self.assertFalse(report['complete'])
+        self.assertFalse((self.root/'closed-days'/'2026-11-28').exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()/'inputs'
