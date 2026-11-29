@@ -229,6 +229,8 @@ def _f_log_qvol(p):
 def _f_funding_last(p):
     T, N = p.close.shape
     out = np.full((T, N), np.nan)
+    known = None if p.cost_known is None else np.asarray(p.cost_known, bool)
+    hours = np.arange(T)
     for j, (ev, rate, _mark) in enumerate(p.funding):
         ev, rate = np.asarray(ev, np.int64), np.asarray(rate, float)
         if not ev.size:
@@ -238,11 +240,14 @@ def _f_funding_last(p):
         start = np.flatnonzero(np.r_[True, ev[1:] != ev[:-1]])
         stamps, rates = ev[start], np.add.reduceat(rate, start)   # same-time settlements add up
         i = np.searchsorted(stamps, p.ms, "left") - 1             # latest settlement time < ms[t]
-        has = i >= 0
-        out[has, j] = rates[i[has]]
+        rows = np.flatnonzero(i >= 0)
+        if known is not None:
+            settlement_hours = np.searchsorted(p.ms, stamps[i[rows]], "right") - 1
+            # A gap may conceal a newer settlement. Only a proven later settlement restores the rate.
+            latest_gap = np.r_[-1, np.maximum.accumulate(np.where(known[:, j], -1, hours))]
+            rows = rows[settlement_hours > latest_gap[rows]]
+        out[rows, j] = rates[i[rows]]
     out[~np.isfinite(_prev(p.close, np.nan))] = np.nan
-    if p.cost_known is not None:
-        out[~_prev(np.asarray(p.cost_known, bool), False)] = np.nan
     return out
 
 

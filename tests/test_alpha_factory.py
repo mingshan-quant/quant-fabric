@@ -111,7 +111,7 @@ def test_no_lookahead_for_every_operator_window_and_enumerated_expression():
 def test_funding_last_uses_strictly_earlier_settlements_and_proven_coverage():
     p = _panel(T=60, N=3)
     ms = p["ms"]
-    p["funding"] = [(np.array([ms[10] + 3, ms[18] + 3]), np.array([1e-4, 3e-4]), np.array([1.0, 1.0])),
+    p["funding"] = [(np.array([ms[10] + 3, ms[18] + 3, ms[35]]), np.array([1e-4, 3e-4, -2e-4]), np.ones(3)),
                     (np.array([ms[10], ms[10]]), np.array([1e-4, 2e-4]), np.array([1.0, 1.0])),
                     (np.array([], dtype=np.int64), np.array([]), np.array([]))]
     p["close"][:] = 10.0
@@ -119,7 +119,9 @@ def test_funding_last_uses_strictly_earlier_settlements_and_proven_coverage():
     p["cost_known"][29, 0] = False
     f = _mk(p).eval("funding_rate_last")
     assert np.isnan(f[10, 0]) and f[11, 0] == 1e-4 and f[18, 0] == 1e-4 and f[19, 0] == 3e-4
-    assert np.isnan(f[30, 0]) and f[31, 0] == 3e-4                  # unproven previous hour
+    assert np.isnan(f[30:36, 0]).all()  # covered hours alone cannot revive a rate from before a gap
+    assert f[36, 0] == -2e-4
+    assert math.isclose(f[31, 1], 3e-4)  # the gap only invalidates the affected market
     assert math.isclose(f[11, 1], 3e-4) and np.isnan(f[:, 2]).all()  # same-time settlements add
 
 
