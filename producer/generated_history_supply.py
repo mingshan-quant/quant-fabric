@@ -2136,6 +2136,22 @@ def _bind_archive_evaluator_sources(template):
     template["source_files"] = rebound
 
 
+def _archive_input_span(original, fee_source, earliest, archive_start, cutoff):
+    days = original.get("preheat_days", 0)
+    if type(days) is not int or days < 0:
+        raise ValueError("coarse_archive_preheat")
+    archived_start = min(earliest, archive_start - timedelta(days=days))
+    archived_end = cutoff
+    if fee_source and "start_ms" in fee_source:
+        archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
+        archived_end = max(archived_end, datetime.fromtimestamp(fee_source["end_ms"] / 1000, timezone.utc))
+    elif fee_source and fee_source.get("pages"):
+        first_page = Path(fee_source["pages"][0]["path"]).stem
+        archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
+        archived_end = cutoff + timedelta(milliseconds=1)
+    return archived_start, archived_end
+
+
 def _archive_space(root, policy, slot, scope, *, published_start=None, replacement=None):
     """Build one immutable SPACE from reviewed originals, without evaluating returns."""
     policy_sha, index, markets = slot
@@ -2198,23 +2214,11 @@ def _archive_space(root, policy, slot, scope, *, published_start=None, replaceme
     universe["events"] = matching
     # Account for the complete archived funding pages and original warmup
     # before reading them, even though the SDK trades inside a shorter window.
-    days = original.get("preheat_days", 0)
-    if type(days) is not int or days < 0:
-        raise ValueError("coarse_archive_preheat")
     name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
     receipt = manifest["download_receipt"]
     clocks = receipt.get("funding_completion", {}) if published_start is not None else receipt["funding_completion"]
     fee_source = clocks.get(name)
-    archived_start = min(earliest, archive_start - timedelta(days=days))
-    archived_end = cutoff
-    if fee_source and "start_ms" in fee_source:
-        archived_start = min(archived_start, datetime.fromtimestamp(fee_source["start_ms"] / 1000, timezone.utc))
-        archived_end = max(archived_end, datetime.fromtimestamp(fee_source["end_ms"] / 1000, timezone.utc))
-    elif fee_source and fee_source.get("pages"):
-        first_page = Path(fee_source["pages"][0]["path"]).stem
-        archived_start = min(archived_start, datetime.fromtimestamp(int(first_page) / 1000, timezone.utc))
-        # Legacy page requests use an inclusive end in exchange milliseconds.
-        archived_end = cutoff + timedelta(milliseconds=1)
+    archived_start, archived_end = _archive_input_span(original, fee_source, earliest, archive_start, cutoff)
     reserved = paths.research_reserved_overlap(paths.research_reserved_windows(root), [(archived_start, archived_end)])
     if reserved is not None:
         _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope, reserved_interval=reserved,
@@ -2475,6 +2479,7 @@ def _automatic_continuation(root, request, request_sha, current):
             or current.get("range_waits")):
         raise ValueError("coarse_continuation_terminal_scope")
     _record_closed_archive_repair(root, old, old_space)
+    _record_closed_archive_market(root, old, old_space)
     publications = None
     publication_error = None
     if digest not in edges and old_space.get("archive_slot") is not None:
@@ -2506,9 +2511,152 @@ def _automatic_continuation(root, request, request_sha, current):
     archive, published = _published_archive_sources(root, archive, old_space, publications=publications)
     next_space = _next_archive_space(root, archive, old_space, current["scope"],
                                      published=published, publications=publications)
+    if next_space is None:
+        next_space = _next_committed_archive_market(root, archive, old_space, current["scope"], publications)
     if next_space in (None, COARSE_WAIT):
         return next_space
     return _activate_automatic_successor(root, next_space, request_sha, previous_scope=current["scope"])
+
+
+def _record_closed_archive_market(root, pin, space):
+    if "archive_slot" not in space or len(space["profiles"]) != 1:
+        return
+    profile = space["profiles"][0]
+    ref = profile["data_snapshot"].get("source_ref")
+    if not isinstance(ref, str):
+        return
+    source = Path(ref)
+    if (source.name != "ARCHIVE.json" or source.parent.name != "0"
+            or source.parent.parent.parent != root / "records/native-generated-archive"
+            or not re.fullmatch(r"market-[a-f0-9]{64}", source.parent.parent.name)):
+        return
+    archive = core.load(paths._safe(root, source))
+    template = _read(root, profile["templates"][archive["market"]])
+    if template["raw_funding_manifest"]["sha256"] != archive["source"]["sha256"]:
+        raise ValueError("coarse_archive_market_completion_source")
+    with core.snapshot_writes(root, wait=False):
+        _require_unpaused(root)
+        _coarse_seal(root, source.with_name("MARKET_COMPLETED.json"),
+                     dict(space_sha256=pin["sha256"], source=archive["source"], market=archive["market"]))
+
+
+def _committed_market_readiness(root, pin, manifest, symbol, *, cutoff, start, markets):
+    pair = symbol[:-4] + "/USDT:USDT"
+    position = markets.get(symbol)
+    if (position is None or position["contractType"] != "PERPETUAL"
+            or position["quoteAsset"] != "USDT" or position["marginAsset"] != "USDT"
+            or position["status"] != "TRADING"):
+        raise _ArchiveUnavailable("MARKET_NOT_SUPPORTED_BY_FROZEN_RETURN_EXECUTOR")
+    start_ms = int(start.timestamp() * 1000)
+    cutoff_ms = int(cutoff.timestamp() * 1000)
+    if not 0 < position["onboardDate"] < start_ms < cutoff_ms <= position["deliveryDate"]:
+        raise _ArchiveUnavailable("MARKET_LIFECYCLE_OUTSIDE_ARCHIVE_WINDOW")
+    name = pair.replace("/", "_").replace(":", "_") + "-1h-futures.json"
+    source = manifest["identity"]["files"][name]
+    path = paths._safe(root, Path(pin["path"]).parent / "futures" / name)
+    raw = history._regular(path, 16 * 1024 * 1024)
+    if len(raw) != source["bytes"] or sha256(raw).hexdigest() != source["sha256"]:
+        raise ValueError("coarse_archive_candle_changed")
+    # A later metadata snapshot proves executor compatibility. Eligibility at
+    # the historical decision comes from a previously closed, traded candle.
+    for stamp, opening, high, low, close, volume in json.loads(raw):
+        closed = stamp + 3_600_000
+        if position["onboardDate"] <= stamp < closed <= start_ms and min(opening, high, low, close, volume) > 0:
+            return datetime.fromtimestamp(closed / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    raise _ArchiveUnavailable("NO_POSITIVE_CLOSED_BAR_BEFORE_DEVELOPMENT")
+
+
+def _next_committed_archive_market(root, policy, old_space, scope, publications):
+    """Use already committed data to extend market coverage after the fixed archive."""
+    if not publications:
+        return None
+    fixed_markets = policy["markets"]
+    parent = fixed_markets[sorted(fixed_markets)[0]]["template"]
+    base = _read(root, parent)
+    metadata = None
+    waiting = False
+    for pin, window in publications:
+        manifest = _read(root, pin)
+        files = manifest["identity"]["files"]
+        exact = manifest["download_receipt"].get("funding_completion", {})
+        candidates = set()
+        for name, source in exact.items():
+            match = re.fullmatch(r"([A-Z0-9]{1,24})_USDT_USDT-1h-funding_rate\.json", name)
+            if match and source.get("verified_original_events") is True and source.get("pages"):
+                prefix = name.removesuffix("funding_rate.json")
+                if all(prefix + kind + ".json" in files for kind in ("futures", "mark", "funding_rate")):
+                    candidates.add(match[1] + "USDT")
+        for symbol in sorted(candidates - fixed_markets.keys()):
+            left, right = (datetime.strptime(day, "%Y%m%d").replace(tzinfo=timezone.utc) for day in window.split("-"))
+            first = left + timedelta(days=policy.get("start_buffer_days", 0))
+            if first >= right - timedelta(days=policy["exit_buffer_days"]):
+                continue
+            key = "market-" + core.digest(dict(window=window, market=symbol, template=parent,
+                campaign=policy["campaign"], start_buffer_days=policy.get("start_buffer_days", 0),
+                exit_buffer_days=policy["exit_buffer_days"], block_size=policy["block_size"]))
+            context = paths._safe(root, f"records/native-generated-archive/{key}/0")
+            if (context / "MARKET_COMPLETED.json").exists():
+                done = core.load(context / "MARKET_COMPLETED.json")
+                if (type(done) is not dict or set(done) != {"space_sha256", "source", "market"}
+                        or done["market"] != symbol or not re.fullmatch(r"[a-f0-9]{64}", str(done["space_sha256"]))
+                        or done["source"] != core.load(context / "ARCHIVE.json").get("source")):
+                    raise ValueError("coarse_archive_market_completion_receipt")
+                continue
+            identity = dict(policy_sha256=key, index=0, market=symbol, source_sha256=pin["sha256"])
+            receipt = context / ("UNAVAILABLE-" + pin["sha256"] + ".json")
+            if receipt.exists():
+                previous = core.load(receipt)
+                if not isinstance(previous, dict) or any(previous.get(k) != v for k, v in identity.items()):
+                    raise ValueError("coarse_archive_unavailable_receipt")
+                continue
+            if metadata is None:
+                cache = public_market_proxy_v1.FrozenPublicCache(base["public_cache_dir"], base["public_freeze"],
+                    ledger_sha256=base["public_ledger_sha256"], freeze_sha256=base["public_freeze_sha256"])
+                if cache.sha256 != base["recipe_identity"]["public_metadata_sha256"]:
+                    raise ValueError("coarse_archive_market_public_source")
+                metadata = {row["symbol"]: row for row in public_market_proxy_v1.document(cache.raw)["symbols"]}
+            try:
+                stem = symbol[:-4] + "_USDT_USDT-1h-funding_rate.json"
+                earliest = first - timedelta(hours=max(base["warmup_bars"], 24))
+                span = _archive_input_span(manifest["identity"], exact[stem], earliest, left, right)
+                reserved = paths.research_reserved_overlap(paths.research_reserved_windows(root), [span])
+                if reserved is not None:
+                    _coarse_wait(root, "WAIT_GENERATED_RESERVED_WINDOW", scope=scope, reserved_interval=reserved,
+                                 archive_slot=dict(policy_sha256=key, index=0))
+                    raise _ArchiveReserved(reserved)
+                observed = _committed_market_readiness(root, pin, manifest, symbol,
+                                                       cutoff=right, start=first, markets=metadata)
+                pair = symbol[:-4] + "/USDT:USDT"
+                template = deepcopy(base)
+                template["recipe_identity"]["pair"] = pair
+                template["base_config"]["exchange"]["pair_whitelist"] = [pair]
+                universe = dict(schema="pit_universe/v1", source_kind="historical_events", coverage="incomplete",
+                    events=[dict(symbol=symbol, market="perpetual", exchange="binance_usdm", quote="USDT",
+                        eligible=True, known_at=observed, effective_at=observed)])
+                prep = context / pin["sha256"]
+                with core.snapshot_writes(root, wait=False):
+                    _require_unpaused(root)
+                    market = dict(template=_coarse_seal(root, prep / "ADMISSION_TEMPLATE.json", template),
+                                  universe=_coarse_seal(root, prep / "ADMISSION_UNIVERSE.json", universe))
+                single = dict(policy, sources=[pin], markets={symbol: market})
+                successor = _archive_space(root, single, (key, 0, [symbol]), scope)
+            except _ArchiveReserved:
+                waiting = True
+                continue
+            except _ArchiveUnavailable as error:
+                _seal_archive_gap(root, receipt, identity, error)
+                continue
+            # Keep the original published prefix interpretable by the prior
+            # reader. Granular market completion is tied to ARCHIVE.json.
+            count = len(policy["sources"]) * len(fixed_markets)
+            old = old_space.get("archive_slot") or {}
+            index = old.get("index", 0)
+            if not 0 <= index < count:
+                raise ValueError("coarse_archive_market_prefix")
+            successor["archive_slot"] = dict(policy_sha256=core.digest(policy), index=index,
+                next_index=count, reserved_waits={}, published_inputs=True)
+            return successor
+    return COARSE_WAIT if waiting else None
 
 
 def _activate_configured_successor(root, digest, edges, request_sha, *, previous_scope):
