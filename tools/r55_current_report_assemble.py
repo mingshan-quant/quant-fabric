@@ -447,6 +447,18 @@ def compose_wallet_overview(snapshot, projection, sources):
     return result
 
 
+def compose_wallet_pair(snapshot, projection, previous_pin):
+    seam = b'\n\n_wallet_previous_window_readout = '
+    prefix, found, tail = snapshot.rpartition(seam)
+    need(found and snapshot.count(seam) == 1 and prefix.count(b'\n\n_daily_wallet_sources = ') == 1,
+         'WALLET_PAIR_EXACT_PROJECTION')
+    previous = seam.removeprefix(b'\n\n') + tail
+    need(pin(previous) == previous_pin, 'WALLET_PAIR_PREVIOUS_PROJECTION_PIN')
+    result = prefix + b'\n\n' + projection
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_account_revision(operating):
     generate = [n for n in ast.parse(operating).body
                 if isinstance(n, ast.FunctionDef) and n.name == 'generate']
@@ -557,7 +569,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
                     'service_sender_import_v1', 'service_sender_binding_diagnostics_v1',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
                     'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
-                    'wallet_overview_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'wallet_overview_v1', 'wallet_pair_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -603,6 +615,12 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         snapshot = compose_current_daily_summary(captured['reporting_snapshot.py'], current_summary)
     elif update == 'owner_money_sql_budget_v1':
         snapshot = compose_owner_money_sql_budget(captured['reporting_snapshot.py'], addon)
+    elif update == 'wallet_pair_v1':
+        ref = manifest['git_inputs']['wallet_projection']
+        need(wallet_projection is not None and ref['path'] == WALLET_OVERVIEW.relative_to(ROOT).as_posix()
+             and ref['pin'] == pin(wallet_projection), 'WALLET_PAIR_PROJECTION_PIN')
+        snapshot = compose_wallet_pair(captured['reporting_snapshot.py'], wallet_projection,
+                                       manifest['previous_wallet_projection'])
     elif update == 'wallet_overview_v1':
         ref = manifest['git_inputs']['wallet_projection']
         need(wallet_projection is not None and ref['path'] == WALLET_OVERVIEW.relative_to(ROOT).as_posix()
@@ -742,7 +760,7 @@ def main(argv=None):
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
     reader = manifest['git_inputs'].get('result_reader')
     account = manifest.get('source_update') in ('account_readout_v1', 'account_sample_comparison_v1')
-    wallet = manifest.get('source_update') == 'wallet_overview_v1'
+    wallet = manifest.get('source_update') in ('wallet_overview_v1', 'wallet_pair_v1')
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
@@ -752,7 +770,8 @@ def main(argv=None):
                    account_projection=physical_read(ACCOUNT_READOUT) if account else None,
                    account_source=physical_read(ACCOUNT_SOURCE) if account else None,
                    wallet_projection=physical_read(WALLET_OVERVIEW) if wallet else None,
-                   wallet_sources={name: physical_read(ROOT / name) for name in WALLET_SOURCES} if wallet else None,
+                   wallet_sources={name: physical_read(ROOT / name) for name in WALLET_SOURCES}
+                       if manifest.get('source_update') == 'wallet_overview_v1' else None,
                    current_summary=physical_read(CURRENT_SUMMARY)
                        if manifest.get('source_update') == 'current_daily_summary_v1' else None,
                    development_registry_reader=physical_read(ROOT / 'runtime/hub/reporting_snapshot.py')

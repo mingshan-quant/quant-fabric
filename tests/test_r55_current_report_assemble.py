@@ -535,6 +535,13 @@ def after(): return 'unchanged'
             self.assertEqual(set(M['git_inputs']), {'addon'})
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotIn('operating_report', M['outputs'])
+        elif M.get('source_update') == 'wallet_pair_v1':
+            self.assertEqual(set(M['git_inputs']), {'addon', 'wallet_projection'})
+            self.assertEqual(M['git_inputs']['wallet_projection']['pin'], B.pin(B.WALLET_OVERVIEW.read_bytes()))
+            self.assertEqual(M['previous_wallet_projection']['sha256'],
+                             '0370b3315e988857ebb00a2ef9bcc9f921916b9766dca9a1e119d693a30cf7c8')
+            self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotIn('operating_report', M['outputs'])
         elif M.get('source_update') == 'wallet_overview_v1':
             self.assertEqual(set(M['git_inputs']), {'addon', 'wallet_projection', 'wallet_sources'})
             self.assertEqual(M['git_inputs']['wallet_projection']['pin'], B.pin(B.WALLET_OVERVIEW.read_bytes()))
@@ -635,6 +642,82 @@ def _owner_scale_markdown(report, current, view, test_draft):
         large = {'current_mini_hub_v1':{}, 'bounded':'*' * 1_999_750}
         attach(large, result)
         self.assertEqual(large['current_mini_hub_v1']['owner_account_v1'], account)
+
+    def test_wallet_pair_replaces_only_the_pinned_projection(self):
+        prefix = b"sentinel = 1\n\n_daily_wallet_sources = {}"
+        original = b"_wallet_previous_window_readout = _account_window_readout\n"
+        source = prefix + b"\n\n" + original
+        replacement = B.WALLET_OVERVIEW.read_bytes()
+        self.assertEqual(B.compose_wallet_pair(source, replacement, B.pin(original)),
+                         prefix + b"\n\n" + replacement)
+        with self.assertRaisesRegex(ValueError, 'WALLET_PAIR_PREVIOUS_PROJECTION_PIN'):
+            B.compose_wallet_pair(source + b"unrelated = 2\n", replacement, B.pin(original))
+
+    def test_wallet_pair_checks_seal_binding_returned_scope_and_sample_times(self):
+        start = datetime(2026, 11, 29, 22, tzinfo=timezone.utc)
+        end = start + timedelta(days=1)
+        window = {'start': start.isoformat(), 'end': end.isoformat()}
+        binding = 'a' * 64
+        account = dict(status='READ', schema='qf.report-account-source.v1',
+                       binding_sha256=binding, run_id='one', selected_package_sha256='a' * 64,
+                       account_scope_label_sha256='b' * 64, cashflow={'end_exclusive': end.isoformat()})
+        def sample(cutoff, amount):
+            return dict(status='READ', schema='qf.report-wallet-observation.v1', coverage='VENUE_RETURNED_WALLETS',
+                        valuation='VENUE_REPORTED_WALLET_BALANCE', requested_quote_asset='USDT',
+                        binding_record_sha256=binding, run_id='one', selected_package_sha256='a' * 64,
+                        reader_module_sha256='c' * 64, reported_wallet_rows_sum=amount,
+                        wallets={'Spot': {'active': True, 'balance': amount}},
+                        source_pin=dict(endpoint='/sapi/v1/asset/wallet/balance',
+                                        received_at=(cutoff + timedelta(seconds=18)).isoformat(),
+                                        bytes=111, sha256='d' * 64))
+        old = dict(account, cashflow={'end_exclusive': start.isoformat()}, wallet_overview=sample(start, '80.004'))
+        prior_window = {'start': (start - timedelta(days=1)).isoformat(), 'end': start.isoformat()}
+        previous = {'report_id': 'prior', 'revision': 1, 'window': prior_window,
+                    'research_operating_v1': {'window': prior_window, 'current_mini_hub_v1': {'owner_account_v1': old}}}
+        prior = previous['research_operating_v1']
+        projection = hashlib.sha256(_ri_dump(prior)).hexdigest()
+        prior['projection_sha256'] = projection
+        pin = {'json': {'sha256': 'e' * 64}}
+        module = SimpleNamespace(directory=lambda root, cutoff: root, read_ready=lambda root, cutoff: (previous, '', pin))
+        ns = dict(_account_window_readout=None, _attach_account_readout=None, _owner_scale_markdown=lambda *a: 'header\n',
+                  _ri_time=_ri_time, _ri_dump=_ri_dump, hashlib=hashlib, re=re, timedelta=timedelta)
+        exec(B.WALLET_OVERVIEW.read_bytes(), ns)
+        compare = ns['_compare_wallet_observations']
+        actual = sample(end, '75.001')
+        with patch.dict(sys.modules, {'operating_report': module}):
+            answer = compare(Path('/test'), window, account, actual)
+            self.assertEqual(answer['reported_balance_change_usdt'], '-5.003')
+            self.assertEqual(answer['whole_account_net'], 'UNKNOWN_EXTERNAL_FLOW_COVERAGE')
+            self.assertEqual(answer['opening_source_pin'], old['wallet_overview']['source_pin'])
+            sealed = answer['prior_seal']
+            rendered = ns['_owner_scale_markdown']({}, {'owner_account_v1':dict(account,
+                wallet_overview=dict(actual, balance_comparison=answer))}, {}, False)
+            self.assertIn('两次采样总览差 -5.003 USDT', rendered)
+            self.assertIn('整户净收益缺外部资金流证据', rendered)
+
+            moved = dict(account, run_id='next', binding_sha256='f' * 64)
+            now = dict(actual, run_id='next', binding_record_sha256='f' * 64)
+            self.assertEqual(compare(Path('/test'), window, moved, now)['reason'],
+                             'WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
+            proof = dict(status='READ', scope='BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET', prior_seal=sealed)
+            self.assertEqual(compare(Path('/test'), window, dict(moved, sample_comparison=proof), now)['status'], 'READ')
+            wrong = dict(proof, prior_seal=dict(sealed, revision=2))
+            self.assertEqual(compare(Path('/test'), window, dict(moved, sample_comparison=wrong), now)['reason'],
+                             'WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
+
+            for patch_value, reason in (
+                (dict(wallets={'Spot': {'active': False, 'balance': '75.001'}}),
+                 'WALLET_COMPARISON_RETURNED_SCOPE_CHANGED'),
+                (dict(reported_wallet_rows_sum='234'), 'WALLET_COMPARISON_TOTAL_MISMATCH'),
+                (dict(source_pin=dict(actual['source_pin'], received_at=start.isoformat())),
+                 'WALLET_COMPARISON_SOURCE_WINDOW'),
+                (dict(requested_quote_asset='BTC'), 'WALLET_COMPARISON_SAMPLE_SCOPE_UNPROVEN'),
+            ):
+                with self.subTest(reason=reason):
+                    self.assertEqual(compare(Path('/test'), window, account, dict(actual, **patch_value))['reason'], reason)
+            with patch.dict(prior, projection_sha256='0' * 64):
+                self.assertEqual(compare(Path('/test'), window, account, actual)['reason'],
+                                 'WALLET_COMPARISON_PRIOR_SEAL_MISMATCH')
 
     def test_publication_retirement_preserves_external_closure_and_capacity_reader(self):
         migrated=(ROOT/'runtime/hub/reporting_dimensions.py').read_bytes()

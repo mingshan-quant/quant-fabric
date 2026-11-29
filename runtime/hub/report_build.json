@@ -2,12 +2,12 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "17c75d379f5228953e5a76f48b570ac4344a789848e49103a9bcaf261d65b88c"
+    "sha256": "72edb78a4da30da9a0a21f1637c56828184ce14a3067e21421136d0c28d864dc"
   },
   "external_five": {
     "operating_report.py": {
-      "bytes": 120129,
-      "sha256": "4e1c19dea8f9acdad70d42d645f5385a090bb303b84aaaf487bce7691839af66"
+      "bytes": 120331,
+      "sha256": "fbecffefc06c5d64bd95273d75334f115443894185e801d05df720de0b4f7b41"
     },
     "reporting_dimensions.py": {
       "bytes": 42225,
@@ -26,7 +26,7 @@
       "sha256": "10f251f3bcb116092bc7c6e28d0b181fb9a4d7f1f626bc2184f285fd3aa18e37"
     }
   },
-  "external_spec_id": "5a0c44bbd18edee6e0e6e72f599ee7b2e57e063c581cf66d495757c9d3a6ca59",
+  "external_spec_id": "57fa2a479f90d6cf9cb5b548c6116500d513e3647cec1c366868998bb79723f1",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -34,29 +34,36 @@
         "bytes": 53451,
         "sha256": "1237196dfb5484c6d684e1a7ec6bdae74777ab8bb9b9f7f2ccc8f67ffc5b0476"
       }
+    },
+    "wallet_projection": {
+      "path": "tools/report_sources/r55_wallet_overview.Source.py",
+      "pin": {
+        "bytes": 11352,
+        "sha256": "bb0dae943b98a67d6e70886e833fd28506ac193cf5de31aff898800e9d549e83"
+      }
     }
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "7038b214b9ffc35c6fe6f67716d69259b2b68bd992b6c465592d70b5f8daa6a0"
+      "sha256": "d042a566b315fd776dffe16673dbbae9ec6170a74f3a18791221ef5959045b09"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "72edb78a4da30da9a0a21f1637c56828184ce14a3067e21421136d0c28d864dc"
-    },
-    "operating_report": {
-      "bytes": 120331,
-      "sha256": "fbecffefc06c5d64bd95273d75334f115443894185e801d05df720de0b4f7b41"
+      "sha256": "e431546009512d40c910ca52cdbe1f9803a579fd9f3a14ea1a6da0ac66d1c2d8"
     },
     "snapshot": {
-      "bytes": 299503,
-      "sha256": "10f251f3bcb116092bc7c6e28d0b181fb9a4d7f1f626bc2184f285fd3aa18e37"
+      "bytes": 306602,
+      "sha256": "2b3f02e05b4fdb8b53f890c82fe92330ce004545234b583cf7b2a66db01253f9"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "57fa2a479f90d6cf9cb5b548c6116500d513e3647cec1c366868998bb79723f1"
+      "sha256": "fd1c95ac44a6a76de07c53d9d75d48ed5cc3bbc945f8f2089a7d16023bc91d9b"
     }
   },
-  "source_update": "service_sender_binding_diagnostics_v1"
+  "previous_wallet_projection": {
+    "bytes": 4253,
+    "sha256": "0370b3315e988857ebb00a2ef9bcc9f921916b9766dca9a1e119d693a30cf7c8"
+  },
+  "source_update": "wallet_pair_v1"
 }
