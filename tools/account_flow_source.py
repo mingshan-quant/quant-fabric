@@ -96,12 +96,14 @@ def collect(selected, start, end, *, bound_reader=None):
     _validate_window(start, end)
     reader, scope, binding, original, reader_pin = (
         bound_reader if bound_reader is not None else wallet._reader_for(selected, reader_type=FlowReads))
+    collector_pin = sha256(Path(__file__).read_bytes()).hexdigest()
     channels = {}
     stop_reason = None
     for name, endpoint, parameters, rows_key, count_expected in queries(start, end):
         if stop_reason is not None:
             channels[name] = dict(status="NOT_REQUESTED", reason=stop_reason, private_response_retained=False)
             continue
+        request = dict(endpoint=endpoint, parameters=dict(parameters))
         before = len(reader.sources)
         try:
             value = page_result(reader.read(endpoint, parameters), rows_key, count_expected,
@@ -115,6 +117,7 @@ def collect(selected, start, end, *, bound_reader=None):
         except HTTPException:
             stop_reason = "ACCOUNT_FLOW_HTTP_PROTOCOL"
             value = dict(status="UNKNOWN", reason=stop_reason)
+        value["request"] = request
         value["private_response_retained"] = False
         if len(reader.sources) != before:
             pin = reader.sources[-1]
@@ -133,7 +136,8 @@ def collect(selected, start, end, *, bound_reader=None):
     return dict(schema="qf.account-flow-source.v1", status="OBSERVED",
                 run_id=scope["run_id"], selected_package_sha256=selected,
                 binding_record_sha256=sha256(original.encode()).hexdigest(),
-                reader_module_sha256=reader_pin, query_start_ms=start, query_end_ms=end,
+                reader_module_sha256=reader_pin, collector_source_sha256=collector_pin,
+                query_start_ms=start, query_end_ms=end, query_time_scope="REQUEST_FILTER_ONLY",
                 channels=channels, whole_account_external_flow="UNKNOWN")
 
 
