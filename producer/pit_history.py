@@ -483,6 +483,10 @@ def _closed_day(folder, day, symbols, read, *, now=None):
                                         http_status=getattr(error, 'code', None))
                 # A rate-limit response applies to the venue, not just this symbol.
                 if getattr(error, 'code', None) in (418, 429):
+                    headers = getattr(error, 'headers', None)
+                    header = headers.get('Retry-After', '') if headers is not None else ''
+                    if re.fullmatch(r'[0-9]{1,12}', header):
+                        statuses[symbol]['retry_after_seconds'] = int(header)
                     return dict(day=day, complete=False, symbols=statuses)
                 break
             pins[kind] = dict(original(folder, raw, '.json'), rows=count, url=url)

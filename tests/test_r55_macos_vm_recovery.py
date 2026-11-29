@@ -70,7 +70,8 @@ class PublicArchive(unittest.TestCase):
 from hashlib import sha256
 from pathlib import Path
 assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
-assert sys.argv[3:10] == ['collect', '--files', '1', '--workers', '1', '--batches', '2']
+assert sys.argv[3:5] == ['collect', '--files'] and sys.argv[5] in ('1','2')
+assert sys.argv[6:10] == ['--workers', '1', '--batches', '2']
 receipt=Path(sys.argv[sys.argv.index('--host-receipt')+1])
 attempt=sys.argv[sys.argv.index('--host-attempt')+1]
 def publish(code,result=None):
@@ -101,9 +102,16 @@ result={'batches':[{status:1}, {status:1}],
 if '--closed-day' in sys.argv:
     day=sys.argv[sys.argv.index('--closed-day')+1]
     symbols=sys.argv[sys.argv.index('--closed-day-symbols')+1:sys.argv.index('--host-receipt')]
-    ready=not (manifest.parent/'day-delay').exists()
-    result['closed_day']={'day':day,'complete':ready,'symbols':{
-        sym:{'state':'ACQUIRED' if ready else 'DEFERRED'} for sym in symbols}}
+    gap=manifest.parent/'day-gaps.json'
+    missing=json.loads(gap.read_bytes()).get(day,[]) if gap.exists() else []
+    states={sym:{'state':'DEFERRED' if sym in missing or (manifest.parent/'day-delay').exists()
+                 else 'ACQUIRED'} for sym in symbols}
+    throttle=manifest.parent/'day-throttle'
+    if throttle.exists():
+        states={symbols[0]:{'state':'DEFERRED','http_status':429,
+                           'retry_after_seconds':int(throttle.read_text())}}
+    result['closed_day']={'day':day,'complete':all(v['state']=='ACQUIRED' for v in states.values()),
+                          'symbols':states}
 publish(0,result)
 """)
   self.manifest=self.root/'manifest.json'
@@ -200,6 +208,52 @@ publish(0,result)
   self.now=H.datetime(2026,11,30,0,0,3,tzinfo=H.timezone.utc).timestamp()
   self.tick(job);self.finish(job);self.tick(job)
   self.assertEqual(seen,['2026-11-28','2026-11-29'])
+
+ def test_closed_day_local_gaps_allow_later_cohorts_and_recover_across_restart(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['files']=2
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT','SOLUSDT'])
+  self.now=H.datetime(2026,11,29,23,tzinfo=H.timezone.utc).timestamp()
+  gaps=self.root/'day-gaps.json'
+  gaps.write_text('{"2026-11-28":["SOLUSDT"],"2026-11-29":["SOLUSDT"]}')
+  job=self.monitor();self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['symbols']['ETHUSDT']['state'],'ACQUIRED')
+  self.assertFalse(self.state['pit_archive']['closed_day']['complete'])
+
+  self.now=H.datetime(2026,12,1,0,0,1,tzinfo=H.timezone.utc).timestamp()
+  job=self.monitor()
+  attempted=[]
+  for _ in range(4):
+   self.tick(job);self.finish(job)
+   attempted.append(self.state['pit_archive']['closed_day']['day'])
+   self.now+=120
+  self.assertEqual(attempted,['2026-11-28','2026-11-29','2026-11-28','2026-11-30'])
+  self.assertEqual(self.state['pit_archive']['closed_day_complete']['day'],'2026-11-30')
+
+  gaps.unlink()
+  job=self.monitor()
+  for day in ('2026-11-29','2026-11-28'):
+   self.tick(job);self.finish(job)
+   self.assertEqual(self.state['pit_archive']['closed_day']['day'],day)
+   self.assertTrue(self.state['pit_archive']['closed_day']['complete'])
+   self.assertEqual(self.state['pit_archive']['closed_day_complete']['day'],'2026-11-30')
+   self.now+=120
+  self.tick(job);self.assertIsNone(job.child)
+
+ def test_closed_day_venue_throttle_respects_retry_after_before_advancing(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['files']=2
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT','SOLUSDT'])
+  self.now=H.datetime(2026,12,1,0,0,1,tzinfo=H.timezone.utc).timestamp()
+  throttle=self.root/'day-throttle';throttle.write_text('600')
+  job=self.monitor()
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['next_at'],self.now+600)
+  throttle.unlink();self.now+=599
+  job=self.monitor();self.tick(job);self.assertIsNone(job.child)
+  self.now+=1;self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-28')
+  self.assertTrue(self.state['pit_archive']['closed_day']['complete'])
 
  def test_unavailable_panel_does_not_hold_collector_and_is_rate_limited(self):
   self.manifest.write_text('{"acquired":4}')
