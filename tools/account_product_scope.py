@@ -16,6 +16,9 @@ DAPI = "https://dapi.binance.com"
 EARN_ACCOUNT = "/sapi/v1/simple-earn/account"
 EARN_FLEXIBLE = "/sapi/v1/simple-earn/flexible/position"
 EARN_LOCKED = "/sapi/v1/simple-earn/locked/position"
+ONCHAIN_ACCOUNT = "/sapi/v1/onchain-yields/account"
+ONCHAIN_LOCKED = "/sapi/v1/onchain-yields/locked/position"
+ONCHAIN_LOCKED_STATES = {"HOLDING", "REDEEMING", "RENEWING", "NEW_TRANSFERRING"}
 EARN_PAGE = {"current": 1, "size": 100}
 EARN_FIELDS = ("totalAmountInBTC", "totalAmountInUSDT",
                "totalFlexibleAmountInBTC", "totalFlexibleAmountInUSDT",
@@ -57,6 +60,13 @@ class DualInvestmentReads(wallet._asset_detail_reader(BinanceReads)):
     _routes = {
         DUAL_ACCOUNT: (SAPI, frozenset()),
         DUAL_POSITIONS: (SAPI, frozenset(DUAL_PAGE)),
+    }
+
+
+class OnchainYieldsReads(wallet._asset_detail_reader(BinanceReads)):
+    _routes = {
+        ONCHAIN_ACCOUNT: (SAPI, frozenset()),
+        ONCHAIN_LOCKED: (SAPI, frozenset(EARN_PAGE)),
     }
 
 
@@ -502,6 +512,90 @@ def collect_dual_investment(selected):
     }
 
 
+def _onchain_report(route, data):
+    try:
+        if type(data) is not dict or "code" in data:
+            raise ValueError("ACCOUNT_REPORT_ONCHAIN_ENVELOPE")
+        if route == ONCHAIN_ACCOUNT:
+            totals = _earn_summary(data)
+            return {"status": "READ", "summary_nonzero": any(totals[:2]),
+                    "flexible_nonzero": any(totals[2:4]), "locked_nonzero": any(totals[4:])}
+        rows, total = data["rows"], data["total"]
+        if type(rows) is not list or type(total) is not int or not 0 <= len(rows) <= total:
+            raise ValueError("ACCOUNT_REPORT_ONCHAIN_PAGE")
+        if total != len(rows) or len(rows) >= EARN_PAGE["size"]:
+            return {"status": "PARTIAL", "reason": "ACCOUNT_REPORT_ONCHAIN_PAGE_INCOMPLETE"}
+        for row in _unique(rows, ("positionId",)):
+            if (type(row["asset"]) is not str or not row["asset"].strip()
+                    or row["status"] not in ONCHAIN_LOCKED_STATES):
+                raise ValueError("ACCOUNT_REPORT_ONCHAIN_POSITION")
+            principal = wallet._wallet_amount(row["amount"])
+            redeeming = wallet._wallet_amount(row.get("redeemingAmt", "0"))
+            if min(principal, redeeming) < 0 or not (principal or redeeming):
+                raise ValueError("ACCOUNT_REPORT_ONCHAIN_POSITION_AMOUNT")
+        return {"status": "READ", "locked_rows": total}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_ONCHAIN_SCHEMA"}
+
+
+def _onchain_status(reader, steps, replies, results):
+    if len(reader.sources) != len(steps) or any(row["status"] != "READ" for row in results.values()):
+        return "ACCOUNT_REPORT_ONCHAIN_SOURCE_INCOMPLETE", None
+    times = [item[key] for item in reader.sources for key in ("monotonic_sent_ns", "monotonic_received_ns")]
+    span = times[-1] - times[0]
+    if times != sorted(times) or span > wallet.DETAIL_WINDOW_NS:
+        return "ACCOUNT_REPORT_ONCHAIN_WINDOW", span
+    if _earn_summary(replies["summary_before"]) != _earn_summary(replies["summary_after"]):
+        return "ACCOUNT_REPORT_ONCHAIN_SUMMARY_MOVED", span
+    summary = results["summary_before"]
+    if (summary["locked_nonzero"] != bool(results["locked"]["locked_rows"])
+            or summary["summary_nonzero"] != (summary["flexible_nonzero"] or summary["locked_nonzero"])):
+        return "ACCOUNT_REPORT_ONCHAIN_SCOPE_DISAGREES", span
+    if summary["flexible_nonzero"]:
+        return "ACCOUNT_REPORT_ONCHAIN_FLEXIBLE_DETAIL_UNOBSERVED", span
+    return None, span
+
+
+def collect_onchain_yields(selected):
+    """Observe the On-chain Yields account and its documented locked positions."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_ONCHAIN_SELECTION")
+    reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=OnchainYieldsReads)
+    if type(original) is not str or not original:
+        raise ValueError("ACCOUNT_REPORT_ONCHAIN_BINDING")
+    steps = (("summary_before", ONCHAIN_ACCOUNT, {}), ("locked", ONCHAIN_LOCKED, EARN_PAGE),
+             ("summary_after", ONCHAIN_ACCOUNT, {}))
+    name = f"account-onchain-yields-scope-{selected}.json"
+    status = "UNKNOWN"
+    with wallet._private_capture(name) as output:
+        try:
+            requests, replies, results = _observe(reader, steps, _onchain_report)
+            if binding(wallet.ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            reason, span = _onchain_status(reader, steps, replies, results)
+            status = "OBSERVED" if reason is None else "PARTIAL"
+        finally:
+            receipt = {
+                "schema": "qf.account-onchain-yields-scope.v1", "status": status,
+                "run_id": scope["run_id"], "selected_package_sha256": selected,
+                "binding_record_sha256": sha256(original.encode()).hexdigest(),
+                "reader_module_sha256": reader_pin, "sources": reader.sources,
+            }
+            raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+    return {key: value for key, value in receipt.items() if key != "sources"} | {
+        "scope": "CURRENT_ONCHAIN_YIELDS_ACCOUNT_AND_LOCKED_ONLY",
+        "signed_get_attempts": len(requests), "reason": reason, "reads": results,
+        "monotonic_span_ns": span, "whole_account_valuation": "UNKNOWN",
+        "source_observations": [{key: entry[key] for key in ("endpoint", "received_at", "bytes")}
+                                for entry in reader.sources],
+        "private_original": {"path": str(wallet.PRIVATE_ROOT / name), "bytes": len(raw),
+                             "sha256": sha256(raw).hexdigest()},
+    }
+
+
 def main(argv):
     try:
         option, selected = argv
@@ -513,6 +607,8 @@ def main(argv):
             result = collect_funding(selected)
         elif option == "--dual-investment-scope":
             result = collect_dual_investment(selected)
+        elif option == "--onchain-yields-scope":
+            result = collect_onchain_yields(selected)
         else:
             raise ValueError("ACCOUNT_REPORT_PRODUCT_USAGE")
     except Exception as error:
