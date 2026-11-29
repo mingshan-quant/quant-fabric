@@ -185,7 +185,7 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope,
             "decision_delay_seconds", "data_visibility_policy", "candidate_id",
             "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons")
     legacy_candidate = {k: candidate[k] for k in keys}
-    if "entry_windows_ms" in settings:
+    if "dependency_membership_intervals" in candidate:
         legacy_candidate["dependency_membership_intervals"] = candidate["dependency_membership_intervals"]
     candidate_original = dict(legacy_candidate, family_id=candidate["family_id"],
                               source_ref=candidate["source_ref"])

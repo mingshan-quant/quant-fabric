@@ -14,6 +14,8 @@ import pandas as pd
 
 def _generated_entry_windows(candidate):
     if "dependency_membership_intervals" not in candidate:
+        if "universe_content_sha256" in candidate.get("frozen_context", {}):
+            raise ValueError("historical_return_entry_membership_missing")
         return None
     records = candidate["dependency_membership_intervals"]
     context = candidate["frozen_context"]
