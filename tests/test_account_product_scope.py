@@ -33,6 +33,72 @@ def coin_asset():
 
 
 class ProductScopeTest(TestCase):
+    def test_onchain_compares_locked_and_flexible_without_wallet_valuation(self):
+        summary = dict.fromkeys(products.EARN_FIELDS, "0")
+        response = {
+            products.ONCHAIN_ACCOUNT: summary,
+            products.ONCHAIN_LOCKED: {"rows": [], "total": 0},
+        }
+        methods = []
+
+        def no_network(request, timeout):
+            url = urlsplit(request.full_url)
+            methods.append((request.method, url.netloc, url.path))
+            return Response(json.dumps(response[url.path]).encode())
+
+        with patch.object(venue, "load_protected", return_value={"key": "fixture", "secret": "fixture"}):
+            reader = products.OnchainYieldsReads("/fixture", opener=SimpleNamespace(open=no_network))
+            with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
+                reader.read("/sapi/v1/onchain-yields/locked/redeem")
+            with self.assertRaisesRegex(venue.ReadError, "live_read_parameters"):
+                reader.read(products.ONCHAIN_LOCKED, {"asset": "BTC"})
+        bound = (reader, {"run_id": "fixture"}, lambda root: (None, None, "same"), "same", "reader-pin")
+        with TemporaryDirectory() as isolated, patch.object(wallet, "PRIVATE_ROOT", Path(isolated)), \
+                patch.object(wallet.os, "fstat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40700)), \
+                patch.object(wallet.os, "geteuid", return_value=0), \
+                patch.object(wallet, "_reader_for", return_value=bound):
+            result = products.collect_onchain_yields("a" * 64)
+            private = Path(result["private_original"]["path"])
+            original = json.loads(private.read_bytes())
+            self.assertEqual(private.stat().st_mode & 0o777, 0o600)
+            with self.assertRaisesRegex(ValueError, "EXISTS"):
+                products.collect_onchain_yields("a" * 64)
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
+        self.assertEqual(methods, [("GET", "api.binance.com", route) for route in
+                                  (products.ONCHAIN_ACCOUNT, products.ONCHAIN_LOCKED, products.ONCHAIN_ACCOUNT)])
+        self.assertEqual(len(original["sources"]), 3)
+        self.assertNotIn("body_base64", json.dumps(result))
+
+    def test_onchain_incomplete_positions_and_unobserved_flexible_are_partial(self):
+        summary = dict.fromkeys(products.EARN_FIELDS, "0")
+        account = products.ONCHAIN_ACCOUNT
+        locked = products.ONCHAIN_LOCKED
+        before, after = "summary_before", "summary_after"
+        source = {"monotonic_sent_ns": 2, "monotonic_received_ns": 2}
+        reader = SimpleNamespace(sources=[source] * 3)
+        calls = (account, locked, account)
+        incomplete = products._onchain_report(locked, {"rows": [], "total": 1})
+        self.assertEqual(incomplete["status"], "PARTIAL")
+        pending = {"positionId": "private-id", "asset": "BTC", "amount": "0", "redeemingAmt": "5.91",
+                   "status": "NEW_TRANSFERRING"}
+        self.assertEqual(products._onchain_report(locked, {"rows": [pending], "total": 1})["locked_rows"], 1)
+        self.assertEqual(products._onchain_report(locked, {"rows": [pending, pending], "total": 2})["status"],
+                         "UNKNOWN")
+        complete = products._onchain_report(locked, {"rows": [], "total": 0})
+        both = {before: summary, after: summary}
+        self.assertEqual(products._onchain_status(reader, calls, both, {"locked": incomplete})[0],
+                         "ACCOUNT_REPORT_ONCHAIN_SOURCE_INCOMPLETE")
+        funded = dict(summary, totalAmountInUSDT="1", totalFlexibleAmountInUSDT="1")
+        both = {before: funded, after: funded}
+        self.assertEqual(products._onchain_status(reader, calls, both,
+                         {before: products._onchain_report(account, funded), "locked": complete})[0],
+                         "ACCOUNT_REPORT_ONCHAIN_FLEXIBLE_DETAIL_UNOBSERVED")
+        both[after] = summary
+        self.assertEqual(products._onchain_status(reader, calls, both,
+                         {before: products._onchain_report(account, funded), "locked": complete})[0],
+                         "ACCOUNT_REPORT_ONCHAIN_SUMMARY_MOVED")
+
     def test_margin_debt_and_zero_are_distinct_from_missing_or_malformed(self):
         zero = products._product_report(products.CROSS, margin(userAssets=[margin_row()]))
         self.assertEqual((zero["liability"], zero["exposure"]), ("ZERO_REPORTED", "ZERO_REPORTED"))
