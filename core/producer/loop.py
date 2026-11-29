@@ -861,19 +861,24 @@ def _native_after_registered(root, delivery_wait, python, run):
     D._budget(root,capacity,add_results=1)
     # Existing active work precedes calendar advancement, including a reserved
     # job after a crash. Input acquisition never creates another dispatcher.
-    pointer=R.local_pointer(S.state_locked(root))
-    existing=[] if pointer is None else [j for j in S.jobs(root) if j.get("local_plan_id")==pointer["plan_id"]]
-    active_h9=pointer is not None and R.native_active_plan(root,S.state_locked(root)).get('native_profile')==R.NATIVE_H9_PROFILE
-    if pointer is None or existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
-        version=S.state_locked(root).get("input_version_current")
+    with S.lock(root/"state/.core-write.lock"):
+        state=S.state_locked(root)
+        pointer=R.local_pointer(state)
+        if pointer is not None:
+            S._finish_intent(root,state)
+    existing=[] if pointer is None else [j for j in state["supply"]["jobs"] if j.get("local_plan_id")==pointer["plan_id"]]
+    active_h9=pointer is not None and R.native_active_plan(root,state).get('native_profile')==R.NATIVE_H9_PROFILE
+    version=state.get("input_version_current")
+    finished=bool(existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"})
+    if pointer is None or finished:
         configuration=R.C.node_research(root)
         if configuration is not None and not R.C.matches_node_research(root,
                 I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')):
             incoming=I.advance(root,python)
             newer=S.state_locked(root).get("input_version_current")
             if newer==version:return incoming.get('state','WAIT_CONFIGURED_INPUT')
-    if (not existing and not active_h9) or existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
-        version=S.state_locked(root).get("input_version_current")
+            version=newer
+    if (not existing and not active_h9) or finished:
         registered=R.preregister_fresh(root,version)
         if registered["state"].startswith("WAIT_"):
             if R.local_context(root,version).get('research_configuration') is not None:
