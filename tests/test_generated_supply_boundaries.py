@@ -758,13 +758,13 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual((self.root / "records/qfthin_research.jsonl").read_bytes(), before)
 
     def archive_source(self, first, last, *, gap=False, missing_mark=False, missing_market_file=False,
-                       legacy_terminal=False, preheat_days=1):
+                       legacy_terminal=False, preheat_days=1, market="BTCUSDT"):
         start = datetime.strptime(first, "%Y%m%d").replace(tzinfo=timezone.utc)
         end = datetime.strptime(last, "%Y%m%d").replace(tzinfo=timezone.utc)
         hour = 3_600_000
         begin_ms = int((start - timedelta(days=preheat_days)).timestamp()) * 1000
         end_ms = int(end.timestamp()) * 1000
-        asset = "BTC_USDT_USDT-1h-"
+        asset = market.removesuffix("USDT") + "_USDT_USDT-1h-"
         raw = {f"{asset}{kind}.json": supply.core.canonical(
             [[at, 100, 110, 90, 104, 20] for at in range(begin_ms, end_ms, hour)
              if not (gap and kind == "futures" and at == begin_ms + 26 * hour)]) + b"\n"
@@ -783,11 +783,11 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         (base / "futures").mkdir(parents=True)
         for name, body in raw.items():
             (base / "futures" / name).write_bytes(body)
-        page_name = f"public-funding/BTCUSDT/{begin_ms}.json"
+        page_name = f"public-funding/{market}/{begin_ms}.json"
         page_times = [at for at, _ in fund]
         if legacy_terminal:
             page_times.append(end_ms)
-        page = self.fixture.pin(base / page_name, [dict(symbol="BTCUSDT", fundingTime=at,
+        page = self.fixture.pin(base / page_name, [dict(symbol=market, fundingTime=at,
             fundingRate="0.0001", markPrice=None if missing_mark and at == fund[0][0] else "100") for at in page_times])
         return self.fixture.pin(base / "MANIFEST.json", dict(version=version, identity=identity,
             download_receipt={"funding_completion": {funding_name: dict(verified_original_events=True,
@@ -922,6 +922,67 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
             (gap, "20260910-20260925"), (b, "20261001-20261119")])
         self.assertEqual(self.drive(), [None] * 20)
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
+
+    def test_committed_new_market_continues_exhausted_archive_without_rewriting_prefix(self):
+        import input_versions as inputs
+
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        path = self.archive_policy(old, [first])
+        fixed = supply.core.load(path)
+        existing = fixed["generated_archive_supply"]["markets"]["BTCUSDT"]
+        template = supply._read(self.root, existing["template"])
+        folder = self.root / "new-market-public"
+        listing = dict(symbol="BNBUSDT", contractType="PERPETUAL", quoteAsset="USDT", marginAsset="USDT",
+                       status="TRADING", onboardDate=1, deliveryDate=4133404800000)
+        meta = self.fixture.pin(folder / "exchangeInfo.json", {"symbols": [listing]})
+        plan = "e" * 64
+        ledger = self.fixture.pin(folder / "ledger.json", dict(schema_version=1, plan_id=plan,
+            max_new_bytes=2_000_000_000, charged_new_bytes=meta["bytes"],
+            cache={key: meta[key] for key in ("bytes", "sha256")}))
+        freeze = self.fixture.pin(folder / "FREEZE.json", dict(plan_id=plan, metadata_sha256=meta["sha256"],
+                                                               endpoint=supply.public_market_proxy_v1.ENDPOINT))
+        template.update(public_cache_dir=str(folder), public_freeze=freeze["path"],
+                        public_freeze_sha256=freeze["sha256"], public_ledger_sha256=ledger["sha256"],
+                        base_config={"exchange": {"pair_whitelist": ["BTC/USDT:USDT"]}})
+        template["recipe_identity"]["public_metadata_sha256"] = meta["sha256"]
+        existing["template"] = self.fixture.pin(self.root / "market-template.json", template)
+        self.fixture.pin(path, fixed)
+
+        def settle():
+            self.drive()
+            work = research.next_registered_evaluation(self.root)
+            if work is not None:
+                with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                    research.run_registered_batch(self.root, [work["experiment_id"]])
+
+        settle()
+        self.assertEqual(self.drive(), [None] * 20)
+        before = self.origins()
+        predecessor = Path(first["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=predecessor)
+        independent = self.archive_source("20261001", "20261015", market="BNBUSDT")
+        publication, publication_plan, version, _ = self.stage_native_publication(
+            independent, predecessor, commit=False)
+        self.assertEqual(self.drive(), [None] * 20)
+        inputs._adopt(self.root, publication_plan, version)
+        self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        request = supply.core.load(self.root / supply.REQUEST)
+        expanded = supply._read(self.root, request["automatic_space"])
+        profile = expanded["profiles"][0]
+        self.assertEqual(set(profile["templates"]), {"BNBUSDT"})
+        self.assertEqual(supply.core.load(Path(profile["data_snapshot"]["source_ref"]))["source"], publication)
+        legacy = fixed["generated_archive_supply"]
+        self.assertEqual(expanded["archive_slot"]["policy_sha256"], supply.core.digest(legacy))
+        self.assertEqual(expanded["archive_slot"]["next_index"], 1)
+        marker = Path(profile["data_snapshot"]["source_ref"]).with_name("MARKET_COMPLETED.json")
+        self.assertFalse(marker.exists())
+        settle()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertEqual(supply.core.load(marker)["space_sha256"], request["automatic_space"]["sha256"])
+        self.assertEqual(self.origins()[:len(before)], before)
+        self.assertGreater(len(self.origins()), len(before))
+        self.assertEqual(supply.core.load(path), fixed)
 
     def test_first_new_publication_preserves_recovered_prefix_and_rejects_partial_proof(self):
         import input_versions as inputs
