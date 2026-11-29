@@ -1,6 +1,7 @@
 """Real SQLite and process exits during the existing archive copy."""
 from pathlib import Path
 import os
+import stat
 import sys
 import unittest
 from unittest.mock import patch
@@ -86,6 +87,81 @@ class PendingCopyRecovery(unittest.TestCase):
 
     def test_exit_after_complete_pending_copy_preserves_original_recovery(self):
         self._crash_copy('complete')
+
+    def _unsynced_complete_copy(self, published):
+        self.recovery.mkdir(mode=0o700)
+        path = self.target if published else self.pending
+        pid = os.fork()
+        if pid == 0:
+            with path.open('wb') as stream:
+                os.chmod(path, 0o600)
+                stream.write(self.raw)
+                stream.flush()
+                os._exit(83)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 83)
+        self.assertEqual(path.read_bytes(), self.raw)
+        return path.stat().st_ino
+
+    def _check_durable_retry(self, published, failure=None):
+        before = self.rows()
+        inode = self._unsynced_complete_copy(published)
+        calls = []
+        original_sync = os.fsync
+        original_commit = R._commit_retirement
+
+        def observe_sync(fd):
+            info = os.fstat(fd)
+            if stat.S_ISREG(info.st_mode) and info.st_ino == inode:
+                calls.append('file')
+                if failure == 'file':
+                    raise OSError('injected recovery file sync failure')
+            elif stat.S_ISDIR(info.st_mode) and info.st_ino == self.recovery.stat().st_ino:
+                calls.append('directory')
+                if failure == 'directory' and 'file' in calls:
+                    raise OSError('injected recovery directory sync failure')
+            return original_sync(fd)
+
+        def observe_commit(*args, **kwargs):
+            self.assertEqual(calls[-2:], ['file', 'directory'])
+            calls.append('sql_retirement')
+            return original_commit(*args, **kwargs)
+
+        with patch.object(R.os, 'fsync', observe_sync), patch.object(R, '_commit_retirement', observe_commit):
+            if failure:
+                with self.assertRaisesRegex(OSError, 'injected recovery'):
+                    self.store.package(self.incoming)
+            else:
+                self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
+        self.assertEqual(self.target.stat().st_ino, inode)
+        self.assertEqual(self.target.read_bytes(), self.raw)
+        if failure:
+            self.assertNotIn('sql_retirement', calls)
+            self.assertEqual(self.rows(), before)
+            self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
+        else:
+            self.assertIn('sql_retirement', calls)
+        with self.store.connect() as c:
+            self.assertEqual(R.read_retired_payload(self.store, c, self.digest), self.raw)
+        self.assertTrue(self.store.package(self.incoming)['duplicate'])
+
+    def test_complete_pending_without_fsync_is_durable_before_sql_retirement(self):
+        self._check_durable_retry(False)
+
+    def test_published_copy_without_fsync_is_durable_before_sql_retirement(self):
+        self._check_durable_retry(True)
+
+    def test_pending_file_sync_failure_preserves_sql_original(self):
+        self._check_durable_retry(False, 'file')
+
+    def test_pending_directory_sync_failure_preserves_sql_original(self):
+        self._check_durable_retry(False, 'directory')
+
+    def test_published_file_sync_failure_preserves_sql_original(self):
+        self._check_durable_retry(True, 'file')
+
+    def test_published_directory_sync_failure_preserves_sql_original(self):
+        self._check_durable_retry(True, 'directory')
 
     def _pending(self, raw):
         self.recovery.mkdir(mode=0o700)
