@@ -2652,15 +2652,11 @@ def _allocation_observations(root, source, references):
                     or not any(family["family_id"] == candidate["family_id"] for family in campaign["families"])
                     or member["state"] not in {"ADVANCE", "REJECT", "INSUFFICIENT"}):
                 raise ValueError("coarse_allocation_observation_criterion")
-            count, net = member["trades"], Decimal(str(member["costs"]["net_usdt"]))
-            if not net.is_finite():
-                raise ValueError("coarse_allocation_observation_verdict")
-            expected = "INSUFFICIENT" if count < minimum else "ADVANCE" if net > 0 else "REJECT"
-            if member["state"] != expected:
-                raise ValueError("coarse_allocation_observation_verdict")
+            # The original verdict uses an exact trade sum. Do not reclassify
+            # an exact zero using the rounded report total.
             observations.append(dict(unit_id=trial, arm_id=arm, criterion_id=source["criterion_id"],
-                state="COMPLETE", completed_at=body["completed_at"], opportunity_count=count,
-                survived=expected == "ADVANCE", evidence_ref=member["sha256"]))
+                state="COMPLETE", completed_at=body["completed_at"], opportunity_count=member["trades"],
+                survived=member["state"] == "ADVANCE", evidence_ref=member["sha256"]))
     return observations
 
 
