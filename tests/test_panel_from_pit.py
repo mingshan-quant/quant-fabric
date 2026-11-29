@@ -104,6 +104,11 @@ class Load(unittest.TestCase):
                         start=48, end=59, capital=600, fee_bps=15, min_n=3, cost_known=known)
         self.assertTrue(all(r["status"] == "COMPLETE" and r["periods"] > 0 for r in rows), rows)
 
+    def test_duplicate_symbols_are_rejected_before_projection(self):
+        self.collect_all()
+        with self.assertRaisesRegex(ValueError, "panel_duplicate_symbols"):
+            L.load(self.root, symbols=["AAAUSDT", "AAAUSDT"])
+
     def test_proof_needs_two_observed_settlements_within_the_shorter_interval(self):
         h = H
         proven = lambda clock: [tuple(x) for x in L._proven([], {k * h: v * h for k, v in clock.items()})]

@@ -166,6 +166,8 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
     cfg = state["config"]
     lo, hi = _window(start or cfg["start"], end or cfg["end"], reserved)
     universe = sorted(symbols or state["symbols"])
+    if len(universe) != len(set(universe)):
+        raise ValueError("panel_duplicate_symbols")
     by = {}
     for task in state["tasks"].values():
         # funding tasks just outside the window still prove the settlement clock at its edges
