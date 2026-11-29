@@ -255,6 +255,30 @@ def compose_service_sender(source, sender, *, sdk_only=False):
     return result
 
 
+def compose_service_sender_binding_diagnostics(source):
+    """Distinguish the three original runtime predicates without changing admission."""
+    combined = (
+        b"    _native_need(Path(root).resolve() == Path('/opt/quant-fabric')\n"
+        b"        and Path(sys.executable).resolve() == Path(binding['python']).resolve()\n"
+        b"        and os.environ.get('HERMES_HOME') == binding['hermes_home'],\n"
+        b"        'INTERPRETER', 'REPORT_RUNTIME_BINDING')\n"
+    )
+    individual = (
+        b"    _native_need(Path(root).resolve() == Path('/opt/quant-fabric'),\n"
+        b"        'INTERPRETER', 'REPORT_ROOT_BINDING')\n"
+        b"    _native_need(Path(sys.executable).resolve() == Path(binding['python']).resolve(),\n"
+        b"        'INTERPRETER', 'REPORT_EXECUTABLE_BINDING')\n"
+        b"    _native_need(os.environ.get('HERMES_HOME') == binding['hermes_home'],\n"
+        b"        'INTERPRETER', 'REPORT_HERMES_HOME_BINDING')\n"
+    )
+    predicates = b"'INTERPRETER_BOUND','REPORT_RUNTIME_BINDING','INTERPRETER_PIN_DRIFT',"
+    need(source.count(combined) == 1 and source.count(predicates) == 1, 'EXACT_SERVICE_SENDER_RUNTIME_GUARD')
+    result = source.replace(combined, individual).replace(
+        predicates, predicates + b"\n        'REPORT_ROOT_BINDING','REPORT_EXECUTABLE_BINDING','REPORT_HERMES_HOME_BINDING',")
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
 def compose_service_sender_import(source, sender):
     """Bind the installed parent resolver and child hooks to the same SDK module."""
     def locate(tree, name, reason):
@@ -530,7 +554,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
-                    'service_sender_import_v1',
+                    'service_sender_import_v1', 'service_sender_binding_diagnostics_v1',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
                     'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
                     'wallet_overview_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
@@ -604,6 +628,10 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
             if 'sender_sdk_rebind' in manifest:
                 need(manifest['sender_sdk_rebind'] is True, 'SENDER_SDK_REBIND_FLAG')
                 operating = compose_service_sender(operating, sender, sdk_only=True)
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
+        snapshot = captured['reporting_snapshot.py']
+    elif update == 'service_sender_binding_diagnostics_v1':
+        operating = compose_service_sender_binding_diagnostics(operating)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
     elif update == 'pm_link_identity_v1':

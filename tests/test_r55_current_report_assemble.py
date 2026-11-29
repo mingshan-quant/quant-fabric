@@ -504,6 +504,10 @@ def after(): return 'unchanged'
                               'pin': B.pin(B.SENDER.read_bytes())})
             if M.get('source_update') == 'service_sender_import_v1':
                 self.assertIs(M['sender_sdk_rebind'], True)
+        elif M.get('source_update') == 'service_sender_binding_diagnostics_v1':
+            self.assertEqual(set(M['git_inputs']), {'addon'})
+            self.assertEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
         elif M.get('source_update') == 'pm_link_identity_v1':
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e')
             self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])

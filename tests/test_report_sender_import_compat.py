@@ -73,6 +73,53 @@ def namespace(source=SENDER):
     return result
 
 
+def test_capture_separates_original_runtime_predicates_and_never_reaches_sdk_on_mismatch():
+    from types import SimpleNamespace
+
+    old = b"""
+_REPORT_NATIVE_PREDICATES = {
+    'INTERPRETER': frozenset({'INTERPRETER_BOUND','REPORT_RUNTIME_BINDING','INTERPRETER_PIN_DRIFT',
+        'LEGACY_OTHER'}),
+}
+def dependencies(root):
+    binding = {'python': '/pinned/python', 'hermes_home': '/pinned/home'}
+    _native_need(Path(root).resolve() == Path('/opt/quant-fabric')
+        and Path(sys.executable).resolve() == Path(binding['python']).resolve()
+        and os.environ.get('HERMES_HOME') == binding['hermes_home'],
+        'INTERPRETER', 'REPORT_RUNTIME_BINDING')
+    return 'SDK_BOUNDARY'
+"""
+    current = B.compose_service_sender_binding_diagnostics(old)
+
+    def evaluate(body, root='/opt/quant-fabric', python='/pinned/python', home='/pinned/home'):
+        ns = dict(Path=Path, sys=SimpleNamespace(executable=python),
+                  os=SimpleNamespace(environ={'HERMES_HOME': home}))
+
+        def need(condition, stage, predicate):
+            assert predicate in ns['_REPORT_NATIVE_PREDICATES'][stage]
+            if not condition:
+                raise ValueError(predicate)
+
+        ns['_native_need'] = need
+        exec(compile(body, '<isolated-runtime-predicates>', 'exec'), ns)
+        try:
+            return ns['dependencies'](root)
+        except ValueError as exc:
+            return str(exc)
+
+    assert evaluate(old) == evaluate(current) == 'SDK_BOUNDARY'
+    for kwargs, reason in (
+        ({'root': '/wrong/root'}, 'REPORT_ROOT_BINDING'),
+        ({'python': '/wrong/python'}, 'REPORT_EXECUTABLE_BINDING'),
+        ({'home': None}, 'REPORT_HERMES_HOME_BINDING'),
+    ):
+        assert evaluate(old, **kwargs) == 'REPORT_RUNTIME_BINDING'
+        assert evaluate(current, **kwargs) == reason
+
+    with unittest.TestCase().assertRaisesRegex(ValueError, 'EXACT_SERVICE_SENDER_RUNTIME_GUARD'):
+        B.compose_service_sender_binding_diagnostics(old + old)
+
+
 def closure_fixture():
     prefix = b'_REPORT_NATIVE_BINDING = {"sdk_root":"/pinned/sdk", "python":"/pinned/python", "job_id":"same"}\n'
     before = b'def _native_sender_symbols(binding, bodies=None):\n    raise AssertionError("old SDK selector")\n'
