@@ -1,5 +1,7 @@
+from hashlib import sha256
 from io import BytesIO
 import json
+from pathlib import Path
 import time
 from urllib.parse import parse_qs, urlsplit
 from unittest import TestCase
@@ -56,6 +58,10 @@ class FlowSourceTest(TestCase):
         expected = [(endpoint, {k: str(v) for k, v in keys.items()})
                     for _, endpoint, keys, _, _ in flow.queries(start, end)]
         self.assertEqual(seen, expected)
+        self.assertEqual(result["collector_source_sha256"], sha256(Path(flow.__file__).read_bytes()).hexdigest())
+        self.assertEqual(result["query_time_scope"], "REQUEST_FILTER_ONLY")
+        for name, endpoint, params, _, _ in flow.queries(start, end):
+            self.assertEqual(result["channels"][name]["request"], {"endpoint": endpoint, "parameters": params})
         self.assertEqual(result["whole_account_external_flow"], "UNKNOWN")
         self.assertEqual(result["channels"]["p2p"]["rows"], 1)
         self.assertEqual(result["channels"]["capital_deposits"]["rows"], 0)
@@ -101,7 +107,9 @@ class FlowSourceTest(TestCase):
             result = flow.collect("selected", now - 2000, now - 1000)
         self.assertEqual(reader.calls, 1)
         self.assertEqual(result["channels"]["capital_deposits"]["status"], "UNKNOWN")
+        self.assertEqual(result["channels"]["capital_deposits"]["request"]["endpoint"], flow.DEPOSITS)
         self.assertEqual(result["channels"]["pay"]["status"], "NOT_REQUESTED")
+        self.assertNotIn("request", result["channels"]["pay"])
         changed = (reader, binding[1], lambda root: (None, None, "changed"), *binding[3:])
         with patch.object(flow.wallet, "_reader_for", return_value=changed):
             with self.assertRaisesRegex(ValueError, "ACCOUNT_REPORT_SELECTED_CHANGED"):
