@@ -255,6 +255,33 @@ def compose_service_sender(source, sender):
     return result
 
 
+def compose_service_sender_import(source, sender):
+    """Bind the installed parent resolver and child hooks to the same SDK module."""
+    def locate(tree, name, reason):
+        matches = [node for node in tree.body
+                   if isinstance(node, ast.FunctionDef) and node.name == name]
+        need(len(matches) == 1, reason)
+        return matches[0]
+
+    tree = ast.parse(source)
+    old = locate(tree, '_native_sender_symbols', 'EXACT_SERVICE_SENDER_SYMBOLS')
+    new = locate(ast.parse(sender), '_native_sender_symbols', 'EXACT_SERVICE_SENDER_SYMBOLS')
+    need(ast.dump(old.args, include_attributes=False) == ast.dump(new.args, include_attributes=False),
+         'SERVICE_SENDER_SYMBOL_SIGNATURE')
+    child = locate(tree, '_native_report_child_impl', 'EXACT_SERVICE_SENDER_CHILD')
+    legacy_import = b'    import tools.send_message_tool as tool\n'
+    lines, incoming = source.splitlines(keepends=True), sender.splitlines(keepends=True)
+    imports = [node for node in child.body if isinstance(node, ast.Import)
+               and lines[node.lineno-1:node.end_lineno] == [legacy_import]]
+    need(len(imports) == 1, 'EXACT_SERVICE_SENDER_CHILD_IMPORT')
+    hook = imports[0]
+    lines[hook.lineno-1:hook.end_lineno] = [b"    tool = symbols['sender_module']\n"]
+    lines[old.lineno-1:old.end_lineno] = incoming[new.lineno-1:new.end_lineno]
+    result = b''.join(lines)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
 def compose_publication_retirement(operating, dimensions):
     """Remove the retired publisher dependency from the actual frozen report."""
     old = b'    from mission_live_facts import MISSION, strict_pairs\n'
@@ -503,6 +530,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
+                    'service_sender_import_v1',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
                     'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
                     'wallet_overview_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
@@ -565,9 +593,13 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         need(pin(operating) == manifest['outputs']['operating_report']
              and pin(dimensions) == manifest['outputs']['dimensions'], 'FIXED_PUBLICATION_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
-    elif update == 'service_sender':
-        need(sender is not None and pin(sender) == manifest['git_inputs']['sender']['pin'], 'SENDER_SOURCE_PIN')
-        operating = compose_service_sender(operating, sender)
+    elif update in ('service_sender', 'service_sender_import_v1'):
+        ref = manifest['git_inputs']['sender']
+        need(sender is not None and pin(sender) == ref['pin'], 'SENDER_SOURCE_PIN')
+        if update == 'service_sender_import_v1':
+            need(ref.get('path') == SENDER.relative_to(ROOT).as_posix(), 'SENDER_SOURCE_PATH')
+        operating = (compose_service_sender(operating, sender) if update == 'service_sender'
+                     else compose_service_sender_import(operating, sender))
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
     elif update == 'pm_link_identity_v1':
@@ -683,7 +715,8 @@ def main(argv=None):
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
                    automatic_correction=physical_read(AUTOMATIC_CORRECTION) if 'automatic_correction' in manifest['git_inputs'] else None,
-                   sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None,
+                   sender=physical_read(SENDER)
+                       if manifest.get('source_update') in ('service_sender', 'service_sender_import_v1') else None,
                    account_projection=physical_read(ACCOUNT_READOUT) if account else None,
                    account_source=physical_read(ACCOUNT_SOURCE) if account else None,
                    wallet_projection=physical_read(WALLET_OVERVIEW) if wallet else None,
@@ -696,6 +729,7 @@ def main(argv=None):
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
         'sender_pm_identity_changed': manifest.get('source_update') == 'pm_link_identity_v1',
+        'sender_import_changed': manifest.get('source_update') == 'service_sender_import_v1',
         'scheduled_pm_dependency': scheduled_pm_dependency(result['generations/new/operating_report.py']),
         'Root_service_or_sender_calls': 0,
         'field_adoption_or_natural_daily': 'NOT_CLAIMED'}
