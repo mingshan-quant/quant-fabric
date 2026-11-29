@@ -5,7 +5,7 @@ Active plus recovery compressed originals share the adopted storage budget.
 A recovery file is not reclaimed space. No automatic deletion or general VERIFIED GC.
 """
 from __future__ import annotations
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -134,8 +134,9 @@ def retention_usage(c):
             info = path.stat()
             # Only the exact link-before-unlink crash pair can share bytes.
             partner = path.with_name(d + '.zip') if path.name.endswith('.pending') else None
-            unfinished = (partner is not None and owner[4] is None
-                and not partner.exists() and not partner.is_symlink())
+            # A fresh rewrite may have crashed beside an older, complete
+            # unregistered target. Only its pending prefix may be incomplete.
+            unfinished = partner is not None and owner[4] is None
             if not (0 if unfinished else 1) <= info.st_size <= 2_000_000:
                 raise ContractError("retention_backup_size")
             duplicate = (partner is not None and partner.exists()
@@ -234,56 +235,75 @@ def _fsync_dir(path):
 
 def _write_recovery(directory, digest, raw, expected_hash):
     directory = Path(directory)
-    if not directory.exists():
-        directory.mkdir(mode=0o700)
-        _fsync_dir(directory.parent)
-    directory = _safe_path(directory, directory=True)
-    target = directory / (digest + ".zip")
-    temporary = directory / (digest + ".zip.pending")
-    if target.exists() and temporary.exists():
-        if not os.path.samefile(target, temporary):
-            raise ContractError("retention_backup_extra_pending")
-        temporary.unlink()
-        _fsync_dir(directory)
-    if not target.exists() and not target.is_symlink():
-        if temporary.exists() and not temporary.is_symlink():
-            pending = _read_original(temporary, len(raw), allow_empty=True)
-            if pending != raw:
+    exists = directory.exists() or directory.is_symlink()
+    if exists:
+        directory = _safe_path(directory, directory=True)
+    with ExitStack() as descriptors:
+        if not exists or not any(directory.iterdir()):
+            # Open before metadata changes so this descriptor observes their
+            # writeback errors. An empty failed initialization is rewritten;
+            # registered or unknown contents are never removed here.
+            parent_fd = os.open(directory.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            descriptors.callback(os.close, parent_fd)
+            if exists:
+                old_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                try:
+                    directory.rmdir()  # Refuses a concurrent nonempty directory.
+                    directory.mkdir(mode=0o700)
+                finally:
+                    os.close(old_fd)
+            else:
+                directory.mkdir(mode=0o700)
+            os.fsync(parent_fd)
+        directory = _safe_path(directory, directory=True)
+        directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        descriptors.callback(os.close, directory_fd)
+        target = directory / (digest + ".zip")
+        temporary = directory / (digest + ".zip.pending")
+        published = target.exists() or target.is_symlink()
+        if published:
+            saved = _read_original(target, len(raw))
+            if saved != raw or sha256(saved) != expected_hash:
+                raise ContractError("retention_backup_hash")
+        stale_fd = None
+        try:
+            if temporary.exists() or temporary.is_symlink():
+                pending = _read_original(temporary, len(raw), allow_empty=True)
                 if not raw.startswith(pending):
                     raise ContractError("retention_backup_conflict")
-                # Retrying under the original locks may discard only this
-                # incomplete prefix of the still-retained original archive.
+                # Keep the old inode alive until the new one exists. A later
+                # successful fsync of a previously failed inode is not a rewrite.
+                stale_fd = os.open(temporary, os.O_RDONLY | os.O_NOFOLLOW)
                 temporary.unlink()
-                _fsync_dir(directory)
-        if not temporary.exists() and not temporary.is_symlink():
             fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-            try:
-                with os.fdopen(fd, "wb", closefd=False) as f:
-                    f.write(raw); f.flush(); os.fsync(f.fileno())
-            finally:
-                os.close(fd)
-        prior = _read_original(temporary, len(raw))
-        if len(prior) != len(raw) or sha256(prior) != expected_hash:
-            raise ContractError("retention_backup_conflict")
-        # No replacement of an existing original, including on crash recovery.
-        os.link(temporary, target, follow_symlinks=False)
-        temporary.unlink()
-        _fsync_dir(directory)
-    # A complete existing copy may have survived flush but not file fsync.
-    # Synchronize the same descriptor used for readback before retiring SQL.
-    saved = _read_original(target, len(raw), sync=True)
-    if saved != raw or sha256(saved) != expected_hash:
-        raise ContractError("retention_backup_hash")
-    _fsync_dir(directory)
-    return target
+        finally:
+            if stale_fd is not None:
+                os.close(stale_fd)
+        try:
+            with os.fdopen(fd, "wb", closefd=False) as f:
+                f.write(raw); f.flush(); os.fsync(f.fileno())
+        finally:
+            os.close(fd)
+        # All callers hold the original locks and still have the complete SQL
+        # package. Registered recoveries never enter this writer. Validate the
+        # fresh copy on the descriptor synchronized before its publication.
+        saved = _read_original(temporary, len(raw), sync=True)
+        if saved != raw or sha256(saved) != expected_hash:
+            raise ContractError("retention_backup_hash")
+        if published:
+            os.replace(temporary, target)
+        else:
+            os.link(temporary, target, follow_symlinks=False)
+            temporary.unlink()
+        # Keep the descriptor opened before create/link/replace/unlink; opening
+        # it after publication could miss an earlier writeback error.
+        os.fsync(directory_fd)
+        return target
 
 
 def _additional_copy_bytes(directory, digest, size):
-    """After retention_usage validates copies under the original intake lock."""
-    if (directory / (digest + '.zip')).exists():
-        return 0
-    pending = directory / (digest + '.zip.pending')
-    return size - pending.stat().st_size if pending.exists() else size
+    """Reserve the full fresh inode while validated old copies still exist."""
+    return size
 
 
 def _consumer_absence(directory, digest):
