@@ -29,12 +29,17 @@ downloads, and never grants eligibility or an economic result.
 * The window may not touch a reserved (frozen validation) interval declared by
   the research runtime; the CLI requires --runtime holding an actual research
   configuration and refuses an overlap.
+* With --closed-days, use the periodic collector's immutable UTC day receipts
+  for the entire declared cohort and window. Funding uses the original page's
+  exact marks, including distinct events at the same timestamp. An absent
+  symbol-day stays uncovered and stops this cohort from being ranked.
 * Reads a manifest written by atomic rename and verifies every original by
   size and SHA-256, so it takes no acquisition lock and never blocks a
   running collector.
 """
 
 import argparse
+from datetime import datetime, timezone
 import json
 import math
 import sys
@@ -83,20 +88,83 @@ def _proven(acquired, clock):
     return out
 
 
-def load(root, *, start=None, end=None, symbols=None, reserved=None):
-    state = P.load_manifest(root)
-    cfg = state["config"]
-    lo = P.clock(start or cfg["start"]) // HOUR * HOUR
-    hi = P.clock(end or cfg["end"]) // HOUR * HOUR
+def _window(start, end, reserved):
+    lo = P.clock(start) // HOUR * HOUR
+    hi = P.clock(end) // HOUR * HOUR
     if hi <= lo:
         raise ValueError("panel_window")
     if reserved:
-        from datetime import datetime, timezone
         from continuing_plan import research_reserved_overlap
         span = tuple(datetime.fromtimestamp(x / 1000, timezone.utc) for x in (lo, hi))
         hit = research_reserved_overlap(reserved, [span])
         if hit is not None:
             raise ValueError("panel_reserved_window:" + hit)
+    return lo, hi
+
+
+def _report(lo, hi, symbols, reserved):
+    return dict(schema="QF_PIT_PANEL_LOAD_V1", window=[lo, hi], hours=(hi - lo) // HOUR,
+                discovered=len(symbols), uncovered=[], no_candles=[], kept=[],
+                settlement_mark=dict(mark_candle=0, contract_candle=0, missing_cost_unknown=0),
+                reserved_checked=reserved is not None,
+                scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
+
+
+def load_closed_days(root, *, start, end, symbols, reserved=None):
+    """Load the published half-open UTC window without contacting the exchange."""
+    if not symbols or len(set(symbols)) != len(symbols):
+        raise ValueError("panel_closed_day_cohort")
+    universe = sorted(symbols)
+    lo, hi = _window(start, end, reserved)
+    day_ms = 24 * HOUR
+    now = datetime.now(timezone.utc)
+    if (P.clock(start) != lo or P.clock(end) != hi or lo % day_ms or hi % day_ms
+            or hi > int(now.timestamp() * 1000) // day_ms * day_ms):
+        raise ValueError("panel_closed_day_window")
+    ms = np.arange(lo, hi, HOUR, dtype=np.int64)
+    shape = (ms.size, len(universe))
+    opn, close, qvol = (np.full(shape, np.nan) for _ in range(3))
+    known = np.zeros(shape, dtype=bool)
+    report = _report(lo, hi, universe, reserved)
+    report["source"] = "PUBLISHED_CLOSED_UTC_DAYS"
+    report["closed_day_receipts"] = []
+    report["settlement_mark"]["exact"] = 0
+    funding = []
+    for col, sym in enumerate(universe):
+        times, rates, marks = [], [], []
+        seen = False
+        for left in range(lo, hi, day_ms):
+            day = datetime.fromtimestamp(left / 1000, timezone.utc).date().isoformat()
+            original = P.read_closed_day(root, day, sym, now=now)
+            if original is None:
+                report["uncovered"].append(dict(symbol=sym, state="NOT_PUBLISHED",
+                                                start_ms=left, end_ms=left + day_ms))
+                continue
+            pages, receipt_sha = original
+            offset = (left - lo) // HOUR
+            candles = np.asarray([(r[1], r[4], r[7]) for r in pages["klines"]], dtype=float)
+            events = pages["fundingRate"]
+            cost_values = np.asarray([(r["fundingRate"], r["markPrice"]) for r in events], dtype=float)
+            if (not np.isfinite(candles).all() or (candles[:, :2] <= 0).any() or (candles[:, 2] < 0).any()
+                    or not np.isfinite(cost_values).all() or (cost_values[:, 1] <= 0).any()):
+                raise ValueError("panel_closed_day_numeric_values")
+            opn[offset:offset + 24, col], close[offset:offset + 24, col], qvol[offset:offset + 24, col] = candles.T
+            known[offset:offset + 24, col] = True
+            times.extend(r["fundingTime"] for r in events)
+            rates.extend(cost_values[:, 0])
+            marks.extend(cost_values[:, 1])
+            report["settlement_mark"]["exact"] += len(events)
+            report["closed_day_receipts"].append(dict(day=day, symbol=sym, sha256=receipt_sha))
+            seen = True
+        report["kept" if seen else "no_candles"].append(sym)
+        funding.append((np.asarray(times, dtype=np.int64), np.asarray(rates), np.asarray(marks)))
+    return ms, opn, close, qvol, funding, known, report
+
+
+def load(root, *, start=None, end=None, symbols=None, reserved=None):
+    state = P.load_manifest(root)
+    cfg = state["config"]
+    lo, hi = _window(start or cfg["start"], end or cfg["end"], reserved)
     universe = sorted(symbols or state["symbols"])
     by = {}
     for task in state["tasks"].values():
@@ -106,11 +174,7 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
             by.setdefault((task["symbol"], task["kind"]), []).append(task)
     ms = np.arange(lo, hi, HOUR, dtype=np.int64)
     T = ms.size
-    report = dict(schema="QF_PIT_PANEL_LOAD_V1", window=[int(lo), int(hi)], hours=int(T),
-                  discovered=len(universe), uncovered=[], no_candles=[], kept=[],
-                  settlement_mark=dict(mark_candle=0, contract_candle=0, missing_cost_unknown=0),
-                  reserved_checked=reserved is not None,
-                  scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
+    report = _report(lo, hi, universe, reserved)
     cols = []
     for sym in universe:
         for kind in ("klines", "markPriceKlines", "fundingRate"):
@@ -182,6 +246,8 @@ def main(argv=None):
     p.add_argument("--start")
     p.add_argument("--end")
     p.add_argument("--symbols", nargs="+")
+    p.add_argument("--closed-days", action="store_true",
+                   help="read existing UTC day receipts for a declared window and cohort")
     p.add_argument("--runtime", required=True,
                    help="research runtime whose reserved (frozen validation) windows the panel must not touch")
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
@@ -194,10 +260,15 @@ def main(argv=None):
     # "checked" needs an actual research configuration, not just a path (Main 7250262473 on #875)
     if not Path(a.runtime).is_dir() or node_research(a.runtime) is None:
         raise SystemExit("panel_runtime_without_research_configuration")
-    ms, opn, close, qvol, funding, cost_known, report = load(
+    if a.closed_days and not (a.start and a.end and a.symbols):
+        p.error("--closed-days requires --start, --end and --symbols")
+    reader = load_closed_days if a.closed_days else load
+    ms, opn, close, qvol, funding, cost_known, report = reader(
         a.root, start=a.start, end=a.end, symbols=a.symbols, reserved=research_reserved_windows(a.runtime))
     out = dict(load=report)
-    if opn.shape[1] and opn.shape[0] > a.warmup_hours + 1:
+    if a.closed_days and (report["uncovered"] or opn.shape[0] <= a.warmup_hours + 1):
+        out.update(best=None, status="WAIT_CLOSED_DAY_COHORT" if report["uncovered"] else "WAIT_WARMUP")
+    elif opn.shape[1] and opn.shape[0] > a.warmup_hours + 1:
         kw = dict(start=a.warmup_hours, end=opn.shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps,
                   min_n=a.min_n, cost_known=cost_known)
         grid = V.default_grid()

@@ -1,7 +1,9 @@
 """PIT acquisition root -> panel arrays. Synthetic archives are engineering inputs, never alpha evidence."""
 
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -225,6 +227,59 @@ class Load(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         return str(self.root.parent)
+
+    def publish_day(self, day, symbols):
+        def response(url):
+            parsed = urlsplit(url)
+            q = parse_qs(parsed.query)
+            left, symbol = int(q["startTime"][0]), q["symbol"][0]
+            if parsed.path.endswith("/fundingRate"):
+                return P.canonical([dict(symbol=symbol, fundingTime=left + 1,
+                                         fundingRate=rate, markPrice=mark, rateType=kind)
+                                    for rate, mark, kind in [("0.001", "117", "Regular"),
+                                                            ("0.002", "119", "Special")]])
+            return P.canonical([[t, "10", "12", "8", "11", "5", t + H - 1, "71", 1, "0", "0", "0"]
+                                for t in range(left, left + 24 * H, H)])
+        self.assertTrue(P.collect_closed_day(self.root, day, symbols, read=response)["complete"])
+
+    def test_published_closed_day_uses_exact_settlement_marks_and_both_event_types(self):
+        self.publish_day("2025-01-01", ["AAAUSDT", "BBBUSDT"])
+        ms, opn, close, volume, funding, known, report = L.load_closed_days(
+            self.root, start="2025-01-01T00:00:00Z", end="2025-01-02T00:00:00Z", symbols=["BBBUSDT", "AAAUSDT"])
+        self.assertEqual(opn.shape, (24, 2))
+        self.assertTrue(known.all() and (opn == 10).all() and (close == 11).all() and (volume == 71).all())
+        self.assertEqual(report["settlement_mark"]["exact"], 4)
+        self.assertEqual(report["kept"], ["AAAUSDT", "BBBUSDT"])
+        self.assertEqual(report["uncovered"], [])
+        self.assertEqual(funding[0][0].tolist(), [ms[0] + 1, ms[0] + 1])
+        self.assertEqual(funding[0][2].tolist(), [117.0, 119.0])
+        self.assertAlmostEqual(V._cum(funding, "fpu")[0][1][-1], 0.355)
+        receipt = self.root / "closed-days/2025-01-01/AAAUSDT.json"
+        value = json.loads(receipt.read_bytes())
+        pin = Path(value["originals"]["fundingRate"]["path"])
+        pin.write_bytes(b"[]")
+        with self.assertRaisesRegex(ValueError, "pit_pin_changed"):
+            L.load_closed_days(self.root, start="2025-01-01T00:00:00Z", end="2025-01-02T00:00:00Z",
+                               symbols=["AAAUSDT"])
+
+    def test_closed_day_unpublished_symbol_preserves_the_cohort_and_suppresses_ranking(self):
+        self.publish_day("2025-01-01", ["AAAUSDT"])
+        result = io.StringIO()
+        with redirect_stdout(result):
+            L.main(["--root", str(self.root), "--runtime", self.declared_runtime(), "--closed-days",
+                    "--start", "2025-01-01T00:00:00Z", "--end", "2025-01-02T00:00:00Z",
+                    "--symbols", "AAAUSDT", "BBBUSDT", "--warmup-hours", "1"])
+        report = json.loads(result.getvalue())
+        self.assertEqual((report["status"], report["best"], report["load"]["discovered"]),
+                         ("WAIT_CLOSED_DAY_COHORT", None, 2))
+        self.assertEqual(report["load"]["uncovered"][0]["symbol"], "BBBUSDT")
+        self.assertNotIn("rows", report)
+
+    def test_closed_day_reader_respects_existing_training_seal(self):
+        left = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        with self.assertRaisesRegex(ValueError, "panel_reserved_window:reserved"):
+            L.load_closed_days(self.root, start=left.isoformat(), end=(left+timedelta(days=2)).isoformat(),
+                               symbols=["AAAUSDT"], reserved={"reserved": (left, left+timedelta(hours=1))})
 
     def test_cli_screens_the_root_and_reports_the_denominator(self):
         import contextlib, json

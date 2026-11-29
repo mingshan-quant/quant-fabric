@@ -415,34 +415,66 @@ def _validate_closed_day(raw, kind, symbol, left, right):
     return len(rows)
 
 
-def _closed_day(folder, day, symbols, read, *, now=None):
-    now = datetime.now(timezone.utc) if now is None else now
+def _closed_day_bounds(day, now):
     if (not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day) or now.tzinfo is None
             or date.fromisoformat(day) >= now.astimezone(timezone.utc).date()):
         raise ValueError('pit_day_not_closed_utc')
+    left = clock(day + 'T00:00:00Z')
+    return left, left + 86_400_000
+
+
+def _closed_day_url(kind, symbol, left, right):
+    query = dict(symbol=symbol, startTime=left, endTime=right-1, limit=200 if kind == 'fundingRate' else 24)
+    if kind != 'fundingRate':
+        query['interval'] = '1h'
+    return 'https://fapi.binance.com/fapi/v1/' + kind + '?' + urllib.parse.urlencode(query)
+
+
+def read_closed_day(root, day, symbol, *, now=None):
+    """Read one atomic day receipt and its pre-existing verified public pages."""
+    folder = Path(root).resolve()
+    left, right = _closed_day_bounds(day, datetime.now(timezone.utc) if now is None else now)
+    if not SYMBOL.fullmatch(symbol):
+        raise ValueError('pit_day_symbols')
+    target = folder / 'closed-days' / day / (symbol + '.json')
+    expected = dict(schema='QF_PIT_CLOSED_DAY_V1', symbol=symbol, start_ms=left, end_ms=right)
+    if target.resolve() != target:
+        raise ValueError('pit_day_receipt_path')
+    try:
+        wire = target.read_bytes()
+    except FileNotFoundError:
+        return None
+    receipt = json.loads(wire)
+    if receipt.get('identity') != expected or set(receipt.get('originals', {})) != set(KINDS):
+        raise ValueError('pit_day_receipt_identity')
+    pages = {}
+    for kind, pin in receipt['originals'].items():
+        if (Path(pin['path']) != folder / 'objects' / (pin['sha256'] + '.json')
+                or not re.fullmatch(r'[0-9a-f]{64}', pin['sha256'])
+                or pin['url'] != _closed_day_url(kind, symbol, left, right)):
+            raise ValueError('pit_day_original_scope')
+        raw = pinned(pin)
+        if _validate_closed_day(raw, kind, symbol, left, right) != pin['rows']:
+            raise ValueError('pit_day_receipt_rows')
+        pages[kind] = json.loads(raw)
+    return pages, digest(wire)
+
+
+def _closed_day(folder, day, symbols, read, *, now=None):
+    now = datetime.now(timezone.utc) if now is None else now
+    left, right = _closed_day_bounds(day, now)
     if not symbols or len(set(symbols)) != len(symbols) or any(not SYMBOL.fullmatch(s) for s in symbols):
         raise ValueError('pit_day_symbols')
-    left = clock(day + 'T00:00:00Z')
-    right = left + 86_400_000
     statuses = {}
     for symbol in symbols:
         target = folder / 'closed-days' / day / (symbol + '.json')
         expected = dict(schema='QF_PIT_CLOSED_DAY_V1', symbol=symbol, start_ms=left, end_ms=right)
-        if target.exists():
-            receipt = json.loads(target.read_bytes())
-            if (receipt.get('identity') != expected or set(receipt.get('originals', {})) != set(KINDS)):
-                raise ValueError('pit_day_receipt_identity')
-            for kind, pin in receipt['originals'].items():
-                if (_validate_closed_day(pinned(pin), kind, symbol, left, right) != pin['rows']):
-                    raise ValueError('pit_day_receipt_rows')
+        if read_closed_day(folder, day, symbol, now=now) is not None:
             statuses[symbol] = {'state': 'ACQUIRED', 'reused': True}
             continue
         pins = {}
         for kind in KINDS:
-            query = dict(symbol=symbol, startTime=left, endTime=right-1, limit=200 if kind == 'fundingRate' else 24)
-            if kind != 'fundingRate':
-                query['interval'] = '1h'
-            url = 'https://fapi.binance.com/fapi/v1/' + kind + '?' + urllib.parse.urlencode(query)
+            url = _closed_day_url(kind, symbol, left, right)
             try:
                 raw = read(url)
                 count = _validate_closed_day(raw, kind, symbol, left, right)
