@@ -192,3 +192,93 @@ class Counting(unittest.TestCase):
         self.assertFalse(B.fdr_power(8, need - 1, 0.05, "by")["any_can_survive"])
         self.assertTrue(B.fdr_power(8, 199, 0.05, "bh")["any_can_survive"])
         self.assertEqual(B.fdr_power(0, 199, 0.05)["m"], 0)
+
+
+class Clusters(unittest.TestCase):
+    M = B.MONDAY + 3_600_000          # one hour after a UTC Monday 00:00
+
+    def wk(self, xs, start=0):
+        return [(self.M + (start + k) * B.WEEK, float(x)) for k, x in enumerate(xs)]
+
+    def test_negated_and_scaled_paths_fold_distinct_paths_stay(self):
+        base = [1.0, -2.0, 3.0, 0.5, -1.0]
+        paths = [(5.0, "a", self.wk(base)), (4.0, "b", self.wk([-x for x in base])),
+                 (3.0, "c", self.wk([2 * x for x in base])), (2.0, "d", self.wk([0.3, 0.3, -0.2, 2.0, 1.5]))]
+        label, weeks, ok = B.clusters(paths, 0.7)
+        self.assertTrue(ok)
+        self.assertEqual(weeks, 5)
+        self.assertEqual(label[0], label[1])
+        self.assertEqual(label[0], label[2])
+        self.assertNotEqual(label[0], label[3])
+        self.assertEqual(len(set(label)), 2)
+
+    def test_week_starts_monday_utc_and_books_at_exit(self):
+        sunday = B.MONDAY + 6 * 86_400_000 + 3_600_000
+        monday = B.MONDAY + B.WEEK + 3_600_000
+        _, weeks, _ = B.clusters([(0.0, "a", [(sunday, 1.0), (monday, 1.0)])], 0.7)
+        self.assertEqual(weeks, 2)                       # Sunday and next Monday are different weeks
+        thursday = B.MONDAY + 3 * 86_400_000
+        wednesday = thursday - 3_600_000
+        _, weeks, _ = B.clusters([(0.0, "a", [(wednesday, 1.0), (thursday, 1.0)])], 0.7)
+        self.assertEqual(weeks, 1)                       # the old epoch (Thursday) boundary is gone
+
+    def test_two_weeks_do_not_merge_distinct_paths_but_identical_ones_merge(self):
+        paths = [(3.0, "a", self.wk([1, 2])), (2.0, "b", self.wk([-100, 100])),
+                 (1.0, "c", self.wk([0, 0])), (1.0, "d", self.wk([0, 0])), (0.5, "e", self.wk([-1, -2]))]
+        label, weeks, ok = B.clusters(paths, 0.7)
+        self.assertFalse(ok)
+        self.assertNotEqual(label[0], label[1])          # |corr| = 1 with two points is not evidence
+        self.assertEqual(label[2], label[3])             # identical flat paths are one group
+        self.assertEqual(label[0], label[4])             # exact mirror is one group
+        self.assertEqual(len(set(label)), 3)
+
+    def test_grouping_is_invariant_to_input_order(self):
+        A, Bv = [1, -1, 1, -1], [1, 1, -1, -1]
+        C = [x + y for x, y in zip(A, Bv)]
+        items = [(0.0, "qa", self.wk(A)), (0.0, "qb", self.wk(Bv)), (0.0, "qc", self.wk(C))]
+        counts = set()
+        import itertools
+        for perm in itertools.permutations(items):
+            label, _, _ = B.clusters(list(perm), 0.7)
+            groups = {}
+            for (_, key, _), c in zip(perm, label):
+                groups.setdefault(c, set()).add(key)
+            counts.add(frozenset(frozenset(g) for g in groups.values()))
+        self.assertEqual(len(counts), 1)
+
+    def test_cluster_threshold_must_be_finite_and_in_unit_interval(self):
+        # Main 7262735871 on #906: -1 gave 1 group and NaN gave every path its own group, both exiting 0.
+        paths = [(1.0, "a", self.wk([1, 2, 3])), (0.5, "b", self.wk([3, 1, 2]))]
+        for bad in (-1, -0.01, 1.01, float("nan"), float("inf"), float("-inf"), "x", None):
+            with self.assertRaises(ValueError):
+                B.clusters(paths, bad)
+            with self.assertRaises(ValueError):
+                B.batch("/nonexistent", windows=[W1], pools=[POOL], **dict(KW, cluster_rho=bad))
+        base = ["--root", "/nonexistent", "--runtime", "/nonexistent", "--start", "2025-01-02T00:00:00Z",
+                "--end", "2025-01-03T12:00:00Z", "--pool", *POOL]
+        for bad in ("-1", "nan", "inf", "1.5"):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as e:
+                B.main(base + ["--cluster-rho", bad])
+            self.assertEqual(e.exception.code, 2)        # argparse refuses before runtime checks
+            self.assertIn("cluster_rho_", err.getvalue())
+        with self.assertRaises(SystemExit) as e:          # a valid value passes parsing, then the runtime check
+            B.main(base + ["--cluster-rho", "0.7"])
+        self.assertEqual(str(e.exception), "panel_runtime_without_research_configuration")
+        for ok in (0, 0.0, 0.7, 1, "0.7"):
+            self.assertEqual(B.valid_cluster_rho(ok), float(ok))
+        self.assertEqual(B.clusters(paths, 0.7)[0], B.clusters(paths)[0])
+
+    def test_batch_reports_clusters_not_above_effective_tests(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t).resolve() / "inputs"
+            src = Fixture()
+            P.initialize(root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+            P.discover(root, requests=100, read=src.read)
+            P.collect(root, files=1000, read=src.read)
+            out = B.batch(root, windows=[W1, W2], pools=[POOL], **KW)
+        c = out["counts"]
+        self.assertNotIn("independent_clusters", c)
+        self.assertGreaterEqual(c["batch_window_clusters"], 1 if c["effective_tests"] else 0)
+        self.assertLessEqual(c["batch_window_clusters"], c["effective_tests"])
+        self.assertTrue(all("trace" not in r for f in out["families"] for r in f["rows"]))
