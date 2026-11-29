@@ -82,6 +82,44 @@ class Load(unittest.TestCase):
     def collect_all(self):
         P.collect(self.root, files=1000, read=self.src.read)
 
+    def test_opt_in_price_feature_archives_keep_signed_values_and_lag_exactly_one_hour(self):
+        start, end = "2025-01-01T00:00:00Z", "2025-01-02T00:00:00Z"
+        stamp = P.clock(start)
+        kind = "premiumIndexKlines"
+        fixture = Fixture()
+        public_read = fixture.read
+
+        def read(url):
+            if kind not in url or not url.startswith(P.ARCHIVE):
+                return public_read(url)
+            key = unquote(url.removeprefix(P.ARCHIVE)).removesuffix(".CHECKSUM")
+            name = Path(key).name
+            raw = io.BytesIO()
+            values = ["-0.002", "0", "0.003"]
+            rows = [f"{stamp+i*H},{price},{price},{price},{price},0,{stamp+(i+1)*H-1},0,0,0,0,0"
+                    for i, price in enumerate(values)]
+            with zipfile.ZipFile(raw, "w") as target:
+                target.writestr(name.removesuffix(".zip") + ".csv", "\n".join(rows))
+            zip_body = raw.getvalue()
+            return (P.digest(zip_body) + "  " + name + "\n").encode() if url.endswith(".CHECKSUM") else zip_body
+
+        with tempfile.TemporaryDirectory() as root:
+            original = P.load_manifest(self.root)
+            self.assertNotIn("price_features", original["config"])
+            P.initialize(root, start, end, candle_archive="daily", price_features=[kind, "indexPriceKlines"])
+            P.discover(root, read=read)
+            P.collect(root, files=5, symbols=["AAAUSDT"], read=read)
+            grid, values = L.load_price_feature_closes(root, start=start, end=end, symbols=["AAAUSDT"])
+            self.assertEqual(grid[0], stamp)
+            self.assertTrue(np.isnan(values[kind][0, 0]))
+            self.assertEqual(values[kind][1:4, 0].tolist(), [-0.002, 0, 0.003])
+            self.assertTrue(np.isnan(values[kind][4:, 0]).all())
+            self.assertGreater(values["indexPriceKlines"][1, 0], 0)
+            start_second = datetime.fromtimestamp((stamp + H) / 1000, timezone.utc)
+            with self.assertRaisesRegex(ValueError, "panel_reserved_window"):
+                L.load_price_feature_closes(root, start=start_second.isoformat(), end=end,
+                    symbols=["AAAUSDT"], reserved={"previous": (start_second - timedelta(hours=1), start_second)})
+
     def test_full_root_projects_every_symbol_with_listing_gap_and_disclosed_marks(self):
         self.collect_all()
         ms, opn, close, qvol, funding, known, rep = L.load(self.root, end="2025-01-03T12:00:00Z")
