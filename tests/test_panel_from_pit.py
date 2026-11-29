@@ -82,24 +82,35 @@ class Load(unittest.TestCase):
 
     def test_full_root_projects_every_symbol_with_listing_gap_and_disclosed_marks(self):
         self.collect_all()
-        ms, opn, close, qvol, funding, known, rep = L.load(self.root)
+        ms, opn, close, qvol, funding, known, rep = L.load(self.root, end="2025-01-03T12:00:00Z")
         self.assertEqual(rep["kept"], ["AAAUSDT", "BBBUSDT", "LATEUSDT"])
-        self.assertEqual((opn.shape, rep["uncovered"], rep["no_candles"]), ((72, 3), [], []))
-        self.assertTrue(known[:, :2].all())
-        # LATE's first settlement is 24 h after its funding archive starts: no proof before it
-        self.assertFalse(known[:24, 2].any())
-        self.assertTrue(known[25:, 2].all())             # the listing hour itself starts 1 ms before its first settlement
+        self.assertEqual((opn.shape, rep["uncovered"], rep["no_candles"]), ((60, 3), [], []))
+        # proof runs between observed settlements only; the clock beyond the window end proves its edge
+        self.assertFalse(known[0].any())                       # first settlement is 1 ms into hour 0
+        self.assertTrue(known[1:, :2].all())
+        self.assertFalse(known[:25, 2].any())                  # LATE: nothing before its first settlement
+        self.assertTrue(known[25:, 2].all())
         self.assertTrue(np.isnan(opn[:24, 2]).all() and np.isfinite(opn[24:, 2]).all())
         self.assertTrue(np.isfinite(opn[:, :2]).all())
         self.assertAlmostEqual(qvol[5, 0], 7 * close[5, 0])
-        self.assertEqual([f[0].size for f in funding], [9, 9, 6])
+        self.assertEqual([f[0].size for f in funding], [8, 8, 5])
         self.assertEqual(int(funding[0][0][0]), P.clock("2025-01-01T00:00:00Z") + 1)  # raw ms clock kept
         self.assertAlmostEqual(funding[0][2][0], 10.0 * 1.0005)                        # mark candle open
         self.assertAlmostEqual(funding[1][2][0], 20.0)                                  # contract fallback
-        self.assertEqual(rep["settlement_mark"], dict(mark_candle=15, contract_candle=9, missing_cost_unknown=0))
-        rows = V.screen(ms, opn, close, qvol, funding, [("mom", 2, 0, 4, 1 / 3), ("carry", 24, 0, 8, 1 / 3)],
-                        start=30, end=71, capital=600, fee_bps=15, min_n=3, cost_known=known)
-        self.assertTrue(all(r["status"] == "COMPLETE" and r["periods"] > 0 for r in rows))
+        self.assertEqual(rep["settlement_mark"], dict(mark_candle=13, contract_candle=8, missing_cost_unknown=0))
+        rows = V.screen(ms, opn, close, qvol, funding, [("mom", 2, 0, 4, 1 / 3), ("carry", 8, 0, 8, 1 / 3)],
+                        start=48, end=59, capital=600, fee_bps=15, min_n=3, cost_known=known)
+        self.assertTrue(all(r["status"] == "COMPLETE" and r["periods"] > 0 for r in rows), rows)
+
+    def test_proof_needs_two_observed_settlements_within_the_shorter_interval(self):
+        h = H
+        proven = lambda clock: [tuple(x) for x in L._proven([], {k * h: v * h for k, v in clock.items()})]
+        self.assertEqual(proven({0: 8, 8: 8, 16: 8}), [(0, 16 * h)])
+        # GPT 6101399556: 8h->4h clock change; a missed 4h settlement leaves the same visible input
+        self.assertEqual(proven({0: 8, 8: 4, 12: 4}), [(8 * h, 12 * h)])
+        # Main 7250549024: month edge, first settlement of the new month missing (16 h apart)
+        self.assertEqual(proven({-8: 8, 8: 8, 16: 8}), [(8 * h, 16 * h)])
+        self.assertEqual(proven({0: 8}), [])
 
     def test_half_downloaded_window_keeps_every_symbol_and_lists_the_uncovered_ranges(self):
         P.collect(self.root, files=4, read=self.src.read)
@@ -155,9 +166,9 @@ class Load(unittest.TestCase):
     def test_acquired_but_truncated_funding_archive_is_unknown_cost(self):
         # Main 7250262473 case 1: every funding task ACQUIRED, checksum good, tail day absent
         self.collect_all()
-        ms, opn, close, qvol, funding, known, full = L.load(self.root)
+        ms, opn, close, qvol, funding, known, full = L.load(self.root, end="2025-01-03T12:00:00Z")
         grid = [("mom", 2, 0, 4, 1 / 3)]
-        kw = dict(start=30, end=71, capital=600, fee_bps=15, min_n=3)
+        kw = dict(start=30, end=59, capital=600, fee_bps=15, min_n=3)
         self.assertEqual(V.screen(ms, opn, close, qvol, funding, grid, cost_known=known, **kw)[0]["status"],
                          "COMPLETE")
         t = tempfile.TemporaryDirectory()
@@ -168,10 +179,10 @@ class Load(unittest.TestCase):
         P.discover(root, requests=100, read=src.read)
         P.collect(root, files=1000, read=src.read)
         self.assertTrue(all(t["state"] == "ACQUIRED" for t in P.load_manifest(root)["tasks"].values()))
-        ms, opn, close, qvol, funding, known, rep = L.load(root)
+        ms, opn, close, qvol, funding, known, rep = L.load(root, end="2025-01-03T12:00:00Z")
         self.assertEqual([f[0].size for f in funding], [6, 6, 3])
         # proof ends at the last observed settlement (Jan 2 16:00:00.001); a fixed clock is not assumed
-        self.assertTrue(known[:40, :2].all())
+        self.assertTrue(known[1:40, :2].all())
         self.assertFalse(known[40:].any())
         row = V.screen(ms, opn, close, qvol, funding, grid, cost_known=known, **kw)[0]
         self.assertEqual(row["status"], "INCOMPLETE")

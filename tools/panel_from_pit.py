@@ -13,11 +13,12 @@ downloads, and never grants eligibility or an economic result.
 * Hours a symbol has no candle for stay NaN; the screen then treats an exit
   there as UNKNOWN (INCOMPLETE), never as a fill at an earlier price.
 * `cost_known[t, j]` is True only for hours whose funding is proven by the
-  settlement clock itself (`_proven`): consecutive observed settlements at most
-  one declared interval apart, or a first/last settlement within one interval
-  of its ACQUIRED task's edge. A truncated archive, a non-ACQUIRED or empty
-  funding task, or a settlement with neither a mark nor a contract candle
-  open leaves its hours unknown. A leg held across such an hour is INCOMPLETE and a
+  settlement clock itself (`_proven`): only between consecutive observed
+  settlements at most min(both declared intervals) apart. Before the first and
+  after the last observed settlement, across a month edge with a missing
+  settlement, a truncated archive, a non-ACQUIRED or empty funding task, or a
+  settlement with neither a mark nor a contract candle open, hours stay unknown.
+  Exact REST settlement pages (research_funding_clock) remain the native path. A leg held across such an hour is INCOMPLETE and a
   carry signal whose lookback touches one is NaN, so an unproven settlement is
   never charged as zero.
 * The monthly funding archive carries settlement time and rate only. The mark
@@ -60,35 +61,26 @@ TOLERANCE_MS = 60_000
 
 
 def _proven(acquired, clock):
-    """Intervals in which no settlement can be missing, from the settlement clock itself.
+    """Intervals in which no settlement can be missing, from observed settlements only.
 
-    ACQUIRED proves the archive bytes, not the settlement range (Main 7250262473 on
-    #875): a truncated archive still checks out. Between two observed settlements no
-    third one is missing when they are at most one declared interval apart; the
-    first (last) settlement proves back to its task start (forward to its task end)
-    the same way. Any longer gap, a non-ACQUIRED task or an empty task stays unproven.
+    ACQUIRED proves the archive bytes, not the settlement range (Main 7250262473).
+    Between two consecutive observed settlements a and b no third one is missing
+    only when b - a <= min(interval_a, interval_b) + tolerance: a missed settlement
+    m makes b - a exceed b - m (the period ending at b) and m - a (the period after a),
+    whichever of the two the archive's declared interval describes, so a change of
+    clock (GPT 6101399556) or a month edge (Main 7250549024) cannot hide one.
+    Nothing is proven before the first or after the last observed settlement, and
+    no task edge extends a proof. `acquired` is kept for the call signature.
     """
-    out = []
-    for task in acquired:
-        ts, te = task["start_ms"], task["end_ms"]
-        stamps = sorted(t for t in clock if ts <= t < te)
-        if not stamps:
-            continue
-        if stamps[0] - ts <= clock[stamps[0]] + TOLERANCE_MS:
-            out.append((ts, stamps[0]))
-        if te - stamps[-1] <= clock[stamps[-1]] + TOLERANCE_MS:
-            out.append((stamps[-1], te))
     stamps = sorted(clock)
+    out = []
     for a, b in zip(stamps, stamps[1:]):
-        if b - a <= max(clock[a], clock[b]) + TOLERANCE_MS:
-            out.append((a, b))
-    merged = []
-    for a, b in sorted(out):
-        if merged and a <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], b)
-        else:
-            merged.append([a, b])
-    return merged
+        if b - a <= min(clock[a], clock[b]) + TOLERANCE_MS:
+            if out and out[-1][1] == a:
+                out[-1][1] = b
+            else:
+                out.append([a, b])
+    return out
 
 
 def load(root, *, start=None, end=None, symbols=None, reserved=None):
@@ -108,7 +100,9 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
     universe = sorted(symbols or state["symbols"])
     by = {}
     for task in state["tasks"].values():
-        if task["symbol"] in universe and task["start_ms"] < hi and task["end_ms"] > lo:
+        # funding tasks just outside the window still prove the settlement clock at its edges
+        pad = 2 * 86_400_000 if task["kind"] == "fundingRate" else 0
+        if task["symbol"] in universe and task["start_ms"] < hi + pad and task["end_ms"] > lo - pad:
             by.setdefault((task["symbol"], task["kind"]), []).append(task)
     ms = np.arange(lo, hi, HOUR, dtype=np.int64)
     T = ms.size
@@ -121,8 +115,8 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
     for sym in universe:
         for kind in ("klines", "markPriceKlines", "fundingRate"):
             for task in sorted(by.get((sym, kind), []), key=lambda t: t["start_ms"]):
-                if task["state"] != "ACQUIRED":
-                    a, b = _span(task, lo, hi)
+                a, b = _span(task, lo, hi)
+                if task["state"] != "ACQUIRED" and a < b:
                     report["uncovered"].append(dict(symbol=sym, kind=kind, state=task["state"],
                                                     start_ms=int(a), end_ms=int(b)))
         grid = {}
