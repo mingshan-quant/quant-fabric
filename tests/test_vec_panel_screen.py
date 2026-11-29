@@ -1,0 +1,235 @@
+"""Panel screen: literal-loop equality plus the review counterexamples on #840."""
+
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import vec_panel_screen as v  # noqa: E402
+
+H = v.HOUR
+
+
+def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capital, fee_bps, min_n=6):
+    T, N = opn.shape
+    fee, equity, unknown, known = fee_bps / 1e4, float(capital), 0, 0.0
+    for r in range(start, end - R + 1, R):
+        if equity <= 0:
+            break
+        x, cand = r + R, []
+        for j in range(N):
+            if not math.isfinite(opn[r, j]) or r < 24:
+                continue
+            if not all(math.isfinite(qvol[t, j]) and qvol[t, j] > 0 for t in range(r - 24, r)):
+                continue
+            if kind in ("mom", "rev"):
+                i1, i0 = r - 1 - skip, r - 1 - skip - L
+                if i0 < 0:
+                    continue
+                s = close[i1, j] / close[i0, j] - 1
+                if not math.isfinite(s):
+                    continue
+                s = s if kind == "mom" else -s
+            else:
+                ev, rate, _ = funding[j]
+                vals = [rt for t, rt in zip(ev, rate) if ms[r] - L * H <= t < ms[r]]
+                if not vals:
+                    continue
+                s = -sum(vals)
+            cand.append((s, j))
+        if len(cand) < max(min_n, 2):
+            continue
+        if max(z[0] for z in cand) == min(z[0] for z in cand):
+            continue
+        k = max(1, int(np.floor(len(cand) * q)))
+        if 2 * k > len(cand):
+            continue
+        longs = [j for _, j in sorted(cand, key=lambda z: (-z[0], z[1]))[:k]]
+        shorts = [j for _, j in sorted((z for z in cand if z[1] not in longs), key=lambda z: (z[0], z[1]))[:k]]
+        net = 0.0
+        for group, side in ((longs, 1.0), (shorts, -1.0)):
+            for j in group:
+                p0, p1 = opn[r, j], opn[x, j]
+                if not math.isfinite(p1):
+                    unknown += 1
+                    continue
+                qty = equity / 2 / len(group) / p0
+                ev, rate, mark = funding[j]
+                f = sum(rt * mk for t, rt, mk in zip(ev, rate, mark) if ms[r] < t <= ms[x])
+                net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
+        if unknown:
+            return None, known + net, unknown
+        known += net
+        equity += net
+    return equity - capital, known, unknown
+
+
+import pytest
+
+
+@pytest.mark.parametrize("gaps", [False, True])
+def test_panel_equals_literal(gaps):
+    data = v.synthetic(T=1400, N=22, seed=5, gaps=gaps)
+    cases = [("mom", 24, 0, 24, 0.2), ("mom", 168, 24, 168, 1 / 3), ("rev", 72, 0, 24, 0.2),
+             ("carry", 72, 0, 24, 0.2), ("carry", 168, 0, 168, 1 / 3)]
+    kw = dict(start=400, end=1399, capital=600.0, fee_bps=15.0)
+    res = v.screen(*data, cases, **kw)
+    for c, r in zip(cases, res):
+        want, known, unknown = literal(*data, *c, **kw)
+        assert r["periods"] > 0, c
+        assert r["unknown_legs"] == unknown, c
+        assert (r["net_usdt"] is None) == (want is None), c
+        if want is not None:
+            assert math.isclose(r["net_usdt"], want, rel_tol=1e-9, abs_tol=1e-7), (c, r["net_usdt"], want)
+        assert math.isclose(r["known_net_usdt"], known, rel_tol=1e-9, abs_tol=1e-7), c
+        assert gaps or r["status"] == "COMPLETE", c
+
+
+def _two_coins(T=80):
+    ms = np.arange(T, dtype=np.int64) * H
+    opn = np.full((T, 2), 100.0)
+    close = opn.copy()
+    qvol = np.ones((T, 2))
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    return ms, opn, close, qvol, [empty, empty]
+
+
+def test_equity_is_not_refilled_after_loss():
+    ms, opn, close, qvol, fund = _two_coins()
+    close[:30, 0], close[:30, 1], close[24] = 90.0, 110.0, 100.0   # coin 1 strong -> long 1, short 0
+    opn[40:, 1], opn[40:, 0] = 10.0, 190.0           # period 1: both legs lose 270 of 300
+    close[39, 1] = 105.0                              # period 2: long coin 1 again
+    opn[50:, 1] = 20.0                                # period 2: long doubles
+    res = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, 0.5)], start=30, end=79,
+                   capital=600.0, fee_bps=0.0, min_n=2)[0]
+    # with 60 left the long gets 30 (+30); a refilled 600 would give +300
+    assert math.isclose(res["net_usdt"], -510.0), res
+    assert res["periods"] == 2 and not res["ruined"]      # periods 3-4 tie on every score -> no book
+
+
+def test_missing_exit_price_is_unknown_not_filled_from_earlier_close():
+    ms, opn, close, qvol, fund = _two_coins()
+    close[:30, 1], close[24] = 110.0, 100.0
+    opn[40, 1] = np.nan                               # halted at the exit bar, back at bar 41
+    close[39, 1] = 125.0
+    res = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, 0.5)], start=30, end=41,
+                   capital=600.0, fee_bps=0.0, min_n=2)[0]
+    assert res["unknown_legs"] == 1 and res["net_usdt"] is None and res["status"] == "INCOMPLETE"
+
+
+def test_carry_signal_ignores_settlement_after_decision_open():
+    ms, opn, close, qvol, _ = _two_coins()
+    r = 40
+    early = np.array([ms[r] - 8 * H]), np.array([0.0010]), np.array([100.0])
+    # coin 0's settlement lands 8 ms after the decision open: unknowable at ms[r]
+    late = np.array([ms[r] - 8 * H, ms[r] + 8]), np.array([0.0001, 0.0500]), np.array([100.0, 145.93])
+    s = v.signal("carry", 24, 0, ms, close, [late, early])
+    assert s[r, 0] > s[r, 1]                          # coin 0 still the lower trailing funding
+    # and the late event is charged at its own mark to a leg held over it
+    res = v.screen(ms, opn, close, qvol, [late, early], [("carry", 24, 0, 8, 0.5)], start=r, end=48,
+                   capital=600.0, fee_bps=0.0, min_n=2)[0]
+    assert math.isclose(res["net_usdt"], -(300 / 100.0) * 0.05 * 145.93)
+
+
+def test_duplicate_hypothesis_leaves_null_unchanged():
+    data = v.synthetic(T=600, N=8, seed=7)
+    grid = [("mom", 24, 0, 24, 0.25)]
+    kw = dict(start=168, end=599, capital=600.0, fee_bps=5.0)
+    x = v.family_max_null(*data, grid, draws=16, seed=123, **kw)
+    y = v.family_max_null(*data, grid * 2, draws=16, seed=123, **kw)
+    assert x == y
+
+
+def test_planted_momentum_beats_null_and_pure_noise_does_not():
+    grid = [("mom", L, 0, 168, 0.2) for L in (168, 336)] + [("rev", 168, 0, 168, 0.2)]
+    kw = dict(start=800, capital=600.0, fee_bps=5.0)
+    for drift, expect in ((0.004, "BEATS"), (0.0, "NOT")):
+        data = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift, gaps=False)
+        rows = v.screen(*data, grid, end=4999, **kw)
+        null = v.family_max_null(*data, grid, draws=40, seed=2, end=4999, **kw)
+        assert v.family_verdict(rows, null)[0] == expect, drift
+
+
+def test_unknown_leg_stops_account_path_and_family_verdict():
+    # GPT review 2026-11-28 21:59 on #840: an unpriced long must not free its capital
+    ms = np.arange(80, dtype=np.int64) * H
+    opn = np.full((80, 2), 100.0)
+    close, qvol = opn.copy(), np.ones((80, 2))
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    close[29] = [90.0, 110.0]
+    opn[40] = [80.0, np.nan]
+    close[49] = [90.0, 110.0]
+    opn[60] = [90.0, 110.0]
+    grid = [("mom", 5, 0, 10, 0.5), ("mom", 5, 0, 20, 0.5)]
+    rows = v.screen(ms, opn, close, qvol, [empty, empty], grid, start=30, end=61,
+                    capital=600.0, fee_bps=0.0, min_n=2)
+    assert rows[0]["status"] == "INCOMPLETE" and rows[0]["net_usdt"] is None
+    assert math.isclose(rows[0]["known_net_usdt"], 60.0) and rows[0]["periods"] == 1
+    assert v.family_verdict(rows, [0.0] * 20)[0] == "UNKNOWN"
+
+
+def test_carry_ranks_by_cumulative_rate_across_settlement_clocks():
+    # Main 6098002533: XLM 3 events mean -0.0000428 sum -0.0001285; WIF 6 events mean -0.0000355 sum -0.0002130
+    ms, opn, close, qvol, _ = _two_coins()
+    r = 40
+    xlm = (ms[r] - np.array([24, 16, 8]) * H, np.array([-0.0000428367] * 3), np.full(3, 100.0))
+    wif = (ms[r] - np.array([24, 20, 16, 12, 8, 4]) * H, np.full(6, -0.00021303 / 6), np.full(6, 100.0))
+    s = v.signal("carry", 24, 0, ms, close, [xlm, wif])
+    assert s[r, 1] > s[r, 0]            # WIF has the lower cumulative rate -> ranks as the long
+
+
+def test_book_ties_follow_native_argmax_argmin():
+    # GPT 7243004077 on #840: native QFHistoricalPanel uses argmax/argmin (first tie) and no target when all tie
+    ok = np.ones(3, dtype=bool)
+    for score, want in (([.1, .1, 0.], ([0], [2])), ([0., 0., 0.], None), ([.1, .2, .3], ([2], [0])),
+                        ([.3, .1, .1], ([0], [1]))):
+        got = v.book(np.array(score), ok, 1 / 3, 3)
+        if want is None:
+            assert got is None
+        else:
+            assert [list(x) for x in got] == [want[0], want[1]], (score, got)
+
+
+def test_book_sides_disjoint_when_a_tie_group_straddles_both_edges():
+    # GPT 6099364652 on #840: 10 coins, one big tie group, q=.2 and 1/3 put coin 1 (and 2) on both sides
+    s, ok = np.array([0., 1, 1, 1, 1, 1, 1, 1, 1, 2]), np.ones(10, dtype=bool)
+    for q, want in ((.2, ([9, 1], [0, 2])), (1 / 3, ([9, 1, 2], [0, 3, 4]))):
+        longs, shorts = v.book(s, ok, q, 10)
+        assert [list(longs), list(shorts)] == [want[0], want[1]], (q, longs, shorts)
+        assert not set(longs) & set(shorts)
+    assert v.book(s, ok, .6, 10) is None      # 2k > n: refuse rather than overlap
+
+
+def test_book_disjoint_random_ties_match_literal_rule():
+    rng = np.random.default_rng(7)
+    for _ in range(500):
+        n = int(rng.integers(2, 14))
+        s = rng.integers(0, 3, n).astype(float)
+        ok = rng.random(n) > .2
+        for q in (.2, 1 / 3, .5):
+            got = v.book(s, ok, q, 2)
+            cand = [(s[j], j) for j in range(n) if ok[j]]
+            if len(cand) < 2 or max(c[0] for c in cand) == min(c[0] for c in cand):
+                assert got is None
+                continue
+            k = max(1, int(np.floor(len(cand) * q)))
+            if 2 * k > len(cand):
+                assert got is None
+                continue
+            longs = [j for _, j in sorted(cand, key=lambda z: (-z[0], z[1]))[:k]]
+            shorts = [j for _, j in sorted((z for z in cand if z[1] not in longs), key=lambda z: (z[0], z[1]))[:k]]
+            assert [list(got[0]), list(got[1])] == [longs, shorts]
+            assert not set(got[0]) & set(got[1])
+
+
+def test_family_verdict_uses_rank_p_value_with_ties_against_observation():
+    rows = lambda b: [dict(net_usdt=b)]
+    null = [float(i) for i in range(20)]                       # B = 20
+    assert v.family_verdict(rows(18.5), null) == ("NOT", 2 / 21)   # old cut=18 said BEATS
+    assert v.family_verdict(rows(19.0), null) == ("NOT", 2 / 21)   # tie counts against
+    assert v.family_verdict(rows(20.0), null) == ("BEATS", 1 / 21)
+    assert v.family_verdict(rows(1.0), [0.0]) == ("NOT", 0.5)      # B=1 can never be significant
+    assert v.family_verdict(rows(1e9), [0.0] * 18)[0] == "NOT"     # 1/19 > .05
+    assert v.family_verdict(rows(1e9), [0.0] * 19)[0] == "BEATS"   # 1/20 == .05
