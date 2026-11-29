@@ -1,0 +1,460 @@
+"""Alpha factory: point-in-time operators, canonical grammar, equality with vec_panel_screen, diversity, null."""
+
+import io
+import json
+import math
+import sys
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pytest
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "tools"), str(HERE)]
+import alpha_factory as A  # noqa: E402
+import vec_panel_screen as V  # noqa: E402
+
+H = V.HOUR
+
+
+def _panel(T=420, N=7, seed=3):
+    rng = np.random.default_rng(seed)
+    ms = 1_700_000_000_000 // H * H + np.arange(T, dtype=np.int64) * H
+    close = 50 * np.exp(np.cumsum(rng.normal(0, 0.01, (T, N)), 0))
+    opn = np.vstack([close[:1], close[:-1]]) * (1 + rng.normal(0, 2e-4, (T, N)))
+    qvol = np.abs(rng.normal(1e6, 2e5, (T, N)))
+    qvol[rng.random((T, N)) < 0.01] = 0.0
+    close[rng.random((T, N)) < 0.005] = np.nan
+    high = close * (1 + np.abs(rng.normal(0, 0.004, (T, N))))
+    low = close * (1 - np.abs(rng.normal(0, 0.004, (T, N))))
+    funding = []
+    for j in range(N):
+        bars = np.arange(0, T, 4 if j % 3 == 0 else 8)
+        ev = ms[bars] + rng.integers(0, 9, bars.size)
+        rate = rng.normal(1e-4, 2e-4, bars.size)
+        rate[rng.random(bars.size) < 0.3] = 1e-4                   # plateaus at the default rate
+        if j == 1:                                                 # two settlements at one time
+            ev, rate = np.r_[ev, ev[bars.size // 2]], np.r_[rate, 5e-4]
+        funding.append((ev, rate, close[np.minimum(bars, T - 1), j] if j != 1 else np.r_[close[bars, j], 50.0]))
+    cost_known = rng.random((T, N)) > 0.02
+    return dict(ms=ms, opn=opn, close=close, qvol=qvol, funding=funding, cost_known=cost_known, high=high, low=low)
+
+
+def _perturb(p, r, seed=99):
+    rng = np.random.default_rng(seed)
+    q = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in p.items()}
+    T, N = q["close"].shape
+    for k in ("opn", "close", "high", "low"):
+        q[k][r:] = rng.uniform(1, 200, (T - r, N))
+        q[k][r:][rng.random((T - r, N)) < 0.1] = np.nan
+    q["qvol"][r:] = rng.uniform(0, 3e6, (T - r, N))
+    q["qvol"][r:][rng.random((T - r, N)) < 0.1] = 0.0
+    q["cost_known"][r:] = rng.random((T - r, N)) > 0.5
+    ms_r = q["ms"][r]
+    funding = []
+    for ev, rate, mark in p["funding"]:
+        keep = ev < ms_r
+        extra = ms_r + np.r_[0, rng.integers(0, (T - r) * H, 5)]   # one settles exactly at ms[r]
+        funding.append((np.r_[ev[keep], extra], np.r_[rate[keep], rng.normal(0, 1e-2, extra.size)],
+                        np.r_[mark[keep], rng.uniform(1, 9, extra.size)]))
+    q["funding"] = funding
+    return q
+
+
+def _mk(p):
+    return A.Panel(p["ms"], p["opn"], p["close"], p["qvol"], p["funding"], cost_known=p["cost_known"],
+                   high=p["high"], low=p["low"])
+
+
+def _operator_nodes():
+    fields = sorted(A.FIELDS)
+    nodes = []
+    for f in fields:
+        nodes += [f, ("sign", (f,), None), ("neg", (f,), None), ("cs_rank", (f,), None)]
+        for op in ("ts_mean", "ts_std", "delta", "ts_rank"):
+            nodes += [(op, (f,), d) for d in A.WINDOWS]
+    for i, f in enumerate(fields):
+        for g in fields[i + 1:]:
+            nodes += [("rank_mul", (f, g), None), ("rank_div", (f, g), None), ("rank_div", (g, f), None)]
+            nodes += [("ts_corr", (f, g), d) for d in A.WINDOWS]
+    return nodes
+
+
+# (a) ------------------------------------------------------------------------------------------------
+
+def test_no_lookahead_for_every_operator_window_and_enumerated_expression():
+    p = _panel()
+    nodes = _operator_nodes() + [A.parse(a.expr) for a in
+                                 A.enumerate_expressions(fields=set(A.FIELDS), both_signs=True)]
+    assert {n[0] for n in nodes if not isinstance(n, str)} == set(A.OPS)
+    base = _mk(p)
+    T = p["close"].shape[0]
+    for r in (200, 333, T - 1):
+        moved = _mk(_perturb(p, r))
+        for node in nodes:
+            a, b = base.eval(node), moved.eval(node)
+            np.testing.assert_array_equal(a[:r + 1], b[:r + 1], err_msg=A._text(node) + " r=%d" % r)
+    # not vacuous: data of hour r-1 does reach the value at r
+    r = 300
+    moved = _mk(_perturb(p, r - 1))
+    for f in ("ret_1h", "log_qvol", "rvol_24h", "hl_range"):
+        assert not np.array_equal(base.eval(f)[r], moved.eval(f)[r], equal_nan=True), f
+    q = _perturb(p, r)
+    ev, rate, mark = q["funding"][2]
+    q["funding"][2] = (np.r_[ev, p["ms"][r] - 1], np.r_[rate, 0.0123], np.r_[mark, 9.0])
+    q["cost_known"][:] = True
+    assert _mk(q).eval("funding_rate_last")[r, 2] == 0.0123
+
+
+def test_funding_last_uses_strictly_earlier_settlements_and_proven_coverage():
+    p = _panel(T=60, N=3)
+    ms = p["ms"]
+    p["funding"] = [(np.array([ms[10] + 3, ms[18] + 3]), np.array([1e-4, 3e-4]), np.array([1.0, 1.0])),
+                    (np.array([ms[10], ms[10]]), np.array([1e-4, 2e-4]), np.array([1.0, 1.0])),
+                    (np.array([], dtype=np.int64), np.array([]), np.array([]))]
+    p["close"][:] = 10.0
+    p["cost_known"][:] = True
+    p["cost_known"][29, 0] = False
+    f = _mk(p).eval("funding_rate_last")
+    assert np.isnan(f[10, 0]) and f[11, 0] == 1e-4 and f[18, 0] == 1e-4 and f[19, 0] == 3e-4
+    assert np.isnan(f[30, 0]) and f[31, 0] == 3e-4                  # unproven previous hour
+    assert math.isclose(f[11, 1], 3e-4) and np.isnan(f[:, 2]).all()  # same-time settlements add
+
+
+def test_rolling_operators_match_literal_windows():
+    p = _panel(T=200, N=4)
+    pan = _mk(p)
+    x = np.array(pan.eval("log_qvol"))
+    y = np.array(pan.eval("ret_1h"))
+    for d in (6, 24):
+        for t in (d + 5, 120, 199):
+            for j in range(4):
+                w, v = x[t - d + 1:t + 1, j], y[t - d + 1:t + 1, j]
+                if not (np.isfinite(w).all() and np.isfinite(v).all()):
+                    continue
+                assert math.isclose(A.ts_mean(x, d)[t, j], w.mean(), rel_tol=1e-12)
+                assert math.isclose(A.ts_std(x, d)[t, j], w.std(), rel_tol=1e-7)
+                assert math.isclose(A.ts_corr(x, y, d)[t, j], np.corrcoef(w, v)[0, 1], abs_tol=1e-8)
+                assert A.ts_rank(x, d)[t, j] == ((w < w[-1]).sum() + ((w == w[-1]).sum() + 1) / 2) / d
+    flat = np.full((50, 2), 1.5e-4)
+    flat[:10, 0] = 7e-3
+    assert (A.ts_std(flat, 6)[20:] == 0).all() and (A.ts_mean(flat, 6)[20:] == 1.5e-4).all()
+    assert np.isnan(A.ts_corr(flat, x[:50, :2], 6)[20:]).all()       # zero variance: undefined
+    r = A.cs_rank(np.array([[3.0, 1.0, 1.0, np.nan, 2.0]]))
+    np.testing.assert_array_equal(r, [[1.0, 0.375, 0.375, np.nan, 0.75]])
+
+
+# (b) ------------------------------------------------------------------------------------------------
+
+def _walk(node):
+    yield node
+    if not isinstance(node, str):
+        for a in node[1]:
+            yield from _walk(a)
+
+
+def test_enumeration_is_deterministic_distinct_and_canonical():
+    a, b = A.enumerate_expressions(), A.enumerate_expressions()
+    assert a == b and len(a) > 100
+    texts = [x.expr for x in a]
+    assert len(set(texts)) == len(texts)
+    assert {x.family for x in a} == set(A.FAMILIES)
+    for x in a:
+        node = A.parse(x.expr)
+        assert A._text(A.canonical(x.expr)) == x.expr
+        assert A.depth(node) <= 2 and "neg(neg(" not in x.expr
+        assert not A._is(node, "cs_rank") and not A._is(node, "sign")
+        assert A.lookback(node) <= 24 * 31
+        for n in _walk(node):
+            if not isinstance(n, str) and A.OPS[n[0]].commutative:
+                assert [A._text(c) for c in n[1]] == sorted(A._text(c) for c in n[1]), x.expr
+    other = A.enumerate_expressions(seed=7)
+    assert set(other) == set(a) and other != a
+    assert A.enumerate_expressions(10, seed=7) == other[:10]
+    assert {x.family for x in other[:len(A.FAMILIES)]} == set(A.FAMILIES)
+    assert "hl_range" not in "".join(texts)
+    assert any("hl_range" in x.expr for x in A.enumerate_expressions(fields=set(A.FIELDS)))
+
+
+def test_canonical_rules():
+    c = lambda s: A._text(A.canonical(s))
+    assert c("neg(neg(ret_1h))") == "ret_1h"
+    assert c("cs_rank(ts_mean(ret_1h,24))") == "ts_mean(ret_1h,24)"
+    assert c("neg(cs_rank(neg(ret_24h)))") == "ret_24h"
+    assert c("ts_mean(neg(ret_1h),24)") == "neg(ts_mean(ret_1h,24))"
+    assert c("ts_std(neg(ret_1h),24)") == "ts_std(ret_1h,24)"
+    assert c("rank_mul(ret_24h,log_qvol)") == c("rank_mul(log_qvol,ret_24h)") == "rank_mul(log_qvol,ret_24h)"
+    assert c("ts_corr(neg(ret_1h),log_qvol,24)") == "neg(ts_corr(log_qvol,ret_1h,24))"
+    assert c("ts_mean(cs_rank(cs_rank(ret_1h)),24)") == "ts_mean(cs_rank(ret_1h),24)"
+    for bad in ("ts_corr(ret_1h,ret_1h,24)", "rank_mul(ret_1h,ret_1h)", "rank_div(log_qvol,log_qvol)",
+                "sign(ret_1h)", "neg(cs_rank(sign(ret_1h)))", "ts_mean(ret_1h)", "foo(ret_1h)", "ret_1h)"):
+        with pytest.raises(ValueError):
+            A.canonical(bad)
+
+
+# (c) ------------------------------------------------------------------------------------------------
+
+KEYS = ("status", "legs", "periods", "unknown_legs", "ruined")
+
+
+def _same(mine, ref):
+    for k in KEYS:
+        assert mine[k] == ref[k], (k, mine, ref)
+    assert (mine["net_usdt"] is None) == (ref["net_usdt"] is None)
+    if ref["net_usdt"] is not None:
+        assert math.isclose(mine["net_usdt"], ref["net_usdt"], rel_tol=1e-9, abs_tol=1e-9)
+    assert math.isclose(mine["known_net_usdt"], ref["known_net_usdt"], rel_tol=1e-9, abs_tol=1e-9)
+
+
+@pytest.mark.parametrize("gaps", [False, True])
+def test_mom_and_rev_equal_vec_panel_screen(gaps):
+    data = V.synthetic(T=1400, N=22, seed=5, gaps=gaps)
+    kw = dict(start=400, end=1399, capital=600.0, fee_bps=15.0)
+    np.testing.assert_array_equal(A.Panel(*data).eval("ret_24h"), V.signal("mom", 24, 0, data[0], data[2], data[4]))
+    grid = [(k, 24, 0, R, 0.2) for k in ("mom", "rev") for R in (24, 168)]
+    ref = V.screen(*data, grid, **kw)
+    out = A.factory(*data, [("cs_rank(ret_24h)", "momentum"), ("neg(ret_24h)", "reversal")], q=0.2, min_n=6, **kw)
+    assert [r["expr"] for r in out["rows"]] == ["ret_24h"] * 2 + ["neg(ret_24h)"] * 2
+    assert all(r["redundancy"] == "NEW" for r in out["rows"])        # a mirror book is not a copy
+    for mine, r in zip(out["rows"], ref):
+        _same(mine, r)
+    assert gaps or all(r["status"] == "COMPLETE" for r in ref)
+    assert not gaps or any(r["status"] == "INCOMPLETE" for r in ref)
+
+
+def test_family_null_equals_vec_panel_screen_max_null_and_early_not():
+    data = V.synthetic(T=1600, N=20, seed=8, gaps=False)
+    kw = dict(start=400, end=1599, capital=600.0, fee_bps=15.0)
+    grid = [("mom", 24, 0, R, 0.2) for R in (24, 168)]
+    out = A.factory(*data, [("ret_24h", "momentum")], draws=7, seed=4, early_not=False, keep_null=True, **kw)
+    ref = V.family_max_null(*data, grid, draws=7, seed=4, **kw)
+    assert len(out["families"][0]["null"]) == 7
+    for m, r in zip(out["families"][0]["null"], ref):
+        assert math.isclose(m, r, rel_tol=1e-9, abs_tol=1e-9)
+    assert (out["families"][0]["verdict"], out["families"][0]["p"]) == V.family_verdict(V.screen(*data, grid, **kw), ref)
+    for drift in (0.0, 0.003):
+        data = V.synthetic(T=2500, N=24, seed=1, drift_signal=drift, gaps=False)
+        kw["end"] = 2499
+        rows = V.screen(*data, grid, **kw)
+        want = V.family_verdict_early_not(*data, grid, rows, draws=39, seed=1, **kw)
+        got = A.factory(*data, [("ret_24h", "momentum")], draws=39, seed=1, **kw)["families"][0]
+        assert [got[k] for k in ("verdict", "draws_used", "early")] == [want[k] for k in ("verdict", "draws_used", "early")]
+        for k in ("p", "p_low", "p_high"):
+            assert (got[k] is None and want[k] is None) or math.isclose(got[k], want[k]), (drift, k)
+
+
+def _engine_cases():
+    for gaps, holes in ((False, 2e-5), (True, 0.0)):
+        ms, opn, close, qvol, funding = V.synthetic(T=1500, N=18, seed=12, gaps=gaps)
+        yield ms, opn, close, qvol, funding, np.random.default_rng(0).random(opn.shape) >= holes
+
+
+def test_engine_equals_run_for_arbitrary_signals_relabelled_draws_and_cost_coverage():
+    statuses = set()
+    for ms, opn, close, qvol, funding, cost_known in _engine_cases():
+        statuses |= _engine_case(ms, opn, close, qvol, funding, cost_known)
+    assert statuses >= {"COMPLETE", "INCOMPLETE"}, statuses
+
+
+def _engine_case(ms, opn, close, qvol, funding, cost_known):
+    kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0)
+    exprs = ["ts_corr(log_qvol,ret_1h,24)", "neg(ts_rank(funding_rate_last,72))", "rank_div(rvol_24h,ts_mean(log_qvol,24))",
+             "ts_mean(sign(ret_1h),24)"]
+    out = A.factory(ms, opn, close, qvol, funding, [(e, "x%d" % i) for i, e in enumerate(exprs)], cost_known=cost_known,
+                    rebalances=(24, 168), min_n=5, q=1 / 3, **kw)
+    pan = A.Panel(ms, opn, close, qvol, funding, cost_known=cost_known)
+    rng = np.random.default_rng(5)
+    keys = [rng.random(opn.shape) for _ in range(3)]
+    statuses = set()
+    for row in out["rows"]:
+        sig = np.array(pan.eval(row["expr"]))
+        net, known, legs, periods, unknown, ruined = V.run(ms, opn, close, qvol, funding, kind=None, L=None, skip=None,
+                                                           R=row["rebalance"], q=1 / 3, min_n=5, sig=sig,
+                                                           cost_known=cost_known, **kw)
+        _same(row, dict(status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
+                        net_usdt=net, known_net_usdt=known, legs=legs, periods=periods, unknown_legs=unknown,
+                        ruined=ruined))
+        statuses.add(row["status"])
+        ok = V.eligible(opn, qvol)
+        book = A.Book(opn, ok, A._fpu_matrix(ms, funding), A._csum((~cost_known).astype(np.int64)),
+                      R=row["rebalance"], q=1 / 3, start=kw["start"], end=kw["end"], min_n=5, capital=600.0,
+                      fee_bps=10.0)
+        kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)
+        res = book.run(sig[book.rows], kr)
+        for b, k in enumerate(keys):
+            net = V.run(ms, opn, close, qvol, funding, kind=None, L=None, skip=None, R=row["rebalance"], q=1 / 3,
+                        min_n=5, sig=sig, keys=k, cost_known=cost_known, **kw)
+            assert bool(res["incomplete"][b]) == (net[0] is None)
+            assert res["periods"][b] == net[3] and res["unknown"][b] == net[4] and res["legs"][b] == net[2]
+            if net[0] is not None:
+                assert math.isclose(res["net"][b], net[0], rel_tol=1e-9, abs_tol=1e-9)
+    return statuses
+
+
+def test_vectorized_book_matches_book_on_random_ties():
+    rng = np.random.default_rng(7)
+    for _ in range(300):
+        n = int(rng.integers(2, 14))
+        s = rng.integers(0, 3, (6, n)).astype(float)
+        ok = rng.random((6, n)) > 0.2
+        s[rng.random((6, n)) < 0.1] = np.nan
+        for q in (0.2, 1 / 3, 0.5):
+            longs, shorts, booked, _ = A._books(s[None], ok & np.isfinite(s), q, 3)
+            for p in range(6):
+                want = V.book(s[p], ok[p], q, 3)
+                assert bool(booked[0, p]) == (want is not None)
+                if want is not None:
+                    assert list(np.flatnonzero(longs[0, p])) == sorted(want[0])
+                    assert list(np.flatnonzero(shorts[0, p])) == sorted(want[1])
+
+
+# (d) ------------------------------------------------------------------------------------------------
+
+def test_redundancy_marks_a_scaled_copy_and_keeps_a_mirror_or_independent_signal():
+    rng = np.random.default_rng(1)
+    sig = rng.normal(size=(60, 25))
+    ok = rng.random((60, 25)) > 0.1
+    div = A.Diversity(0.7)
+    x, m = div.prepare(sig, ok)
+    assert div.check(x, m) == (None, None)
+    div.add(x, m, "a")
+    rho, of = div.check(*div.prepare(3.0 * sig + 1.0, ok))
+    assert of == "a" and rho > 0.9999 and rho > div.rho_max
+    rho, _ = div.check(*div.prepare(-sig, ok))
+    assert rho < -0.999                                            # signed: the mirror is a new bet
+    rho, _ = div.check(*div.prepare(rng.normal(size=sig.shape), ok))
+    assert abs(rho) < 0.1
+    data = V.synthetic(T=1200, N=20, seed=3, gaps=False)
+    out = A.factory(*data, [("ret_24h", "momentum"), ("ts_mean(ret_1h,24)", "momentum"),
+                            ("neg(ret_24h)", "reversal")], start=300, end=1199, rebalances=(24,), draws=0)
+    red = {r["expr"]: r for r in out["rows"]}
+    assert red["ts_mean(ret_1h,24)"]["redundancy"] == "REDUNDANT"
+    assert red["ts_mean(ret_1h,24)"]["redundant_of"] == "ret_24h"
+    assert red["neg(ret_24h)"]["redundancy"] == "NEW" and out["counts"]["redundant"] == 1
+    assert out["families"][0]["accepted_coordinates"] == 1
+
+
+# (e) ------------------------------------------------------------------------------------------------
+
+MOMENTUM = [("ts_mean(ret_1h,168)", "momentum"), ("ts_mean(cs_rank(ret_1h),168)", "momentum"),
+            ("ts_mean(ret_1h,72)", "momentum")]
+NOISE = [("neg(log_qvol)", "liquidity"), ("delta(log_qvol,24)", "liquidity"),
+         ("neg(ts_std(log_qvol,72))", "liquidity")]
+
+
+@pytest.mark.parametrize("seed", [12, 13])
+def test_planted_signal_family_beats_null_while_noise_families_do_not(seed):
+    # synthetic volume is iid noise: its family p is ~uniform over data seeds (seed 11 lands on 0.05)
+    kw = dict(start=800, rebalances=(168,), q=0.2, min_n=6, capital=600.0, fee_bps=5.0, draws=39, seed=2)
+    data = V.synthetic(T=4000, N=30, seed=seed, drift_signal=0.004, gaps=False)
+    out = A.factory(*data, MOMENTUM + NOISE, end=3999, early_not=False, **kw)
+    fam = {f["family"]: f for f in out["families"]}
+    assert fam["momentum"]["verdict"] == "BEATS" and fam["momentum"]["p"] <= 0.05
+    assert fam["liquidity"]["verdict"] == "NOT" and fam["liquidity"]["p"] > 0.05
+    assert out["fdr_power"]["m"] == 2
+    noise = V.synthetic(T=4000, N=30, seed=seed, drift_signal=0.0, gaps=False)
+    for early in (False, True):
+        f = A.factory(*noise, MOMENTUM, end=3999, early_not=early, **kw)["families"][0]
+        assert f["verdict"] == "NOT" and (f["p"] if f["p"] is not None else f["p_low"]) > 0.05
+
+
+# (f) ------------------------------------------------------------------------------------------------
+
+def test_nan_exit_makes_coordinate_incomplete_and_family_unknown():
+    ms, opn, close, qvol, funding = V.synthetic(T=1500, N=24, seed=0, gaps=False)
+    kw = dict(start=400, end=1499, rebalances=(24,), q=0.2, min_n=6, capital=600.0, fee_bps=15.0)
+    expr = [("ts_mean(ret_1h,72)", "momentum")]
+    clean = A.factory(ms, opn, close, qvol, funding, expr, draws=19, seed=1, **kw)
+    assert clean["rows"][0]["status"] == "COMPLETE" and clean["families"][0]["verdict"] != "UNKNOWN"
+    sig = np.array(A.Panel(ms, opn, close, qvol, funding).eval(expr[0][0]))
+    ok = V.eligible(opn, qvol)
+    r0 = 400 + 24 * 10
+    longs, shorts = V.book(sig[r0], ok[r0], 0.2, 6)
+    broken = opn.copy()
+    broken[r0 + 24, longs[0]] = np.nan                            # a booked long has no exit price
+    out = A.factory(ms, broken, close, qvol, funding, expr, draws=19, seed=1, **kw)
+    row = out["rows"][0]
+    want = V.run(ms, broken, close, qvol, funding, kind=None, L=None, skip=None, R=24, q=0.2, start=400, end=1499,
+                 capital=600.0, fee_bps=15.0, sig=sig)
+    assert row["status"] == "INCOMPLETE" and row["net_usdt"] is None and want[0] is None
+    assert row["unknown_legs"] == want[4] == 1 and math.isclose(row["known_net_usdt"], want[1], rel_tol=1e-9)
+    assert out["families"][0]["verdict"] == "UNKNOWN" and out["counts"]["effective_tests"] == 0
+    # an eligible coin that is not booked by the observation still blocks the early NOT stop
+    idx = np.flatnonzero(ok[r0] & np.isfinite(sig[r0]))
+    j = [c for c in idx if c not in set(longs) | set(shorts)][0]
+    broken = opn.copy()
+    broken[r0 + 24, j] = np.nan
+    out = A.factory(ms, broken, close, qvol, funding, expr, draws=19, seed=1, **kw)
+    f = out["families"][0]
+    assert out["rows"][0]["status"] == "COMPLETE" and not f["early"] and f["draws_used"] in (0, 19)
+    # an unproven held funding hour is INCOMPLETE too, never charged as zero
+    ck = np.ones(opn.shape, bool)
+    ck[r0 + 5, longs[0]] = False
+    out = A.factory(ms, opn, close, qvol, funding, expr, cost_known=ck, draws=0, **kw)
+    assert out["rows"][0]["status"] == "INCOMPLETE"
+
+
+# (g) ------------------------------------------------------------------------------------------------
+
+def _cli_root(tmp_path):
+    import test_panel_from_pit as TP
+    root = tmp_path / "inputs"
+    src = TP.Fixture()
+    TP.P.initialize(root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+    TP.P.discover(root, requests=100, read=src.read)
+    TP.P.collect(root, files=1000, read=src.read)
+    return root
+
+
+def _run(argv):
+    out = io.StringIO()
+    with redirect_stdout(out):
+        assert A.main(argv) == 0
+    return json.loads(out.getvalue())
+
+
+def test_cli_smoke_on_pit_fixture_counts_net_new_once(tmp_path):
+    import continuing_plan as C
+    root = _cli_root(tmp_path)
+    record = tmp_path / "seen.txt"
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T06:00:00Z",
+            "--end", "2025-01-04T00:00:00Z", "--warmup-hours", "30", "--min-n", "2", "--draws", "3",
+            "--max-expr", "40", "--record", str(record)]
+    with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+            mock.patch.object(C, "research_reserved_windows", return_value={}):
+        first = _run(args)
+        second = _run(args)
+        waiting = _run(args[:-2] + ["--symbols", "AAAUSDT", "NOPEUSDT"])
+    assert first["status"] == "SCREENED" and first["load"]["reserved_checked"]
+    assert first["counts"]["expressions"] == 40 and first["counts"]["coordinates"] == 80
+    assert first["window"] == ["2025-01-02T06:00:00Z", "2025-01-04T00:00:00Z"]
+    assert first["pool"] == ["AAAUSDT", "BBBUSDT", "LATEUSDT"]
+    assert {f["family"] for f in first["families"]} == set(A.FAMILIES)
+    assert all(len(r["id"]) == 64 for r in first["rows"])
+    assert first["counts"]["complete"] > 0 and first["counts"]["net_new_effective"] == first["counts"]["effective_tests"] > 0
+    assert record.read_text().split() == first["effective_ids"]
+    assert second["counts"]["net_new_effective"] == 0 and second["counts"]["effective_tests"] > 0
+    assert waiting["status"] == "WAIT_SYMBOLS" and waiting["missing"] == ["NOPEUSDT"] and "rows" not in waiting
+    with pytest.raises(SystemExit, match="panel_runtime_without_research_configuration"):
+        A.main(args[:3] + [str(tmp_path / "absent")] + args[4:])
+
+
+def test_bench_reports_throughput():
+    out = io.StringIO()
+    with redirect_stdout(out):
+        A.main(["--bench", "--max-expr", "12"])
+    line = json.loads(out.getvalue())
+    assert line["expressions"] == 12 and line["expressions_per_second"] > 0 and line["enumerable"] > 100
+    from types import SimpleNamespace
+    a = SimpleNamespace(draws=39, draws_for_power=True, alpha=0.05, fdr="by")
+    assert A._planned_draws(a, A.enumerate_expressions()) == 293        # 6 families under BY
+    assert A.fdr_power(6, 293, 0.05, "by")["any_can_survive"] and not A.fdr_power(6, 292, 0.05, "by")["any_can_survive"]
+
+
+def test_commit_new_appends_each_id_once(tmp_path):
+    rec = tmp_path / "r.txt"
+    assert A.commit_new(rec, ["a", "b", "a"]) == ["a", "b"]
+    assert A.commit_new(rec, ["b", "c"]) == ["c"]
+    assert A.bh([0.001, 0.5, None], 0.05, "by") == {0} and A.bh([0.04, 0.5], 0.05, "by") == set()
