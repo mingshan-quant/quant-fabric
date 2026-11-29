@@ -378,7 +378,17 @@ def transition(previous, payload, now, native_status):
         elapsed = (stamp(now)-stamp(previous.get('last_emitted_at', now))).total_seconds()
         if elapsed >= REPEAT_SECONDS:
             if native_status == 'DELIVERED':
-                emit, reason = True, 'persistent_issue_reminder'
+                # Known coverage gaps remain in every observation and the daily
+                # report. Repeating a confirmed notice needs no Owner action.
+                coverage_only = all(i['subject'] == 'canonical_report' and
+                                    i['severity'] == 'ATTENTION' and i['code'] in (
+                                        'REPORT_SOURCE_COVERAGE_INCOMPLETE',
+                                        'REPORT_ECONOMIC_SOURCE_COVERAGE_INCOMPLETE')
+                                    for i in issues)
+                if coverage_only:
+                    reason = 'unchanged_coverage_internal'
+                else:
+                    emit, reason = True, 'persistent_issue_reminder'
             else:
                 reason = 'unconfirmed_delivery_no_blind_repeat'
     episode = int(previous.get('episode', 0)) + int(bool(issues) and (not previous or not was))
