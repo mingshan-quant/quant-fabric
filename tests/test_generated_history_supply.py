@@ -381,6 +381,35 @@ class NativeGeneratedSupply(unittest.TestCase):
         self.assertEqual(settings, dict(lookback_hours=6, hold_hours=6, threshold=0,
                                        end='2026-10-15T00:00:00Z'))
 
+    def test_freezing_full_window_preserves_membership_for_the_native_reader(self):
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        plan = supply._read(self.root, origin['result']['spec']['inputs']['plan'])
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        self.assertTrue(candidate['dependency_membership_intervals'])
+        settings, _ = history._generated_return(plan, origin['experiment_id'])
+        self.assertNotIn('entry_windows_ms', settings)
+
+    def test_native_reader_rejects_missing_membership_even_with_fresh_file_pin(self):
+        universe = supply._read(self.root, self.request['universe'])
+        cutoff = "2026-10-10T08:30:00Z"
+        universe['events'].append(dict(universe['events'][0], eligible=False,
+                                      known_at="2026-10-09T00:00:00Z", effective_at=cutoff))
+        self.request['universe'] = self.pin(self.root/'cutoff-universe.json', universe)
+        self.pin(self.root/supply.REQUEST, self.request)
+        with patch.object(research, '_joint_once_loopback'):
+            origin = supply.refill(self.root)
+        plan = supply._read(self.root, origin['result']['spec']['inputs']['plan'])
+        trial = origin['experiment_id']
+        settings, _ = history._generated_return(plan, trial)
+        self.assertEqual(settings['entry_windows_ms'][0][1], supply._screen_milliseconds(cutoff))
+        candidate = supply._read(self.root, plan['generated_candidate'])
+        candidate.pop('dependency_membership_intervals')
+        plan['generated_candidate'] = self.pin(self.root/'omitted-membership.json', candidate)
+        plan['recipe_identity']['return_settings'].pop('entry_windows_ms')
+        with self.assertRaisesRegex(ValueError, 'historical_return_entry_membership_missing'):
+            history._generated_return(plan, trial)
+
     def automatic_fixture(self, *, survivors=1, starts=("01", "02")):
         """One declaration; data profiles are frozen inputs, not successor jobs."""
         from copy import deepcopy
