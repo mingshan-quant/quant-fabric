@@ -67,9 +67,54 @@ class Batch(unittest.TestCase):
             self.assertNotEqual(base, other)
 
     def test_bh_controls_across_families(self):
-        self.assertEqual(B.bh([0.001, 0.04, 0.03, None, 0.9], 0.05), {0})
-        self.assertEqual(B.bh([0.01, 0.02, 0.03], 0.05), {0, 1, 2})
+        self.assertEqual(B.bh([0.001, 0.04, 0.03, None, 0.9], 0.05, "bh"), {0})
+        self.assertEqual(B.bh([0.01, 0.02, 0.03], 0.05, "bh"), {0, 1, 2})
         self.assertEqual(B.bh([None, None], 0.05), set())
+        self.assertEqual(B.bh([], 0.05), set())
+        with self.assertRaisesRegex(ValueError, "fdr_dependence_unknown"):
+            B.bh([0.01], 0.05, "none")
+
+    def test_default_by_survives_gpt_dependence_counterexample(self):
+        # GPT 7255744485: two true nulls, P=.025 each of (.025,1),(1,.025),(.05,.05), else (1,1).
+        # Plain BH falsely rejects with prob .075 > alpha; BY must keep FDR <= alpha.
+        law = [((0.025, 1.0), 0.025), ((1.0, 0.025), 0.025), ((0.05, 0.05), 0.025), ((1.0, 1.0), 0.925)]
+        err = {d: sum(w for ps, w in law if B.bh(list(ps), 0.05, d)) for d in ("bh", "by")}
+        self.assertAlmostEqual(err["bh"], 0.075)
+        self.assertLessEqual(err["by"], 0.05)
+
+    def test_duplicate_pool_takes_one_slot_and_one_count(self):
+        # Main 7255673645: reversed pool order must not double net-new or BH slots
+        once = B.batch(self.root, windows=[W1], pools=[POOL], **KW)
+        twice = B.batch(self.root, windows=[W1, W1], pools=[POOL, list(reversed(POOL))], **KW)
+        self.assertEqual(twice["counts"]["families"], 1)
+        self.assertEqual(twice["counts"]["merged_duplicates"], 2)
+        self.assertEqual(twice["counts"]["net_new_effective"], once["counts"]["net_new_effective"])
+        self.assertEqual(twice["net_new_ids"], once["net_new_ids"])
+        with self.assertRaisesRegex(ValueError, "batch_duplicate_symbols_in_pool"):
+            B.batch(self.root, windows=[W1], pools=[POOL + POOL[:1]], **KW)
+
+    def test_pool_below_min_n_waits_and_is_never_computed(self):
+        # GPT 7255744485: a pool smaller than min_n can never rebalance
+        with mock.patch.object(B.L, "load", side_effect=AssertionError("must not load")):
+            out = B.batch(self.root, windows=[W1], pools=[POOL], **dict(KW, min_n=4))
+        self.assertEqual(out["families"][0]["status"], "WAIT_POOL_BELOW_MIN_N")
+        self.assertEqual((out["counts"]["pool_below_min_n"], out["counts"]["effective_tests"]), (1, 0))
+
+    def test_exact_settlement_index_is_passed_and_coverage_reported(self):
+        # Main 7255673645: reuse panel_from_pit exact pages; counts carry cost coverage
+        approx = B.batch(self.root, windows=[W1], pools=[POOL], **KW)
+        self.assertIn(approx["families"][0]["cost_coverage"], ("APPROXIMATE", "COST_UNKNOWN_PRESENT"))
+        self.assertEqual(sum(approx["counts"]["effective_by_cost_coverage"].values()),
+                         approx["counts"]["effective_tests"])
+        real = B.L.load
+        seen = {}
+
+        def spy(*a, **k):
+            seen.update(k)
+            return real(*a, **{x: y for x, y in k.items() if x != "exact_settlements"})
+        with mock.patch.object(B.L, "load", side_effect=spy):
+            B.batch(self.root, windows=[W1], pools=[POOL], exact_settlements="/pinned/index.json", **KW)
+        self.assertEqual(seen.get("exact_settlements"), "/pinned/index.json")
 
     def test_quarters_clip_to_range(self):
         q = B.quarters(P.clock("2024-02-15T00:00:00Z"), P.clock("2024-08-01T00:00:00Z"))

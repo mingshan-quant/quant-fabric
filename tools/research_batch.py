@@ -3,8 +3,18 @@
 Research only, coarse tier; no qualification, no live effect. Each family is one frozen grid
 (vec_panel_screen.default_grid) evaluated on one window and one declared coin pool, with its own
 family-max null (fixed-B, early NOT only when no draw can be UNKNOWN). Across all families of a
-run, survivors are chosen by Benjamini-Hochberg at --alpha, so adding families does not inflate
-false discoveries.
+run, survivors are chosen at --alpha by Benjamini-Yekutieli (default; FDR<=alpha under any
+dependence, which overlapping pools and shared prices need) or by Benjamini-Hochberg (--fdr bh,
+only valid under independence/PRDS, which is NOT proven here; exploratory diagnostic only).
+Survivors are coarse-screen diagnostics, never qualification.
+
+Identity and denominators (Main 7255673645, GPT 7255744485 on #896):
+* pools are canonicalised (sorted, de-duplicated) and repeated pools or windows are merged before
+  dispatch, so one canonical family takes one statistical slot and one count;
+* a pool smaller than min_n can never rebalance (vec_panel_screen.book needs min_n live coins), so
+  it is reported WAIT_POOL_BELOW_MIN_N and never computed or counted;
+* --exact-settlements passes the existing pinned settlement-page index to panel_from_pit.load;
+  each family reports its settlement-mark coverage and counts are split EXACT / APPROXIMATE.
 
 Counting (for the daily capacity climb):
 * every coordinate gets a question_id = sha256 of (family kind, grid cell, window, pool, fee,
@@ -62,22 +72,70 @@ def question_id(kind, cell, window, pool, fee_bps, capital, min_n):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-def bh(pvalues, alpha):
-    """Benjamini-Hochberg: indices of rejected hypotheses (None p never rejected)."""
+def bh(pvalues, alpha, dependence="by"):
+    """Step-up FDR: indices rejected (None p never rejected, still counted in m).
+
+    dependence="by": Benjamini-Yekutieli, divides alpha by H_m = sum 1/i; valid under arbitrary
+    dependence. dependence="bh": plain BH, valid only under independence or PRDS.
+    """
+    if dependence not in ("by", "bh"):
+        raise ValueError("fdr_dependence_unknown:" + str(dependence))
     ranked = sorted((p, i) for i, p in enumerate(pvalues) if p is not None)
     m, cut = len(pvalues), -1
+    if not m:
+        return set()
+    level = alpha / (sum(1.0 / i for i in range(1, m + 1)) if dependence == "by" else 1.0)
     for k, (p, _) in enumerate(ranked, 1):
-        if p <= alpha * k / m:
+        if p <= level * k / m:
             cut = k
     return {i for _, i in ranked[:cut]} if cut > 0 else set()
 
 
-def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_bps, capital, min_n, alpha):
+def canonical_jobs(windows, pools, min_n):
+    """Merge repeated windows/pools by canonical identity; flag pools that can never rebalance."""
+    seen_w, ws = set(), []
+    for w in windows:
+        key = (int(w[0]), int(w[1]))
+        if key not in seen_w:
+            seen_w.add(key)
+            ws.append(key)
+    seen_p, ps, merged = set(), [], 0
+    for pool in pools:
+        if len(pool) != len(set(pool)):
+            raise ValueError("batch_duplicate_symbols_in_pool:" + ",".join(sorted(pool)))
+        key = tuple(sorted(pool))
+        if key in seen_p:
+            merged += 1
+            continue
+        seen_p.add(key)
+        ps.append(key)
+    merged += len(windows) - len(ws)
+    return ws, ps, merged
+
+
+def cost_coverage(report):
+    mark = report.get("settlement_mark", {})
+    approx = mark.get("mark_candle", 0) + mark.get("contract_candle", 0)
+    if mark.get("missing_cost_unknown", 0):
+        return "COST_UNKNOWN_PRESENT"
+    if approx:
+        return "APPROXIMATE"
+    return "EXACT" if mark.get("exact", 0) else "NO_SETTLEMENTS"
+
+
+def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_bps, capital, min_n, alpha,
+               exact_settlements=None):
     lo, hi = window
+    base = dict(kind="xs_panel", window=[_iso(lo), _iso(hi)], pool=sorted(pool), coordinates=len(grid))
+    if len(pool) < max(min_n, 2):
+        # vec_panel_screen.book needs min_n live coins at once: this pool can never rebalance
+        return dict(base, status="WAIT_POOL_BELOW_MIN_N", min_n=min_n, verdict="UNKNOWN", p=None, rows=[],
+                    kept=[], missing=[], cost_coverage=None)
+    opts = {"exact_settlements": exact_settlements} if exact_settlements is not None else {}
     ms, opn, close, qvol, funding, cost_known, report = L.load(
-        root, start=_iso(lo - warmup * HOUR), end=_iso(hi), symbols=pool, reserved=reserved)
-    fam = dict(kind="xs_panel", window=[_iso(lo), _iso(hi)], pool=sorted(pool), kept=report["kept"],
-               missing=sorted(set(pool) - set(report["kept"])), coordinates=len(grid))
+        root, start=_iso(lo - warmup * HOUR), end=_iso(hi), symbols=pool, reserved=reserved, **opts)
+    fam = dict(base, kept=report["kept"], missing=sorted(set(pool) - set(report["kept"])),
+               settlement_mark=report.get("settlement_mark"), cost_coverage=cost_coverage(report))
     if fam["missing"]:
         # a declared pool keeps its denominator: missing coins wait, never a subset family value
         return dict(fam, status="WAIT_SYMBOLS", verdict="UNKNOWN", p=None, rows=[])
@@ -103,13 +161,15 @@ def _one(args):
 
 
 def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, draws=199, seed=1,
-          fee_bps=5.0, capital=600.0, min_n=30, alpha=0.05, seen=(), workers=1):
+          fee_bps=5.0, capital=600.0, min_n=30, alpha=0.05, seen=(), workers=1, fdr="by",
+          exact_settlements=None):
     grid = grid or V.default_grid()
     seen = set(seen)
     t0, c0 = time.perf_counter(), time.process_time()
     kw = dict(warmup=warmup, reserved=reserved, draws=draws, seed=seed, fee_bps=fee_bps, capital=capital,
-              min_n=min_n, alpha=alpha)
-    jobs = [(root, w, pool, grid, kw) for w in windows for pool in pools]
+              min_n=min_n, alpha=alpha, exact_settlements=exact_settlements)
+    windows, pools, merged = canonical_jobs(windows, pools, min_n)
+    jobs = [(root, w, list(pool), grid, kw) for w in windows for pool in pools]
     if workers > 1:
         # families are independent; results keep job order, so ids and BH are worker-count invariant
         from concurrent.futures import ProcessPoolExecutor
@@ -117,23 +177,28 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
             families = list(ex.map(_one, jobs))
     else:
         families = [_one(j) for j in jobs]
-    survivors = bh([f["p"] for f in families], alpha)
-    effective, new = [], []
+    survivors = bh([f["p"] for f in families], alpha, fdr)
+    effective, new, by_cost = [], [], {}
     for i, f in enumerate(families):
-        f["survives_bh"] = i in survivors
+        f["survives_fdr"] = i in survivors
         counted = f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN"
         for cell, row in zip(grid, f["rows"]):
             qid = question_id(f["kind"], cell, f["window"], f["pool"], fee_bps, capital, min_n)
             row["question_id"] = qid
             if counted and row["status"] == "COMPLETE":
                 effective.append(qid)
+                by_cost[f["cost_coverage"]] = by_cost.get(f["cost_coverage"], 0) + 1
                 if qid not in seen:
+                    seen.add(qid)   # a repeat inside one run is never new twice
                     new.append(qid)
-    return dict(schema="QF_RESEARCH_BATCH_V1", **SCOPE, alpha=alpha, draws=draws, fee_bps=fee_bps,
+    return dict(schema="QF_RESEARCH_BATCH_V2", **SCOPE, alpha=alpha, fdr=fdr, draws=draws, fee_bps=fee_bps,
                 families=families,
-                counts=dict(families=len(families), screened=sum(f["status"] == "SCREENED" for f in families),
+                counts=dict(families=len(families), merged_duplicates=merged,
+                            pool_below_min_n=sum(f["status"] == "WAIT_POOL_BELOW_MIN_N" for f in families),
+                            screened=sum(f["status"] == "SCREENED" for f in families),
+                            effective_by_cost_coverage=by_cost,
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
-                            net_new_effective=len(new), survivors_bh=len(survivors)),
+                            net_new_effective=len(new), survivors_fdr=len(survivors)),
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),
                 net_new_ids=new)
@@ -166,6 +231,10 @@ def main(argv=None):
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--fdr", choices=("by", "bh"), default="by",
+                   help="by: valid under any dependence (default); bh: needs independence/PRDS")
+    p.add_argument("--exact-settlements",
+                   help="JSON mapping symbols to pinned public funding pages, as panel_from_pit --exact-settlements")
     p.add_argument("--seen")
     p.add_argument("--record")
     p.add_argument("--summary-only", action="store_true")
@@ -177,7 +246,8 @@ def main(argv=None):
     windows = quarters(L.P.clock(a.start), L.P.clock(a.end))
     out = batch(a.root, windows=windows, pools=a.pool, reserved=research_reserved_windows(a.runtime),
                 warmup=a.warmup_hours, draws=a.draws, fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n,
-                alpha=a.alpha, seen=seen, workers=a.workers)
+                alpha=a.alpha, seen=seen, workers=a.workers, fdr=a.fdr,
+                exact_settlements=a.exact_settlements)
     if a.record and out["net_new_ids"]:
         with open(a.record, "a") as fh:
             fh.write("".join(q + "\n" for q in out["net_new_ids"]))
