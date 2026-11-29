@@ -455,8 +455,9 @@ class NativeGeneratedSupply(unittest.TestCase):
                                 path=pin["path"], sha256=pin["sha256"]))
         output = supply._coarse_seal(root, base / "RESULT.json", dict(members=members, rejected=ready["rejected"],
             advance=[item["trial"] for item in members if item["state"] == "ADVANCE"], ranking_eligible=False))
-        result = research.append_trial(root, origin["experiment_id"], dict(binding, state="RESULT", output=output),
-                                       correction_of=running["record_id"])
+        result = research.append_trial(root, origin["experiment_id"], dict(
+            binding, state="RESULT", output=output, completed_at="2026-11-28T12:00:00Z"),
+            correction_of=running["record_id"])
         return research.append_trial(root, origin["experiment_id"], dict(binding, state="DECIDED", result=result["record_id"]),
                                      correction_of=result["record_id"])
 
@@ -567,20 +568,30 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
             self.assertEqual(list(supply._coarse_scan(self.root)), chain)
 
-    def measured_source(self, *, with_cost):
-        space = self.automatic_fixture(starts=("01",))
+    def measured_source(self, *, with_cost, observations=1):
+        space = self.automatic_fixture(starts=("01","02"))
         original = supply._automatic_request(self.root, space, 0)
-        del original["automatic_space"], original["range_index"]
+        historical = supply._automatic_request(self.root, space, 1)
+        for request in (original, historical):
+            del request["automatic_space"], request["range_index"]
         campaign = supply._read(self.root, original["campaign"])
-        scope = dict(as_of=campaign["source_cutoff"], criterion_id="fixture", work_unit="one_page")
-        completed = dict(unit_id="completed-fixture", arm_id="B", criterion_id="fixture", state="COMPLETE",
-                         completed_at=scope["as_of"], survived=False, opportunity_count=2, evidence_ref="fixture-result")
+        old_campaign = supply._read(self.root, historical["campaign"])
+        universe = supply._read(self.root, historical["universe"])
+        old_scope = "1" * 64
+        origin = supply._coarse_next(self.root, historical, old_scope, old_scope, {}, old_campaign, universe)
+        base, ready = supply._coarse_plan(self.root, origin)
+        self.complete_automatic_block(self.root, origin, base, ready, verdict="REJECT")
+        self.assertEqual(len(origin["result"]["members"]), 2)
+        refs = [dict(arm_id="B", block=origin["experiment_id"], trial=trial)
+                for trial in origin["result"]["members"][:observations]]
+        scope = dict(as_of="2026-11-29T00:00:00Z", criterion_id="native_coarse_double_cost_minimum_2",
+                     work_unit="one_done_native_member")
         costs = {}
         if with_cost:
             costs["B"] = self.pin(self.root / "complete-cost.json", dict(scope,
                 schema="research_allocation_complete_cost/v1", arm_id="B", cpu_seconds=2.5, complete_units=2))
         evidence = self.pin(self.root / "measured-evidence.json", dict(scope,
-            schema="research_allocation_evidence/v1", arms=costs, observations=[completed]))
+            schema="research_allocation_evidence/v2", arms=costs, observations=refs))
         arm = self.pin(self.root / "measured-arm.json", original)
         source = self.pin(self.root / "measured-source.json", dict(scope, schema="native_measured_pool/v1",
             seed=0, page_budget=dict(max_candidates=1, max_scanned=1), arms={"A": arm, "B": arm},
@@ -617,11 +628,11 @@ class NativeGeneratedSupply(unittest.TestCase):
             binding = dict(request["allocation"], page=self.pin(self.root / "wrong-ranking.json", wrong))
             with self.assertRaisesRegex(ValueError, "coarse_allocation_evidence_binding"):
                 supply._allocated_coarse_page(self.root, binding, campaign, universe, [], 2, request=request)
-            self.assertEqual(list(supply._coarse_scan(self.root)), [])
+            self.assertEqual(len(list(supply._coarse_scan(self.root))), 4)
             self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
             rows = list(supply._coarse_scan(self.root))
-            self.assertEqual([row["result"]["state"] for row in rows], ["READY", "RUNNING", "RESULT", "DECIDED"])
-            self.assertEqual(rows[0]["result"]["members"], [page["candidates"][0]["trial_id"]])
+            self.assertEqual([row["result"]["state"] for row in rows[-4:]], ["READY", "RUNNING", "RESULT", "DECIDED"])
+            self.assertEqual(rows[-4]["result"]["members"], [page["candidates"][0]["trial_id"]])
 
     def test_measured_source_waits_without_publishing_when_cpu_attribution_is_missing(self):
         from producer import runtime_context_v1
@@ -632,7 +643,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
         self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "WAIT_ALLOCATED_MEASURED_EVIDENCE")
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
-        self.assertEqual(list(supply._coarse_scan(self.root)), [])
+        self.assertEqual(len(list(supply._coarse_scan(self.root))), 4)
 
     def test_current_coarse_process_clock_is_not_complete_cost_evidence(self):
         evidence_pin, _, _ = self.measured_source(with_cost=True)
@@ -645,6 +656,46 @@ class NativeGeneratedSupply(unittest.TestCase):
         source["evidence"] = self.pin(self.root / "partial-evidence.json", evidence)
         with self.assertRaisesRegex(ValueError, "coarse_allocation_complete_cost_required"):
             supply._allocation_evidence(self.root, source)
+
+    def test_measured_observations_bind_original_members_without_aliases(self):
+        evidence_pin, _, _ = self.measured_source(with_cost=True, observations=2)
+        request = json.loads((self.root/supply.REQUEST).read_bytes())
+        source = supply._read(self.root, request["allocation_source"])
+        evidence = supply._read(self.root, evidence_pin)
+        original = supply._allocation_evidence(self.root, source)["observations"]
+        self.assertEqual(len(original), 2)  # two distinct native members in one RESULT report
+        self.assertEqual({row["unit_id"] for row in original},
+                         {row["trial"] for row in evidence["observations"]})
+        self.assertTrue(all(row["opportunity_count"] == 2 and row["survived"] is False for row in original))
+        witnesses = evidence["observations"]
+        first = witnesses[0]
+        for key, changed, error in (
+            ("alias", dict(first, unit_id="inflated"), "observation_identity"),
+            ("other_arm", dict(first, arm_id="A"), "observation_identity"),
+            ("same_trial_other_block", dict(first, block="cb1_"+"f"*64), "observation_identity"),
+            ("missing_member", dict(first, trial="rg1_"+"f"*64), "observation_member"),
+        ):
+            pin = self.pin(self.root/(key+".json"), dict(evidence, observations=[*witnesses, changed]))
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, error):
+                supply._allocation_evidence(self.root, dict(source,evidence=pin))
+
+    def test_measured_source_waits_for_missing_original_result(self):
+        from producer import runtime_context_v1
+        evidence_pin, _, _ = self.measured_source(with_cost=True)
+        request = json.loads((self.root/supply.REQUEST).read_bytes())
+        source = supply._read(self.root, request["allocation_source"])
+        evidence = supply._read(self.root, evidence_pin)
+        evidence["observations"][0]["block"] = "cb1_" + "f" * 64
+        source["evidence"] = self.pin(self.root/"unsettled-evidence.json", evidence)
+        request["allocation_source"] = self.pin(self.root/"unsettled-source.json", source)
+        self.pin(self.root/supply.REQUEST, request)
+        before = (self.root/supply.REQUEST).read_bytes()
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}):
+            self.assertEqual(supply.refill(self.root), supply.COARSE_WAIT)
+        self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["reason"],
+                         "ORIGINAL_WORK_UNIT_NOT_DECIDED")
+        self.assertEqual((self.root/supply.REQUEST).read_bytes(), before)
 
     def test_frozen_missing_data_scans_each_coordinate_once_after_publish_interruption(self):
         from producer import runtime_context_v1

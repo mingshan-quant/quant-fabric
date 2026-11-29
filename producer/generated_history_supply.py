@@ -889,6 +889,8 @@ def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_siz
         if any(request[key] != original[key] for key in ("campaign", "universe", "templates", "coarse")):
             raise ValueError("coarse_allocation_arm_binding")
         evidence = _allocation_evidence(root, source)
+        if evidence is None:
+            raise ValueError("coarse_allocation_evidence_binding")
         eligible = receipt["eligible_arms"]
         if type(eligible) is not list or eligible != sorted(set(eligible)) or not set(eligible) <= set(source["arms"]):
             raise ValueError("coarse_allocation_evidence_binding")
@@ -2587,17 +2589,90 @@ def _allocation_source(root, pin):
     return source
 
 
+def _allocation_observations(root, source, references):
+    """Derive each observation once from the original committed native member."""
+    wanted, claimed = {}, set()
+    for ref in references:
+        if (type(ref) is not dict or set(ref) != {"arm_id", "block", "trial"}
+                or type(ref["arm_id"]) is not str or ref["arm_id"] not in source["arms"]
+                or type(ref["block"]) is not str or not re.fullmatch(r"cb1_[0-9a-f]{64}", ref["block"])
+                or type(ref["trial"]) is not str or not re.fullmatch(r"rg1_[0-9a-f]{64}", ref["trial"])
+                or ref["trial"] in claimed):
+            raise ValueError("coarse_allocation_observation_identity")
+        claimed.add(ref["trial"])
+        wanted.setdefault(ref["block"], []).append(ref)
+    if not wanted:
+        return []
+
+    chains = {}
+    for row in _coarse_scan(root):
+        block = row.get("experiment_id")
+        if block not in wanted:
+            continue
+        body = row.get("result", {})
+        state = body.get("state")
+        if block not in chains:
+            if (body.get("kind") != COARSE_KIND or state != "READY"
+                    or not research._offline_record_digest_valid(row)):
+                raise ValueError("coarse_allocation_observation_origin")
+            chains[block] = (row, row, None)
+            continue
+        origin, previous, result = chains[block]
+        _coarse_link(origin, previous, row)
+        chains[block] = (origin, row, row if state == "RESULT" else result)
+
+    observations, campaigns = [], {}
+    for block, refs in wanted.items():
+        if block not in chains or chains[block][1]["result"]["state"] != "DECIDED":
+            return None
+        origin, _, result = chains[block]
+        base, ready = _coarse_plan(root, origin)
+        body = result["result"]
+        summary = _read(root, body["output"])
+        members = {item["trial"]:item for item in summary["members"]}
+        if len(members) != len(summary["members"]):
+            raise ValueError("coarse_allocation_observation_identity")
+        for ref in refs:
+            trial, arm = ref["trial"], ref["arm_id"]
+            if trial not in members or trial not in ready["members"]:
+                raise ValueError("coarse_allocation_observation_member")
+            member = members[trial]
+            _coarse_member_evidence(base, origin, member)
+            spec = ready["members"][trial]
+            plan = _read(root, spec["inputs"]["plan"])
+            candidate = _read(root, plan["generated_candidate"])
+            if arm not in campaigns:
+                request = _read(root, source["arms"][arm])
+                campaigns[arm] = _read(root, request["campaign"])
+            campaign = campaigns[arm]
+            minimum = ready["minimum_trades"]
+            if (source["criterion_id"] != "native_coarse_double_cost_minimum_" + str(minimum)
+                    or minimum != campaign["selection"]["minimum_trades"]
+                    or candidate["frozen_context"]["costs"] != campaign["costs"]
+                    or not any(family["family_id"] == candidate["family_id"] for family in campaign["families"])
+                    or member["state"] not in {"ADVANCE", "REJECT", "INSUFFICIENT"}):
+                raise ValueError("coarse_allocation_observation_criterion")
+            count, net = member["trades"], Decimal(str(member["costs"]["net_usdt"]))
+            if not net.is_finite():
+                raise ValueError("coarse_allocation_observation_verdict")
+            expected = "INSUFFICIENT" if count < minimum else "ADVANCE" if net > 0 else "REJECT"
+            if member["state"] != expected:
+                raise ValueError("coarse_allocation_observation_verdict")
+            observations.append(dict(unit_id=trial, arm_id=arm, criterion_id=source["criterion_id"],
+                state="COMPLETE", completed_at=body["completed_at"], opportunity_count=count,
+                survived=expected == "ADVANCE", evidence_ref=member["sha256"]))
+    return observations
+
+
 def _allocation_evidence(root, source):
     """Read a frozen projection of independently attributable work-unit measurements."""
     value = _read(root, source["evidence"])
     scope = ("as_of", "criterion_id", "work_unit")
     if (type(value) is not dict or set(value) != {"schema", *scope, "arms", "observations"}
-            or value["schema"] != "research_allocation_evidence/v1"
+            or value["schema"] != "research_allocation_evidence/v2"
             or any(value[key] != source[key] for key in scope)
             or type(value["arms"]) is not dict or not set(value["arms"]) <= set(source["arms"])
-            or type(value["observations"]) is not list
-            or any(type(row) is not dict or row.get("arm_id") not in source["arms"]
-                   or row.get("criterion_id") != source["criterion_id"] for row in value["observations"])):
+            or type(value["observations"]) is not list):
         raise ValueError("coarse_allocation_evidence_scope")
     # Partial process clocks from coarse attempts are useful diagnostics, but
     # do not cover the complete unit including failures and shared work.
@@ -2614,7 +2689,8 @@ def _allocation_evidence(root, source):
                 or type(count) is not int or count < 1):
             raise ValueError("coarse_allocation_complete_cost_required")
         costs[arm] = dict(cpu_seconds_per_unit=measured / count, cost_evidence_ref=pin["sha256"])
-    return dict(value, arms=costs)
+    observations = _allocation_observations(root, source, value["observations"])
+    return None if observations is None else dict(value, arms=costs, observations=observations)
 
 
 def _measured_pool(source, evidence, arms):
@@ -2710,7 +2786,12 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
 
     measured = source["schema"] == "native_measured_pool/v1"
     if measured:
-        pool = _measured_pool(source, _allocation_evidence(root, source), arms)
+        evidence = _allocation_evidence(root, source)
+        if evidence is None:
+            _coarse_wait(root, "WAIT_ALLOCATED_MEASURED_EVIDENCE", source_sha256=source_pin["sha256"],
+                         reason="ORIGINAL_WORK_UNIT_NOT_DECIDED")
+            return COARSE_WAIT
+        pool = _measured_pool(source, evidence, arms)
         ranking = allocation_rules.rank_pool(pool)
         if ranking["status"] == "WAIT_EVIDENCE":
             _coarse_wait(root, "WAIT_ALLOCATED_MEASURED_EVIDENCE", source_sha256=source_pin["sha256"],
