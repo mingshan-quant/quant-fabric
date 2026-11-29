@@ -8,14 +8,16 @@ import json
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
 from freqtrade.enums import RunMode
+import numpy as np
 import pandas as pd
 
 from producer.backtest_observation import precise_sdk_json_candles
 from producer.historical_return_strategy import QFHistoricalReturn, cost_breakdown, from_candidate
-from producer.generated_history_supply import _configured_member
+from producer.generated_history_supply import _configured_member, _screen_milliseconds, _screen_signal
 
 
 def fixture_candidate():
@@ -27,6 +29,35 @@ def fixture_candidate():
                     dict(op="const", type="ratio", value=0.2)]),
                 holding_rule=dict(kind="elapsed_duration", duration_seconds=3600, label_window_seconds=3600,
                                   expiry_policy="censor", unfilled_exit_policy="unresolved"))
+
+
+def test_point_in_time_entry_restriction_agrees_in_fine_and_coarse_paths():
+    dates = pd.date_range("2025-01-06T00:00:00Z", periods=16, freq="h")
+    stamps = dates.as_unit("ms").asi8
+    symbol = "FTMUSDT"
+    candidate = dict(fixture_candidate(), symbol=symbol)
+    start, end = "2025-01-06T02:00:00Z", "2025-01-06T15:00:00Z"
+    cutoff = "2025-01-06T08:30:00Z"
+    intervals = [dict(symbol=symbol, start="2025-01-05T00:00:00Z", end=cutoff)]
+    wire = json.dumps(dict(membership_intervals=intervals, coverage="UNKNOWN"),
+                      sort_keys=True, separators=(",", ":")).encode()
+    candidate["dependency_membership_intervals"] = intervals
+    candidate["frozen_context"] = dict(split={"windows": [dict(start=start, end=end)]},
+                                       universe_content_sha256=sha256(wire).hexdigest())
+    settings = dict(from_candidate(candidate), end=end)
+    price = 100 * 1.4**np.arange(len(stamps))
+    frame = pd.DataFrame(dict(date=dates, open=price, high=price, low=price, close=price, volume=1))
+    data = frame[["open", "high", "low", "close"]].to_numpy()
+    strategy = QFHistoricalReturn(dict(dry_run=True, runmode=RunMode.BACKTEST, timeframe="1h",
+                                        qf_return_history=settings))
+    native = strategy.populate_entry_trend(strategy.populate_indicators(frame, {}), {})
+    native_open = native["enter_long"].shift(1, fill_value=0).astype(bool).to_numpy(copy=True)
+    native_open &= stamps >= _screen_milliseconds(start) + 3_600_000
+    coarse_open = _screen_signal(stamps, data, settings, _screen_milliseconds(start), _screen_milliseconds(end))
+    assert np.array_equal(native_open, coarse_open)
+    assert coarse_open[8] and not coarse_open[9:].any()
+    assert strategy.custom_exit("FTM/USDT:USDT", SimpleNamespace(open_date_utc=dates[8]), dates[9],
+                                1.0, 0.0) == "historical_return_duration"
 
 
 def near_high_candidate(hours=2):

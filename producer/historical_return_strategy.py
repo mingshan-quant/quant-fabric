@@ -1,13 +1,52 @@
 """Single-market delayed closed-bar rules for the native research backtester."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+import json
 import math
 
 from freqtrade.enums import RunMode
 from freqtrade.strategy import IStrategy
 import numpy as np
 import pandas as pd
+
+
+def _generated_entry_windows(candidate):
+    if "dependency_membership_intervals" not in candidate:
+        return None
+    records = candidate["dependency_membership_intervals"]
+    context = candidate["frozen_context"]
+    expected = context["universe_content_sha256"]
+    for coverage in ("DECLARED_COMPLETE", "UNKNOWN"):
+        content = dict(membership_intervals=records, coverage=coverage)
+        wire = json.dumps(content, ensure_ascii=False, sort_keys=True,
+                          separators=(",", ":"), allow_nan=False).encode()
+        if sha256(wire).hexdigest() == expected:
+            break
+    else:
+        raise ValueError("historical_return_entry_membership_identity")
+
+    def stamp(value):
+        clock = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if clock.utcoffset() != timedelta(0):
+            raise ValueError("historical_return_entry_clock")
+        # Entries use integer milliseconds. Round both edges up to preserve the
+        # original half-open interval even if a revision carries sub-ms time.
+        return -((datetime(1970, 1, 1, tzinfo=timezone.utc) - clock) // timedelta(milliseconds=1))
+
+    (window,) = context["split"]["windows"]
+    left, right = stamp(window["start"]), stamp(window["end"])
+    intervals = []
+    for row in records:
+        if row["symbol"] != candidate["symbol"]:
+            raise ValueError("historical_return_entry_membership_symbol")
+        start, end = max(left, stamp(row["start"])), min(right, stamp(row["end"]))
+        if start < end:
+            intervals.append([start, end])
+    if not intervals:
+        raise ValueError("historical_return_entry_membership_empty")
+    return None if intervals == [[left, right]] else intervals
 
 
 def from_candidate(candidate):
@@ -65,6 +104,9 @@ def from_candidate(candidate):
                     "unfilled_exit_policy": "unresolved"}
             or any(type(n) is not int or n < 3600 or n % 3600 for n in (seconds, duration))):
         raise ValueError("historical_return_candidate_holding")
+    windows = _generated_entry_windows(candidate)
+    if windows is not None:
+        settings["entry_windows_ms"] = windows
     return {"lookback_hours": seconds // 3600, "hold_hours": duration // 3600,
             "threshold": level, **settings}
 
@@ -98,6 +140,8 @@ def cost_breakdown(trades, net_profit, costs, config):
                 or trade["exit_reason"] != "historical_return_duration"
                 or trade["close_timestamp"] - trade["open_timestamp"] != hold_ms
                 or trade["close_timestamp"] >= cutoff_ms
+                or ("entry_windows_ms" in config and not any(
+                    left <= trade["open_timestamp"] < right for left, right in config["entry_windows_ms"]))
                 or len(orders) != 2 or [o["ft_is_entry"] for o in orders] != [True, False]
                 or any(decimal(o["amount"]) != amount for o in orders)
                 or any(not _same_reported_price(order["safe_price"], price)
@@ -125,6 +169,7 @@ class QFHistoricalReturn(IStrategy):
     can_short = False
     minimal_roi = {}
     stoploss = -.99
+    entry_windows_ms = None
 
     def __init__(self, config):
         super().__init__(config)
@@ -138,6 +183,8 @@ class QFHistoricalReturn(IStrategy):
         fields = {"lookback_hours", "hold_hours", "threshold", "end"}
         if settings.get("signal_kind") in {"near_high_ratio", "volume_mean_ratio"}:
             fields.add("signal_kind")
+        if "entry_windows_ms" in settings:
+            fields.add("entry_windows_ms")
         if set(settings) != fields:
             raise ValueError("historical_return_configuration")
         self.signal_kind = settings.get("signal_kind", "past_return")
@@ -145,6 +192,7 @@ class QFHistoricalReturn(IStrategy):
         self.hold_hours = settings["hold_hours"]
         self.threshold = settings["threshold"]
         self.end = datetime.fromisoformat(settings["end"].replace("Z", "+00:00"))
+        self.entry_windows_ms = settings.get("entry_windows_ms")
         self.startup_candle_count = self.lookback_hours + 2
 
     def populate_indicators(self, dataframe, metadata):
@@ -192,6 +240,13 @@ class QFHistoricalReturn(IStrategy):
         # Freqtrade consumes the signal on the next bar. An opportunity whose
         # fixed exit cannot be observed inside the window is censored.
         known_exit = dataframe["date"] + pd.Timedelta(hours=1 + self.hold_hours) < self.end
+        if self.entry_windows_ms is not None:
+            next_open = dataframe["date"] + pd.Timedelta(hours=1)
+            allowed = pd.Series(False, index=dataframe.index)
+            for start, end in self.entry_windows_ms:
+                allowed |= (next_open >= pd.to_datetime(start, unit="ms", utc=True)) & (
+                    next_open < pd.to_datetime(end, unit="ms", utc=True))
+            known_exit &= allowed
         if self.signal_kind == "near_high_ratio":
             signal = dataframe["near_high_ratio"].ge(self.threshold)
             tag = "historical_delayed_near_high"
