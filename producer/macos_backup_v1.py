@@ -786,8 +786,9 @@ def unsigned_journal_scope(value):
 def capture_unsigned_journal(tf,root,scope,meta,limits):
  """Keep the unsigned source separate, using its existing writer fence."""
  unsigned_journal_scope(scope)
- # Defer before expensive paper capture if the independent writer is busy.
- with snapshot_boundary(Path(root)/'runtime',timeout=0,stage='unsigned_snapshot'):
+ # Queue at the existing gate before paper capture. A running iteration
+ # finishes under its fence, then the bounded snapshot gets the journal.
+ with snapshot_boundary(Path(root)/'runtime',stage='unsigned_snapshot'):
   with journal_reader(Path(root)/JOURNAL,limits['data'])as reader:
    need(reader.size>0,'UNSIGNED_JOURNAL_EMPTY')
    total=meta['logical_bytes']+reader.size
