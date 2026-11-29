@@ -36,6 +36,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -49,6 +50,7 @@ import panel_from_pit as L  # noqa: E402
 import vec_panel_screen as V  # noqa: E402
 
 HOUR = 3_600_000
+_ID = re.compile(r"[0-9a-f]{64}")
 SCOPE = dict(scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
 
 
@@ -117,9 +119,17 @@ def commit_new(record, ids):
         fcntl.flock(fh, fcntl.LOCK_EX)
         try:
             fh.seek(0)
-            have = set(fh.read().split())
+            text = fh.read()
+            lines = text.split("\n")
+            # every committed line is one 64-hex id and the file ends with a newline; anything else
+            # (a torn last line, a merged 128-char line) refuses before writing (Main 7257863570)
+            if (text and not text.endswith("\n")) or any(not _ID.fullmatch(x) for x in lines[:-1]):
+                raise ValueError("batch_record_malformed:" + str(record))
+            have = set(lines[:-1])
             fresh = []
             for q in ids:
+                if not _ID.fullmatch(q):
+                    raise ValueError("batch_record_bad_id")
                 if q not in have:
                     have.add(q)
                     fresh.append(q)

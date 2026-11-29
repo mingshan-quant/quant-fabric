@@ -170,6 +170,20 @@ class Counting(unittest.TestCase):
             self.assertEqual(sorted(Path(rec).read_text().split()), sorted(ids))
             self.assertEqual(B.commit_new(rec, ids), [])
 
+    def test_malformed_record_refuses_without_writing(self):
+        a, b = "a" * 64, "b" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            for body in (a, a + "\nxyz\n", a + b + "\n"):        # torn tail, bad line, merged line
+                rec = Path(tmp) / "ids.txt"
+                rec.write_text(body)
+                with self.assertRaisesRegex(ValueError, "batch_record_malformed"):
+                    B.commit_new(str(rec), [b])
+                self.assertEqual(rec.read_text(), body)
+            rec.write_text(a + "\n")
+            self.assertEqual(B.commit_new(str(rec), [b]), [b])
+            self.assertEqual(B.commit_new(str(rec), [a, b]), [])
+            self.assertEqual(rec.read_text(), a + "\n" + b + "\n")
+
     def test_fdr_power_reports_whether_one_family_can_survive(self):
         low = B.fdr_power(8, 199, 0.05, "by")
         self.assertFalse(low["any_can_survive"])          # 1/200 > 0.05/(8*H_8)
