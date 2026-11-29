@@ -357,6 +357,8 @@ def read_development_bindings(root):
     This reader grants no execution or economic acceptance. A missing/broken
     registry is a coverage gap, never permission to read arbitrary results.
     """
+    from re import fullmatch
+
     path = root / '09_configs/research_programs_v1.json'
     source = {'path': str(path), 'status': UNKNOWN, 'programs': []}
     bindings = {}
@@ -374,7 +376,14 @@ def read_development_bindings(root):
         while pending:
             ref = pending.pop(0)
             p = (root / ref['path']).resolve(strict=True)
-            p.relative_to((root / '11_packages/research_programs').resolve())
+            try:
+                p.relative_to((root / '11_packages/research_programs').resolve())
+            except ValueError:
+                relative = p.relative_to(root.resolve()).as_posix()
+                # The finite publication registry cites the frozen active copy.
+                if not fullmatch(r'11_packages/research_supply/[A-Za-z0-9_.-]+/requests/[0-9]{3}/active-program[.]json',
+                                 relative):
+                    raise ValueError('PROGRAM_PATH_SCOPE')
             reference = (str(p), ref['sha256'])
             if reference in seen:
                 continue
