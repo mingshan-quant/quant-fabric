@@ -89,6 +89,16 @@ class ClosedJobs(unittest.TestCase):
         self.assertEqual(list((self.root/"state/closed_jobs_v1/legacy").iterdir()),before)
         self.assertEqual(self.load()["supply"]["jobs"],self.original["supply"]["jobs"])
 
+    def test_observation_reuses_committed_archive_without_publishing_it_again(self):
+        self.save(eligible=proof)
+        pointer = self.wire()["supply"][J.KEY]
+        state = self.load()
+        state["checked_at"] = "after archive"
+        with patch.object(self.files, "exclusive", side_effect=AssertionError("unexpected archive publication")):
+            self.save(state, eligible=proof)
+        self.assertEqual(self.wire()["supply"][J.KEY], pointer)
+        self.assertEqual(self.load()["supply"]["jobs"], self.original["supply"]["jobs"])
+
     def closed_reads(self, operation):
         reads=[];read=J._read
         def counted(path,*args,**kwargs):

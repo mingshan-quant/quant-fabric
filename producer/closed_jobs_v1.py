@@ -354,16 +354,9 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
     legacy=current.get("supply",{}).get(KEY)
     estimated=len(encoded({**result,"supply":{**supply,"jobs":[job for index,job in enumerate(jobs) if index not in records]}}))
     protected=[];protected_count=0;new_count=0;unsigned_count=0;capacity=[];capacity_count=0
-    # Exact canonical container bytes, including its header/list punctuation/LF.
-    # Individual-record bounds cannot prove a complete 64-record file fits.
-    bucket_sizes={};bucket_counts={}
-    for position,record in records.items():
-        bucket=position//BUCKET_SIZE
-        if bucket not in bucket_sizes:
-            bucket_sizes[bucket]=len(encoded({"schema_version":1,"bucket":bucket,"records":[]}))
-            bucket_counts[bucket]=0
-        bucket_sizes[bucket]+=len(encoded(record))-1+int(bucket_counts[bucket]>0)
-        bucket_counts[bucket]+=1
+    # Calculate exact canonical size only for buckets receiving a new record.
+    bucket_sizes={}
+    bucket_counts={}
     if eligible is not None and estimated>=compact_at:
         for position,job in enumerate(jobs):
             if position in records or job["candidate_hash"] in pending or not _closed_candidate(job):continue
@@ -376,9 +369,14 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
             if type(proof) is not dict or proof.get("policy") not in CLOSURE_POLICIES:
                 raise ValueError("closed_jobs_closure_proof_schema")
             record={"position":position,"job":job,"closure":proof}
-            bucket=position//BUCKET_SIZE;count=bucket_counts.get(bucket,0)
-            size=bucket_sizes.get(bucket,len(encoded({"schema_version":1,"bucket":bucket,"records":[]})))
-            proposed=size+len(encoded(record))-1+int(count>0)
+            bucket=position//BUCKET_SIZE
+            if bucket not in bucket_sizes:
+                beginning=bucket*BUCKET_SIZE
+                kept=[records[index] for index in range(beginning,beginning+BUCKET_SIZE) if index in records]
+                bucket_sizes[bucket]=len(encoded({"schema_version":1,"bucket":bucket,"records":kept}))
+                bucket_counts[bucket]=len(kept)
+            count=bucket_counts[bucket]
+            proposed=bucket_sizes[bucket]+len(encoded(record))-1+int(count>0)
             if proposed>MAX_FILE:
                 capacity_count+=1
                 if len(capacity)<16:capacity.append({"candidate_hash":job["candidate_hash"],"reason":"closed_jobs_full_chunk_capacity"})
@@ -393,7 +391,13 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
             "scope":"LAST_ELIGIBILITY_CHECK_NOT_BUSINESS_COMPLETION"}
         if unsigned_count:
             supply[STATUS]["unsigned_queued_archived_jobs"]=unsigned_count
-    if records or legacy:
+    # The current control already references this validated immutable graph.
+    # Keep it when the exact records are unchanged, including prior imports.
+    unchanged=(legacy is not None and len(records)==len(previous)
+               and all(records.get(position) is record for position,record in previous.items()))
+    if unchanged:
+        ref=legacy["manifest"]
+    elif records or legacy:
         if legacy:
             legacy_ref=manifest["legacy"]
         else:
@@ -417,6 +421,7 @@ def save(root,state,*,atomic,exclusive,eligible=None,compact_at=COMPACT_AT):
         if len(manifest)>MAX_FILE:raise ValueError("closed_jobs_manifest_bound")
         sha=digest(manifest);ref={"filename":"manifests-"+sha+".json","sha256":sha,"bytes":len(manifest)}
         exclusive(_path(root,"state/closed_jobs_v1/manifests/"+ref["filename"]),manifest)
+    if records or legacy:
         supply[KEY]={"layout":LAYOUT,"manifest":ref,"total_count":len(jobs),"archived_count":len(records),
             "inline_positions":[index for index in range(len(jobs)) if index not in records],"full_jobs_sha256":_jobs_hash(jobs)}
     else:supply.pop(KEY,None)
