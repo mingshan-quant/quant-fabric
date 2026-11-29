@@ -178,7 +178,7 @@ class ClosedDayPanel:
   need(re.fullmatch(r'\d{4}-\d{2}-\d{2}',day)and date.fromisoformat(day)>=date.fromisoformat(feed['start_utc']),
        'pit_panel_published_day')
   intent=dict(day=day,scope_sha256=self.identity,feed_sha256=sha(wire(feed)))
-  output=self.root/'closed-day-screens'/self.identity/intent['feed_sha256']/(day+'.json')
+  output=self.root/'closed-day-screens'/(sha(wire(intent))+'.json')
   need(output.resolve()==output,'pit_panel_output_boundary')
   if output.exists():
    raw=output.read_bytes()

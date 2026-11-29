@@ -39,6 +39,28 @@ class RepeatedKeys(unittest.TestCase):
 
 
 
+class ClosedDayReceipt(unittest.TestCase):
+ def test_receipt_keeps_one_hash_leaf_on_a_deep_archive_root(self):
+  with tempfile.TemporaryDirectory()as place:
+   base=Path(place).resolve()
+   root=base.joinpath(*('nested-'+x*194 for x in 'abcd'))
+   root.mkdir(parents=True)
+   panel=H.ClosedDayPanel.__new__(H.ClosedDayPanel)
+   panel.identity='f'*64;panel.root=root;panel.bundle=base;panel.policy=base/'policy.json'
+   panel.permitted=lambda:True;panel.verify=lambda:None;panel.config_current=lambda:True
+   reply=SimpleNamespace(returncode=0,stdout=H.wire(dict(status='WAIT_WARMUP',load={
+    'source':'PUBLISHED_CLOSED_UTC_DAYS','qualification':'NOT_GRANTED','reserved_checked':True})))
+   day={'day':'2026-11-28'};feed={'start_utc':'2026-11-28','symbols':['ETHUSDT']}
+   with patch.object(H.subprocess,'run',return_value=reply)as child:
+    first=panel.observe(day,feed)
+    self.assertEqual(first,panel.observe(day,feed))
+    child.assert_called_once()
+   leaf=Path(first['receipt'])
+   expected=H.sha(H.wire(dict(day=day['day'],scope_sha256=panel.identity,feed_sha256=H.sha(H.wire(feed)))))
+   self.assertEqual(leaf.relative_to(root).parts,('closed-day-screens',expected+'.json'))
+   self.assertEqual(H.sha(leaf.read_bytes()),first['receipt_sha256'])
+
+
 class PublicArchive(unittest.TestCase):
  def setUp(self):
   tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.home=Path(tmp.name).resolve()
