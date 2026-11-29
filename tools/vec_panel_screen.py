@@ -21,6 +21,14 @@ period net updates equity; equity <= 0 stops the run (ruined=True).
 Costs: fee_bps per side on every open and close notional. Funding: for a leg
 held over (ms[e], ms[x]] each settlement charges side * qty * rate * mark.
 
+Cost coverage: an optional (T, N) bool `cost_known` marks hours whose funding
+is proven. A leg held across an unproven hour is UNKNOWN exactly like a
+missing exit price, and a carry signal whose lookback touches one is NaN, so
+an unproven settlement is never charged as zero.
+
+A coordinate that never rebalanced (status NO_REBALANCE) is reported but never
+ranked; a family with no rebalancing coordinate has an UNKNOWN verdict.
+
 Null: one random key per (bar, coin) per draw, shared by every coordinate, so
 identical or overlapping hypotheses see the same placebo relabelling; the
 family maximum per draw forms the null.
@@ -48,7 +56,7 @@ def _cum(funding, value):
     return out
 
 
-def signal(kind, L, skip, ms, close, funding):
+def signal(kind, L, skip, ms, close, funding, cost_known=None):
     T, N = close.shape
     out = np.full((T, N), np.nan)
     if kind in ("mom", "rev"):
@@ -64,6 +72,10 @@ def signal(kind, L, skip, ms, close, funding):
         # cumulative rate over the same clock window, not the mean per event: coins on 4h and
         # 8h settlement clocks must be compared per unit time (Main review 6098002533 on #840)
         out[:, j] = np.where(hi - lo > 0, -(cs[hi] - cs[lo]), np.nan)
+    if cost_known is not None:                                  # lookback [r-L, r) must be proven
+        bad = np.vstack([np.zeros((1, N)), np.cumsum(~cost_known, 0)])
+        r = np.arange(T)
+        out[(bad[r] - bad[np.maximum(r - L, 0)]) > 0] = np.nan
     return out
 
 
@@ -97,8 +109,8 @@ def book(sig_r, ok_r, q, min_n):
 
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
-        min_n=6, keys=None, sig=None, ok=None, fpu=None):
-    sig = signal(kind, L, skip, ms, close, funding) if sig is None else sig
+        min_n=6, keys=None, sig=None, ok=None, fpu=None, cost_known=None):
+    sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
     fpu = _cum(funding, "fpu") if fpu is None else fpu
     fee = fee_bps / 1e4
@@ -121,7 +133,7 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
         for group, side in ((b[0], 1.0), (b[1], -1.0)):
             for j in group:
                 p0, p1 = opn[r, j], opn[x, j]
-                if not np.isfinite(p1):
+                if not np.isfinite(p1) or (cost_known is not None and not cost_known[r:x + 1, j].all()):
                     unknown += 1
                     continue                                   # rest of the book still counted as known
                 qty = equity / 2 / group.size / p0
@@ -139,14 +151,16 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
 
 def screen(ms, opn, close, qvol, funding, grid, keys=None, **kw):
     ok, fpu, cache, out = eligible(opn, qvol), _cum(funding, "fpu"), {}, []
+    known_cost = kw.get("cost_known")
     for kind, L, skip, R, q in grid:
         if (kind, L, skip) not in cache:
-            cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding)
+            cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, known_cost)
         net, known, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
                                                   R=R, q=q, sig=cache[(kind, L, skip)], ok=ok, fpu=fpu,
                                                   keys=keys, **kw)
         out.append(dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
-                        known_net_usdt=known, status="COMPLETE" if net is not None else "INCOMPLETE",
+                        known_net_usdt=known,
+                        status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
                         legs=legs, periods=periods, unknown_legs=unknown, ruined=ruined))
     return out
 
@@ -157,7 +171,8 @@ def family_max_null(ms, opn, close, qvol, funding, grid, *, draws, seed, **kw):
     for _ in range(draws):
         keys = rng.random(opn.shape)
         rows = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
-        maxima.append(None if any(r["net_usdt"] is None for r in rows) else max(r["net_usdt"] for r in rows))
+        traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
+        maxima.append(None if any(r["net_usdt"] is None for r in rows) or not traded else max(traded))
     return maxima                                              # None marks an UNKNOWN draw
 
 
@@ -171,9 +186,10 @@ def family_verdict(rows, null, alpha=0.05):
     random hourly coin keys is an assumption of this diagnostic, not a proof that
     it holds on serially dependent, heterogeneous real markets.
     """
-    if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null:
+    traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
+    if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null or not traded:
         return "UNKNOWN", None
-    best = max(r["net_usdt"] for r in rows)
+    best = max(traded)
     p = (1 + sum(m >= best for m in null)) / (len(null) + 1)
     return ("BEATS" if p <= alpha else "NOT"), p
 

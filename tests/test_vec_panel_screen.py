@@ -225,7 +225,7 @@ def test_book_disjoint_random_ties_match_literal_rule():
 
 
 def test_family_verdict_uses_rank_p_value_with_ties_against_observation():
-    rows = lambda b: [dict(net_usdt=b)]
+    rows = lambda b: [dict(net_usdt=b, status="COMPLETE")]
     null = [float(i) for i in range(20)]                       # B = 20
     assert v.family_verdict(rows(18.5), null) == ("NOT", 2 / 21)   # old cut=18 said BEATS
     assert v.family_verdict(rows(19.0), null) == ("NOT", 2 / 21)   # tie counts against
@@ -233,3 +233,5 @@ def test_family_verdict_uses_rank_p_value_with_ties_against_observation():
     assert v.family_verdict(rows(1.0), [0.0]) == ("NOT", 0.5)      # B=1 can never be significant
     assert v.family_verdict(rows(1e9), [0.0] * 18)[0] == "NOT"     # 1/19 > .05
     assert v.family_verdict(rows(1e9), [0.0] * 19)[0] == "BEATS"   # 1/20 == .05
+    idle = [dict(net_usdt=0.0, status="NO_REBALANCE")]
+    assert v.family_verdict(idle, [0.0] * 19) == ("UNKNOWN", None)  # zero rebalances are never ranked

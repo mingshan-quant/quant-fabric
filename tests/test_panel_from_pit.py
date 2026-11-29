@@ -81,9 +81,10 @@ class Load(unittest.TestCase):
 
     def test_full_root_projects_every_symbol_with_listing_gap_and_disclosed_marks(self):
         self.collect_all()
-        ms, opn, close, qvol, funding, rep = L.load(self.root)
+        ms, opn, close, qvol, funding, known, rep = L.load(self.root)
         self.assertEqual(rep["kept"], ["AAAUSDT", "BBBUSDT", "LATEUSDT"])
-        self.assertEqual((opn.shape, rep["pending"], rep["no_candles"]), ((72, 3), [], []))
+        self.assertEqual((opn.shape, rep["uncovered"], rep["no_candles"]), ((72, 3), [], []))
+        self.assertTrue(known.all())
         self.assertTrue(np.isnan(opn[:24, 2]).all() and np.isfinite(opn[24:, 2]).all())
         self.assertTrue(np.isfinite(opn[:, :2]).all())
         self.assertAlmostEqual(qvol[5, 0], 7 * close[5, 0])
@@ -91,19 +92,80 @@ class Load(unittest.TestCase):
         self.assertEqual(int(funding[0][0][0]), P.clock("2025-01-01T00:00:00Z") + 1)  # raw ms clock kept
         self.assertAlmostEqual(funding[0][2][0], 10.0 * 1.0005)                        # mark candle open
         self.assertAlmostEqual(funding[1][2][0], 20.0)                                  # contract fallback
-        self.assertEqual(rep["settlement_mark"], dict(mark_candle=15, contract_candle=9, missing_dropped=0))
+        self.assertEqual(rep["settlement_mark"], dict(mark_candle=15, contract_candle=9, missing_cost_unknown=0))
         rows = V.screen(ms, opn, close, qvol, funding, [("mom", 2, 0, 4, 1 / 3), ("carry", 24, 0, 8, 1 / 3)],
-                        start=30, end=71, capital=600, fee_bps=15, min_n=3)
+                        start=30, end=71, capital=600, fee_bps=15, min_n=3, cost_known=known)
         self.assertTrue(all(r["status"] == "COMPLETE" and r["periods"] > 0 for r in rows))
 
-    def test_half_downloaded_window_is_pending_not_a_listing_gap(self):
+    def test_half_downloaded_window_keeps_every_symbol_and_lists_the_uncovered_ranges(self):
         P.collect(self.root, files=4, read=self.src.read)
-        *_, rep = L.load(self.root)
-        self.assertTrue(rep["pending"])
+        _, opn, *_, rep = L.load(self.root)
+        self.assertTrue(rep["uncovered"])
         self.assertEqual(rep["discovered"], 3)
-        self.assertFalse(set(rep["pending"]) & set(rep["kept"]))
-        *_, opened = L.load(self.root, allow_pending=True)
-        self.assertEqual(set(opened["kept"]) | set(opened["no_candles"]), {"AAAUSDT", "BBBUSDT", "LATEUSDT"})
+        self.assertEqual(set(rep["kept"]) | set(rep["no_candles"]), {"AAAUSDT", "BBBUSDT", "LATEUSDT"})
+
+    def patched(self, edit):
+        """Load with an edited copy of the manifest state (the root itself is never touched)."""
+        real = P.load_manifest
+        def fake(root, **kw):
+            state = real(root, **kw)
+            for key, task in state["tasks"].items():
+                edit(key, task)
+            return state
+        L.P.load_manifest = fake
+        self.addCleanup(setattr, L.P, "load_manifest", real)
+
+    def test_per_month_coverage_keeps_coins_with_a_missing_or_pending_month(self):
+        # GPT 6101232750: A=ACQ/ACQ/ACQ, B=MISSING first day, C=PENDING last day; all three stay
+        self.collect_all()
+        day = lambda d: P.clock(f"2025-01-0{d}T00:00:00Z")
+        def edit(key, task):
+            if task["kind"] == "klines" and task["symbol"] == "BBBUSDT" and task["start_ms"] == day(1):
+                task["state"] = "MISSING"
+            if task["kind"] == "klines" and task["symbol"] == "AAAUSDT" and task["start_ms"] == day(3):
+                task["state"] = "PENDING"
+        self.patched(edit)
+        _, opn, *_, rep = L.load(self.root)
+        self.assertEqual(rep["kept"], ["AAAUSDT", "BBBUSDT", "LATEUSDT"])
+        self.assertEqual(sorted((u["symbol"], u["state"], u["start_ms"]) for u in rep["uncovered"]),
+                         [("AAAUSDT", "PENDING", day(3)), ("BBBUSDT", "MISSING", day(1))])
+        self.assertTrue(np.isnan(opn[48:, 0]).all() and np.isfinite(opn[:48, 0]).all())
+        self.assertTrue(np.isnan(opn[:24, 1]).all() and np.isfinite(opn[24:, 1]).all())
+
+    def test_unproven_funding_is_unknown_cost_not_zero(self):
+        # Main 7249909715 case 1: full candles, every funding task PENDING
+        self.collect_all()
+        *_, full = L.load(self.root)
+        self.patched(lambda key, task: task.update(state="PENDING") if task["kind"] == "fundingRate" else None)
+        ms, opn, close, qvol, funding, known, rep = L.load(self.root)
+        self.assertEqual(rep["kept"], full["kept"])
+        self.assertEqual([f[0].size for f in funding], [0, 0, 0])
+        self.assertFalse(known.any())
+        self.assertEqual({u["kind"] for u in rep["uncovered"]}, {"fundingRate"})
+        rows = V.screen(ms, opn, close, qvol, funding, [("mom", 2, 0, 4, 1 / 3), ("carry", 24, 0, 8, 1 / 3)],
+                        start=30, end=71, capital=600, fee_bps=15, min_n=3, cost_known=known)
+        self.assertEqual(rows[0]["status"], "INCOMPLETE")      # a held leg crosses unproven funding
+        self.assertIsNone(rows[0]["net_usdt"])
+        self.assertEqual(rows[1]["periods"], 0)                 # carry has no proven lookback to rank on
+
+    def test_settlement_without_any_price_is_unknown_cost(self):
+        self.collect_all()
+        def edit(key, task):                                    # drop LATE's day-2 candles and marks
+            if task["symbol"] == "LATEUSDT" and task["kind"] != "fundingRate" and task["start_ms"] == P.clock("2025-01-02T00:00:00Z"):
+                task["state"] = "PENDING"
+        self.patched(edit)
+        *_, known, rep = L.load(self.root)
+        self.assertEqual(rep["settlement_mark"]["missing_cost_unknown"], 3)
+        self.assertEqual(int((~known[:, 2]).sum()), 3)
+
+    def test_reserved_window_is_refused(self):
+        from datetime import datetime as D
+        self.collect_all()
+        hold = {"20250102-20250103": (D(2025, 1, 2, tzinfo=timezone.utc), D(2025, 1, 3, tzinfo=timezone.utc))}
+        with self.assertRaisesRegex(ValueError, "panel_reserved_window"):
+            L.load(self.root, reserved=hold)
+        *_, rep = L.load(self.root, start="2025-01-03T00:00:00Z", reserved=hold)
+        self.assertTrue(rep["reserved_checked"])
 
     def test_reads_while_a_collector_holds_the_lock_and_leaves_the_root_unchanged(self):
         self.collect_all()
@@ -119,11 +181,26 @@ class Load(unittest.TestCase):
         self.collect_all()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            L.main(["--root", str(self.root), "--warmup-hours", "30", "--min-n", "3", "--draws", "3"])
+            L.main(["--root", str(self.root), "--runtime", str(self.root.parent), "--warmup-hours", "30",
+                    "--min-n", "3", "--draws", "3"])
         res = json.loads(out.getvalue())
         self.assertEqual(res["load"]["discovered"], 3)
+        self.assertTrue(res["load"]["reserved_checked"])
         self.assertEqual(res["coordinates"], len(V.default_grid()))
         self.assertIn(res["verdict"], ("BEATS", "NOT", "UNKNOWN"))
+
+    def test_cli_zero_rebalance_has_no_best_and_an_unknown_family(self):
+        # Main 7249909715 case 2: three coins, default min_n=30 -> nothing ever rebalances
+        import contextlib, json
+        self.collect_all()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            L.main(["--root", str(self.root), "--runtime", str(self.root.parent), "--warmup-hours", "30",
+                    "--draws", "3"])
+        res = json.loads(out.getvalue())
+        self.assertEqual(res["no_rebalance"], res["coordinates"])
+        self.assertIsNone(res["best"])
+        self.assertEqual((res["verdict"], res["null_rank_p"]), ("UNKNOWN", None))
 
     def test_changed_original_is_refused_not_read(self):
         self.collect_all()
