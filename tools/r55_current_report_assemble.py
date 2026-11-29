@@ -256,16 +256,26 @@ def compose_service_sender(source, sender):
 
 
 def compose_service_sender_import(source, sender):
-    """Replace only SDK symbol resolution; preserve runtime bindings and sends."""
-    def locate(raw):
-        matches = [node for node in ast.parse(raw).body
-                   if isinstance(node, ast.FunctionDef) and node.name == '_native_sender_symbols']
-        need(len(matches) == 1, 'EXACT_SERVICE_SENDER_SYMBOLS')
+    """Bind the installed parent resolver and child hooks to the same SDK module."""
+    def locate(tree, name, reason):
+        matches = [node for node in tree.body
+                   if isinstance(node, ast.FunctionDef) and node.name == name]
+        need(len(matches) == 1, reason)
         return matches[0]
-    old, new = locate(source), locate(sender)
+
+    tree = ast.parse(source)
+    old = locate(tree, '_native_sender_symbols', 'EXACT_SERVICE_SENDER_SYMBOLS')
+    new = locate(ast.parse(sender), '_native_sender_symbols', 'EXACT_SERVICE_SENDER_SYMBOLS')
     need(ast.dump(old.args, include_attributes=False) == ast.dump(new.args, include_attributes=False),
          'SERVICE_SENDER_SYMBOL_SIGNATURE')
+    child = locate(tree, '_native_report_child_impl', 'EXACT_SERVICE_SENDER_CHILD')
+    legacy_import = b'    import tools.send_message_tool as tool\n'
     lines, incoming = source.splitlines(keepends=True), sender.splitlines(keepends=True)
+    imports = [node for node in child.body if isinstance(node, ast.Import)
+               and lines[node.lineno-1:node.end_lineno] == [legacy_import]]
+    need(len(imports) == 1, 'EXACT_SERVICE_SENDER_CHILD_IMPORT')
+    hook = imports[0]
+    lines[hook.lineno-1:hook.end_lineno] = [b"    tool = symbols['sender_module']\n"]
     lines[old.lineno-1:old.end_lineno] = incoming[new.lineno-1:new.end_lineno]
     result = b''.join(lines)
     compile(result, 'operating_report.py', 'exec')

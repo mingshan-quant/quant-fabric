@@ -77,13 +77,19 @@ def closure_fixture():
     prefix = b'_REPORT_NATIVE_BINDING = {"sdk_root":"/pinned/sdk", "python":"/pinned/python", "job_id":"same"}\n'
     before = b'def _native_sender_symbols(binding, bodies=None):\n    raise AssertionError("old SDK selector")\n'
     suffix = b'\ndef keep_job_and_receipt(): return "UNCHANGED"\n'
+    child_tail = (b"\ndef _native_report_child_impl():\n"
+                  b"    symbols = _native_sender_symbols({})\n"
+                  b"    import tools.send_message_tool as tool\n"
+                  b"    return tool._send_chunks\n")
+    suffix += child_tail
     captured = {name: ('# untouched '+name+'\n').encode() for name in (
         'operating_report.py', 'reporting_dimensions.py', 'reporting_evidence.py',
         'reporting_front.py', 'reporting_snapshot.py')}
     captured['operating_report.py'] = prefix+before+suffix
     node = next(n for n in ast.parse(SENDER).body
                 if isinstance(n, ast.FunctionDef) and n.name == '_native_sender_symbols')
-    expected = prefix + b''.join(SENDER.splitlines(keepends=True)[node.lineno-1:node.end_lineno]) + suffix
+    expected = prefix + b''.join(SENDER.splitlines(keepends=True)[node.lineno-1:node.end_lineno]) + suffix.replace(
+        b'import tools.send_message_tool as tool', b"tool = symbols['sender_module']")
     pins = {name: {'size_bytes':len(raw), 'sha256':B.pin(raw)['sha256']} for name, raw in captured.items()}
     original = {'old':copy.deepcopy(pins), 'new':copy.deepcopy(pins)}
     original_id = B.pin(B.encoded(original))['sha256']
@@ -178,18 +184,27 @@ class SenderImportCompatibility(unittest.TestCase):
             self.assertEqual(receipt['Root_service_or_sender_calls'], 0)
             self.assertTrue(receipt['sender_import_changed'])
             self.assertEqual(receipt['field_adoption_or_natural_daily'], 'NOT_CLAIMED')
-            with sdk_layout(new=SYMBOLS):
-                ns = namespace(built)
-                self.assertEqual(ns['keep_job_and_receipt'](), 'UNCHANGED')
-                self.assertEqual(ns['_REPORT_NATIVE_BINDING']['sdk_root'], '/pinned/sdk')
-                resolved = ns['_native_sender_symbols']({})
-                self.assertIs(resolved['_send_chunks'], importlib.import_module('gateway.outbound.send')._send_chunks)
+            for options, module_name in (
+                ({'old': SYMBOLS}, 'tools.send_message_tool'),
+                ({'new': SYMBOLS}, 'gateway.outbound.send'),
+            ):
+                with self.subTest(module=module_name), sdk_layout(**options):
+                    ns = namespace(built)
+                    self.assertEqual(ns['keep_job_and_receipt'](), 'UNCHANGED')
+                    self.assertEqual(ns['_REPORT_NATIVE_BINDING']['sdk_root'], '/pinned/sdk')
+                    resolved = ns['_native_sender_symbols']({})
+                    module = importlib.import_module(module_name)
+                    self.assertIs(resolved['sender_module'], module)
+                    self.assertIs(resolved['_send_chunks'], module._send_chunks)
+                    self.assertIs(ns['_native_report_child_impl'](), module._send_chunks)
 
     def test_generator_refuses_ambiguous_function_signature_and_stale_source(self):
         captured, shim, manifest, _ = closure_fixture()
         current = captured['operating_report.py']
         for bad, reason in ((current+current, 'EXACT_SERVICE_SENDER_SYMBOLS'),
-                            (current.replace(b'binding, bodies=None', b'changed'), 'SERVICE_SENDER_SYMBOL_SIGNATURE')):
+                            (current.replace(b'binding, bodies=None', b'changed'), 'SERVICE_SENDER_SYMBOL_SIGNATURE'),
+                            (current.replace(b'tools.send_message_tool as tool', b'sys as tool'),
+                             'EXACT_SERVICE_SENDER_CHILD_IMPORT')):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 B.compose_service_sender_import(bad, SENDER)
         with self.assertRaisesRegex(ValueError, 'SENDER_SOURCE_PIN'):

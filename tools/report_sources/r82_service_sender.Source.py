@@ -48,6 +48,8 @@ def _native_sender_symbols(binding, bodies=None):
                     and importlib.util.find_spec(module_name) is None):
                 target = 'gateway.outbound.send'
             module = importlib.import_module(target)
+            if module_name == 'tools.send_message_tool':
+                symbols['sender_module'] = module
             for name in names:
                 value = module
                 for part in name.split('.'):
