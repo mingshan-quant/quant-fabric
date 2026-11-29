@@ -1,5 +1,6 @@
 """Real SQLite and process exits during the existing archive copy."""
 from pathlib import Path
+import errno
 import os
 import stat
 import sys
@@ -38,6 +39,8 @@ class PendingCopyRecovery(unittest.TestCase):
         if pid == 0:
             def crash_writer(directory, digest, raw, expected_hash):
                 def crash_fdopen(fd, *args, **kwargs):
+                    if not args or args[0] != 'wb':
+                        return original_fdopen(fd, *args, **kwargs)
                     if phase != 'created':
                         stream = original_fdopen(fd, *args, **kwargs)
                         stream.write(raw if phase == 'complete' else raw[:len(raw)//2])
@@ -58,7 +61,10 @@ class PendingCopyRecovery(unittest.TestCase):
         self.assertTrue(self.raw.startswith(self.pending.read_bytes()))
         with self.store.connect() as c:
             usage = R.retention_usage(c)
-        self.assertEqual(usage['uncommitted_or_extra_recovery_bytes'], self.pending.stat().st_size)
+        physical = self.pending.stat().st_size
+        if self.target.exists() and not os.path.samefile(self.pending, self.target):
+            physical += self.target.stat().st_size
+        self.assertEqual(usage['uncommitted_or_extra_recovery_bytes'], physical)
         self.store = Intake(self.store.directory)
         self.configure()
         result = self.store.package(self.incoming)
@@ -109,10 +115,13 @@ class PendingCopyRecovery(unittest.TestCase):
         calls = []
         original_sync = os.fsync
         original_commit = R._commit_retirement
+        new_inodes = set()
 
         def observe_sync(fd):
             info = os.fstat(fd)
-            if stat.S_ISREG(info.st_mode) and info.st_ino == inode:
+            if stat.S_ISREG(info.st_mode):
+                self.assertNotEqual(info.st_ino, inode)
+                new_inodes.add(info.st_ino)
                 calls.append('file')
                 if failure == 'file':
                     raise OSError('injected recovery file sync failure')
@@ -133,14 +142,19 @@ class PendingCopyRecovery(unittest.TestCase):
                     self.store.package(self.incoming)
             else:
                 self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
-        self.assertEqual(self.target.stat().st_ino, inode)
-        self.assertEqual(self.target.read_bytes(), self.raw)
         if failure:
             self.assertNotIn('sql_retirement', calls)
             self.assertEqual(self.rows(), before)
+            unfinished = self.pending if self.pending.exists() else self.target
+            self.assertEqual(unfinished.read_bytes(), self.raw)
+            previous_inode = unfinished.stat().st_ino
             self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
         else:
             self.assertIn('sql_retirement', calls)
+            self.assertIn(self.target.stat().st_ino, new_inodes)
+            previous_inode = inode
+        self.assertNotEqual(self.target.stat().st_ino, previous_inode)
+        self.assertEqual(self.target.read_bytes(), self.raw)
         with self.store.connect() as c:
             self.assertEqual(R.read_retired_payload(self.store, c, self.digest), self.raw)
         self.assertTrue(self.store.package(self.incoming)['duplicate'])
@@ -163,6 +177,207 @@ class PendingCopyRecovery(unittest.TestCase):
     def test_published_directory_sync_failure_preserves_sql_original(self):
         self._check_durable_retry(True, 'directory')
 
+    def _repeated_writeback_errors(self, published):
+        before = self.rows()
+        original_inode = self._unsynced_complete_copy(published)
+        original_sync = os.fsync
+        failed = set()
+        held = []
+
+        def fail_once_per_new_inode(fd):
+            info = os.fstat(fd)
+            if stat.S_ISREG(info.st_mode):
+                identity = (info.st_dev, info.st_ino)
+                if identity not in failed and len(failed) < 2:
+                    failed.add(identity)
+                    # Keep identities observable across retries, including an
+                    # unlinked failed inode; no synthetic file implementation.
+                    held.append(os.dup(fd))
+                    raise OSError(errno.EIO, 'injected once per recovery inode')
+            return original_sync(fd)
+
+        try:
+            with patch.object(R.os, 'fsync', fail_once_per_new_inode):
+                for _ in range(2):
+                    with self.assertRaisesRegex(OSError, 'once per recovery inode'):
+                        self.store.package(self.incoming)
+                    self.assertEqual(self.rows(), before)
+                    unfinished = self.pending if self.pending.exists() else self.target
+                    self.assertEqual(unfinished.read_bytes(), self.raw)
+                    if published:
+                        self.assertEqual(self.target.stat().st_ino, original_inode)
+                        self.assertEqual(self.target.read_bytes(), self.raw)
+                    with self.store.connect() as c:
+                        R.retention_usage(c)
+                self.assertEqual(len(failed), 2)
+                self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
+            self.assertNotIn((self.target.stat().st_dev, self.target.stat().st_ino), failed)
+            self.assertFalse(self.pending.exists())
+            with self.store.connect() as c:
+                self.assertEqual(R.read_retired_payload(self.store, c, self.digest), self.raw)
+            after = self.rows()
+            self.assertTrue(self.store.package(self.incoming)['duplicate'])
+            self.assertEqual(self.rows(), after)
+        finally:
+            for fd in held:
+                os.close(fd)
+
+    def test_pending_two_writeback_errors_require_two_fresh_retries(self):
+        self._repeated_writeback_errors(False)
+
+    def test_published_two_writeback_errors_require_two_fresh_retries(self):
+        self._repeated_writeback_errors(True)
+
+    def test_initial_parent_errors_recreate_empty_directory_before_retry(self):
+        before = self.rows()
+        original_open, original_close, original_sync = os.open, os.close, os.fsync
+        original_mkdir, original_rmdir = Path.mkdir, Path.rmdir
+        original_commit = R._commit_retirement
+        parent_fds, directory_fds, failed, held = set(), set(), set(), []
+        metadata_parent = None
+        old_inode = None
+        synchronized = []
+
+        def observe_open(path, flags, *args, **kwargs):
+            fd = original_open(path, flags, *args, **kwargs)
+            if flags & os.O_DIRECTORY:
+                if Path(path) == self.store.directory:
+                    parent_fds.add(fd)
+                elif Path(path) == self.recovery:
+                    directory_fds.add(fd)
+            return fd
+
+        def observe_close(fd):
+            parent_fds.discard(fd)
+            directory_fds.discard(fd)
+            return original_close(fd)
+
+        def observe_rmdir(path, *args, **kwargs):
+            nonlocal metadata_parent, old_inode
+            if path == self.recovery:
+                self.assertEqual(len(parent_fds), 1)
+                metadata_parent = next(iter(parent_fds))
+                old_inode = path.stat().st_ino
+            return original_rmdir(path, *args, **kwargs)
+
+        def observe_mkdir(path, *args, **kwargs):
+            nonlocal metadata_parent
+            if path == self.recovery:
+                self.assertEqual(len(parent_fds), 1)
+                metadata_parent = next(iter(parent_fds))
+                if old_inode is not None:
+                    self.assertTrue(any(os.fstat(fd).st_ino == old_inode for fd in directory_fds))
+            result = original_mkdir(path, *args, **kwargs)
+            if path == self.recovery and old_inode is not None:
+                self.assertNotEqual(path.stat().st_ino, old_inode)
+            return result
+
+        def observe_sync(fd):
+            if fd in parent_fds:
+                self.assertEqual(fd, metadata_parent)
+                inode = self.recovery.stat().st_ino
+                if inode not in failed and len(failed) < 2:
+                    failed.add(inode)
+                    held.append(original_open(self.recovery, os.O_RDONLY | os.O_DIRECTORY))
+                    raise OSError(errno.EIO, 'injected initialization writeback failure')
+                synchronized.append('parent')
+            elif fd in directory_fds:
+                synchronized.append('recovery')
+            return original_sync(fd)
+
+        def observe_commit(*args, **kwargs):
+            self.assertEqual(synchronized, ['parent', 'recovery'])
+            return original_commit(*args, **kwargs)
+
+        try:
+            with patch.object(R.os, 'open', observe_open), patch.object(R.os, 'close', observe_close), \
+                    patch.object(R.os, 'fsync', observe_sync), patch.object(Path, 'mkdir', observe_mkdir), \
+                    patch.object(Path, 'rmdir', observe_rmdir), patch.object(R, '_commit_retirement', observe_commit):
+                for _ in range(2):
+                    with self.assertRaisesRegex(OSError, 'initialization writeback failure'):
+                        self.store.package(self.incoming)
+                    self.assertEqual(self.rows(), before)
+                    self.assertEqual(list(self.recovery.iterdir()), [])
+                    self.assertEqual(synchronized, [])
+                self.assertEqual(len(failed), 2)
+                self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
+            self.assertNotIn(self.recovery.stat().st_ino, failed)
+            self.assertEqual(self.target.read_bytes(), self.raw)
+            self.assertTrue(self.store.package(self.incoming)['duplicate'])
+        finally:
+            for fd in held:
+                original_close(fd)
+
+    def _publication_uses_open_directory(self, published):
+        self._unsynced_complete_copy(published)
+        original_open, original_close, original_sync = os.open, os.close, os.fsync
+        original_link, original_replace, original_unlink = os.link, os.replace, Path.unlink
+        original_commit = R._commit_retirement
+        directory_fds = set()
+        mutation_fds, synced = [], []
+
+        def require_directory():
+            self.assertEqual(len(directory_fds), 1)
+            mutation_fds.append(next(iter(directory_fds)))
+
+        def observe_open(path, flags, *args, **kwargs):
+            if Path(path).parent == self.recovery and flags & os.O_CREAT:
+                require_directory()
+            fd = original_open(path, flags, *args, **kwargs)
+            if Path(path) == self.recovery and flags & os.O_DIRECTORY:
+                directory_fds.add(fd)
+            return fd
+
+        def observe_close(fd):
+            directory_fds.discard(fd)
+            return original_close(fd)
+
+        def observe_link(source, target, *args, **kwargs):
+            require_directory()
+            return original_link(source, target, *args, **kwargs)
+
+        def observe_replace(source, target, *args, **kwargs):
+            require_directory()
+            return original_replace(source, target, *args, **kwargs)
+
+        def observe_unlink(path, *args, **kwargs):
+            if path.parent == self.recovery:
+                require_directory()
+            return original_unlink(path, *args, **kwargs)
+
+        def observe_sync(fd):
+            if fd in directory_fds:
+                self.assertTrue(mutation_fds)
+                self.assertEqual(set(mutation_fds), {fd})
+                synced.append(fd)
+            return original_sync(fd)
+
+        def observe_commit(*args, **kwargs):
+            self.assertEqual(len(synced), 1)
+            return original_commit(*args, **kwargs)
+
+        with patch.object(R.os, 'open', observe_open), patch.object(R.os, 'close', observe_close), \
+                patch.object(R.os, 'fsync', observe_sync), patch.object(R.os, 'link', observe_link), \
+                patch.object(R.os, 'replace', observe_replace), patch.object(Path, 'unlink', observe_unlink), \
+                patch.object(R, '_commit_retirement', observe_commit):
+            self.assertEqual(self.store.package(self.incoming)['status'], 'VERIFIED')
+        self.assertEqual(self.target.read_bytes(), self.raw)
+
+    def test_pending_publication_synchronizes_directory_open_before_mutations(self):
+        self._publication_uses_open_directory(False)
+
+    def test_published_replacement_synchronizes_directory_open_before_mutations(self):
+        self._publication_uses_open_directory(True)
+
+    def test_nonempty_recovery_directory_and_registered_copy_are_not_recreated(self):
+        self.store.package(self.incoming)
+        directory_inode, file_inode = self.recovery.stat().st_ino, self.target.stat().st_ino
+        with patch.object(Path, 'rmdir', side_effect=AssertionError('nonempty directory recreated')):
+            self.assertEqual(self.store.package(self.make('next-with-registered-recovery'))['status'], 'VERIFIED')
+        self.assertEqual(self.recovery.stat().st_ino, directory_inode)
+        self.assertEqual(self.target.stat().st_ino, file_inode)
+        self.assertEqual(self.target.read_bytes(), self.raw)
+
     def _pending(self, raw):
         self.recovery.mkdir(mode=0o700)
         self.pending.write_bytes(raw)
@@ -180,13 +395,13 @@ class PendingCopyRecovery(unittest.TestCase):
         self.assertEqual(self.rows(), before)
         self.assertFalse(self.target.exists())
 
-    def test_partial_copy_still_reserves_the_missing_bytes_before_retry(self):
+    def test_partial_copy_reserves_a_full_fresh_copy_before_retry(self):
         prefix = self.raw[:len(self.raw)//2]
         self._pending(prefix)
         before = self.rows()
         with self.store.connect() as c:
             usage = R.retention_usage(c)
-        maximum = usage['total_retained_bytes'] + len(self.raw) - len(prefix) - 1
+        maximum = usage['total_retained_bytes'] + len(self.raw) - 1
         with patch('executor.intake_v1.MAX_STORED_ARCHIVE_BYTES', maximum):
             with self.assertRaisesRegex(ContractError, 'intake_capacity_reached'):
                 R.retire_not_selected(self.store, self.digest,
@@ -195,6 +410,53 @@ class PendingCopyRecovery(unittest.TestCase):
         self.assertEqual(self.pending.read_bytes(), prefix)
         self.assertEqual(self.rows(), before)
         self.assertFalse(self.target.exists())
+
+    def test_published_copy_reserves_a_full_fresh_copy_before_retry(self):
+        self._unsynced_complete_copy(True)
+        before = self.rows()
+        inode = self.target.stat().st_ino
+        with self.store.connect() as c:
+            usage = R.retention_usage(c)
+        maximum = usage['total_retained_bytes'] + len(self.raw) - 1
+        with patch('executor.intake_v1.MAX_STORED_ARCHIVE_BYTES', maximum):
+            with self.assertRaisesRegex(ContractError, 'intake_capacity_reached'):
+                R.retire_not_selected(self.store, self.digest,
+                    consumer_directory=self.consumer.directory,
+                    evidence_sha256='b'*64, actor='Main')
+        self.assertEqual(self.target.stat().st_ino, inode)
+        self.assertEqual(self.target.read_bytes(), self.raw)
+        self.assertEqual(self.rows(), before)
+        self.assertFalse(self.pending.exists())
+
+    def test_published_with_partial_retry_copy_recovers_after_process_exit(self):
+        self._unsynced_complete_copy(True)
+        original_inode = self.target.stat().st_ino
+        self._crash_copy('partial')
+        self.assertNotEqual(self.target.stat().st_ino, original_inode)
+
+    def test_published_with_unknown_pending_keeps_both_and_sql(self):
+        self._unsynced_complete_copy(True)
+        self.pending.write_bytes(b'UNKNOWN-NOT-THE-ORIGINAL')
+        self.pending.chmod(0o600)
+        before = self.rows()
+        target_inode = self.target.stat().st_ino
+        with self.assertRaisesRegex(ContractError, 'retention_backup_hash'):
+            self.store.package(self.incoming)
+        self.assertEqual(self.target.stat().st_ino, target_inode)
+        self.assertEqual(self.target.read_bytes(), self.raw)
+        self.assertEqual(self.pending.read_bytes(), b'UNKNOWN-NOT-THE-ORIGINAL')
+        self.assertEqual(self.rows(), before)
+
+    def test_registered_recovery_is_read_without_rewriting(self):
+        self.store.package(self.incoming)
+        before = self.rows()
+        inode = self.target.stat().st_ino
+        with patch.object(R, '_write_recovery', side_effect=AssertionError('registered copy rewritten')):
+            with self.store.connect() as c:
+                self.assertEqual(R.read_retired_payload(self.store, c, self.digest), self.raw)
+            self.assertTrue(self.store.package(self.raw)['duplicate'])
+        self.assertEqual(self.target.stat().st_ino, inode)
+        self.assertEqual(self.rows(), before)
 
     def test_published_partial_archive_is_not_treated_as_unfinished_copy(self):
         self._pending(self.raw[:len(self.raw)//2])
