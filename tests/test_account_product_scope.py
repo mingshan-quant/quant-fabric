@@ -33,6 +33,70 @@ def coin_asset():
 
 
 class ProductScopeTest(TestCase):
+    def test_staking_reads_only_documented_accounts_and_does_not_sum_receipt_tokens(self):
+        eth = products.ETH_STAKING_ACCOUNT
+        sol = products.SOL_STAKING_ACCOUNT
+        replies = {
+            eth: {"holdingInETH": "1.2", "holdings": {"wbethAmount": "1.1", "bethAmount": "0"}},
+            sol: {"holdingInSOL": "0", "bnsolAmount": "0"},
+        }
+        methods = []
+
+        def no_network(request, timeout):
+            url = urlsplit(request.full_url)
+            methods.append((request.method, url.netloc, url.path))
+            self.assertEqual(set(parse_qs(url.query)), {"timestamp", "recvWindow", "signature"})
+            return Response(json.dumps(replies[url.path]).encode())
+
+        with patch.object(venue, "load_protected", return_value={"key": "fixture", "secret": "fixture"}):
+            reader = products.StakingReads("/fixture", opener=SimpleNamespace(open=no_network))
+            with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
+                reader.read("/sapi/v1/sol-staking/sol/redeem")
+            with self.assertRaisesRegex(venue.ReadError, "live_read_parameters"):
+                reader.read(eth, {"asset": "ETH"})
+        bound = (reader, {"run_id": "fixture"}, lambda root: (None, None, "same"), "same", "reader-pin")
+        with TemporaryDirectory() as isolated, patch.object(wallet, "PRIVATE_ROOT", Path(isolated)), \
+                patch.object(wallet.os, "fstat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40700)), \
+                patch.object(wallet.os, "geteuid", return_value=0), \
+                patch.object(wallet, "_reader_for", return_value=bound):
+            result = products.collect_staking("a" * 64)
+            original = json.loads(Path(result["private_original"]["path"]).read_bytes())
+        self.assertEqual(methods, [("GET", "api.binance.com", route) for route in (eth, sol, eth, sol)])
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
+        self.assertTrue(result["reads"]["eth_before"]["receipt_tokens_nonzero"])
+        self.assertFalse(result["reads"]["sol_before"]["reported_equivalent_nonzero"])
+        self.assertEqual(len(original["sources"]), 4)
+        self.assertNotIn("sha256", result["source_observations"][0])
+        self.assertNotIn("body_base64", json.dumps(result))
+        self.assertNotIn('"1.2"', json.dumps(result))
+
+    def test_staking_rejects_incomplete_assets_and_detects_movement_with_nonzero_both_times(self):
+        eth = products.ETH_STAKING_ACCOUNT
+        sol = products.SOL_STAKING_ACCOUNT
+        for body in ({"code": -1000}, {"holdingInETH": "0", "holdings": {}},
+                     {"holdingInETH": "0", "holdings": {"bethAmount": "-0.1", "wbethAmount": "0"}}):
+            self.assertEqual(products._staking_report(eth, body)["status"], "UNKNOWN")
+        report = products._staking_report(sol, {"holdingInSOL": "0", "bnsolAmount": "0.02"})
+        self.assertEqual(report, {"status": "PARTIAL", "reported_equivalent_nonzero": False,
+                                  "receipt_tokens_nonzero": True})
+        bodies = {
+            "eth_before": {"holdingInETH": "1.2", "holdings": {"wbethAmount": "1.1", "bethAmount": "0"}},
+            "eth_after": {"holdingInETH": "1.3", "holdings": {"wbethAmount": "1.2", "bethAmount": "0"}},
+            "sol_before": {"holdingInSOL": "0", "bnsolAmount": "0"},
+            "sol_after": {"holdingInSOL": "0.0", "bnsolAmount": "0.0"},
+        }
+        steps = tuple((key, eth if key.startswith("eth") else sol, {}) for key in bodies)
+        results = {key: products._staking_report(route, bodies[key]) for key, route, _ in steps}
+        self.assertEqual(results["eth_before"], results["eth_after"])
+        source = {"monotonic_sent_ns": 1, "monotonic_received_ns": 1}
+        reader = SimpleNamespace(sources=[source] * 4)
+        self.assertEqual(products._staking_status(reader, steps, bodies, results)[0],
+                         "ACCOUNT_REPORT_STAKING_HOLDINGS_MOVED")
+        reader.sources.pop()
+        self.assertEqual(products._staking_status(reader, steps, bodies, results)[0],
+                         "ACCOUNT_REPORT_STAKING_SOURCE_INCOMPLETE")
+
     def test_onchain_compares_locked_and_flexible_without_wallet_valuation(self):
         summary = dict.fromkeys(products.EARN_FIELDS, "0")
         response = {

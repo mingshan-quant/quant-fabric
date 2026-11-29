@@ -19,6 +19,8 @@ EARN_LOCKED = "/sapi/v1/simple-earn/locked/position"
 ONCHAIN_ACCOUNT = "/sapi/v1/onchain-yields/account"
 ONCHAIN_LOCKED = "/sapi/v1/onchain-yields/locked/position"
 ONCHAIN_LOCKED_STATES = {"HOLDING", "REDEEMING", "RENEWING", "NEW_TRANSFERRING"}
+ETH_STAKING_ACCOUNT = "/sapi/v2/eth-staking/account"
+SOL_STAKING_ACCOUNT = "/sapi/v1/sol-staking/account"
 EARN_PAGE = {"current": 1, "size": 100}
 EARN_FIELDS = ("totalAmountInBTC", "totalAmountInUSDT",
                "totalFlexibleAmountInBTC", "totalFlexibleAmountInUSDT",
@@ -67,6 +69,13 @@ class OnchainYieldsReads(wallet._asset_detail_reader(BinanceReads)):
     _routes = {
         ONCHAIN_ACCOUNT: (SAPI, frozenset()),
         ONCHAIN_LOCKED: (SAPI, frozenset(EARN_PAGE)),
+    }
+
+
+class StakingReads(wallet._asset_detail_reader(BinanceReads)):
+    _routes = {
+        ETH_STAKING_ACCOUNT: (SAPI, frozenset()),
+        SOL_STAKING_ACCOUNT: (SAPI, frozenset()),
     }
 
 
@@ -596,6 +605,87 @@ def collect_onchain_yields(selected):
     }
 
 
+def _staking_holdings(route, data):
+    if type(data) is not dict or "code" in data:
+        raise ValueError("ACCOUNT_REPORT_STAKING_ENVELOPE")
+    if route == ETH_STAKING_ACCOUNT:
+        fields = (data["holdingInETH"], data["holdings"]["wbethAmount"], data["holdings"]["bethAmount"])
+    elif route == SOL_STAKING_ACCOUNT:
+        fields = (data["holdingInSOL"], data["bnsolAmount"])
+    else:
+        raise ValueError("ACCOUNT_REPORT_STAKING_ROUTE")
+    amounts = tuple(map(wallet._wallet_amount, fields))
+    if any(amount < 0 for amount in amounts):
+        raise ValueError("ACCOUNT_REPORT_STAKING_NEGATIVE")
+    return amounts
+
+
+def _staking_report(route, data):
+    try:
+        equivalent, *tokens = _staking_holdings(route, data)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_STAKING_SCHEMA"}
+    equivalent_nonzero, tokens_nonzero = bool(equivalent), any(tokens)
+    return {
+        "status": "READ" if equivalent_nonzero == tokens_nonzero else "PARTIAL",
+        "reported_equivalent_nonzero": equivalent_nonzero,
+        "receipt_tokens_nonzero": tokens_nonzero,
+    }
+
+
+def _staking_status(reader, steps, replies, results):
+    if len(reader.sources) != len(steps) or any(row["status"] != "READ" for row in results.values()):
+        return "ACCOUNT_REPORT_STAKING_SOURCE_INCOMPLETE", None
+    times = [entry[key] for entry in reader.sources for key in ("monotonic_sent_ns", "monotonic_received_ns")]
+    span = times[-1] - times[0]
+    if times != sorted(times) or span > wallet.DETAIL_WINDOW_NS:
+        return "ACCOUNT_REPORT_STAKING_WINDOW", span
+    for asset, route in (("eth", ETH_STAKING_ACCOUNT), ("sol", SOL_STAKING_ACCOUNT)):
+        if _staking_holdings(route, replies[asset + "_before"]) != _staking_holdings(route, replies[asset + "_after"]):
+            return "ACCOUNT_REPORT_STAKING_HOLDINGS_MOVED", span
+    return None, span
+
+
+def collect_staking(selected):
+    """Capture product holdings without valuing receipt tokens a second time."""
+    if re.fullmatch(r"[a-f0-9]{64}", selected) is None:
+        raise ValueError("ACCOUNT_REPORT_STAKING_SELECTION")
+    reader, scope, binding, original, reader_pin = wallet._reader_for(selected, reader_type=StakingReads)
+    if type(original) is not str or not original:
+        raise ValueError("ACCOUNT_REPORT_STAKING_BINDING")
+    steps = (("eth_before", ETH_STAKING_ACCOUNT, {}), ("sol_before", SOL_STAKING_ACCOUNT, {}),
+             ("eth_after", ETH_STAKING_ACCOUNT, {}), ("sol_after", SOL_STAKING_ACCOUNT, {}))
+    name = f"account-staking-scope-{selected}.json"
+    status = "UNKNOWN"
+    with wallet._private_capture(name) as output:
+        try:
+            requests, replies, results = _observe(reader, steps, _staking_report)
+            if binding(wallet.ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            reason, span = _staking_status(reader, steps, replies, results)
+            status = "OBSERVED" if reason is None else "PARTIAL"
+        finally:
+            receipt = {
+                "schema": "qf.account-staking-scope.v1", "status": status,
+                "run_id": scope["run_id"], "selected_package_sha256": selected,
+                "binding_record_sha256": sha256(original.encode()).hexdigest(),
+                "reader_module_sha256": reader_pin, "sources": reader.sources,
+            }
+            raw = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+    return {key: value for key, value in receipt.items() if key != "sources"} | {
+        "scope": "CURRENT_ETH_AND_SOL_STAKING_ACCOUNT_HOLDINGS_ONLY",
+        "signed_get_attempts": len(requests), "reason": reason, "reads": results,
+        "monotonic_span_ns": span, "whole_account_valuation": "UNKNOWN",
+        "source_observations": [{key: entry[key] for key in ("endpoint", "received_at", "bytes")}
+                                for entry in reader.sources],
+        "private_original": {"path": str(wallet.PRIVATE_ROOT / name), "bytes": len(raw),
+                             "sha256": sha256(raw).hexdigest()},
+    }
+
+
 def main(argv):
     try:
         option, selected = argv
@@ -609,6 +699,8 @@ def main(argv):
             result = collect_dual_investment(selected)
         elif option == "--onchain-yields-scope":
             result = collect_onchain_yields(selected)
+        elif option == "--staking-scope":
+            result = collect_staking(selected)
         else:
             raise ValueError("ACCOUNT_REPORT_PRODUCT_USAGE")
     except Exception as error:
