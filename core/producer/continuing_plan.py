@@ -874,7 +874,7 @@ def _profile_queue(value):
             "fixed_development_queue_v1", "fixed_development_queue_tail_v1"):
         return None
     entries = value.get("profiles")
-    if (set(value) - {"sealed_interval_utc", "generated_space_continuations", "generated_archive_supply"} != {"schema", "profiles"}
+    if (set(value) - {"sealed_interval_utc", "generated_space_continuations", "generated_archive_supply", "archive_seeds"} != {"schema", "profiles"}
             or not isinstance(entries, list) or not entries
             or type(value.get("generated_space_continuations", {})) is not dict):
         raise ValueError("research_queue_schema")
@@ -890,6 +890,11 @@ def _profile_queue(value):
                 or profile.get("training_clock") != "FIXED_CLOSED_UTC_WINDOW"):
             raise ValueError("research_queue_profile_changed_or_repeated")
         pins.add(pin)
+    seeds = value.get("archive_seeds", {})
+    if (type(seeds) is not dict or not set(seeds) <= pins
+            or any(type(pin) is not str or not re.fullmatch(r"[a-f0-9]{64}", pin)
+                   for pin in seeds.values())):
+        raise ValueError("research_queue_archive_seeds")
     return entries
 
 
