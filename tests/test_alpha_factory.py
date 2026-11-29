@@ -455,6 +455,7 @@ def test_bench_reports_throughput():
 
 def test_commit_new_appends_each_id_once(tmp_path):
     rec = tmp_path / "r.txt"
-    assert A.commit_new(rec, ["a", "b", "a"]) == ["a", "b"]
-    assert A.commit_new(rec, ["b", "c"]) == ["c"]
+    a, b, c = ("a" * 64, "b" * 64, "c" * 64)       # ids are sha256 hex, as research_batch enforces
+    assert A.commit_new(rec, [a, b, a]) == [a, b]
+    assert A.commit_new(rec, [b, c]) == [c]
     assert A.bh([0.001, 0.5, None], 0.05, "by") == {0} and A.bh([0.04, 0.5], 0.05, "by") == set()
