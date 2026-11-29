@@ -145,6 +145,54 @@ def producer_path(root):
     return out
 
 
+def coverage_identity(report):
+    """Bind known gap identities; incomplete enumeration keeps the old reminder."""
+    try:
+        canonical = report['source_watermarks']['canonical']
+        period = report['seven_dimensions']['retrospective']['1d']
+        # The producer exposes only a count for unlinked result commits. Without
+        # their identities, scope_complete=False cannot prove an unchanged set.
+        if canonical['status'] != 'READ' or canonical.get('scope_complete') is not True:
+            return None
+        origin = stamp(canonical['first_commit_at'])
+        starts = stamp(report['window']['start'])
+        complete = origin <= starts
+        if period.get('coverage_complete') is not complete:
+            return None
+        gaps = report['gaps']
+        if not isinstance(gaps, list):
+            return None
+        keys, task_count = set(), 0
+        for gap in gaps:
+            if not isinstance(gap, dict):
+                return None
+            if set(gap) == {'source', 'reason'}:
+                kind, identity = 'source', gap['source']
+            elif ({'task_id', 'reason', 'received_at', 'committed_at'} <= set(gap) and
+                  set(gap) <= {'task_id', 'reason', 'received_at', 'committed_at', 'commit_seq'}):
+                kind, identity = 'task', gap['task_id']
+                task_count += 1
+            else:
+                return None
+            reason = gap['reason']
+            if (not isinstance(identity, str) or not identity or identity == 'UNKNOWN' or
+                    not isinstance(reason, str) or reason == 'UNKNOWN' or
+                    re.fullmatch(r'[A-Z][A-Z0-9_]*', reason) is None):
+                return None
+            keys.add((kind, identity, reason))
+        # Check enumeration, but do not make counters or timestamps identities.
+        count = period.get('event_gap_count')
+        if type(count) is not int or count != task_count or count < 0:
+            return None
+        if period.get('economic_coverage_complete') is not (complete and count == 0):
+            return None
+        if not complete:
+            keys.add(('source', 'canonical', 'FIRST_COMMIT_AFTER_WINDOW_START', iso(origin)))
+        return digest(sorted(keys)) if keys else None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
 def evaluate(root, now, *, report_reader=None, migration_effective_at=None):
     """No filesystem writes, no legacy producer invocation, no data/QQ/model requests."""
     root, now = Path(root), stamp(now)
@@ -245,6 +293,7 @@ def evaluate(root, now, *, report_reader=None, migration_effective_at=None):
                 result['issues'].append(issue('REPORT_SOURCE_COVERAGE_INCOMPLETE', 'canonical_report', 'ATTENTION'))
             elif not pending and extension.get('retrospective', {}).get('1d', {}).get('economic_coverage_complete') is not True:
                 result['issues'].append(issue('REPORT_ECONOMIC_SOURCE_COVERAGE_INCOMPLETE', 'canonical_report', 'ATTENTION'))
+            result['coverage_identity'] = coverage_identity(report)
     except (OSError, ValueError, KeyError, TypeError, ImportError):
         code = 'REPORT_PUBLICATION_PENDING' if now < end + timedelta(minutes=10) else 'REPORT_PUBLICATION_MISSING_OR_INVALID'
         result['issues'].append(issue(code, 'operating_daily', 'ATTENTION' if code.endswith('PENDING') else 'ERROR'))
@@ -378,14 +427,16 @@ def transition(previous, payload, now, native_status):
         elapsed = (stamp(now)-stamp(previous.get('last_emitted_at', now))).total_seconds()
         if elapsed >= REPEAT_SECONDS:
             if native_status == 'DELIVERED':
-                # Known coverage gaps remain in every observation and the daily
-                # report. Repeating a confirmed notice needs no Owner action.
+                # A coarse issue code cannot prove the same actual gap set.
                 coverage_only = all(i['subject'] == 'canonical_report' and
                                     i['severity'] == 'ATTENTION' and i['code'] in (
                                         'REPORT_SOURCE_COVERAGE_INCOMPLETE',
                                         'REPORT_ECONOMIC_SOURCE_COVERAGE_INCOMPLETE')
                                     for i in issues)
-                if coverage_only:
+                identity = payload.get('coverage_identity')
+                if (coverage_only and isinstance(identity, str) and
+                        re.fullmatch(r'[0-9a-f]{64}', identity) and
+                        identity == previous.get('last_emitted_coverage_identity')):
                     reason = 'unchanged_coverage_internal'
                 else:
                     emit, reason = True, 'persistent_issue_reminder'
@@ -437,6 +488,7 @@ def should_deliver(payload, gate, decision):
                       'severity': level, 'observed_at': now, 'last_decision': row['action'],
                       'observation_count': row['observation_count'], 'suppressed_count': row['suppressed_count'],
                       'last_emitted_at': now if step['emit'] else previous.get('last_emitted_at'),
+                      'last_emitted_coverage_identity': payload.get('coverage_identity') if step['emit'] else previous.get('last_emitted_coverage_identity'),
                       'native_execution_id': current_id, 'last_native_delivery_status': native}
         observations[KEY] = next_state
         state['updated_at'] = now
