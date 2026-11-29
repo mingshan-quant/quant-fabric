@@ -697,6 +697,67 @@ class OfflineBatch(unittest.TestCase):
             reason="offline_recipe_already_registered"), observations)
         self.assertEqual(self.rows(), before)
 
+    def test_selector_retains_named_conflicts_in_large_mixed_journal(self):
+        self.register("conflicted")
+        blocked_spec = self.spec("BNB/USDT:USDT")
+        self.register("blocked_recipe", blocked_spec)
+        self.register("independent", self.spec("SOL/USDT:USDT"))
+        journal = self.root / "records/qfthin_research.jsonl"
+        with journal.open("a") as stream:
+            stream.write(json.dumps(dict(classification="UNRELATED", result={})) + "\n")
+            foreign = dict(classification="UNRELATED", experiment_id="conflicted", result={})
+            stream.write(json.dumps(dict(foreign, record_id=F.digest(foreign))) + "\n")
+            nameless = dict(classification="FREQAI_EXPERIMENT_CORRECTION",
+                            result=dict(kind=F.OFFLINE_BATCH_KIND, state="RUNNING",
+                                        recipe_key=F._offline_spec_key(blocked_spec)))
+            stream.write(json.dumps(dict(nameless, record_id=F.digest(nameless))) + "\n")
+
+        # Model a mixed journal whose total length exceeds the snapshot budget
+        # without putting tens of MiB of unrelated historical rows in the test.
+        real_stat = Path.stat
+        def large_mixed_stat(path, *args, **kwargs):
+            stat = real_stat(path, *args, **kwargs)
+            if path != journal:
+                return stat
+            fields = ("st_dev", "st_ino", "st_mode", "st_mtime_ns", "st_ctime_ns")
+            return SimpleNamespace(st_size=25 * 1024 * 1024, **{k: getattr(stat, k) for k in fields})
+
+        core = F._core_supply(self.root)
+        observations = []
+        before = journal.read_bytes()
+        with patch.object(Path, "stat", large_mixed_stat), patch.object(core, "journal_rows",
+                wraps=core.journal_rows) as reader:
+            choice = F.next_registered_evaluation(self.root, observations=observations)
+        self.assertEqual(choice["experiment_id"], "independent")
+        self.assertIn(dict(experiment_id="conflicted", state="INSPECT",
+                           reason="offline_journal_chain"), observations)
+        self.assertIn(dict(experiment_id="blocked_recipe", state="INSPECT",
+                           reason="offline_recipe_already_registered"), observations)
+        self.assertEqual(reader.call_count, 2)
+        self.assertEqual(journal.read_bytes(), before)
+
+    def test_selector_rechecks_chain_after_append_during_snapshot(self):
+        self.register("conflicted")
+        self.register("independent", self.spec("SOL/USDT:USDT"))
+        journal = self.root / "records/qfthin_research.jsonl"
+        core = F._core_supply(self.root)
+        real_reader = core.journal_rows
+        reads = 0
+
+        def append_after_capture(path, **kwargs):
+            nonlocal reads
+            reads += 1
+            capture = reads == 2
+            yield from real_reader(path, **kwargs)
+            if capture:
+                foreign = dict(classification="UNRELATED", experiment_id="conflicted", result={})
+                with journal.open("a") as stream:
+                    stream.write(json.dumps(dict(foreign, record_id=F.digest(foreign))) + "\n")
+
+        with patch.object(core, "journal_rows", side_effect=append_after_capture):
+            choice = F.next_registered_evaluation(self.root)
+        self.assertEqual(choice["experiment_id"], "independent")
+
     def test_unready_or_old_source_does_not_block_independent_ready_work(self):
         for state in ("WAIT_MATURITY", "INSPECT_SOURCE_CHANGED"):
             with self.subTest(state=state):
