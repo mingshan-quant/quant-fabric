@@ -6,6 +6,8 @@ an archive filename promotes PIT_UNIVERSE. No orders, daemon or second queue.
 
 Run with ``python -m producer.pit_history --help``. Raw archives, SHA256 sidecars,
 listing pages and exact funding event clocks survive native-data projection.
+Use init --price-features to collect supplemental index and premium candles
+for research. The default archive types and native exports are unchanged.
 Official format: https://github.com/binance/binance-public-data
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +36,7 @@ import zipfile
 ARCHIVE = 'https://data.binance.vision/'
 INDEX = 'https://s3-ap-northeast-1.amazonaws.com/data.binance.vision'
 KINDS = ('klines', 'markPriceKlines', 'fundingRate')
+PRICE_FEATURE_KINDS = ('indexPriceKlines', 'premiumIndexKlines')
 PREFIXES = tuple('data/futures/um/' + period + '/' + kind + '/'
                  for period in ('monthly', 'daily') for kind in KINDS
                  if not (period == 'daily' and kind == 'fundingRate'))
@@ -161,7 +164,7 @@ def load_manifest(root, *, recover=False):
     return state
 
 
-def initialize(root, start, end, *, candle_archive='monthly'):
+def initialize(root, start, end, *, candle_archive='monthly', price_features=()):
     left, right = clock(start), clock(end)
     if left >= right or left % 86400000 or right % 86400000:
         raise ValueError('pit_closed_utc_days')
@@ -169,6 +172,11 @@ def initialize(root, start, end, *, candle_archive='monthly'):
         raise ValueError('pit_archive_period')
     config = dict(start=start, end=end, timeframe='1h', candle_archive=candle_archive,
                   discovery=list(PREFIXES), membership='DEFER_NOT_FAILED')
+    features = tuple(price_features)
+    if len(features) != len(set(features)) or any(k not in PRICE_FEATURE_KINDS for k in features):
+        raise ValueError('pit_price_features')
+    if features:
+        config['price_features'] = sorted(features)
     with locked(root) as folder:
         path = folder / 'manifest.json'
         if path.exists():
@@ -292,7 +300,7 @@ def plan_tasks(state):
     config = state['config']
     tasks = {}
     for symbol in sorted(state['symbols']):
-        for kind in KINDS:
+        for kind in (*KINDS, *config.get('price_features', ())):
             period = 'monthly' if kind == 'fundingRate' else config['candle_archive']
             for stamp, start, end in periods(clock(config['start']), clock(config['end']), period):
                 stem = ('fundingRate' if kind == 'fundingRate' else config['timeframe'])
@@ -331,6 +339,8 @@ def decode_archive(raw, key, task):
         body = archive.read(expected)
     rows, previous, total = [], -1, 0
     funding = task['kind'] == 'fundingRate'
+    price_feature = task['kind'] in PRICE_FEATURE_KINDS
+    signed_price = task['kind'] == 'premiumIndexKlines'
     for columns in csv.reader(io.StringIO(body.decode('utf-8-sig'))):
         if columns and columns[0] in ('open_time', 'calc_time'):
             if total:
@@ -342,8 +352,13 @@ def decode_archive(raw, key, task):
         numbers = [float(v) for v in columns[1:3 if funding else 6]]
         if (stamp <= previous or any(not math.isfinite(v) for v in numbers)
                 or (funding and numbers[0] <= 0)
-                or (not funding and (stamp % 3600000 or min(numbers[:4]) <= 0 or numbers[4] < 0))):
+                or (not funding and (stamp % 3600000 or numbers[4] < 0
+                                    or (not signed_price and min(numbers[:4]) <= 0)))):
             raise ValueError('pit_archive_values_or_clock')
+        if price_feature:
+            opened, high, low, closed = map(Decimal, columns[1:5])
+            if not low <= min(opened, closed) <= max(opened, closed) <= high or int(columns[6]) != stamp + 3599999:
+                raise ValueError('pit_feature_ohlc_or_close_clock')
         previous = stamp
         total += 1
         if task['start_ms'] <= stamp < task['end_ms']:
@@ -924,6 +939,7 @@ def main():
     init.add_argument('--start', required=True)
     init.add_argument('--end', required=True)
     init.add_argument('--candle-archive', choices=('monthly', 'daily'), default='monthly')
+    init.add_argument('--price-features', nargs='+', choices=PRICE_FEATURE_KINDS, default=[])
     scan = sub.add_parser('discover')
     scan.add_argument('--requests', type=int, default=16)
     sub.add_parser('exchange-info')
@@ -945,7 +961,8 @@ def main():
         register.add_argument('--' + field, required=True)
     args = parser.parse_args()
     if args.command == 'init':
-        result = summary(initialize(args.root, args.start, args.end, candle_archive=args.candle_archive))
+        result = summary(initialize(args.root, args.start, args.end, candle_archive=args.candle_archive,
+                                    price_features=args.price_features))
     elif args.command == 'discover':
         result = discover(args.root, requests=args.requests)
     elif args.command == 'exchange-info':

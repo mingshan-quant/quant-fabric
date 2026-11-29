@@ -293,6 +293,46 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
     return ms, opn, close, qvol, funding, cost_known, report
 
 
+def load_price_feature_closes(root, *, start, end, symbols, reserved=None):
+    """At each decision hour expose only closes of the immediately preceding bar.
+
+    Gaps remain NaN. An absent file or a missing predecessor must not become
+    a neutral premium or be filled with the next bar's close.
+    """
+    lo, hi = _window(start, end, reserved)
+    if lo != P.clock(start) or hi != P.clock(end):
+        raise ValueError("panel_feature_hour_alignment")
+    symbols = tuple(symbols)
+    if not symbols or len(symbols) != len(set(symbols)):
+        raise ValueError("panel_feature_symbol_scope")
+    state = P.load_manifest(root)
+    if any(symbol not in state["symbols"] for symbol in symbols):
+        raise ValueError("panel_feature_unknown_symbol")
+    if reserved is not None:
+        predecessor = datetime.fromtimestamp((lo - HOUR) / 1000, timezone.utc).isoformat()
+        _window(predecessor, end, reserved)
+    grid = np.arange(lo, hi, HOUR, dtype=np.int64)
+    columns = {symbol: j for j, symbol in enumerate(symbols)}
+    closes = {kind: np.full((len(grid), len(columns)), np.nan) for kind in P.PRICE_FEATURE_KINDS}
+    for task in state["tasks"].values():
+        kind, symbol = task["kind"], task["symbol"]
+        if (kind not in closes or symbol not in columns or task["state"] != "ACQUIRED"
+                or task["start_ms"] >= hi - HOUR or task["end_ms"] <= lo - HOUR):
+            continue
+        for row in P.archive_rows(task):
+            i, remainder = divmod(row[0] + HOUR - lo, HOUR)
+            if remainder:
+                raise ValueError("panel_feature_clock")
+            if not 0 <= i < len(grid):
+                continue
+            value = float(row[4])
+            prior = closes[kind][i, columns[symbol]]
+            if not math.isfinite(value) or (math.isfinite(prior) and prior != value):
+                raise ValueError("panel_feature_overlap_or_invalid")
+            closes[kind][i, columns[symbol]] = value
+    return grid, closes
+
+
 def full_grid_geometry(grid, configured_warmup):
     """Hours in a common window that can price even the longest first exit."""
     feature_warmup = max(L + gap + (kind != "carry") for kind, L, gap, _, _ in grid)
