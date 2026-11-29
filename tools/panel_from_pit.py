@@ -21,11 +21,11 @@ downloads, and never grants eligibility or an economic result.
   Exact REST settlement pages (research_funding_clock) remain the native path. A leg held across such an hour is INCOMPLETE and a
   carry signal whose lookback touches one is NaN, so an unproven settlement is
   never charged as zero.
-* The monthly funding archive carries settlement time and rate only. The mark
-  per settlement is the mark-price candle open of the settlement hour, else the
-  contract candle open of that hour, counted in `settlement_mark` so the coarse
-  approximation is disclosed; the exact-mark consumer stays the native path
-  (research_funding_clock / register_native).
+* The monthly funding archive carries settlement time and rate only. By
+  default, settlement marks use hour opens, counted in `settlement_mark`.
+  With --exact-settlements, use the pinned public funding pages and require
+  one-to-one time and rate agreement before using their settlement marks.
+  Missing, additional or unsupported events never fall back to hour opens.
 * The window may not touch a reserved (frozen validation) interval declared by
   the research runtime; the CLI requires --runtime holding an actual research
   configuration and refuses an overlap.
@@ -40,6 +40,7 @@ downloads, and never grants eligibility or an economic result.
 
 import argparse
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 import json
 import math
 import sys
@@ -161,7 +162,42 @@ def load_closed_days(root, *, start, end, symbols, reserved=None):
     return ms, opn, close, qvol, funding, known, report
 
 
-def load(root, *, start=None, end=None, symbols=None, reserved=None):
+def _exact_marks(pages, symbol, lo, hi, archived_rates):
+    pins = pages.get(symbol)
+    if not isinstance(pins, list) or not pins:
+        raise ValueError("panel_exact_pages_missing:" + symbol)
+    marks = {}
+    for pin in pins:
+        rows = json.loads(P.pinned(pin))
+        if not isinstance(rows, list):
+            raise ValueError("panel_exact_page_shape:" + symbol)
+        for row in rows:
+            if not isinstance(row, dict) or not {"symbol", "fundingTime", "fundingRate", "markPrice"} <= row.keys():
+                raise ValueError("panel_exact_event_identity:" + symbol)
+            stamp = row["fundingTime"]
+            if row["symbol"] != symbol or type(stamp) is not int:
+                raise ValueError("panel_exact_event_identity:" + symbol)
+            if not lo <= stamp < hi:
+                continue
+            if stamp in marks or row.get("rateType", "Regular") != "Regular":
+                raise ValueError("panel_exact_event_identity:" + symbol)
+            try:
+                rate = Decimal(str(row["fundingRate"]))
+                mark = float(row["markPrice"])
+            except (InvalidOperation, TypeError, ValueError, OverflowError) as error:
+                raise ValueError("panel_exact_event_numeric:" + symbol) from error
+            if (isinstance(row["markPrice"], bool) or not rate.is_finite()
+                    or not math.isfinite(mark) or mark <= 0):
+                raise ValueError("panel_exact_event_numeric:" + symbol)
+            if archived_rates.get(stamp) != rate:
+                raise ValueError("panel_exact_archive_mismatch:" + symbol)
+            marks[stamp] = mark
+    if marks.keys() != archived_rates.keys():
+        raise ValueError("panel_exact_archive_mismatch:" + symbol)
+    return marks
+
+
+def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settlements=None):
     state = P.load_manifest(root)
     cfg = state["config"]
     lo, hi = _window(start or cfg["start"], end or cfg["end"], reserved)
@@ -177,6 +213,14 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
     ms = np.arange(lo, hi, HOUR, dtype=np.int64)
     T = ms.size
     report = _report(lo, hi, universe, reserved)
+    exact_pages = None
+    if exact_settlements is not None:
+        source = Path(exact_settlements).read_bytes()
+        exact_pages = json.loads(source)
+        if not isinstance(exact_pages, dict) or not exact_pages:
+            raise ValueError("panel_exact_index_shape")
+        report["exact_settlement_index_sha256"] = P.digest(source)
+        report["settlement_mark"]["exact"] = 0
     cols = []
     for sym in universe:
         for kind in ("klines", "markPriceKlines", "fundingRate"):
@@ -219,14 +263,22 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
                 stamp = int(row[0])
                 clock[stamp] = float(row[1]) * HOUR
                 if lo <= stamp < hi:
-                    events[stamp] = float(row[2])
+                    if exact_pages is not None and stamp in events:
+                        raise ValueError("panel_exact_archive_duplicate:" + sym)
+                    events[stamp] = row[2]
+        exact_marks = (
+            _exact_marks(exact_pages, sym, lo, hi, {t: Decimal(str(r)) for t, r in events.items()})
+            if exact_pages is not None else None
+        )
         for a, b in _proven(acquired, clock):
             first, last = -(-(a - lo) // HOUR), (b - lo) // HOUR       # hours wholly inside [a, b]
             cost_known[max(first, 0):max(min(last, T), 0), j] = True
         for stamp in sorted(events):
             hour = stamp // HOUR * HOUR
             m = grid["markPriceKlines"].get(hour)
-            if m is not None:
+            if exact_marks is not None:
+                price, key = exact_marks[stamp], "exact"
+            elif m is not None:
                 price, key = m[0], "mark_candle"
             elif hour in grid["klines"]:
                 price, key = grid["klines"][hour][0], "contract_candle"
@@ -235,7 +287,7 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
                 cost_known[(hour - lo) // HOUR, j] = False
                 continue
             report["settlement_mark"][key] += 1
-            ev.append(stamp), rate.append(events[stamp]), mark.append(price)
+            ev.append(stamp), rate.append(float(events[stamp])), mark.append(price)
         funding.append((np.asarray(ev, dtype=np.int64), np.asarray(rate), np.asarray(mark)))
         report["kept"].append(sym)
     return ms, opn, close, qvol, funding, cost_known, report
@@ -256,8 +308,11 @@ def main(argv=None):
     p.add_argument("--start")
     p.add_argument("--end")
     p.add_argument("--symbols", nargs="+")
-    p.add_argument("--closed-days", action="store_true",
-                   help="read existing UTC day receipts for a declared window and cohort")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--closed-days", action="store_true",
+                        help="read existing UTC day receipts for a declared window and cohort")
+    source.add_argument("--exact-settlements",
+                        help="JSON mapping symbols to pinned public funding pages (path, bytes, sha256)")
     p.add_argument("--runtime", required=True,
                    help="research runtime whose reserved (frozen validation) windows the panel must not touch")
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
@@ -277,8 +332,10 @@ def main(argv=None):
     if a.closed_days and not (a.start and a.end and a.symbols):
         p.error("--closed-days requires --start, --end and --symbols")
     reader = load_closed_days if a.closed_days else load
+    source_options = {"exact_settlements": a.exact_settlements} if a.exact_settlements is not None else {}
     ms, opn, close, qvol, funding, cost_known, report = reader(
-        a.root, start=a.start, end=a.end, symbols=a.symbols, reserved=research_reserved_windows(a.runtime))
+        a.root, start=a.start, end=a.end, symbols=a.symbols, reserved=research_reserved_windows(a.runtime),
+        **source_options)
     grid = V.default_grid()
     warmup = a.warmup_hours
     required = warmup + 2
