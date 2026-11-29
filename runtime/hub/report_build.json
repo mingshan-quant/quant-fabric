@@ -38,27 +38,27 @@
     "development_registry_reader": {
       "path": "runtime/hub/reporting_snapshot.py",
       "pin": {
-        "bytes": 61455,
-        "sha256": "f3f7d97253a7b3238ed93a02e68907d242621a8ea43592380f01e4c7ea8cab51"
+        "bytes": 61652,
+        "sha256": "1302642b0e00d5988b5955a326063e54242319e1c5ed3a57e070fd54b7d6cafc"
       }
     }
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "9fdbf2281d4748ad56383c390527de6de8a4ae9265d0197e9e3f051ef6cad6ec"
+      "sha256": "1e9c75c7f245dc8fc76b47ba5e7d6f385788114ed52996f0682c93a6c263ce7d"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "7d7de742e0d035e847ab5effedd373efb5fe1d888f6f1468debbfb537645e267"
+      "sha256": "1c5e15516ec79d11c62122fcb6157c67b0a7c76b72d414d3ffe64e399e8d40c1"
     },
     "snapshot": {
-      "bytes": 299306,
-      "sha256": "d8ded97a639f3c1c8e115b620653064ed627c09633a8851a782e895abc3348cb"
+      "bytes": 299503,
+      "sha256": "10f251f3bcb116092bc7c6e28d0b181fb9a4d7f1f626bc2184f285fd3aa18e37"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "2ecded388e55e531e8c51b2e077a04a4cb3265c4e581d08584742ffec0a4d347"
+      "sha256": "95a08aed201b2ed52591dab6726cab28b478d140d160a3242fbb2b0ec9bd876f"
     }
   },
   "source_update": "development_registry_paths_v1"

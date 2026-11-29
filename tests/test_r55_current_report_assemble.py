@@ -104,9 +104,9 @@ class CurrentReportBuild(unittest.TestCase):
             no_automatic_promotion=True, trials=[{'trial_id':'trial','research_identity':{'window':1}}])).encode()
         digest = hashlib.sha256(body).hexdigest()
         with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder)
+            root=Path(folder)/'report-root'
             registry=root/'09_configs/research_programs_v1.json'
-            registry.parent.mkdir()
+            registry.parent.mkdir(parents=True)
             for path, expected, status in (
                 ('11_packages/research_supply/policy/requests/001/active-program.json', digest, 'READ'),
                 ('11_packages/research_programs/legacy/program.json', digest, 'READ'),
@@ -121,6 +121,24 @@ class CurrentReportBuild(unittest.TestCase):
                 bindings, view = ns['read_development_bindings'](root)
                 self.assertEqual(view['status'], status, path)
                 self.assertEqual(bool(bindings), status=='READ')
+            outside = Path(folder)/'outside.json'
+            outside.write_bytes(body)
+            active = root/'11_packages/research_supply/policy/requests/001/active-program.json'
+            active.unlink()
+            active.symlink_to(outside)
+            registry.write_text(json.dumps(dict(schema_version='governed_research_program_registry_v1',
+                programs=[{'path':str(active.relative_to(root)),'sha256':digest}])))
+            bindings, view = ns['read_development_bindings'](root)
+            self.assertEqual((bindings, view['status']), ({}, 'UNKNOWN'))
+            active.unlink()
+            active.write_bytes(b'[]')
+            registry.write_text(json.dumps(dict(schema_version='governed_research_program_registry_v1',
+                programs=[{'path':str(active.relative_to(root)),'sha256':hashlib.sha256(b'[]').hexdigest()}])))
+            bindings, view = ns['read_development_bindings'](root)
+            self.assertEqual((bindings, view['status']), ({}, 'UNKNOWN'))
+            registry.write_bytes(b'[]')
+            bindings, view = ns['read_development_bindings'](root)
+            self.assertEqual((bindings, view['status']), ({}, 'UNKNOWN'))
 
     def test_refresh_retirement_reader_retains_other_report_sources(self):
         source=B.RETIREMENT_READER.read_bytes()

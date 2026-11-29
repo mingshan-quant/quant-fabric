@@ -368,6 +368,8 @@ def read_development_bindings(root):
         if len(raw) > 1024*1024:
             raise ValueError('REGISTRY_SIZE')
         registry = json.loads(raw)
+        if not isinstance(registry, dict):
+            raise ValueError('REGISTRY_SCHEMA_OR_LIMIT')
         refs = registry.get('programs')
         if registry.get('schema_version') != 'governed_research_program_registry_v1' or not isinstance(refs, list) or len(refs) > 64:
             raise ValueError('REGISTRY_SCHEMA_OR_LIMIT')
@@ -395,6 +397,8 @@ def read_development_bindings(root):
             if len(raw) > 1024*1024 or hashlib.sha256(raw).hexdigest() != ref['sha256']:
                 raise ValueError('PROGRAM_FILE_HASH')
             program = json.loads(raw)
+            if not isinstance(program, dict):
+                raise ValueError('PROGRAM_SCHEMA')
             if program.get('parent_mission', program.get('owner_contract')) != MISSION:
                 continue
             if program.get('execution_task_type', 'freqtrade_min_backtest') != 'freqtrade_min_backtest':
