@@ -113,11 +113,57 @@ class Sweep(unittest.TestCase):
         self.assertTrue((mb % (4 * S.HOUR) == 0).all())
         np.testing.assert_array_equal(ob[:, 0], opn[[2, 6, 10], 0])
         np.testing.assert_array_equal(cb[:, 0], close[[5, 9, 13], 0])
-        self.assertTrue(np.isnan(ob[1, 1]) and np.isnan(cb[1, 1]))
+        # open is known at the bar start: a later missing close removes only the aggregated close
+        self.assertTrue(ob[1, 1] == opn[6, 1] and np.isnan(cb[1, 1]))
         self.assertEqual((ob[0, 1], cb[2, 1]), (opn[2, 1], close[13, 1]))
         m1, o1, c1, f1 = S.aggregate(ms, opn, close, 1)
         np.testing.assert_array_equal(f1, np.arange(T))
         self.assertTrue(np.isnan(c1[7, 1]) and np.isfinite(o1[7, 1]))
+
+    def test_main_counterexamples_open_and_close_keep_own_availability(self):
+        # Main 7251538811 on #880: 00:00 open 100 with signal +.02, 04:00 exit open 104 (4h bars, H=1)
+        T = 12
+        ms = (S.HOUR * 4 * 1000) + np.arange(T, dtype=np.int64) * S.HOUR       # 00:00 mod 4h
+        opn = np.full((T, 1), 101.0)
+        opn[0], opn[4] = 100.0, 104.0
+        close = opn + 0.0
+        pred = np.array([0.02, np.nan, np.nan])
+        fpu = S._cum_fpu([(np.zeros(0, np.int64), np.zeros(0), np.zeros(0))])[0]
+        ref = None
+        for drop in (None, ("opn_close", 1), ("close", 6)):
+            o, c = opn.copy(), close.copy()
+            if drop and drop[0] == "opn_close":
+                o[drop[1]] = c[drop[1]] = np.nan               # delete the 01:00 hour after the decision
+            elif drop:
+                c[drop[1]] = np.nan                            # delete only the 06:00 close
+            mb, ob, cb, first = S.aggregate(ms, o, c, 4)
+            t, u = S.trades(mb, first, ob[:, 0], pred, 1, 0.0, 0.0, 100.0, fpu, None)
+            self.assertEqual((u, t["net"].size), (0, 1))
+            ref = t["net"][0] if ref is None else ref
+            self.assertEqual(t["net"][0], ref)                 # same trade, same net
+        o = opn.copy()
+        o[4] = np.nan                                          # a truly missing 04:00 open stays UNKNOWN
+        mb, ob, cb, first = S.aggregate(ms, o, close, 4)
+        self.assertEqual(S.trades(mb, first, ob[:, 0], pred, 1, 0.0, 0.0, 100.0, fpu, None)[1], 1)
+
+    def test_trailing_unclosed_block_has_open_and_no_close(self):
+        T = 10                                                 # bars at 0, 4 full; 8 holds hours 8-9 only
+        ms = (S.HOUR * 4 * 1000) + np.arange(T, dtype=np.int64) * S.HOUR
+        opn = 100 + np.arange(T, dtype=float)[:, None]
+        mb, ob, cb, first = S.aggregate(ms, opn, opn + 0.5, 4)
+        np.testing.assert_array_equal(first, [0, 4, 8])
+        self.assertTrue(ob[2, 0] == opn[8, 0] and np.isnan(cb[2, 0]))
+
+    def test_charged_fee_change_keeps_the_entry_gate_and_trades(self):
+        data = S.synthetic(T=24 * 200, N=2, seed=3, phi=0.1)
+        kw = dict(holds=(1,), tfs=(1,), alphas=(1.0,), ks=(1,), refit_hours=24 * 20, min_train_hours=24 * 40)
+        a = S.sweep(*data, fee_bps=5.0, **kw)["cells"][0]
+        b = S.sweep(*data, fee_bps=15.0, entry_fee_bps=5.0, **kw)["cells"][0]
+        c = S.sweep(*data, fee_bps=15.0, **kw)["cells"][0]
+        self.assertEqual((a["trades"], a["entry_threshold_log_return"]), (b["trades"], b["entry_threshold_log_return"]))
+        self.assertEqual((b["entry_fee_bps"], b["charged_fee_bps"]), (5.0, 15.0))
+        self.assertLess(b["net_usdt"], a["net_usdt"])         # same trades, higher charge
+        self.assertGreater(c["entry_threshold_log_return"], b["entry_threshold_log_return"])
 
     def test_trade_accounting_matches_a_hand_count(self):
         ms = np.arange(6, dtype=np.int64) * S.HOUR
@@ -180,6 +226,21 @@ class Cli(unittest.TestCase):
         self.assertTrue(any(c["trades"] + c["unknown_trades"] > 0 for c in sw["cells"]))
         for c in sw["cells"]:
             self.assertEqual(c["net_usdt"] is None, c["status"] != "COMPLETE")
+
+    def test_cli_explicit_pool_with_a_missing_coin_waits_with_its_denominator(self):
+        out = io.StringIO()
+        kept = None
+        with contextlib.redirect_stdout(out):
+            S.main(["--root", str(self.root), "--runtime", self.declared_runtime(), "--refit-hours", "8",
+                    "--min-train-hours", "16"])
+        kept = json.loads(out.getvalue())["load"]["kept"]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            S.main(["--root", str(self.root), "--runtime", self.declared_runtime(), "--refit-hours", "8",
+                    "--min-train-hours", "16", "--symbols", *kept, "NOSUCHUSDT"])
+        res = json.loads(out.getvalue())
+        self.assertEqual((res["status"], res["missing"], res["sweep"]), ("WAIT_SYMBOLS", ["NOSUCHUSDT"], None))
+        self.assertEqual(len(res["requested"]), len(kept) + 1)
 
     def test_cli_refuses_runtime_without_research_configuration_and_reserved_overlap(self):
         from datetime import datetime, timezone

@@ -8,8 +8,9 @@ largest complete net is reported as a diagnostic only, with the number of cells 
 multiple-testing correction.
 
 Point-in-time rules:
-* bars aggregate whole UTC-aligned blocks of tf hours (open = first open, close = last close); a bar with
-  any missing hour is NaN;
+* bars aggregate UTC-aligned blocks of tf hours; open = the first hour's open (known at the bar start,
+  kept when a later hour is missing), close = the last close only if every close of the block is present;
+  a trailing block not yet closed has an open and no close;
 * features at bar r use closes up to bar r-1 only: log returns over lags {1,2,4,8,24} bars and the
   standard deviation of the 1-bar log return over the 24 bars before r;
 * target y[s] = log open[s+H] - log open[s]; a model refit at bar f trains on every valid sample s with
@@ -18,7 +19,8 @@ Point-in-time rules:
 * closed-form Ridge with an unpenalized intercept, penalty alpha on the sum of squared errors (the sklearn
   convention); with thousands of samples alpha in {1, 10} is close to OLS.
 
-Trading: decision bars 0, H, 2H, ... (non-overlapping per coin). Enter when |pred| > k * 2 * fee_bps/1e4
+Trading: decision bars 0, H, 2H, ... (non-overlapping per coin). Enter when |pred| > k * 2 * entry_fee_bps/1e4
+(the model's entry gate; entry_fee_bps defaults to fee_bps and is held fixed when only the charged fee changes)
 with side sign(pred), fixed notional per coin at open[r], exit at open[r+H]. Fees fee_bps per side on entry
 and exit notional; funding side * qty * sum(rate * mark) over settlements in (ms[r], ms[r+H]]. A trade
 whose exit open is NaN or that holds any hour in [r, r+H] without proven funding (cost_known False) is
@@ -55,19 +57,25 @@ def _cum_fpu(funding):
 
 
 def aggregate(ms, opn, close, tf):
-    """1h -> tf-hour bars on UTC multiples of tf. Returns bar ms, open, close and each bar's first hour index."""
+    """1h -> tf-hour bars on UTC multiples of tf. Returns bar ms, open, close and each bar's first hour index.
+
+    Open and close keep their own availability (Main 7251538811 on #880): a bar's open is its first
+    hour's open and is known at the bar start, so a missing later hour never removes it; a bar's close
+    is its last hour's close only when every hourly close in the block is present. A trailing block
+    that has not closed yet gives an open (usable as an exit price) and no close.
+    """
     T, N = opn.shape
     off = (tf - int(ms[0] // HOUR) % tf) % tf if T else 0
-    nb = max((T - off) // tf, 0)
+    nb = max(-(-(T - off) // tf), 0)                           # include the open-only trailing block
     first = off + np.arange(nb) * tf
+    ao = opn[first].astype(float)
     if tf == 1:
-        return ms[first], opn[first].astype(float), close[first].astype(float), first
-    o = opn[off:off + nb * tf].reshape(nb, tf, N)
-    c = close[off:off + nb * tf].reshape(nb, tf, N)
-    bad = ~(np.isfinite(o).all(1) & np.isfinite(c).all(1))
-    ao, ac = o[:, 0].astype(float), c[:, -1].astype(float)
-    ao[bad] = np.nan
-    ac[bad] = np.nan
+        return ms[first], ao, close[first].astype(float), first
+    full = (T - off) // tf
+    ac = np.full((nb, N), np.nan)
+    if full:
+        c = close[off:off + full * tf].reshape(full, tf, N)
+        ac[:full] = np.where(np.isfinite(c).all(1), c[:, -1], np.nan)
     return ms[first], ao, ac, first
 
 
@@ -205,11 +213,12 @@ def _stats(parts, unknown, notional):
 
 
 def sweep(ms, opn, close, funding, cost_known=None, *, symbols=None, tfs=TFS, holds=HOLDS, alphas=ALPHAS,
-          ks=KS, fee_bps=5.0, notional=100.0, refit_hours=24 * 30, min_train_hours=24 * 60,
+          ks=KS, fee_bps=5.0, entry_fee_bps=None, notional=100.0, refit_hours=24 * 30, min_train_hours=24 * 60,
           max_hold_hours=96, null_draws=0, seed=1):
     T, N = opn.shape
     symbols = list(symbols) if symbols is not None else [f"c{j}" for j in range(N)]
     fee = fee_bps / 1e4
+    entry_fee = (fee_bps if entry_fee_bps is None else entry_fee_bps) / 1e4
     fpu = _cum_fpu(funding)
     bad = None
     if cost_known is not None:
@@ -227,7 +236,7 @@ def sweep(ms, opn, close, funding, cost_known=None, *, symbols=None, tfs=TFS, ho
             fitted = [fit_predict(X[:, j], y[:, j], H, refit, min_train, alphas) for j in range(N)]
             for a in alphas:
                 for k in ks:
-                    thr = k * 2 * fee
+                    thr = k * 2 * entry_fee                    # gate from the entry model, not the charged fee
                     parts, unknown, coins = [], 0, {}
                     for j in range(N):
                         preds, coef, fits = fitted[j]
@@ -241,7 +250,8 @@ def sweep(ms, opn, close, funding, cost_known=None, *, symbols=None, tfs=TFS, ho
                                    dict(zip(FEATURES, (float(v) for v in coef[a]))))
                         coins[symbols[j]] = row
                     cell = dict(tf_hours=tf, hold_bars=H, hold_hours=H * tf, alpha=a, k=k,
-                                entry_threshold_log_return=thr, **_stats(parts, unknown, notional))
+                                entry_threshold_log_return=thr, entry_fee_bps=entry_fee * 1e4,
+                                charged_fee_bps=fee_bps, **_stats(parts, unknown, notional))
                     cells.append(cell)
                     per_coin[len(cells) - 1] = coins
                     jobs.append((ms_b, first, open_b, [f[0][a] for f in fitted], H, thr))
@@ -327,14 +337,16 @@ def main(argv=None):
     p.add_argument("--start")
     p.add_argument("--end")
     p.add_argument("--symbols", nargs="+")
-    p.add_argument("--fee-bps", type=float, default=5.0)
+    p.add_argument("--fee-bps", type=float, default=5.0, help="fee charged per side")
+    p.add_argument("--entry-fee-bps", type=float,
+                   help="fee the entry gate k*2*fee assumes (default: --fee-bps); fix it to stress costs only")
     p.add_argument("--notional", type=float, default=100.0)
     p.add_argument("--refit-hours", type=int, default=24 * 30)
     p.add_argument("--min-train-hours", type=int, default=24 * 60)
     p.add_argument("--null-draws", type=int, default=0)
     p.add_argument("--bench", action="store_true", help="synthetic 2-year x 4-coin timing run, no data read")
     a = p.parse_args(argv)
-    kw = dict(fee_bps=a.fee_bps, notional=a.notional, refit_hours=a.refit_hours, min_train_hours=a.min_train_hours,
+    kw = dict(fee_bps=a.fee_bps, entry_fee_bps=a.entry_fee_bps, notional=a.notional, refit_hours=a.refit_hours, min_train_hours=a.min_train_hours,
               null_draws=a.null_draws)
     if a.bench:
         for phi in (0.0, 0.2):
@@ -359,7 +371,12 @@ def main(argv=None):
         a.root, start=a.start, end=a.end, symbols=a.symbols, reserved=research_reserved_windows(a.runtime))
     out = dict(schema="QF_TS_RIDGE_SWEEP_V1", **SCOPE, load=report,
                params=dict(tfs=TFS, holds=HOLDS, alphas=ALPHAS, ks=KS, features=FEATURES, **kw))
-    if opn.shape[1]:
+    missing = sorted(set(a.symbols or ()) - set(report["kept"]))
+    if missing:
+        # an explicit frozen pool keeps its denominator: a missing coin is WAIT, never a subset family
+        # value (Main 7251538811 on #880); a subset is compared only when it is itself pre-declared
+        out.update(status="WAIT_SYMBOLS", requested=sorted(a.symbols), missing=missing, sweep=None)
+    elif opn.shape[1]:
         out["sweep"] = sweep(ms, opn, close, funding, cost_known, symbols=report["kept"], **kw)
     else:
         out["sweep"] = None
