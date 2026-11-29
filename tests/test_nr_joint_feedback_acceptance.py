@@ -100,12 +100,15 @@ class JointRound(unittest.TestCase):
             fill.update(price='100' if fill['leg']=='ENTRY' else '101', quantity=str(quantity))
         self.exit_rule()
 
-    def replay_opportunity(self, *, peer_signal=True, paper=False, live_positions=()):
+    def replay_opportunity(self, *, peer_signal=True, paper=False, live_positions=(), paper_balance=None):
         bot, binding, control, _ = policy.ForecastPlanContract().fixture()
         binding['pairs'] = list(self.rule['execution_pairs'])
         control['account_gate'].update(observed_at=self.account_at, unreflected_reservations='0', open_positions=[], open_orders=[])
         wallet = control['account_gate']
         if paper:
+            if paper_balance is not None:
+                wallet.update(equity=paper_balance, available_balance=paper_balance)
+                bot.wallets.get_available_stake_amount.return_value = float(paper_balance)
             account = dict(observed_at=self.account_at, raw_paper_wallet_free=float(wallet['available_balance']),
                            raw_paper_wallet_used=0, filled_entry_fees_not_yet_debited=0, equity=wallet['equity'],
                            available_balance=wallet['available_balance'], unreflected_reservations='0', open_order_ids=[],
@@ -171,7 +174,7 @@ class JointRound(unittest.TestCase):
         self.consumed = self.root/'state/feedback_consumed.json'
         self.frozen_bytes = self.rule_path.read_bytes(), self.consumed.read_bytes()
 
-    def test_peer_no_signal_has_positive_coverage_without_a_peer_order_or_allocation(self):
+    def prepare_inactive_peer(self):
         from producer.freqai_research import affine_predict, signal_direction
         import numpy as np
         bars=self.bars[self.peer].copy()
@@ -203,6 +206,9 @@ class JointRound(unittest.TestCase):
         self.execution['fees']={leg:dict(amount=str(q*px*Decimal(order['fee_rate'])),currency='USDT')
                                 for leg,px in [('open',100),('close',101)]}
         self.execution['net_profit']=str(self.after_costs(q))
+
+    def test_peer_no_signal_has_positive_coverage_without_a_peer_order_or_allocation(self):
+        self.prepare_inactive_peer()
         originals=self.shadow_originals(no_signal=True)
         out=F._perform_nr_signal_replay(self.root,self.payload,self.rule,joint_reader=lambda *_:originals)
         self.assertEqual(out['status'],'MATCH',out)
@@ -220,10 +226,10 @@ class JointRound(unittest.TestCase):
                 dict(originals, observed_opportunity=S.canonical(observed)))
 
 
-    def shadow_originals(self, exit_quote='101', no_signal=False):
+    def shadow_originals(self, exit_quote='101', no_signal=False, *, paper_balance=None):
         # A separate call to the frozen planner and a hypothetical dry-run fill model.
         # No execution value, fee or PnL is read from the observed round to price this arm.
-        order,plan,refused=self.replay_opportunity(peer_signal=not no_signal,paper=True)
+        order,plan,refused=self.replay_opportunity(peer_signal=not no_signal,paper=True,paper_balance=paper_balance)
         packet,_=self.f.event()
         observed=self.payload
         event=packet['event']
@@ -463,6 +469,38 @@ class JointRound(unittest.TestCase):
         errors=[]
         self.assertEqual(F.native_followup_requests(self.root,errors=errors),[])
         self.assertEqual(errors[0]['reason'],'nr_match_requires_frozen_research_baseline')
+
+    def test_wallet_difference_retains_same_quantity_cost_without_counting_a_joint_sample(self):
+        self.prepare_inactive_peer()
+        self.close_and_receive()
+        originals = self.shadow_originals(exit_quote='101.1', no_signal=True, paper_balance='100.00000001')
+        self.assertEqual(F.advance_bar_replay(self.root, python='unused', clock=self.after,
+                                              nr_joint_reader=lambda *_: originals), 'PROGRESS')
+        outcome = S.load(self.work / 'decision.json')
+        self.assertEqual(outcome['status'], 'INCOMPLETE')
+        self.assertEqual(outcome['joint_state'], 'UNKNOWN')
+        self.assertEqual(outcome['joint_input_gap'], 'NR_JOINT_INCOMPARABLE_STARTING_CONDITIONS')
+        self.assertEqual(outcome['joint_contract_differences'], ['equity', 'available_balance'])
+        self.assertEqual(F.replay_sample_counts(self.root, self.f.package),
+                         dict(completed=0, matched=0, paused=False))
+        self.assertFalse(outcome['counts_as_OOS'])
+        self.assertFalse(outcome['G2_improvement'])
+        self.assertNotIn('observed_net_stake', outcome)
+        self.assertEqual(self.frozen_bytes, (self.rule_path.read_bytes(), self.consumed.read_bytes()))
+        costs = outcome['paired_execution_cost']
+        self.assertEqual(costs['scope'], 'SAME_SIGNAL_SAME_QUANTITY_EXECUTION_ONLY')
+        self.assertEqual(Decimal(costs['quantity']), Decimal(self.order['amount']))
+        self.assertEqual(Decimal(costs['live_usdt']['net_profit']), Decimal(self.execution['net_profit']))
+        self.assertEqual(Decimal(costs['live_minus_paper_usdt']['net_profit']),
+                         Decimal(costs['live_usdt']['net_profit']) - Decimal(costs['paper_usdt']['net_profit']))
+        self.assertEqual(costs['original_sha256']['shadow_account'], S.digest(originals['shadow_account']))
+        self.assertNotIn('equity', costs)
+
+        unequal = self.shadow_originals(no_signal=True, paper_balance='200')
+        unequal_result = F._perform_nr_signal_replay(self.root, self.payload, self.rule,
+                                                    joint_reader=lambda *_: unequal)
+        self.assertEqual(unequal_result['joint_contract_differences'], ['equity', 'available_balance'])
+        self.assertNotIn('paired_execution_cost', unequal_result)
 
     def test_independent_shadow_loss_is_a_completed_mismatch(self):
         originals=self.shadow_originals(exit_quote='99')

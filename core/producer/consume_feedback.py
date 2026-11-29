@@ -2529,8 +2529,11 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
              and record['round_position_ids'] == [e['trade_id']]
              and all(fee['currency'] == 'USDT' for fee in ex['fees'].values()), 'COMPLETE_ROUND_COST_ORIGINAL')
         direction_sign = 1 if ex['direction'] == 'LONG' else -1
-        net = direction_sign * number(fills[0]['quantity']) * (number(fills[1]['price']) - number(fills[0]['price']))
-        net += number(ex['funding_fees']) - sum(number(fee['amount']) for fee in ex['fees'].values())
+        quantity = number(fills[0]['quantity'])
+        gross = direction_sign * quantity * (number(fills[1]['price']) - number(fills[0]['price']))
+        fees = sum(number(fee['amount']) for fee in ex['fees'].values())
+        funding = number(ex['funding_fees'])
+        net = gross - fees + funding
         need(abs(net-number(ex['net_profit'])) <= Decimal('0.00000001'), 'NET_RECONCILIATION')
         selected_ctx = _json(signals[pair]['signal_context_json'])
         def input_identity(context):
@@ -2539,27 +2542,48 @@ def _nr_two_pair_comparison(root, payload, rule, frozen, selected, originals):
                 context['model_version'],costs['long'],costs['short'],time(costs['funding_timestamp']).isoformat()])
         sides.append(dict(signal_ok=checked['signal_comparison'] == 'CONSISTENT' and direction == expected and
                           abs(number(pred)-number(ctx['prediction'])) <= Decimal(rule['prediction_absolute_tolerance']),
-                          contract=(slot, S.digest(plan['policy']), number(plan['equity']), number(plan['available_before']),
-                                    input_identity(selected_ctx),input_identity(ctx)),
-                          allocation=(number(plan['amount']),number(plan['margin']),number(plan['leverage']),
+                          contract=dict(slot=slot, position_policy=S.digest(plan['policy']),
+                                        equity=number(plan['equity']), available_balance=number(plan['available_before']),
+                                        selected_signal_inputs=input_identity(selected_ctx), peer_signal_inputs=input_identity(ctx)),
+                          allocation=(quantity,number(plan['margin']),number(plan['leverage']),
                                       {p:number(w) for p,w in plan['weights'].items()}),
                           peer=expected, direction=ex['direction'], opened=time(ex['opened_at']), closed=time(ex['closed_at']),
-                          net_ratio=net/number(ex['stake_amount'])))
+                          net_ratio=net/number(ex['stake_amount']), quantity=quantity,
+                          cost_usdt=dict(gross_fill_pnl=gross, paid_fees=fees, funding=funding, net_profit=net)))
     a, b = sides
-    need(a['contract'] == b['contract'], 'INCOMPARABLE_STARTING_CONDITIONS')
+    contract_differences = [field for field, value in a['contract'].items() if value != b['contract'][field]]
+    tolerance_seconds = 60 * rule['entry_bar_tolerance']
+    entry_time_matched = abs((a['opened']-b['opened']).total_seconds()) <= tolerance_seconds
+    exit_time_matched = abs((a['closed']-b['closed']).total_seconds()) <= tolerance_seconds
+    pins = {key:S.digest(raw) for key,raw in originals.items()}
+    if hub_flat is not None:
+        pins['observed_account'] = hub_flat['source_sha256']
+    if contract_differences:
+        partial = dict(joint_input_gap='NR_JOINT_INCOMPARABLE_STARTING_CONDITIONS',
+                       joint_contract_differences=contract_differences)
+        # Report realized prices and costs for one matched quantity. Different
+        # starting wallets still invalidate the portfolio comparison.
+        if (set(contract_differences) <= {'equity', 'available_balance'}
+                and event['mode'] == 'LIVE' and a['signal_ok'] and b['signal_ok']
+                and a['peer'] == b['peer'] == 0 and a['direction'] == b['direction']
+                and a['quantity'] == b['quantity'] and entry_time_matched and exit_time_matched):
+            partial['paired_execution_cost'] = dict(
+                scope='SAME_SIGNAL_SAME_QUANTITY_EXECUTION_ONLY', quantity=str(a['quantity']),
+                live_usdt={key:str(value) for key,value in a['cost_usdt'].items()},
+                paper_usdt={key:str(value) for key,value in b['cost_usdt'].items()},
+                live_minus_paper_usdt={key:str(value-b['cost_usdt'][key]) for key,value in a['cost_usdt'].items()},
+                shadow_run_id=other['run_id'], original_sha256=pins)
+        return partial
     difference = abs(a['net_ratio'] - b['net_ratio'])
     checks = {
         'SIGNAL': a['signal_ok'] and b['signal_ok'],
         'PEER': a['peer'] == b['peer'], 'DIRECTION': a['direction'] == b['direction'],
         'ALLOCATION': a['allocation'] == b['allocation'],
-        'ENTRY_TIME': abs((a['opened']-b['opened']).total_seconds()) <= 60*rule['entry_bar_tolerance'],
-        'EXIT_TIME': abs((a['closed']-b['closed']).total_seconds()) <= 60*rule['entry_bar_tolerance'],
+        'ENTRY_TIME': entry_time_matched,
+        'EXIT_TIME': exit_time_matched,
         'NET_STAKE': difference <= Decimal(rule['profit_stake_tolerance']),
     }
     differences = [name for name, agrees in checks.items() if not agrees]
-    pins = {key:S.digest(raw) for key,raw in originals.items()}
-    if hub_flat is not None:
-        pins['observed_account'] = hub_flat['source_sha256']
     return dict(status='MISMATCH' if differences else 'MATCH', reason='NR_FROZEN_TWO_PAIR_ROUND_COMPARED',
                 comparison_differences=differences,
                 joint_state='COMPARED', comparison_scope=NR_TWO_PAIR, net_stake_difference=str(difference),
