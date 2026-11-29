@@ -29,7 +29,9 @@ class FlowSourceTest(TestCase):
             if location.path in (flow.DEPOSITS, flow.WITHDRAWALS):
                 return Response(b"[]")
             if location.path == flow.WALLET_TRANSFER:
-                return Response(b'{"total":0,"rows":[]}')
+                return Response(b'{"total":0}')
+            if location.path == flow.FIAT_PAYMENTS:
+                return Response(b'{"code":"000000","message":"success","total":0,"success":true}')
             if location.path == flow.P2P:
                 return Response(b'{"code":"000000","total":1,"data":[{"fixture":"p2p"}]}')
             return Response(b'{"code":"000000","total":0,"data":[]}')
@@ -57,6 +59,11 @@ class FlowSourceTest(TestCase):
         self.assertEqual(result["whole_account_external_flow"], "UNKNOWN")
         self.assertEqual(result["channels"]["p2p"]["rows"], 1)
         self.assertEqual(result["channels"]["capital_deposits"]["rows"], 0)
+        for name in ("fiat_buys", "fiat_sells", "spot_to_usdm", "usdm_to_spot"):
+            self.assertEqual(
+                {k: result["channels"][name][k] for k in ("status", "rows", "reported_total")},
+                {"status": "PAGE_RETURNED", "rows": 0, "reported_total": 0},
+            )
         self.assertIn("private_response_base64", result["channels"]["capital_deposits"])
         self.assertNotIn("fixture-secret", json.dumps(result))
 
@@ -69,6 +76,14 @@ class FlowSourceTest(TestCase):
                           {"code": "000000", "data": None, "total": 0},
                           {"code": "000000", "data": [{}], "total": 0}):
             self.assertEqual(flow.page_result(defective, "data", True)["status"], "UNKNOWN")
+        for defective in ({"total": False}, {"total": 1}, {"total": 0, "rows": None},
+                          {"total": 0, "code": -1}):
+            self.assertEqual(flow.page_result(defective, "rows", True, endpoint=flow.WALLET_TRANSFER)["status"],
+                             "UNKNOWN")
+        self.assertEqual(flow.page_result(
+            {"code": "000000", "message": "success", "total": 0, "success": True},
+            "data", True, endpoint=flow.FIAT,
+        )["status"], "UNKNOWN")
 
     def test_throttle_stops_other_calls_and_midflight_account_change_hides_results(self):
         class Throttled:
