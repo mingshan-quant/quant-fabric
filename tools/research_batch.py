@@ -20,9 +20,13 @@ Counting (for the daily capacity climb):
 * every coordinate gets a question_id = sha256 of (family kind, grid cell, window, pool, fee,
   capital, min_n); a coordinate counts as an *effective test* only when its family produced a
   COMPLETE screen and a null verdict other than UNKNOWN;
-* --seen FILE lists question_ids already counted (one per line); those are re-reported but not
-  counted as net-new; --record FILE appends the net-new effective ids, so S8 net-new is
-  "effective and not seen before" by construction;
+* windows are floored to whole hours before identity, as the reader loads them;
+* --seen FILE lists question_ids already counted; --record FILE is the counter itself: the check
+  against its contents and the append are one locked step (commit_new), and the reported net-new is
+  what was actually appended. Without --record the count is reported as *_unrecorded;
+* the FDR denominator m is the families actually screened; `fdr_power` reports whether even the
+  smallest Monte-Carlo p 1/(draws+1) can pass the first BY rank, and --draws-for-power raises the
+  draws to the minimum that can, from the m planned before any data is read;
 * wall seconds and worker count are reported beside the counts (worker CPU is not summed here;
   read it from the host's cgroup as PIPELINE asks).
 """
@@ -31,6 +35,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -91,11 +96,51 @@ def bh(pvalues, alpha, dependence="by"):
     return {i for _, i in ranked[:cut]} if cut > 0 else set()
 
 
+def fdr_power(m, draws, alpha, dependence="by"):
+    """Can even the best family survive? The smallest Monte-Carlo p is 1/(draws+1)."""
+    if not m:
+        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False, min_draws_for_one=None)
+    c = sum(1.0 / i for i in range(1, m + 1)) if dependence == "by" else 1.0
+    level = alpha / (m * c)
+    return dict(m=m, first_rank_level=level, min_p=1.0 / (draws + 1), any_can_survive=1.0 / (draws + 1) <= level,
+                min_draws_for_one=math.ceil(1.0 / level) - 1)
+
+
+def commit_new(record, ids):
+    """Append ids not yet in the record under an exclusive lock; return those actually appended.
+
+    The check and the append are one critical section, so two writers on one file can never both
+    report the same id as net-new (Main 7256110248 #2); a writer that cannot lock exits without writing.
+    """
+    import fcntl
+    with open(record, "a+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            fh.seek(0)
+            have = set(fh.read().split())
+            fresh = []
+            for q in ids:
+                if q not in have:
+                    have.add(q)
+                    fresh.append(q)
+            if fresh:
+                fh.write("".join(q + "\n" for q in fresh))
+                fh.flush()
+                os.fsync(fh.fileno())
+            return fresh
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
 def canonical_jobs(windows, pools, min_n):
     """Merge repeated windows/pools by canonical identity; flag pools that can never rebalance."""
     seen_w, ws = set(), []
     for w in windows:
-        key = (int(w[0]), int(w[1]))
+        # the reader floors both ends to whole hours, so identity uses the hours it will load
+        # (Main 7256110248 #1: +1 s at both ends must not mint a second id for the same grid)
+        key = (int(w[0]) // HOUR * HOUR, int(w[1]) // HOUR * HOUR)
+        if key[1] <= key[0]:
+            raise ValueError("batch_window_empty_after_hour_floor")
         if key not in seen_w:
             seen_w.add(key)
             ws.append(key)
@@ -177,7 +222,11 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
             families = list(ex.map(_one, jobs))
     else:
         families = [_one(j) for j in jobs]
-    survivors = bh([f["p"] for f in families], alpha, fdr)
+    # m = families actually screened (pre-outcome: a pool below min_n or missing data never ran);
+    # an UNKNOWN verdict stays in m with no p (Main 7256110248 #3)
+    tested = [i for i, f in enumerate(families) if f["status"] == "SCREENED"]
+    survivors = {tested[j] for j in bh([families[i]["p"] for i in tested], alpha, fdr)}
+    power = fdr_power(len(tested), draws, alpha, fdr)
     effective, new, by_cost = [], [], {}
     for i, f in enumerate(families):
         f["survives_fdr"] = i in survivors
@@ -198,7 +247,8 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                             screened=sum(f["status"] == "SCREENED" for f in families),
                             effective_by_cost_coverage=by_cost,
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
-                            net_new_effective=len(new), survivors_fdr=len(survivors)),
+                            net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False),
+                fdr_power=power,
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),
                 net_new_ids=new)
@@ -235,6 +285,8 @@ def main(argv=None):
                    help="by: valid under any dependence (default); bh: needs independence/PRDS")
     p.add_argument("--exact-settlements",
                    help="JSON mapping symbols to pinned public funding pages, as panel_from_pit --exact-settlements")
+    p.add_argument("--draws-for-power", action="store_true",
+                   help="raise --draws so that one family can survive the FDR level at the planned m")
     p.add_argument("--seen")
     p.add_argument("--record")
     p.add_argument("--summary-only", action="store_true")
@@ -244,13 +296,23 @@ def main(argv=None):
         raise SystemExit("panel_runtime_without_research_configuration")
     seen = Path(a.seen).read_text().split() if a.seen and Path(a.seen).exists() else ()
     windows = quarters(L.P.clock(a.start), L.P.clock(a.end))
+    draws = a.draws
+    if a.draws_for_power:
+        # planned m = windows x pools that can rebalance, frozen before any data is read
+        ws, ps, _ = canonical_jobs(windows, a.pool, a.min_n)
+        planned = len(ws) * sum(len(pool) >= max(a.min_n, 2) for pool in ps)
+        need = fdr_power(planned, draws, a.alpha, a.fdr)["min_draws_for_one"]
+        draws = max(draws, need or 0)
     out = batch(a.root, windows=windows, pools=a.pool, reserved=research_reserved_windows(a.runtime),
-                warmup=a.warmup_hours, draws=a.draws, fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n,
+                warmup=a.warmup_hours, draws=draws, fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n,
                 alpha=a.alpha, seen=seen, workers=a.workers, fdr=a.fdr,
                 exact_settlements=a.exact_settlements)
-    if a.record and out["net_new_ids"]:
-        with open(a.record, "a") as fh:
-            fh.write("".join(q + "\n" for q in out["net_new_ids"]))
+    if a.record:
+        fresh = commit_new(a.record, out["net_new_ids"])
+        out["counts"].update(net_new_effective=len(fresh), recorded=True)
+        out["net_new_ids"] = fresh
+    else:
+        out["counts"]["net_new_effective_unrecorded"] = out["counts"].pop("net_new_effective")
     if a.summary_only:
         for f in out["families"]:
             f.pop("rows")

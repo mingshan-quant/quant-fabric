@@ -145,3 +145,36 @@ class Batch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _commit(args):
+    import research_batch as Bm
+    return Bm.commit_new(*args)
+
+
+class Counting(unittest.TestCase):
+    def test_hour_floor_merges_second_offsets(self):
+        ws, _, merged = B.canonical_jobs([W1, (W1[0] + 1000, W1[1] + 1000)], [POOL], 3)
+        self.assertEqual((ws, merged), ([W1], 1))
+        with self.assertRaisesRegex(ValueError, "batch_window_empty_after_hour_floor"):
+            B.canonical_jobs([(W1[0], W1[0] + 1000)], [POOL], 3)
+
+    def test_concurrent_commits_count_each_id_once(self):
+        from concurrent.futures import ProcessPoolExecutor
+        with tempfile.TemporaryDirectory() as t:
+            rec = str(Path(t) / "ids.txt")
+            ids = ["a" * 64, "b" * 64]
+            with ProcessPoolExecutor(max_workers=4) as ex:
+                got = list(ex.map(_commit, [(rec, ids)] * 8))
+            self.assertEqual(sum(len(g) for g in got), 2)
+            self.assertEqual(sorted(Path(rec).read_text().split()), sorted(ids))
+            self.assertEqual(B.commit_new(rec, ids), [])
+
+    def test_fdr_power_reports_whether_one_family_can_survive(self):
+        low = B.fdr_power(8, 199, 0.05, "by")
+        self.assertFalse(low["any_can_survive"])          # 1/200 > 0.05/(8*H_8)
+        need = low["min_draws_for_one"]
+        self.assertTrue(B.fdr_power(8, need, 0.05, "by")["any_can_survive"])
+        self.assertFalse(B.fdr_power(8, need - 1, 0.05, "by")["any_can_survive"])
+        self.assertTrue(B.fdr_power(8, 199, 0.05, "bh")["any_can_survive"])
+        self.assertEqual(B.fdr_power(0, 199, 0.05)["m"], 0)
