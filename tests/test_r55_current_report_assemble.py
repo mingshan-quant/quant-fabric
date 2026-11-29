@@ -515,6 +515,13 @@ def after(): return 'unchanged'
             self.assertEqual(M['git_inputs']['wallet_sources'], {name:B.pin((ROOT/name).read_bytes()) for name in B.WALLET_SOURCES})
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotIn('operating_report', M['outputs'])
+        elif M.get('source_update') == 'development_registry_paths_v1':
+            self.assertEqual(set(M['git_inputs']), {'addon', 'development_registry_reader'})
+            reader_path = 'runtime/hub/reporting_snapshot.py'
+            self.assertEqual(M['git_inputs']['development_registry_reader'],
+                             {'path': reader_path, 'pin': B.pin((ROOT / reader_path).read_bytes())})
+            self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotIn('operating_report', M['outputs'])
         elif M.get('source_update') == 'retirement_reader_v2':
             self.assertEqual(set(M['git_inputs']), {'addon', 'retirement_reader'})
             self.assertEqual(M['git_inputs']['retirement_reader']['pin'], B.pin(B.RETIREMENT_READER.read_bytes()))
