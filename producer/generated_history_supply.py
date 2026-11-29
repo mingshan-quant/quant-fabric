@@ -24,9 +24,9 @@ import research_generator as generator
 import supply_core as core
 from producer import freqai_historical_run as history, freqai_research as research
 from producer import historical_return_strategy, node_runtime_v1, public_market_proxy_v1, research_funding_clock
-from producer.backtest_observation import _terminal_open_only
+from producer.backtest_observation import _terminal_open_only, precise_sdk_json_candles
 from producer.historical_return_strategy import (
-    QFHistoricalReturn, cost_breakdown, from_candidate, precise_sdk_json_candles,
+    QFHistoricalReturn, cost_breakdown, from_candidate,
 )
 
 REQUEST = "freeze/native_generated_campaign.json"

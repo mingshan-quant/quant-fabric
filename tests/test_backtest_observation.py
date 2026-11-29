@@ -5,7 +5,7 @@ backtest_loop. Only its outer scheduling/data driver and exit/order callbacks
 are substituted. It is not a complete Backtesting initialization, fill engine,
 market experiment, or evidence of full-engine economic equivalence.
 """
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -230,6 +230,41 @@ class ObservationReader(unittest.TestCase):
 
 @unittest.skipUnless(SDK, "Official FT 2026.10 is absent: reader tests still run; full engine is Main's separate evidence.")
 class OfficialObservationComponents(unittest.TestCase):
+    def test_exact_grid_preserves_the_sdk_terminal_fill_price(self):
+        from gzip import compress
+        from freqtrade.data.history.datahandlers import jsondatahandler as data
+        from freqtrade.enums import CandleType
+        from freqtrade.exchange import price_to_precision
+        from ccxt import TICK_SIZE
+        from producer import backtest_observation as observation
+
+        root = self.path.parent
+        pair, timeframe, kind = 'ADA/USDT:USDT', '1h', CandleType.FUTURES
+        handler = data.JsonGzDataHandler(root)
+        source = handler._pair_data_filename(root, pair, timeframe, kind)
+        source.parent.mkdir(parents=True)
+        source.write_bytes(compress(b'[[1764547200000,0.4139,0.4139,0.4139,0.4139,0]]'))
+        original = data.read_json
+
+        def native_main(argv):
+            self.assertEqual(argv, ['backtesting'])
+            candle = handler._ohlcv_load(pair, timeframe, None, kind).iloc[0]
+            self.assertEqual(candle['open'], 0.4139)
+            price = price_to_precision(candle['open'], 0.0001, TICK_SIZE)
+            row = [None] * (max(B.HIGH_IDX, B.LOW_IDX) + 1)
+            row[B.HIGH_IDX], row[B.LOW_IDX] = candle['high'], candle['low']
+            self.assertTrue(B.Backtesting._get_order_filled(None, price, tuple(row)))
+            return 0
+
+        grid = dict(start=START.isoformat(), end=END.isoformat(), step_seconds=3600)
+        with (patch.object(sys, 'argv', ['freqtrade', 'backtesting']),
+              patch('freqtrade.main.main', side_effect=native_main),
+              patch.object(observation, 'observe_backtests', return_value=nullcontext())):
+            with self.assertRaises(SystemExit) as exited:
+                observation.run(self.path, {'backtest_valuation_grid': grid})
+        self.assertEqual(exited.exception.code, 0)
+        self.assertIs(data.read_json, original)
+
     def test_exact_cutoff_requires_open_only_sentinel_without_editing_input(self):
         import pandas as pd
         binding=dict(backtest_valuation_grid=dict(start=START.isoformat(),end=END.isoformat(),step_seconds=3600))
