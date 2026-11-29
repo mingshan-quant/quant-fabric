@@ -195,17 +195,56 @@ class Counting(unittest.TestCase):
 
 
 class Clusters(unittest.TestCase):
+    M = B.MONDAY + 3_600_000          # one hour after a UTC Monday 00:00
+
+    def wk(self, xs, start=0):
+        return [(self.M + (start + k) * B.WEEK, float(x)) for k, x in enumerate(xs)]
+
     def test_negated_and_scaled_paths_fold_distinct_paths_stay(self):
-        w = B.WEEK
-        base = [(k * w, x) for k, x in enumerate([1.0, -2.0, 3.0, 0.5, -1.0])]
-        neg = [(t, -x) for t, x in base]
-        scaled = [(t, 2 * x) for t, x in base]
-        other = [(k * w, x) for k, x in enumerate([0.3, 0.3, -0.2, 2.0, 1.5])]
-        label = B.clusters([(5.0, base), (4.0, neg), (3.0, scaled), (2.0, other)], 0.7)
+        base = [1.0, -2.0, 3.0, 0.5, -1.0]
+        paths = [(5.0, "a", self.wk(base)), (4.0, "b", self.wk([-x for x in base])),
+                 (3.0, "c", self.wk([2 * x for x in base])), (2.0, "d", self.wk([0.3, 0.3, -0.2, 2.0, 1.5]))]
+        label, weeks, ok = B.clusters(paths, 0.7)
+        self.assertTrue(ok)
+        self.assertEqual(weeks, 5)
         self.assertEqual(label[0], label[1])
         self.assertEqual(label[0], label[2])
         self.assertNotEqual(label[0], label[3])
         self.assertEqual(len(set(label)), 2)
+
+    def test_week_starts_monday_utc_and_books_at_exit(self):
+        sunday = B.MONDAY + 6 * 86_400_000 + 3_600_000
+        monday = B.MONDAY + B.WEEK + 3_600_000
+        _, weeks, _ = B.clusters([(0.0, "a", [(sunday, 1.0), (monday, 1.0)])], 0.7)
+        self.assertEqual(weeks, 2)                       # Sunday and next Monday are different weeks
+        thursday = B.MONDAY + 3 * 86_400_000
+        wednesday = thursday - 3_600_000
+        _, weeks, _ = B.clusters([(0.0, "a", [(wednesday, 1.0), (thursday, 1.0)])], 0.7)
+        self.assertEqual(weeks, 1)                       # the old epoch (Thursday) boundary is gone
+
+    def test_two_weeks_do_not_merge_distinct_paths_but_identical_ones_merge(self):
+        paths = [(3.0, "a", self.wk([1, 2])), (2.0, "b", self.wk([-100, 100])),
+                 (1.0, "c", self.wk([0, 0])), (1.0, "d", self.wk([0, 0])), (0.5, "e", self.wk([-1, -2]))]
+        label, weeks, ok = B.clusters(paths, 0.7)
+        self.assertFalse(ok)
+        self.assertNotEqual(label[0], label[1])          # |corr| = 1 with two points is not evidence
+        self.assertEqual(label[2], label[3])             # identical flat paths are one group
+        self.assertEqual(label[0], label[4])             # exact mirror is one group
+        self.assertEqual(len(set(label)), 3)
+
+    def test_grouping_is_invariant_to_input_order(self):
+        A, Bv = [1, -1, 1, -1], [1, 1, -1, -1]
+        C = [x + y for x, y in zip(A, Bv)]
+        items = [(0.0, "qa", self.wk(A)), (0.0, "qb", self.wk(Bv)), (0.0, "qc", self.wk(C))]
+        counts = set()
+        import itertools
+        for perm in itertools.permutations(items):
+            label, _, _ = B.clusters(list(perm), 0.7)
+            groups = {}
+            for (_, key, _), c in zip(perm, label):
+                groups.setdefault(c, set()).add(key)
+            counts.add(frozenset(frozenset(g) for g in groups.values()))
+        self.assertEqual(len(counts), 1)
 
     def test_batch_reports_clusters_not_above_effective_tests(self):
         with tempfile.TemporaryDirectory() as t:
@@ -216,6 +255,7 @@ class Clusters(unittest.TestCase):
             P.collect(root, files=1000, read=src.read)
             out = B.batch(root, windows=[W1, W2], pools=[POOL], **KW)
         c = out["counts"]
-        self.assertGreaterEqual(c["independent_clusters"], 1 if c["effective_tests"] else 0)
-        self.assertLessEqual(c["independent_clusters"], c["effective_tests"])
+        self.assertNotIn("independent_clusters", c)
+        self.assertGreaterEqual(c["batch_window_clusters"], 1 if c["effective_tests"] else 0)
+        self.assertLessEqual(c["batch_window_clusters"], c["effective_tests"])
         self.assertTrue(all("trace" not in r for f in out["families"] for r in f["rows"]))

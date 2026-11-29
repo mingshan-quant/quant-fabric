@@ -144,7 +144,7 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
         known += net
         periods += 1
         if trace is not None:                                  # per-period net, for redundancy clustering only
-            trace.append((int(ms[r]), float(net)))
+            trace.append((int(ms[x]), float(net)))           # booked at exit: realized period PnL
         if unknown:                                            # capital of the unpriced leg is unknown
             return None, known, legs, periods, unknown, ruined
         equity += net

@@ -143,30 +143,41 @@ def commit_new(record, ids):
 
 
 WEEK = 7 * 86_400_000
+MONDAY = 4 * 86_400_000          # 1970-01-01 was a Thursday; UTC weeks start Monday 00:00
+MIN_WEEKS = 3                    # with two points every non-constant pair has |corr| = 1
 
 
 def clusters(paths, rho=0.7):
-    """Greedy redundancy clusters of per-period PnL paths: |corr| >= rho joins the first matching cluster.
+    """Within-batch redundancy groups of realized weekly PnL (a description of this batch, not net-new
+    research and not scientific independence; rerunning the same batch yields the same groups).
 
-    paths: list of (net, [(ms, net_period), ...]) in one window. Paths are summed into UTC weeks so
-    rebalance periods of different length align; a path joins the cluster of the strongest earlier
-    representative it correlates with (in absolute value: a negated bet carries the same information),
-    else it opens a new cluster. Returns the cluster index of each path, in input order.
+    paths: list of (net, key, [(exit_ms, net_period), ...]) in one window. Each period's net is booked in
+    the UTC week (Monday start) of its exit. Paths whose weekly vectors are identical, or exact negations,
+    always share a group. Otherwise, with at least MIN_WEEKS weeks, a path joins the first earlier
+    representative with |corr| >= rho (a negated bet carries the same information); with fewer weeks
+    correlation is undecidable and the path opens its own group. Representatives are visited by
+    (-net, key), so the grouping does not depend on input order. Returns (labels, weeks, decidable).
     """
-    weeks = sorted({t // WEEK for _, p in paths for t, _ in p})
+    weeks = sorted({(t - MONDAY) // WEEK for _, _, p in paths for t, _ in p})
     pos = {w: i for i, w in enumerate(weeks)}
     vecs = []
-    for _, p in paths:
+    for _, _, p in paths:
         v = np.zeros(len(weeks))
         for t, x in p:
-            v[pos[t // WEEK]] += x
+            v[pos[(t - MONDAY) // WEEK]] += x
         vecs.append(v)
-    order = sorted(range(len(paths)), key=lambda i: -paths[i][0])
+    decidable = len(weeks) >= MIN_WEEKS
+    order = sorted(range(len(paths)), key=lambda i: (-paths[i][0], str(paths[i][1])))
     reps, label = [], [None] * len(paths)
     for i in order:
         v = vecs[i]
         hit = None
-        if v.std() > 0:
+        for c, j in enumerate(reps):
+            u = vecs[j]
+            if np.array_equal(u, v) or np.array_equal(u, -v):
+                hit = c
+                break
+        if hit is None and decidable and v.std() > 0:
             for c, j in enumerate(reps):
                 u = vecs[j]
                 if u.std() > 0 and abs(float(np.corrcoef(u, v)[0, 1])) >= rho:
@@ -176,7 +187,7 @@ def clusters(paths, rho=0.7):
             reps.append(i)
             hit = len(reps) - 1
         label[i] = hit
-    return label
+    return label, len(weeks), decidable
 
 
 def canonical_jobs(windows, pools, min_n):
@@ -287,19 +298,22 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                 if qid not in seen:
                     seen.add(qid)   # a repeat inside one run is never new twice
                     new.append(qid)
-    # Independent clusters (isolated audit 7258231544 P0-2): counted coordinates of one window, across
-    # pools and grid cells, grouped by |corr| of weekly PnL >= cluster_rho; windows are never merged.
-    by_window, n_clusters = {}, 0
+    # Within-batch redundancy groups (isolated audit 7258231544 P0-2; Main 7258635671, GPT 7258752574 on
+    # #906): counted coordinates of one window, across pools and grid cells, grouped on realized weekly PnL.
+    # Windows are never merged. Descriptive only: not net-new, not added across batches.
+    by_window, n_clusters, undecidable = {}, 0, 0
     for f in families:
         if f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN":
             for row in f["rows"]:
                 if row["status"] == "COMPLETE":
                     by_window.setdefault(tuple(f["window"]), []).append(row)
     for rows_w in by_window.values():
-        label = clusters([(r["net_usdt"], r.get("trace", [])) for r in rows_w], cluster_rho)
+        label, _, decidable = clusters([(r["net_usdt"], r["question_id"], r.get("trace", [])) for r in rows_w],
+                                       cluster_rho)
         for r, c in zip(rows_w, label):
             r["cluster"] = c
         n_clusters += len(set(label))
+        undecidable += 0 if decidable else 1
     for f in families:
         for row in f["rows"]:
             row.pop("trace", None)
@@ -311,7 +325,8 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                             effective_by_cost_coverage=by_cost,
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
                             net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False,
-                            independent_clusters=n_clusters, cluster_rho=cluster_rho),
+                            batch_window_clusters=n_clusters, cluster_rho=cluster_rho,
+                            cluster_windows_undecidable=undecidable),
                 fdr_power=power,
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),
@@ -346,7 +361,7 @@ def main(argv=None):
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--cluster-rho", type=float, default=0.7,
-                   help="|corr| of weekly PnL at or above which two coordinates count as one independent cluster")
+                   help="|corr| of realized weekly PnL at or above which two coordinates share a within-batch group")
     p.add_argument("--fdr", choices=("by", "bh"), default="by",
                    help="by: valid under any dependence (default); bh: needs independence/PRDS")
     p.add_argument("--exact-settlements",
