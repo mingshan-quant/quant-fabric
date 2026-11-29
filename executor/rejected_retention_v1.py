@@ -132,17 +132,22 @@ def retention_usage(c):
                 raise ContractError("retention_recovery_unknown_entry")
             path = _safe_path(path)
             info = path.stat()
-            if not 0 < info.st_size <= 2_000_000:
-                raise ContractError("retention_backup_size")
             # Only the exact link-before-unlink crash pair can share bytes.
             partner = path.with_name(d + '.zip') if path.name.endswith('.pending') else None
+            unfinished = (partner is not None and owner[4] is None
+                and not partner.exists() and not partner.is_symlink())
+            if not (0 if unfinished else 1) <= info.st_size <= 2_000_000:
+                raise ContractError("retention_backup_size")
             duplicate = (partner is not None and partner.exists()
                 and (partner.stat().st_dev, partner.stat().st_ino) == (info.st_dev, info.st_ino))
             if not duplicate:
                 physical += info.st_size
             if owner[4] is None:
                 original = c.execute("SELECT archive FROM packages WHERE digest=?", (d,)).fetchone()[0]
-                if _read_original(path, 2_000_000) != original:
+                saved = _read_original(path, 2_000_000, allow_empty=unfinished)
+                # A crash during the copy leaves only an unpublished prefix;
+                # the intact SQLite original remains authoritative.
+                if saved != original and not (unfinished and original.startswith(saved)):
                     raise ContractError("retention_backup_hash")
     for digest, producer, state, n, h, size, name, event in c.execute(query):
         if h is None:
@@ -200,12 +205,13 @@ def _safe_path(path, *, directory=False):
     return p
 
 
-def _read_original(path, maximum):
+def _read_original(path, maximum, *, allow_empty=False):
     p = _safe_path(path)
     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
     try:
         s = os.fstat(fd)
-        if not stat.S_ISREG(s.st_mode) or s.st_size <= 0 or s.st_size > maximum:
+        if (not stat.S_ISREG(s.st_mode) or s.st_size < (0 if allow_empty else 1)
+                or s.st_size > maximum):
             raise ContractError("retention_backup_size")
         with os.fdopen(fd, "rb", closefd=False) as f:
             raw = f.read(maximum + 1)
@@ -238,6 +244,15 @@ def _write_recovery(directory, digest, raw, expected_hash):
         temporary.unlink()
         _fsync_dir(directory)
     if not target.exists() and not target.is_symlink():
+        if temporary.exists() and not temporary.is_symlink():
+            pending = _read_original(temporary, len(raw), allow_empty=True)
+            if pending != raw:
+                if not raw.startswith(pending):
+                    raise ContractError("retention_backup_conflict")
+                # Retrying under the original locks may discard only this
+                # incomplete prefix of the still-retained original archive.
+                temporary.unlink()
+                _fsync_dir(directory)
         if not temporary.exists() and not temporary.is_symlink():
             fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             try:
@@ -256,6 +271,14 @@ def _write_recovery(directory, digest, raw, expected_hash):
     if saved != raw or sha256(saved) != expected_hash:
         raise ContractError("retention_backup_hash")
     return target
+
+
+def _additional_copy_bytes(directory, digest, size):
+    """After retention_usage validates copies under the original intake lock."""
+    if (directory / (digest + '.zip')).exists():
+        return 0
+    pending = directory / (digest + '.zip.pending')
+    return size - pending.stat().st_size if pending.exists() else size
 
 
 def _consumer_absence(directory, digest):
@@ -349,9 +372,7 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
         if identity_hash(manifest) != digest or canonical(manifest) != row[6]:
             raise ContractError("retention_original_identity")
         # Reserve the temporary coexistence of the original and recovery copy.
-        copy_exists = any((backup_root / (digest + suffix)).exists()
-                          for suffix in (".zip", ".zip.pending"))
-        additional_copy_bytes = 0 if copy_exists else len(raw)
+        additional_copy_bytes = _additional_copy_bytes(backup_root, digest, len(raw))
         if usage["total_retained_bytes"] + additional_copy_bytes > intake.retained_limit():
             raise ContractError("intake_capacity_reached")
         intake.reserve_retained_write(c, usage, additional_copy_bytes)
@@ -475,11 +496,10 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                     raise ContractError('retention_backup_size')
                 absent = _consumer_absence(cr, digest)
                 backup_root = root / RECOVERY_DIR
-                copy_exists = any((backup_root / (digest + suffix)).exists()
-                                  for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > intake.retained_limit():
+                additional_copy_bytes = _additional_copy_bytes(backup_root, digest, len(raw))
+                if usage['total_retained_bytes'] + additional_copy_bytes > intake.retained_limit():
                     raise ContractError('intake_capacity_reached')
-                intake.reserve_retained_write(c, usage, (0 if copy_exists else len(raw)))
+                intake.reserve_retained_write(c, usage, additional_copy_bytes)
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
                     raise ContractError('intake_capacity_reached')
@@ -769,10 +789,10 @@ def retire_one_unreferenced(intake, c, policy):
             protect(digest, 'not_unreferenced_test_verdict'); continue
         usage = retention_usage(c)
         backup_root = root / RECOVERY_DIR
-        copy_exists = any((backup_root/(digest+suffix)).exists() for suffix in ('.zip', '.zip.pending'))
-        if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > intake.retained_limit():
+        additional_copy_bytes = _additional_copy_bytes(backup_root, digest, len(raw))
+        if usage['total_retained_bytes'] + additional_copy_bytes > intake.retained_limit():
             raise ContractError('intake_capacity_reached')
-        intake.reserve_retained_write(c, usage, (0 if copy_exists else len(raw)))
+        intake.reserve_retained_write(c, usage, additional_copy_bytes)
         free = os.statvfs(root)
         if free.f_bavail*free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
             raise ContractError('intake_capacity_reached')
@@ -884,11 +904,10 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
                         or manifest.get('test') is not True or manifest.get('producer_id') != PRODUCER):
                     raise ContractError('retention_not_selected_test_identity')
                 backup_root = root / RECOVERY_DIR
-                copy_exists = any((backup_root / (digest + suffix)).exists()
-                                  for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > intake.retained_limit():
+                additional_copy_bytes = _additional_copy_bytes(backup_root, digest, len(raw))
+                if usage['total_retained_bytes'] + additional_copy_bytes > intake.retained_limit():
                     raise ContractError('intake_capacity_reached')
-                intake.reserve_retained_write(c, usage, (0 if copy_exists else len(raw)))
+                intake.reserve_retained_write(c, usage, additional_copy_bytes)
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
                     raise ContractError('intake_capacity_reached')
