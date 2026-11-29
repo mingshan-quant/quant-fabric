@@ -23,3 +23,14 @@
 原三树的 R44 记录核过 5,077 路径、155,865,829 逻辑字节；这是当时保全范围，不等于本次重核、物理回收或当前采用。旧 Worker/Root RUN/Native12、旧2.20候选及旧权威切换材料都不因可恢复而重新生效。
 
 真实交易、费用、反馈、研究分母、去重和恢复资料仍按当前消费者保管；Git 文档退役不删除节点原账。源码重建、发布、装载和业务后效分别取证，TEST与真钱、接收与应用、NO_CHANGE与改善分别记录。未覆盖的历史阈值按对应原话与节点原件核，不从摘要补造。
+
+## 项目原话与经验来源
+
+只在核具体授权或历史反例时取对应原处。现行规则仍读根SOP；历史摘句、整理稿与转发来源不另立政策，也不恢复旧数额、资格或额外重开条件。
+
+| 仍需定位的内容 | 原处与边界 |
+|---|---|
+| 现行目标、授权、暂停及修订的原句来源 | [11月原句摘录](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7250658418)与[后续直接原句及修订关系](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)同读，按SOP总则第2、7项核范围。11/23五项中的原话保留范围由11/29新令修订，其余未撤授权与边界继续有效；转述、起草关系与当前实际加载缺证不补猜。 |
+| 11/06回撤前源、11/12取代关系及10月工程预算 | [原摘句](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7250658418)与[采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)同读。其中旧数额及已取代条款仅作历史取证；工程预算不由交易条款自动取代，原数额不证明当前实载，未独立见原会话的来源关系仍UNKNOWN。 |
+| 11/28同账户划转、币安现货/合约及Hub职责的来源 | [PR849原话转存](https://github.com/aba415319ming/quant-fabric/pull/849#issuecomment-7241819311)。保Claude云会话语音转存身份，不冒别席独立取得原会话；账户内划转不扩大为对外提现。 |
+| 历史经验原件定位及六处适用条件修正 | [旧整理稿](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251153309)与[原审7采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)。原稿不是最终规则，R335/R395/R322/R267/BACKUP/R275差额沿原项采用修正；原日期缺证、未验后效仍保原状态。 |
