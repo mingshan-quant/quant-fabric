@@ -923,12 +923,7 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual(self.drive(), [None] * 20)
         self.assertEqual((self.root / supply.REQUEST).read_bytes(), before)
 
-    def test_committed_new_market_continues_exhausted_archive_without_rewriting_prefix(self):
-        import input_versions as inputs
-
-        old, _, _ = self.ended_declaration()
-        first = self.archive_source("20261001", "20261015")
-        path = self.archive_policy(old, [first])
+    def add_committed_market_metadata(self, path):
         fixed = supply.core.load(path)
         existing = fixed["generated_archive_supply"]["markets"]["BTCUSDT"]
         template = supply._read(self.root, existing["template"])
@@ -948,15 +943,24 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         template["recipe_identity"]["public_metadata_sha256"] = meta["sha256"]
         existing["template"] = self.fixture.pin(self.root / "market-template.json", template)
         self.fixture.pin(path, fixed)
+        return fixed
 
-        def settle():
-            self.drive()
-            work = research.next_registered_evaluation(self.root)
-            if work is not None:
-                with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
-                    research.run_registered_batch(self.root, [work["experiment_id"]])
+    def settle_archive_evaluation(self):
+        self.drive()
+        work = research.next_registered_evaluation(self.root)
+        if work is not None:
+            with patch.object(research, "_offline_evaluate", side_effect=ValueError("fixture_fine_failure")):
+                research.run_registered_batch(self.root, [work["experiment_id"]])
 
-        settle()
+    def test_committed_new_market_continues_exhausted_archive_without_rewriting_prefix(self):
+        import input_versions as inputs
+
+        old, _, _ = self.ended_declaration()
+        first = self.archive_source("20261001", "20261015")
+        path = self.archive_policy(old, [first])
+        fixed = self.add_committed_market_metadata(path)
+
+        self.settle_archive_evaluation()
         self.assertEqual(self.drive(), [None] * 20)
         before = self.origins()
         predecessor = Path(first["path"]).parent.name
@@ -977,12 +981,64 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual(expanded["archive_slot"]["next_index"], 1)
         marker = Path(profile["data_snapshot"]["source_ref"]).with_name("MARKET_COMPLETED.json")
         self.assertFalse(marker.exists())
-        settle()
+        self.settle_archive_evaluation()
         self.assertEqual(self.drive(), [None] * 20)
         self.assertEqual(supply.core.load(marker)["space_sha256"], request["automatic_space"]["sha256"])
         self.assertEqual(self.origins()[:len(before)], before)
         self.assertGreater(len(self.origins()), len(before))
         self.assertEqual(supply.core.load(path), fixed)
+
+    def test_committed_market_runs_while_unrelated_fixed_window_is_reserved(self):
+        self.check_committed_market_during_reservation(
+            new_window=("20261018", "20261101"), preheat_days=1,
+            reserved=["2026-10-10T00:00:00Z", "2026-10-11T00:00:00Z"],
+            expected_cursor=2)
+
+    def test_committed_market_runs_when_every_fixed_slot_is_still_reserved(self):
+        self.check_committed_market_during_reservation(
+            new_window=("20261001", "20261015"), preheat_days=4,
+            reserved=["2026-09-28T00:00:00Z", "2026-09-29T00:00:00Z"],
+            expected_cursor=None)
+
+    def check_committed_market_during_reservation(self, *, new_window, preheat_days, reserved, expected_cursor):
+        old, _, prefix = self.ended_declaration()
+        prior = self.archive_source("20261001", "20261015", preheat_days=preheat_days)
+        path = self.archive_policy(old, [prior])
+        fixed = self.add_committed_market_metadata(path)
+        fixed["sealed_interval_utc"] = reserved
+        self.fixture.pin(path, fixed)
+        self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        predecessor = Path(prior["path"]).parent.name
+        supply.core.observe(self.root, input_version_current=predecessor)
+        new_market = self.archive_source(*new_window, market="BNBUSDT")
+        publication, _, _, _ = self.stage_native_publication(new_market, predecessor)
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as payload:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertNotIn(prior, [call.args[1] for call in payload.call_args_list])
+        pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
+        space = supply._read(self.root, pin)
+        if expected_cursor is None:
+            self.assertNotIn("archive_slot", space)
+        else:
+            self.assertEqual(space["archive_slot"]["next_index"], expected_cursor)
+            self.assertEqual(space["archive_slot"]["reserved_waits"], {"0": "/".join(reserved)})
+        profile, = space["profiles"]
+        self.assertEqual(set(profile["templates"]), {"BNBUSDT"})
+        archive = Path(profile["data_snapshot"]["source_ref"])
+        self.assertEqual(supply.core.load(archive)["source"], publication)
+        self.settle_archive_evaluation()
+        self.assertEqual(self.drive(), [supply.COARSE_WAIT] * 20)
+        self.assertEqual(supply.core.load(archive.with_name("MARKET_COMPLETED.json"))["space_sha256"], pin["sha256"])
+
+        del fixed["sealed_interval_utc"]
+        self.fixture.pin(path, fixed)
+        with patch.object(supply, "_archive_payload", wraps=supply._archive_payload) as payload:
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        self.assertEqual([call.args[1] for call in payload.call_args_list], [prior])
+        self.settle_archive_evaluation()
+        self.assertEqual(self.drive(), [None] * 20)
+        self.assertTrue((self.root / "records/qfthin_research.jsonl").read_bytes().startswith(prefix))
+        self.assertEqual(len(self.origins()), 3)
 
     def test_first_new_publication_preserves_recovered_prefix_and_rejects_partial_proof(self):
         import input_versions as inputs

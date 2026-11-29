@@ -2358,6 +2358,10 @@ def _next_archive_space(root, policy, old_space, scope, *, published=None, publi
         repair["archive_slot"].update(policy_sha256=policy_sha, next_index=next_index,
                                       reserved_waits=waits, published_inputs=True)
         return repair
+    expanded = _next_committed_archive_market(
+        root, policy, old_space, scope, publications, next_index=next_index, waits=waits)
+    if expanded is not None:
+        return expanded
     return COARSE_WAIT if waits or repair == COARSE_WAIT else None
 
 
@@ -2511,15 +2515,13 @@ def _automatic_continuation(root, request, request_sha, current):
     archive, published = _published_archive_sources(root, archive, old_space, publications=publications)
     next_space = _next_archive_space(root, archive, old_space, current["scope"],
                                      published=published, publications=publications)
-    if next_space is None:
-        next_space = _next_committed_archive_market(root, archive, old_space, current["scope"], publications)
     if next_space in (None, COARSE_WAIT):
         return next_space
     return _activate_automatic_successor(root, next_space, request_sha, previous_scope=current["scope"])
 
 
 def _record_closed_archive_market(root, pin, space):
-    if "archive_slot" not in space or len(space["profiles"]) != 1:
+    if len(space["profiles"]) != 1:
         return
     profile = space["profiles"][0]
     ref = profile["data_snapshot"].get("source_ref")
@@ -2566,8 +2568,8 @@ def _committed_market_readiness(root, pin, manifest, symbol, *, cutoff, start, m
     raise _ArchiveUnavailable("NO_POSITIVE_CLOSED_BAR_BEFORE_DEVELOPMENT")
 
 
-def _next_committed_archive_market(root, policy, old_space, scope, publications):
-    """Use already committed data to extend market coverage after the fixed archive."""
+def _next_committed_archive_market(root, policy, old_space, scope, publications, *, next_index, waits):
+    """Use committed markets when the fixed archive has no runnable work."""
     if not publications:
         return None
     fixed_markets = policy["markets"]
@@ -2648,13 +2650,18 @@ def _next_committed_archive_market(root, policy, old_space, scope, publications)
                 continue
             # Keep the original published prefix interpretable by the prior
             # reader. Granular market completion is tied to ARCHIVE.json.
-            count = len(policy["sources"]) * len(fixed_markets)
-            old = old_space.get("archive_slot") or {}
-            index = old.get("index", 0)
-            if not 0 <= index < count:
+            old_index = old_space.get("archive_slot", {}).get("index", 0)
+            if not 0 <= old_index < next_index:
                 raise ValueError("coarse_archive_market_prefix")
-            successor["archive_slot"] = dict(policy_sha256=core.digest(policy), index=index,
-                next_index=count, reserved_waits={}, published_inputs=True)
+            index = old_index if str(old_index) not in waits else next(
+                (i for i in range(next_index) if str(i) not in waits), None)
+            if index is None:
+                # Every fixed slot is still reserved. Leave the fixed cursor
+                # unadvanced so it scans the original order after this market.
+                del successor["archive_slot"]
+            else:
+                successor["archive_slot"] = dict(policy_sha256=core.digest(policy), index=index,
+                    next_index=next_index, reserved_waits=waits, published_inputs=True)
             return successor
     return COARSE_WAIT if waiting else None
 
