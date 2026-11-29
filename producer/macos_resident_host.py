@@ -1,5 +1,6 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
+from datetime import date,datetime,timedelta,timezone
 import argparse,errno,fcntl,hashlib,io,json,os,re,signal,stat,subprocess,sys,tarfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
@@ -124,7 +125,7 @@ class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted):
-  need(type(policy)is dict and set(policy)=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -136,6 +137,17 @@ class PublicPIT:
   self.pin=policy['source_sha256']
   need(type(self.pin)is str and re.fullmatch('[a-f0-9]{64}',self.pin),'pit_host_source_pin')
   self.policy=policy
+  self.daily=policy.get('closed_day_feed')
+  if self.daily is not None:
+   need(type(self.daily)is dict and set(self.daily)=={'start_utc','symbols'},'pit_host_day_policy')
+   start=self.daily['start_utc']
+   symbols=self.daily['symbols']
+   need(type(start)is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}',start)
+        and type(symbols)is list and 0<len(symbols)<=policy['files']
+        and all(type(s)is str and re.fullmatch(r'[^\x00-\x20/\\.\-][^\x00-\x20/\\.]{0,127}',s) for s in symbols)
+        and len(set(symbols))==len(symbols),'pit_host_day_policy')
+   self.daily_start=date.fromisoformat(start)
+   self.daily_sha=sha(wire(self.daily))
   self.state=state
   self.persist=persist
   self.permitted=permitted
@@ -154,6 +166,15 @@ class PublicPIT:
  def save(self,**fields):
   self.state['pit_archive']=dict(self.state.get('pit_archive',{}),**fields)
   self.persist(self.state)
+
+ def next_closed_day(self,prior,now):
+  if self.daily is None:return None
+  latest=datetime.fromtimestamp(now,timezone.utc).date()-timedelta(days=1)
+  saved=prior.get('closed_day') or {}
+  day=self.daily_start
+  if saved.get('policy_sha256')==self.daily_sha:
+   day=date.fromisoformat(saved['day'])+timedelta(days=int(saved['complete']))
+  return day.isoformat() if day<=latest else None
 
  def result(self,prior):
   try:
@@ -192,11 +213,23 @@ class PublicPIT:
                 contiguous_with_previous=bool(contiguous),batches=batches,tasks=tasks)
   drained=aligned and not tasks.get('PENDING')
   failed=any(batch.get('RETRYABLE_ERROR')for batch in batches)
+  daily=result.get('closed_day')
+  advance={}
+  requested=prior.get('requested_closed_day')
+  if requested is not None:
+   need(type(daily)is dict and daily.get('day')==requested['day'] and type(daily.get('complete'))is bool
+        and type(daily.get('symbols'))is dict and bool(daily['symbols'])
+        and set(daily['symbols'])<=set(requested['symbols']),'pit_host_day_result')
+   complete=set(daily['symbols'])==set(requested['symbols']) and all(
+      type(v)is dict and v.get('state')=='ACQUIRED' for v in daily['symbols'].values())
+   need(daily['complete']==complete,'pit_host_day_result')
+   advance['closed_day']=dict(daily,policy_sha256=requested['policy_sha256'])
+   if not complete:drained=False;failed=True
   if drained:phase='DRAINED_WITH_RETRYABLE'if tasks.get('RETRYABLE_ERROR')else'DRAINED'
   else:phase='WAIT_NEXT_AFTER_ERROR'if failed else'WAIT_NEXT'
   self.save(phase=phase,last=observed,previous=prior.get('last'),exit_code=0,last_error=None,
             next_at=now+self.policy['interval_seconds'] if failed else prior['next_at'],
-            blocked_on=postimage if drained else None,unobserved_child=False)
+            blocked_on=postimage if drained else None,unobserved_child=False,**advance)
 
  def tick(self):
   prior=self.state.get('pit_archive',{})
@@ -226,8 +259,9 @@ class PublicPIT:
    elif prior['phase']=='STARTING':self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
    return
   if now<prior.get('next_at',0):return
+  closed_day=self.next_closed_day(prior,now)
   blocked=prior.get('blocked_on')
-  if blocked:
+  if blocked and closed_day is None:
    if (self.root/'manifest.json').stat().st_mtime_ns==blocked['mtime_ns']:return
    observed=self.manifest()
    if observed['sha256']==blocked['sha256']:
@@ -250,10 +284,14 @@ class PublicPIT:
    for key in ('files','workers','batches'):
     args.extend(('--'+key,str(self.policy[key])))
    hint=self.manifest()
-   attempt=sha(wire({'root':str(self.root),'source':self.pin,'started_at':now,'manifest':hint}))
+   request=None
+   if closed_day is not None:
+    request=dict(day=closed_day,policy_sha256=self.daily_sha,symbols=self.daily['symbols'])
+    args.extend(('--closed-day',closed_day,'--closed-day-symbols',*request['symbols']))
+   attempt=sha(wire({'root':str(self.root),'source':self.pin,'started_at':now,'manifest':hint,'closed_day':request}))
    args.extend(('--host-receipt',str(self.receipt),'--host-attempt',attempt))
    self.save(phase='STARTING',started_at=now,next_at=now+self.policy['interval_seconds'],
-             launch_hint=hint,attempt=attempt,blocked_on=None)
+             launch_hint=hint,attempt=attempt,blocked_on=None,requested_closed_day=request)
   # Only the frozen public reader is inherited. No host key, process environment or shell.
   try:
    self.child=subprocess.Popen(args,cwd=self.root,env={'PATH':os.defpath},stdin=subprocess.DEVNULL,
