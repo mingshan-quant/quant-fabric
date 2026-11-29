@@ -1,0 +1,194 @@
+"""Batch coarse research: counts, net-new ids, BH and denominators. Synthetic inputs, never alpha evidence."""
+
+import contextlib
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "tests")]
+from producer import pit_history as P  # noqa: E402
+import research_batch as B  # noqa: E402
+from test_panel_from_pit import Fixture  # noqa: E402
+
+GRID = [("mom", 2, 0, 4, 1 / 3), ("rev", 2, 0, 4, 1 / 3)]
+POOL = ["AAAUSDT", "BBBUSDT", "LATEUSDT"]
+KW = dict(grid=GRID, warmup=24, draws=9, fee_bps=5.0, min_n=3)
+W1 = (P.clock("2025-01-02T00:00:00Z"), P.clock("2025-01-02T20:00:00Z"))
+W2 = (P.clock("2025-01-02T20:00:00Z"), P.clock("2025-01-03T12:00:00Z"))
+
+
+class Batch(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.root = Path(t.name).resolve() / "inputs"
+        src = Fixture()
+        P.initialize(self.root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+        P.discover(self.root, requests=100, read=src.read)
+        P.collect(self.root, files=1000, read=src.read)
+
+    def test_counts_effective_tests_and_net_new_against_seen(self):
+        out = B.batch(self.root, windows=[W1, W2], pools=[POOL], **KW)
+        c = out["counts"]
+        self.assertEqual((c["families"], c["screened"], c["coordinates"]), (2, 2, 4))
+        self.assertEqual(c["effective_tests"], c["net_new_effective"])
+        self.assertGreater(c["effective_tests"], 0)
+        ids = out["net_new_ids"]
+        self.assertEqual(len(set(ids)), len(ids))
+        again = B.batch(self.root, windows=[W1, W2], pools=[POOL], seen=ids, **KW)
+        self.assertEqual(again["counts"]["net_new_effective"], 0)             # same questions are not new
+        self.assertEqual(again["counts"]["effective_tests"], c["effective_tests"])
+        self.assertEqual([r["question_id"] for f in again["families"] for r in f["rows"]],
+                         [r["question_id"] for f in out["families"] for r in f["rows"]])
+
+    def test_workers_do_not_change_ids_or_counts(self):
+        one = B.batch(self.root, windows=[W1, W2], pools=[POOL], **KW)
+        two = B.batch(self.root, windows=[W1, W2], pools=[POOL], workers=2, **KW)
+        self.assertEqual(one["counts"], two["counts"])
+        self.assertEqual(one["net_new_ids"], two["net_new_ids"])
+
+    def test_missing_pool_member_waits_and_is_not_counted(self):
+        out = B.batch(self.root, windows=[W1], pools=[POOL + ["NOPEUSDT"]], **KW)
+        fam = out["families"][0]
+        self.assertEqual((fam["status"], fam["missing"]), ("WAIT_SYMBOLS", ["NOPEUSDT"]))
+        self.assertEqual(out["counts"]["effective_tests"], 0)
+
+    def test_question_id_separates_window_pool_and_cost(self):
+        base = B.question_id("xs_panel", GRID[0], ["a", "b"], POOL, 5.0, 600.0, 3)
+        self.assertEqual(base, B.question_id("xs_panel", GRID[0], ["a", "b"], list(reversed(POOL)), 5.0, 600.0, 3))
+        for other in (B.question_id("xs_panel", GRID[0], ["a", "c"], POOL, 5.0, 600.0, 3),
+                      B.question_id("xs_panel", GRID[0], ["a", "b"], POOL[:2], 5.0, 600.0, 3),
+                      B.question_id("xs_panel", GRID[0], ["a", "b"], POOL, 7.0, 600.0, 3)):
+            self.assertNotEqual(base, other)
+
+    def test_bh_controls_across_families(self):
+        self.assertEqual(B.bh([0.001, 0.04, 0.03, None, 0.9], 0.05, "bh"), {0})
+        self.assertEqual(B.bh([0.01, 0.02, 0.03], 0.05, "bh"), {0, 1, 2})
+        self.assertEqual(B.bh([None, None], 0.05), set())
+        self.assertEqual(B.bh([], 0.05), set())
+        with self.assertRaisesRegex(ValueError, "fdr_dependence_unknown"):
+            B.bh([0.01], 0.05, "none")
+
+    def test_default_by_survives_gpt_dependence_counterexample(self):
+        # GPT 7255744485: two true nulls, P=.025 each of (.025,1),(1,.025),(.05,.05), else (1,1).
+        # Plain BH falsely rejects with prob .075 > alpha; BY must keep FDR <= alpha.
+        law = [((0.025, 1.0), 0.025), ((1.0, 0.025), 0.025), ((0.05, 0.05), 0.025), ((1.0, 1.0), 0.925)]
+        err = {d: sum(w for ps, w in law if B.bh(list(ps), 0.05, d)) for d in ("bh", "by")}
+        self.assertAlmostEqual(err["bh"], 0.075)
+        self.assertLessEqual(err["by"], 0.05)
+
+    def test_duplicate_pool_takes_one_slot_and_one_count(self):
+        # Main 7255673645: reversed pool order must not double net-new or BH slots
+        once = B.batch(self.root, windows=[W1], pools=[POOL], **KW)
+        twice = B.batch(self.root, windows=[W1, W1], pools=[POOL, list(reversed(POOL))], **KW)
+        self.assertEqual(twice["counts"]["families"], 1)
+        self.assertEqual(twice["counts"]["merged_duplicates"], 2)
+        self.assertEqual(twice["counts"]["net_new_effective"], once["counts"]["net_new_effective"])
+        self.assertEqual(twice["net_new_ids"], once["net_new_ids"])
+        with self.assertRaisesRegex(ValueError, "batch_duplicate_symbols_in_pool"):
+            B.batch(self.root, windows=[W1], pools=[POOL + POOL[:1]], **KW)
+
+    def test_pool_below_min_n_waits_and_is_never_computed(self):
+        # GPT 7255744485: a pool smaller than min_n can never rebalance
+        with mock.patch.object(B.L, "load", side_effect=AssertionError("must not load")):
+            out = B.batch(self.root, windows=[W1], pools=[POOL], **dict(KW, min_n=4))
+        self.assertEqual(out["families"][0]["status"], "WAIT_POOL_BELOW_MIN_N")
+        self.assertEqual((out["counts"]["pool_below_min_n"], out["counts"]["effective_tests"]), (1, 0))
+
+    def test_exact_settlement_index_is_passed_and_coverage_reported(self):
+        # Main 7255673645: reuse panel_from_pit exact pages; counts carry cost coverage
+        approx = B.batch(self.root, windows=[W1], pools=[POOL], **KW)
+        self.assertIn(approx["families"][0]["cost_coverage"], ("APPROXIMATE", "COST_UNKNOWN_PRESENT"))
+        self.assertEqual(sum(approx["counts"]["effective_by_cost_coverage"].values()),
+                         approx["counts"]["effective_tests"])
+        real = B.L.load
+        seen = {}
+
+        def spy(*a, **k):
+            seen.update(k)
+            return real(*a, **{x: y for x, y in k.items() if x != "exact_settlements"})
+        with mock.patch.object(B.L, "load", side_effect=spy):
+            B.batch(self.root, windows=[W1], pools=[POOL], exact_settlements="/pinned/index.json", **KW)
+        self.assertEqual(seen.get("exact_settlements"), "/pinned/index.json")
+
+    def test_quarters_clip_to_range(self):
+        q = B.quarters(P.clock("2024-02-15T00:00:00Z"), P.clock("2024-08-01T00:00:00Z"))
+        self.assertEqual([(B._iso(a), B._iso(b)) for a, b in q],
+                         [("2024-02-15T00:00:00Z", "2024-04-01T00:00:00Z"),
+                          ("2024-04-01T00:00:00Z", "2024-07-01T00:00:00Z"),
+                          ("2024-07-01T00:00:00Z", "2024-08-01T00:00:00Z")])
+
+    def test_cli_records_net_new_ids_once(self):
+        import continuing_plan as C
+        rec = self.root.parent / "seen.txt"
+        argv = ["--root", str(self.root), "--runtime", str(self.root.parent), "--start", "2025-01-02T00:00:00Z",
+                "--end", "2025-01-03T12:00:00Z", "--pool", *POOL, "--draws", "9", "--min-n", "3",
+                "--warmup-hours", "24", "--seen", str(rec), "--record", str(rec), "--summary-only"]
+        with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+                mock.patch.object(C, "research_reserved_windows", return_value={}), \
+                mock.patch.object(B.V, "default_grid", return_value=GRID):
+            outs = []
+            for _ in range(2):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    B.main(argv)
+                outs.append(json.loads(buf.getvalue())["counts"])
+        self.assertGreater(outs[0]["net_new_effective"], 0)
+        self.assertEqual(outs[1]["net_new_effective"], 0)
+        self.assertEqual(len(rec.read_text().split()), outs[0]["net_new_effective"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+def _commit(args):
+    import research_batch as Bm
+    return Bm.commit_new(*args)
+
+
+class Counting(unittest.TestCase):
+    def test_hour_floor_merges_second_offsets(self):
+        ws, _, merged = B.canonical_jobs([W1, (W1[0] + 1000, W1[1] + 1000)], [POOL], 3)
+        self.assertEqual((ws, merged), ([W1], 1))
+        with self.assertRaisesRegex(ValueError, "batch_window_empty_after_hour_floor"):
+            B.canonical_jobs([(W1[0], W1[0] + 1000)], [POOL], 3)
+
+    def test_concurrent_commits_count_each_id_once(self):
+        from concurrent.futures import ProcessPoolExecutor
+        with tempfile.TemporaryDirectory() as t:
+            rec = str(Path(t) / "ids.txt")
+            ids = ["a" * 64, "b" * 64]
+            with ProcessPoolExecutor(max_workers=4) as ex:
+                got = list(ex.map(_commit, [(rec, ids)] * 8))
+            self.assertEqual(sum(len(g) for g in got), 2)
+            self.assertEqual(sorted(Path(rec).read_text().split()), sorted(ids))
+            self.assertEqual(B.commit_new(rec, ids), [])
+
+    def test_malformed_record_refuses_without_writing(self):
+        a, b = "a" * 64, "b" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            for body in (a, a + "\nxyz\n", a + b + "\n"):        # torn tail, bad line, merged line
+                rec = Path(tmp) / "ids.txt"
+                rec.write_text(body)
+                with self.assertRaisesRegex(ValueError, "batch_record_malformed"):
+                    B.commit_new(str(rec), [b])
+                self.assertEqual(rec.read_text(), body)
+            rec.write_text(a + "\n")
+            self.assertEqual(B.commit_new(str(rec), [b]), [b])
+            self.assertEqual(B.commit_new(str(rec), [a, b]), [])
+            self.assertEqual(rec.read_text(), a + "\n" + b + "\n")
+
+    def test_fdr_power_reports_whether_one_family_can_survive(self):
+        low = B.fdr_power(8, 199, 0.05, "by")
+        self.assertFalse(low["any_can_survive"])          # 1/200 > 0.05/(8*H_8)
+        need = low["min_draws_for_one"]
+        self.assertTrue(B.fdr_power(8, need, 0.05, "by")["any_can_survive"])
+        self.assertFalse(B.fdr_power(8, need - 1, 0.05, "by")["any_can_survive"])
+        self.assertTrue(B.fdr_power(8, 199, 0.05, "bh")["any_can_survive"])
+        self.assertEqual(B.fdr_power(0, 199, 0.05)["m"], 0)
