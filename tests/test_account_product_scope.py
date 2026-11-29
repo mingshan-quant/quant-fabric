@@ -65,8 +65,9 @@ class ProductScopeTest(TestCase):
         self.assertEqual(result["status"], "OBSERVED")
         self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
         self.assertTrue(result["reads"]["eth_before"]["receipt_tokens_nonzero"])
-        self.assertFalse(result["reads"]["sol_before"]["underlying_nonzero"])
+        self.assertFalse(result["reads"]["sol_before"]["reported_equivalent_nonzero"])
         self.assertEqual(len(original["sources"]), 4)
+        self.assertNotIn("sha256", result["source_observations"][0])
         self.assertNotIn("body_base64", json.dumps(result))
         self.assertNotIn('"1.2"', json.dumps(result))
 
@@ -76,6 +77,9 @@ class ProductScopeTest(TestCase):
         for body in ({"code": -1000}, {"holdingInETH": "0", "holdings": {}},
                      {"holdingInETH": "0", "holdings": {"bethAmount": "-0.1", "wbethAmount": "0"}}):
             self.assertEqual(products._staking_report(eth, body)["status"], "UNKNOWN")
+        report = products._staking_report(sol, {"holdingInSOL": "0", "bnsolAmount": "0.02"})
+        self.assertEqual(report, {"status": "PARTIAL", "reported_equivalent_nonzero": False,
+                                  "receipt_tokens_nonzero": True})
         bodies = {
             "eth_before": {"holdingInETH": "1.2", "holdings": {"wbethAmount": "1.1", "bethAmount": "0"}},
             "eth_after": {"holdingInETH": "1.3", "holdings": {"wbethAmount": "1.2", "bethAmount": "0"}},

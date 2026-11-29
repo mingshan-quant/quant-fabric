@@ -622,10 +622,15 @@ def _staking_holdings(route, data):
 
 def _staking_report(route, data):
     try:
-        underlying, *tokens = _staking_holdings(route, data)
-        return {"status": "READ", "underlying_nonzero": bool(underlying), "receipt_tokens_nonzero": any(tokens)}
+        equivalent, *tokens = _staking_holdings(route, data)
     except (ValueError, KeyError, TypeError, AttributeError):
         return {"status": "UNKNOWN", "reason": "ACCOUNT_REPORT_STAKING_SCHEMA"}
+    equivalent_nonzero, tokens_nonzero = bool(equivalent), any(tokens)
+    return {
+        "status": "READ" if equivalent_nonzero == tokens_nonzero else "PARTIAL",
+        "reported_equivalent_nonzero": equivalent_nonzero,
+        "receipt_tokens_nonzero": tokens_nonzero,
+    }
 
 
 def _staking_status(reader, steps, replies, results):
@@ -674,7 +679,8 @@ def collect_staking(selected):
         "scope": "CURRENT_ETH_AND_SOL_STAKING_ACCOUNT_HOLDINGS_ONLY",
         "signed_get_attempts": len(requests), "reason": reason, "reads": results,
         "monotonic_span_ns": span, "whole_account_valuation": "UNKNOWN",
-        "source_pins": [wallet._source_pin(entry) for entry in reader.sources],
+        "source_observations": [{key: entry[key] for key in ("endpoint", "received_at", "bytes")}
+                                for entry in reader.sources],
         "private_original": {"path": str(wallet.PRIVATE_ROOT / name), "bytes": len(raw),
                              "sha256": sha256(raw).hexdigest()},
     }
