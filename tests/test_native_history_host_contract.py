@@ -502,6 +502,57 @@ class HostContract(unittest.TestCase):
             N.prepare(self.root, self.name, self.spec)
         self.assertFalse((self.root/'records'/self.name/'native_history').exists())
 
+    def test_non_btc_trend_window_uses_exact_costs_and_reserves_full_warmup(self):
+        from producer import research_funding_clock as funding
+
+        pair = 'LINK/USDT:USDT'
+        symbol = 'LINKUSDT'
+        self.trend_year(2024, asset='LINK')
+        start, end = (int(datetime(year, 1, 1, tzinfo=timezone.utc).timestamp()) * 1000 for year in (2024, 2025))
+        first = start - 24 * 3_600_000
+        rows = [dict(symbol=symbol, rateType='Regular', fundingTime=t, fundingRate='.0001', markPrice='1')
+                for t in range(first, end + 1, 8 * 3_600_000)]
+        source = 'producer/research_funding_clock.py'
+        self.plan['source_files'][source] = self.pin(self.root/source, path=False)
+        identity = self.plan['recipe_identity']
+        identity['funding_interval_hours'] = {pair: 8}
+
+        def set_funding(events):
+            pages = []
+            # The official cursor includes the last event from the full page.
+            for offset in range(0, len(events) - 1, 999):
+                records = events[offset:offset+1000]
+                page = self.data/f'public-funding/{symbol}/{records[0]["fundingTime"]}.json'
+                self.write(page, records)
+                pages.append(dict(self.pin(page, path=False), path=page.relative_to(self.data).as_posix(), rows=len(records)))
+            stream = dict(event_identity=funding.EVENT_IDENTITY, verified_original_events=True,
+                          event_count=len(events), rows=len(events), rate_types=['Regular'], start_ms=first,
+                          end_ms=end + 1, raw_replay_required=False, pages=pages)
+            manifest = self.data/'MANIFEST.json'
+            self.write(manifest, {'download_receipt': {'funding_completion': {'LINK_USDT_USDT-1h-funding_rate.json': stream}}})
+            self.plan['raw_funding_manifest'] = self.pin(manifest)
+            identity['raw_funding_manifest_sha256'] = self.plan['raw_funding_manifest']['sha256']
+            self.write(self.plan_path, self.plan)
+            self.spec['inputs']['plan'] = self.pin(self.plan_path)
+
+        set_funding(rows)
+        (self.root/'records/qfthin_research.jsonl').touch()
+        # This seal lies in the 4h warmup, but outside a mistaken 1500-hour span.
+        reserved = {'warmup': (datetime(2023, 8, 1, tzinfo=timezone.utc), datetime(2023, 8, 2, tzinfo=timezone.utc))}
+        with patch('continuing_plan.research_reserved_windows', return_value=reserved):
+            with self.assertRaisesRegex(ValueError, 'historical_trend_reserved_window'):
+                N._build(self.root, self.name, self.spec)
+        self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+        with patch.object(funding, '__file__', str(self.root/source)):
+            set_funding(rows[:120] + rows[121:])
+            with self.assertRaisesRegex(ValueError, 'historical_trend_funding_coverage'):
+                N._build(self.root, self.name, self.spec)
+            self.assertFalse((self.root/'records'/self.name/'native_history').exists())
+            set_funding(rows)
+            context = N._build(self.root, self.name, self.spec)
+            binding = context['request']['binding']['research_funding_clock']['contract']
+            self.assertEqual(binding['pairs'][pair]['event_count'], len(rows))
+
     def test_declared_warmup_with_a_missing_frozen_bar_is_rejected(self):
         self.trend_year(2023, missing_preheat=True)
         self.register()

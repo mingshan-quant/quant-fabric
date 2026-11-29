@@ -279,6 +279,9 @@ def _frozen_history_window(plan, backend):
         # Those checks still own maturity, funding, and the cutoff-open proof.
         return (identity['timeframe'] == '1h' and plan['warmup_bars'] == PANEL_WARMUP_BARS
                 and isinstance(plan.get('raw_funding_manifest'), dict))
+    if (identity['strategy'] == 'QFHistoricalTrend' and identity['timeframe'] in ('4h', '1d')
+            and plan['warmup_bars'] == 1500 and isinstance(plan.get('raw_funding_manifest'), dict)):
+        return True  # The exact input and reservation checks own the admissible window.
     return (start.year < 2025 and end.year == start.year + 1
             and (start.month, start.day) == (end.month, end.day) == (1, 1)
             and identity['strategy'] == 'QFHistoricalTrend' and identity['pair'] == 'BTC/USDT:USDT'
@@ -363,7 +366,7 @@ def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, war
     latest_end_ms = last_ms + 1
     for pair in pairs:
         interval = intervals[pair]
-        if interval == 'ARCHIVE_EXACT' and scope == 'panel':
+        if interval == 'ARCHIVE_EXACT' and scope in ('panel', 'trend'):
             tail_hours = 1
         elif type(interval) is int and 1 <= interval <= 24 and 24 % interval == 0:
             tail_hours = interval
@@ -397,7 +400,7 @@ def _exact_history_coverage(data, plan, as_of, original, reserved, *, pairs, war
             expected = Funding.official_archive_events(data, pair, sources[name])
             if (not observed or observed[-1] != last_ms
                     or expected != [(stamp, rate) for stamp, rate, _ in events[pair]]):
-                raise ValueError('historical_panel_funding_archive_mismatch')
+                raise ValueError(f'historical_{scope}_funding_archive_mismatch')
         elif observed != list(range(first_ms, last_ms + 1, intervals[pair] * hour)):
             raise ValueError(f'historical_{scope}_funding_coverage')
         _trend_history_coverage(data, plan, as_of, required_warmup=warmup,
@@ -659,6 +662,9 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     exact_panel = panel and (identity['timerange'] != '20250101-20260101'
                              or plan.get('raw_funding_manifest') is not None)
     exact_freqai = freqai and identity['timerange'] != '20250101-20260101'
+    exact_trend = (not (freqai or panel or generated) and identity['timerange'] != '20250101-20260101'
+                   and plan.get('raw_funding_manifest') is not None)
+    exact_scope = 'panel' if exact_panel else 'freqai' if exact_freqai else 'trend' if exact_trend else None
     # New admission reads the current seal. A pre-existing Host stage keeps
     # its original source and request checks during reconciliation.
     if generated and admit and (not host or write):
@@ -705,7 +711,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
                 and (identity['fast'],identity['slow']) not in ((20,80),(50,200)))):
         raise ValueError('historical_frozen_recipe')
     exact_reserved = None
-    exact_warmup = PANEL_WARMUP_BARS
+    exact_warmup = 1500 if exact_trend else PANEL_WARMUP_BARS
     if exact_freqai:
         from freqtrade.data.dataprovider import DataProvider
         from producer.freqai_historical_strategy import QFMinuteHistorical
@@ -713,18 +719,19 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         exact_warmup = DataProvider(startup, None).get_required_startup('1m')
         if plan['warmup_bars'] != exact_warmup:
             raise ValueError('historical_freqai_warmup')
-    if (exact_panel or exact_freqai) and admit and (not host or write):
+    if exact_scope and admit and (not host or write):
         from continuing_plan import research_reserved_overlap, research_reserved_windows
         exact_reserved = research_reserved_windows(root)
-        if exact_freqai:
+        if exact_freqai or exact_trend:
             start, end = (datetime.strptime(day, '%Y%m%d').replace(tzinfo=timezone.utc)
                           for day in identity['timerange'].split('-'))
-            span = start - max(timedelta(minutes=exact_warmup), timedelta(days=1)), end + timedelta(milliseconds=1)
+            bar = {'1m': timedelta(minutes=1), '4h': timedelta(hours=4), '1d': timedelta(days=1)}
+            span = (start - max(exact_warmup * bar[identity['timeframe']], timedelta(days=1)),
+                    end + timedelta(milliseconds=1))
         else:
             span = generated_input_span(plan)
         if research_reserved_overlap(exact_reserved, [span]) is not None:
-            scope = 'freqai' if exact_freqai else 'panel'
-            raise ValueError(f'historical_{scope}_reserved_window')
+            raise ValueError(f'historical_{exact_scope}_reserved_window')
     if not generated:
         _validate_fee(plan, backend=spec['backend'])
     data = Path(plan['datadir'])
@@ -746,9 +753,9 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
         if captured != data/'MANIFEST.json' or Path(Funding.__file__).resolve() != sources[funding_source]:
             raise ValueError('historical_raw_funding_source')
         original = json.loads(captured.read_bytes())
-        if exact_panel or exact_freqai:
+        if exact_scope:
             binding = _exact_history_coverage(data, plan, spec['as_of'], original, exact_reserved,
-                pairs=pairs, warmup=exact_warmup, scope='freqai' if exact_freqai else 'panel')
+                pairs=pairs, warmup=exact_warmup, scope=exact_scope)
         else:
             binding = Funding.make_binding(data, original, pairs)
         raw_funding = dict(path=str(sources[funding_source]), **plan['source_files'][funding_source],
@@ -756,7 +763,7 @@ def _build(root, experiment_id, spec, *, host=False, write=True, admit=True, dir
     if generated:
         # The rule's minimum warmup is checked by _generated_return.
         _trend_history_coverage(data, plan, spec['as_of'], required_warmup=plan['warmup_bars'])
-    elif not (exact_panel or exact_freqai) and (identity['timerange'] != '20250101-20260101'
+    elif not exact_scope and (identity['timerange'] != '20250101-20260101'
                               or (not freqai and not panel and pairs[0] != 'BTC/USDT:USDT')):
         _trend_history_coverage(data, plan, spec['as_of'])
     if freqai:
