@@ -1511,33 +1511,41 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         if not snapshot_checked:
             snapshot_checked = True
             before = journal_identity(journal)
-            if before[2] <= snapshot_limit:
-                # The first streaming page may already have decoded rows.
-                # The snapshot and streaming fallback share that same budget.
-                decoded.clear()
-                remaining = snapshot_limit
-                budget = snapshot_limit
+            # Validate every line, but retain only rows that can affect a
+            # requested chain or recipe check. Named conflicts of any kind
+            # and malformed offline records must stay visible.
+            decoded.clear()
+            remaining = snapshot_limit
+            budget = snapshot_limit
+            rows, duplicate_rows = [], []
 
-                def decode_snapshot(raw):
-                    nonlocal budget
+            def decode_snapshot(raw):
+                nonlocal budget
+                row = json.loads(raw)
+                if type(row) is not dict:
+                    return row  # journal_rows rejects the same invalid line.
+                body = row.get('result')
+                duplicate = (row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
+                             and type(body) is dict and body.get('kind') == OFFLINE_BATCH_KIND)
+                if type(row.get('experiment_id')) is str or duplicate:
                     budget -= len(raw) + 128
                     if budget < 0:
                         raise SnapshotBudgetExceeded
-                    return decode_line(raw)
+                    rows.append(row)
+                    if duplicate:
+                        duplicate_rows.append(row)
+                return row
 
-                try:
-                    rows = tuple(core.journal_rows(journal, decode=decode_snapshot))
-                except SnapshotBudgetExceeded:
+            try:
+                for _ in core.journal_rows(journal, decode=decode_snapshot):
                     pass
-                else:
-                    # A writer may append or replace the journal during capture.
-                    if journal_identity(journal) == before:
-                        snapshot_key, snapshot = before, rows
-                        duplicate_snapshot = tuple(
-                            row for row in rows
-                            if row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
-                            and type(row.get('result')) is dict and row['result'].get('kind') == OFFLINE_BATCH_KIND
-                        )
+            except SnapshotBudgetExceeded:
+                pass
+            else:
+                if journal_identity(journal) == before:
+                    remaining = budget
+                    snapshot_key, snapshot = before, rows
+                    duplicate_snapshot = duplicate_rows
         if snapshot is not None:
             if journal_identity(journal) == snapshot_key:
                 return iter(snapshot)
