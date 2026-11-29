@@ -12,7 +12,9 @@ import hashlib
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from subprocess import TimeoutExpired
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +49,9 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     elif update == 'account_sample_comparison_v1':
         snap=B.compose_account_readout(snapshot,B.ACCOUNT_READOUT.read_bytes(),
                                        B.ACCOUNT_SOURCE.read_bytes(),replace_existing=True)
+    elif update == 'wallet_overview_v1':
+        snap=B.compose_wallet_overview(snapshot, B.WALLET_OVERVIEW.read_bytes(),
+                                      {name:(ROOT/name).read_bytes() for name in B.WALLET_SOURCES})
     else:
         snap=B.compose_snapshot(snapshot,addon)
     new=copy.deepcopy(spec);new['old']=copy.deepcopy(spec['new'])
@@ -63,6 +68,10 @@ def fixture(*, snapshot=SYNTHETIC, update=None, addon=ADDON):
     if update == 'retirement_reader_v2':
         manifest['git_inputs']['retirement_reader']={
             'path':B.RETIREMENT_READER.relative_to(ROOT).as_posix(),'pin':B.pin(B.RETIREMENT_READER.read_bytes())}
+    if update == 'wallet_overview_v1':
+        manifest['git_inputs']['wallet_projection']={
+            'path': B.WALLET_OVERVIEW.relative_to(ROOT).as_posix(), 'pin':B.pin(B.WALLET_OVERVIEW.read_bytes())}
+        manifest['git_inputs']['wallet_sources']={name:B.pin((ROOT/name).read_bytes()) for name in B.WALLET_SOURCES}
     return captured,shim,manifest
 
 
@@ -454,6 +463,12 @@ def after(): return 'unchanged'
             self.assertEqual(set(M['git_inputs']), {'addon'})
             self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotIn('operating_report', M['outputs'])
+        elif M.get('source_update') == 'wallet_overview_v1':
+            self.assertEqual(set(M['git_inputs']), {'addon', 'wallet_projection', 'wallet_sources'})
+            self.assertEqual(M['git_inputs']['wallet_projection']['pin'], B.pin(B.WALLET_OVERVIEW.read_bytes()))
+            self.assertEqual(M['git_inputs']['wallet_sources'], {name:B.pin((ROOT/name).read_bytes()) for name in B.WALLET_SOURCES})
+            self.assertNotEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
+            self.assertNotIn('operating_report', M['outputs'])
         elif M.get('source_update') == 'retirement_reader_v2':
             self.assertEqual(set(M['git_inputs']), {'addon', 'retirement_reader'})
             self.assertEqual(M['git_inputs']['retirement_reader']['pin'], B.pin(B.RETIREMENT_READER.read_bytes()))
@@ -475,6 +490,72 @@ def after(): return 'unchanged'
         after=next(n for n in ast.parse(out['generations/new/reporting_snapshot.py']).body if isinstance(n,ast.FunctionDef) and n.name=='preserved_history')
         self.assertEqual(ast.dump(before),ast.dump(after))
         self.assertEqual(out,B.build(captured,ADDON,shim,manifest))
+
+    def test_wallet_report_bundle_is_bound_and_failure_is_optional(self):
+        base = b'''def _account_window_readout(root, window, observed):
+    return account
+def _attach_account_readout(view, readout):
+    view['current_mini_hub_v1']['owner_account_v1'] = readout
+def _owner_scale_markdown(report, current, view, test_draft):
+    return 'header\\nUSD-M existing\\n'
+'''
+        captured, shim, manifest = fixture(snapshot=base, update='wallet_overview_v1')
+        sources = {name:(ROOT/name).read_bytes() for name in B.WALLET_SOURCES}
+        overlay = B.WALLET_OVERVIEW.read_bytes()
+        built = B.build(captured, ADDON, shim, manifest, wallet_projection=overlay, wallet_sources=sources)
+        for name, raw in captured.items():
+            self.assertEqual(built['generations/old/'+name], raw)
+            if name != 'reporting_snapshot.py':
+                self.assertEqual(built['generations/new/'+name], raw)
+        with self.assertRaisesRegex(ValueError, 'WALLET_OVERVIEW_SOURCE_PIN'):
+            B.build(captured, ADDON, shim, manifest, wallet_projection=overlay,
+                    wallet_sources={**sources, 'executor/live_venue_v1.py':b'# altered'})
+
+        end = datetime.now(timezone.utc) - timedelta(seconds=10)
+        account = dict(status='READ', binding_sha256='binding', selected_package_sha256='selected',
+                       run_id='run', cashflow={'usdt_transfer':'2.5'})
+        scope = dict(account=account, _ri_time=_ri_time, _ri_json=_ri_json, _ri_dump=_ri_dump,
+                     datetime=datetime, timezone=timezone, timedelta=timedelta, Path=Path)
+        exec(built['generations/new/reporting_snapshot.py'], scope)
+        readout = scope['_account_window_readout']
+        render = scope['_owner_scale_markdown']
+        attach = scope['_attach_account_readout']
+        root, window = Path('/opt/quant-fabric'), {'end':end.isoformat()}
+        value = dict(status='READ', schema='qf.report-wallet-observation.v1', coverage='VENUE_RETURNED_WALLETS',
+                     requested_quote_asset='USDT', binding_record_sha256='binding', run_id='run',
+                     selected_package_sha256='selected', reported_wallet_rows_sum='12.5',
+                     source_pin=dict(endpoint='/sapi/v1/asset/wallet/balance', received_at=end.isoformat()))
+
+        def child(argv, *, capture_output, timeout):
+            self.assertEqual(argv[1:4], ['-I','-B','-c'])
+            self.assertEqual(argv[-1], 'selected')
+            self.assertTrue(capture_output)
+            self.assertGreater(timeout, 0)
+            self.assertLessEqual(timeout, 6)
+            bundle = Path(argv[-2])
+            self.assertEqual({name:(bundle/name).read_bytes() for name in sources}, sources)
+            return SimpleNamespace(returncode=0, stdout=json.dumps(value).encode())
+
+        with patch('subprocess.run', side_effect=child):
+            result = readout(root, window, end)
+            self.assertEqual(result['wallet_overview'], value)
+            wrong_run = dict(value, run_id='changed')
+            with patch.dict(value, wrong_run):
+                self.assertEqual(readout(root, window, end)['wallet_overview']['reason'], 'WALLET_DAILY_SOURCE_BINDING_CHANGED')
+
+        with patch('subprocess.run', side_effect=TimeoutExpired('wallet', 6)) as runner:
+            failure = readout(root, window, end)
+            self.assertEqual(failure['wallet_overview']['reason'], 'WALLET_DAILY_TIMEOUT')
+            self.assertEqual(failure['cashflow'], account['cashflow'])
+            old_window = {'end':(end-timedelta(minutes=5)).isoformat()}
+            self.assertEqual(readout(root, old_window, end)['wallet_overview']['reason'], 'WALLET_DAILY_WINDOW_MISSED')
+            runner.assert_called_once()
+
+        self.assertEqual(render({}, {'owner_account_v1':account}, {}, False), 'header\nUSD-M existing\n')
+        self.assertIn('整户净收益缺', render({}, {'owner_account_v1':result}, {}, False))
+        large = {'current_mini_hub_v1':{}, 'bounded':'*' * 1_999_750}
+        attach(large, result)
+        self.assertEqual(large['current_mini_hub_v1']['owner_account_v1'], account)
 
     def test_publication_retirement_preserves_external_closure_and_capacity_reader(self):
         migrated=(ROOT/'runtime/hub/reporting_dimensions.py').read_bytes()

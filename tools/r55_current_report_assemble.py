@@ -21,6 +21,9 @@ AUTOMATIC_CORRECTION = ROOT / 'tools/report_sources/r55_automatic_correction.Sou
 ACCOUNT_READOUT = ROOT / 'tools/report_sources/r55_account_readout.Source.py'
 ACCOUNT_SOURCE = ROOT / 'tools/account_report_source.py'
 CURRENT_SUMMARY = ROOT / 'tools/report_sources/r55_current_daily_summary.Source.py'
+WALLET_OVERVIEW = ROOT / 'tools/report_sources/r55_wallet_overview.Source.py'
+WALLET_SOURCES = ('tools/account_wallet_source.py', 'executor/__init__.py',
+                  'executor/live_credentials_v1.py', 'executor/live_venue_v1.py')
 
 
 def need(value, reason):
@@ -364,6 +367,19 @@ def compose_account_readout(snapshot, projection, collector, *, replace_existing
     return result
 
 
+def compose_wallet_overview(snapshot, projection, sources):
+    names = {node.name for node in ast.parse(snapshot).body if isinstance(node, ast.FunctionDef)}
+    need({'_account_window_readout', '_attach_account_readout', '_owner_scale_markdown'} <= names
+         and b'_daily_wallet_sources' not in snapshot, 'WALLET_OVERVIEW_PREIMAGE')
+    need(set(sources) == set(WALLET_SOURCES), 'WALLET_OVERVIEW_SOURCE_SET')
+    for name in WALLET_SOURCES:
+        compile(sources[name], name, 'exec')
+    bodies = {name: sources[name] for name in WALLET_SOURCES}
+    result = snapshot + b'\n\n_daily_wallet_sources = ' + repr(bodies).encode() + b'\n\n' + projection
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def compose_account_revision(operating):
     generate = [n for n in ast.parse(operating).body
                 if isinstance(n, ast.FunctionDef) and n.name == 'generate']
@@ -463,7 +479,7 @@ def compose_current_daily_summary(snapshot, source):
 
 def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
           retirement_reader=None, automatic_correction=None, account_projection=None,
-          account_source=None, current_summary=None):
+          account_source=None, current_summary=None, wallet_projection=None, wallet_sources=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
@@ -471,7 +487,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
-                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+                    'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
+                    'wallet_overview_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     dimensions = captured['reporting_dimensions.py']
     for name, body, path in (
@@ -511,6 +528,13 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
         snapshot = compose_current_daily_summary(captured['reporting_snapshot.py'], current_summary)
     elif update == 'owner_money_sql_budget_v1':
         snapshot = compose_owner_money_sql_budget(captured['reporting_snapshot.py'], addon)
+    elif update == 'wallet_overview_v1':
+        ref = manifest['git_inputs']['wallet_projection']
+        need(wallet_projection is not None and ref['path'] == WALLET_OVERVIEW.relative_to(ROOT).as_posix()
+             and ref['pin'] == pin(wallet_projection), 'WALLET_OVERVIEW_PROJECTION_PIN')
+        need(wallet_sources is not None and {name: pin(body) for name, body in wallet_sources.items()}
+             == manifest['git_inputs']['wallet_sources'], 'WALLET_OVERVIEW_SOURCE_PIN')
+        snapshot = compose_wallet_overview(captured['reporting_snapshot.py'], wallet_projection, wallet_sources)
     elif update == 'owner_scale_v1':
         snapshot = compose_owner_scale(captured['reporting_snapshot.py'], addon)
     elif update == 'publication_retirement':
@@ -631,6 +655,7 @@ def main(argv=None):
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
     reader = manifest['git_inputs'].get('result_reader')
     account = manifest.get('source_update') in ('account_readout_v1', 'account_sample_comparison_v1')
+    wallet = manifest.get('source_update') == 'wallet_overview_v1'
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
                    result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
                    retirement_reader=physical_read(RETIREMENT_READER) if 'retirement_reader' in manifest['git_inputs'] else None,
@@ -638,6 +663,8 @@ def main(argv=None):
                    sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None,
                    account_projection=physical_read(ACCOUNT_READOUT) if account else None,
                    account_source=physical_read(ACCOUNT_SOURCE) if account else None,
+                   wallet_projection=physical_read(WALLET_OVERVIEW) if wallet else None,
+                   wallet_sources={name: physical_read(ROOT / name) for name in WALLET_SOURCES} if wallet else None,
                    current_summary=physical_read(CURRENT_SUMMARY)
                        if manifest.get('source_update') == 'current_daily_summary_v1' else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
