@@ -281,6 +281,53 @@ class Load(unittest.TestCase):
             L.load_closed_days(self.root, start=left.isoformat(), end=(left+timedelta(days=2)).isoformat(),
                                symbols=["AAAUSDT"], reserved={"reserved": (left, left+timedelta(hours=1))})
 
+    def test_full_grid_waits_for_last_exit_and_aligns_longest_signal(self):
+        from unittest import mock
+
+        self.assertEqual(L.full_grid_geometry(V.default_grid(), 744), (745, 914))
+        args = ["--root", str(self.root), "--runtime", self.declared_runtime(),
+                "--closed-days", "--full-grid", "--start", "2025-01-01T00:00:00Z",
+                "--end", "2025-02-09T00:00:00Z", "--symbols", "AAAUSDT"]
+        for hours in (912, 914):
+            out = io.StringIO()
+            prices = np.ones((hours, 1))
+            panel = (np.arange(hours), prices, prices, prices, [], np.ones(prices.shape, bool), {"uncovered": []})
+            sample_row = {"status": "COMPLETE", "net_usdt": 1.0}
+            with mock.patch.object(L, "load_closed_days", return_value=panel), \
+                    mock.patch.object(V, "screen", return_value=[sample_row]) as screen, redirect_stdout(out):
+                L.main(args)
+            report = json.loads(out.getvalue())
+            self.assertEqual(report["evaluation_window"],
+                             {"warmup_hours": 745, "required_hours": 914, "available_hours": hours})
+            if hours == 912:
+                screen.assert_not_called()
+                self.assertEqual(report["status"], "WAIT_COMMON_EVALUATION_WINDOW")
+                self.assertIsNone(report["best"])
+            else:
+                screen.assert_called_once()
+                self.assertEqual((screen.call_args.kwargs["start"], screen.call_args.kwargs["end"]), (745, 913))
+
+    def test_runner_uses_post_seal_history_and_frozen_draws(self):
+        from unittest import mock
+        import run_closed_day_panel as runner
+
+        settings = self.root.parent / "PANEL.json"
+        cfg = {"window_days": 39, "warmup_hours": 744, "min_symbols": 4, "fee_bps": 15,
+               "capital": 600, "history_start_utc": "2025-01-01", "null_draws": 199}
+        settings.write_text(json.dumps(cfg))
+        cli = ["run_closed_day_panel", "--policy", str(settings), "--root", str(self.root),
+               "--day", "2025-01-15", "--start", "2025-01-10", "--symbols", "AAAUSDT"]
+        def waiting(argv):
+            self.assertIn("--full-grid", argv)
+            self.assertEqual(argv[argv.index("--start") + 1], "2025-01-01T00:00:00Z")
+            self.assertEqual(argv[argv.index("--draws") + 1], "199")
+            print(json.dumps({"status": "WAIT_WARMUP"}))
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", cli), mock.patch.object(L, "main", side_effect=waiting), redirect_stdout(out):
+            runner.main()
+        result = json.loads(out.getvalue())
+        self.assertEqual(result["family_null"], {"state": "NOT_SCORED", "planned_draws": 199})
+
     def test_cli_screens_the_root_and_reports_the_denominator(self):
         import contextlib, json
         self.collect_all()

@@ -152,9 +152,15 @@ class ClosedDayPanel:
    need(path.resolve()==path and path.is_file() and 0<path.stat().st_size<=131072
         and sha(path.read_bytes())==pin,'pit_panel_bundle_changed:'+name)
   config=strict_json(self.policy.read_bytes())
-  need(type(config)is dict and set(config)=={'window_days','warmup_hours','min_symbols','capital','fee_bps'}
-      and all(type(config[k])is int and config[k]>0 for k in config),'pit_panel_run_policy')
-  need(config['window_days']*24 > config['warmup_hours']+1,'pit_panel_window_has_no_post_warmup')
+  required={'window_days','warmup_hours','min_symbols','capital','fee_bps'}
+  need(type(config)is dict and set(config)-{'history_start_utc','null_draws'}==required
+      and all(type(config[k])is int and config[k]>0 for k in required),'pit_panel_run_policy')
+  if 'history_start_utc' in config:
+   start=config['history_start_utc']
+   need(type(start)is str and re.fullmatch(r'\d{4}-\d{2}-\d{2}',start)
+        and date.fromisoformat(start).isoformat()==start,'pit_panel_history_start_utc')
+  draws=config.get('null_draws',0)
+  need(type(draws)is int and draws>=0,'pit_panel_null_draws')
 
  def config_current(self):
   rows=self.call(['ps','--filter','volume='+self.volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
