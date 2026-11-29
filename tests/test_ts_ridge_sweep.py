@@ -192,3 +192,12 @@ class Cli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_family_null_separates_planted_signal_from_noise():
+    import ts_ridge_sweep as S
+    kw = dict(fee_bps=0.0, null_draws=19, holds=(1, 2), ks=(0,), alphas=(1.0,))
+    sig = S.sweep(*S.synthetic(phi=0.2, T=24 * 300), **kw)
+    assert sig["family_null"]["p"] <= 0.05
+    noise = S.sweep(*S.synthetic(phi=0.0, T=24 * 300, seed=3), **kw)
+    assert noise["family_null"]["p"] > 0.05

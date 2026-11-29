@@ -206,7 +206,7 @@ def _stats(parts, unknown, notional):
 
 def sweep(ms, opn, close, funding, cost_known=None, *, symbols=None, tfs=TFS, holds=HOLDS, alphas=ALPHAS,
           ks=KS, fee_bps=5.0, notional=100.0, refit_hours=24 * 30, min_train_hours=24 * 60,
-          max_hold_hours=96):
+          max_hold_hours=96, null_draws=0, seed=1):
     T, N = opn.shape
     symbols = list(symbols) if symbols is not None else [f"c{j}" for j in range(N)]
     fee = fee_bps / 1e4
@@ -214,7 +214,7 @@ def sweep(ms, opn, close, funding, cost_known=None, *, symbols=None, tfs=TFS, ho
     bad = None
     if cost_known is not None:
         bad = np.vstack([np.zeros((1, N), dtype=np.int64), np.cumsum(~np.asarray(cost_known, bool), 0)])
-    cells, per_coin = [], {}
+    cells, per_coin, jobs = [], {}, []
     for tf in tfs:
         ms_b, open_b, close_b, first = aggregate(ms, opn, close, tf)
         X = features(close_b)
@@ -244,9 +244,43 @@ def sweep(ms, opn, close, funding, cost_known=None, *, symbols=None, tfs=TFS, ho
                                 entry_threshold_log_return=thr, **_stats(parts, unknown, notional))
                     cells.append(cell)
                     per_coin[len(cells) - 1] = coins
+                    jobs.append((ms_b, first, open_b, [f[0][a] for f in fitted], H, thr))
     done = [i for i, c in enumerate(cells) if c["status"] == "COMPLETE"]
     best = max(done, key=lambda i: cells[i]["net_usdt"]) if done else None
-    return dict(**SCOPE, cells_searched=len(cells),
+    null = None
+    if null_draws and best is not None and len(done) == len(cells):
+        # Family null: each draw rolls every coin's out-of-sample prediction path by one random
+        # circular offset (shared by all cells), keeping each path's own autocorrelation and the
+        # price path intact; the family maximum per draw forms the null. INCOMPLETE anywhere -> no p.
+        rng = np.random.default_rng(seed)
+        maxima = []
+        for _ in range(null_draws):
+            offs = rng.random(N)
+            m = None
+            for ms_b, first, open_b, preds, H, thr in jobs:
+                tot = 0.0
+                for j in range(N):
+                    pr = preds[j]
+                    sh = np.full_like(pr, np.nan)
+                    ok = np.flatnonzero(np.isfinite(pr))
+                    if ok.size:
+                        sh[ok] = np.roll(pr[ok], int(offs[j] * ok.size))
+                    t, u = trades(ms_b, first, open_b[:, j], sh, H, thr, fee, notional, fpu[j],
+                                  None if bad is None else bad[:, j])
+                    if u:
+                        tot = None
+                        break
+                    tot += float(t["net"].sum())
+                if tot is None:
+                    m = None
+                    break
+                m = tot if m is None else max(m, tot)
+            maxima.append(m)
+        if all(x is not None for x in maxima):
+            top = cells[best]["net_usdt"]
+            null = dict(draws=null_draws, p=(1 + sum(x >= top for x in maxima)) / (null_draws + 1),
+                        method="family max under per-coin circular shift of out-of-sample predictions")
+    return dict(**SCOPE, cells_searched=len(cells), family_null=null,
                 incomplete=sum(c["status"] == "INCOMPLETE" for c in cells),
                 no_trades=sum(c["status"] == "NO_TRADES" for c in cells),
                 max_net_complete_cell=None if best is None else dict(
@@ -297,9 +331,11 @@ def main(argv=None):
     p.add_argument("--notional", type=float, default=100.0)
     p.add_argument("--refit-hours", type=int, default=24 * 30)
     p.add_argument("--min-train-hours", type=int, default=24 * 60)
+    p.add_argument("--null-draws", type=int, default=0)
     p.add_argument("--bench", action="store_true", help="synthetic 2-year x 4-coin timing run, no data read")
     a = p.parse_args(argv)
-    kw = dict(fee_bps=a.fee_bps, notional=a.notional, refit_hours=a.refit_hours, min_train_hours=a.min_train_hours)
+    kw = dict(fee_bps=a.fee_bps, notional=a.notional, refit_hours=a.refit_hours, min_train_hours=a.min_train_hours,
+              null_draws=a.null_draws)
     if a.bench:
         for phi in (0.0, 0.2):
             ms, opn, close, funding, known = synthetic(phi=phi)
@@ -309,7 +345,8 @@ def main(argv=None):
             print(json.dumps(_clean(dict(synthetic_phi=phi, hours=int(ms.size), coins=opn.shape[1],
                                          cells=res["cells_searched"], seconds=round(time.perf_counter() - t0, 3),
                                          max_net_cell={k: best["cell"][k] for k in ("tf_hours", "hold_bars", "alpha",
-                                                       "k", "net_usdt", "t_stat")} if best else None))))
+                                                       "k", "net_usdt", "t_stat")} if best else None,
+                                         family_null=res["family_null"]))))
         return 0
     if not a.root or not a.runtime:
         raise SystemExit("ts_ridge_sweep_needs_root_and_runtime")
