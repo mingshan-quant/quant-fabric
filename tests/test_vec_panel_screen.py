@@ -235,3 +235,77 @@ def test_family_verdict_uses_rank_p_value_with_ties_against_observation():
     assert v.family_verdict(rows(1e9), [0.0] * 19)[0] == "BEATS"   # 1/20 == .05
     idle = [dict(net_usdt=0.0, status="NO_REBALANCE")]
     assert v.family_verdict(idle, [0.0] * 19) == ("UNKNOWN", None)  # zero rebalances are never ranked
+
+
+def _scripted(monkeypatch, maxima, provable):
+    """Each null draw returns the next scripted family max (None = UNKNOWN draw)."""
+    it = iter(maxima)
+
+    def fake_screen(*a, keys=None, **k):
+        m = next(it)
+        return [dict(net_usdt=m, status="COMPLETE")]
+    monkeypatch.setattr(v, "screen", fake_screen)
+    monkeypatch.setattr(v, "null_draws_cannot_be_unknown", lambda *a, **k: provable)
+    obs = [dict(net_usdt=10.0, status="COMPLETE")]
+    z = np.zeros((2, 1))
+    return v.family_verdict_early_not(None, z, z, z, [], [], obs, draws=len(maxima), seed=1)
+
+
+def test_early_not_keeps_full_null_decision_on_main_counterexamples(monkeypatch):
+    # Main 7251455675: B=199, first three exceed -> full p=4/200=.02 BEATS; never decided early
+    r = _scripted(monkeypatch, [11.0] * 3 + [0.0] * 196, provable=True)
+    assert (r["verdict"], r["p"], r["draws_used"], r["early"]) == ("BEATS", 0.02, 199, False)
+    # first exceedance at draw 20, then 12 more -> full p=14/200=.07 NOT; may stop once h=10
+    r = _scripted(monkeypatch, [0.0] * 19 + [11.0] * 13 + [0.0] * 167, provable=True)
+    assert r["verdict"] == "NOT" and r["early"] and r["draws_used"] == 29
+    assert r["p_low"] <= 14 / 200 <= r["p_high"] and r["p_low"] > 0.05
+    # fixed-B critical edge: h=9 -> p=10/200=.05 BEATS (not early); h=10 -> .055 NOT
+    r = _scripted(monkeypatch, [10.0] * 9 + [0.0] * 190, provable=True)     # ties count against
+    assert (r["verdict"], r["p"], r["early"]) == ("BEATS", 0.05, False)
+    r = _scripted(monkeypatch, [10.0] * 10 + [0.0] * 189, provable=True)
+    assert r["verdict"] == "NOT" and r["early"] and r["draws_used"] == 10
+
+
+def test_early_not_never_hides_a_later_unknown_draw(monkeypatch):
+    seq = [11.0] * 10 + [None] + [0.0] * 188
+    r = _scripted(monkeypatch, seq, provable=False)        # cannot prove -> full path
+    assert (r["verdict"], r["draws_used"], r["early"]) == ("UNKNOWN", 199, False)
+    full = v.family_verdict([dict(net_usdt=10.0, status="COMPLETE")], seq)
+    assert full == ("UNKNOWN", None)
+
+
+@pytest.mark.parametrize("gaps", [False, True])
+@pytest.mark.parametrize("drift", [0.0, 0.002])
+def test_early_not_matches_full_null_on_synthetic_panels(gaps, drift):
+    grid = [("mom", L, 0, 24, 0.2) for L in (24, 72)]
+    data = v.synthetic(T=2500, N=24, drift_signal=drift, gaps=gaps)
+    kw = dict(start=400, end=data[1].shape[0] - 1, capital=600, fee_bps=15)
+    rows = v.screen(*data, grid, **kw)
+    full = v.family_verdict(rows, v.family_max_null(*data, grid, draws=39, seed=1, **kw))
+    r = v.family_verdict_early_not(*data, grid, rows, draws=39, seed=1, **kw)
+    assert r["verdict"] == full[0]
+    if not r["early"]:
+        assert r["p"] == full[1]
+    else:
+        assert r["p_low"] <= full[1] <= r["p_high"]
+
+
+def test_unpriced_exit_of_an_unbooked_eligible_coin_blocks_early_stop():
+    grid = [("mom", 24, 0, 24, 0.2)]
+    ms, opn, close, qvol, funding = v.synthetic(T=1500, N=24, gaps=False)
+    kw = dict(start=400, end=opn.shape[0] - 1, capital=600, fee_bps=15)
+    assert v.null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)
+    rows = v.screen(ms, opn, close, qvol, funding, grid, **kw)
+    sig = v.signal("mom", 24, 0, ms, close, funding)
+    ok = v.eligible(opn, qvol)
+    r0 = 400 + 24 * 10
+    longs, shorts = v.book(sig[r0], ok[r0], 0.2, 6)
+    idx = np.flatnonzero(ok[r0] & np.isfinite(sig[r0]))
+    j = [c for c in idx if c not in set(longs) | set(shorts)][0]    # eligible, not booked by the observation
+    opn = opn.copy()
+    opn[r0 + 24, j] = np.nan
+    assert not v.null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)
+    rows = v.screen(ms, opn, close, qvol, funding, grid, **kw)
+    full = v.family_verdict(rows, v.family_max_null(ms, opn, close, qvol, funding, grid, draws=39, seed=1, **kw))
+    r = v.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=39, seed=1, **kw)
+    assert not r["early"] and (r["verdict"], r["p"]) == full

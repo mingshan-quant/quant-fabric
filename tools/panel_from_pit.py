@@ -262,6 +262,8 @@ def main(argv=None):
     p.add_argument("--full-grid", action="store_true",
                    help="wait for a common window that includes the longest exit")
     p.add_argument("--draws", type=int, default=0)
+    p.add_argument("--null-early-not", action="store_true",
+                   help="fixed-B early NOT: stop once (1+h)/(B+1) > alpha, only when no draw can be UNKNOWN")
     p.add_argument("--fee-bps", type=float, default=15.0)
     p.add_argument("--capital", type=float, default=600.0)
     p.add_argument("--min-n", type=int, default=30)
@@ -298,9 +300,14 @@ def main(argv=None):
         # a coordinate that never rebalanced is reported, never ranked (Main 7249909715 on #875)
         done = [r for r in rows if r["status"] == "COMPLETE"]
         out["best"] = max(done, key=lambda r: r["net_usdt"]) if done else None
-        if a.draws:
+        if a.draws and a.null_early_not:
+            res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=a.draws, seed=1, **kw)
+            out["verdict"], out["null_rank_p"], out["null_draws_used"] = res["verdict"], res["p"], res["draws_used"]
+            out["null_rank_p_bounds"], out["null_early"] = [res["p_low"], res["p_high"]], res["early"]
+        elif a.draws:
             null = V.family_max_null(ms, opn, close, qvol, funding, grid, draws=a.draws, seed=1, **kw)
             out["verdict"], out["null_rank_p"] = V.family_verdict(rows, null)
+            out["null_draws_used"] = a.draws
         out["rows"] = rows
     print(json.dumps(out, default=lambda x: None if isinstance(x, float) and not math.isfinite(x) else float(x)))
     return 0

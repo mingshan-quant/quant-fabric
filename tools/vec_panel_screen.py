@@ -194,6 +194,72 @@ def family_verdict(rows, null, alpha=0.05):
     return ("BEATS" if p <= alpha else "NOT"), p
 
 
+def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, end, min_n=6,
+                                 cost_known=None, **_):
+    """True only if no relabelled draw of this family can return UNKNOWN.
+
+    A relabelling permutes scores among the coins in idx = eligible & finite signal at each
+    rebalance bar r; idx, its size and whether every score ties are permutation invariant, so
+    whether a book exists at r is the same in every draw. A draw can be UNKNOWN only through a
+    booked leg whose exit open or held cost hour is unproven, and any coin of idx can be booked by
+    some relabelling. So: every coin of idx at every booked bar of every coordinate must have a
+    finite exit open and, when cost coverage is given, proven costs over [r, r+R]. Conservative:
+    an equity path ruined early is ignored (it can only book fewer bars).
+    """
+    ok, cache = eligible(opn, qvol), {}
+    for kind, L, skip, R, q in grid:
+        if (kind, L, skip) not in cache:
+            cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, cost_known)
+        sig = cache[(kind, L, skip)]
+        for r in range(start, end - R + 1, R):
+            if book(sig[r], ok[r], q, min_n) is None:
+                continue
+            idx = np.flatnonzero(ok[r] & np.isfinite(sig[r]))
+            x = r + R
+            if not np.isfinite(opn[x, idx]).all():
+                return False
+            if cost_known is not None and not cost_known[r:x + 1][:, idx].all():
+                return False
+    return True
+
+
+def family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, *, draws, seed, alpha=0.05, **kw):
+    """Same decision as family_verdict(rows, family_max_null(..., draws=draws, seed=seed)), cheaper on noise.
+
+    B = draws is fixed and the draws are the same rng sequence as family_max_null. The p-value
+    (1 + h) / (B + 1) only grows with h, so once (1 + h) / (B + 1) > alpha the full-draw verdict
+    is NOT whatever the remaining draws give, except that any UNKNOWN draw turns the full verdict
+    UNKNOWN. Stopping is therefore allowed only when null_draws_cannot_be_unknown proves no
+    remaining draw can be UNKNOWN; otherwise every draw is run exactly as the full path. BEATS is
+    never decided early. Replaces the Besag-Clifford h-stop of ba150934, whose p = h / n changes
+    the decision against the full null (Main 7251455675 on #881).
+
+    Returns dict(verdict, p, p_low, p_high, draws_used, early). p is exact when not early;
+    when early, p is None and [p_low, p_high] bounds the full-draw p.
+    """
+    full = dict(early=False, p_low=None, p_high=None)
+    traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
+    if any(r["net_usdt"] is None for r in rows) or not traded or draws < 1:
+        return dict(full, verdict="UNKNOWN", p=None, draws_used=0)
+    can_stop = null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, **kw)
+    best, rng, h, unknown = max(traded), np.random.default_rng(seed), 0, False
+    for n in range(1, draws + 1):
+        keys = rng.random(opn.shape)
+        drawn = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
+        done = [r["net_usdt"] for r in drawn if r["status"] == "COMPLETE"]
+        if any(r["net_usdt"] is None for r in drawn) or not done:
+            unknown = True                          # full path: UNKNOWN; keep the draw count honest
+            continue
+        h += max(done) >= best
+        if can_stop and not unknown and (1 + h) / (draws + 1) > alpha and n < draws:
+            return dict(verdict="NOT", p=None, p_low=(1 + h) / (draws + 1),
+                        p_high=(1 + h + draws - n) / (draws + 1), draws_used=n, early=True)
+    if unknown:
+        return dict(full, verdict="UNKNOWN", p=None, draws_used=draws)
+    p = (1 + h) / (draws + 1)
+    return dict(full, verdict="BEATS" if p <= alpha else "NOT", p=p, p_low=p, p_high=p, draws_used=draws)
+
+
 def synthetic(T=6000, N=40, seed=0, drift_signal=0.0, gaps=True):
     rng = np.random.default_rng(seed)
     mkt = rng.normal(0, 0.006, T)
