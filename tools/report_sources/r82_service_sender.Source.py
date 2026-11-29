@@ -32,6 +32,7 @@ def _native_dependencies(root):
 
 def _native_sender_symbols(binding, bodies=None):
     import importlib
+    import importlib.util
     symbols = {}
     for module_name, names in (
         ('cron.scheduler_delivery', ('_resolve_delivery_targets',)),
@@ -39,7 +40,14 @@ def _native_sender_symbols(binding, bodies=None):
         ('tools.send_message_tool', ('_platform_max_length', '_send_to_platform', '_send_chunks')),
         ('hermes_cli.send_cmd', ('cmd_send',))):
         with _native_phase('SDK_IMPORT', 'SDK_MODULE_IMPORT_FAILED'):
-            module = importlib.import_module(module_name)
+            target = module_name
+            # Hermes 0.23.5 moved this module.  An existing module may raise
+            # a self-named ModuleNotFoundError while initializing, so only
+            # an absent spec permits fallback; import/lookup errors propagate.
+            if (module_name == 'tools.send_message_tool'
+                    and importlib.util.find_spec(module_name) is None):
+                target = 'gateway.outbound.send'
+            module = importlib.import_module(target)
             for name in names:
                 value = module
                 for part in name.split('.'):
