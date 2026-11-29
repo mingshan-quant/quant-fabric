@@ -192,3 +192,30 @@ class Counting(unittest.TestCase):
         self.assertFalse(B.fdr_power(8, need - 1, 0.05, "by")["any_can_survive"])
         self.assertTrue(B.fdr_power(8, 199, 0.05, "bh")["any_can_survive"])
         self.assertEqual(B.fdr_power(0, 199, 0.05)["m"], 0)
+
+
+class Clusters(unittest.TestCase):
+    def test_negated_and_scaled_paths_fold_distinct_paths_stay(self):
+        w = B.WEEK
+        base = [(k * w, x) for k, x in enumerate([1.0, -2.0, 3.0, 0.5, -1.0])]
+        neg = [(t, -x) for t, x in base]
+        scaled = [(t, 2 * x) for t, x in base]
+        other = [(k * w, x) for k, x in enumerate([0.3, 0.3, -0.2, 2.0, 1.5])]
+        label = B.clusters([(5.0, base), (4.0, neg), (3.0, scaled), (2.0, other)], 0.7)
+        self.assertEqual(label[0], label[1])
+        self.assertEqual(label[0], label[2])
+        self.assertNotEqual(label[0], label[3])
+        self.assertEqual(len(set(label)), 2)
+
+    def test_batch_reports_clusters_not_above_effective_tests(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t).resolve() / "inputs"
+            src = Fixture()
+            P.initialize(root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+            P.discover(root, requests=100, read=src.read)
+            P.collect(root, files=1000, read=src.read)
+            out = B.batch(root, windows=[W1, W2], pools=[POOL], **KW)
+        c = out["counts"]
+        self.assertGreaterEqual(c["independent_clusters"], 1 if c["effective_tests"] else 0)
+        self.assertLessEqual(c["independent_clusters"], c["effective_tests"])
+        self.assertTrue(all("trace" not in r for f in out["families"] for r in f["rows"]))

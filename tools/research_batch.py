@@ -142,6 +142,43 @@ def commit_new(record, ids):
             fcntl.flock(fh, fcntl.LOCK_UN)
 
 
+WEEK = 7 * 86_400_000
+
+
+def clusters(paths, rho=0.7):
+    """Greedy redundancy clusters of per-period PnL paths: |corr| >= rho joins the first matching cluster.
+
+    paths: list of (net, [(ms, net_period), ...]) in one window. Paths are summed into UTC weeks so
+    rebalance periods of different length align; a path joins the cluster of the strongest earlier
+    representative it correlates with (in absolute value: a negated bet carries the same information),
+    else it opens a new cluster. Returns the cluster index of each path, in input order.
+    """
+    weeks = sorted({t // WEEK for _, p in paths for t, _ in p})
+    pos = {w: i for i, w in enumerate(weeks)}
+    vecs = []
+    for _, p in paths:
+        v = np.zeros(len(weeks))
+        for t, x in p:
+            v[pos[t // WEEK]] += x
+        vecs.append(v)
+    order = sorted(range(len(paths)), key=lambda i: -paths[i][0])
+    reps, label = [], [None] * len(paths)
+    for i in order:
+        v = vecs[i]
+        hit = None
+        if v.std() > 0:
+            for c, j in enumerate(reps):
+                u = vecs[j]
+                if u.std() > 0 and abs(float(np.corrcoef(u, v)[0, 1])) >= rho:
+                    hit = c
+                    break
+        if hit is None:
+            reps.append(i)
+            hit = len(reps) - 1
+        label[i] = hit
+    return label
+
+
 def canonical_jobs(windows, pools, min_n):
     """Merge repeated windows/pools by canonical identity; flag pools that can never rebalance."""
     seen_w, ws = set(), []
@@ -198,7 +235,7 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         return dict(fam, status="WAIT_WARMUP", verdict="UNKNOWN", p=None, rows=[])
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
               cost_known=cost_known)
-    rows = V.screen(ms, opn, close, qvol, funding, grid, **kw)
+    rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, **kw)
     res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=draws, seed=seed,
                                      alpha=alpha, **kw) if draws else dict(verdict="UNKNOWN", p=None,
                                                                          p_low=None, draws_used=0)
@@ -217,7 +254,7 @@ def _one(args):
 
 def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, draws=199, seed=1,
           fee_bps=5.0, capital=600.0, min_n=30, alpha=0.05, seen=(), workers=1, fdr="by",
-          exact_settlements=None):
+          exact_settlements=None, cluster_rho=0.7):
     grid = grid or V.default_grid()
     seen = set(seen)
     t0, c0 = time.perf_counter(), time.process_time()
@@ -250,6 +287,22 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                 if qid not in seen:
                     seen.add(qid)   # a repeat inside one run is never new twice
                     new.append(qid)
+    # Independent clusters (isolated audit 7258231544 P0-2): counted coordinates of one window, across
+    # pools and grid cells, grouped by |corr| of weekly PnL >= cluster_rho; windows are never merged.
+    by_window, n_clusters = {}, 0
+    for f in families:
+        if f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN":
+            for row in f["rows"]:
+                if row["status"] == "COMPLETE":
+                    by_window.setdefault(tuple(f["window"]), []).append(row)
+    for rows_w in by_window.values():
+        label = clusters([(r["net_usdt"], r.get("trace", [])) for r in rows_w], cluster_rho)
+        for r, c in zip(rows_w, label):
+            r["cluster"] = c
+        n_clusters += len(set(label))
+    for f in families:
+        for row in f["rows"]:
+            row.pop("trace", None)
     return dict(schema="QF_RESEARCH_BATCH_V2", **SCOPE, alpha=alpha, fdr=fdr, draws=draws, fee_bps=fee_bps,
                 families=families,
                 counts=dict(families=len(families), merged_duplicates=merged,
@@ -257,7 +310,8 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                             screened=sum(f["status"] == "SCREENED" for f in families),
                             effective_by_cost_coverage=by_cost,
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
-                            net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False),
+                            net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False,
+                            independent_clusters=n_clusters, cluster_rho=cluster_rho),
                 fdr_power=power,
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),
@@ -291,6 +345,8 @@ def main(argv=None):
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--cluster-rho", type=float, default=0.7,
+                   help="|corr| of weekly PnL at or above which two coordinates count as one independent cluster")
     p.add_argument("--fdr", choices=("by", "bh"), default="by",
                    help="by: valid under any dependence (default); bh: needs independence/PRDS")
     p.add_argument("--exact-settlements",
@@ -315,7 +371,7 @@ def main(argv=None):
         draws = max(draws, need or 0)
     out = batch(a.root, windows=windows, pools=a.pool, reserved=research_reserved_windows(a.runtime),
                 warmup=a.warmup_hours, draws=draws, fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n,
-                alpha=a.alpha, seen=seen, workers=a.workers, fdr=a.fdr,
+                alpha=a.alpha, seen=seen, workers=a.workers, fdr=a.fdr, cluster_rho=a.cluster_rho,
                 exact_settlements=a.exact_settlements)
     if a.record:
         fresh = commit_new(a.record, out["net_new_ids"])

@@ -109,7 +109,7 @@ def book(sig_r, ok_r, q, min_n):
 
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
-        min_n=6, keys=None, sig=None, ok=None, fpu=None, cost_known=None):
+        min_n=6, keys=None, sig=None, ok=None, fpu=None, cost_known=None, trace=None):
     sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
     fpu = _cum(funding, "fpu") if fpu is None else fpu
@@ -143,25 +143,31 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
                 legs += 1
         known += net
         periods += 1
+        if trace is not None:                                  # per-period net, for redundancy clustering only
+            trace.append((int(ms[r]), float(net)))
         if unknown:                                            # capital of the unpriced leg is unknown
             return None, known, legs, periods, unknown, ruined
         equity += net
     return equity - capital, known, legs, periods, unknown, ruined
 
 
-def screen(ms, opn, close, qvol, funding, grid, keys=None, **kw):
+def screen(ms, opn, close, qvol, funding, grid, keys=None, trace=False, **kw):
     ok, fpu, cache, out = eligible(opn, qvol), _cum(funding, "fpu"), {}, []
     known_cost = kw.get("cost_known")
     for kind, L, skip, R, q in grid:
         if (kind, L, skip) not in cache:
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, known_cost)
+        path = [] if trace else None
         net, known, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
                                                   R=R, q=q, sig=cache[(kind, L, skip)], ok=ok, fpu=fpu,
-                                                  keys=keys, **kw)
-        out.append(dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
-                        known_net_usdt=known,
-                        status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
-                        legs=legs, periods=periods, unknown_legs=unknown, ruined=ruined))
+                                                  keys=keys, trace=path, **kw)
+        row = dict(kind=kind, lookback=L, skip=skip, rebalance=R, quantile=q, net_usdt=net,
+                   known_net_usdt=known,
+                   status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
+                   legs=legs, periods=periods, unknown_legs=unknown, ruined=ruined)
+        if trace:
+            row["trace"] = path
+        out.append(row)
     return out
 
 
