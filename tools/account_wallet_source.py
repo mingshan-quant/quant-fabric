@@ -1,6 +1,6 @@
 """Read the wallet view returned by Binance using the existing account binding."""
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, localcontext
 import hashlib
 from importlib.util import find_spec
@@ -15,6 +15,8 @@ import time
 
 ROOT = Path("/opt/quant-fabric")
 WALLET_BALANCE = "/sapi/v1/asset/wallet/balance"
+ACCOUNT_SNAPSHOT = "/sapi/v1/accountSnapshot"
+DAY_MS = 86_400_000
 FUTURES_ACCOUNT = "/fapi/v3/account"
 FUTURES_WALLET = "USDⓈ-M Futures"
 QUOTE_ASSET = "USDT"
@@ -280,6 +282,75 @@ def collect_detail(selected):
     }
 
 
+def _spot_history_days(body, start, end):
+    if type(body) is not dict or type(body.get("code")) is not int or body["code"] != 200:
+        raise ValueError("ACCOUNT_REPORT_SPOT_SNAPSHOT_ENVELOPE")
+    rows = body.get("snapshotVos")
+    if type(rows) is not list or len(rows) > 30:
+        raise ValueError("ACCOUNT_REPORT_SPOT_SNAPSHOT_ROWS")
+    days = set()
+    for row in rows:
+        if (type(row) is not dict or type(row.get("type")) is not str or row["type"].lower() != "spot"
+                or type(row.get("updateTime")) is not int or not start <= row["updateTime"] < end
+                or type(row.get("data")) is not dict):
+            raise ValueError("ACCOUNT_REPORT_SPOT_SNAPSHOT_ROW")
+        day = row["updateTime"] // DAY_MS
+        if day in days or _wallet_amount(row["data"].get("totalAssetOfBtc")) < 0:
+            raise ValueError("ACCOUNT_REPORT_SPOT_SNAPSHOT_DUPLICATE_OR_VALUE")
+        days.add(day)
+    return days
+
+
+def collect_spot_history(selected, start, end):
+    """Capture one historical SPOT page with its account and range binding."""
+    today = int(time.time() * 1000) // DAY_MS * DAY_MS
+    if (re.fullmatch(r"[a-f0-9]{64}", selected) is None
+            or type(start) is not int or type(end) is not int
+            or start % DAY_MS or end % DAY_MS
+            or not today - 29 * DAY_MS <= start < end <= today):
+        raise ValueError("ACCOUNT_REPORT_SPOT_SNAPSHOT_WINDOW")
+
+    from executor.live_venue_v1 import BinanceReads, SAPI
+
+    class SpotHistoryReads(BinanceReads):
+        _routes = {ACCOUNT_SNAPSHOT: (SAPI, frozenset({"type", "startTime", "endTime", "limit"}))}
+
+    # Store the half-open UTC day range and pin the last millisecond sent.
+    request = dict(type="SPOT", startTime=start, endTime=end - 1, limit=30)
+    reader, scope, binding, original, reader_pin = _reader_for(selected, reader_type=SpotHistoryReads)
+    name = f"account-spot-snapshot-{start}-{end}.json"
+    with _private_capture(name) as output:
+        status = "UNKNOWN"
+        try:
+            body = reader.read(ACCOUNT_SNAPSHOT, request)
+            if len(reader.sources) != 1 or reader.sources[0]["endpoint"] != ACCOUNT_SNAPSHOT:
+                raise ValueError("ACCOUNT_REPORT_SPOT_SNAPSHOT_SOURCE")
+            days = _spot_history_days(body, start, end)
+            if binding(ROOT)[2] != original:
+                raise ValueError("ACCOUNT_REPORT_SELECTED_CHANGED")
+            status = "OBSERVED" if days else "NO_ROWS"
+        finally:
+            receipt = dict(schema="qf.account-spot-daily-snapshot.v1", status=status,
+                           run_id=scope["run_id"], selected_package_sha256=selected,
+                           binding_record_sha256=hashlib.sha256(original.encode()).hexdigest(),
+                           reader_module_sha256=reader_pin, request=request, sources=reader.sources)
+            encoded = (json.dumps(receipt, sort_keys=True) + "\n").encode()
+            output.write(encoded)
+            output.flush()
+            os.fsync(output.fileno())
+
+    def date(day):
+        return datetime.fromtimestamp(day * DAY_MS / 1000, timezone.utc).date().isoformat()
+
+    expected = set(range(start // DAY_MS, end // DAY_MS))
+    return dict(status=status, run_id=scope["run_id"], scope="HISTORICAL_SPOT_ONLY",
+                valuation_quote_asset="BTC", covered_utc_days=[date(day) for day in sorted(days)],
+                missing_utc_days=[date(day) for day in sorted(expected - days)],
+                source_pin=_source_pin(reader.sources[0]), whole_account_valuation="UNKNOWN",
+                private_original=dict(path=str(PRIVATE_ROOT / name), bytes=len(encoded),
+                                      sha256=hashlib.sha256(encoded).hexdigest()))
+
+
 def main():
     try:
         args = sys.argv[1:]
@@ -287,6 +358,8 @@ def main():
             reply = collect(args[1], compare_usdm=True)
         elif len(args) == 2 and args[0] == "--asset-detail":
             reply = collect_detail(args[1])
+        elif len(args) == 4 and args[0] == "--spot-history":
+            reply = collect_spot_history(args[1], int(args[2]), int(args[3]))
         else:
             selected, = args
             reply = collect(selected)
