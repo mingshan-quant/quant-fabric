@@ -239,6 +239,14 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
     return ms, opn, close, qvol, funding, cost_known, report
 
 
+def full_grid_geometry(grid, configured_warmup):
+    """Hours in a common window that can price even the longest first exit."""
+    feature_warmup = max(L + gap + (kind != "carry") for kind, L, gap, _, _ in grid)
+    warmup = max(configured_warmup, feature_warmup, 24)
+    horizon = max(rebalance for _, _, _, rebalance, _ in grid)
+    return warmup, warmup + horizon + 1
+
+
 def main(argv=None):
     import vec_panel_screen as V
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -251,6 +259,8 @@ def main(argv=None):
     p.add_argument("--runtime", required=True,
                    help="research runtime whose reserved (frozen validation) windows the panel must not touch")
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
+    p.add_argument("--full-grid", action="store_true",
+                   help="wait for a common window that includes the longest exit")
     p.add_argument("--draws", type=int, default=0)
     p.add_argument("--fee-bps", type=float, default=15.0)
     p.add_argument("--capital", type=float, default=600.0)
@@ -265,13 +275,22 @@ def main(argv=None):
     reader = load_closed_days if a.closed_days else load
     ms, opn, close, qvol, funding, cost_known, report = reader(
         a.root, start=a.start, end=a.end, symbols=a.symbols, reserved=research_reserved_windows(a.runtime))
+    grid = V.default_grid()
+    warmup = a.warmup_hours
+    required = warmup + 2
     out = dict(load=report)
-    if a.closed_days and (report["uncovered"] or opn.shape[0] <= a.warmup_hours + 1):
-        out.update(best=None, status="WAIT_CLOSED_DAY_COHORT" if report["uncovered"] else "WAIT_WARMUP")
-    elif opn.shape[1] and opn.shape[0] > a.warmup_hours + 1:
-        kw = dict(start=a.warmup_hours, end=opn.shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps,
+    if a.full_grid:
+        warmup, required = full_grid_geometry(grid, warmup)
+        out["evaluation_window"] = {"warmup_hours": warmup, "required_hours": required,
+                                    "available_hours": opn.shape[0]}
+    if a.closed_days and report["uncovered"]:
+        out.update(best=None, status="WAIT_CLOSED_DAY_COHORT")
+    elif opn.shape[0] < required and (a.closed_days or a.full_grid):
+        reason = "WAIT_WARMUP" if opn.shape[0] <= warmup + 1 else "WAIT_COMMON_EVALUATION_WINDOW"
+        out.update(best=None, status=reason)
+    elif opn.shape[1] and opn.shape[0] >= required:
+        kw = dict(start=warmup, end=opn.shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps,
                   min_n=a.min_n, cost_known=cost_known)
-        grid = V.default_grid()
         rows = V.screen(ms, opn, close, qvol, funding, grid, **kw)
         out["coordinates"] = len(rows)
         out["incomplete"] = sum(r["net_usdt"] is None for r in rows)
