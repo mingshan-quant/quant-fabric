@@ -152,6 +152,51 @@ publish(0,result)
   self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-29')
   self.assertEqual(self.state['pit_archive']['last']['after'],prior['after'])
 
+ def test_panel_waits_for_complete_day_and_does_not_repeat_published_receipt(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT'])
+  self.policy['closed_day_screen']={'config_volume':'fixture'}
+  self.now=H.datetime(2026,11,29,13,tzinfo=H.timezone.utc).timestamp()
+  delay=self.root/'day-delay';delay.touch()
+  seen=[]
+  def screen(daily, feed):
+   seen.append(daily['day'])
+   return dict(day=daily['day'],scope_sha256='scope',feed_sha256=H.sha(H.wire(feed)),
+               status='WAIT_WARMUP',receipt='receipt')
+  reader=SimpleNamespace(observe=screen,identity='scope')
+  def monitor():
+   with patch.object(H.Path,'home',return_value=self.home),patch.object(H,'HERE',self.home),patch.object(
+           H,'ClosedDayPanel',return_value=reader):
+    return H.PublicPIT(self.policy,self.state,lambda state:None,self.permitted,call=lambda _:None)
+  job=monitor()
+  self.tick(job);self.finish(job)
+  self.tick(job);self.assertEqual(seen,[])
+  delay.unlink();self.now+=120
+  self.tick(job);self.finish(job)
+  self.tick(job);self.assertEqual(seen,['2026-11-28'])
+  self.tick(monitor());self.assertEqual(seen,['2026-11-28'])
+  self.now=H.datetime(2026,11,30,0,0,3,tzinfo=H.timezone.utc).timestamp()
+  self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(seen,['2026-11-28','2026-11-29'])
+
+ def test_unavailable_panel_does_not_hold_collector_and_is_rate_limited(self):
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT'])
+  self.now=H.datetime(2026,11,29,13,tzinfo=H.timezone.utc).timestamp()
+  job=self.monitor()
+  calls=[]
+  def reject(*_):
+   calls.append(self.now)
+   raise ValueError('pit_panel_bundle_changed')
+  job.screen=SimpleNamespace(identity='scope',observe=reject)
+  self.tick(job);self.finish(job);self.tick(job)
+  self.assertEqual(self.state['pit_archive']['closed_day_screen']['status'],'SCREEN_UNAVAILABLE')
+  for _ in range(20):self.tick(job)
+  self.assertEqual(len(calls),1)
+  self.now=H.datetime(2026,11,30,0,0,3,tzinfo=H.timezone.utc).timestamp()
+  self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-29')
+
  def test_pause_and_busy_lock_back_off_without_repeated_reads_of_control(self):
   self.manifest.write_text('{"acquired":0,"error":true}')
   job=self.monitor()

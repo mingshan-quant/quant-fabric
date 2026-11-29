@@ -121,11 +121,98 @@ def pit_control_allows_read(result):
          and type(control['pause_upload'])is bool and control['pause_new']is False)
 
 
+class ClosedDayPanel:
+ """Consume complete collector days; this worker never touches the signing container."""
+
+ def __init__(self,policy,root,call,permitted):
+  need(type(policy)is dict and set(policy)=={'config_volume','files'},'pit_panel_host_policy')
+  self.bundle=HERE/'pit-panel'
+  self.policy=self.bundle/'PANEL.json'
+  self.runtime_config=self.bundle/'config/node_research.json'
+  self.files={
+      'PANEL.json','config/node_research.json','tools/run_closed_day_panel.py',
+      'tools/panel_from_pit.py','tools/vec_panel_screen.py','producer/__init__.py',
+      'producer/pit_history.py','core/producer/continuing_plan.py',
+      'core/producer/historical_research_v1.py','core/producer/supply_core.py',
+      'core/producer/semantic_ast_v1.py'}
+  need(type(policy['files'])is dict and set(policy['files'])==self.files and all(
+      type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in policy['files'].values()),
+      'pit_panel_frozen_files')
+  self.pins=policy['files']
+  self.volume=policy['config_volume']
+  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'pit_panel_config_volume')
+  self.identity=sha(wire(policy))
+  self.root=root
+  self.call=call
+  self.permitted=permitted
+
+ def verify(self):
+  for name,pin in self.pins.items():
+   path=self.bundle/name
+   need(path.resolve()==path and path.is_file() and 0<path.stat().st_size<=131072
+        and sha(path.read_bytes())==pin,'pit_panel_bundle_changed:'+name)
+  config=strict_json(self.policy.read_bytes())
+  need(type(config)is dict and set(config)=={'window_days','warmup_hours','min_symbols','capital','fee_bps'}
+      and all(type(config[k])is int and config[k]>0 for k in config),'pit_panel_run_policy')
+  need(config['window_days']*24 > config['warmup_hours']+1,'pit_panel_window_has_no_post_warmup')
+
+ def config_current(self):
+  rows=self.call(['ps','--filter','volume='+self.volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
+  if rows.returncode:return False
+  ids=rows.stdout.decode().splitlines()
+  if len(ids)!=1 or not re.fullmatch('[a-f0-9]{64}',ids[0]):return False
+  mounts=self.call(['inspect','--format','{{json .Mounts}}',ids[0]],timeout=5)
+  if mounts.returncode:return False
+  matching=[m for m in json.loads(mounts.stdout) if m['Destination']=='/qf/runtime/config']
+  if len(matching)!=1 or matching[0].get('Name')!=self.volume or matching[0]['RW'] is not False:return False
+  # Docker archive export fails on some read-only file overlays. Read only
+  # the named public file in the already running, uniquely matched consumer.
+  read=self.call(['exec',ids[0],'python','-I','-B','-c',
+                  'import hashlib; from pathlib import Path; '
+                  'f=Path("/qf/runtime/config/node_research.json").open("rb"); data=f.read(32769); '
+                  'print(hashlib.sha256(data).hexdigest() if 0 < len(data) <= 32768 else "")'],timeout=5)
+  return read.returncode==0 and read.stdout.strip()==self.pins['config/node_research.json'].encode()
+
+ def observe(self,daily,feed):
+  day=daily['day']
+  need(re.fullmatch(r'\d{4}-\d{2}-\d{2}',day)and date.fromisoformat(day)>=date.fromisoformat(feed['start_utc']),
+       'pit_panel_published_day')
+  intent=dict(day=day,scope_sha256=self.identity,feed_sha256=sha(wire(feed)))
+  output=self.root/'closed-day-screens'/self.identity/intent['feed_sha256']/(day+'.json')
+  need(output.resolve()==output,'pit_panel_output_boundary')
+  if output.exists():
+   raw=output.read_bytes()
+   receipt=strict_json(raw)
+   need(receipt['intent']==intent and receipt['result']['load']['qualification']=='NOT_GRANTED',
+        'pit_panel_original_result_changed')
+  else:
+   if not self.permitted():return dict(intent,status='WAIT_CONTROL')
+   self.verify()
+   if not self.config_current():return dict(intent,status='WAIT_RESEARCH_CONFIGURATION')
+   result=subprocess.run([sys.executable,'-I','-B','-c',
+       'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("run_closed_day_panel",run_name="__main__")',
+       str(self.bundle/'tools'),'--policy',str(self.policy),'--root',str(self.root),
+       '--day',day,'--start',feed['start_utc'],'--symbols',*feed['symbols']],
+       cwd=self.bundle,env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'},
+       stdin=subprocess.DEVNULL,capture_output=True,timeout=20)
+   need(result.returncode==0 and 0<len(result.stdout)<=262144,'pit_panel_child_failed')
+   value=strict_json(result.stdout)
+   need(value['load']['source']=='PUBLISHED_CLOSED_UTC_DAYS' and value['load']['qualification']=='NOT_GRANTED'
+        and value['load']['reserved_checked'] is True,'pit_panel_result_scope')
+   if value['status']=='WAIT_CLOSED_DAY_COHORT':
+    return dict(intent,status=value['status'],uncovered=value['load']['uncovered'])
+   receipt=dict(intent=intent,result=value)
+   output.parent.mkdir(parents=True,exist_ok=True)
+   atomic(output,receipt)
+   raw=output.read_bytes()
+  return dict(intent,status=receipt['result']['status'],receipt=str(output),receipt_sha256=sha(raw))
+
+
 class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
- def __init__(self,policy,state,persist,permitted):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+ def __init__(self,policy,state,persist,permitted,call=None):
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -152,6 +239,28 @@ class PublicPIT:
   self.persist=persist
   self.permitted=permitted
   self.child=None
+  self.screen=None
+  if 'closed_day_screen' in policy:
+   need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
+   try:self.screen=ClosedDayPanel(policy['closed_day_screen'],self.root,call,permitted)
+   except (ValueError,KeyError,TypeError,OSError) as error:
+    self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
+
+ def screen_completed_day(self,prior,now):
+  if self.screen is None:return
+  daily=prior.get('closed_day') or {}
+  if daily.get('policy_sha256')!=self.daily_sha or daily.get('complete') is not True:return
+  old=prior.get('closed_day_screen') or {}
+  if (old.get('day')==daily['day'] and old.get('scope_sha256')==self.screen.identity
+      and old.get('feed_sha256')==self.daily_sha
+      and (old.get('receipt') or now<old.get('next_at',0))):
+   return
+  try:observed=self.screen.observe(daily,self.daily)
+  except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+   observed=dict(day=daily['day'],scope_sha256=self.screen.identity,feed_sha256=self.daily_sha,
+                 status='SCREEN_UNAVAILABLE',reason=str(error)[:160])
+  if 'receipt' not in observed:observed['next_at']=now+self.policy['interval_seconds']
+  self.save(closed_day_screen=observed)
 
  def manifest(self):
   path=self.root/'manifest.json'
@@ -258,6 +367,7 @@ class PublicPIT:
    if receipt is not None:self.finish(prior,receipt,now)
    elif prior['phase']=='STARTING':self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
    return
+  self.screen_completed_day(prior,now)
   if now<prior.get('next_at',0):return
   closed_day=self.next_closed_day(prior,now)
   blocked=prior.get('blocked_on')
@@ -372,7 +482,7 @@ def run(pin):
     try:r=call(['cp',cid+':/qf/runtime/state/research_control.json','-'],timeout=5)
     except subprocess.TimeoutExpired:return False
     return pit_control_allows_read(r)
-   try:pit=PublicPIT(c['pit_archive'],state,lambda s:atomic(statefile,s),pit_permitted)
+   try:pit=PublicPIT(c['pit_archive'],state,lambda s:atomic(statefile,s),pit_permitted,call=call)
    except (ValueError,KeyError,TypeError,OSError) as error:
     state['pit_archive_observation']='PIT_FIXED_POLICY_UNAVAILABLE:'+type(error).__name__;atomic(statefile,state)
   (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(value['State']))
