@@ -819,11 +819,47 @@ def alpha_id(expr, rebalance, quantile, window, pool, fee_bps, capital, min_n):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-def attempt_id(qid, attempt):
-    """One evaluation of a scientific question: binds the actual inputs, warmup and evaluator, so a rerun on
-    other inputs is a distinguishable attempt while the question id (and the net-new count) stays the same."""
-    body = json.dumps(dict(question=qid, attempt=attempt or {}), sort_keys=True, separators=(",", ":"))
+def _json_digest(value):
+    body = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(body.encode()).hexdigest()
+
+
+def attempt_id(qid, attempt):
+    """Identify a run of the same question under one actual input and evaluation contract."""
+    return _attempt_from_digest(qid, _json_digest(attempt or {}))
+
+
+def _attempt_from_digest(qid, digest):
+    return _json_digest(dict(question=qid, attempt_sha256=digest))
+
+
+def _array_evidence(values):
+    if values is None:
+        return None
+    native = np.asarray(values)
+    if native.dtype.kind not in "biuf":
+        raise TypeError("alpha_attempt_numeric_array_required")
+    # Normalize byte order and storage layout but retain dtype and shape.
+    packed = np.ascontiguousarray(native, dtype=native.dtype.newbyteorder("<"))
+    return dict(shape=list(native.shape), dtype=packed.dtype.str,
+                sha256=hashlib.sha256(packed.reshape(-1).view(np.uint8)).hexdigest())
+
+
+def _batch_attempt(attempt, data, funding, policy, compiled, symbols):
+    libraries = {"factory": __file__, "vector_screen": V.__file__}
+    if _RB is not None:
+        libraries["research_batch"] = _RB.__file__
+    return dict(attempt or {}, actual_evaluation=dict(
+        schema="alpha_factory_evaluation_v1",
+        arrays={key: _array_evidence(value) for key, value in data.items()},
+        funding=[[_array_evidence(column) for column in row] for row in funding],
+        ordered_symbols=symbols,
+        ordered_expressions=[[_text(node), family] for node, family in compiled],
+        policy=policy,
+        sources={key: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                 for key, path in libraries.items()},
+        numpy_version=np.__version__,
+    ))
 
 
 ELIGIBILITY_HOURS = 24
@@ -849,6 +885,21 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
             attempt=None):
     t0 = time.perf_counter()
     T, N = opn.shape
+    rebalances = tuple(rebalances)
+    compiled = []
+    for member in alphas:
+        expr, family = (member.expr, member.family) if isinstance(member, Alpha) else (member[0], member[1])
+        compiled.append((canonical(expr), family))
+    ordered_symbols = list(pool) if pool is not None else ["C%d" % j for j in range(N)]
+    attempt = _batch_attempt(
+        attempt, dict(clock=ms, open=opn, close=close, quote_volume=qvol, cost_known=cost_known,
+                      high=high, low=low), funding,
+        dict(start=start, end=end, rebalances=list(rebalances), quantile=q, min_n=min_n,
+             capital=capital, fee_bps=fee_bps, draws=draws, seed=seed, rho_max=rho_max,
+             alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells),
+        compiled, ordered_symbols,
+    )
+    evidence_sha256 = _json_digest(attempt)
     panel = Panel(ms, opn, close, qvol, funding, cost_known=cost_known, high=high, low=low)
     ok = V.eligible(opn, qvol)
     fcum = _fpu_matrix(ms, funding)
@@ -861,12 +912,10 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     D = U if U.size <= keep else U[np.unique(np.linspace(0, U.size - 1, keep).astype(np.int64))]
     dpos = np.searchsorted(U, D)
     window = list(window) if window is not None else [_iso(ms[start]), _iso(ms[end])]
-    pool = sorted(pool) if pool is not None else ["C%d" % j for j in range(N)]
+    pool = sorted(ordered_symbols) if pool is not None else ordered_symbols
     div = Diversity(rho_max)
     rows, coords, order = [], OrderedDict(), []
-    for a in alphas:
-        expr, family = (a.expr, a.family) if isinstance(a, Alpha) else (a[0], a[1])
-        node = canonical(expr)
+    for node, family in compiled:
         text = _text(node)
         sU = panel.eval(node)[U]
         x, m = div.prepare(sU[dpos], ok[D])
@@ -882,7 +931,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
             res = b.run(sU[pos[R]])
             st = _status(res)
             qid = alpha_id(text, R, q, window, pool, fee_bps, capital, min_n)
-            rows.append(dict(id=qid, attempt_id=attempt_id(qid, attempt), expr=text, family=family,
+            rows.append(dict(id=qid, attempt_id=_attempt_from_digest(qid, evidence_sha256), expr=text, family=family,
                              rebalance=R, quantile=q, status=st,
                              net_usdt=None if st == "INCOMPLETE" else float(res["net"][0]),
                              known_net_usdt=float(res["known"][0]), legs=int(res["legs"][0]),
@@ -932,7 +981,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
                             effective_tests=len(effective)),
                 timing=dict(screen_seconds=round(t1 - t0, 4), null_seconds=round(t2 - t1, 4),
                             expressions_per_second=round(n_expr / max(t1 - t0, 1e-9), 2)),
-                effective_ids=effective)
+                effective_ids=effective, attempt=attempt)
 
 
 def _clean(x):

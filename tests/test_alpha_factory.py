@@ -480,6 +480,30 @@ def test_attempt_id_separates_inputs_but_keeps_question():
     assert A.attempt_id(q, dict(warmup_hours=24)) == A.attempt_id(q, dict(warmup_hours=24))
 
 
+def test_factory_attempt_binds_configuration_and_real_arrays():
+    data = V.synthetic(T=480, N=8, seed=22, gaps=False)
+    alphas = [("ret_24h", "momentum"), ("neg(ret_24h)", "reversal")]
+    settings = dict(start=72, end=479, min_n=6, rebalances=(24,), draws=3)
+    base = A.factory(*data, alphas, **settings)
+    again = A.factory(*data, alphas, **settings)
+    changed_draws = A.factory(*data, alphas, **dict(settings, draws=7))
+    changed_correlation = A.factory(*data, alphas, **dict(settings, rho_max=0.99))
+    changed_order = A.factory(*data, list(reversed(alphas)), **settings)
+    changed_family = A.factory(*data, [("ret_24h", "liquidity"), alphas[1]], **settings)
+    unequal = list(data)
+    unequal[2] = data[2].copy()
+    unequal[2][71, 0] *= 1.01
+    changed_prices = A.factory(*unequal, alphas, **settings)
+    def ids(out):
+        return {r["id"]: r["attempt_id"] for r in out["rows"]}
+    assert ids(again) == ids(base)
+    for row in base["rows"]:
+        assert row["attempt_id"] == A.attempt_id(row["id"], base["attempt"])
+    for out in (changed_draws, changed_correlation, changed_order, changed_family, changed_prices):
+        assert ids(out).keys() == ids(base).keys()
+        assert all(ids(out)[k] != v for k, v in ids(base).items())
+
+
 def test_cli_passes_exact_settlements_and_refuses_missing_pages(tmp_path):
     import continuing_plan as C
     import panel_from_pit as L
