@@ -185,6 +185,8 @@ def _prepare(root, candidate, template, as_of, campaign_sha, *, reserved, scope,
             "decision_delay_seconds", "data_visibility_policy", "candidate_id",
             "trial_id", "frozen_context", "cross_sectional", "status", "data_pending_reasons")
     legacy_candidate = {k: candidate[k] for k in keys}
+    if "entry_windows_ms" in settings:
+        legacy_candidate["dependency_membership_intervals"] = candidate["dependency_membership_intervals"]
     candidate_original = dict(legacy_candidate, family_id=candidate["family_id"],
                               source_ref=candidate["source_ref"])
     if "family_provenance" in candidate:
@@ -481,6 +483,8 @@ def _configured_member(request):
     fields = {"lookback_hours", "hold_hours", "threshold", "end"}
     if settings.get("signal_kind") in {"near_high_ratio", "volume_mean_ratio"}:
         fields.add("signal_kind")
+    if "entry_windows_ms" in settings:
+        fields.add("entry_windows_ms")
     if (set(settings) != fields
             or any(type(settings[k]) is not int or settings[k] < 1 for k in ("lookback_hours", "hold_hours"))
             or type(settings["threshold"]) not in (int, float) or not math.isfinite(settings["threshold"])):
@@ -541,8 +545,13 @@ def _screen_signal(stamps, candles, settings, start, end):
     if not len(stamps) or stamps[0] > start or stamps[-1] < end - _SCREEN_HOUR_MS:
         raise _ScreenUnsupported('incomplete_price_window')
     result = np.zeros(len(stamps), dtype=bool)
-    eligible = np.flatnonzero((stamps >= start + _SCREEN_HOUR_MS)
-                              & (stamps + settings['hold_hours'] * _SCREEN_HOUR_MS < end))
+    openings = (stamps >= start + _SCREEN_HOUR_MS) & (stamps + settings['hold_hours'] * _SCREEN_HOUR_MS < end)
+    if "entry_windows_ms" in settings:
+        allowed = np.zeros(len(stamps), dtype=bool)
+        for left, right in settings["entry_windows_ms"]:
+            allowed |= (stamps >= left) & (stamps < right)
+        openings &= allowed
+    eligible = np.flatnonzero(openings)
     if not len(eligible):
         return result
     # The strategy shifts to the prior closed bar and Freqtrade consumes the
@@ -2201,17 +2210,21 @@ def _archive_space(root, policy, slot, scope, *, published_start=None, replaceme
     campaign["split"]["windows"] = [dict(role="development", start=start_iso, end=end_iso)]
     universe = _read(root, market["universe"])
     matching = [event for event in universe["events"] if event["symbol"] == symbol]
-    if len(matching) != 1:
+    if not matching:
         raise ValueError("coarse_archive_market_pit")
-    event = matching[0]
-    known, effective = (datetime.fromisoformat(event[key].replace("Z", "+00:00"))
-                        for key in ("known_at", "effective_at"))
-    unavailable = None
-    if not event["eligible"] or known > start or effective > start:
-        unavailable = "MARKET_UNAVAILABLE_AT_WINDOW_START"
     # Partial warmup coverage is checked against each candidate's true
     # expression lookback, not the broader downloaded or engine warmup.
     universe["events"] = matching
+    rule = campaign["universe_rule"]
+    intervals, _ = generator._universe(universe, rule, [(start, end)], cutoff)
+    available = bool(intervals and intervals[0]["start"] == start_iso)
+    unavailable = None if available else "MARKET_UNAVAILABLE_AT_WINDOW_START"
+    observed, observed_source = min(
+        ((generator._time(event["known_at"]), event["known_at"])
+         for event in matching if event["eligible"] and all(event.get(key) == rule[key]
+                                                            for key in ("exchange", "market", "quote"))),
+        default=(start, start_iso),
+    )
     # Account for the complete archived funding pages and original warmup
     # before reading them, even though the SDK trades inside a shorter window.
     name = pair.replace("/", "_").replace(":", "_") + "-1h-funding_rate.json"
@@ -2245,8 +2258,8 @@ def _archive_space(root, policy, slot, scope, *, published_start=None, replaceme
                     data_snapshot=dict(sha256=data_sha, bar_duration="1h", available_start=iso(earliest),
                                        available_end=iso(coverage_end), source_ref=str(context / "ARCHIVE.json")))
     campaign["evaluator"]["sha256"] = history._generated_digest(evaluation)
-    universe["symbol_coverage"] = [dict(symbol=symbol, start=iso(max(earliest, known)), end=iso(coverage_end),
-        known_at=matching[0]["known_at"], data_sha256=data_sha, receipt_sha256=source_pin["sha256"])]
+    universe["symbol_coverage"] = [dict(symbol=symbol, start=iso(max(earliest, observed)), end=iso(coverage_end),
+        known_at=observed_source, data_sha256=data_sha, receipt_sha256=source_pin["sha256"])]
     generator._prepare(campaign, universe)
     history.pinned_sources(Path(history.__file__).resolve().parents[1], template["source_files"])
     with TemporaryDirectory() as folder:

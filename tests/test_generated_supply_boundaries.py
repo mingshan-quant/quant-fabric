@@ -5,6 +5,7 @@ are fixture-controlled. Pins, generator IDs, journals, CAS, quota recovery and
 cursor writes are the actual implementation. These are not throughput or
 economic measurements. expectedFailure names an open requirement, not a pass.
 """
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import gzip
@@ -1645,6 +1646,40 @@ class GeneratedSupplyBoundaries(unittest.TestCase):
         self.assertEqual(proof["reason"], "MARKET_UNAVAILABLE_AT_WINDOW_START")
         pin = supply.core.load(self.root / supply.REQUEST)["automatic_space"]
         self.assertEqual(supply._read(self.root, pin)["archive_slot"]["index"], 1)
+
+    def test_archive_preserves_entry_restriction_and_prior_eligible_days(self):
+        old, _, _ = self.ended_declaration()
+        source = self.archive_source("20261018", "20261102")
+        policy = supply.core.load(self.archive_policy(old, [source]))["generated_archive_supply"]
+        market = policy["markets"]["BTCUSDT"]
+        universe = supply._read(self.root, market["universe"])
+        previous = universe["events"][0]
+        timestamp = "2026-10-24T08:30:00Z"
+        universe["events"].append(dict(previous, eligible=False,
+                                       known_at="2026-10-23T00:00:00Z", effective_at=timestamp))
+        market["universe"] = self.fixture.pin(self.root / "freeze/pit-entry-restriction.json", universe)
+        space = supply._next_archive_space(self.root, policy, {}, "a" * 64)
+        profile, = space["profiles"]
+        frozen = supply._read(self.root, profile["universe"])
+        self.assertEqual(frozen["events"], universe["events"])
+        page = supply.generator.generate_page(supply._read(self.root, space["campaign"]), frozen, [], limit=2)
+        candidate = page["candidates"][0]
+        self.assertEqual(candidate["status"], "PROPOSED")
+        self.assertEqual(candidate["membership_intervals"], [
+            dict(symbol="BTCUSDT", start="2026-10-18T00:00:00Z", end=timestamp),
+        ])
+        settings = supply.from_candidate(candidate)
+        self.assertEqual(settings["entry_windows_ms"][0][1], supply._screen_milliseconds(timestamp))
+        prepared = supply._prepare(self.root, candidate, profile["templates"]["BTCUSDT"],
+                                   profile["source_cutoff"], space["campaign"]["sha256"], reserved=None,
+                                   scope="a" * 64)
+        plan = supply._read(self.root, prepared["inputs"]["plan"])
+        native, _ = supply.history._generated_return(plan, candidate["trial_id"])
+        self.assertEqual(native["entry_windows_ms"], settings["entry_windows_ms"])
+        broken = deepcopy(candidate)
+        broken["dependency_membership_intervals"][0]["end"] = "2026-10-25T00:00:00Z"
+        with self.assertRaisesRegex(ValueError, "historical_return_entry_membership_identity"):
+            supply.from_candidate(broken)
 
     def test_archive_point_in_time_eligibility_checks_warmup_and_effective_date(self):
         old, _, _ = self.ended_declaration()
