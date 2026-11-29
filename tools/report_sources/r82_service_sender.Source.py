@@ -2,7 +2,7 @@
 _REPORT_NATIVE_BINDING = {
     'schema': 'report_native_service_sdk_binding_v2',
     'role': 'RESERVED_REPORT_QQ_SENDER_ONLY_NOT_AGENT_OR_UPGRADE',
-    'sdk_root': '/opt/quant-fabric/06_services/hermes/hermes-v0.23.1-managed',
+    'sdk_root': '/opt/quant-fabric/06_services/hermes/hermes-v0.23.5-managed',
     'python': '/opt/quant-fabric/09_configs/hermes/tools/python-3.14.9+20261021-linux-x64/bin/python3.14',
     'hermes_home': '/opt/quant-fabric/09_configs/hermes',
     'job_id': 'fa3182fe5911',

@@ -496,10 +496,14 @@ def after(): return 'unchanged'
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
         self.assertEqual(M['external_dependency_state'],'CURRENT_DEPLOYED_SOURCE_READBACK')
         self.assertNotIn('capacity_reader',M['git_inputs'])
-        if M.get('source_update') == 'service_sender':
+        if M.get('source_update') in ('service_sender', 'service_sender_import_v1'):
             self.assertEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
-            self.assertEqual(M['git_inputs']['sender']['path'], 'tools/report_sources/r82_service_sender.Source.py')
+            self.assertEqual(M['git_inputs']['sender'],
+                             {'path': 'tools/report_sources/r82_service_sender.Source.py',
+                              'pin': B.pin(B.SENDER.read_bytes())})
+            if M.get('source_update') == 'service_sender_import_v1':
+                self.assertIs(M['sender_sdk_rebind'], True)
         elif M.get('source_update') == 'pm_link_identity_v1':
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e')
             self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])

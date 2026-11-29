@@ -232,7 +232,7 @@ def compose_paired_retirement(snapshot):
     return result
 
 
-def compose_service_sender(source, sender):
+def compose_service_sender(source, sender, *, sdk_only=False):
     """Rebind the installed sender to the selected Hermes SDK and interpreter."""
     assignments = []
     for body in (source, sender):
@@ -243,7 +243,7 @@ def compose_service_sender(source, sender):
         assignments.append(nodes[0])
     old, new = assignments
     before, after = ast.literal_eval(old.value), ast.literal_eval(new.value)
-    runtime_paths = {'sdk_root', 'python'}
+    runtime_paths = {'sdk_root'} if sdk_only else {'sdk_root', 'python'}
     need(before['schema'] == after['schema'] == 'report_native_service_sdk_binding_v2'
          and before.keys() == after.keys()
          and {k for k in before if before[k] != after[k]} == runtime_paths,
@@ -596,10 +596,14 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     elif update in ('service_sender', 'service_sender_import_v1'):
         ref = manifest['git_inputs']['sender']
         need(sender is not None and pin(sender) == ref['pin'], 'SENDER_SOURCE_PIN')
-        if update == 'service_sender_import_v1':
+        if update == 'service_sender':
+            operating = compose_service_sender(operating, sender)
+        else:
             need(ref.get('path') == SENDER.relative_to(ROOT).as_posix(), 'SENDER_SOURCE_PATH')
-        operating = (compose_service_sender(operating, sender) if update == 'service_sender'
-                     else compose_service_sender_import(operating, sender))
+            operating = compose_service_sender_import(operating, sender)
+            if 'sender_sdk_rebind' in manifest:
+                need(manifest['sender_sdk_rebind'] is True, 'SENDER_SDK_REBIND_FLAG')
+                operating = compose_service_sender(operating, sender, sdk_only=True)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
     elif update == 'pm_link_identity_v1':
@@ -730,6 +734,8 @@ def main(argv=None):
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
         'sender_pm_identity_changed': manifest.get('source_update') == 'pm_link_identity_v1',
         'sender_import_changed': manifest.get('source_update') == 'service_sender_import_v1',
+        'sender_sdk_changed': manifest.get('source_update') == 'service_sender_import_v1'
+                              and manifest.get('sender_sdk_rebind') is True,
         'scheduled_pm_dependency': scheduled_pm_dependency(result['generations/new/operating_report.py']),
         'Root_service_or_sender_calls': 0,
         'field_adoption_or_natural_daily': 'NOT_CLAIMED'}

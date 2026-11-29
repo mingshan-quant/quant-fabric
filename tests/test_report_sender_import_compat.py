@@ -213,6 +213,15 @@ class SenderImportCompatibility(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'FIXED_OPERATING_OUTPUT_PIN'):
             B.build(captured, B.ADDON.read_bytes(), shim, manifest, sender=SENDER)
 
+    def test_sdk_only_rebind_preserves_job_and_actual_interpreter(self):
+        old = SENDER.replace(b'hermes-v0.23.5-managed', b'hermes-v0.23.1-managed')
+        self.assertEqual(B.compose_service_sender(old, SENDER, sdk_only=True), SENDER)
+        changed_python = SENDER.replace(b'/bin/python3.14', b'/bin/python3.13')
+        changed_job = SENDER.replace(b'fa3182fe5911', b'another-job')
+        for changed in (changed_python, changed_job):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, 'SERVICE_SENDER_RUNTIME_ONLY'):
+                B.compose_service_sender(old, changed, sdk_only=True)
+
 
 if __name__ == '__main__':
     unittest.main()
