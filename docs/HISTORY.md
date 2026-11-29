@@ -30,6 +30,7 @@
 
 | 仍需定位的内容 | 原处与边界 |
 |---|---|
-| 11/06回撤前源、11/12取代关系及10月工程预算 | [原摘句](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7250658418)与[采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)同读。前者是历史候选；工程预算不由交易条款自动取代，原数额不证明当前实载，未独立见原会话的来源关系仍UNKNOWN。 |
+| 现行目标、授权、暂停及修订的原句来源 | [11月原句摘录](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7250658418)与[后续直接原句及修订关系](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)同读，按SOP总则第2、7项核范围。11/23五项中的原话保留范围由11/29新令修订，其余未撤授权与边界继续有效；转述、起草关系与当前实际加载缺证不补猜。 |
+| 11/06回撤前源、11/12取代关系及10月工程预算 | [原摘句](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7250658418)与[采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)同读。其中旧数额及已取代条款仅作历史取证；工程预算不由交易条款自动取代，原数额不证明当前实载，未独立见原会话的来源关系仍UNKNOWN。 |
 | 11/28同账户划转、币安现货/合约及Hub职责的来源 | [PR849原话转存](https://github.com/aba415319ming/quant-fabric/pull/849#issuecomment-7241819311)。保Claude云会话语音转存身份，不冒别席独立取得原会话；账户内划转不扩大为对外提现。 |
 | 历史经验原件定位及六处适用条件修正 | [旧整理稿](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251153309)与[原审7采用纠正](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7251562934)。原稿不是最终规则，R335/R395/R322/R267/BACKUP/R275差额沿原项采用修正；原日期缺证、未验后效仍保原状态。 |
