@@ -195,7 +195,52 @@ class ProductScopeTest(TestCase):
         self.assertEqual([item[2] for item in requests], [wallet.WALLET_BALANCE, products.FUNDING_QUERY])
         self.assertEqual(len(raw["sources"]), 2)
 
-    def observe(self, block=False, move=False, empty_products=False, earn=False, overrides=None, funding=False):
+    def test_dual_reads_bounded_all_status_page_with_private_original(self):
+        settled = dict(id="private-settled", purchaseStatus="SETTLED", subscriptionAmount="123.456")
+        result, requests, raw = self.observe(dual=True, overrides={
+            products.DUAL_POSITIONS: {"list": [settled], "total": 1},
+        })
+        self.assertEqual(result["status"], "OBSERVED")
+        self.assertEqual(result["scope"], "CURRENT_DUAL_INVESTMENT_ONLY")
+        self.assertEqual(result["whole_account_valuation"], "UNKNOWN")
+        self.assertFalse(result["reads"]["summary_before"]["summary_nonzero"])
+        self.assertEqual(result["reads"]["positions"]["ongoing_rows"], 0)
+        self.assertEqual(requests, [
+            ("GET", "api.binance.com", products.DUAL_ACCOUNT, {}),
+            ("GET", "api.binance.com", products.DUAL_POSITIONS, {"pageIndex": ["1"], "pageSize": ["100"]}),
+            ("GET", "api.binance.com", products.DUAL_ACCOUNT, {}),
+        ])
+        self.assertEqual(len(raw["sources"]), 3)
+        for private in ("123.456", "private-settled", "body_base64", "SYNTHETIC_KEY"):
+            self.assertNotIn(private, json.dumps(result))
+
+    def test_dual_unknown_when_summary_moves_or_ongoing_rows_disagree(self):
+        row = dict(id="private", purchaseStatus="REFUNDING", subscriptionAmount="123.456")
+        orders = {products.DUAL_POSITIONS: {"list": [row], "total": 1}}
+        blocked, _, _ = self.observe(dual=True, overrides=orders)
+        self.assertEqual(blocked["reason"], "ACCOUNT_REPORT_DUAL_SCOPE_DISAGREES")
+        orders[products.DUAL_ACCOUNT] = {"totalAmountInBTC": "0.001", "totalAmountInUSDT": "123.456"}
+        positive, _, _ = self.observe(dual=True, overrides=orders)
+        self.assertEqual(positive["status"], "OBSERVED")
+        self.assertEqual(positive["reads"]["positions"]["ongoing_rows"], 1)
+        moved, _, _ = self.observe(dual=True, move=True)
+        self.assertEqual(moved["reason"], "ACCOUNT_REPORT_DUAL_SUMMARY_MOVED")
+
+    def test_dual_denial_incomplete_and_invalid_pages_do_not_report_zero(self):
+        denied, requests, raw = self.observe(dual=True, block=True)
+        self.assertEqual(denied["status"], "PARTIAL")
+        self.assertEqual(denied["reads"]["positions"]["venue_code"], -2015)
+        self.assertEqual(denied["reads"]["summary_after"]["status"], "NOT_REQUESTED")
+        self.assertEqual(len(requests), len(raw["sources"]))
+        self.assertEqual(len(requests), 2)
+        for page in ({"list": [], "total": 1}, {"list": [], "total": True},
+                     {"list": [dict(id="x", purchaseStatus="UNRECOGNIZED", subscriptionAmount="1")], "total": 1}):
+            with self.subTest(page=page):
+                result, _, _ = self.observe(dual=True, overrides={products.DUAL_POSITIONS: page})
+                self.assertEqual(result["status"], "PARTIAL")
+                self.assertNotIn("ongoing_rows", result["reads"]["positions"])
+
+    def observe(self, block=False, move=False, empty_products=False, earn=False, overrides=None, funding=False, dual=False):
         requests = []
         clean = {"assets": [{"asset": "USDT", "walletBalance": "123.456", "unrealizedProfit": "0",
                               "marginBalance": "123.456"}]}
@@ -213,6 +258,8 @@ class ProductScopeTest(TestCase):
                                                 "totalAmount": "123.456"}], "total": 1},
             products.EARN_LOCKED: {"rows": [], "total": 0},
             products.FUNDING_QUERY: [],
+            products.DUAL_ACCOUNT: {"totalAmountInBTC": "0", "totalAmountInUSDT": "0"},
+            products.DUAL_POSITIONS: {"list": [], "total": 0},
         })
         envelopes.update(overrides or {})
 
@@ -237,20 +284,27 @@ class ProductScopeTest(TestCase):
                 raise HTTPError(request.full_url, 403, "", {}, BytesIO(b'{"code":-2015}'))
             if block and url.path == products.EARN_FLEXIBLE:
                 raise HTTPError(request.full_url, 400, "", {}, BytesIO(b'{"code":-2015}'))
+            if block and url.path == products.DUAL_POSITIONS:
+                raise HTTPError(request.full_url, 400, "", {}, BytesIO(b'{"code":-2015}'))
             if move and url.path == wallet.FUTURES_ACCOUNT and len(requests) == 6:
                 return Response(b'{"assets":[{"asset":"USDT","walletBalance":"124","unrealizedProfit":"0","marginBalance":"124"}]}')
             if move and url.path == products.EARN_ACCOUNT and len(requests) == 4:
                 return Response(json.dumps(dict(earn_summary, totalAmountInUSDT="99")).encode())
+            if move and url.path == products.DUAL_ACCOUNT and len(requests) == 3:
+                return Response(b'{"totalAmountInBTC":"0", "totalAmountInUSDT":"1"}')
             return Response(json.dumps(envelopes[url.path]).encode())
 
         with patch.object(venue, "load_protected", return_value={"key": "SYNTHETIC_KEY", "secret": "fixture"}):
-            reader_type = products.FundingReads if funding else products.EarnReads if earn else products.ProductReads
+            reader_type = (products.DualInvestmentReads if dual else products.FundingReads if funding else
+                           products.EarnReads if earn else products.ProductReads)
             reader = reader_type("/fixture", opener=SimpleNamespace(open=respond))
             old = venue.BinanceReads("/fixture", opener=SimpleNamespace(open=respond))
             with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
-                old.read(products.FUNDING_QUERY if funding else products.EARN_ACCOUNT if earn else products.CROSS)
+                old.read(products.DUAL_ACCOUNT if dual else products.FUNDING_QUERY if funding else
+                         products.EARN_ACCOUNT if earn else products.CROSS)
             with self.assertRaisesRegex(venue.ReadError, "live_read_parameters"):
-                reader.read(products.FUNDING_QUERY if funding else products.EARN_LOCKED if earn else products.ISOLATED,
+                reader.read(products.DUAL_POSITIONS if dual else products.FUNDING_QUERY if funding else
+                            products.EARN_LOCKED if earn else products.ISOLATED,
                             {"symbols": "ETHUSDT"})
             if funding:
                 with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
@@ -258,13 +312,19 @@ class ProductScopeTest(TestCase):
             if earn:
                 with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
                     reader.read("/sapi/v1/simple-earn/flexible/subscribe")
+            if dual:
+                with self.assertRaisesRegex(venue.ReadError, "live_read_endpoint"):
+                    reader.read("/sapi/v1/dci/product/subscribe")
+                with self.assertRaisesRegex(venue.ReadError, "live_read_parameters"):
+                    reader.read(products.DUAL_POSITIONS, {"status": "PURCHASE_SUCCESS"})
         selected = "f" * 64
         bound = (reader, {"run_id": "fixture"}, lambda root: (None, None, "same"), "same", "reader-pin")
         with TemporaryDirectory() as isolated, patch.object(wallet, "PRIVATE_ROOT", Path(isolated)), \
                 patch.object(wallet.os, "fstat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40700)), \
                 patch.object(wallet.os, "geteuid", return_value=0), \
                 patch.object(wallet, "_reader_for", return_value=bound):
-            collect = products.collect_funding if funding else products.collect_earn if earn else products.collect
+            collect = (products.collect_dual_investment if dual else products.collect_funding if funding else
+                       products.collect_earn if earn else products.collect)
             result = collect(selected)
             path = Path(result["private_original"]["path"])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
