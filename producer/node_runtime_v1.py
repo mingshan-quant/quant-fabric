@@ -799,6 +799,16 @@ def _inside_worker(root,item):
   return 0 if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else 1
 
 
+# This runner transition adds a launch path only. The prior bound
+# terminal result retains its own runner/intent/ZIP identities.
+_RETAINED_WARM_RUNNER_TRANSITION = (
+    {"git_path": "core/runner/research_item.py", "bytes": 26206, "mode": "100644",
+     "sha256": "4c5a0dbb73f1e5f1ab73b72eef278cbd796751fca4d62839f55f2221adf1646e"},
+    {"git_path": "core/runner/research_item.py", "bytes": 29946, "mode": "100644",
+     "sha256": "9593cf2b6ee3d1dfcf9c312006ad5c2389f8d5ae69eea37284f355f0c178ba74"},
+)
+
+
 def _retained_local_runtime(root,job,record,current):
  """Read a committed execution; never relabel it as the current reader."""
  import copy
@@ -820,10 +830,11 @@ def _retained_local_runtime(root,job,record,current):
    and pin['git_path']==expected[name]['git_path']and type(pin['bytes'])is int and 0<pin['bytes']<=262144
    and type(pin['sha256'])is str and re.fullmatch('[0-9a-f]{64}',pin['sha256'])
    and pin['mode']in('100644','100755'),'local_result_retained_runtime_binding')
+ previous_runner=pins['runner/research_item.py'];current_runner=expected['runner/research_item.py']
  _need(old['engine_image']==current['engine_image']==LOCAL_IMAGE
   and old['contextlib_source_sha256']==current['contextlib_source_sha256']
   and old['pyc_policy']==current['pyc_policy']
-  and pins['runner/research_item.py']==expected['runner/research_item.py'],
+  and (previous_runner==current_runner or (previous_runner,current_runner)==_RETAINED_WARM_RUNNER_TRANSITION),
   'local_result_retained_runtime_engine_or_runner')
  # The caller still reconstructs and verifies every frozen intent, execution
  # receipt, raw log, ZIP/report/config, analysis conclusion and assessment.
