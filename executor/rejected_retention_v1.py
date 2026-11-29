@@ -205,7 +205,7 @@ def _safe_path(path, *, directory=False):
     return p
 
 
-def _read_original(path, maximum, *, allow_empty=False):
+def _read_original(path, maximum, *, allow_empty=False, sync=False):
     p = _safe_path(path)
     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
     try:
@@ -217,6 +217,8 @@ def _read_original(path, maximum, *, allow_empty=False):
             raw = f.read(maximum + 1)
         if len(raw) != s.st_size:
             raise ContractError("retention_backup_size")
+        if sync:
+            os.fsync(fd)
         return raw
     finally:
         os.close(fd)
@@ -267,9 +269,12 @@ def _write_recovery(directory, digest, raw, expected_hash):
         os.link(temporary, target, follow_symlinks=False)
         temporary.unlink()
         _fsync_dir(directory)
-    saved = _read_original(target, len(raw))
+    # A complete existing copy may have survived flush but not file fsync.
+    # Synchronize the same descriptor used for readback before retiring SQL.
+    saved = _read_original(target, len(raw), sync=True)
     if saved != raw or sha256(saved) != expected_hash:
         raise ContractError("retention_backup_hash")
+    _fsync_dir(directory)
     return target
 
 
