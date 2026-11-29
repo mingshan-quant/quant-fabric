@@ -186,6 +186,8 @@ def main(argv=None):
                    help="research runtime whose reserved (frozen validation) windows the panel must not touch")
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
     p.add_argument("--draws", type=int, default=0)
+    p.add_argument("--null-stop", type=int, default=0,
+                   help="Besag-Clifford early stop after this many null maxima reach the best (0: draw all)")
     p.add_argument("--fee-bps", type=float, default=15.0)
     p.add_argument("--capital", type=float, default=600.0)
     p.add_argument("--min-n", type=int, default=30)
@@ -208,9 +210,13 @@ def main(argv=None):
         # a coordinate that never rebalanced is reported, never ranked (Main 7249909715 on #875)
         done = [r for r in rows if r["status"] == "COMPLETE"]
         out["best"] = max(done, key=lambda r: r["net_usdt"]) if done else None
-        if a.draws:
+        if a.draws and a.null_stop:
+            out["verdict"], out["null_rank_p"], out["null_draws_used"] = V.family_verdict_sequential(
+                ms, opn, close, qvol, funding, grid, rows, max_draws=a.draws, stop_after=a.null_stop, seed=1, **kw)
+        elif a.draws:
             null = V.family_max_null(ms, opn, close, qvol, funding, grid, draws=a.draws, seed=1, **kw)
             out["verdict"], out["null_rank_p"] = V.family_verdict(rows, null)
+            out["null_draws_used"] = a.draws
         out["rows"] = rows
     print(json.dumps(out, default=lambda x: None if isinstance(x, float) and not math.isfinite(x) else float(x)))
     return 0

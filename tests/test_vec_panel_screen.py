@@ -235,3 +235,20 @@ def test_family_verdict_uses_rank_p_value_with_ties_against_observation():
     assert v.family_verdict(rows(1e9), [0.0] * 19)[0] == "BEATS"   # 1/20 == .05
     idle = [dict(net_usdt=0.0, status="NO_REBALANCE")]
     assert v.family_verdict(idle, [0.0] * 19) == ("UNKNOWN", None)  # zero rebalances are never ranked
+
+
+def test_sequential_null_stops_early_on_noise_and_runs_full_on_signal():
+    grid = [("mom", L, 0, 24, 0.2) for L in (24, 72)]
+    for drift, expect_full in ((0.0, False), (0.002, True)):
+        data = v.synthetic(T=2500, N=24, drift_signal=drift, gaps=False)
+        kw = dict(start=400, end=data[1].shape[0] - 1, capital=600, fee_bps=15)
+        rows = v.screen(*data, grid, **kw)
+        verdict, p, used = v.family_verdict_sequential(*data, grid, rows, max_draws=39, stop_after=3, seed=1, **kw)
+        if expect_full:
+            assert used == 39 and verdict == "BEATS" and p <= 0.05
+        else:
+            assert used < 39 and verdict == "NOT" and p > 0.05
+        # same draws as the full null when nothing stops it early
+        full = v.family_verdict(rows, v.family_max_null(*data, grid, draws=39, seed=1, **kw))
+        if expect_full:
+            assert full == (verdict, p)

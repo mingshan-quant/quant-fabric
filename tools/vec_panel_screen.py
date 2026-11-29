@@ -194,6 +194,35 @@ def family_verdict(rows, null, alpha=0.05):
     return ("BEATS" if p <= alpha else "NOT"), p
 
 
+def family_verdict_sequential(ms, opn, close, qvol, funding, grid, rows, *, max_draws, stop_after, seed,
+                              alpha=0.05, **kw):
+    """Same null as family_max_null, drawn one at a time with the Besag-Clifford (1991) stop.
+
+    Drawing stops once `stop_after` null family maxima reach the observed best; then p = h / n.
+    Otherwise all `max_draws` are drawn and p = (1 + h) / (B + 1) as family_verdict. Both are valid
+    Monte-Carlo p-values; a family that is clearly null stops after roughly stop_after / p draws,
+    so the expensive full null is spent only on families that look like signal.
+    Returns (verdict, p, draws_used). Any UNKNOWN coordinate or draw -> ("UNKNOWN", None, n).
+    """
+    traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
+    if any(r["net_usdt"] is None for r in rows) or not traded or stop_after < 1:
+        return "UNKNOWN", None, 0
+    best, rng, h, n = max(traded), np.random.default_rng(seed), 0, 0
+    while n < max_draws:
+        keys = rng.random(opn.shape)
+        drawn = screen(ms, opn, close, qvol, funding, grid, keys=keys, **kw)
+        done = [r["net_usdt"] for r in drawn if r["status"] == "COMPLETE"]
+        n += 1
+        if any(r["net_usdt"] is None for r in drawn) or not done:
+            return "UNKNOWN", None, n
+        h += max(done) >= best
+        if h >= stop_after:
+            p = h / n
+            return ("BEATS" if p <= alpha else "NOT"), p, n
+    p = (1 + h) / (max_draws + 1)
+    return ("BEATS" if p <= alpha else "NOT"), p, n
+
+
 def synthetic(T=6000, N=40, seed=0, drift_signal=0.0, gaps=True):
     rng = np.random.default_rng(seed)
     mkt = rng.normal(0, 0.006, T)
