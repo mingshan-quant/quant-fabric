@@ -108,6 +108,43 @@ class PublicFixture:
 
 
 class Acquisition(unittest.TestCase):
+    def test_closed_day_public_originals_resume_without_publishing_a_gap(self):
+        start = P.clock('2026-11-28T00:00:00Z')
+        end = start + 86_400_000
+        now = datetime(2026, 11, 29, 0, 0, 5, tzinfo=timezone.utc)
+        calls = []
+        gap = True
+
+        def market(url):
+            query = parse_qs(urlsplit(url).query)
+            symbol, = query['symbol']
+            self.assertEqual(query['startTime'], [str(start)])
+            self.assertEqual(query['endTime'], [str(end - 1)])
+            calls.append((symbol, urlsplit(url).path))
+            if urlsplit(url).path.endswith('/fundingRate'):
+                return P.canonical([dict(symbol=symbol, fundingTime=start+5, fundingRate='0.0001',
+                                         markPrice='100', rateType='Regular'),
+                                    dict(symbol=symbol, fundingTime=start+5, fundingRate='0.001',
+                                         markPrice='100', rateType='Special')])
+            hours = range(23 if gap and symbol=='SOLUSDT' else 24)
+            return P.canonical([[t,'100','101','99','100','0',t+3_600_000-1,'0',0,'0','0','0']
+                                for t in (start + h*3_600_000 for h in hours)])
+
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            result=P.collect_closed_day(root,'2026-11-28',['ETHUSDT','SOLUSDT'],read=market,now=now)
+            self.assertFalse(result['complete']);self.assertEqual(result['symbols']['SOLUSDT']['state'],'DEFERRED')
+            assets=root/'closed-days/2026-11-28'
+            self.assertFalse((assets/'SOLUSDT.json').exists())
+            eth=assets/'ETHUSDT.json'; original=eth.read_bytes()
+            gap=False;calls.clear()
+            result=P.collect_closed_day(root,'2026-11-28',['ETHUSDT','SOLUSDT'],read=market,now=now)
+            self.assertTrue(result['complete']);self.assertEqual([s for s,_ in calls],['SOLUSDT']*3)
+            self.assertEqual(eth.read_bytes(),original)
+            with self.assertRaisesRegex(ValueError,'pit_day_not_closed_utc'):
+                P.collect_closed_day(root,'2026-11-29',['ETHUSDT'],read=market,now=now)
+            self.assertEqual(json.loads(original)['originals']['fundingRate']['rows'],2)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()/'inputs'

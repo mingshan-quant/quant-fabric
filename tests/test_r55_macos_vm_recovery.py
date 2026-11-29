@@ -49,9 +49,8 @@ from hashlib import sha256
 from pathlib import Path
 assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
 assert sys.argv[3:10] == ['collect', '--files', '1', '--workers', '1', '--batches', '2']
-assert sys.argv[10]=='--host-receipt' and sys.argv[12]=='--host-attempt'
-receipt=Path(sys.argv[11])
-attempt=sys.argv[13]
+receipt=Path(sys.argv[sys.argv.index('--host-receipt')+1])
+attempt=sys.argv[sys.argv.index('--host-attempt')+1]
 def publish(code,result=None):
     body={'attempt':attempt,'exit_code':code}
     if result is not None: body['result']=result
@@ -72,11 +71,18 @@ path=manifest.with_suffix('.new')
 path.write_text(json.dumps(value))
 os.replace(path, manifest)
 status = 'RETRYABLE_ERROR' if value.get('error') else 'ACQUIRED'
-publish(0,{'batches':[{status:1}, {status:1}],
+result={'batches':[{status:1}, {status:1}],
            'manifest_before_sha256':sha256(before).hexdigest(),
            'manifest_after_sha256':sha256(manifest.read_bytes()).hexdigest(),
            'tasks':{'ACQUIRED':value['acquired'],'PENDING':limit-value['acquired'],
-                    'RETRYABLE_ERROR':int(bool(value.get('error')))}})
+                    'RETRYABLE_ERROR':int(bool(value.get('error')))}}
+if '--closed-day' in sys.argv:
+    day=sys.argv[sys.argv.index('--closed-day')+1]
+    symbols=sys.argv[sys.argv.index('--closed-day-symbols')+1:sys.argv.index('--host-receipt')]
+    ready=not (manifest.parent/'day-delay').exists()
+    result['closed_day']={'day':day,'complete':ready,'symbols':{
+        sym:{'state':'ACQUIRED' if ready else 'DEFERRED'} for sym in symbols}}
+publish(0,result)
 """)
   self.manifest=self.root/'manifest.json'
   self.manifest.write_text('{"acquired":0}')
@@ -124,6 +130,27 @@ publish(0,{'batches':[{status:1}, {status:1}],
   self.tick(resumed)
   self.assertIsNone(resumed.child)
   self.assertEqual(len(self.saved),updates)
+
+ def test_closed_day_advances_after_drained_restart_without_changing_archive(self):
+  from datetime import datetime,timezone
+  self.manifest.write_text('{"acquired":4}')
+  self.policy['closed_day_feed']=dict(start_utc='2026-11-28',symbols=['ETHUSDT'])
+  self.now=datetime(2026,11,29,13,tzinfo=timezone.utc).timestamp()
+  delay=self.root/'day-delay';delay.touch()
+  job=self.monitor();self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-28')
+  self.assertFalse(self.state['pit_archive']['closed_day']['complete'])
+  self.assertEqual(self.state['pit_archive']['phase'],'WAIT_NEXT_AFTER_ERROR')
+  delay.unlink();self.now+=120
+  job=self.monitor();self.tick(job);self.finish(job)
+  prior=self.state['pit_archive']['last']
+  self.assertTrue(self.state['pit_archive']['closed_day']['complete'])
+  self.assertEqual(self.state['pit_archive']['phase'],'DRAINED')
+  self.now+=120;self.tick(job);self.assertIsNone(job.child)
+  self.now=datetime(2026,11,30,0,0,3,tzinfo=timezone.utc).timestamp()
+  job=self.monitor();self.tick(job);self.finish(job)
+  self.assertEqual(self.state['pit_archive']['closed_day']['day'],'2026-11-29')
+  self.assertEqual(self.state['pit_archive']['last']['after'],prior['after'])
 
  def test_pause_and_busy_lock_back_off_without_repeated_reads_of_control(self):
   self.manifest.write_text('{"acquired":0,"error":true}')

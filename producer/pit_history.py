@@ -11,8 +11,8 @@ Official format: https://github.com/binance/binance-public-data
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
 import csv
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 import fcntl
 import gzip
 import hashlib
@@ -382,7 +382,91 @@ def _download_archive(key, read):
         return error
 
 
-def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1, batches=1, record=None):
+def _validate_closed_day(raw, kind, symbol, left, right):
+    rows = json.loads(raw)
+    if type(rows) is not list or not rows:
+        raise ValueError('pit_day_no_original_rows')
+    hour = 3_600_000
+    if kind == 'fundingRate':
+        # One short page (limit 200) is complete for the requested range.
+        clocks = []
+        for row in rows:
+            if (type(row) is not dict or row.get('symbol') != symbol
+                    or type(row.get('fundingTime')) is not int or not left <= row['fundingTime'] < right
+                    or row.get('rateType') not in ('Regular', 'Special')
+                    or not Decimal(row['fundingRate']).is_finite() or not Decimal(row['markPrice']).is_finite()
+                    or Decimal(row['markPrice']) <= 0):
+                raise ValueError('pit_day_settlement_original')
+            clocks.append((row['fundingTime'], row['rateType']))
+        if len(rows) >= 200 or len(set(clocks)) != len(rows) or sorted(t for t, _ in clocks) != [t for t, _ in clocks]:
+            raise ValueError('pit_day_settlement_coverage')
+    else:
+        stamps = range(left, right, hour)
+        if len(rows) != len(stamps):
+            raise ValueError('pit_day_candle_coverage')
+        for stamp, row in zip(stamps, rows):
+            if (type(row) is not list or len(row) != 12 or type(row[0]) is not int or row[0] != stamp
+                    or type(row[6]) is not int or row[6] != stamp + hour - 1):
+                raise ValueError('pit_day_candle_clock')
+            opened, high, low, close, volume = map(Decimal, row[1:6])
+            if (not all(v.is_finite() for v in (opened, high, low, close, volume))
+                    or not 0 < low <= min(opened, close) <= max(opened, close) <= high or volume < 0):
+                raise ValueError('pit_day_candle_values')
+    return len(rows)
+
+
+def _closed_day(folder, day, symbols, read, *, now=None):
+    now = datetime.now(timezone.utc) if now is None else now
+    if (not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day) or now.tzinfo is None
+            or date.fromisoformat(day) >= now.astimezone(timezone.utc).date()):
+        raise ValueError('pit_day_not_closed_utc')
+    if not symbols or len(set(symbols)) != len(symbols) or any(not SYMBOL.fullmatch(s) for s in symbols):
+        raise ValueError('pit_day_symbols')
+    left = clock(day + 'T00:00:00Z')
+    right = left + 86_400_000
+    statuses = {}
+    for symbol in symbols:
+        target = folder / 'closed-days' / day / (symbol + '.json')
+        expected = dict(schema='QF_PIT_CLOSED_DAY_V1', symbol=symbol, start_ms=left, end_ms=right)
+        if target.exists():
+            receipt = json.loads(target.read_bytes())
+            if (receipt.get('identity') != expected or set(receipt.get('originals', {})) != set(KINDS)):
+                raise ValueError('pit_day_receipt_identity')
+            for kind, pin in receipt['originals'].items():
+                if (_validate_closed_day(pinned(pin), kind, symbol, left, right) != pin['rows']):
+                    raise ValueError('pit_day_receipt_rows')
+            statuses[symbol] = {'state': 'ACQUIRED', 'reused': True}
+            continue
+        pins = {}
+        for kind in KINDS:
+            query = dict(symbol=symbol, startTime=left, endTime=right-1, limit=200 if kind == 'fundingRate' else 24)
+            if kind != 'fundingRate':
+                query['interval'] = '1h'
+            url = 'https://fapi.binance.com/fapi/v1/' + kind + '?' + urllib.parse.urlencode(query)
+            try:
+                raw = read(url)
+                count = _validate_closed_day(raw, kind, symbol, left, right)
+            except (ValueError, TypeError, InvalidOperation, KeyError, OSError) as error:
+                statuses[symbol] = dict(state='DEFERRED', kind=kind, error=type(error).__name__,
+                                        http_status=getattr(error, 'code', None))
+                # A rate-limit response applies to the venue, not just this symbol.
+                if getattr(error, 'code', None) in (418, 429):
+                    return dict(day=day, complete=False, symbols=statuses)
+                break
+            pins[kind] = dict(original(folder, raw, '.json'), rows=count, url=url)
+        else:
+            atomic(target, dict(identity=expected, originals=pins, qualification='NOT_GRANTED'))
+            statuses[symbol] = {'state': 'ACQUIRED', 'reused': False}
+    return dict(day=day, complete=all(row['state'] == 'ACQUIRED' for row in statuses.values()), symbols=statuses)
+
+
+def collect_closed_day(root, day, symbols, *, read=read_url, now=None):
+    with locked(root) as folder:
+        return _closed_day(folder, day, symbols, read, now=now)
+
+
+def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=1, batches=1, record=None,
+            closed_day=None, closed_day_symbols=None):
     """Run a bounded number of batches, committing each to the original manifest."""
     if type(files) is not int or files < 1:
         raise ValueError('pit_file_budget')
@@ -397,18 +481,21 @@ def collect(root, *, files=8, symbols=None, retry=False, read=read_url, workers=
     reports = []
     with locked(root) as folder:
         path = folder / 'manifest.json'
+        daily = None if closed_day is None else _closed_day(folder, closed_day, closed_day_symbols, read)
         before = digest(path.read_bytes()) if batches > 1 else None
         for _ in range(batches):
             result, outcomes = _collect_batch(folder, files=files, symbols=symbols, retry=retry,
                                               read=read, workers=min(workers, files),
                                               group_markets=record is not None)
             if batches == 1:
-                return result
+                return result if daily is None else dict(result, closed_day=daily)
             reports.append(outcomes)
             if outcomes.get('RETRYABLE_ERROR') or sum(outcomes.values()) < files:
                 break
         after = digest(path.read_bytes())
         report = dict(result, batches=reports, manifest_before_sha256=before, manifest_after_sha256=after)
+        if daily is not None:
+            report['closed_day'] = daily
         if record is not None:
             record(report)
         return report
@@ -810,6 +897,8 @@ def main():
     download.add_argument('--batches', type=int, default=1)
     download.add_argument('--host-receipt', type=Path, help=argparse.SUPPRESS)
     download.add_argument('--host-attempt', help=argparse.SUPPRESS)
+    download.add_argument('--closed-day', help=argparse.SUPPRESS)
+    download.add_argument('--closed-day-symbols', nargs='+', help=argparse.SUPPRESS)
     download.add_argument('--symbols', nargs='+')
     download.add_argument('--retry', action='store_true')
     sub.add_parser('status')
@@ -839,8 +928,11 @@ def main():
                 atomic(receipt, dict(attempt=args.host_attempt, exit_code=0, result=report))
 
         try:
+            if (args.closed_day is None) != (args.closed_day_symbols is None):
+                parser.error('pit_closed_day_arguments')
             result = collect(args.root, files=args.files, symbols=args.symbols, retry=args.retry,
-                             workers=args.workers, batches=args.batches, record=record)
+                             workers=args.workers, batches=args.batches, record=record,
+                             closed_day=args.closed_day, closed_day_symbols=args.closed_day_symbols)
         except AcquisitionBusy as error:
             if receipt is not None:
                 atomic(receipt, dict(attempt=args.host_attempt, exit_code=75))
