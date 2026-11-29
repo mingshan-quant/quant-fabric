@@ -519,7 +519,7 @@ def _prune_finished_stage_dirs(stage):
     try:os.close(fd)
     except OSError as error:diagnostic(error,'close')
 
-def _original_api_stage(root,job,execution,core,tag,interval):
+def _original_api_stage(root,job,execution,core,tag,interval,*,backtest_launcher=None):
  import copy,resource
  import supply_core as S
  from producer import runtime_context_v1 as R
@@ -543,6 +543,7 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  try:
   for key,value in spec['data_context'].items():setattr(core,key,copy.deepcopy(value))
   options={'on_running':running}
+  if backtest_launcher is not None:options['backtest_launcher']=backtest_launcher
   if h9 or configured and analysis:options['auxiliary_limits']=copy.deepcopy(spec['core_invocation']['auxiliary_limits'])
   original=core.run_freqtrade(copy.deepcopy(spec['core_invocation']['argv']),tag,str(item),**options)
  finally:
@@ -741,8 +742,14 @@ def _inside_worker(root,item):
     recursive={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'})
   _check_local_result_engine(execution['plan'],record,R.engine_metadata())
   stages=_local_stages(job,core)
+  launcher=None
+  if (os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')=='1' and not h9 and configured_policy is None
+      and job.get('research_pair') is not None and not job.get('execution_pairs')
+      and job.get('research_funding_contract') is None):
+   launcher=core.warm_backtest_launcher()
+  options={'backtest_launcher':launcher}if launcher is not None else{}
   for tag,interval in stages:
-   row=_original_api_stage(root,job,execution,core,tag,interval);record['runs'].append(row)
+   row=_original_api_stage(root,job,execution,core,tag,interval,**options);record['runs'].append(row)
    if h9:record['native_h9_budget_observation']=_native_h9_usage(record,budget)
    if row['metrics']is None or h9 and not record['native_h9_budget_observation']['within_single_candidate_bound']:
     if h9:record['failed_stage']=tag
