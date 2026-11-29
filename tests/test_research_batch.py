@@ -246,6 +246,29 @@ class Clusters(unittest.TestCase):
             counts.add(frozenset(frozenset(g) for g in groups.values()))
         self.assertEqual(len(counts), 1)
 
+    def test_cluster_threshold_must_be_finite_and_in_unit_interval(self):
+        # Main 7262735871 on #906: -1 gave 1 group and NaN gave every path its own group, both exiting 0.
+        paths = [(1.0, "a", self.wk([1, 2, 3])), (0.5, "b", self.wk([3, 1, 2]))]
+        for bad in (-1, -0.01, 1.01, float("nan"), float("inf"), float("-inf"), "x", None):
+            with self.assertRaises(ValueError):
+                B.clusters(paths, bad)
+            with self.assertRaises(ValueError):
+                B.batch("/nonexistent", windows=[W1], pools=[POOL], **dict(KW, cluster_rho=bad))
+        base = ["--root", "/nonexistent", "--runtime", "/nonexistent", "--start", "2025-01-02T00:00:00Z",
+                "--end", "2025-01-03T12:00:00Z", "--pool", *POOL]
+        for bad in ("-1", "nan", "inf", "1.5"):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as e:
+                B.main(base + ["--cluster-rho", bad])
+            self.assertEqual(e.exception.code, 2)        # argparse refuses before runtime checks
+            self.assertIn("cluster_rho_", err.getvalue())
+        with self.assertRaises(SystemExit) as e:          # a valid value passes parsing, then the runtime check
+            B.main(base + ["--cluster-rho", "0.7"])
+        self.assertEqual(str(e.exception), "panel_runtime_without_research_configuration")
+        for ok in (0, 0.0, 0.7, 1, "0.7"):
+            self.assertEqual(B.valid_cluster_rho(ok), float(ok))
+        self.assertEqual(B.clusters(paths, 0.7)[0], B.clusters(paths)[0])
+
     def test_batch_reports_clusters_not_above_effective_tests(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t).resolve() / "inputs"

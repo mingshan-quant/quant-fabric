@@ -147,6 +147,25 @@ MONDAY = 4 * 86_400_000          # 1970-01-01 was a Thursday; UTC weeks start Mo
 MIN_WEEKS = 3                    # with two points every non-constant pair has |corr| = 1
 
 
+def valid_cluster_rho(value):
+    """The one check for the within-batch grouping threshold: a finite |corr| in [0, 1] (Main 7262735871 on
+    #906: -1 merged everything and NaN silently split everything, both exiting 0)."""
+    try:
+        rho = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("cluster_rho_not_a_number") from None
+    if not math.isfinite(rho) or not 0.0 <= rho <= 1.0:
+        raise ValueError("cluster_rho_outside_0_1")
+    return rho
+
+
+def _cluster_rho_arg(text):
+    try:
+        return valid_cluster_rho(text)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
 def clusters(paths, rho=0.7):
     """Within-batch redundancy groups of realized weekly PnL (a description of this batch, not net-new
     research and not scientific independence; rerunning the same batch yields the same groups).
@@ -158,6 +177,7 @@ def clusters(paths, rho=0.7):
     correlation is undecidable and the path opens its own group. Representatives are visited by
     (-net, key), so the grouping does not depend on input order. Returns (labels, weeks, decidable).
     """
+    rho = valid_cluster_rho(rho)
     weeks = sorted({(t - MONDAY) // WEEK for _, _, p in paths for t, _ in p})
     pos = {w: i for i, w in enumerate(weeks)}
     vecs = []
@@ -266,6 +286,7 @@ def _one(args):
 def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, draws=199, seed=1,
           fee_bps=5.0, capital=600.0, min_n=30, alpha=0.05, seen=(), workers=1, fdr="by",
           exact_settlements=None, cluster_rho=0.7):
+    cluster_rho_value = valid_cluster_rho(cluster_rho)  # refuse before any data is read
     grid = grid or V.default_grid()
     seen = set(seen)
     t0, c0 = time.perf_counter(), time.process_time()
@@ -309,7 +330,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                     by_window.setdefault(tuple(f["window"]), []).append(row)
     for rows_w in by_window.values():
         label, _, decidable = clusters([(r["net_usdt"], r["question_id"], r.get("trace", [])) for r in rows_w],
-                                       cluster_rho)
+                                       cluster_rho_value)
         for r, c in zip(rows_w, label):
             r["cluster"] = c
         n_clusters += len(set(label))
@@ -325,7 +346,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
                             effective_by_cost_coverage=by_cost,
                             coordinates=sum(len(f["rows"]) for f in families), effective_tests=len(effective),
                             net_new_effective=len(new), survivors_fdr=len(survivors), recorded=False,
-                            batch_window_clusters=n_clusters, cluster_rho=cluster_rho,
+                            batch_window_clusters=n_clusters, cluster_rho=cluster_rho_value,
                             cluster_windows_undecidable=undecidable),
                 fdr_power=power,
                 cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
@@ -360,7 +381,7 @@ def main(argv=None):
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--workers", type=int, default=1)
-    p.add_argument("--cluster-rho", type=float, default=0.7,
+    p.add_argument("--cluster-rho", type=_cluster_rho_arg, default=0.7,
                    help="|corr| of realized weekly PnL at or above which two coordinates share a within-batch group")
     p.add_argument("--fdr", choices=("by", "bh"), default="by",
                    help="by: valid under any dependence (default); bh: needs independence/PRDS")
