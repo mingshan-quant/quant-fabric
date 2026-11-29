@@ -1176,13 +1176,19 @@ class Backups(unittest.TestCase):
   def run_exported_capture(argv,**options):
    if 'qf.backup.purpose=capture' not in argv:return fake(argv,**options)
    source=argv[-1].replace("'/unsigned-source'",repr(str(unsigned)))
+   # Exercise the helper's terminal refusal without waiting the production budget.
+   wait="snapshot_boundary(Path(root)/'runtime',stage='unsigned_snapshot')"
+   self.assertEqual(source.count(wait),1)
+   source=source.replace(wait,"snapshot_boundary(Path(root)/'runtime',timeout=0,stage='unsigned_snapshot')")
    return subprocess.run([sys.executable,'-I','-B','-c',source],stdout=options['stdout'],
                          stderr=subprocess.PIPE,timeout=10)
   with (unsigned_runtime/'state/.core-snapshot-gate.lock').open('rb')as lock:
    import fcntl
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-   with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
-    self.archive(d,unsigned_journal=(unsigned,identity))
+   boundary=B.snapshot_boundary
+   with patch.object(B,'snapshot_boundary',side_effect=lambda root,*,stage:boundary(root,timeout=0,stage=stage)):
+    with self.assertRaisesRegex(B.Refusal,'WAIT_BUSY'):
+     self.archive(d,unsigned_journal=(unsigned,identity))
    busy=B.once(p,directory,run_exported_capture,unsigned_journal_volume='unsigned-vol')
   self.assertEqual((busy['state'],busy['reason']),('WAIT_BUSY','WAIT_BUSY'))
   report=(directory/'capture.stderr.raw').read_bytes()
@@ -1334,9 +1340,20 @@ class Backups(unittest.TestCase):
  def test_snapshot_waits_for_both_writers_and_blocks_new_cycle(self):
   source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
   entered=threading.Event();release=threading.Event();next_entered=threading.Event();errors=[]
+  archived=io.BytesIO()
+  meta=dict(files={},directories={},logical_bytes=0)
+  scope=dict(volume='unsigned-vol',created_at='stable-created-time')
   def backup():
    try:
-    with B.snapshot_boundary(runtime,timeout=3):entered.set();release.wait(3)
+    with tarfile.open(fileobj=archived,mode='w')as archive:
+     addfile=archive.addfile
+     def capture_line(info,body=None):
+      if info.name==B.UNSIGNED_JOURNAL:
+       entered.set()
+       self.assertTrue(release.wait(3))
+      return addfile(info,body)
+     with patch.object(archive,'addfile',side_effect=capture_line):
+      B.capture_unsigned_journal(archive,source,scope,meta,B.MINI_LIMITS)
    except Exception as e:errors.append(e)
   def next_writer():
    with L.snapshot_writes(runtime):next_entered.set()
@@ -1356,6 +1373,8 @@ class Backups(unittest.TestCase):
      if time.monotonic()>deadline:self.fail("backup did not acquire gate")
      time.sleep(.01)
     self.assertFalse(entered.is_set())
+    with (source/B.JOURNAL).open('ab')as writer:
+     writer.write(B.wire(dict(fixture='current_iteration_finished')))
     nxt=threading.Thread(target=next_writer);nxt.start()
     self.assertFalse(next_entered.is_set())
    finally:gate.close()
@@ -1363,6 +1382,10 @@ class Backups(unittest.TestCase):
    self.assertTrue(entered.wait(3));self.assertFalse(next_entered.is_set())
   finally:release.set();t.join(3);nxt.join(3)
   self.assertFalse(errors);self.assertTrue(next_entered.is_set())
+  journal=(source/B.JOURNAL).read_bytes()
+  with tarfile.open(fileobj=io.BytesIO(archived.getvalue()),mode='r:')as archive:
+   self.assertEqual(archive.extractfile(B.UNSIGNED_JOURNAL).read(),journal)
+  self.assertEqual(meta['files'][B.UNSIGNED_JOURNAL]['sha256'],B.sha(journal))
   with patch.object(B,"core_modules",return_value=(S,F)):
    out=io.BytesIO();B.capture_consistent(source,out)
   self.assertEqual(B.validate_archive(out.getvalue())["schema"],B.SCHEMA)
