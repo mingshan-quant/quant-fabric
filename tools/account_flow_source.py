@@ -57,7 +57,7 @@ def queries(start, end):
     )
 
 
-def page_result(body, rows_key, count_expected):
+def page_result(body, rows_key, count_expected, *, endpoint=None):
     """Describe the returned page, without asserting settlement-time coverage."""
     reported_total = None
     if rows_key is None:
@@ -68,6 +68,14 @@ def page_result(body, rows_key, count_expected):
             return dict(status="UNKNOWN", reason="ACCOUNT_FLOW_ENVELOPE")
         reported_total = body.get("total")
         rows = body.get(rows_key)
+        # These endpoints omit the list in their observed explicit zero-count envelopes.
+        if count_expected and type(reported_total) is int and reported_total == 0:
+            if endpoint == WALLET_TRANSFER and rows_key == "rows" and body == {"total": 0}:
+                rows = []
+            elif endpoint == FIAT_PAYMENTS and rows_key == "data" and body == {
+                "code": "000000", "message": "success", "total": 0, "success": True,
+            }:
+                rows = []
     if type(rows) is not list or len(rows) > PAGE_SIZE or any(type(row) is not dict for row in rows):
         return dict(status="UNKNOWN", reason="ACCOUNT_FLOW_ROWS")
     if count_expected and (type(reported_total) is not int or reported_total < len(rows)):
@@ -96,7 +104,8 @@ def collect(selected, start, end, *, bound_reader=None):
             continue
         before = len(reader.sources)
         try:
-            value = page_result(reader.read(endpoint, parameters), rows_key, count_expected)
+            value = page_result(reader.read(endpoint, parameters), rows_key, count_expected,
+                                endpoint=endpoint)
         except ReadError as error:
             reason = str(error)
             value = dict(status="UNKNOWN", reason=reason)
