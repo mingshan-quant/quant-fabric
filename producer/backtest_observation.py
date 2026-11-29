@@ -11,6 +11,7 @@ partial/adjusted open positions produce UNKNOWN rather than invented equity.
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal
+from functools import partial
 import hashlib
 import gzip
 import json
@@ -395,6 +396,19 @@ def observe_backtests(path, binding):
                 setattr(B.Backtesting, name, method)
 
 
+@contextmanager
+def precise_sdk_json_candles():
+    """Decode the frozen archive without moving a price across its exchange tick."""
+    from freqtrade.data.history.datahandlers import jsondatahandler
+
+    original = jsondatahandler.read_json
+    jsondatahandler.read_json = partial(original, precise_float=True)
+    try:
+        yield
+    finally:
+        jsondatahandler.read_json = original
+
+
 def run(path, binding):
     """Called only by Core.run_freqtrade's explicit, source-pinned extension."""
     import sys
@@ -402,8 +416,7 @@ def run(path, binding):
     if sys.argv[1:2] != ["backtesting"]:
         raise ValueError("observation_backtesting_only")
     decoder = nullcontext()
-    if 'generated_return_costs' in binding:
-        from producer.historical_return_strategy import precise_sdk_json_candles
+    if 'backtest_valuation_grid' in binding or 'generated_return_costs' in binding:
         decoder = precise_sdk_json_candles()
     with decoder, observe_backtests(path, binding):
         code = main(sys.argv[1:])
