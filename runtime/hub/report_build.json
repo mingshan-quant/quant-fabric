@@ -38,27 +38,27 @@
     "wallet_projection": {
       "path": "tools/report_sources/r55_wallet_overview.Source.py",
       "pin": {
-        "bytes": 11352,
-        "sha256": "bb0dae943b98a67d6e70886e833fd28506ac193cf5de31aff898800e9d549e83"
+        "bytes": 11009,
+        "sha256": "7cabf4b19a8fa7fd0c95f0426ac4b5016683a83b41736732bea37dd359f53b4f"
       }
     }
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "d042a566b315fd776dffe16673dbbae9ec6170a74f3a18791221ef5959045b09"
+      "sha256": "8d12c13dda88f3dfd0b2b3a89cac63fd8ed2af511bafd5052f72a8df59d1f297"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "e431546009512d40c910ca52cdbe1f9803a579fd9f3a14ea1a6da0ac66d1c2d8"
+      "sha256": "9892626c359e313c8931c7f7ea21c54fded1f0e6c91a8dd6c631817d858f2aa5"
     },
     "snapshot": {
-      "bytes": 306602,
-      "sha256": "2b3f02e05b4fdb8b53f890c82fe92330ce004545234b583cf7b2a66db01253f9"
+      "bytes": 306259,
+      "sha256": "a3abdb2cf59d3755ff93ace417acf3568b20aeefe5f4f03913b2858b9ef149ab"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "fd1c95ac44a6a76de07c53d9d75d48ed5cc3bbc945f8f2089a7d16023bc91d9b"
+      "sha256": "12c8878a39d28a0277826be0e0c85d5e2ee8b1acdb50254695e970e501f0de8b"
     }
   },
   "previous_wallet_projection": {

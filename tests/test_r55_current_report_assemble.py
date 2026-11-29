@@ -684,24 +684,32 @@ def _owner_scale_markdown(report, current, view, test_draft):
         exec(B.WALLET_OVERVIEW.read_bytes(), ns)
         compare = ns['_compare_wallet_observations']
         actual = sample(end, '75.001')
+        seal = dict(report_id='prior', revision=1, report_sha256=pin['json']['sha256'], projection_sha256=projection)
+        proof = dict(status='READ', scope='BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET', prior_seal=seal)
         with patch.dict(sys.modules, {'operating_report': module}):
+            self.assertEqual(compare(Path('/test'), window, account, actual)['reason'],
+                             'WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
+            unknown = dict(status='UNKNOWN', reason='ACCOUNT_REPORT_ACCOUNT_BINDING_CHANGED')
+            self.assertEqual(compare(Path('/test'), window, dict(account, sample_comparison=unknown), actual)['reason'],
+                             'WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
+            account['sample_comparison'] = proof
             answer = compare(Path('/test'), window, account, actual)
             self.assertEqual(answer['reported_balance_change_usdt'], '-5.003')
             self.assertEqual(answer['whole_account_net'], 'UNKNOWN_EXTERNAL_FLOW_COVERAGE')
             self.assertEqual(answer['opening_source_pin'], old['wallet_overview']['source_pin'])
-            sealed = answer['prior_seal']
+            self.assertEqual(answer['prior_seal'], seal)
             rendered = ns['_owner_scale_markdown']({}, {'owner_account_v1':dict(account,
                 wallet_overview=dict(actual, balance_comparison=answer))}, {}, False)
             self.assertIn('两次采样总览差 -5.003 USDT', rendered)
+            self.assertIn('含估值变动', rendered)
             self.assertIn('整户净收益缺外部资金流证据', rendered)
 
-            moved = dict(account, run_id='next', binding_sha256='f' * 64)
+            moved = dict(account, run_id='next', binding_sha256='f' * 64, sample_comparison={})
             now = dict(actual, run_id='next', binding_record_sha256='f' * 64)
             self.assertEqual(compare(Path('/test'), window, moved, now)['reason'],
                              'WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
-            proof = dict(status='READ', scope='BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET', prior_seal=sealed)
             self.assertEqual(compare(Path('/test'), window, dict(moved, sample_comparison=proof), now)['status'], 'READ')
-            wrong = dict(proof, prior_seal=dict(sealed, revision=2))
+            wrong = dict(proof, prior_seal=dict(seal, revision=2))
             self.assertEqual(compare(Path('/test'), window, dict(moved, sample_comparison=wrong), now)['reason'],
                              'WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
 
@@ -718,6 +726,9 @@ def _owner_scale_markdown(report, current, view, test_draft):
             with patch.dict(prior, projection_sha256='0' * 64):
                 self.assertEqual(compare(Path('/test'), window, account, actual)['reason'],
                                  'WALLET_COMPARISON_PRIOR_SEAL_MISMATCH')
+            with patch.object(module, 'read_ready', side_effect=RuntimeError('reader did not return')):
+                self.assertEqual(compare(Path('/test'), window, account, actual),
+                                 {'status': 'UNKNOWN', 'reason': 'WALLET_COMPARISON_SOURCE_UNAVAILABLE'})
 
     def test_publication_retirement_preserves_external_closure_and_capacity_reader(self):
         migrated=(ROOT/'runtime/hub/reporting_dimensions.py').read_bytes()

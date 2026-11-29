@@ -136,15 +136,11 @@ def _compare_wallet_observations(root, window, closing_account, closing_wallet):
         if (not re.fullmatch('[0-9a-f]{64}', account_label)
                 or account_label != closing_account['account_scope_label_sha256']):
             raise ValueError('WALLET_COMPARISON_ACCOUNT_CHANGED')
-        binding_fields = ('run_id', 'selected_package_sha256', 'binding_sha256')
-        same_binding = (re.fullmatch('[0-9a-f]{64}', opening_account['binding_sha256'])
-                        and all(opening_account[key] == closing_account[key] for key in binding_fields))
-        # The existing account comparison checked the prior run's credentials
-        # under Root. Reuse only its identity proof for this very same seal.
-        scope_proof = closing_account.get('sample_comparison', {})
-        same_account_proved = (scope_proof.get('status') == 'READ' and scope_proof.get('prior_seal') == seal
-                               and scope_proof.get('scope') == 'BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET')
-        if not (same_binding or same_account_proved):
+        # The existing comparison proves both runs bind the same account.
+        # A matching configured label or run is insufficient to replace it.
+        identity = closing_account.get('sample_comparison', {})
+        if (identity.get('status') != 'READ' or identity.get('prior_seal') != seal
+                or identity.get('scope') != 'BETWEEN_ACCOUNT_OBSERVATIONS_WITH_MARK_TO_MARKET'):
             raise ValueError('WALLET_COMPARISON_ACCOUNT_BINDING_UNPROVEN')
         with localcontext() as context:
             context.prec = 64
@@ -155,7 +151,8 @@ def _compare_wallet_observations(root, window, closing_account, closing_wallet):
                     opening_total_usdt=format(opening_total, 'f'), closing_total_usdt=format(closing_total, 'f'),
                     reported_balance_change_usdt=change, wallet_count=len(opening_scope), prior_seal=seal,
                     whole_account_net='UNKNOWN_EXTERNAL_FLOW_COVERAGE')
-    except (ImportError, OSError, KeyError, TypeError, ValueError, AttributeError) as error:
+    except Exception as error:
+        # This optional comparison cannot suppress today's successful sample.
         reason = str(error)
         return {'status': 'UNKNOWN', 'reason': reason if reason.startswith('WALLET_COMPARISON_')
                 else 'WALLET_COMPARISON_SOURCE_UNAVAILABLE'}
@@ -194,7 +191,7 @@ def _owner_scale_markdown(report, current, view, test_draft):
         if comparison.get('status') == 'READ':
             change = comparison['reported_balance_change_usdt']
             line = (f'G1钱包｜已返回钱包合计 {total} USDT @ {sampled}；'
-                    f'两次采样总览差 {change} USDT；整户净收益缺外部资金流证据。\n')
+                    f'两次采样总览差 {change} USDT（含估值变动）；整户净收益缺外部资金流证据。\n')
         else:
             line = f'G1钱包｜已返回钱包合计 {total} USDT @ {sampled}；整户净收益缺可比估值及外部流水。\n'
     else:
