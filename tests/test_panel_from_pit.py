@@ -24,8 +24,9 @@ H = L.HOUR
 class Fixture:
     """Three perpetuals; LATE lists on Jan 2 and its Jan-1 hours have no candle; mark archive of B is absent."""
 
-    def __init__(self):
+    def __init__(self, cut_funding_from=None):
         self.symbols = ("AAAUSDT", "BBBUSDT", "LATEUSDT")
+        self.cut = cut_funding_from          # published funding archive missing its tail from this time
 
     def read(self, url):
         if url.startswith(P.INDEX):
@@ -52,7 +53,7 @@ class Fixture:
             t = int(at.timestamp() * 1000)
             listed = not (sym == "LATEUSDT" and at < datetime(2025, 1, 2, tzinfo=timezone.utc))
             if kind == "fundingRate":
-                if listed and at.hour % 8 == 0:
+                if listed and at.hour % 8 == 0 and not (self.cut and at >= self.cut):
                     rows.append(f"{t + 1},8,{fr}")
             elif listed and not (sym == "BBBUSDT" and kind == "markPriceKlines"):
                 p = price * (1 + g * at.hour) * (1.0005 if kind == "markPriceKlines" else 1)
@@ -84,7 +85,10 @@ class Load(unittest.TestCase):
         ms, opn, close, qvol, funding, known, rep = L.load(self.root)
         self.assertEqual(rep["kept"], ["AAAUSDT", "BBBUSDT", "LATEUSDT"])
         self.assertEqual((opn.shape, rep["uncovered"], rep["no_candles"]), ((72, 3), [], []))
-        self.assertTrue(known.all())
+        self.assertTrue(known[:, :2].all())
+        # LATE's first settlement is 24 h after its funding archive starts: no proof before it
+        self.assertFalse(known[:24, 2].any())
+        self.assertTrue(known[25:, 2].all())             # the listing hour itself starts 1 ms before its first settlement
         self.assertTrue(np.isnan(opn[:24, 2]).all() and np.isfinite(opn[24:, 2]).all())
         self.assertTrue(np.isfinite(opn[:, :2]).all())
         self.assertAlmostEqual(qvol[5, 0], 7 * close[5, 0])
@@ -148,6 +152,31 @@ class Load(unittest.TestCase):
         self.assertIsNone(rows[0]["net_usdt"])
         self.assertEqual(rows[1]["periods"], 0)                 # carry has no proven lookback to rank on
 
+    def test_acquired_but_truncated_funding_archive_is_unknown_cost(self):
+        # Main 7250262473 case 1: every funding task ACQUIRED, checksum good, tail day absent
+        self.collect_all()
+        ms, opn, close, qvol, funding, known, full = L.load(self.root)
+        grid = [("mom", 2, 0, 4, 1 / 3)]
+        kw = dict(start=30, end=71, capital=600, fee_bps=15, min_n=3)
+        self.assertEqual(V.screen(ms, opn, close, qvol, funding, grid, cost_known=known, **kw)[0]["status"],
+                         "COMPLETE")
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        root = Path(t.name).resolve() / "inputs"
+        P.initialize(root, "2025-01-01T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
+        src = Fixture(cut_funding_from=datetime(2025, 1, 3, tzinfo=timezone.utc))
+        P.discover(root, requests=100, read=src.read)
+        P.collect(root, files=1000, read=src.read)
+        self.assertTrue(all(t["state"] == "ACQUIRED" for t in P.load_manifest(root)["tasks"].values()))
+        ms, opn, close, qvol, funding, known, rep = L.load(root)
+        self.assertEqual([f[0].size for f in funding], [6, 6, 3])
+        # proof ends at the last observed settlement (Jan 2 16:00:00.001); a fixed clock is not assumed
+        self.assertTrue(known[:40, :2].all())
+        self.assertFalse(known[40:].any())
+        row = V.screen(ms, opn, close, qvol, funding, grid, cost_known=known, **kw)[0]
+        self.assertEqual(row["status"], "INCOMPLETE")
+        self.assertIsNone(row["net_usdt"])
+
     def test_settlement_without_any_price_is_unknown_cost(self):
         self.collect_all()
         def edit(key, task):                                    # drop LATE's day-2 candles and marks
@@ -156,7 +185,7 @@ class Load(unittest.TestCase):
         self.patched(edit)
         *_, known, rep = L.load(self.root)
         self.assertEqual(rep["settlement_mark"]["missing_cost_unknown"], 3)
-        self.assertEqual(int((~known[:, 2]).sum()), 3)
+        self.assertEqual(int((~known[24:48, 2]).sum()), 3)
 
     def test_reserved_window_is_refused(self):
         from datetime import datetime as D
@@ -176,12 +205,22 @@ class Load(unittest.TestCase):
         after = sorted((p.relative_to(self.root), p.stat().st_mtime_ns) for p in self.root.rglob("*") if p.is_file())
         self.assertEqual(before, after)
 
+    def declared_runtime(self, windows=None):
+        """A research runtime with a declared configuration and the given (default: no) reservations."""
+        from unittest import mock
+        import continuing_plan as C
+        for name, value in (("node_research", {"declared": "fixture"}), ("research_reserved_windows", windows or {})):
+            patcher = mock.patch.object(C, name, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return str(self.root.parent)
+
     def test_cli_screens_the_root_and_reports_the_denominator(self):
         import contextlib, json
         self.collect_all()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            L.main(["--root", str(self.root), "--runtime", str(self.root.parent), "--warmup-hours", "30",
+            L.main(["--root", str(self.root), "--runtime", self.declared_runtime(), "--warmup-hours", "30",
                     "--min-n", "3", "--draws", "3"])
         res = json.loads(out.getvalue())
         self.assertEqual(res["load"]["discovered"], 3)
@@ -195,12 +234,19 @@ class Load(unittest.TestCase):
         self.collect_all()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            L.main(["--root", str(self.root), "--runtime", str(self.root.parent), "--warmup-hours", "30",
+            L.main(["--root", str(self.root), "--runtime", self.declared_runtime(), "--warmup-hours", "30",
                     "--draws", "3"])
         res = json.loads(out.getvalue())
         self.assertEqual(res["no_rebalance"], res["coordinates"])
         self.assertIsNone(res["best"])
         self.assertEqual((res["verdict"], res["null_rank_p"]), ("UNKNOWN", None))
+
+    def test_cli_refuses_a_runtime_without_research_configuration(self):
+        # Main 7250262473 case 2: a missing or empty runtime must not report reserved_checked=true
+        self.collect_all()
+        for runtime in (self.root.parent / "absent", self.root.parent):
+            with self.assertRaisesRegex(SystemExit, "panel_runtime_without_research_configuration"):
+                L.main(["--root", str(self.root), "--runtime", str(runtime), "--warmup-hours", "30"])
 
     def test_changed_original_is_refused_not_read(self):
         self.collect_all()

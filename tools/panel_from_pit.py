@@ -12,9 +12,12 @@ downloads, and never grants eligibility or an economic result.
   funding cost is unknown, not zero (review 6101232750 and 7249909715, #875).
 * Hours a symbol has no candle for stay NaN; the screen then treats an exit
   there as UNKNOWN (INCOMPLETE), never as a fill at an earlier price.
-* `cost_known[t, j]` is False for every hour whose funding is not proven: a
-  non-ACQUIRED funding task, or a settlement with neither a mark nor a
-  contract candle open. A leg held across such an hour is INCOMPLETE and a
+* `cost_known[t, j]` is True only for hours whose funding is proven by the
+  settlement clock itself (`_proven`): consecutive observed settlements at most
+  one declared interval apart, or a first/last settlement within one interval
+  of its ACQUIRED task's edge. A truncated archive, a non-ACQUIRED or empty
+  funding task, or a settlement with neither a mark nor a contract candle
+  open leaves its hours unknown. A leg held across such an hour is INCOMPLETE and a
   carry signal whose lookback touches one is NaN, so an unproven settlement is
   never charged as zero.
 * The monthly funding archive carries settlement time and rate only. The mark
@@ -23,7 +26,8 @@ downloads, and never grants eligibility or an economic result.
   approximation is disclosed; the exact-mark consumer stays the native path
   (research_funding_clock / register_native).
 * The window may not touch a reserved (frozen validation) interval declared by
-  the research runtime; the CLI requires --runtime and refuses an overlap.
+  the research runtime; the CLI requires --runtime holding an actual research
+  configuration and refuses an overlap.
 * Reads a manifest written by atomic rename and verifies every original by
   size and SHA-256, so it takes no acquisition lock and never blocks a
   running collector.
@@ -50,6 +54,41 @@ def _rows(task):
 
 def _span(task, lo, hi):
     return max(task["start_ms"], lo), min(task["end_ms"], hi)
+
+
+TOLERANCE_MS = 60_000
+
+
+def _proven(acquired, clock):
+    """Intervals in which no settlement can be missing, from the settlement clock itself.
+
+    ACQUIRED proves the archive bytes, not the settlement range (Main 7250262473 on
+    #875): a truncated archive still checks out. Between two observed settlements no
+    third one is missing when they are at most one declared interval apart; the
+    first (last) settlement proves back to its task start (forward to its task end)
+    the same way. Any longer gap, a non-ACQUIRED task or an empty task stays unproven.
+    """
+    out = []
+    for task in acquired:
+        ts, te = task["start_ms"], task["end_ms"]
+        stamps = sorted(t for t in clock if ts <= t < te)
+        if not stamps:
+            continue
+        if stamps[0] - ts <= clock[stamps[0]] + TOLERANCE_MS:
+            out.append((ts, stamps[0]))
+        if te - stamps[-1] <= clock[stamps[-1]] + TOLERANCE_MS:
+            out.append((stamps[-1], te))
+    stamps = sorted(clock)
+    for a, b in zip(stamps, stamps[1:]):
+        if b - a <= max(clock[a], clock[b]) + TOLERANCE_MS:
+            out.append((a, b))
+    merged = []
+    for a, b in sorted(out):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    return merged
 
 
 def load(root, *, start=None, end=None, symbols=None, reserved=None):
@@ -106,22 +145,24 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None):
     close = np.full((T, N), np.nan)
     qvol = np.full((T, N), np.nan)
     funding = []
-    cost_known = np.ones((T, N), dtype=bool)
+    cost_known = np.zeros((T, N), dtype=bool)
     for j, (sym, grid) in enumerate(cols):
         for stamp, (o, _h, _l, c, vol) in grid["klines"].items():
             i = (stamp - lo) // HOUR
             if 0 <= i < T:
                 opn[i, j], close[i, j], qvol[i, j] = o, c, vol * c
         ev, rate, mark = [], [], []
-        events = {}
-        for task in by.get((sym, "fundingRate"), []):
-            if task["state"] != "ACQUIRED":
-                a, b = _span(task, lo, hi)
-                cost_known[(a - lo) // HOUR:-(-(b - lo) // HOUR), j] = False
-            for row in _rows(task) or ():
+        events, clock = {}, {}
+        acquired = [t for t in by.get((sym, "fundingRate"), []) if t["state"] == "ACQUIRED"]
+        for task in acquired:
+            for row in _rows(task):
                 stamp = int(row[0])
+                clock[stamp] = float(row[1]) * HOUR
                 if lo <= stamp < hi:
                     events[stamp] = float(row[2])
+        for a, b in _proven(acquired, clock):
+            first, last = -(-(a - lo) // HOUR), (b - lo) // HOUR       # hours wholly inside [a, b]
+            cost_known[max(first, 0):max(min(last, T), 0), j] = True
         for stamp in sorted(events):
             hour = stamp // HOUR * HOUR
             m = grid["markPriceKlines"].get(hour)
@@ -155,7 +196,10 @@ def main(argv=None):
     p.add_argument("--capital", type=float, default=600.0)
     p.add_argument("--min-n", type=int, default=30)
     a = p.parse_args(argv)
-    from continuing_plan import research_reserved_windows
+    from continuing_plan import node_research, research_reserved_windows
+    # "checked" needs an actual research configuration, not just a path (Main 7250262473 on #875)
+    if not Path(a.runtime).is_dir() or node_research(a.runtime) is None:
+        raise SystemExit("panel_runtime_without_research_configuration")
     ms, opn, close, qvol, funding, cost_known, report = load(
         a.root, start=a.start, end=a.end, symbols=a.symbols, reserved=research_reserved_windows(a.runtime))
     out = dict(load=report)
