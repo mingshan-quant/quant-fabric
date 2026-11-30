@@ -279,6 +279,23 @@ def compose_service_sender_binding_diagnostics(source):
     return result
 
 
+def compose_service_sender_child_environment(source):
+    """Remove launcher overrides only from the pinned report child's environment."""
+    boundary = (
+        b"    def send(path, timeout):\n"
+        b"        env = dict(os.environ, HERMES_HOME=str(root/'09_configs/hermes'))\n"
+    )
+    next_line = b"        code = ("
+    need(source.count(boundary + next_line) == 1, 'EXACT_CHILD_ENVIRONMENT')
+    clean = (
+        b"        env.pop('PYTHONEXECUTABLE', None)\n"
+        b"        env.pop('__PYVENV_LAUNCHER__', None)\n"
+    )
+    result = source.replace(boundary + next_line, boundary + clean + next_line)
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
 def compose_service_sender_import(source, sender):
     """Bind the installed parent resolver and child hooks to the same SDK module."""
     def locate(tree, name, reason):
@@ -566,7 +583,7 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
     need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender',
-                    'service_sender_import_v1', 'service_sender_binding_diagnostics_v1',
+                    'service_sender_import_v1', 'service_sender_binding_diagnostics_v1', 'service_sender_child_environment_v1',
                     'publication_retirement', 'account_readout_v1', 'account_sample_comparison_v1',
                     'owner_scale_v1', 'current_daily_summary_v1', 'retirement_reader_v2', 'owner_money_sql_budget_v1',
                     'wallet_overview_v1', 'wallet_pair_v1', 'development_registry_paths_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
@@ -648,8 +665,11 @@ def build(captured, addon, shim, manifest, *, result_reader=None, sender=None,
                 operating = compose_service_sender(operating, sender, sdk_only=True)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
-    elif update == 'service_sender_binding_diagnostics_v1':
-        operating = compose_service_sender_binding_diagnostics(operating)
+    elif update in ('service_sender_binding_diagnostics_v1', 'service_sender_child_environment_v1'):
+        if update == 'service_sender_child_environment_v1':
+            operating = compose_service_sender_child_environment(operating)
+        else:
+            operating = compose_service_sender_binding_diagnostics(operating)
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
     elif update == 'pm_link_identity_v1':

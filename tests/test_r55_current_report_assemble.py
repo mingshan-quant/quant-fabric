@@ -492,6 +492,28 @@ def after(): return 'unchanged'
         with self.assertRaisesRegex(ValueError,'ADDON_PIN'):
             B.build(captured,ADDON,shim,manifest,**kwargs)
 
+    def test_service_sender_child_environment_keeps_other_variables_and_parent(self):
+        source = b'''def native_sender(root):
+    def send(path, timeout):
+        env = dict(os.environ, HERMES_HOME=str(root/'09_configs/hermes'))
+        code = ('test child',)
+        return env
+    return send
+'''
+        generated = B.compose_service_sender_child_environment(source)
+        namespace = {'os': os}
+        exec(generated, namespace)
+        parent = {'PYTHONEXECUTABLE': '/test/launcher', '__PYVENV_LAUNCHER__': '/test/venv',
+                  'VIRTUAL_ENV': '/test/current', 'MARKER': 'unchanged', 'HERMES_HOME': '/test/other'}
+        with patch.dict(os.environ, parent, clear=True):
+            child = namespace['native_sender'](Path('/opt/quant-fabric'))(None, 30)
+            self.assertEqual(dict(os.environ), parent)
+        self.assertEqual(child, {'HERMES_HOME': '/opt/quant-fabric/09_configs/hermes',
+                                 'VIRTUAL_ENV': '/test/current', 'MARKER': 'unchanged'})
+        for foreign in (generated, source + source, source.replace(b'def send(', b'def different(')):
+            with self.subTest(source=foreign), self.assertRaisesRegex(ValueError, 'EXACT_CHILD_ENVIRONMENT'):
+                B.compose_service_sender_child_environment(foreign)
+
     def test_recipe_matches_current_sources_and_has_no_historical_shim_dependency(self):
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
         self.assertEqual(M['external_dependency_state'],'CURRENT_DEPLOYED_SOURCE_READBACK')
@@ -504,7 +526,7 @@ def after(): return 'unchanged'
                               'pin': B.pin(B.SENDER.read_bytes())})
             if M.get('source_update') == 'service_sender_import_v1':
                 self.assertIs(M['sender_sdk_rebind'], True)
-        elif M.get('source_update') == 'service_sender_binding_diagnostics_v1':
+        elif M.get('source_update') in ('service_sender_binding_diagnostics_v1', 'service_sender_child_environment_v1'):
             self.assertEqual(set(M['git_inputs']), {'addon'})
             self.assertEqual(M['outputs']['snapshot'], M['external_five']['reporting_snapshot.py'])
             self.assertNotEqual(M['outputs']['operating_report'], M['external_five']['operating_report.py'])
