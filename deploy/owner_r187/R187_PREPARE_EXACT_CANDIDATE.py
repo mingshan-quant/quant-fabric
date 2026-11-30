@@ -32,7 +32,8 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     os.environ['QF_EXECUTION_ENVIRONMENT'] = 'LIVE'
     from executor import freqtrade_native_supervisor as N, native_test_rotation as T
     from executor.freqtrade_consumer import Consumer, _ClosingConnection, _json
-    from executor.intake_v1 import Intake
+    from executor.intake_v1 import Intake, unpack, validate_contents
+    from producer.contract_v1 import canonical, identity_hash, validate_manifest, verify
     root = Path('/opt/quant-fabric/14_ledgers/research_live_consumer_v1')
     cfgpath = Path('/opt/quant-fabric/09_configs/research_executor_v1/native_live_runtime.json')
     before = cfgpath.read_bytes()
@@ -50,13 +51,19 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         key = Intake.key
     intake = ReadOnlyIntake()
     with intake.connect() as c:
-        row = c.execute('SELECT receipt,status,archive FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
+        row = c.execute('SELECT receipt,status,archive,manifest FROM packages WHERE digest=?', (PINS['package'],)).fetchone()
         assert row and row[1] == 'VERIFIED' and row[2], 'ACTIVE_VERIFIED_PACKAGE_REQUIRED'
         receipt = row[0]
         archive_sha = hashlib.sha256(row[2]).hexdigest()
         assert c.execute('SELECT count(*)FROM packages WHERE digest=?', (PINS['package'],)).fetchone()[0] == 1
     assert receipt == 'package-'+digest, 'EXACT_PREPARE_RECEIPT_CHANGED'
     assert expected_archive_sha256 is None or archive_sha == expected_archive_sha256, 'EXACT_PREPARE_ARCHIVE_CHANGED'
+    signed_manifest, signed_files = unpack(row[2])
+    validate_manifest(signed_manifest, now=datetime.datetime.now(datetime.timezone.utc))
+    assert canonical(signed_manifest) == row[3] and identity_hash(signed_manifest) == digest, 'EXACT_PREPARE_MANIFEST_CHANGED'
+    verify(signed_manifest, intake.key(signed_manifest['producer_id']))
+    validate_contents(signed_manifest, signed_files)
+    signed_pairs = json.loads(signed_files['config_fragment.json'])['pairs']
     consumer = Consumer.__new__(Consumer)
     consumer.directory = root
     consumer.db = root / 'consumer.sqlite3'
@@ -70,9 +77,6 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
             assert old[:2]==(expected['old_package_sha256'],expected['old_run_id'])and hashlib.sha256(original).hexdigest()==expected['old_record_sha256'],'EXACT_PREDECESSOR_CHANGED'
         existing=c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone()
         assert existing is None or predecessor and existing==('PREPARED',), 'UNKNOWN_PREPARATION_INSPECT'
-    now = datetime.datetime.now(datetime.timezone.utc)
-    _, signed_files = consumer._verified_package(digest, now)
-    signed_pairs = json.loads(signed_files['config_fragment.json'])['pairs']
     required = required_execution_commission_pairs
     if required is not None:
         assert target is not None and commission_source is not None and type(required) is list \

@@ -1,14 +1,13 @@
 """Real exact helper -> Consumer inputs -> operator.prepare, on private fixtures.
 
-No signature assertion, Root/official-engine isolation, ext4 mount, systemd,
-firewall, venue or loaded LIVE evidence. Those external boundaries are inert;
-the helper, support builder, profile/manifest checks and bootstrap copy run.
+Fixtures use ephemeral Ed25519 signing and actual signature verification.
+Root/official-engine isolation, ext4, systemd, firewall, venue and LIVE loading
+remain inert. The helper, support builder and profile/manifest checks run.
 """
 from contextlib import contextmanager, ExitStack
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 import importlib.util
-import io
 import json
 import os
 from pathlib import Path
@@ -18,9 +17,13 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
-import zipfile
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from producer.contract_v1 import ContractError, canonical, identity_hash, sha256
+from producer.package_v1 import build as build_signed_package
+from executor.intake_v1 import Intake, unpack
 from producer.freqai_frozen_strategy import render
 from executor import freqtrade_consumer as C, freqtrade_native_supervisor as N
 from executor import native_test_rotation as T, native_recovery_v1 as R
@@ -40,6 +43,10 @@ def load(name, folder):
     result = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(result)
     return result
+
+
+class RegisteredIntakeFixture(IntakeFixture):
+    key = Intake.key
 
 
 class ExactHelperIntegration(unittest.TestCase):
@@ -94,14 +101,13 @@ class ExactHelperIntegration(unittest.TestCase):
         ledger = self.home / '14_ledgers'
         intake_dir = ledger / 'research_intake_v1'
         intake_dir.mkdir(parents=True)
-        self.intake = IntakeFixture(intake_dir / 'intake.sqlite3')
+        self.intake = RegisteredIntakeFixture(intake_dir / 'intake.sqlite3')
+        self.signing_key = Ed25519PrivateKey.generate()
+        public_key = self.signing_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
         with self.intake.connect() as c:
             c.execute('CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT)')
-            c.execute('INSERT INTO producers VALUES(?,?)', ('research-01', 'a' * 64))
+            c.execute('INSERT INTO producers VALUES(?,?)', ('research-01', public_key))
         self.consumer = C.Consumer(self.intake, ledger / 'research_live_consumer_v1')
-        self.verifier = patch.object(C, 'verify')
-        self.verifier.start()
-        self.addCleanup(self.verifier.stop)
         self.old, _, _ = self.package('old')
         self.install_receipt(self.old, self.release / 'live-profile.json')
         oldrec = self.consumer.prepare(self.old, native_profile=self.release / 'live-profile.json', execution_mode='LIVE')
@@ -128,6 +134,15 @@ class ExactHelperIntegration(unittest.TestCase):
         self.helper = load('R187_PREPARE_EXACT_CANDIDATE', self.work)
         self.operator = load('OWNER_R187_R166_SPLIT_DRAFT', self.work)
 
+    def signed_archive(self, manifest, files):
+        with tempfile.TemporaryDirectory(dir=self.root) as temporary:
+            payload = Path(temporary)
+            for name, raw in files.items():
+                (payload/name).write_bytes(raw)
+            archive = build_signed_package(payload, manifest, self.signing_key)
+        signed, _ = unpack(archive)
+        return signed, archive
+
     def package(self, version):
         strategy_class = 'QFThinNRFrozenRidge'
         strategy = render(exports(), strategy_class=strategy_class).encode()
@@ -142,21 +157,16 @@ class ExactHelperIntegration(unittest.TestCase):
         evidence.update(freqtrade_version='2026.10', lookahead='PASS', recursive='PASS')
         files['evidence.json'] = json.dumps(evidence).encode()
         manifest.update(producer_id='research-01', package_version=version, strategy_class=strategy_class,
-            generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)),
-            files={name: dict(bytes=len(raw), sha256=sha256(raw)) for name, raw in files.items()})
-        out = io.BytesIO()
-        with zipfile.ZipFile(out, 'w') as z:
-            for name, raw in files.items(): z.writestr(name, raw)
-            z.writestr('manifest.json', canonical(manifest))
-        new = identity_hash(manifest)
+            generated_at=stamp(now - timedelta(minutes=1)), expires_at=stamp(now + timedelta(days=2)))
+        signed, archive = self.signed_archive(manifest, files)
+        new = identity_hash(signed)
         with self.intake.connect() as c:
             c.execute('DELETE FROM packages WHERE digest=?', (digest,))
             c.execute('INSERT INTO packages VALUES(?,?,?,?)',
-                (new, 'VERIFIED', canonical(manifest), out.getvalue()))
-        return new, manifest, out.getvalue()
+                (new, 'VERIFIED', canonical(signed), archive))
+        return new, signed, archive
 
     def install_receipt(self, digest, profile):
-        from executor.intake_v1 import unpack
         with self.intake.connect() as c:
             archive = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()[0]
         manifest, files = unpack(archive)
@@ -309,7 +319,6 @@ class ExactHelperIntegration(unittest.TestCase):
 
     def four_pair_package(self, version='four-pairs'):
         from copy import deepcopy
-        from executor.intake_v1 import unpack
         from producer.freqai_research import digest as model_digest
 
         manifest, files = unpack(self.archive)
@@ -324,15 +333,8 @@ class ExactHelperIntegration(unittest.TestCase):
         config = json.loads(files['config_fragment.json'])
         files['config_fragment.json'] = canonical(dict(config, pairs=pairs))
         files['strategy.py'] = render(models, strategy_class=manifest['strategy_class']).encode()
-        manifest = dict(manifest, package_version=version, files={
-            name: dict(bytes=len(raw), sha256=sha256(raw)) for name, raw in files.items()})
-        archive = io.BytesIO()
-        with zipfile.ZipFile(archive, 'w') as stream:
-            for name, raw in files.items():
-                stream.writestr(name, raw)
-            stream.writestr('manifest.json', canonical(manifest))
+        manifest, raw_archive = self.signed_archive(dict(manifest, package_version=version), files)
         digest = identity_hash(manifest)
-        raw_archive = archive.getvalue()
         with self.intake.connect() as c:
             c.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
                       (digest, 'VERIFIED', canonical(manifest), raw_archive, 'package-'+digest))
@@ -416,6 +418,20 @@ class ExactHelperIntegration(unittest.TestCase):
             self.prepare_via_coordinator(wrong, pairs, running=True)
         self.assert_no_new_exact_preparation(packet, original_config)
         self.assertEqual(str(caught.exception),'EXACT_PREPARE_ARCHIVE_CHANGED')
+
+    def test_running_exact_prepare_untrusted_signature_writes_nothing(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        original_config = self.cfgpath.read_bytes()
+        unrelated_public_key = Ed25519PrivateKey.generate().public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        with self.intake.connect() as c:
+            c.execute('UPDATE producers SET pubkey=? WHERE producer=?',
+                      (unrelated_public_key, 'research-01'))
+        with patch.object(C.Consumer,'prepare',side_effect=AssertionError('PREPARE_MUST_NOT_RUN')) as prepare:
+            with self.assertRaisesRegex(ContractError,'signature_invalid'):
+                self.prepare_via_coordinator(packet, pairs, running=True)
+        prepare.assert_not_called()
+        self.assert_no_new_exact_preparation(packet, original_config)
 
     def test_uninitialized_exact_prepare_still_allows_four_pairs_without_new_scope(self):
         pairs, packet = self.four_pair_package()
@@ -504,7 +520,7 @@ class ExactHelperIntegration(unittest.TestCase):
             return canonical(dict(phase='ON', actual_loaded_live=False, run_id=self.oldrec['run_id'], new_entries_allowed=False))
         with patch.object(o.os, 'geteuid', return_value=0), patch.object(o, 'read', side_effect=lambda p, **kw: original_read(p, **dict(kw, owner=os.getuid()))), \
                 patch.object(P, 'protected', side_effect=lambda p, **kw: original_protected(p, **dict(kw, owner=os.getuid()))), \
-                patch.object(o, 'sql', side_effect=fixture_sql), patch.object(C, 'verify'), patch('producer.contract_v1.verify'), \
+                patch.object(o, 'sql', side_effect=fixture_sql), \
                 patch.object(o, 'old_flat', return_value={'fixture_old_execution': 'NOT_OBSERVED'}), \
                 patch.object(o, 'venue_flat', return_value={'fixture_venue': 'NOT_OBSERVED'}), \
                 patch.object(o, 'command', side_effect=status), patch.object(R, '_verify_state_mount'), \
