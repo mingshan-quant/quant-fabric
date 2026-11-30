@@ -254,7 +254,8 @@ class RegisteredRulePlanning(unittest.TestCase):
                      rule=dict(direction='long', timeframe='1h', lookback_hours=120, hold_hours=16,
                                threshold_strict_gt='0.12', decision_delay_hours=1),
                      execution_cost_sampling=dict(start=self.identity['start'], end=self.identity['sample_end']),
-                     parent_paper=dict(parent_plans=parents, freeze_sha256='7'*64, strategy_sha256='8'*64))
+                     parent_paper=dict(schema='generated_return_forward/v2', parent_plans=parents,
+                                       freeze_sha256='7'*64, strategy_sha256='8'*64))
         settings = dict(self.settings, lookback_hours=120, hold_hours=16, threshold=.12, stoploss=-.8,
                         startup_candle_count=122)
         ident = dict(self.identity, parents={p: dict(trial=p, candidate=p, plan_sha256='5'*64,
@@ -267,6 +268,15 @@ class RegisteredRulePlanning(unittest.TestCase):
         raw = self.render(ident, settings)
         proof = project(trial, plan, raw)
         self.assertEqual((proof['pairs'], proof['settings'], proof['delay_hours']), (pairs, dict(settings, threshold='0.12', stoploss='-0.8'), 1))
+        for schema in (None, 'generated_return_forward/v1', 'unrecognized'):
+            with self.subTest(parent_schema=schema):
+                incompatible = deepcopy(trial)
+                if schema is None:
+                    del incompatible['parent_paper']['schema']
+                else:
+                    incompatible['parent_paper']['schema'] = schema
+                with self.assertRaisesRegex(ContractError, 'live_registered_return_rule_paper_schema'):
+                    project(incompatible, plan, raw)
         bad = deepcopy(trial)
         bad['parent_paper']['parent_plans'][PAIR]['parent_candidate']['sha256'] = '3'*64
         for row, scoped, src in ((bad, plan, raw), (trial, dict(plan,pairs=pairs[:1]),raw),

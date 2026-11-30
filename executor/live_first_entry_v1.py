@@ -321,6 +321,8 @@ def _registered_return_rule(files, strategy_class, plan, prereg):
     try:
         trial = strict_json(prereg)['result']
         rule, paper, scope = trial['rule'], trial['parent_paper'], trial['execution_cost_sampling']
+        _need(isinstance(paper, dict) and paper.get('schema') == 'generated_return_forward/v2',
+              'live_registered_return_rule_paper_schema')
         signed = strict_json(files['config_fragment.json'])
         fees = json.loads(files['evidence.json'])['execution_commission_read']
         _need(fees['plan_valid_until'] == plan['end'], 'live_registered_rule_commission_deadline')

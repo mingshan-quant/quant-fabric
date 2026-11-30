@@ -38,6 +38,53 @@ class NativeProjection(Fixtures, unittest.TestCase):
         self.assertNotIn(DIGEST,{x['package_sha256'] for x in r['intake']['packages']})
         self.assertEqual(r['simulation']['prepared_runs'][0]['package_sha256'],DIGEST)
         self.assertEqual(r['simulation']['state'],'RUNNING_OBSERVED')
+    def test_unreadable_second_active_run_never_claims_a_unique_runtime(self):
+        other = 'b' * 64
+        self.add_package(other)
+        with sqlite3.connect(self.consumer) as db:
+            template = json.loads(db.execute('SELECT record FROM runs WHERE digest=?', (DIGEST,)).fetchone()[0])
+            template.update(package_sha256=other, run_id='second-run', mode='LIVE', extension='')
+            db.execute('INSERT INTO runs VALUES(?,?,?,?,?)',
+                       (other, 'second-run', 'RUNNING', self.gate['observed_at'], encoded(template)))
+        limit = 50000
+        # Both SQLite BLOB and TEXT occur in retained ledgers. The bound is in UTF-8 bytes.
+        boundary = encoded(dict(template, extension='x' * (limit - len(encoded(template)))))
+        wide = encoded(dict(template, extension='界' * 17000)).decode()
+        for label, raw, expected in [('at_limit', boundary, 'AVAILABLE'),
+                                     ('over_blob', boundary + b' ', 'UNKNOWN'),
+                                     ('over_text', wide, 'UNKNOWN')]:
+            with self.subTest(label=label), sqlite3.connect(self.consumer) as db:
+                db.execute('UPDATE runs SET record=? WHERE digest=?', (raw, other))
+                db.commit()
+                response = self.read()
+                self.assertEqual(response['simulation']['consumer_source'], expected)
+                if expected == 'UNKNOWN':
+                    self.assertEqual(response['simulation']['prepared_runs'], [])
+                    self.assertEqual(response['reconcile']['state'], 'UNKNOWN')
+        with sqlite3.connect(self.consumer) as db:
+            db.execute("UPDATE runs SET status='STOPPED' WHERE digest=?", (other,))
+        self.assertEqual(self.read()['simulation']['state'], 'RUNNING_OBSERVED')
+
+    def test_active_page_limit_applies_after_authorized_receipt_scope(self):
+        from executor.read_projection_v1 import MAX_ROWS
+        with sqlite3.connect(self.consumer) as c:
+            template = json.loads(c.execute('SELECT record FROM runs WHERE digest=?', (DIGEST,)).fetchone()[0])
+            for index in range(MAX_ROWS):
+                digest = f'{index:064x}'
+                rid = f'run-{index}'
+                self.add_package(digest)
+                record = dict(template, package_sha256=digest, run_id=rid)
+                c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',
+                          (digest, rid, 'STARTING', self.gate['observed_at'], encoded(record)))
+        prepared, _, state = self.projection._consumer({})
+        self.assertEqual((state, prepared), ('UNKNOWN', []))
+        with sqlite3.connect(self.db) as c:
+            c.execute('UPDATE packages SET producer=? WHERE digest=?', ('other', '0'*64))
+        prepared, _, state = self.projection._consumer({})
+        self.assertEqual(state, 'AVAILABLE')
+        self.assertEqual(len(prepared), MAX_ROWS)
+        self.assertIn(DIGEST, {r['package_sha256'] for r in prepared})
+        self.assertNotIn('0'*64, {r['package_sha256'] for r in prepared})
     def test_stale_pass_not_refreshed_by_collection(self):
         self.gate.update(observed_at='2026-10-23T11:58:00Z',valid_until='2026-10-23T11:58:15Z');self.write()
         r=self.read(); self.assertEqual(r['simulation']['state'],'STALE')

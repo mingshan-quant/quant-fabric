@@ -1,12 +1,14 @@
 """Reconcile the retained native paper lifecycle before using its high/low risk bound."""
 from collections import Counter
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 import json
 import os
 from pathlib import Path
 import re
 
 from producer import forward_paper_eligibility as E
+from producer.contract_v1 import strict_json
 from producer.node_runtime_v1 import LOCAL_IMAGE
 from producer.paper_account_snapshot import drawdown_bound, native_profit
 import generated_return_replay as R
@@ -20,26 +22,65 @@ class ExpiredPolicyObservation(E.MissingOriginal):
         self.validate = validate
 
 
+def _original_account_policy(document, account, *, registered):
+    E._need(type(document) is dict, 'return_prepare_current_risk_policy')
+    if 'account_policy' in document or not registered:
+        source = '14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy'
+        E._need(document.get('source') == source and document.get('account_scope_sha256') == S.digest(account)
+                and account[:2] == ['LIVE', 'binance'], 'return_prepare_current_risk_scope')
+        policy = document.get('account_policy')
+        E._need(type(policy) is dict and S.digest(policy) == document.get('account_policy_sha256'),
+                'return_prepare_current_risk_policy')
+    else:
+        E._need(document.get('maximum_drawdown_source') == 'existing_account_drawdown_fraction'
+                and document.get('account_scope') == account, 'return_prepare_registered_risk_scope')
+        policy = document.get('policy', document)
+    E._need(type(policy) is dict and policy.get('schema_version') == 2
+            and policy.get('capital_source') == 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE',
+            'return_prepare_current_risk_policy')
+    return policy
+
+
+def below_policy_limit(observed, limit):
+    return 0 <= Decimal(str(observed)) < Decimal(str(limit))
+
+
+def _policy_limit(policy):
+    fraction = policy.get('drawdown_fraction')
+    E._need(type(fraction) is str and 0 < len(fraction) <= 80, 'return_prepare_original_drawdown_limit')
+    try:
+        bound = Decimal(fraction)
+    except InvalidOperation as error:
+        raise E.MissingOriginal('return_prepare_original_drawdown_limit') from error
+    E._need(bound.is_finite() and 0 < bound < 1, 'return_prepare_original_drawdown_limit')
+    # Preserve the original proof's numeric representation when it round-trips.
+    rounded = float(bound)
+    return rounded if Decimal(str(rounded)) == bound else bound
+
+
 def scoped_policy_limit(document, registration, scope, status, at, proof, *, pending_drawdown=None, require_reconciled=True):
     """Use the preregistered threshold or a protected, currently selected LIVE original."""
     registered = registration['result']['promotion'].get('drawdown_policy_sha256')
-    if registered is not None:
-        # Caller verifies the full preregistered original's bytes. Explicitly
-        # conflicting typed fields must not be reinterpreted as account risk.
+    if type(document) is bytes:
+        if registered is not None:
+            E.verify_drawdown_policy_digest(registered, S.digest(document))
+        document = strict_json(document) if require_reconciled else json.loads(document)
+    if registered is not None and not require_reconciled:
+        # Historical signed evidence without the new drawdown binding retains its original reader.
         E._need(document.get('maximum_drawdown_source', 'existing_account_drawdown_fraction')
                 == 'existing_account_drawdown_fraction' and
                 ('account_scope' not in document or document['account_scope'] == scope['account_scope']),
                 'return_prepare_registered_risk_scope')
         value = E._number(document.get('policy', document)['drawdown_fraction'])
+    elif registered is not None:
+        # The caller verifies the original byte pin. Use the same two document forms
+        # and finite decimal strings as the execution consumer before making a checkpoint.
+        policy = _original_account_policy(document, scope['account_scope'], registered=True)
+        value = _policy_limit(policy)
+        if pending_drawdown is not None:
+            E._need(below_policy_limit(pending_drawdown, value), 'return_prepare_original_drawdown_limit')
     else:
-        source = '14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy'
-        E._need(document.get('source') == source and document.get('account_scope_sha256') == S.digest(scope['account_scope'])
-                and scope['account_scope'][:2] == ['LIVE','binance'], 'return_prepare_current_risk_scope')
-        policy = document.get('account_policy')
-        E._need(type(policy) is dict and policy.get('schema_version') == 2
-                and policy.get('capital_source') == 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE'
-                and S.digest(policy) == document.get('account_policy_sha256'),
-                'return_prepare_current_risk_policy')
+        policy = _original_account_policy(document, scope['account_scope'], registered=False)
         identity = (document['run_id'], document['package_sha256'])
         record, loaded = document['record_source'], document['loaded_runtime_source']
         E._need(type(proof) is dict and proof.get('original_matches_record_and_loaded') is True
@@ -75,9 +116,9 @@ def scoped_policy_limit(document, registration, scope, status, at, proof, *, pen
         until = R._utc(controls[0]['valid_until'])
         E._need(max(R._utc(document['at']), R._utc(proof['at']), R._utc(controls[0]['source_at'])) <= generated <= at
                 and generated < until, 'return_prepare_current_risk_selection_expired')
-        value = E._number(policy['drawdown_fraction'])
+        value = _policy_limit(policy) if require_reconciled else E._number(policy['drawdown_fraction'])
         if pending_drawdown is not None:
-            E._need(0 <= pending_drawdown < value < 1, 'return_prepare_original_drawdown_limit')
+            E._need(below_policy_limit(pending_drawdown, value), 'return_prepare_original_drawdown_limit')
             if at >= until:
                 def validate(refreshed, received):
                     return scoped_policy_limit(document, registration, scope, refreshed, received, proof)

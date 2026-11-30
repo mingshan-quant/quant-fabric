@@ -58,6 +58,49 @@ class GeneratedReturnPrepare(unittest.TestCase):
             ledger.write(S.canonical(dict(experiment_id='test-rule', correction_of='a'*64)) + b'\n')
         self.assert_rejected_before_signing('prepare_return_current_registration')
 
+    def test_signed_recovery_preserves_receipt_and_refreshes_paper_fees_only_when_due(self):
+        import base64
+        pairs = ['ETH/USDT:USDT']
+        scope = dict(account_scope=['LIVE','binance','fixture'], reader_source_commit='0'*40)
+        S.atomic(self.root/'handoff/HANDOFF.json', {'producer_id':'research-01'})
+        S.atomic(self.root/'config/forward_prepare.json', dict(self.inputs, execution_commission_read=scope))
+        recovered = dict(state='PREPARED_SIGNED_RECOVERY', missing=[], rule_inputs={'pairs':pairs},
+                         publish_kwargs={'package_id':'original'}, reused=True)
+        calls = []
+
+        def recover(*args, **kwargs):
+            self.assertTrue(kwargs['recover_only'])
+            calls.append('recover')
+            return dict(status='UNKNOWN', package_id='original')
+
+        stamp = '2026-11-30T18:00:00Z'
+        raw = S.canonical(dict(symbol='ETHUSDT', makerCommissionRate='0.0002', takerCommissionRate='0.0005'))
+        ref = dict(endpoint='/fapi/v1/commissionRate', received_at=stamp, bytes=len(raw),
+                   sha256=S.digest(raw), body_base64=base64.b64encode(raw).decode())
+        packet = S.canonical(dict(schema_version=1, producer_id='research-01', original_sources=[ref],
+                                  valid_until='2026-11-30T18:10:00Z', **scope))
+
+        def read(path, *, proof, **kw):
+            self.assertEqual(path, '/api/research/status')
+            calls.append('read')
+            if calls.count('read') > 1:
+                raise OSError('fixture offline')
+            row = dict(state='AVAILABLE', bytes=len(packet), sha256=S.digest(packet),
+                       body_base64=base64.b64encode(packet).decode())
+            wire = S.canonical(dict(producer_id='research-01', execution_commission=row))
+            proof.update(http_content_encoding='identity', http_wire_body_base64=base64.b64encode(wire).decode())
+            return wire
+
+        with patch('forward_paper_prepare.prepare', return_value=recovered), \
+                patch('pack_new.publish_frozen', side_effect=recover), patch.object(H, 'native_signed_get', side_effect=read):
+            for now in [stamp, stamp, '2026-11-30T18:11:00Z', '2026-11-30T18:11:01Z']:
+                with patch.object(S, 'now', return_value=now):
+                    result = H.native_prepare_forward_paper(self.root, signer=object())
+                self.assertEqual(result['state'], 'FORWARD_PACKAGE_UNKNOWN')
+            self.assertEqual(calls, ['recover','read','recover','recover','read','recover'])
+            self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(), packet)
+            self.assertEqual(result['commission_refresh_error'], 'native_current_commission_backoff')
+
     def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
         self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64
         self.assert_rejected_before_signing('prepare_return_prereg_pin')
@@ -96,6 +139,31 @@ class GeneratedReturnPrepare(unittest.TestCase):
                 _check_sampling_coverage(dict(last=mark), sampling, '2026-11-30T17:01:00Z')
         with self.assertRaisesRegex(ValueError, 'return_prepare_current_paper_observation_missing'):
             _check_sampling_coverage(last, sampling, '2026-11-30T17:05:12Z')
+
+    def test_unsigned_expiry_uses_frozen_paper_and_package_clocks(self):
+        from generated_return_package import _unsigned_expiry_reason
+        from generated_return_replay import _utc
+        last = '2026-11-30T17:24:05Z'
+        deadline = '2026-11-30T17:29:00Z'
+        self.assertIsNone(_unsigned_expiry_reason(deadline, last, _utc('2026-11-30T17:25:59.999999Z')))
+        self.assertEqual(_unsigned_expiry_reason(deadline, last, _utc('2026-11-30T17:26:00Z')),
+                         'return_prepare_frozen_paper_observation_expired')
+        self.assertEqual(_unsigned_expiry_reason(deadline, last, _utc(deadline)), 'return_prepare_checkpoint_expired')
+
+    def test_unsigned_expiry_treats_partial_signing_and_old_outbox_receipts_as_unknown(self):
+        from generated_return_package import _require_absent_delivery
+        package = 'p-forward-' + 'a' * 32
+        for relative in (f'packages/{package}', f'packages/{package}.zip.part', f'outbox/{package}.queued',
+                         f'freeze/forward_signing/{package}.json', f'packages/{package}.staging',
+                         f'outbox/recovery/{package}.old.json'):
+            with self.subTest(relative=relative):
+                path = self.root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'partial original')
+                with self.assertRaisesRegex(ValueError, 'return_prepare_original_delivery_inspect'):
+                    _require_absent_delivery(self.root, package)
+                path.unlink()
+                _require_absent_delivery(self.root, package)
 
     def test_archived_log_reuses_original_decompressed_bytes(self):
         import gzip

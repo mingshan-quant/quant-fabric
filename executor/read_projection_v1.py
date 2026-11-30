@@ -145,16 +145,20 @@ def _fields(value, allowed):
     return result
 
 
-@contextmanager
-def _readonly(path):
+def _readonly_uri(path):
     path = Path(path).absolute()
     if not path.exists():
         raise FileNotFoundError()
     if path.resolve(strict=True) != path or not stat.S_ISREG(path.lstat().st_mode):
         raise ContractError("read_source_file_boundary")
+    return path.as_uri() + "?mode=ro"
+
+
+@contextmanager
+def _readonly(path):
     # mode=ro cannot create a missing DB or execute SQL writes. query_only is
     # defense in depth; no Intake, Pairing or Consumer object is constructed.
-    conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25,
+    conn = sqlite3.connect(_readonly_uri(path), uri=True, timeout=0.25,
                            isolation_level=None)
     try:
         conn.execute("PRAGMA query_only=ON")
@@ -477,33 +481,38 @@ class ReadProjection:
             return finish([], [], "UNKNOWN")
         try:
             with _readonly(self.consumer_db) as conn:
-                # Receipt pagination is not a runtime filter: an active run can
-                # be older than the newest 32 received package revisions.
-                runs = conn.execute("""SELECT digest,run_id,status,prepared_at,CAST(record AS BLOB) FROM runs
-                    WHERE length(record)<=?
-                    ORDER BY CASE WHEN status IN ('RUNNING','STARTING','UNVERIFIED') THEN 0 ELSE 1 END,
-                    prepared_at DESC LIMIT ?""", (MAX_RUN_RECORD_BYTES, MAX_ROWS)).fetchall()
-                received = dict(digests)
-                missing = sorted({row[0] for row in runs} - set(received))
-                if missing:
-                    with _readonly(self.intake_db) as intake:
-                        marks = ",".join("?" for _ in missing)
-                        owners_marks = ','.join('?' for _ in self.read_owners)
-                        for digest, manifest, status_ in intake.execute(f"""SELECT digest,manifest,status FROM packages
-                                WHERE producer IN ({owners_marks}) AND digest IN ({marks}) AND length(manifest)<=8192""",
-                                (*self.read_owners, *missing)):
-                            received[digest] = (_fields(_json(manifest), {"strategy_class"}).get("strategy_class"), status_)
+                # Scope to receipts before paging. An unprojectable active run
+                # makes this view incomplete even when another run fits.
+                conn.execute("ATTACH DATABASE ? AS receipts", (_readonly_uri(self.intake_db),))
+                owners = ",".join("?" for _ in self.read_owners)
+                runs = conn.execute(f"""WITH scoped AS (
+                    SELECT r.digest, r.run_id, r.status, r.prepared_at, r.record,
+                           r.status IN ('RUNNING','STARTING','UNVERIFIED') AS active,
+                           length(CAST(r.record AS BLOB)) AS record_bytes,
+                           p.producer, p.manifest, p.status AS intake_status
+                    FROM main.runs r JOIN receipts.packages p ON p.digest=r.digest
+                    WHERE p.producer IN ({owners}))
+                    SELECT digest, run_id, status, prepared_at,
+                           CASE WHEN record_bytes<=? THEN CAST(record AS BLOB) END,
+                           producer, intake_status,
+                           CASE WHEN length(CAST(manifest AS BLOB))<=8192 THEN manifest END, active
+                    FROM scoped WHERE active OR record_bytes<=?
+                    ORDER BY active DESC, prepared_at DESC, digest LIMIT ?""",
+                    (*self.read_owners, MAX_RUN_RECORD_BYTES, MAX_RUN_RECORD_BYTES, MAX_ROWS + 1))
                 prepared = []
-                for digest, rid, state, at, record in runs:
-                    if digest not in received:
-                        continue  # Never expose another producer's runtime.
+                for index, (digest, rid, state, at, record, producer, intake_state, manifest, active) in enumerate(runs):
+                    if index == MAX_ROWS:
+                        if active:
+                            raise ContractError("read_active_run_page_limit")
+                        break
+                    bound = digests.get(digest)
+                    strategy = bound[0] if bound else _fields(_json(manifest), {"strategy_class"}).get("strategy_class")
                     r = _fields(_json(record, limit=MAX_RUN_RECORD_BYTES), RUN_FIELDS)
-                    if (r.get("producer_id") not in self.read_owners or r.get("run_id") != rid
-                            or r.get("package_sha256") != digest
-                            or r.get("strategy_class") != received[digest][0]):
+                    if (r.get("producer_id") != producer or r.get("run_id") != rid
+                            or r.get("package_sha256") != digest or r.get("strategy_class") != strategy):
                         raise ContractError("read_run_binding")
                     prepared.append({**r, "status": state, "prepared_at": _source_time(at),
-                                     "intake_status": received[digest][1]})
+                                     "intake_status": intake_state})
                 bindings = {x["run_id"]: (x["package_sha256"], x["strategy_class"]) for x in prepared}
                 run_ids = list(bindings)
                 if not run_ids:
@@ -610,8 +619,9 @@ class ReadProjection:
                     if (table is None or table[0] != "table" or table[1] <= 0
                             or not table[2].lstrip().upper().startswith("CREATE TABLE")):
                         raise ContractError("read_account_table")
-                records = conn.execute("SELECT CAST(record AS BLOB) FROM runs WHERE digest=? AND run_id=? LIMIT 2",
-                    (run["package_sha256"], run["run_id"])).fetchall()
+                records = conn.execute("""SELECT CAST(record AS BLOB) FROM runs WHERE digest=? AND run_id=?
+                    AND length(CAST(record AS BLOB))<=? LIMIT 2""",
+                    (run["package_sha256"], run["run_id"], MAX_RUN_RECORD_BYTES)).fetchall()
                 if len(records) != 1:
                     raise ContractError("read_account_current_run")
                 record = _json(records[0][0], limit=MAX_RUN_RECORD_BYTES)
