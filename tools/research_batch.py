@@ -20,6 +20,8 @@ Counting (for the daily capacity climb):
 * every coordinate gets a question_id = sha256 of (family kind, grid cell, window, pool, fee,
   capital, min_n); an *effective test* needs a COMPLETE row, a family null verdict other than
   UNKNOWN and requested warmup covering that coordinate's signal and liquidity lookbacks;
+* by default the warmup covers the longest grid lookback, with a floor of 31 days;
+  an explicit shorter warmup still runs its diagnostic and leaves incomplete IDs uncounted;
 * windows are floored to whole hours before identity, as the reader loads them;
 * --seen FILE lists question_ids already counted; --record FILE is the counter itself: the check
   against its contents and the append are one locked step (commit_new), and the reported net-new is
@@ -323,11 +325,13 @@ def _one(args):
     return run_family(root, w, pool, grid, **kw)
 
 
-def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, draws=199, seed=1,
+def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=199, seed=1,
           fee_bps=5.0, capital=600.0, min_n=30, alpha=0.05, seen=(), workers=1, fdr="by",
           exact_settlements=None, cluster_rho=0.7):
     cluster_rho_value = valid_cluster_rho(cluster_rho)  # refuse before any data is read
     grid = grid or V.default_grid()
+    if warmup is None:
+        warmup, _ = L.full_grid_geometry(grid, 24 * 31)
     seen = set(seen)
     t0, c0 = time.perf_counter(), time.process_time()
     kw = dict(warmup=warmup, reserved=reserved, draws=draws, seed=seed, fee_bps=fee_bps, capital=capital,
@@ -430,7 +434,8 @@ def main(argv=None):
     p.add_argument("--fee-bps", type=float, default=5.0)
     p.add_argument("--capital", type=float, default=600.0)
     p.add_argument("--min-n", type=int, default=30)
-    p.add_argument("--warmup-hours", type=int, default=24 * 31)
+    p.add_argument("--warmup-hours", type=int,
+                   help="override the default covering the full grid lookback (at least 31 days)")
     p.add_argument("--alpha", type=float, default=0.05)
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--cluster-rho", type=_cluster_rho_arg, default=0.7,

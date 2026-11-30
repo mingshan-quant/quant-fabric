@@ -113,7 +113,7 @@ class Batch(unittest.TestCase):
         self.assertEqual(out["counts"]["coordinates"], full["counts"]["coordinates"])
 
     def test_real_batch_warmup_shorter_than_grid_lookback_is_not_full(self):
-        # Main 6105779941 on #917: default 744 h warmup vs 745 h for mom/720/24; arrays are all finite.
+        # Main 6105779941 on #917: 744 h warmup vs 745 h for mom/720/24; arrays are all finite.
         self.assertEqual(B.L.full_grid_geometry(B.V.default_grid(), 744)[0], 745)
         grid = [("mom", 30, 0, 4, 1 / 3)]                      # needs 31 h of lookback
         ok = B.batch(self.root, windows=[W2], pools=[POOL2], **dict(KW2, grid=grid, warmup=31))
@@ -125,6 +125,12 @@ class Batch(unittest.TestCase):
         self.assertEqual(ok["counts"]["cluster_week_axis"]["FULL_WINDOW_EMPTY_WEEKS_ZERO"], 1)
         self.assertEqual(short["counts"]["batch_window_clusters"], 0)
         self.assertEqual(short["counts"]["effective_tests"], 0)
+
+    def test_unspecified_warmup_covers_longest_lookback_before_loading_data(self):
+        for grid, hours in ((None, 745), ([("mom", 900, 24, 4, 1 / 3)], 925)):
+            with self.subTest(grid=grid), mock.patch.object(B, "run_family", wraps=B.run_family) as run:
+                B.batch(self.root, windows=[W2], pools=[POOL2], grid=grid, draws=9, min_n=2)
+                self.assertEqual(run.call_args.kwargs["warmup"], hours)
 
     def test_short_warmup_does_not_consume_effective_record_identity(self):
         # Same frozen question: an incomplete read is still an attempt, but it must not occupy the
