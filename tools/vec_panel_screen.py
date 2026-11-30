@@ -22,17 +22,14 @@ equity. A funding cash deficit makes the coordinate incomplete. This is
 sampled 1x accounting, with no model of maintenance margin, liquidation fills,
 or unsampled intrabar prices.
 
-Liquidation (EXECUTION_MODEL "liquidation"; full rotation only): a short
-opened at p0 whose sampled price (a later open in the period, the exit open,
-or a settlement mark) reaches 2 * p0 has reached the bankruptcy price of an
-isolated 1x position and is liquidated. This is the coarse screen's 1x
-bankruptcy proxy on the sampled prices it already uses for risk: Binance
-liquidates on the mark price, so a trade open at 2x with the mark below it
-is still counted as liquidated here (Main 6118761280 on #959). Isolation caps
-the loss at its margin, qty * p0: the leg loses that margin and the entry
-fee, pays no exit fee and keeps no later price move. It was liquidated no
-later than its first sample at 2x (liq_until); a settlement after that is
-never its own, in its return or in the account's cash check. When before that
+Liquidation (EXECUTION_MODEL "liquidation"; full rotation only): the
+coarse 1x bankruptcy model requires a verified settlement mark at or above
+2 * p0 to price an isolated short as liquidated. Trade opens and hourly
+mark proxies at that level leave the leg's outcome unknown. The first
+verified settlement mark at that level bounds the latest modeled exit.
+Isolation in this model caps the loss at qty * p0 plus the entry fee. No
+exit fee or subsequent price move applies. A later settlement is outside
+the modeled position's possible holding interval. When before that
 it was liquidated is not sampled, so the funding it received lies between the
 lowest and the highest running sum of its settlements up to liq_until, zero
 included, and the cash check charges it the largest debit it could have
@@ -102,10 +99,10 @@ from itertools import product
 import numpy as np
 
 HOUR = 3_600_000
-EXECUTION_MODEL = {"version": "isolated_1x_cash_reserve_v2", "cash_reserve_fraction": 0.02,
-                   "risk_prices": "TRADE_OPENS_AND_SETTLEMENT_MARKS",
+EXECUTION_MODEL = {"version": "isolated_1x_cash_reserve_v3", "cash_reserve_fraction": 0.02,
+                   "risk_prices": "TRADE_OPEN_PROXY_AND_SETTLEMENT_MARK_SOURCES",
                    "funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND",
-                   "liquidation": "SHORT_AT_2X_ENTRY_LOSES_ISOLATED_MARGIN_FUNDING_BOUNDED_FULL_ROTATION"}
+                   "liquidation": "VERIFIED_SETTLEMENT_MARK_2X_SIMULATED_BANKRUPTCY_BOUNDS"}
 FEE_MODELS = ("full_rotation", "turnover")     # kept out of EXECUTION_MODEL: ids fold in a non-default model only
 FULL_ROTATION, TURNOVER = FEE_MODELS
 
@@ -183,7 +180,9 @@ def book(sig_r, ok_r, q, min_n):
 class ExecutionRisk:
     """Shared price and funding evidence for each pair of rebalance boundaries."""
 
-    def __init__(self, ms, opn, funding, rows, period, fee_bps):
+    def __init__(self, ms, opn, funding, rows, period, fee_bps, *, verified_settlement_marks=False):
+        if type(verified_settlement_marks) is not bool:
+            raise ValueError("settlement_mark_provenance")
         if not np.isfinite(fee_bps) or fee_bps < 0:
             raise ValueError("panel_fee_bps")
         self.allocation = (1 - EXECUTION_MODEL["cash_reserve_fraction"]) / (1 + fee_bps / 1e4)
@@ -208,11 +207,8 @@ class ExecutionRisk:
             low = np.fmin.reduce(held_open, axis=0)
             high = np.fmax.reduce(held_open, axis=0)
             self.long_bad[i] = ~np.isfinite(opn[x]) | (low <= 0)
-            doubled = high >= 2 * opening
-            self.short_bad[i] = self.long_bad[i] | doubled
-            with np.errstate(invalid="ignore"):
-                hit = held_open >= 2 * opening
-            self.liq_until[i] = np.where(hit.any(0), ms[r + 1 + hit.argmax(0)], never)
+            self.short_bad[i] = self.long_bad[i] | (high >= 2 * opening)
+            confirmed = np.zeros_like(self.short_bad[i])
             intervals = []
             for j, (ts, rate, mark) in enumerate(events):
                 a, b = np.searchsorted(ts, [ms[r], ms[x]], side="right")
@@ -225,17 +221,19 @@ class ExecutionRisk:
                     continue
                 crossed = np.flatnonzero(marks >= 2 * opening[j])
                 if crossed.size:
-                    self.short_bad[i, j] = doubled[j] = True
-                    self.liq_until[i, j] = min(self.liq_until[i, j], ts[a + crossed[0]])
+                    self.short_bad[i, j] = True
+                    if verified_settlement_marks:
+                        confirmed[j] = True
+                        self.liq_until[i, j] = ts[a + crossed[0]]
                 self.funding_per_unit[i, j] = debits.sum()
                 # what a short has received by each settlement up to its latest possible liquidation; a
                 # settlement after that is never its own (Main 6118761280 on #959)
-                running = np.cumsum(debits[ts[a:b] <= self.liq_until[i, j]])
-                if running.size:
+                if confirmed[j]:
+                    running = np.cumsum(debits[ts[a:b] <= self.liq_until[i, j]])
                     self.liq_funding[i, j] = min(0.0, running.min()), max(0.0, running.max())
                 if np.isfinite(opening[j]) and opening[j] > 0:
                     intervals.append((j, ts[a:b], debits / opening[j]))
-            self.short_liq[i] = doubled & ~self.long_bad[i]  # invalid funding set long_bad too
+            self.short_liq[i] = confirmed & ~self.long_bad[i]  # invalid funding set long_bad too
             if not intervals:
                 self.prefixes.append(None)
                 self.liq_prefixes.append(None)
@@ -269,10 +267,12 @@ class ExecutionRisk:
         return maybe & (debit.max(axis=-1) > self.cash_limit * selected.sum(axis=-1))
 
 
-def _execution_risk(cache, ms, opn, funding, R, start, end, fee_bps):
-    if R not in cache:
-        cache[R] = ExecutionRisk(ms, opn, funding, range(start, end - R + 1, R), R, fee_bps)
-    return cache[R]
+def _execution_risk(cache, ms, opn, funding, R, start, end, fee_bps, verified_settlement_marks=False):
+    key = (R, True) if verified_settlement_marks else R
+    if key not in cache:
+        cache[key] = ExecutionRisk(ms, opn, funding, range(start, end - R + 1, R), R, fee_bps,
+                                   verified_settlement_marks=verified_settlement_marks)
+    return cache[key]
 
 
 def turnover_notional(equity, marked, legs, allocation, fee):
@@ -394,14 +394,15 @@ def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps,
 
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
         min_n=6, keys=None, sig=None, ok=None, cost_known=None, trace=None, risk=None, fees=FULL_ROTATION,
-        stats=None, bounds=None):
+        stats=None, bounds=None, verified_settlement_marks=False):
     """One coordinate. `stats`, when a dict, receives fees_usdt (and continued_legs under turnover) summed
     over the known legs: a diagnostic, never part of the result. The returned net is the lower bound when a
     leg was liquidated (module docstring, "Liquidation"); `bounds`, when a dict, receives liquidated_legs and
     net_high, the upper bound (equal to net when nothing was liquidated, None when net is None)."""
     sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
-    risk = risk if risk is not None else _execution_risk({}, ms, opn, funding, R, start, end, fee_bps)
+    if risk is None:
+        risk = _execution_risk({}, ms, opn, funding, R, start, end, fee_bps, verified_settlement_marks)
     if bounds is not None:
         bounds.update(liquidated_legs=0, net_high=None)      # an early return is incomplete: no bound
     if fee_model(fees) == TURNOVER:
@@ -485,7 +486,8 @@ def screen(ms, opn, close, qvol, funding, grid, keys=None, trace=False, _risk_ca
         if (kind, L, skip) not in cache:
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, known_cost)
         path = [] if trace else None
-        risk = _execution_risk(risks, ms, opn, funding, R, kw["start"], kw["end"], kw["fee_bps"])
+        risk = _execution_risk(risks, ms, opn, funding, R, kw["start"], kw["end"], kw["fee_bps"],
+                               kw.get("verified_settlement_marks", False))
         bound = {}
         net, known, legs, periods, unknown, ruined = run(ms, opn, close, qvol, funding, kind=kind, L=L, skip=skip,
                                                   R=R, q=q, sig=cache[(kind, L, skip)], ok=ok,
@@ -592,7 +594,8 @@ def bounded_verdict(draws, best, maxima, alpha):
 
 
 def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, end, min_n=6,
-                                 cost_known=None, fee_bps=0.0, _risk_cache=None, **_):
+                                 cost_known=None, fee_bps=0.0, _risk_cache=None,
+                                 verified_settlement_marks=False, **_):
     """True only if no relabelled draw of this family can return UNKNOWN.
 
     A relabelling permutes scores among the coins in idx = eligible & finite signal at each
@@ -608,7 +611,7 @@ def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, 
         if (kind, L, skip) not in cache:
             cache[(kind, L, skip)] = signal(kind, L, skip, ms, close, funding, cost_known)
         sig = cache[(kind, L, skip)]
-        risk = _execution_risk(risks, ms, opn, funding, R, start, end, fee_bps)
+        risk = _execution_risk(risks, ms, opn, funding, R, start, end, fee_bps, verified_settlement_marks)
         for i, r in enumerate(range(start, end - R + 1, R)):
             if book(sig[r], ok[r], q, min_n) is None:
                 continue

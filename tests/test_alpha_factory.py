@@ -308,7 +308,7 @@ def test_book_relabel_can_expose_mark_risk_not_seen_in_observed_book():
     empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
     funding = [empty, (np.array([ms[31] + 3]), np.array([0.]), np.array([203.])), empty]
     book = A.Book(ms, opn, ok, funding, None,
-                  R=10, q=.25, start=30, end=40, min_n=3, capital=600., fee_bps=35.)
+                  R=10, q=.25, start=30, end=40, min_n=3, capital=600., fee_bps=35., verified_settlement_marks=True)
     scores = np.array([[1., 0., -1.]])
     result = book.run(scores)
     assert not result["can_stop"] and not result["incomplete"][0]
@@ -1249,20 +1249,18 @@ def _pumped(data, j=7, at=2500, hours=60, factor=2.6):
 
 
 @pytest.mark.parametrize("seed", [12, 13])
-def test_one_coin_doubling_in_a_week_no_longer_blanks_every_family(seed):
-    # isolated_1x_cash_reserve_v1 made a doubled short UNKNOWN; any family with such a row, or a null draw that
-    # shorted the coin, was UNKNOWN, and its rows were never effective. With one coin up 2.6x in one week of a
-    # 30-coin quarter both families went UNKNOWN and effective ids fell from 5 to 0 (Claude 12/01 on #228).
+def test_unverified_doubling_in_a_week_remains_unknown(seed):
+    # The pump changes the contract series alone. It supplies no original settlement mark evidence.
     kw = dict(start=800, rebalances=(168,), q=0.2, min_n=6, capital=600.0, fee_bps=5.0, draws=39, seed=2)
     clean = V.synthetic(T=4000, N=30, seed=seed, drift_signal=0.004, gaps=False)
     out = {name: A.factory(*data, MOMENTUM + NOISE, end=3999, early_not=False, **kw)
            for name, data in (("clean", clean), ("pumped", _pumped(clean)))}
     fam = {name: {f["family"]: f for f in o["families"]} for name, o in out.items()}
-    assert fam["clean"]["momentum"]["verdict"] == fam["pumped"]["momentum"]["verdict"] == "BEATS"
-    assert fam["pumped"]["liquidity"]["verdict"] == "NOT"
-    assert not any(r["status"] == "INCOMPLETE" for r in out["pumped"]["rows"])
-    assert any(r.get("liquidated_legs") for r in out["pumped"]["rows"])
-    assert len(out["pumped"]["effective_ids"]) == len(out["clean"]["effective_ids"]) == 5
+    assert fam["clean"]["momentum"]["verdict"] == "BEATS"
+    assert fam["pumped"]["momentum"]["verdict"] == "UNKNOWN"
+    assert any(r["status"] == "INCOMPLETE" for r in out["pumped"]["rows"])
+    assert not any(r.get("liquidated_legs") for r in out["pumped"]["rows"])
+    assert len(out["pumped"]["effective_ids"]) < len(out["clean"]["effective_ids"]) == 5
     # the turnover model still has no average entry for a carried short: it keeps the old UNKNOWN
     turn = A.factory(*_pumped(clean), MOMENTUM + NOISE, end=3999, early_not=False, fees="turnover", **kw)
     assert any(r["status"] == "INCOMPLETE" for r in turn["rows"])
@@ -1271,7 +1269,10 @@ def test_one_coin_doubling_in_a_week_no_longer_blanks_every_family(seed):
 def test_engine_equals_run_when_shorts_liquidate_in_observed_and_relabelled_books():
     data = _pumped(V.synthetic(T=1500, N=18, seed=12, gaps=False), j=4, at=700, hours=30, factor=2.4)
     ms, opn, close, qvol, funding = data
-    kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0)
+    # Add one synthetic point with verified settlement provenance.
+    ts, rates, marks = funding[4]
+    funding[4] = (np.r_[ts, ms[705] + 1], np.r_[rates, 0.], np.r_[marks, 3 * opn[636, 4]])
+    kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0, verified_settlement_marks=True)
     pan = A.Panel(ms, opn, close, qvol, funding)
     ok = V.eligible(opn, qvol)
     rng = np.random.default_rng(5)
@@ -1281,7 +1282,7 @@ def test_engine_equals_run_when_shorts_liquidate_in_observed_and_relabelled_book
         sig = np.array(pan.eval(expr))
         for R in (24, 168):
             book = A.Book(ms, opn, ok, funding, None, R=R, q=1 / 3, start=kw["start"], end=kw["end"], min_n=5,
-                          capital=600.0, fee_bps=10.0)
+                          capital=600.0, fee_bps=10.0, verified_settlement_marks=True)
             kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)
             res = book.run(sig[book.rows], kr)
             for b, k in enumerate(keys):
@@ -1305,7 +1306,7 @@ def test_engine_equals_run_on_the_cash_after_liquidation_counterexample():
     for rates, want in (((0.01, 0.01), "INCOMPLETE"), ((-0.01, 0.0), "COMPLETE")):
         ms, opn, close, qvol, fund = _liquidated_after(*rates)
         sig = np.tile([0.0, 1.0], (opn.shape[0], 1))             # long coin 1, short coin 0
-        kw = dict(start=30, end=80, capital=600.0, fee_bps=5.0)
+        kw = dict(start=30, end=80, capital=600.0, fee_bps=5.0, verified_settlement_marks=True)
         book = A.Book(ms, opn, V.eligible(opn, qvol), fund, None, R=50, q=.5, min_n=2, **kw)
         keys = [np.tile(k, (opn.shape[0], 1)) for k in ([0.1, 0.9], [0.9, 0.1])]
         kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)

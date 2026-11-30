@@ -211,6 +211,21 @@ def _report(lo, hi, symbols, reserved):
                 scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
 
 
+def settlement_marks_verified(report):
+    """Only marks of events actually returned by this successful load are covered.
+
+    The index and daily receipts are checked by the loaders. This report must
+    accompany their same returned arrays. Uncovered cells still use cost_known.
+    """
+    counts = report.get("settlement_mark", {})
+    if (type(counts.get("exact")) is not int or counts["exact"] <= 0
+            or any(counts.get(key) != 0 for key in ("mark_candle", "contract_candle", "missing_cost_unknown"))):
+        return False
+    if report.get("source") == "PUBLISHED_CLOSED_UTC_DAYS":
+        return bool(report.get("closed_day_receipts"))
+    return bool(report.get("exact_settlement_index_sha256"))
+
+
 def load_closed_days(root, *, start, end, symbols, reserved=None, extras=False):
     """Load the published half-open UTC window without contacting the exchange."""
     if not symbols or len(set(symbols)) != len(symbols):
@@ -509,7 +524,7 @@ def main(argv=None):
         out.update(best=None, status=reason)
     elif opn.shape[1] and opn.shape[0] >= required:
         kw = dict(start=warmup, end=opn.shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps,
-                  min_n=a.min_n, cost_known=cost_known)
+                  min_n=a.min_n, cost_known=cost_known, verified_settlement_marks=settlement_marks_verified(report))
         rows = V.screen(ms, opn, close, qvol, funding, grid, **kw)
         out["coordinates"] = len(rows)
         out["incomplete"] = sum(r["net_usdt"] is None for r in rows)

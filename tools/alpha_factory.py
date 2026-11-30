@@ -752,10 +752,11 @@ class Book:
     """Faithful vectorized equivalent of vec_panel_screen.run for one rebalance period R, in either fee model."""
 
     def __init__(self, ms, opn, ok, funding, ckbad, *, R, q, start, end, min_n, capital, fee_bps,
-                 fees=V.FULL_ROTATION):
+                 fees=V.FULL_ROTATION, verified_settlement_marks=False):
         self.R, self.q, self.min_n, self.capital, self.fees = R, q, min_n, capital, V.fee_model(fees)
         self.rows = np.arange(start, end - R + 1, R)
-        self.risk = V.ExecutionRisk(ms, opn, funding, self.rows, R, fee_bps)
+        self.risk = V.ExecutionRisk(ms, opn, funding, self.rows, R, fee_bps,
+                                    verified_settlement_marks=verified_settlement_marks)
         x = self.rows + R
         self.ok = ok[self.rows]
         p0, p1 = opn[self.rows], opn[x]
@@ -1136,7 +1137,7 @@ def warmup_split(alphas, warmup_hours):
 def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=None, high=None, low=None,
             rebalances=(24, 168), q=0.2, min_n=6, capital=600.0, fee_bps=15.0, draws=0, seed=1, rho_max=0.7,
             alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16,
-            attempt=None, fees=V.FULL_ROTATION, extras=None):
+            attempt=None, fees=V.FULL_ROTATION, extras=None, verified_settlement_marks=False):
     rho_max = valid_rho_max(rho_max)
     fees = V.fee_model(fees)
     t0 = time.perf_counter()
@@ -1149,7 +1150,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     ordered_symbols = list(pool) if pool is not None else ["C%d" % j for j in range(N)]
     policy = dict(start=start, end=end, rebalances=list(rebalances), quantile=q, min_n=min_n,
                   capital=capital, fee_bps=fee_bps, execution_model=V.EXECUTION_MODEL,
-                  draws=draws, seed=seed, rho_max=rho_max,
+                  verified_settlement_marks=verified_settlement_marks, draws=draws, seed=seed, rho_max=rho_max,
                   alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells)
     if fees != V.FULL_ROTATION:
         policy["fee_model"] = fees
@@ -1166,7 +1167,8 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     ok = V.eligible(opn, qvol)
     ckbad = None if cost_known is None else _csum((~np.asarray(cost_known, bool)).astype(np.int64))
     books = {R: Book(ms, opn, ok, funding, ckbad, R=R, q=q, start=start, end=end, min_n=min_n, capital=capital,
-                     fee_bps=fee_bps, fees=fees) for R in rebalances}
+                     fee_bps=fee_bps, fees=fees,
+                     verified_settlement_marks=verified_settlement_marks) for R in rebalances}
     U = np.unique(np.concatenate([b.rows for b in books.values()] + [np.zeros(0, np.int64)])).astype(np.int64)
     pos = {R: np.searchsorted(U, b.rows) for R, b in books.items()}
     keep = max(1, div_cells // max(1, N))
@@ -1384,7 +1386,8 @@ def main(argv=None):
                       cost_known=cost_known, rebalances=tuple(a.rebalance), q=a.quantile, min_n=a.min_n,
                       capital=a.capital, fee_bps=a.fee_bps, draws=draws, seed=1, rho_max=a.rho_max,
                       alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"], attempt=attempt,
-                      fees=a.fees, extras=more[0] if more else None)
+                      fees=a.fees, extras=more[0] if more else None,
+                      verified_settlement_marks=L.settlement_marks_verified(report))
         out = dict(base, status="SCREENED", **res)
         ids = res["effective_ids"]
         if a.record:
