@@ -452,7 +452,7 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None):
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None, policy_recheck=None):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
@@ -496,7 +496,25 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
                 dict(inputs,execution_commission_path=str(path),commission_observations=costs))
 
-    if prior.get('scope_sha256')==key and prior.get('original_ref'):
+    if policy_recheck is not None:
+        fee_pin, wire_pin, validate = policy_recheck
+        if (rule_pairs is None or signer is None or prior.get('scope_sha256') != key
+                or (prior.get('original_ref') or {}).get('sha256') != fee_pin
+                or (prior.get('transport_ref') or {}).get('sha256') != wire_pin):
+            raise ValueError('native_return_policy_read_source_changed')
+        # Reserve the attempt before the GET so interrupted/failed validation gets
+        # the same bounded retry interval. Ordinary fee refresh ignores this marker.
+        with S.lock(root/'state/.core-pack.lock', wait=False):
+            if S.load(state_path, {}) != prior:
+                raise ValueError('native_return_policy_read_source_changed')
+            retry = prior.get('policy_recheck', {})
+            if retry.get('next_attempt_epoch', 0) > time.time():
+                raise ValueError('native_return_policy_read_backoff')
+            failures = retry.get('failures', 0) + 1
+            pending = {**prior, 'policy_recheck': {
+                'failures': failures, 'next_attempt_epoch': int(time.time() + min(3600, 60*2**min(failures-1, 6)))}}
+            S.atomic(state_path, pending)
+    elif prior.get('scope_sha256')==key and prior.get('original_ref'):
         try:
             ref=prior['original_ref'];path=root/'inbox/execution_commission'/(ref['sha256']+'.json')
             _,raw=P._raw(path)
@@ -524,6 +542,10 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             raise ValueError('native_current_commission_read_original')
         at=S.now()  # Includes source observations made while the GET was in flight.
         costs=projected(raw);path=root/'inbox/execution_commission'/(S.digest(raw)+'.json')
+        if policy_recheck is not None:
+            if S.digest(raw) != fee_pin:
+                raise ValueError('native_return_policy_read_fee_changed')
+            validate(document, datetime.fromisoformat(at.replace('Z','+00:00')))
         if cached is not None and datetime.fromisoformat(json.loads(raw)['valid_until'].replace('Z','+00:00'))<=cached[2]:
             old_path,old_raw,_=cached
             retained=projected(old_raw)
@@ -534,17 +556,30 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
         wire_path=root/'inbox/execution_commission'/(S.digest(wire)+'.http.'+
             ('gz'if proof['http_content_encoding']=='gzip'else'json'))
         with S.lock(root/'state/.core-pack.lock'):
-            for target,body in ((path,raw),(wire_path,wire)):
+            if policy_recheck is not None and S.load(state_path, {}) != pending:
+                raise ValueError('native_return_policy_read_source_changed')
+            originals = [(wire_path,wire)]
+            if policy_recheck is not None:
+                S.sync_file(path,raw)
+            else:
+                originals.append((path,raw))
+            for target,body in originals:
                 if target.exists():S.sync_file(target,body)
                 else:S.atomic_bytes(target,body,MAX_RESPONSE)
-            S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
-                'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':{
-                    'path':str(wire_path.relative_to(root)),'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}})
-            public(raw,locked=True)
+            transport = {'path':str(wire_path.relative_to(root)),
+                         'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}
+            if policy_recheck is not None:
+                updated = dict(prior, transport_ref=transport)
+                updated.pop('policy_recheck', None)
+                S.atomic(state_path, updated)
+            else:
+                S.atomic(state_path,{'state':'RECEIVED','scope_sha256':key,'failures':0,'next_attempt_epoch':0,
+                    'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':transport})
+                public(raw,locked=True)
         return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
                 dict(inputs,execution_commission_path=str(path),commission_observations=costs))
     except Exception as error:
-        if isinstance(error,S.LockBusy):raise
+        if isinstance(error,S.LockBusy) or policy_recheck is not None:raise
         code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',str(error))else type(error).__name__
         if cached is not None:
             old_path,old_raw,_=cached
@@ -842,9 +877,15 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
 
             row=pack_new.publish_frozen(root,signer=signer,before_outbox=before_outbox,shadow_provider=check_shadow,
                 require_prospective=marker is not None,
-                recover_only=prepared['state']=='PREPARED_SIGNED_RECOVERY', **kw)
+                recover_only=prepared['state']=='PREPARED_SIGNED_RECOVERY', before_sign=prepared.get('before_sign'),
+                report_expired_recovery=generated_return, **kw)
             report.update(state='FORWARD_PACKAGE_'+row['status'],package_id=row['package_id'])
             report['replay_registration']=registration
+            if row['status']=='SIGNED_EXPIRED_NOT_QUEUED':
+                report['missing']=['signed_original_expired_before_queue']
+            elif row.get('signed_expired') and row['status'] not in _NATIVE_PACKAGE_FINAL:
+                report.update(state='FORWARD_PACKAGE_EXPIRED_EXISTING_RECEIPT',
+                              missing=['inspect_original_delivery_receipt'], original_status=row['status'])
             if row['status']=='WAIT_SHADOW':
                 report['missing']=['independent_pre_sign_paper_arm']
             return row
@@ -949,11 +990,13 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             return report
 
         if generated_return:
-            def refresh_quote(pairs):
+            def refresh_quote(pairs, *, policy_recheck=None):
                 try:
                     _native_execution_commission_inputs(root,dict(inputs),signer=signer,opener_factory=opener_factory,
-                        diagnostics=report,rule_pairs=pairs)
+                        diagnostics=report,rule_pairs=pairs,policy_recheck=policy_recheck)
                 except (ValueError,OSError,S.LockBusy) as exc:
+                    if policy_recheck is not None:
+                        raise
                     report['commission_refresh_error']=str(exc)[:160]
             prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None)
             if 'rule_inputs' in prepared:
@@ -974,7 +1017,9 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         else:
             publish(prepared, provider=shadow_provider if selection is None else None)
     except Exception as error:
-        report.update(state='NEEDS_EVIDENCE',missing=[type(error).__name__])
+        reason = str(error)
+        report.update(state='NEEDS_EVIDENCE',missing=[reason if re.fullmatch('return_prepare_[a-z_]{1,96}', reason)
+                                                     else type(error).__name__])
     return report
 
 

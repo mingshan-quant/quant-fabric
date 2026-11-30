@@ -1,4 +1,5 @@
 """Actual Ed25519 plus temporary original-schema account tables; no network."""
+from contextlib import closing
 import hashlib
 import importlib.util
 import json
@@ -85,6 +86,50 @@ class AccountProjection(Fixtures, unittest.TestCase):
         self.gate["account_gate"]["scope"] = "wrong"
         self.write_gate()
         self.assertNotIn("account_policy_sha256", self.observation())
+
+    def test_live_run_record_budget_preserves_selection_and_both_bound_hashes(self):
+        cfg = dict(self.cfg, environment="LIVE", adapter_status="LIVE_NATIVE_SHARED_BRIDGE_V1")
+        account = AccountGate(self.consumer, environment="LIVE", exchange=cfg["exchange"],
+                              account_id=cfg["account_id"], policy=POLICY, clock=lambda: NOW)
+        account.observe_account(dict(self.obs, environment="LIVE", source_kind="OWNER_ACCOUNT_ALL_WRITERS"))
+        self.gate["account_gate"]["scope"] = account.scope
+        self.write_gate()
+        self.record_change(mode="LIVE", account_gate_scope=cfg,
+                           native_prepared_files={f"source{i}":"a"*64 for i in range(13)},
+                           execution_profile={"engine":"2026.10","source":"b"*40,"extra":{}},
+                           pairs=["ETH/USDT:USDT","SOL/USDT:USDT"])
+        with closing(sqlite3.connect(self.consumer)) as db, db:
+            record = json.loads(db.execute("SELECT record FROM runs WHERE digest=?", (DIGEST,)).fetchone()[0])
+            policy = db.execute("SELECT policy_hash FROM account_gate_scope WHERE scope=?", (account.scope,)).fetchone()[0]
+        base = encoded(dict(record, extension=""))
+        for size in (8192, 8193, 8437, 50000):
+            with self.subTest(size=size):
+                raw = encoded(dict(record, extension="x"*(size-len(base))))
+                self.assertEqual(len(raw),size)
+                with closing(sqlite3.connect(self.consumer)) as db, db:
+                    db.execute("UPDATE runs SET record=? WHERE digest=?", (raw,DIGEST))
+                simulation = self.read()["simulation"]
+                self.assertEqual(simulation["consumer_source"], "AVAILABLE")
+                self.assertEqual([(r["run_id"],r["mode"],r["status"]) for r in simulation["prepared_runs"]],
+                                 [("SYNTHETIC-run","LIVE","RUNNING")])
+                account_result, = (r["account_reconciliation"] for r in simulation["native_observations"])
+                self.assertEqual(account_result["state"],"PASS")
+                self.assertEqual(account_result["run_record_sha256"],hashlib.sha256(raw).hexdigest())
+                self.assertEqual(account_result["account_policy_sha256"],policy)
+                self.assertNotIn("native_prepared_files",simulation["prepared_runs"][0])
+        oversized = encoded(dict(record, extension="x"*(50001-len(base))))
+        wide_text = encoded(dict(record, extension="界"*17000)).decode()
+        for case, raw in (("oversized_blob", oversized), ("oversized_text", wide_text),
+                          ("duplicate_key", b'{"bad":0,"bad":1}'+b" "*8437)):
+            with self.subTest(case=case):
+                with closing(sqlite3.connect(self.consumer)) as db, db:
+                    db.execute("UPDATE runs SET record=? WHERE digest=?", (raw,DIGEST))
+                simulation = self.read()["simulation"]
+                self.assertEqual(simulation["prepared_runs"],[])
+                self.assertEqual(simulation["native_observations"],[])
+        # The shared decoder for order events and all other documents keeps its smaller budget.
+        with self.assertRaisesRegex(candidate.ContractError,"read_source_row_limit"):
+            candidate._json(b"{}"+b" "*8191)
 
     def test_wait_without_unknown_is_not_a_fault(self):
         result = self.observation()

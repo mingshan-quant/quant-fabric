@@ -122,6 +122,44 @@ class GeneratedReturnProbe(unittest.TestCase):
             probe.render(raw, originals, expected_prereg_sha256=digest(raw), authorization_source="SYNTHETIC")
 
 
+class RegisteredFeePolicy(unittest.TestCase):
+    def test_signed_fee_contract_uses_exact_plan_bytes_and_three_execution_inputs(self):
+        from executor.current_commission import read_policy
+        from executor.live_first_entry_v1 import holdout_candidate_sha256, probe_plan
+        from producer.contract_v1 import canonical, sha256
+        files = {"strategy.py": b"class Frozen: pass", "params.json": b"{}\n",
+                 "config_fragment.json": b'{"pairs":["ETH/USDT:USDT"]}'}
+        file_pins = {name: sha256(body) for name, body in files.items()}
+        sampling = dict(start="2026-11-30T16:00:00Z", end="2027-02-28T06:00:00Z",
+                        purpose="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC", entry_sizing="VENUE_MINIMUM",
+                        authorization_source="isolated")
+        pairs = ["ETH/USDT:USDT"]
+        row = dict(record_id="a"*64, experiment_id="fixture", result=dict(pairs=pairs, execution_cost_sampling=sampling))
+        prereg = canonical(row)
+        plan = dict(sampling, schema="qf.live.cost-probe-plan.v1", experiment_id=row["experiment_id"],
+                    origin_trial_record_id=row["record_id"], prereg_sha256=sha256(prereg),
+                    candidate_sha256=holdout_candidate_sha256(files), pairs=pairs)
+        plan["start"] = "2026-12-02T00:00:00Z"
+        query = dict(account_scope=["LIVE","binance","fixture"], reader_source_commit="b"*40)
+        def bind(raw, pin=None):
+            return probe.registered_fee_policy(raw, pin or sha256(raw), prereg, file_pins, query, "research-01")
+        # Root checks the original bytes, including any legitimate whitespace.
+        raw = json.dumps(plan, indent=1).encode()
+        self.assertEqual(probe_plan(raw), plan)
+        result = bind(raw)
+        self.assertEqual(read_policy(result, scope=query["account_scope"], pairs=pairs, producer="research-01"),result)
+        self.assertEqual((result["plan_sha256"],result["plan_valid_until"]), (sha256(raw),plan["end"]))
+        for reason, changes in (("binding", {"prereg_sha256":"d"*64}), ("binding", {"candidate_sha256":"0"*64}),
+                                ("binding", {"pairs":[]}), ("binding", {"package_sha256":"e"*64}),
+                                ("window", {"start":"2020-01-01T00:00:00Z"})):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "fee_plan_"+reason):
+                bind(canonical(dict(plan, **changes)))
+        with self.assertRaisesRegex(ValueError,"fee_plan_original"):
+            bind(raw, sha256(canonical(plan)))
+        with self.assertRaisesRegex(ValueError,"utc_z_required"):
+            bind(canonical(dict(plan, start="2026-12-02 00:00:00Z")))
+
+
 class ParentMembership(unittest.TestCase):
     def setUp(self):
         # The four registered parents omit the interval list. This BNB example

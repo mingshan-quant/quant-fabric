@@ -294,10 +294,6 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
         missing.append('generated_return_sampling_window_expired')
     import generated_return_replay as replay
     inputs['generated_return_replay_ref'] = replay.seal(root, raw, originals)
-    if (commission_scope is not None and refresh_quote is not None
-            and E._time(trial['execution_cost_sampling']['start']) <= at < E._time(trial['execution_cost_sampling']['end'])):
-        refresh_quote(trial['pairs'])
-        at = E._time(S.now())
     if risk_settings and commission_scope is not None:
         from generated_return_package import prepare_package
         # The original receipt remains usable if a later fee quote is unavailable.
@@ -306,6 +302,10 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
                                     risk_settings,recover_only=True)
         if recovered is not None:
             return recovered
+    if (commission_scope is not None and refresh_quote is not None
+            and E._time(trial['execution_cost_sampling']['start']) <= at < E._time(trial['execution_cost_sampling']['end'])):
+        refresh_quote(trial['pairs'])
+        at = E._time(S.now())
     if commission_scope is None:
         missing.append('generated_return_current_commission_scope_missing')
     else:
@@ -328,6 +328,16 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
                                                      basis='CURRENT_QUOTE_NOT_PAID_FEES')
     if risk_settings and not missing:
         from generated_return_package import prepare_package
+        from generated_return_risk import ExpiredPolicyObservation
+        try:
+            return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
+        except ExpiredPolicyObservation as stale:
+            if refresh_quote is None:
+                raise
+            # The package lock has been released. Re-read only the original status for
+            # this unchanged quote, after every other risk and identity input proved usable.
+            refresh_quote(trial['pairs'], policy_recheck=(pin, inputs['policy_status_ref']['sha256'], stale.validate))
+            inputs['policy_status_ref'] = original_status_read(root, packet, commission_scope, trial['pairs'])
         return prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,risk_settings)
     return dict(state='NEEDS_EVIDENCE' if missing else 'REPLAY_INPUTS_FROZEN',
                 packages=0, publish_kwargs=None, missing=missing, rule_inputs=inputs)
@@ -347,7 +357,7 @@ def prepare(root, *, analysis_path=None, eligibility_inputs, model_selection=Non
         if generated_return_selection is not None:
             E._need(model_selection is None and commission_observations is None and analysis_path is None
                     and runtime_commission is False and successor_after is None and execution_commission_path is None
-                    and (set(eligibility_inputs) - {'risk_scope_proof'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
+                    and (set(eligibility_inputs) - {'risk_scope_proof','registered_probe_plan_ref'}) in ({'ledger_path'},{'ledger_path','risk_path','risk_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','equity_history_path','equity_history_original_sha256'},
                         {'ledger_path','risk_path','risk_original_sha256','paper_bound_originals'}),
                     'prepare_return_mixed_contract')

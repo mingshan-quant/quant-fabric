@@ -9,7 +9,7 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
-from producer.cost_quote_window_v2 import cost_probe_window, stamp
+from producer.cost_quote_window_v2 import _pairs, canonical, cost_probe_window, stamp
 from producer.forward_paper_eligibility import verify_original_record
 from producer.historical_return_strategy import from_candidate
 
@@ -34,6 +34,31 @@ def _check(condition, reason):
 
 def _sha(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def registered_fee_policy(plan_raw, plan_pin, prereg_raw, file_pins, query, producer):
+    """Rebuild the Hub plan identity from the frozen three execution inputs, before signing evidence."""
+    _check(type(plan_raw) is bytes and 0 < len(plan_raw) <= 50000 and _sha(plan_raw) == plan_pin,
+           "fee_plan_original")
+    plan = json.loads(plan_raw, object_pairs_hook=_pairs)
+    row = json.loads(prereg_raw)
+    trial = row["result"]
+    sampling = trial["execution_cost_sampling"]
+    start, end = cost_probe_window(trial, sampling["authorization_source"])
+    _check(isinstance(plan, dict) and {"start", "end"} <= plan.keys(), "fee_plan_window")
+    requested = dict(sampling, start=plan["start"], end=plan["end"])
+    plan_start, plan_end = cost_probe_window({"execution_cost_sampling": requested}, sampling["authorization_source"])
+    _check(start <= plan_start < plan_end <= end, "fee_plan_window")
+    _check(set(file_pins) == {"strategy.py", "params.json", "config_fragment.json"}, "fee_plan_candidate")
+    expected = dict(schema="qf.live.cost-probe-plan.v1", experiment_id=row["experiment_id"],
+                    origin_trial_record_id=row["record_id"], prereg_sha256=_sha(prereg_raw),
+                    authorization_source=sampling["authorization_source"], candidate_sha256=_sha(canonical(file_pins)),
+                    pairs=trial["pairs"], entry_sizing=sampling["entry_sizing"], purpose=sampling["purpose"],
+                    start=plan["start"], end=plan["end"])
+    _check(plan == expected, "fee_plan_binding")
+    _check(set(query) == {"account_scope", "reader_source_commit"}, "fee_query")
+    return dict(schema_version=2, mode="ROOT_REGISTERED_PROBE_V1", producer_id=producer,
+                pairs=plan["pairs"], plan_sha256=plan_pin, plan_valid_until=plan["end"], **query)
 
 
 def _parent_settings(candidate, settings):

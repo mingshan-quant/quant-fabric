@@ -3,6 +3,7 @@ import json
 import os
 import re
 import sqlite3
+import stat
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -36,6 +37,13 @@ def seal(root, registration, originals):
 
 
 def checked_quote(raw, scope, producer, pairs, at):
+    if isinstance(scope,dict) and scope.get('mode') == 'ROOT_REGISTERED_PROBE_V1':
+        need(set(scope) == {'schema_version','mode','producer_id','account_scope','reader_source_commit',
+                            'pairs','plan_sha256','plan_valid_until'} and type(scope['schema_version']) is int
+             and scope['schema_version']==2 and scope['producer_id']==producer and scope['pairs']==pairs
+             and isinstance(scope['plan_sha256'],str) and re.fullmatch('[0-9a-f]{64}',scope['plan_sha256']),
+             'generated_return_current_commission_scope')
+        scope={k:scope[k] for k in ('account_scope','reader_source_commit')}
     doc = F._commission_document(raw)
     need(set(doc)=={'schema_version','producer_id','account_scope','reader_source_commit','valid_until','original_sources'}
          and type(doc['schema_version']) is int and doc['schema_version']==1 and doc['producer_id']==producer
@@ -162,8 +170,10 @@ def verify_rule(root, rule):
 def paper_round(rule, pair, slot):
     """Fetch the original SDK rows in one read transaction, preserving native IDs."""
     path = Path(rule['paper_database'])
-    need(path == path.resolve() and path.is_file() and path.stat().st_nlink == 1
-         and os.statvfs(path).f_flag & os.ST_RDONLY, 'return_replay_readonly_paper_book_missing')
+    need(path == path.resolve(), 'return_replay_readonly_paper_book_missing')
+    st = path.stat()  # A missing frozen mount can reappear on the next consumer tick.
+    need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and os.statvfs(path).f_flag & os.ST_RDONLY,
+         'return_replay_readonly_paper_book_missing')
     need(S.file_hash(path.parent/'strategies/FORWARD.json') == rule['paper_freeze_sha256']
          and S.file_hash(path.parent/'config.json') == rule['paper_config_sha256'], 'return_replay_paper_source_changed')
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=0.2)) as db:
@@ -228,7 +238,19 @@ def observe(root, payload, rule, execution, requests):
                       request_sha256s=[r['body_sha256'] for r in requests['requests']],
                       venue_reported=dict(fees=execution['fees'],funding_usdt=execution['funding_fees'],
                                           net_usdt=execution['net_profit']))
-        original = paper_round(rule,event['pair'],slot)
+        try:
+            original = paper_round(rule,event['pair'],slot)
+        except (FileNotFoundError, sqlite3.OperationalError) as error:
+            if isinstance(error, FileNotFoundError):
+                cause = 'return_replay_paper_original_missing'
+            elif getattr(error, 'sqlite_errorcode', 0) & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                cause = 'return_replay_paper_database_busy'
+            else:
+                raise
+            result.update(gap=cause, paper_end=rule['paper_end'])
+            if _utc(as_of) < _utc(rule['paper_end']):
+                return dict(result, status=WAIT_CLOSE, reason='RETURN_PAPER_ORIGINAL_UNAVAILABLE')
+            return dict(result, reason='RETURN_PAPER_ORIGINAL_UNAVAILABLE_AT_DEADLINE')
         t,orders = original['trade'],original['orders']
         times = [t['open_date'],t['close_date']] + [o[k] for o in orders for k in ('order_date','order_filled_date')]
         if any(_utc(v,native=True)>_utc(as_of) for v in times if v is not None):

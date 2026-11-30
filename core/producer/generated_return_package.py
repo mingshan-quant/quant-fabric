@@ -53,12 +53,23 @@ def original_status_read(root, packet, scope, pairs):
     return dict(path=wire['path'], sha256=wire_pin, bytes=len(raw), encoding=encoding)
 
 
-def status_original(original, reference, fee_bytes, producer):
+def status_original(root, reference, fee_bytes, producer):
     from refresh_hub_status import _decode_gzip, _native_json
     import base64
-    raw = original(reference)
+    # The authenticated wire has one existing content-addressed location; the generic
+    # outbox reader intentionally restricts every other reference to freeze/packages.
     encoding = reference['encoding']
-    E._need(encoding in ('identity','gzip'), 'generated_return_authenticated_fee_transport_changed')
+    pin = reference['sha256']
+    E._need(set(reference) == {'path','encoding','bytes','sha256'} and encoding in ('identity','gzip')
+            and type(pin) is str and re.fullmatch('[0-9a-f]{64}',pin),
+            'generated_return_authenticated_fee_transport_changed')
+    suffix = '.http.gz' if encoding=='gzip' else '.http.json'
+    path = root/'inbox/execution_commission'/(pin+suffix)
+    E._need(path.resolve()==path and path.is_file() and reference['path']==str(path.relative_to(root))
+            and type(reference['bytes']) is int and 0<path.stat().st_size==reference['bytes']<=50000,
+            'generated_return_authenticated_fee_transport_changed')
+    raw = path.read_bytes()
+    E._need(len(raw)==reference['bytes'] and S.digest(raw)==pin, 'generated_return_authenticated_fee_transport_changed')
     doc = _native_json(_decode_gzip(raw) if encoding == 'gzip' else raw)
     offer = doc.get('execution_commission', {})
     E._need(doc.get('producer_id') == producer and offer.get('state') == 'AVAILABLE'
@@ -214,21 +225,40 @@ def risk_window(raws, *, config, freeze, prepared_at, trades, orders, config_raw
                                config=config,freeze=freeze,prepared_at=prepared_at,trades=trades,orders=orders)
 
 
+def _admission_end(sampling, fee, policy):
+    deadlines = [sampling['end'], fee['valid_until']]
+    if policy.get('mode') == 'ROOT_REGISTERED_PROBE_V1':
+        deadlines.append(policy['plan_valid_until'])
+    return min(deadlines, key=R._utc)
+
+
 def verify_financial_evidence(root, deployment, validation, original, *, at):
     """Recompute the registered paper risk scope; an empty snapshot alone cannot establish window risk."""
     row, originals, _ = R.originals_for(root,deployment['generated_return_replay_ref'])
     cfg=json.loads(originals['config.json'])
     fee=deployment['execution_fee_quote']
     ref=dict(path=fee['source_ref'],sha256=fee['sha256'])
+    runtime_policy = deployment['execution_commission_read']
+    if 'registered_probe_plan_ref' in deployment or runtime_policy.get('mode') == 'ROOT_REGISTERED_PROBE_V1':
+        plan = deployment.get('registered_probe_plan_ref') or {}
+        pins = {name:deployment['source_refs'][name]['sha256'] for name in ('strategy.py','params.json','config_fragment.json')}
+        query = {key:runtime_policy[key] for key in ('account_scope','reader_source_commit')}
+        prereg = original(deployment['prereg_ref'])
+        E._need(json.loads(prereg) == row and runtime_policy == G.registered_fee_policy(
+            original(plan),plan['sha256'],prereg,pins,query,deployment['producer_id']),
+            'return_prepare_signed_fee_plan_binding')
     fee_document,gaps=R.checked_quote(original(ref),deployment['execution_commission_read'],deployment['producer_id'],
                                       row['result']['pairs'],at)
     E._need(not gaps and fee_document['valid_until']==fee['valid_until'], 'return_prepare_quote_no_longer_valid')
     risk_raw = original(deployment['risk_policy_ref'])
-    status = status_original(original, deployment['policy_status_ref'], original(ref), deployment['producer_id'])
+    status = status_original(root, deployment['policy_status_ref'], original(ref), deployment['producer_id'])
     scope_proof_ref = deployment.get('risk_scope_proof_ref')
     proof = json.loads(original(scope_proof_ref)) if scope_proof_ref else None
     limit = scoped_policy_limit(json.loads(risk_raw), row, deployment['execution_commission_read'], status,
-                                R._utc(deployment['prepared_at']), proof)
+                                R._utc(deployment['prepared_at']), proof,
+                                require_reconciled='paper_drawdown_policy_sha256' in validation)
+    if 'paper_drawdown_policy_sha256' in validation:
+        E._need(validation['paper_drawdown_policy_sha256'] == S.digest(risk_raw), 'return_prepare_signed_risk_binding')
     E._need(0<limit<1 and cfg['dry_run'] is True and cfg['stake_amount']>0
             and cfg['dry_run_wallet']==cfg['available_capital']>0, 'return_prepare_original_paper_budget')
     freeze=json.loads(originals['strategies/FORWARD.json'])
@@ -246,11 +276,13 @@ def verify_financial_evidence(root, deployment, validation, original, *, at):
     E._need(validation.get('comparison_checks')==checks and validation.get('paper_drawdown_fraction')==observed['drawdown_fraction']
             and validation.get('paper_drawdown_limit')==limit and validation.get('completed_paper_rounds')==closed,
             'return_prepare_validation_evidence')
-    end = min(row['result']['execution_cost_sampling']['end'],fee['valid_until'],key=R._utc)
+    end = _admission_end(row['result']['execution_cost_sampling'], fee, runtime_policy)
     E._need(R._utc(deployment['not_after'])==R._utc(end), 'return_prepare_original_expiry')
 
 
 def checkpoint_id(version, registration_sha, rendered_sha, commission_scope, risk_sha):
+    if commission_scope.get('mode') == 'ROOT_REGISTERED_PROBE_V1':
+        commission_scope = {k:commission_scope[k] for k in ('account_scope','reader_source_commit','plan_sha256')}
     return S.digest([G.STRATEGY_CLASS, version, registration_sha, rendered_sha, commission_scope, risk_sha])
 
 
@@ -261,7 +293,14 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
     E._need(type(producer)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',producer),'return_prepare_producer')
     pin = E.registered_drawdown_policy_digest(json.loads(registration)['result']['promotion'],
                                                risk_settings['risk_original_sha256'])
-    checkpoint=checkpoint_id(version,inputs['prereg_sha256'],inputs['rendered_sha256'], commission_scope,pin)
+    plan_ref = risk_settings.get('registered_probe_plan_ref')
+    key_scope = commission_scope
+    if plan_ref is not None:
+        E._need(type(plan_ref) is dict and set(plan_ref)=={'sha256','path'}
+                and isinstance(plan_ref['sha256'],str) and re.fullmatch('[0-9a-f]{64}',plan_ref['sha256']),
+                'return_prepare_original_probe_plan_ref')
+        key_scope = dict(commission_scope,plan_sha256=plan_ref['sha256'])
+    checkpoint=checkpoint_id(version,inputs['prereg_sha256'],inputs['rendered_sha256'],key_scope,pin)
     package=producer+'-forward-'+checkpoint[:32]
     relative='freeze/forward/return-'+checkpoint+'/'
     directory=C._safe(root,relative)
@@ -276,6 +315,8 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
         native_manifest=root/'packages'/package/'manifest.json'
         if recover_only and not native_manifest.exists():
             return None
+        if not native_manifest.is_file():
+            E._need(plan_ref is not None, 'return_prepare_original_probe_plan_required')
         needs_current_risk = 'drawdown_policy_sha256' not in json.loads(registration)['result']['promotion']
         scope_proof_ref = risk_settings.get('risk_scope_proof')
         if not native_manifest.is_file() and needs_current_risk:
@@ -324,27 +365,37 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                 trial=row['result'];fee=inputs['execution_fee_quote']
                 policy=json.loads(risk)
                 status_ref = inputs['policy_status_ref']
-                status = status_original(original, status_ref, original(dict(path=fee['source_ref'],sha256=fee['sha256'])), producer)
-                limit = scoped_policy_limit(policy, row, commission_scope, status, R._utc(now), json.loads(scope_proof) if scope_proof else None)
+                status = status_original(root, status_ref, original(dict(path=fee['source_ref'],sha256=fee['sha256'])), producer)
+                limit = scoped_policy_limit(policy, row, commission_scope, status, R._utc(now),
+                                            json.loads(scope_proof) if scope_proof else None,
+                                            pending_drawdown=window['drawdown_fraction'])
                 E._need(0<limit<1 and window['drawdown_fraction']<limit, 'return_prepare_original_drawdown_limit')
-                end=min(inputs['sampling_window']['end'],fee['valid_until'],key=R._utc)
                 prereg=staged('prereg.json',registration)
                 prereg['record_digest_algorithm']='FREQAI_DEFAULT_JSON_V1'
                 _,_,source=R.originals_for(root,inputs['generated_return_replay_ref'])
                 files={'strategy.py':source,'params.json':b'{}\n','config_fragment.json':S.canonical(
                     dict(pairs=trial['pairs'],timeframe='1h',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE'))}
+                plan_path = Path(plan_ref['path']).absolute()
+                E._need(plan_path == plan_path.resolve() and plan_path.is_file()
+                        and 0 < plan_path.stat().st_size <= 50000,'return_prepare_original_probe_plan_ref')
+                plan_raw = plan_path.read_bytes()
+                bound_fee_policy = G.registered_fee_policy(plan_raw,plan_ref['sha256'],registration,
+                    {k:S.digest(v) for k,v in files.items()},commission_scope,producer)
                 payload={k:staged(k,v) for k,v in files.items()}
+                end = _admission_end(inputs['sampling_window'], fee, bound_fee_policy)
+                E._need(R._utc(now) < R._utc(end), 'return_prepare_checkpoint_expired')
                 identity=dict(experiment_id=row['experiment_id'],origin_trial_record_id=row['record_id'])
                 checks=dict(original_ledger=True,raw_costs_and_risk_budget=True,drawdown_within_original_limit=True,
                             sample_sufficient=False if closed==0 else 'UNKNOWN',net_positive='UNKNOWN',beats_baseline='UNKNOWN')
                 validation=dict(identity,kind=E.PROBE_KIND,decision='TEST',economic_qualification='NOT_GRANTED',counts_as_trial=False,
                                 execution_probe=probe,comparison_checks=checks,net_after_cost_positive='UNKNOWN',
                                 beats_same_input_rule_baseline='UNKNOWN',completed_paper_rounds=closed,paper_drawdown_fraction=window['drawdown_fraction'],paper_risk_window=window,
-                                paper_drawdown_limit=limit)
+                                paper_drawdown_limit=limit, paper_drawdown_policy_sha256=S.digest(risk))
                 valid_ref=document('validation.json',validation)
                 deployment=dict(identity,producer_id=producer,checkpoint_id=checkpoint,not_after=end,
                     strategy_class=G.STRATEGY_CLASS,timeframe='1h',freqtrade_version='2026.10',source_refs=payload,
-                    generated_return_replay_ref=inputs['generated_return_replay_ref'],execution_commission_read=commission_scope,
+                    generated_return_replay_ref=inputs['generated_return_replay_ref'],execution_commission_read=bound_fee_policy,
+                    registered_probe_plan_ref=staged('probe-plan.json',plan_raw),prereg_ref=prereg,
                     execution_fee_quote=fee,risk_policy_ref=staged('risk.json',risk),
                     paper_book_ref=staged('paper.sqlite',snapshot),prepared_at=now,policy_status_ref=status_ref,
                     risk_scope_proof_ref=staged('risk-scope.json',scope_proof) if scope_proof is not None else None,
@@ -357,8 +408,9 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
                     double_cost='UNKNOWN',walk_forward='UNKNOWN',lookahead='UNKNOWN',recursive='UNKNOWN',
                     fee_basis=fee['sha256'],funding_basis='UNKNOWN',data_interval='NO_FILLED_SAMPLE' if closed==0 else 'PAPER_ORIGINALS_ONLY',
                     data_sha256=inputs['paper_originals']['strategies/FORWARD.json'],generated_at=now,
+                    paper_drawdown_policy_sha256=deployment['risk_policy_ref']['sha256'],
                     execution_probe=probe,comparison_checks=checks,forward_refs=dict(refs,source_refs=payload),
-                    execution_fee_basis=fee['sha256'],execution_commission_read=commission_scope,
+                    execution_fee_basis=fee['sha256'],execution_commission_read=bound_fee_policy,
                     generated_return_replay_ref=inputs['generated_return_replay_ref']))
                 refs['source_refs']=dict(payload,**{'evidence.json':staged('evidence.json',files['evidence.json'])})
                 kwargs=dict(package_id=package,producer_id=producer,package_version=version,strategy_class=G.STRATEGY_CLASS,
@@ -377,18 +429,31 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
         files={k:original(ref) for k,ref in meta['source_refs'].items()}
         signed=native_manifest.is_file()
         at=R._utc(deployment['prepared_at'] if signed else S.now())
+        validation = json.loads(original(meta['validation_ref']))
+        risk_pin = json.loads(files['evidence.json']).get('paper_drawdown_policy_sha256')
+        # Historical signed bytes remain readable. Never sign an unbound checkpoint.
+        if not signed or risk_pin is not None:
+            E._need(risk_pin == deployment['risk_policy_ref']['sha256'], 'return_prepare_signed_risk_binding')
+        verify_financial_evidence(root,deployment,validation,original,at=at)
+        E._need(signed or at<R._utc(deployment['not_after']),'return_prepare_checkpoint_expired')
         if not signed and needs_current_risk:
             E._need(deployment['risk_scope_proof_ref']['sha256'] == scope_proof_ref['sha256'],
                     'return_prepare_readonly_risk_binding_changed')
             # Between an unsigned checkpoint and publication the authoritative
             # selection may have changed even though its original tariff did not.
             cfee = inputs['execution_fee_quote']
-            current_status = status_original(original, inputs['policy_status_ref'],
+            current_status = status_original(root, inputs['policy_status_ref'],
                 original(dict(path=cfee['source_ref'],sha256=cfee['sha256'])), producer)
-            scoped_policy_limit(json.loads(original(deployment['risk_policy_ref'])), json.loads(registration),
-                                commission_scope, current_status, at, json.loads(original(deployment['risk_scope_proof_ref'])))
-        verify_financial_evidence(root,deployment,json.loads(original(meta['validation_ref'])),original,at=at)
-        E._need(signed or at<R._utc(deployment['not_after']),'return_prepare_checkpoint_expired')
-        return dict(state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
+            current_policy = json.loads(original(deployment['risk_policy_ref']))
+            current_proof = json.loads(original(deployment['risk_scope_proof_ref']))
+        def check_unsigned(when, *, renewable=False):
+            _check_sampling_coverage(validation['paper_risk_window'], inputs['sampling_window'], when.isoformat())
+            E._need(when < R._utc(deployment['not_after']), 'return_prepare_checkpoint_expired')
+            if needs_current_risk:
+                scoped_policy_limit(current_policy, json.loads(registration), commission_scope, current_status,
+                                    when, current_proof, pending_drawdown=validation['paper_drawdown_fraction'] if renewable else None)
+        if not signed:
+            check_unsigned(at, renewable=True)
+        return dict(before_sign=None if signed else check_unsigned, state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
                     publish_kwargs=dict(kwargs,files=files),rule_inputs=dict(inputs,execution_fee_quote=deployment['execution_fee_quote']),
                     reused=signed)

@@ -44,6 +44,15 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assertFalse((self.root/'packages').exists())
         self.assertFalse((self.root/'outbox').exists())
 
+    def test_signed_expiry_uses_the_earliest_registered_deadline(self):
+        from generated_return_package import _admission_end
+        start, middle, last = ('2026-11-30T18:00:00Z','2026-11-30T18:10:00Z','2026-11-30T18:20:00Z')
+        probe = {'mode':'ROOT_REGISTERED_PROBE_V1','plan_valid_until':middle}
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':last}, probe), middle)
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':start}, probe), start)
+        self.assertEqual(_admission_end({'end':start}, {'valid_until':last}, probe), start)
+        self.assertEqual(_admission_end({'end':last}, {'valid_until':middle}, {}), middle)
+
     def test_replaced_or_corrected_trial_stops_at_registration(self):
         with self.ledger.open('ab') as ledger:
             ledger.write(S.canonical(dict(experiment_id='test-rule', correction_of='a'*64)) + b'\n')
@@ -117,7 +126,7 @@ class GeneratedReturnPrepare(unittest.TestCase):
                                                    account_gate_source_commit='4'*40,**ident))
         proof = dict(source='4'*40,at=now,account_gate_config_sha256='5'*64,
                      original_matches_record_and_loaded=True,**hashes,**ident)
-        independent = dict(scope=S.canonical(scope['account_scope']).decode(),
+        independent = dict(state='PASS',fresh=True,scope=S.canonical(scope['account_scope']).decode(),
                            account_policy_sha256=hashes['account_policy_sha256'],run_record_sha256=hashes['record_sha256'])
         obs = dict(**ident,fresh=True,run_status='RUNNING',source_sha256='6'*64,source_at=now,
                    valid_until='2026-11-30T17:24:20Z', account_reconciliation=independent)
@@ -128,6 +137,10 @@ class GeneratedReturnPrepare(unittest.TestCase):
             return scoped_policy_limit(doc, registration, scope, selected, _utc(now),original)
 
         self.assertEqual(read(),.17)
+        for state, fresh in [('STALE',False), ('PENDING',True), ('UNRECONCILED',True), ('PASS',False)]:
+            with self.subTest(state=state, fresh=fresh), patch.dict(independent,state=state,fresh=fresh):
+                with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_account_unreconciled'):
+                    read()
         with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_scope'):
             read(doc=dict(readback,source='OTHER_POLICY'))
         with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_loaded_binding'):
@@ -137,6 +150,18 @@ class GeneratedReturnPrepare(unittest.TestCase):
                 with patch.dict(independent,{field:'MISMATCH'}):
                     with self.assertRaisesRegex(ValueError, 'return_prepare_current_risk_account_binding'):
                         read()
+        from generated_return_risk import ExpiredPolicyObservation
+        late = _utc('2026-11-30T17:24:35Z')
+        with self.assertRaises(ExpiredPolicyObservation) as expired:
+            scoped_policy_limit(readback, registration, scope, status, late, proof, pending_drawdown=0.10)
+        with self.assertRaisesRegex(ValueError,'return_prepare_original_drawdown_limit'):
+            scoped_policy_limit(readback, registration, scope, status, late, proof, pending_drawdown=0.18)
+        with patch.dict(obs, {'source_at':'2026-11-30T17:24:31Z','valid_until':'2026-11-30T17:24:51Z'}), \
+                patch.dict(status, {'generated_at':'2026-11-30T17:24:34Z'}):
+            self.assertEqual(expired.exception.validate(status,late),0.17)
+            with patch.dict(independent, {'account_policy_sha256':'7'*64}):
+                with self.assertRaisesRegex(ValueError,'return_prepare_current_risk_account_binding'):
+                    expired.exception.validate(status,late)
         with patch.dict(obs,{'valid_until':now}):
             with self.assertRaisesRegex(ValueError,'return_prepare_current_risk_selection_expired'):
                 read()

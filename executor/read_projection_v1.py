@@ -34,6 +34,7 @@ MAX_BYTES = 50_000
 MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # candidate, separate from the wire ceiling
 MAX_GZIP_RATIO = 64
 MAX_ROWS = 32
+MAX_RUN_RECORD_BYTES = 50_000
 MAX_ORDER_STATE_ROWS = 16
 MAX_ORDER_COUNT_ROWS = 4096
 ARTIFACT_NAMES = frozenset({
@@ -113,8 +114,8 @@ def _latest(values):
     return max(values, key=utc) if values else None
 
 
-def _json(raw):
-    if not isinstance(raw, (str, bytes)) or len(raw) > 8192:
+def _json(raw, *, limit=8192):
+    if not isinstance(raw, (str, bytes)) or len(raw) > limit:
         raise ContractError("read_source_row_limit")
     def pairs(rows):
         result = {}
@@ -478,10 +479,10 @@ class ReadProjection:
             with _readonly(self.consumer_db) as conn:
                 # Receipt pagination is not a runtime filter: an active run can
                 # be older than the newest 32 received package revisions.
-                runs = conn.execute("""SELECT digest,run_id,status,prepared_at,record FROM runs
-                    WHERE length(record)<=50000
+                runs = conn.execute("""SELECT digest,run_id,status,prepared_at,CAST(record AS BLOB) FROM runs
+                    WHERE length(record)<=?
                     ORDER BY CASE WHEN status IN ('RUNNING','STARTING','UNVERIFIED') THEN 0 ELSE 1 END,
-                    prepared_at DESC LIMIT ?""", (MAX_ROWS,)).fetchall()
+                    prepared_at DESC LIMIT ?""", (MAX_RUN_RECORD_BYTES, MAX_ROWS)).fetchall()
                 received = dict(digests)
                 missing = sorted({row[0] for row in runs} - set(received))
                 if missing:
@@ -496,7 +497,7 @@ class ReadProjection:
                 for digest, rid, state, at, record in runs:
                     if digest not in received:
                         continue  # Never expose another producer's runtime.
-                    r = _fields(_json(record), RUN_FIELDS)
+                    r = _fields(_json(record, limit=MAX_RUN_RECORD_BYTES), RUN_FIELDS)
                     if (r.get("producer_id") not in self.read_owners or r.get("run_id") != rid
                             or r.get("package_sha256") != digest
                             or r.get("strategy_class") != received[digest][0]):
@@ -609,11 +610,11 @@ class ReadProjection:
                     if (table is None or table[0] != "table" or table[1] <= 0
                             or not table[2].lstrip().upper().startswith("CREATE TABLE")):
                         raise ContractError("read_account_table")
-                records = conn.execute("SELECT record FROM runs WHERE digest=? AND run_id=? LIMIT 2",
+                records = conn.execute("SELECT CAST(record AS BLOB) FROM runs WHERE digest=? AND run_id=? LIMIT 2",
                     (run["package_sha256"], run["run_id"])).fetchall()
                 if len(records) != 1:
                     raise ContractError("read_account_current_run")
-                record = _json(records[0][0])
+                record = _json(records[0][0], limit=MAX_RUN_RECORD_BYTES)
                 if any(record.get(k) != run.get(k) for k in ("run_id", "package_sha256", "strategy_class", "mode")) or record.get("producer_id") not in self.read_owners:
                     raise ContractError("read_account_run_binding")
                 cfg = record.get("account_gate_scope")

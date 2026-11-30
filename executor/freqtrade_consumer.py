@@ -332,8 +332,13 @@ class Consumer:
             if sha256(raw) != proof['receipt_sha256']:
                 return False
             if proof['kind'] == PROBE:
-                _, _, binding = self._probe_originals(proof['original_sha256'], now)
-                return binding == proof.get('probe_binding')
+                _, prereg, binding = self._probe_originals(proof['original_sha256'], now)
+                saved = proof.get('probe_binding') or {}
+                if 'paper_drawdown_policy_sha256' in saved:
+                    pin = saved['paper_drawdown_policy_sha256']
+                    self._check_return_probe_drawdown(record['account_gate_scope'], pin, prereg)
+                    binding['paper_drawdown_policy_sha256'] = pin
+                return binding == saved
             return True
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return False
@@ -374,6 +379,72 @@ class Consumer:
             raise ContractError('live_probe_authority_missing')
         prereg = self._custodied_original(root, owner, plan['prereg_sha256'], 50000, 'live_probe')
         return root, owner, plan, prereg, sha256(authority)
+
+    def _bind_return_probe_drawdown(self, record, files, probe):
+        from executor.position_policy import RULE_PROBE
+
+        scope = record['account_gate_scope']
+        policy = scope.get('account_policy', {})
+        if policy.get('algorithm') != RULE_PROBE:
+            return
+        _, prereg, binding = probe
+        evidence = _json_data(files['evidence.json'])
+        checks = evidence.get('comparison_checks') or {}
+        pin = evidence.get('paper_drawdown_policy_sha256')
+        if ('generated_return_replay_ref' not in evidence and pin is None
+                and isinstance(checks, dict) and 'drawdown_within_original_limit' not in checks):
+            # A registered v2 paper rule requires its original risk comparison at admission.
+            row = strict_json(prereg)
+            if not isinstance(row, dict) or not isinstance(row.get('result'), dict):
+                raise ContractError('live_probe_candidate_binding')
+            trial = row['result']
+            paper = trial.get('parent_paper')
+            if (trial.get('family') != 'GENERATED_PAST_RETURN_1H' or not isinstance(paper, dict)
+                    or paper.get('schema') != 'generated_return_forward/v2'):
+                return
+        if not isinstance(checks, dict) or checks.get('drawdown_within_original_limit') is not True:
+            raise ContractError('live_rule_probe_paper_drawdown_claim')
+        self._check_return_probe_drawdown(scope, pin, prereg)
+        binding['paper_drawdown_policy_sha256'] = pin
+
+    def _check_return_probe_drawdown(self, scope, pin, prereg):
+        from executor.account_gate_v1 import number
+
+        owner = self.db.stat().st_uid
+        originals = self._receipt_directory(owner) / 'originals'
+        try:
+            raw = self._custodied_original(originals, owner, pin, 50000, 'live_rule_probe_risk')
+        except FileNotFoundError as exc:
+            raise ContractError('live_rule_probe_risk_original_missing') from exc
+        original = strict_json(raw)
+        account = [scope[k] for k in ('environment', 'exchange', 'account_id')]
+        registered = strict_json(prereg)['result']['promotion'].get('drawdown_policy_sha256')
+        if registered is not None and registered != pin:
+            raise ContractError('live_rule_probe_risk_registration')
+        if not isinstance(original, dict):
+            raise ContractError('live_rule_probe_risk_account_binding')
+        if 'account_policy' in original:
+            source = '14_ledgers/research_live_consumer_v1/consumer.sqlite3::runs.record.account_gate_scope.account_policy'
+            prior = original['account_policy']
+            if (original.get('source') != source or original.get('account_scope_sha256') != sha256(canonical(account))
+                    or not isinstance(prior, dict) or original.get('account_policy_sha256') != sha256(canonical(prior))):
+                raise ContractError('live_rule_probe_risk_account_binding')
+        else:
+            # An independently preregistered account threshold must name its own scope and purpose.
+            if (registered != pin or original.get('account_scope') != account or
+                    original.get('maximum_drawdown_source') != 'existing_account_drawdown_fraction'):
+                raise ContractError('live_rule_probe_risk_account_binding')
+            prior = original.get('policy', original)
+        if (not isinstance(prior, dict) or prior.get('schema_version') != 2
+                or prior.get('capital_source') != 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE'):
+            raise ContractError('live_rule_probe_risk_account_binding')
+        try:
+            bound = number(prior['drawdown_fraction'])
+            admitted = number(scope['account_policy']['drawdown_fraction'])
+        except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+            raise ContractError('live_rule_probe_risk_fraction') from exc
+        if not 0 < admitted <= bound < 1:
+            raise ContractError('live_rule_probe_drawdown_limit')
 
     def _probe_originals(self, pin, now):
         from executor.native_prepare_profile import protected
@@ -526,6 +597,7 @@ class Consumer:
             holdout = self._holdout_originals(path, owner, document.get('original_sha256'))
         elif kind == PROBE:
             probe = self._probe_originals(document.get('original_sha256'), now)
+            self._bind_return_probe_drawdown(record, files, probe)
             signed_at = self._probe_package_time(manifest)
         elif kind == RENEWAL:
             if saved and saved.get('kind') != RENEWAL:
@@ -715,6 +787,7 @@ class Consumer:
         valid_until = manifest['expires_at']
         if kind == PROBE:
             probe = self._probe_originals(original_pin, now)
+            self._bind_return_probe_drawdown(record, files, probe)
             plan = probe[0]
             decision = {'experiment_id': plan['experiment_id']}
             if utc(plan['end']) < utc(valid_until):

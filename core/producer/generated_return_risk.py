@@ -13,7 +13,14 @@ import generated_return_replay as R
 import supply_core as S
 
 
-def scoped_policy_limit(document, registration, scope, status, at, proof):
+class ExpiredPolicyObservation(E.MissingOriginal):
+    """A previously valid observation of this exact account and candidate needs a new read."""
+    def __init__(self, validate):
+        super().__init__('return_prepare_current_risk_selection_expired')
+        self.validate = validate
+
+
+def scoped_policy_limit(document, registration, scope, status, at, proof, *, pending_drawdown=None, require_reconciled=True):
     """Use the preregistered threshold or a protected, currently selected LIVE original."""
     registered = registration['result']['promotion'].get('drawdown_policy_sha256')
     if registered is not None:
@@ -57,14 +64,25 @@ def scoped_policy_limit(document, registration, scope, status, at, proof):
                 and re.fullmatch(r'[0-9a-f]{64}', controls[0].get('source_sha256','')),
                 'return_prepare_current_risk_selected')
         account = controls[0].get('account_reconciliation') or {}
+        if require_reconciled:
+            E._need(account.get('state') == 'PASS' and account.get('fresh') is True,
+                    'return_prepare_current_risk_account_unreconciled')
         E._need(account.get('scope') == S.canonical(scope['account_scope']).decode()
                 and account.get('run_record_sha256') == document['record_sha256']
                 and account.get('account_policy_sha256') == document['account_policy_sha256'],
                 'return_prepare_current_risk_account_binding')
-        E._need(max(R._utc(document['at']), R._utc(proof['at'])) <= R._utc(status['generated_at']) and R._utc(controls[0]['source_at'])
-                <= R._utc(status['generated_at']) <= at < R._utc(controls[0]['valid_until']),
-                'return_prepare_current_risk_selection_expired')
+        generated = R._utc(status['generated_at'])
+        until = R._utc(controls[0]['valid_until'])
+        E._need(max(R._utc(document['at']), R._utc(proof['at']), R._utc(controls[0]['source_at'])) <= generated <= at
+                and generated < until, 'return_prepare_current_risk_selection_expired')
         value = E._number(policy['drawdown_fraction'])
+        if pending_drawdown is not None:
+            E._need(0 <= pending_drawdown < value < 1, 'return_prepare_original_drawdown_limit')
+            if at >= until:
+                def validate(refreshed, received):
+                    return scoped_policy_limit(document, registration, scope, refreshed, received, proof)
+                raise ExpiredPolicyObservation(validate)
+        E._need(at < until, 'return_prepare_current_risk_selection_expired')
     E._need(0 < value < 1, 'return_prepare_original_drawdown_limit')
     return value
 
