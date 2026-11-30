@@ -905,3 +905,16 @@ def test_cli_fees_option_is_reported_and_mints_other_ids(tmp_path, capsys):
     with pytest.raises(SystemExit) as stopped:
         A.main(args + ["--fees", "rotation"])
     assert stopped.value.code == 2 and "--fees" in capsys.readouterr().err
+
+
+def test_canonical_is_a_fixed_point_when_neg_leaves_a_sign_on_a_sign():
+    # sign(neg(sign(x))) moved the neg outward and left sign(sign(x)) behind: a second pass gave another
+    # form, so one book had two ids. Found by enumerating the language (tools/alpha_grammar.py).
+    for source, form in (("ts_mean(sign(neg(sign(ret_1h))),24)", "neg(ts_mean(sign(ret_1h),24))"),
+                         ("delta(sign(neg(sign(ret_24h))),6)", "neg(delta(sign(ret_24h),6))"),
+                         ("ts_std(sign(neg(sign(neg(ret_1h)))),72)", "ts_std(sign(ret_1h),72)")):
+        once = A.canonical(source)
+        assert A._text(once) == form, source
+        assert A.canonical(once) == once, source
+    for alpha in A.enumerate_expressions():                    # every existing template keeps its text and id
+        assert A._text(A.canonical(alpha.expr)) == alpha.expr
