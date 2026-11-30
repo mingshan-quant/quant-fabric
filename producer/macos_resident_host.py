@@ -1,7 +1,7 @@
 """Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
-import argparse,errno,fcntl,hashlib,io,json,os,re,signal,stat,subprocess,sys,tarfile,time
+import argparse,errno,fcntl,hashlib,io,json,math,os,re,signal,stat,subprocess,sys,tarfile,tempfile,time
 HERE=Path(__file__).resolve().parent
 CONFIG=HERE/'RESIDENT_FIXED.json'
 IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
@@ -121,6 +121,38 @@ def pit_control_allows_read(result):
          and type(control['pause_upload'])is bool and control['pause_new']is False)
 
 
+def active_research_config(call,volume):
+ rows=call(['ps','--filter','volume='+volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
+ if rows.returncode:return None
+ ids=rows.stdout.decode().splitlines()
+ if not ids or len(set(ids))!=len(ids) or any(not re.fullmatch('[a-f0-9]{64}',i) for i in ids):return None
+ mounts=call(['inspect','--format','{{json .Mounts}}',*ids],timeout=5)
+ if mounts.returncode:return None
+ mapped=[json.loads(row) for row in mounts.stdout.splitlines()]
+ if len(mapped)!=len(ids) or any(type(links)is not list or any(type(m)is not dict for m in links)
+                                 for links in mapped):return None
+ # Paper processes also mount the native volume to read published fees.
+ # Only a writable mount can compete with the journal's active writer.
+ writers=[(cid,links) for cid,links in zip(ids,mapped)
+          if any(m.get('Name')==volume and m.get('RW') is not False for m in links)]
+ if len(writers)!=1:return None
+ writer,links=writers[0]
+ for target in ('state','records','config'):
+  matching=[m for m in links if m['Destination']=='/qf/runtime/'+target]
+  if len(matching)!=1 or matching[0].get('Type')!='volume':return None
+  mount=matching[0]
+  if target=='config':
+   if mount['RW'] is not False:return None
+  elif mount.get('Name')!=volume or mount['RW'] is not True:return None
+ # The persistent journal identifies the writer across research-config mounts.
+ read=call(['exec',writer,'python','-I','-B','-c',
+            'import sys; from pathlib import Path; '
+            'p=Path("/qf/runtime/config/node_research.json"); '
+            'assert p.resolve()==p and p.is_file(); '
+            'sys.stdout.buffer.write(p.open("rb").read(32769))'],timeout=5)
+ return read.stdout if read.returncode==0 and 0<len(read.stdout)<=32768 else None
+
+
 class ClosedDayPanel:
  """Consume complete collector days; this worker never touches the signing container."""
 
@@ -163,27 +195,7 @@ class ClosedDayPanel:
   need(type(draws)is int and draws>=0,'pit_panel_null_draws')
 
  def active_config(self):
-  rows=self.call(['ps','--filter','volume='+self.volume,'--no-trunc','--format','{{.ID}}'],timeout=5)
-  if rows.returncode:return None
-  ids=rows.stdout.decode().splitlines()
-  if len(ids)!=1 or not re.fullmatch('[a-f0-9]{64}',ids[0]):return None
-  mounts=self.call(['inspect','--format','{{json .Mounts}}',ids[0]],timeout=5)
-  if mounts.returncode:return None
-  links=json.loads(mounts.stdout)
-  for target in ('state','records','config'):
-   matching=[m for m in links if m['Destination']=='/qf/runtime/'+target]
-   if len(matching)!=1 or matching[0].get('Type')!='volume':return None
-   mount=matching[0]
-   if target=='config':
-    if mount['RW'] is not False:return None
-   elif mount.get('Name')!=self.volume or mount['RW'] is not True:return None
-  # The persistent journal identifies the writer across research-config mounts.
-  read=self.call(['exec',ids[0],'python','-I','-B','-c',
-                  'import sys; from pathlib import Path; '
-                  'p=Path("/qf/runtime/config/node_research.json"); '
-                  'assert p.resolve()==p and p.is_file(); '
-                  'sys.stdout.buffer.write(p.open("rb").read(32769))'],timeout=5)
-  return read.stdout if read.returncode==0 and 0<len(read.stdout)<=32768 else None
+  return active_research_config(self.call,self.volume)
 
  def observe(self,daily,feed):
   day=daily['day']
@@ -223,11 +235,203 @@ class ClosedDayPanel:
   return dict(intent,status=receipt['result']['status'],receipt=str(output),receipt_sha256=sha(raw))
 
 
+class CoarseBlocks:
+ """Run bounded attempts on the original research journal outside the Host loop."""
+
+ files={
+     'COARSE.json','config/node_research.json','tools/run_research_block.py',
+     'tools/research_batch.py','tools/alpha_factory.py','tools/panel_from_pit.py',
+     'tools/vec_panel_screen.py','producer/__init__.py','producer/pit_history.py',
+     'core/producer/research_allocation.py','core/producer/continuing_plan.py',
+     'core/producer/research_generator.py',
+     'core/producer/historical_research_v1.py','core/producer/supply_core.py',
+     'core/producer/semantic_ast_v1.py'}
+ numeric=('capital','fee_bps','budget_seconds')
+ integers=('min_n','draws','confirm_draws','warmup_hours','workers')
+ # Only the manifest is copied. The archive objects in it keep their original
+ # content-addressed paths. No acquisition lock is held during evaluation.
+ evaluate="""import os,runpy,shutil,signal,sys,tempfile
+from pathlib import Path
+def terminate(signum,frame):
+    raise SystemExit(128+signum)
+signal.signal(signal.SIGTERM,terminate)
+identity,fd,program,*args=sys.argv[1:]
+if os.read(0,1)!=b'1':
+    raise SystemExit(76)
+with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
+    with os.fdopen(int(fd),'rb') as original, (Path(snapshot)/'manifest.json').open('xb') as copy:
+        shutil.copyfileobj(original,copy)
+    sys.argv=[program,'--root',snapshot,*args]
+    runpy.run_path(program,run_name='__main__')
+"""
+
+ def __init__(self,policy,root,call,permitted,interval,record_started):
+  need(type(policy)is dict and set(policy)=={'research_volume','files'},'coarse_host_policy')
+  self.volume=policy['research_volume']
+  need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
+  self.pins=policy['files']
+  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json'}==self.files and all(
+      type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
+  self.bundle=HERE/'pit-coarse'
+  self.state_root=root/'coarse-blocks'
+  self.identity=sha(wire(policy))
+  self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
+  self.child=None
+  self.observe_after=0
+  self.record_started=record_started
+
+ def arguments(self):
+  for name,pin in self.pins.items():
+   path=self.bundle/name
+   need(path.resolve()==path and path.is_file() and path.stat().st_size<=262144
+        and sha(path.read_bytes())==pin,'coarse_bundle_changed:'+name)
+  spec=strict_json((self.bundle/'COARSE.json').read_bytes())
+  need(type(spec)is dict and set(spec)=={'start','end','pools','generators',*self.numeric,*self.integers}
+       and all(type(spec[k])is int and spec[k]>0 for k in self.integers)
+       and all(type(spec[k])in (int,float) and math.isfinite(spec[k]) and spec[k]>0 for k in self.numeric),
+       'coarse_run_policy')
+  need(all(type(spec[k])is str and date.fromisoformat(spec[k]).isoformat()==spec[k] for k in ('start','end'))
+       and spec['start']<spec['end'],'coarse_run_window')
+  pools=spec['pools']
+  need(type(pools)is list and pools and all(type(pool)is list and pool and all(
+       type(symbol)is str and re.fullmatch(r'[^\x00-\x20/\\.]{1,128}',symbol) and not symbol.startswith('-')
+       for symbol in pool) for pool in pools),'coarse_run_pools')
+  gen=spec['generators']
+  need(type(gen)is list and gen and all(type(g)is str and re.fullmatch(r'xs_grid|alpha:[a-z_]+',g)
+       for g in gen),'coarse_run_generators')
+  need(self.state_root.resolve()==self.state_root,'coarse_state_boundary')
+  args=[str(self.bundle/'tools/run_research_block.py'),
+        '--runtime',str(self.bundle),'--state',str(self.state_root),
+        '--start',spec['start']+'T00:00:00Z','--end',spec['end']+'T00:00:00Z','--generators',*gen]
+  for pool in pools:args+=['--pool',*pool]
+  for key in (*self.numeric,*self.integers):args+=['--'+key.replace('_','-'),str(spec[key])]
+  # Each child owns at most one block. Continuations return through the
+  # original Host loop and recheck the research control before claiming.
+  args+=['--max-blocks','1']
+  if 'FUNDING.json' in self.pins:args+=['--exact-settlements',str(self.bundle/'FUNDING.json')]
+  return args,spec['budget_seconds']
+
+ @staticmethod
+ def observe_child(prior):
+  pid,identity=prior.get('pid'),prior.get('child_identity')
+  if type(pid)is not int or pid<=1 or type(identity)is not str or not re.fullmatch(r'qf-coarse-[a-f0-9]{32}',identity):
+   return 'IDENTITY_UNKNOWN'
+  if sys.platform=='linux':
+   # The ARM64 isolation image need not install a separate ps binary.
+   try:
+    with Path('/proc',str(pid),'cmdline').open('rb') as f:argv=f.read(4096)
+   except FileNotFoundError:return 'EXITED'
+   except OSError:return 'IDENTITY_UNKNOWN'
+   return 'PRESENT' if identity.encode() in argv.split(b'\0') else 'EXITED'
+  try:
+   result=subprocess.run(['/bin/ps','-ww','-p',str(pid),'-o','command='],
+                         stdin=subprocess.DEVNULL,capture_output=True,timeout=2)
+  except (OSError,subprocess.TimeoutExpired):
+   return 'IDENTITY_UNKNOWN'
+  if result.returncode==1 and not result.stdout and not result.stderr:return 'EXITED'
+  if result.returncode!=0 or not result.stdout:return 'IDENTITY_UNKNOWN'
+  return 'PRESENT' if identity.encode() in result.stdout.split() else 'EXITED'
+
+ def tick(self,prior,now):
+  if self.child is not None:
+   code=self.child.poll()
+   if code is None:
+    if (not prior.get('over_budget') and
+        time.monotonic()-self.started_monotonic>self.budget_seconds):
+     return dict(self.started,over_budget=True)
+    return None
+   self.child=None
+   try:
+    self.output.seek(0);raw=self.output.read(262145)
+    self.errors.seek(0);error=self.errors.read(2048)
+   finally:
+    self.output.close();self.errors.close()
+   finished=dict(self.started,next_at=now+self.interval,over_budget=prior.get('over_budget',False))
+   if code==76:return dict(finished,status='START_NOT_RELEASED')
+   if code not in (0,75):
+    return dict(finished,status='FAILED',exit_code=code,reason=error.decode(errors='replace').strip())
+   need(0<len(raw)<=262144,'coarse_result_bound')
+   value=strict_json(raw)
+   need(type(value)is dict and value.get('schema')=='QF_RESEARCH_BLOCK_RUN_V1'
+        and value.get('scope')=='COARSE_RESEARCH_ONLY'
+        and value.get('qualification')=='NOT_GRANTED','coarse_result_scope')
+   if code==75:
+    need(value.get('status')=='BUSY','coarse_busy_result')
+    return dict(finished,status='WAIT_RUNNING',result_sha256=sha(raw))
+   need(value.get('status')=='RAN' and type(value.get('exhausted'))is bool
+        and all(type(value.get(key))is int and value[key]>=0 for key in
+                ('run_this_call','net_new_effective_this_call','remaining'))
+        and value['run_this_call']<=1,'coarse_result_counters')
+   if value['run_this_call']==1 and value['remaining']>0:
+    finished['next_at']=now
+   return dict(finished,status=value['status'],result_sha256=sha(raw),exhausted=value['exhausted'],
+               **{key:value[key] for key in ('run_this_call','net_new_effective_this_call','remaining','wait','stop')})
+  if prior.get('status')=='RUNNING':
+   check_at=time.monotonic()
+   if check_at<self.observe_after:return None
+   self.observe_after=check_at+5
+   observed=self.observe_child(prior)
+   if observed=='EXITED':
+    return dict(prior,status='RECONCILE_ORIGINAL',observation=observed,next_at=now)
+   overdue=now>prior.get('budget_until',now)
+   if prior.get('observation')!=observed or overdue!=prior.get('over_budget',False):
+    return dict(prior,observation=observed,over_budget=overdue)
+   return None
+  if prior.get('scope_sha256')==self.identity and now<prior.get('next_at',0):return None
+  manifest=(self.root/'manifest.json').stat()
+  scope=dict(scope_sha256=self.identity,manifest_revision=[manifest.st_ino,manifest.st_size,manifest.st_mtime_ns],
+             next_at=now+self.interval)
+  if (prior.get('exhausted') is True and prior.get('scope_sha256')==self.identity
+      and prior.get('manifest_revision')==scope['manifest_revision']
+      and (self.state_root/'blocks.jsonl').is_file()
+      and not (self.state_root/'pending_attempt.json').exists()):return None
+  if not self.permitted():return dict(scope,status='WAIT_CONTROL')
+  args,budget=self.arguments()
+  active=active_research_config(self.call,self.volume)
+  if active is None or sha(active)!=self.pins['config/node_research.json']:
+   return dict(scope,status='WAIT_RESEARCH_CONFIGURATION')
+  # Acquisition replaces this file atomically. Open it once so a publish
+  # during calculation cannot change the evaluator's input fingerprint.
+  with os.fdopen(os.open(self.root/'manifest.json',os.O_RDONLY|os.O_NOFOLLOW),'rb') as manifest:
+   info=os.fstat(manifest.fileno())
+   need(stat.S_ISREG(info.st_mode),'coarse_manifest_file')
+   scope['manifest_revision']=[info.st_ino,info.st_size,info.st_mtime_ns]
+   if not self.permitted():return dict(scope,status='WAIT_CONTROL')
+   return self.start(args,scope,active,manifest.fileno(),now,budget)
+
+ def start(self,args,scope,active,archive_fd,now,budget):
+  identity='qf-coarse-'+os.urandom(16).hex()
+  self.output=tempfile.TemporaryFile()
+  try:
+   self.errors=tempfile.TemporaryFile()
+   try:
+    command=[sys.executable,'-I','-B','-c',self.evaluate,identity,str(archive_fd),*args]
+    self.child=subprocess.Popen(command,cwd=self.bundle,stdin=subprocess.PIPE,stdout=self.output,
+       stderr=self.errors,pass_fds=(archive_fd,),
+       env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
+   except OSError:
+    self.errors.close()
+    raise
+  except OSError:
+   self.output.close()
+   raise
+  self.started_monotonic=time.monotonic()
+  self.budget_seconds=budget
+  self.started=dict(scope,status='RUNNING',pid=self.child.pid,child_identity=identity,budget_until=now+budget,
+                    active_research_config_sha256=sha(active),journal=str(self.state_root/'blocks.jsonl'))
+  # A death before the existing state write closes the pipe without a byte.
+  # A death after release leaves the original child identity on disk.
+  with self.child.stdin as release:
+   self.record_started(self.started)
+   try:os.write(release.fileno(),b'1')
+   except BrokenPipeError:pass
+
+
 class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted,call=None):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','coarse_blocks'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -255,11 +459,17 @@ class PublicPIT:
   self.permitted=permitted
   self.child=None
   self.screen=None
+  self.coarse=None
   if 'closed_day_screen' in policy:
    need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
    try:self.screen=ClosedDayPanel(policy['closed_day_screen'],self.root,call,permitted)
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
+  if 'coarse_blocks' in policy:
+   try:self.coarse=CoarseBlocks(policy['coarse_blocks'],self.root,call,permitted,policy['interval_seconds'],
+                                lambda started:self.save(coarse_blocks=started))
+   except (ValueError,KeyError,TypeError,OSError) as error:
+    self.save(coarse_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
 
  def screen_completed_day(self,prior,now):
   if self.screen is None:return
@@ -390,6 +600,13 @@ class PublicPIT:
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
+  if self.coarse is not None:
+   try:coarse=self.coarse.tick(prior.get('coarse_blocks',{}),now)
+   except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
+    coarse=dict(scope_sha256=self.coarse.identity,status='COARSE_UNAVAILABLE',
+                reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
+   if coarse is not None:self.save(coarse_blocks=coarse)
+   prior=self.state.get('pit_archive',{})
   if self.child is not None:
    code=self.child.poll()
    if code is None:return
