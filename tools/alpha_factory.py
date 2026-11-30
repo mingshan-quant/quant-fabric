@@ -40,8 +40,9 @@ test is a NEW, COMPLETE coordinate in a family whose verdict is not UNKNOWN; net
 research_batch.commit_new when that module is present, else the same locked append below.
 
 Power: the smallest Monte-Carlo p is 1/(B+1); with the six default families BY's first-rank level is
-0.05/(6 * H_6) = 0.0034, so no family can survive below B = 293 (`fdr_power` reports it, and
---draws-for-power raises B from the planned family count before any data is read).
+0.05/(6 * H_6) = 0.0034, requiring B >= 293 for that rank. Several families can pass together at a
+later rank with fewer draws; `fdr_power` reports both resolution conditions, not empirical power.
+--draws-for-power retains the first-rank budget from the family count planned before reading data.
 
 Caveats: families share fields (e.g. volume_price templates carry a momentum term), so family nulls are
 dependent; BY is valid under any dependence. Rolling mean/std/corr use causal prefix sums shifted by each
@@ -792,11 +793,15 @@ def _bh_local(pvalues, alpha, dependence="by"):
 
 
 def _fdr_power_local(m, draws, alpha, dependence="by"):
+    """Fallback resolution diagnostic; min_draws_for_one remains the first-rank budget."""
     if not m:
-        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False, min_draws_for_one=None)
+        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False,
+                    first_rank_can_survive=False, min_draws_for_one=None)
     c = sum(1.0 / i for i in range(1, m + 1)) if dependence == "by" else 1.0
     level = alpha / (m * c)
-    return dict(m=m, first_rank_level=level, min_p=1.0 / (draws + 1), any_can_survive=1.0 / (draws + 1) <= level,
+    min_p = 1.0 / (draws + 1)
+    return dict(m=m, first_rank_level=level, min_p=min_p, any_can_survive=min_p <= alpha / c,
+                first_rank_can_survive=min_p <= level,
                 min_draws_for_one=math.ceil(1.0 / level) - 1)
 
 
@@ -1071,7 +1076,7 @@ def main(argv=None):
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
     p.add_argument("--draws", type=int, default=0)
     p.add_argument("--draws-for-power", action="store_true",
-                   help="raise --draws so one family can survive the FDR level at the planned family count")
+                   help="raise --draws so the minimum p can pass the first FDR rank at the planned family count")
     p.add_argument("--rho-max", type=valid_rho_max, default=0.7,
                    help="signed correlation cutoff in [-1, 1] for accepted-set redundancy")
     p.add_argument("--alpha", type=float, default=0.05)

@@ -471,7 +471,7 @@ def test_bench_reports_throughput():
     from types import SimpleNamespace
     a = SimpleNamespace(draws=39, draws_for_power=True, alpha=0.05, fdr="by")
     assert A._planned_draws(a, A.enumerate_expressions()) == 293        # 6 families under BY
-    assert A.fdr_power(6, 293, 0.05, "by")["any_can_survive"] and not A.fdr_power(6, 292, 0.05, "by")["any_can_survive"]
+    assert A.fdr_power(6, 293, 0.05, "by")["first_rank_can_survive"] and not A.fdr_power(6, 292, 0.05, "by")["first_rank_can_survive"]
 
 
 def test_commit_new_appends_each_id_once(tmp_path):

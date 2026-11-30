@@ -26,9 +26,9 @@ Counting (for the daily capacity climb):
 * --seen FILE lists question_ids already counted; --record FILE is the counter itself: the check
   against its contents and the append are one locked step (commit_new), and the reported net-new is
   what was actually appended. Without --record the count is reported as *_unrecorded;
-* the FDR denominator m is the families actually screened; `fdr_power` reports whether even the
-  smallest Monte-Carlo p 1/(draws+1) can pass the first BY rank, and --draws-for-power raises the
-  draws to the minimum that can, from the m planned before any data is read;
+* the FDR denominator m is the families actually screened; `fdr_power` distinguishes whether the
+  smallest Monte-Carlo p 1/(draws+1) can pass any rank from the stricter first-rank condition.
+  --draws-for-power retains the first-rank draw budget, from m planned before any data is read;
 * wall seconds and worker count are reported beside the counts (worker CPU is not summed here;
   read it from the host's cgroup as PIPELINE asks).
 """
@@ -101,12 +101,19 @@ def bh(pvalues, alpha, dependence="by"):
 
 
 def fdr_power(m, draws, alpha, dependence="by"):
-    """Can even the best family survive? The smallest Monte-Carlo p is 1/(draws+1)."""
+    """Monte-Carlo p-value resolution, not empirical statistical power.
+
+    Step-up rejection may occur at a later rank even when the first rank cannot pass.
+    min_draws_for_one retains the first-rank budget used by --draws-for-power.
+    """
     if not m:
-        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False, min_draws_for_one=None)
+        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False,
+                    first_rank_can_survive=False, min_draws_for_one=None)
     c = sum(1.0 / i for i in range(1, m + 1)) if dependence == "by" else 1.0
     level = alpha / (m * c)
-    return dict(m=m, first_rank_level=level, min_p=1.0 / (draws + 1), any_can_survive=1.0 / (draws + 1) <= level,
+    min_p = 1.0 / (draws + 1)
+    return dict(m=m, first_rank_level=level, min_p=min_p, any_can_survive=min_p <= alpha / c,
+                first_rank_can_survive=min_p <= level,
                 min_draws_for_one=math.ceil(1.0 / level) - 1)
 
 
@@ -447,7 +454,7 @@ def main(argv=None):
     p.add_argument("--exact-settlements",
                    help="JSON mapping symbols to pinned public funding pages, as panel_from_pit --exact-settlements")
     p.add_argument("--draws-for-power", action="store_true",
-                   help="raise --draws so that one family can survive the FDR level at the planned m")
+                   help="raise --draws so the minimum p can pass the first FDR rank at the planned m")
     p.add_argument("--seen")
     p.add_argument("--record")
     p.add_argument("--summary-only", action="store_true")
