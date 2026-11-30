@@ -40,8 +40,11 @@ pool symbols the manifest does not know and the reserved-interval names, from th
 start of the call. A task that is neither ACQUIRED nor MISSING makes the block wait as UNCOVERED without
 loading; MISSING is final and left to the tools (those hours stay unknown).
 
-Multiple testing: each block is one family null of its tool (fixed draws; early NOT only when no draw can be
-UNKNOWN, reported by its lower bound, which is above alpha). Two stages: --draws decides cheaply; a BEATS is
+Multiple testing: a family null uses the scientific spec without its Monte Carlo draw plan. The first
+attempt that actually screens it binds the plan for that family; later sampling-only variants cannot add
+a test or replace it. An incomplete result can resume under the same plan when its inputs change. Early NOT
+is used only when no draw can be
+UNKNOWN, and its lower bound is above alpha. Two stages: --draws decides cheaply; a BEATS is
 drawn again with --confirm-draws and another seed, and that second p and verdict stand (first stage kept in
 the receipt). The reported p stays a valid p-value: P(p <= t) is at most P(second p <= t) below alpha and
 at most P(first p <= t) from alpha up. Without the second stage the smallest p, 1/(draws+1), cannot pass the
@@ -60,10 +63,11 @@ block counts the accepted expressions (alpha_factory's rank-correlation filter) 
 coordinates. Both describe redundancy inside one block, not additive scientific independence.
 
 Ordering (results steer supply) is core/producer/research_allocation.rank_pool; no second rule lives here.
-Arms = generators, cpu_seconds_per_unit = wall seconds of all attempts / DONE blocks; observations = each
-block's last line (DONE -> COMPLETE with survived = inside the current BY set and opportunity_count =
-independent_clusters, WAIT -> PENDING, ERROR -> INFRA_FAILED); seed = lines in blocks.jsonl; as_of = the
-latest finished_utc. cost_thompson ranks the measured arms; arms it blocks for an unknown cost go first, in
+Arms = generators. CPU seconds measure the single-process block, including its library threads and
+failed attempts. The denominator is completed family tests with CPU measurements. Old wall-only receipts are
+preserved; they supply wall budgets but no CPU estimate. Observations use the selected result per family
+test, with incomplete outcomes pending. The seed uses the number of selected observations. cost_thompson
+ranks measured arms; arms it blocks for an unknown cost go first, in
 rank_pool's pilot order; both decision receipts are printed. The default success for ordering is the block's
 own family null (--steer-on family_beats: BEATS, uncorrected across blocks), for ordering alone, never for
 the hand-off list: the BY set is nearly always empty, so by_survivor would leave the order to cost alone.
@@ -199,6 +203,27 @@ def latest_of(lines):
     return {line["block_id"]: line for line in lines}
 
 
+def family_test_id(spec):
+    return _sha({name: value for name, value in spec.items() if name != "draws"})
+
+
+def screened(line):
+    return line["status"] == "DONE" or line["wait_reason"] == "VERDICT_UNKNOWN"
+
+
+def family_results(lines):
+    """Keep the first screened plan, including its later evidence under the same attempt identity."""
+    selected = {}
+    for line in lines:
+        key = family_test_id(line["spec"])
+        previous = selected.get(key)
+        if previous is None or not screened(previous) or (
+            previous["status"] != "DONE" and previous["block_id"] == line["block_id"] and screened(line)
+        ):
+            selected[key] = line
+    return selected
+
+
 def manifest_index(root):
     state = P.load_manifest(root)
     tasks = {}
@@ -318,10 +343,9 @@ def run_block(root, spec, index, reserved, workers=1):
         return fp, "ERROR", None, text, dict(tool=dict(status="ERROR", detail=text))
 
 
-def by_survivors(latest):
-    """(block ids inside the Benjamini-Yekutieli set, m) over every screened block of the state: DONE, and
-    VERDICT_UNKNOWN which stays in m with no p (the research_batch denominator rule)."""
-    tested = [x for x in latest.values() if x["status"] == "DONE" or x["wait_reason"] == "VERDICT_UNKNOWN"]
+def by_survivors(results):
+    """Return surviving attempt IDs and m. An incomplete family enters m with no p-value."""
+    tested = [x for x in results.values() if screened(x)]
     return {tested[i]["block_id"] for i in B.bh([x["p"] for x in tested], ALPHA, "by")}, len(tested)
 
 
@@ -335,10 +359,12 @@ def handoff_of(state):
     """The current hand-off recomputed from blocks.jsonl as it is on disk."""
     path = state / "blocks.jsonl"
     raw = read_log_bytes(path)
-    latest = latest_of(decode_log(raw, path))
-    inside, m = by_survivors(latest)
+    lines = decode_log(raw, path)
+    results = family_results(lines)
+    selected = {row["block_id"]: row for row in results.values()}
+    inside, m = by_survivors(results)
     return dict(schema=SCHEMA + "_HANDOFF", **B.SCOPE, blocks_sha256=P.digest(raw), m=m, alpha=ALPHA,
-                method="benjamini_yekutieli", current=[survivor_row(latest, b, m) for b in sorted(inside)])
+                method="benjamini_yekutieli", current=[survivor_row(selected, b, m) for b in sorted(inside)])
 
 
 def write_handoff(state):
@@ -364,10 +390,11 @@ def current_handoff(state):
     return snapshot
 
 
-def list_survivors(state, latest):
+def list_survivors(state, lines):
     """History: append the blocks inside the current BY set not listed yet (never removed); then rewrite the
     current hand-off. Returns the number appended."""
-    inside, m = by_survivors(latest)
+    latest = latest_of(lines)
+    inside, m = by_survivors(family_results(lines))
     listed = {row["block_id"] for row in read_jsonl(state / "survivors.jsonl")}
     new = [dict(survivor_row(latest, b, m), listed_utc=_utc()) for b in sorted(inside - listed)]
     if new:
@@ -397,7 +424,7 @@ def credited_ids(state, lines):
     return out
 
 
-def commit(state, block, attempt, wall, lines, credited=None):
+def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=None):
     """ids -> receipt -> line -> survivors -> handoff, in that order; returns (line, survivors appended).
     credited ({id: block_id}, see credited_ids) is updated in place when given."""
     fp, status, reason, error, res = attempt
@@ -422,18 +449,26 @@ def commit(state, block, attempt, wall, lines, credited=None):
     P.atomic(path, receipt)
     line.update(counts=counts, receipt_sha256=P.digest(path.read_bytes()), wall_seconds=round(wall, 3),
                 finished_utc=_utc())
-    latest = latest_of(lines + [line])
-    counts["survivors_fdr"] = int(block["block_id"] in by_survivors(latest)[0])
+    if cpu_seconds is not None:
+        line["cpu_seconds"] = cpu_seconds
+    history = lines + [line]
+    counts["survivors_fdr"] = int(block["block_id"] in by_survivors(family_results(history))[0])
     append(state / "blocks.jsonl", [line])
     if status == "DONE":
         credited.update(dict.fromkeys(fresh, block["block_id"]))
-    return line, list_survivors(state, latest)
+    return line, list_survivors(state, history)
 
 
 def runnable(blocks, lines, index, reserved, max_error_retries):
     latest, errors = latest_of(lines), Counter(x["block_id"] for x in lines if x["status"] == "ERROR")
+    selected = family_results(lines)
     out = []
     for b in blocks:
+        original = selected.get(family_test_id(b["spec"]))
+        if original is not None and screened(original):
+            if original["status"] == "DONE":
+                continue
+            b = {name: original[name] for name in ("block_id", "spec")}
         last = latest.get(b["block_id"])
         if last is None or (last["status"] == "ERROR" and errors[b["block_id"]] <= max_error_retries):
             out.append(b)
@@ -448,25 +483,28 @@ def runnable(blocks, lines, index, reserved, max_error_retries):
 
 def allocation_pool(lines, generators, seed=None, steer="by_survivor"):
     """The frozen research_allocation_pool/v1 projection of blocks.jsonl (see the module docstring)."""
-    latest = latest_of(lines)
-    won = by_survivors(latest)[0] if steer == "by_survivor" else {b for b, x in latest.items()
-                                                                  if x["verdict"] == "BEATS"}
+    results = family_results(lines)
+    won = by_survivors(results)[0] if steer == "by_survivor" else {
+        x["block_id"] for x in results.values() if x["verdict"] == "BEATS"}
     arms = []
     for g in sorted(generators):
-        spent = sum(x["wall_seconds"] for x in lines if x["spec"]["generator"] == g)
-        done = sum(x["status"] == "DONE" and "decision_reason" not in x and x["spec"]["generator"] == g
-                   for x in latest.values())
-        arms.append(dict(arm_id=g, source_refs=[], cpu_seconds_per_unit=max(spent / done, 1e-3) if done else None,
-                         cost_evidence_ref="blocks.jsonl:wall_seconds_all_attempts/DONE_blocks=%d" % done
-                         if done else None))
+        measured = [x for x in lines if x["spec"]["generator"] == g and x.get("cpu_seconds") is not None]
+        spent = sum(x["cpu_seconds"] for x in measured)
+        done = sum(x["status"] == "DONE" and x["p"] is not None and x["spec"]["generator"] == g
+                   and x.get("cpu_seconds") is not None for x in results.values())
+        cost = spent / done if done and spent > 0 else None
+        arms.append(dict(arm_id=g, source_refs=[], cpu_seconds_per_unit=cost,
+                         cost_evidence_ref=f"blocks.jsonl:cpu_seconds_measured_attempts={len(measured)}"
+                                           f"/completed_family_tests={done}" if cost is not None else None))
     state = {"DONE": "COMPLETE", "WAIT": "PENDING", "ERROR": "INFRA_FAILED"}
-    obs = [dict(unit_id=x["block_id"], arm_id=x["spec"]["generator"], criterion_id=CRITERION[steer],
-                state=state[x["status"]], survived=x["block_id"] in won, completed_at=x["finished_utc"],
+    obs = [dict(unit_id=key, arm_id=x["spec"]["generator"], criterion_id=CRITERION[steer],
+                state="PENDING" if x["verdict"] == "UNKNOWN" else state[x["status"]],
+                survived=x["block_id"] in won, completed_at=x["finished_utc"],
                 opportunity_count=x["counts"]["independent_clusters"],
                 evidence_ref="receipts/%s.json#sha256=%s" % (x["block_id"], x["receipt_sha256"]))
-           for x in latest.values() if x["spec"]["generator"] in generators]
+           for key, x in results.items() if x["spec"]["generator"] in generators]
     return dict(schema="research_allocation_pool/v1", criterion_id=CRITERION[steer], work_unit=WORK_UNIT,
-                policy="cost_thompson", seed=len(lines) if seed is None else seed, arms=arms, observations=obs,
+                policy="cost_thompson", seed=len(obs) if seed is None else seed, arms=arms, observations=obs,
                 as_of=max((x["finished_utc"] for x in lines), default="1970-01-01T00:00:00Z"))
 
 
@@ -518,9 +556,10 @@ def plan(blocks, lines, index, reserved, a):
 
 
 def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
-    latest = latest_of(lines)
-    mine = [latest[b["block_id"]] for b in blocks if b["block_id"] in latest]
-    inside, m = by_survivors(latest)
+    results = family_results(lines)
+    requested = {family_test_id(b["spec"]) for b in blocks}
+    mine = [row for key, row in results.items() if key in requested]
+    inside, m = by_survivors(results)
     total = lambda rows, key: sum(x["counts"][key] for x in rows)
     recent = [x for x in lines if P.clock(x["finished_utc"]) >= time.time() * 1000 - DAY]
     windows = {tuple(b["spec"]["window"]) for b in blocks}
@@ -576,8 +615,11 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None):
             stop = "BUDGET"                                  # a generator with no measured block is started once
             break
         started = _clock()
+        # run_xs submits one batch job; it and run_alpha execute in this process.
+        cpu_started = time.process_time()
         attempt = run_block(a.root, block["spec"], index, reserved, a.workers)
-        line, new = commit(state, block, attempt, _clock() - started, lines, credited)
+        cpu_seconds = time.process_time() - cpu_started
+        line, new = commit(state, block, attempt, _clock() - started, lines, credited, cpu_seconds=cpu_seconds)
         lines.append(line)
         ran.append(line)
         listed += new

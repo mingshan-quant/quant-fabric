@@ -374,10 +374,11 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
               min_n=min_n, alpha=alpha, exact_settlements=exact_settlements)
     windows, pools, merged = canonical_jobs(windows, pools, min_n)
     jobs = [(root, w, list(pool), grid, kw) for w in windows for pool in pools]
-    if workers > 1:
+    active_workers = min(max(workers, 1), len(jobs))
+    if active_workers > 1:
         # families are independent; results keep job order, so ids and BH are worker-count invariant
         from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=workers) as ex:
+        with ProcessPoolExecutor(max_workers=active_workers) as ex:
             families = list(ex.map(_one, jobs))
     else:
         families = [_one(j) for j in jobs]
@@ -439,7 +440,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
                             cluster_windows_undecidable=undecidable,
                             cluster_week_axis=axis),
                 fdr_power=power,
-                cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers,
+                cost=dict(wall_seconds=round(time.perf_counter() - t0, 3), workers=workers, workers_used=active_workers,
                           cpu_seconds_parent=round(time.process_time() - c0, 3)),
                 net_new_ids=new)
 

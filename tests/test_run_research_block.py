@@ -35,7 +35,8 @@ def synthetic(generator, i, p, status="DONE", clusters=3, wall=2.0, reason=None)
                 input_fingerprint="0" * 64, verdict="NOT", p=p, p_exact=True, receipt_sha256="1" * 64,
                 best=dict(cell=["mom", 24, 0, 24, 0.2], question_id=R._sha(spec), net_usdt=1.0),
                 counts=dict(coordinates=4, effective_tests=4, net_new_effective=4, independent_clusters=clusters,
-                            survivors_fdr=0), wall_seconds=wall, finished_utc="2026-01-01T00:00:%02dZ" % i)
+                            survivors_fdr=0), wall_seconds=wall, cpu_seconds=wall,
+                finished_utc="2026-01-01T00:00:%02dZ" % i)
 
 
 class Runner(unittest.TestCase):
@@ -175,10 +176,10 @@ class Runner(unittest.TestCase):
             self.assertLessEqual(x["counts"]["independent_clusters"], x["counts"]["effective_tests"])
             self.assertEqual((x["verdict"], x["p_exact"]), ("NOT", False))        # nine draws: an early NOT,
             self.assertGreater(x["p"], R.ALPHA)                                   # reported by its lower bound
-        # another draw count is another block but the same questions: nothing is new twice
+        # Another draw count cannot repeat a screened question.
         again = self.call("--draws", "7")
-        self.assertEqual((again["run_this_call"], again["net_new_effective_this_call"]), (4, 0))
-        self.assertGreater(sum(x["counts"]["effective_tests"] for x in self.lines()[4:]), 0)
+        self.assertEqual((again["run_this_call"], again["net_new_effective_this_call"]), (0, 0))
+        self.assertEqual(self.lines(), lines)
         self.assertEqual((self.state / "ids.txt").read_text().split(), ids)
         with mock.patch.object(R.time, "time", return_value=time.time() + 2 * 86_400):
             later = self.call()
@@ -252,7 +253,7 @@ class Runner(unittest.TestCase):
     def test_family_with_survivors_leads_in_most_seeds_and_the_floor_schedules_every_family(self):
         gens, lucky = R.all_generators(), "alpha:funding"
         lines = [synthetic(g, i, 0.0005 if g == lucky else 0.8) for g in gens for i in range(5)]
-        inside, m = R.by_survivors(R.latest_of(lines))
+        inside, m = R.by_survivors(R.family_results(lines))
         self.assertEqual((m, len(inside)), (35, 5))
         leaders = Counter(R.rank_families(lines, gens, seed)[0][0] for seed in range(200))
         self.assertGreater(leaders[lucky], 180)
@@ -324,7 +325,7 @@ class Runner(unittest.TestCase):
         with self.stub({}):
             bare = self.call("--dry-run", "--confirm-draws", "0", generators=gens)
         self.assertEqual((bare["fdr"]["m"], bare["fdr"]["power"]["any_can_survive"], bare["done"]),
-                         (6, False, 0))                                  # 9 draws alone: min p 0.1, said out loud
+                         (6, False, 6))                                  # Changing the plan does not reopen completed tests.
         listed = R.read_jsonl(self.state / "survivors.jsonl")
         done = {x["block_id"]: x for x in self.lines()}
         self.assertEqual({x["block_id"] for x in listed},
@@ -518,7 +519,7 @@ class Runner(unittest.TestCase):
                 self.assertEqual((line["status"], line["verdict"], line["p"]), (status, "UNKNOWN", None))
                 self.assertEqual(line["counts"]["net_new_effective"], 0)
                 self.assertEqual(R.current_handoff(self.state)["current"], [])
-                self.assertEqual(R.by_survivors(R.latest_of(self.lines())), (set(), 1))
+                self.assertEqual(R.by_survivors(R.family_results(self.lines())), (set(), 1))
                 self.assertEqual(self.verify()["status"], "VERIFIED")
                 if status == "WAIT":
                     self.assertEqual(line["wait_reason"], "VERDICT_UNKNOWN")
@@ -545,7 +546,7 @@ class Runner(unittest.TestCase):
             out = self.call("--confirm-draws", "99", generators=("xs_grid",))
             self.assertEqual(seen, [(9, R.SEED), (99, R.SEED + 1)] * 2)
             cheap = self.call("--confirm-draws", "0", generators=("xs_grid",))       # no second stage declared
-        self.assertEqual(seen[4:], [(9, R.SEED)] * 2)
+        self.assertEqual(seen[4:], [])
         self.assertEqual((out["run_this_call"], out["confirmed_this_call"], out["survivors_this_call"]), (2, 2, 1))
         self.assertTrue(out["fdr"]["power"]["any_can_survive"])   # 1/100 against 0.05 / (2 * 1.5)
         self.assertEqual((cheap["confirmed_this_call"], cheap["survivors_this_call"]), (0, 0))
@@ -553,8 +554,7 @@ class Runner(unittest.TestCase):
         new, old = self.lines()[:2]
         self.assertEqual([(x["verdict"], x["p"], x["confirmed"], x["counts"]["survivors_fdr"]) for x in (new, old)],
                          [("BEATS", 0.01, True, 1), ("NOT", 0.5, True, 0)])
-        self.assertEqual([x["verdict"] for x in self.lines()[2:]], ["BEATS", "BEATS"])   # unconfirmed: p 0.04
-        self.assertEqual([x["confirmed"] for x in self.lines()[2:]], [False, False])
+        self.assertEqual((cheap["run_this_call"], cheap["done"], len(self.lines())), (0, 2, 2))
         receipt = json.loads((self.state / "receipts" / (new["block_id"] + ".json")).read_bytes())
         self.assertEqual(receipt["first_stage"], dict(draws=9, seed=R.SEED, verdict="BEATS", p=0.04))
         self.assertEqual(receipt["spec"]["draws"]["confirm"], 99)
@@ -583,7 +583,44 @@ class Runner(unittest.TestCase):
             fcntl.flock(held, fcntl.LOCK_EX)
             self.assertEqual(self.call("--draws", "7", code=R.BUSY)["status"], "BUSY")
         self.assertEqual(len(self.lines()), 4)
-        self.assertEqual(self.call("--draws", "7")["run_this_call"], 4)
+        self.assertEqual(self.call("--draws", "7")["run_this_call"], 0)
+
+    def test_sampling_only_variants_cannot_change_handoff_or_posterior(self):
+        spec = dict(KW, partial_quarters=True)
+        lo, hi = (P.clock(s) for s in (START, END))
+        a, b = R.enumerate_blocks(("xs_grid",), lo, hi, [P2], **spec)
+        changed, _ = R.enumerate_blocks(("xs_grid",), lo, hi, [P2], **spec, confirm=99)
+        lines = [dict(synthetic("xs_grid", i, p), **block)
+                 for i, (p, block) in enumerate(((0.9, a), (0.015, b), (0.001, changed)))]
+        self.assertNotEqual(a["block_id"], changed["block_id"])
+        self.assertEqual(R.family_test_id(a["spec"]), R.family_test_id(changed["spec"]))
+        for history in (lines[:2], lines):
+            self.assertEqual(R.by_survivors(R.family_results(history)), ({b["block_id"]}, 2))
+            pool = R.allocation_pool(history, ["xs_grid"])
+            self.assertEqual((pool["seed"], len(pool["observations"])), (2, 2))
+            self.assertEqual([obs["survived"] for obs in pool["observations"]], [False, True])
+        self.assertEqual(R.runnable([changed], lines[:2], {}, [], 0), [])
+
+    def test_incomplete_family_resumes_its_original_plan_when_inputs_change(self):
+        lo, hi = (P.clock(s) for s in (START, END))
+        kw = dict(KW, partial_quarters=True)
+        original, _ = R.enumerate_blocks(("xs_grid",), lo, hi, [P2], **kw)
+        changed, _ = R.enumerate_blocks(("xs_grid",), lo, hi, [P2], **kw, confirm=99)
+        selected = dict(synthetic("xs_grid", 1, None, status="WAIT", reason="VERDICT_UNKNOWN"), **original)
+        later = dict(synthetic("xs_grid", 2, .001), **changed)
+        self.assertEqual(R.by_survivors(R.family_results([selected, later])), (set(), 1))
+        index = dict(symbols=set(P2), tasks={})
+        self.assertEqual(R.runnable([changed], [selected, later], index, [], 0), [original])
+
+    def test_allocation_uses_measured_cpu_including_failed_attempts(self):
+        old = synthetic("xs_grid", 0, 0.9, wall=100)
+        del old["cpu_seconds"]
+        measured = dict(synthetic("xs_grid", 1, 0.9, wall=2), cpu_seconds=8)
+        failed = dict(synthetic("xs_grid", 2, None, status="ERROR", wall=5), cpu_seconds=3)
+        self.assertIsNone(R.allocation_pool([old], ["xs_grid"])["arms"][0]["cpu_seconds_per_unit"])
+        arm, = R.allocation_pool([old, measured, failed], ["xs_grid"])["arms"]
+        self.assertEqual(arm["cpu_seconds_per_unit"], 11)
+        self.assertIn("attempts=2/completed_family_tests=1", arm["cost_evidence_ref"])
 
     # (g) ------------------------------------------------------------------------------------------
     def test_budget_stop_leaves_a_consistent_state(self):
