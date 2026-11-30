@@ -81,8 +81,11 @@ rank_pool's pilot order; both decision receipts are printed. The default success
 own family null (--steer-on family_beats: BEATS, uncorrected across blocks), for ordering alone, never for
 the hand-off list: the BY set is nearly always empty, so by_survivor would leave the order to cost alone.
 The one addition to rank_pool is the
-exploration floor: a family holding fewer than --explore-floor * n of the first n blocks (default 0.15 /
-families) is served before the ranking continues. Inside a family, newest window first.
+exploration floor: across calls, a runnable family owed its share of actual attempts (default 0.15 /
+families) is served before the ranking continues. Counts are rebuilt from blocks.jsonl for currently
+runnable scientific settings, ignoring page/coordinate versions and draw-only variants. WAIT and ERROR
+consume an attempt, never successful-research credit; planned, budget-skipped and dry-run blocks do not.
+The greatest deficit is served first, tied by the original ranking. Inside a family, newest window first.
 An interrupted attempt has no recoverable process clock. Its arm remains on pilot while that cost gap is
 unresolved; a later successful retry cannot turn the missing cost into zero. The retry uses the existing
 error budget and preserves the original scientific family and its first screened plan.
@@ -857,20 +860,30 @@ def rank_families(lines, generators, seed=None, steer="by_survivor"):
     return order, posterior, decisions
 
 
-def interleave(queues, ranking, share):
-    """Ranking order with the exploration floor: a family holding fewer than share * n of the first n blocks
-    is owed one and is served before the ranking continues."""
+def interleave(queues, ranking, share, given=None, defer=None):
+    """Project an order from actual prior attempts; unexecuted queue entries never persist as grants."""
     queues = {f: list(q) for f, q in queues.items() if q}
-    out, given = [], Counter()
+    given = Counter({f: (given or {}).get(f, 0) for f in queues})
+    total, out = sum(given.values()), []
     while queues:
         live = [f for f in ranking if f in queues]
-        owed = [f for f in live if given[f] < share * (len(out) + 1)]
-        f = (owed or live)[0]
+        if not out and defer in live and len(live) > 1:
+            live = [f for f in live if f != defer]
+        owed = [f for f in live if given[f] < share * (total + 1)]
+        f = max(owed, key=lambda f: share * (total + 1) - given[f]) if owed else live[0]
         out.append(queues[f].pop(0))
         given[f] += 1
+        total += 1
         if not queues[f]:
             del queues[f]
     return out
+
+
+def attempted_families(lines, blocks):
+    """Exploration opportunities, not wins; recover solely from actual original journal attempts."""
+    contexts = {(allocation_arm(b["spec"]["generator"]), grammar_context(b["spec"])) for b in blocks}
+    return Counter(arm for row in lines
+                   if (arm := allocation_arm(row["spec"]["generator"]), grammar_context(row["spec"])) in contexts)
 
 
 def plan(blocks, lines, index, reserved, a, *, generators=None, defer_wait=False):
@@ -886,8 +899,12 @@ def plan(blocks, lines, index, reserved, a, *, generators=None, defer_wait=False
         if held in order and any(allocation_arm(b["spec"]["generator"]) != held for b in todo):
             order = [g for g in order if g != held] + [held]
             deferred = held
-    queue = interleave({g: [b for b in todo if allocation_arm(b["spec"]["generator"]) == g] for g in generators}, order, share)
+    given = attempted_families(lines, todo)
+    queue = interleave({g: [b for b in todo if allocation_arm(b["spec"]["generator"]) == g] for g in generators},
+                       order, share, given, deferred)
     return queue, dict(family_order=order, family_posteriors=posterior, explore_floor_share_per_family=share,
+                       exploration_actual_attempts=dict(given),
+                       exploration_basis="ORIGINAL_ATTEMPTS_FOR_CURRENT_RUNNABLE_SCIENTIFIC_SETTINGS",
                        **({"one_turn_wait_deferral": deferred} if deferred else {}),
                        steer_on=a.steer_on,
                        allocation=dict(module="core/producer/research_allocation.py", decisions=decisions))
@@ -1059,7 +1076,7 @@ def main(argv=None):
         p.add_argument(name, type=kind, default=default)
     p.add_argument("--warmup-hours", type=int, help="default: the full grid lookback (xs_grid), 744 (alpha)")
     p.add_argument("--workers", type=int, default=1, help="passed to research_batch.batch (one family per block)")
-    p.add_argument("--explore-floor", type=float, help="share of a call owed to each family (default 0.15 / families)")
+    p.add_argument("--explore-floor", type=float, help="cumulative actual-attempt share owed to each runnable family (default 0.15 / families)")
     p.add_argument("--steer-on", choices=sorted(CRITERION), default="family_beats",
                    help="success when ranking families (ordering only; the hand-off list always uses BY)")
     p.add_argument("--partial-quarters", action="store_true",

@@ -328,7 +328,7 @@ class Runner(unittest.TestCase):
         self.assertEqual(two["status"], "DONE")
         self.assertEqual(self.verify()["attempts"], 4)
 
-    def test_wait_deferral_preserves_two_block_exploration_floor(self):
+    def test_wait_deferral_preserves_cumulative_attempt_floor(self):
         self.collect()
         held = "grammar:funding:12..14"
         other = "grammar:volume_price:24..28"
@@ -338,7 +338,69 @@ class Runner(unittest.TestCase):
             self.call("--max-blocks", "2", generators=[held])
         self.assertEqual([r["wait_reason"] for r in self.lines()], ["WARMUP", "WARMUP"])
         result = self.call("--max-blocks", "2", "--explore-floor", "0.4", generators=[held, other])
-        self.assertEqual({r["generator"] for r in result["order"]}, {"grammar:funding:13", "grammar:volume_price:24"})
+        # The funding family already received two actual opportunities. A new call
+        # does not reset those grants, although neither WAIT counts as a success.
+        self.assertEqual({R.allocation_arm(r["generator"]) for r in result["order"]}, {"grammar:volume_price"})
+        self.assertEqual(Counter(R.allocation_arm(x["spec"]["generator"]) for x in self.lines()),
+                         {"grammar:funding": 2, "grammar:volume_price": 2})
+        self.assertEqual(result["net_new_effective_this_call"],
+                         sum(x["counts"]["net_new_effective"] for x in self.lines() if x["status"] == "DONE"))
+
+    def test_single_block_calls_rebuild_exploration_from_actual_attempts(self):
+        self.collect()
+        arms = ["grammar:momentum", "grammar:funding"]
+        scope = [g + ":0..100" for g in arms]
+        opts = ("--end", "2025-01-01T00:00:00Z", "--max-blocks", "1")
+        with self.stub({}), mock.patch.object(R, "rank_families", return_value=(arms, {}, [])):
+            for _ in range(100):
+                result = self.call(*opts, generators=scope)
+                self.assertEqual(result["run_this_call"], 1)
+            rows = self.lines()
+            actual = Counter(R.allocation_arm(x["spec"]["generator"]) for x in rows)
+            self.assertEqual(actual, {arms[0]: 92, arms[1]: 8})
+            self.assertEqual(self.verify()["status"], "VERIFIED")
+            original = (self.state / "blocks.jsonl").read_bytes()
+            for extra in (("--dry-run",), ("--budget-seconds", "0.000001")):
+                result = self.call(*opts, *extra, generators=scope)
+                self.assertEqual(result["run_this_call"], 0)
+                self.assertEqual(result["exploration_actual_attempts"], actual)
+                self.assertEqual((self.state / "blocks.jsonl").read_bytes(), original)
+
+    def test_exploration_scope_and_wait_recovery_do_not_invent_success(self):
+        self.collect()
+        arms = ["grammar:momentum", "grammar:funding"]
+        scope = [g + ":0..100" for g in arms]
+        opts = ("--end", "2025-01-01T00:00:00Z", "--max-blocks", "1", "--explore-floor", "0.4")
+        with self.stub({}):
+            decided = R.run_block
+        ready = False
+        def waiting(root, spec, index, reserved, workers):
+            if not ready and R.allocation_arm(spec["generator"]) == arms[1]:
+                return R.inputs_of(index, spec, reserved)[0], "WAIT", "WARMUP", None, dict(tool=dict(status="WAIT_WARMUP"))
+            return decided(root, spec, index, reserved, workers)
+        with mock.patch.object(R, "run_block", waiting), mock.patch.object(R, "rank_families", return_value=(arms, {}, [])):
+            for _ in range(10):
+                self.call(*opts, generators=scope)
+            before = self.lines()
+            self.assertEqual(Counter(R.allocation_arm(x["spec"]["generator"]) for x in before),
+                             {arms[0]: 6, arms[1]: 4})
+            self.assertEqual(Counter(x["status"] for x in before), {"DONE": 6, "WAIT": 4})
+            ready = True
+            for _ in range(10):
+                self.call(*opts, generators=scope)
+        rows = self.lines()
+        self.assertEqual(Counter(R.allocation_arm(x["spec"]["generator"]) for x in rows),
+                         {arms[0]: 12, arms[1]: 8})
+        self.assertEqual(Counter(x["status"] for x in rows), {"DONE": 16, "WAIT": 4})
+        chosen = next(x for x in rows if R.allocation_arm(x["spec"]["generator"]) == arms[1])
+        block = {k: chosen[k] for k in ("block_id", "spec")}
+        counts = R.attempted_families(rows, [block])
+        self.assertEqual(sum(counts.values()), 8)
+        for key, value in (("fee_bps", 50), ("pool", ["ANOTHERUSDT"]),
+                           ("window", ["2025-04-01T00:00:00Z", "2025-07-01T00:00:00Z"])):
+            changed = dict(block, spec=dict(block["spec"], **{key: value}))
+            self.assertEqual(R.attempted_families(rows, [changed]), {})
+        self.assertEqual(self.verify()["status"], "VERIFIED")
 
     def test_range_reopens_wait_on_pit_change_and_rebinds_version_under_same_page_number(self):
         import alpha_grammar as grammar
