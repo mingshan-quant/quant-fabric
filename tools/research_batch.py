@@ -308,7 +308,7 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         return dict(fam, status="WAIT_WARMUP", verdict="UNKNOWN", p=None, rows=[])
     # the requested warmup must cover the longest feature lookback of this grid (Main 6105779941 on #917:
     # default 744 h vs the 745 h mom/720/24 needs; finite arrays cannot show an hour never requested).
-    # Diagnostic only: the screen start, coordinates and ids are not changed.
+    # Keep every planned row for diagnosis, even when its lookback is too short.
     needed, _ = L.full_grid_geometry(grid, warmup)
     fam["warmup_covers_grid"] = needed == warmup
     fam["window_fully_observed"] = fam["warmup_covers_grid"] and window_fully_observed(
@@ -317,13 +317,23 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
               cost_known=cost_known)
     risks = {}
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, _risk_cache=risks, **kw)
-    res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=draws, seed=seed,
-                                     alpha=alpha, _risk_cache=risks, **kw) if draws else dict(verdict="UNKNOWN", p=None,
-                                                                         p_low=None, draws_used=0)
+    tested_grid, tested_rows = [], []
+    for cell, row in zip(grid, rows):
+        covered = L.full_grid_geometry([cell], warmup)[0] == warmup
+        row["warmup_covers_coordinate"] = covered
+        if covered:
+            tested_grid.append(cell)
+            tested_rows.append(row)
+    # The observed winner and every null draw must use the same covered cells.
+    res = dict(verdict="UNKNOWN", p=None, p_low=None, draws_used=0)
+    if draws and tested_grid:
+        res = V.family_verdict_early_not(ms, opn, close, qvol, funding, tested_grid, tested_rows,
+                                         draws=draws, seed=seed, alpha=alpha, _risk_cache=risks, **kw)
     p = res["p"] if res["p"] is not None else res.get("p_low")
-    done = [r for r in rows if r["status"] == "COMPLETE"]
+    done = [r for r in tested_rows if r["status"] == "COMPLETE"]
     return dict(fam, status="SCREENED", verdict=res["verdict"], p=p, p_exact=res["p"] is not None,
-                draws_used=res["draws_used"], complete=len(done),
+                draws_used=res["draws_used"], null_coordinates=len(tested_grid),
+                complete=sum(r["status"] == "COMPLETE" for r in rows),
                 incomplete=sum(r["net_usdt"] is None for r in rows),
                 best=max(done, key=lambda r: r["net_usdt"]) if done else None, rows=rows)
 
@@ -379,9 +389,6 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
         for cell, row in zip(grid, f["rows"]):
             qid = question_id(f["kind"], cell, f["window"], f["pool"], fee_bps, capital, min_n)
             row["question_id"] = qid
-            # A completed truncated path is still an attempt, not the declared question's full test.
-            # Check each cell: a long lookback must not suppress valid shorter cells in the family.
-            row["warmup_covers_coordinate"] = L.full_grid_geometry([cell], warmup)[0] == warmup
             if counted and row["status"] == "COMPLETE" and row["warmup_covers_coordinate"]:
                 effective.append(qid)
                 by_cost[f["cost_coverage"]] = by_cost.get(f["cost_coverage"], 0) + 1

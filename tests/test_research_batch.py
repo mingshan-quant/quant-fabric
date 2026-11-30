@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "tests")]
 from producer import pit_history as P  # noqa: E402
@@ -171,6 +173,37 @@ class Batch(unittest.TestCase):
         self.assertEqual(complete["counts"]["effective_tests"], 2)
         self.assertEqual(complete["net_new_ids"], [fam["rows"][1]["question_id"]])
         self.assertEqual(complete["counts"]["coordinates"], short["counts"]["coordinates"])
+
+    def test_short_warmup_keeps_biased_winner_out_of_family_test(self):
+        # An intentionally stronger, underwarmed cell must remain only a diagnostic row.
+        symbols = [f"ASSET{i}" for i in range(8)]
+        grid = [("mom", 2, 0, 4, .25), ("mom", 30, 0, 4, .25)]
+        start = P.clock("2025-01-01T00:00:00Z")
+        closes = np.exp(np.random.default_rng(12).normal(0, .09, (148, 8))) * 100
+        opens = np.full_like(closes, 100.)
+        for entry in range(34, len(opens) - 4, 4):
+            ranks = np.argsort(closes[entry - 1] / closes[entry - 31])
+            opens[entry + 4, ranks[:2]] *= .985
+            opens[entry + 4, ranks[-2:]] *= 1.015
+        hours = start + np.arange(len(opens), dtype=np.int64) * B.HOUR
+        volume = np.full_like(opens, 10.)
+        known_cost = np.ones_like(opens, dtype=bool)
+        empty_funding = [(np.array([], dtype=np.int64), np.array([]), np.array([])) for _ in symbols]
+        panel = hours, opens, closes, volume, empty_funding, known_cost, {"kept": symbols}
+        params = dict(windows=[(int(hours[30]), int(hours[-1]) + B.HOUR)], pools=[symbols],
+                      warmup=30, draws=39, fee_bps=15, min_n=len(symbols))
+        with mock.patch.object(B.L, "load", return_value=panel):
+            result = B.batch(self.root, grid=grid, **params)
+            control = B.batch(self.root, grid=grid[:1], **params)
+        family, reference = result["families"][0], control["families"][0]
+        supported, truncated = family["rows"]
+        self.assertFalse(truncated["warmup_covers_coordinate"])
+        self.assertGreater(truncated["net_usdt"], supported["net_usdt"])
+        self.assertEqual(family["best"]["question_id"], supported["question_id"])
+        for key in ("verdict", "p", "p_exact", "survives_fdr"):
+            self.assertEqual(family[key], reference[key])
+        self.assertNotIn(truncated["question_id"], result["net_new_ids"])
+        self.assertEqual(family["null_coordinates"], 1)
 
     def test_missing_pool_member_waits_and_is_not_counted(self):
         out = B.batch(self.root, windows=[W1], pools=[POOL + ["NOPEUSDT"]], **KW)
