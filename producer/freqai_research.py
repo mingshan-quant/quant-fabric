@@ -1496,16 +1496,19 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
     snapshot_checked = False
     snapshot_key, snapshot, duplicate_snapshot = None, None, None
 
+    def charge(raw):
+        return len(raw) + 128
+
     def decode_line(raw):
         nonlocal remaining
         row = decoded.get(raw)
         if row is not None:
             return row
         row = json.loads(raw)
-        charge = len(raw) + 128
-        if charge <= remaining:
+        cost = charge(raw)
+        if cost <= remaining:
             decoded[raw] = row
-            remaining -= charge
+            remaining -= cost
         return row
 
     class SnapshotBudgetExceeded(Exception):
@@ -1523,26 +1526,35 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
             # Validate every line, but retain only rows that can affect a
             # requested chain or recipe check. Named conflicts of any kind
             # and malformed offline records must stay visible.
-            decoded.clear()
-            remaining = snapshot_limit
-            budget = snapshot_limit
+            retained = 0
             rows, duplicate_rows = [], []
 
             def decode_snapshot(raw):
-                nonlocal budget
-                row = json.loads(raw)
+                nonlocal retained, remaining
+                row = decoded.get(raw)
+                if row is None:
+                    row = json.loads(raw)
                 if type(row) is not dict:
                     return row  # journal_rows rejects the same invalid line.
+                cost = charge(raw)
                 body = row.get('result')
                 duplicate = (row.get('classification') in ('FREQAI_EXPERIMENT', 'FREQAI_EXPERIMENT_CORRECTION')
                              and type(body) is dict and body.get('kind') == OFFLINE_BATCH_KIND)
                 if type(row.get('experiment_id')) is str or duplicate:
-                    budget -= len(raw) + 128
-                    if budget < 0:
+                    retained += cost
+                    if retained > snapshot_limit:
                         raise SnapshotBudgetExceeded
+                    # Keep named rows for the snapshot first. Exact-byte
+                    # decoding for the outer scan uses only unused capacity.
+                    while remaining < retained:
+                        discarded, _ = decoded.popitem()
+                        remaining += charge(discarded)
                     rows.append(row)
                     if duplicate:
                         duplicate_rows.append(row)
+                if raw not in decoded and cost <= remaining - retained:
+                    decoded[raw] = row
+                    remaining -= cost
                 return row
 
             try:
@@ -1552,7 +1564,7 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
                 pass
             else:
                 if journal_identity(journal) == before:
-                    remaining = budget
+                    remaining -= retained
                     snapshot_key, snapshot = before, rows
                     duplicate_snapshot = duplicate_rows
         if snapshot is not None:
@@ -1664,12 +1676,17 @@ def next_registered_evaluation(root, *, at=None, observations=None, skip=(), ski
         selected=found if found is not None and found['state']in('RESULT','RUNNING')else ready or found
         if (selected is not None and selected['state']=='READY' and previous is not None
                 and 'parent_decision_record_id' not in selected):
+            previous_name = previous.get('experiment_id')
+            if type(previous_name) is not str:
+                previous_name = None
             try:
-                records,_=_offline_records(root, [previous['experiment_id']], journal_rows=read_rows, duplicate_rows=read_duplicates)
-                latest=records[previous['experiment_id']]['latest']
+                if previous_name is None:
+                    raise ValueError('offline_parent_decision_identity')
+                records,_=_offline_records(root, [previous_name], journal_rows=read_rows, duplicate_rows=read_duplicates)
+                latest=records[previous_name]['latest']
                 if latest==previous:selected['parent_decision_record_id']=previous['record_id']
-            except (ValueError,KeyError,TypeError,AttributeError):
-                note(dict(state='INSPECT',reason='PREVIOUS_NR_DECISION_UNKNOWN'))
+            except (ValueError,KeyError,TypeError,AttributeError) as error:
+                note(dict(experiment_id=previous_name,state='INSPECT',reason=str(error)[:256]))
         return selected
     finally:
         snapshot = None
