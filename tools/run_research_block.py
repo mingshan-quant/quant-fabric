@@ -427,7 +427,7 @@ def recover_attempt(state, lines):
                          attempt_start=value, uncommitted_receipt_sha256=staged_hash)
         lines = lines + [line]
     else:
-        list_survivors(state, lines)         # finish both append-only history and current handoff
+        list_survivors(state)         # finish both append-only history and current handoff
     finish_attempt(state, value)
     return lines
 
@@ -590,10 +590,11 @@ def survivor_row(latest, b, m):
                 pool=x["spec"]["pool"], receipt_sha256=x["receipt_sha256"], by=dict(alpha=ALPHA, m=m))
 
 
-def handoff_of(state):
+def handoff_of(state, *, raw=None):
     """The current hand-off recomputed from blocks.jsonl as it is on disk."""
     path = state / "blocks.jsonl"
-    raw = read_log_bytes(path)
+    if raw is None:
+        raw = read_log_bytes(path)
     lines = decode_log(raw, path)
     results = family_results(lines)
     selected = {row["block_id"]: row for row in results.values()}
@@ -625,16 +626,40 @@ def current_handoff(state):
     return snapshot
 
 
-def list_survivors(state, lines):
+def bound_first_listing(state, row, raw=None):
+    """Rebuild the original BY state before exporting its historical receipt."""
+    prefix = row.get("listed_prefix")
+    if prefix is None and "listed_prefix" not in row:     # older rows did not pin their prefix
+        return None
+    if not isinstance(prefix, dict) or set(prefix) != {"bytes", "sha256"}:
+        raise ValueError("prefix_shape")
+    if raw is None:
+        raw = read_log_bytes(state / "blocks.jsonl")
+    size = prefix["bytes"]
+    if type(size) is not int or not 0 < size <= len(raw) or raw[size - 1:size] != b"\n":
+        raise ValueError("prefix_length")
+    snapshot = handoff_of(state, raw=raw[:size])
+    original = {k: v for k, v in row.items() if k not in {"listed_prefix", "listed_utc"}}
+    if snapshot["blocks_sha256"] != prefix["sha256"] or original not in snapshot["current"]:
+        raise ValueError("prefix_or_membership")
+    return dict(prefix, m=snapshot["m"])
+
+
+def list_survivors(state):
     """History: append the blocks inside the current BY set not listed yet (never removed); then rewrite the
     current hand-off. Returns the number appended."""
-    latest = latest_of(lines)
-    inside, m = by_survivors(family_results(lines))
+    # Called inside the runner lease after the terminal line is durable. Reuse
+    # exactly those bytes for the listing and the current projection. This is a
+    # coarse BY observation; the fine worker has not claimed anything here.
+    raw = read_log_bytes(state / "blocks.jsonl")
+    snapshot = handoff_of(state, raw=raw)
     listed = {row["block_id"] for row in read_jsonl(state / "survivors.jsonl")}
-    new = [dict(survivor_row(latest, b, m), listed_utc=_utc()) for b in sorted(inside - listed)]
+    prefix = dict(bytes=len(raw), sha256=snapshot["blocks_sha256"])
+    new = [dict(row, listed_utc=_utc(), listed_prefix=prefix)
+           for row in snapshot["current"] if row["block_id"] not in listed]
     if new:
         append(state / "survivors.jsonl", new)
-    write_handoff(state)
+    P.atomic(state / "handoff.json", snapshot)
     return len(new)
 
 
@@ -786,7 +811,7 @@ def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=Non
     append(state / "blocks.jsonl", [line])
     if status == "DONE":
         credited.update(dict.fromkeys(fresh, block["block_id"]))
-    return line, list_survivors(state, history)
+    return line, list_survivors(state)
 
 
 def runnable(blocks, lines, index, reserved, max_error_retries):
@@ -924,7 +949,8 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop, 
     if observed is not None:
         windows.update(tuple(b["spec"]["window"]) for b in mine)
     ids = state / "ids.txt"
-    return dict(
+    listed_rows = read_jsonl(state / "survivors.jsonl")
+    out = dict(
         schema=SCHEMA, **B.SCOPE, status="DRY_RUN" if a.dry_run else "RAN", stop=stop,
         blocks_total=len(requested) if observed is not None else len(blocks),
         # a window that is not a whole calendar quarter moves with --end: a sliding --end mints new blocks
@@ -937,7 +963,7 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop, 
         independent_clusters_this_call=total(ran, "independent_clusters"), survivors_this_call=listed,
         confirmed_this_call=sum(bool(x.get("confirmed")) for x in ran), independent_clusters_basis=CLUSTERS,
         totals=dict({k: total(lines, k) for k in COUNTS[:4]}, attempts=len(lines), blocks_screened=m,
-                    survivors_listed=len(read_jsonl(state / "survivors.jsonl")), survivors_current_level=len(inside),
+                    survivors_listed=len(listed_rows), survivors_current_level=len(inside),
                     ids_recorded=len(ids.read_text().split()) if ids.exists() else 0),
         remaining=left, exhausted=left == 0,
         supply_exhausted_at_utc=lines[-1]["finished_utc"] if left == 0 and lines else None,
@@ -949,6 +975,28 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop, 
         order=[dict(block_id=b["block_id"], generator=b["spec"]["generator"], window=b["spec"]["window"],
                     pool=b["spec"]["pool"]) for b in (queue if a.dry_run else ran)],
         order_planned=len(queue), wall_seconds=round(_clock() - t0, 3), **steer)
+
+    if not a.dry_run:
+        # The writer lease is held through summary. Keep stdout bounded and
+        # retain the whole original BY set and its block receipts on disk.
+        raw = (state / "handoff.json").read_bytes()
+        snapshot = json.loads(raw)
+        current = snapshot["current"]
+        first = None
+        if current:
+            first = {k: current[0][k] for k in ("question_id", "block_id", "receipt_sha256")}
+            history = next((row for row in listed_rows if all(row.get(k) == v for k, v in first.items())), None)
+            # Old listing rows never named the exact prefix. Do not backfill it
+            # from current membership or the old ever-listed block counter.
+            first["first_listed"] = None
+            if history is not None:
+                try:
+                    first["first_listed"] = bound_first_listing(state, history)
+                except ValueError:
+                    pass     # coarse work remains valid; verify reports the bad historical row
+        out["fine_screen_source"] = dict(blocks_sha256=snapshot["blocks_sha256"], handoff_sha256=P.digest(raw),
+                                         m=snapshot["m"], survivors=len(current), first=first)
+    return out
 
 
 def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=None, ranges=None, build=None):
@@ -1018,10 +1066,12 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
 
 def verify(state):
     """Every block's last line must bind the receipt on disk; the counter and the survivor list must agree."""
-    lines = read_jsonl(state / "blocks.jsonl")
+    log = state / "blocks.jsonl"
+    log_raw = read_log_bytes(log)
+    lines = decode_log(log_raw, log)
     latest, problems = latest_of(lines), []
     try:
-        pending, committed = pending_attempt(state, read_log_bytes(state / "blocks.jsonl"))
+        pending, committed = pending_attempt(state, log_raw)
         if pending is not None and not committed:
             problems.append(dict(problem="PENDING_ATTEMPT_UNRECOVERED", attempt_id=pending["attempt_id"]))
     except ValueError as error:
@@ -1052,6 +1102,11 @@ def verify(state):
     for row in read_jsonl(state / "survivors.jsonl"):
         if latest.get(row["block_id"], {}).get("status") != "DONE":
             problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
+        try:
+            bound_first_listing(state, row, log_raw)
+        except ValueError as error:
+            problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_LISTED_PREFIX_MISMATCH",
+                                 detail=str(error)))
     if lines and not any(problem["problem"].startswith("RECEIPT_") for problem in problems):
         try:
             current_handoff(state)

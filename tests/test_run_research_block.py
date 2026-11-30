@@ -751,6 +751,84 @@ class Runner(unittest.TestCase):
                          (2, 2, 2))
         self.assertEqual(self.verify()["status"], "VERIFIED")
 
+    def test_resident_observes_frozen_grammar_prefix_across_withdrawal_reentry_and_restart(self):
+        from types import SimpleNamespace
+        from producer import macos_resident_host as host
+
+        self.collect()
+        def observed(result):
+            monitor = object.__new__(host.CoarseBlocks)
+            monitor.child = SimpleNamespace(poll=lambda: 0)
+            monitor.output, monitor.errors = io.BytesIO(P.canonical(result)), io.BytesIO()
+            monitor.started, monitor.interval = {}, 120
+            return monitor.tick({}, 1)
+
+        def screen(family, probability):
+            def fixed(root, spec, index, reserved, workers=1):
+                expr = R.expressions(spec["generator"])[0].expr
+                rebalance, q = R.FACTORY["rebalances"][0], R.FACTORY["quantile"]
+                qid = R.A.alpha_id(expr, rebalance, q, spec["window"], spec["pool"],
+                                   spec["fee_bps"], spec["capital"], spec["min_n"])
+                result = dict(tool={"fixture": "probability for membership only"}, verdict="FIXTURE",
+                              p=probability, p_exact=True, coordinates=1, effective_ids=[qid], clusters=1,
+                              best=dict(question_id=qid, expr=expr, rebalance=rebalance, quantile=q))
+                return "f"*64, "DONE", None, None, result
+            with mock.patch.object(R, "run_block", side_effect=fixed):
+                output = self.call("--max-blocks", "1", generators=(family,))
+            src = observed(output)["fine_screen_source"]
+            self.assertEqual(src["blocks_sha256"], P.digest((self.state/"blocks.jsonl").read_bytes()))
+            self.assertEqual(src["handoff_sha256"], P.digest((self.state/"handoff.json").read_bytes()))
+            return src, output
+
+        a, raw_a = screen("grammar:volume_price:0", .017)
+        self.assertEqual((a["m"], a["survivors"]), (1, 1))
+        original, = R.read_jsonl(self.state/"survivors.jsonl")
+        source = original["listed_prefix"]
+        self.assertEqual(source["sha256"], a["blocks_sha256"])
+        self.assertEqual(a["first"]["first_listed"], dict(source, m=1))
+        for key in ("question_id", "block_id", "receipt_sha256"):
+            self.assertEqual(original[key], a["first"][key])
+        b, raw_b = screen("grammar:momentum:0", .9)
+        self.assertEqual((b["m"], b["survivors"], b["first"]), (2, 0, None))
+        # No writer action from an unchanged restart. An older Host result
+        # remains bound to its own prefix; it cannot be compared as B's state.
+        restored = self.call("--max-blocks", "0", generators=("grammar:momentum:0",))
+        self.assertEqual(observed(restored)["fine_screen_source"], b)
+        self.assertEqual(observed(raw_a)["fine_screen_source"], a)
+        raw = (self.state/"blocks.jsonl").read_bytes()
+        self.assertEqual(P.digest(raw[:source["bytes"]]), a["blocks_sha256"])
+        c, _ = screen("grammar:funding:0", .001)
+        self.assertEqual((c["m"], c["survivors"]), (3, 2))
+        self.assertIn(a["first"]["question_id"], [row["question_id"] for row in R.current_handoff(self.state)["current"]])
+        self.assertEqual([row for row in R.read_jsonl(self.state/"survivors.jsonl")
+                          if row["question_id"] == a["first"]["question_id"]], [original])
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+        # Old children do not fabricate a source. A bad optional source leaves
+        # ordinary coarse progress usable with an explicit observation gap.
+        legacy = dict(raw_b)
+        del legacy["fine_screen_source"]
+        self.assertNotIn("fine_screen_source", observed(legacy))
+        wrong = dict(raw_b, fine_screen_source=dict(b, m=1))
+        self.assertEqual(observed(wrong)["fine_screen_source"]["status"], "UNKNOWN")
+        self.assertEqual(observed(wrong)["status"], "RAN")
+
+    def test_survivor_prefix_must_match_replayed_historical_membership(self):
+        self.collect()
+        with self.stub({"xs_grid": .017}):
+            result = self.call("--max-blocks", "1", generators=("xs_grid",))
+        location = self.state / "survivors.jsonl"
+        row, = R.read_jsonl(location)
+        self.assertEqual(result["fine_screen_source"]["first"]["first_listed"]["sha256"],
+                         row["listed_prefix"]["sha256"])
+        for changes in ({"listed_prefix": dict(row["listed_prefix"], sha256="0"*64)},
+                        {"by": dict(row["by"], m=2)}):
+            with self.subTest(changes=changes):
+                location.write_bytes(P.canonical(dict(row, **changes)) + b"\n")
+                resumed = self.call("--max-blocks", "0", generators=("xs_grid",))
+                self.assertIsNone(resumed["fine_screen_source"]["first"]["first_listed"])
+                self.assertTrue(any(x["problem"] == "SURVIVOR_LISTED_PREFIX_MISMATCH"
+                                    for x in R.verify(self.state)["problems"]))
+
     def test_handoff_only_returns_the_snapshot_checked_against_the_same_log_bytes(self):
         self.collect()
         with self.stub({"xs_grid": 0.04}):
