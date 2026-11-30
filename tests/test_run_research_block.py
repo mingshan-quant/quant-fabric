@@ -685,6 +685,50 @@ with open(state / ".lock", "a") as lock:
         receipt.write_bytes(receipt.read_bytes() + b"\n")
         self.assertIn("RECEIPT_SHA256_MISMATCH", [p["problem"] for p in self.verify(code=1)["problems"]])
 
+    def test_uncommitted_result_survives_recovery_interrupted_twice_and_retry(self):
+        self.collect()
+        append = R.append
+
+        def stop_before_terminal(path, rows):
+            if path.name == "blocks.jsonl":
+                raise OSError("before terminal")
+            return append(path, rows)
+
+        with self.stub({"xs_grid": 0.04}), mock.patch.object(R, "append", stop_before_terminal), \
+                self.assertRaisesRegex(OSError, "before terminal"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
+        block_id = pending["block_id"]
+        rolling = self.state / "receipts" / f"{block_id}.json"
+        original = rolling.read_bytes()
+        preserved = R.uncommitted_receipt_path(self.state, block_id, pending)
+        self.assertFalse(preserved.exists())
+        self.assertEqual((self.lines(), self.verify(code=1)["net_new_credited"]), ([], 0))
+
+        with mock.patch.object(R, "append", stop_before_terminal), self.assertRaisesRegex(OSError, "before terminal"):
+            self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual(preserved.read_bytes(), original)
+        self.assertEqual(self.lines(), [])
+        preserved.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(ValueError, "RECEIPT_UNCOMMITTED_CHANGED"):
+            self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual(preserved.read_bytes(), original + b"\n")
+        preserved.write_bytes(original)
+
+        with self.stub({"xs_grid": 0.04}):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        interrupted, done = self.lines()
+        self.assertEqual((interrupted["attempt_outcome"], done["status"]), ("INTERRUPTED", "DONE"))
+        self.assertEqual(interrupted["uncommitted_receipt_sha256"], P.digest(original))
+        self.assertEqual(preserved.read_bytes(), original)
+        self.assertNotEqual(rolling.read_bytes(), original)
+        self.assertEqual(len(R.current_handoff(self.state)["current"]), 1)
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        verdict = self.verify()
+        self.assertEqual((verdict["status"], verdict["attempts"], verdict["net_new_credited"]), ("VERIFIED", 2, 1))
+        preserved.unlink()
+        self.assertIn("RECEIPT_UNCOMMITTED_MISSING", [p["problem"] for p in self.verify(code=1)["problems"]])
+
     def test_commit_before_pending_cleanup_recovers_without_false_interruption_or_double_credit(self):
         self.collect()
         with self.stub({}), mock.patch.object(R, "finish_attempt", side_effect=OSError("cleanup")), \
