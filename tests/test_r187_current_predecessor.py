@@ -65,6 +65,22 @@ class CurrentPredecessor(unittest.TestCase):
             c.execute('DELETE FROM runs');c.execute('INSERT INTO runs VALUES (?,?,?,?)',
                 (digest,run,'RUNNING',raw.decode()))
 
+    def test_frozen_plan_rejects_unknown_or_repeated_required_commission_pairs(self):
+        key = 'required_execution_commission_pairs'
+        pairs = ['ETH/USDT:USDT', 'SOL/USDT:USDT']
+        self.plan['commission_source']['coverage'] = {'pairs': pairs}
+        g = vars(self.o)
+        for value in ([pairs[0]], [pairs[0], pairs[0]], ['BTC/USDT:USDT']):
+            self.plan[key] = value
+            raw = self.o.wire(self.plan)
+            (self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json').write_bytes(raw)
+            self.h.CURRENT_PREDECESSOR_PLAN_SHA256 = self.h.sha(raw)
+            if value == [pairs[0]]:
+                self.assertEqual(self.h.current_predecessor_plan(g)[key], value)
+            else:
+                with self.assertRaisesRegex(RuntimeError, 'CURRENT_PLAN_REQUIRED_COMMISSION_PAIRS'):
+                    self.h.current_predecessor_plan(g)
+
     def test_preview_does_not_freeze_previous_run_and_same_invocation_can_freeze_fresh_one(self):
         g=vars(self.o);self.h.bind_current_predecessor(g)
         oldpin=g['_PINNED_BEFORE_POST_META_SHA256']
@@ -410,6 +426,19 @@ class CurrentPredecessor(unittest.TestCase):
                 yield db
         g['sql']=readonly
         return g,p0,packet,original_time
+
+    def test_frozen_required_commission_pairs_bind_the_actual_signed_receipt(self):
+        g, p0, packet, _ = self.timed_intake()
+        key = 'required_execution_commission_pairs'
+        p0['m'][key] = ['ETH/USDT:USDT']
+        with self.assertRaisesRegex(RuntimeError, 'CURRENT_RECEIPT_REQUIRED_COMMISSION_PAIRS_CHANGED'):
+            self.h.exact_receipt(g, p0, packet, record=False)
+        self.assertNotIn('receipt_commission_policy', p0)
+        g['event'].assert_not_called()
+        p0['m'][key] = ['SOL/USDT:USDT', 'ETH/USDT:USDT']
+        self.h.exact_receipt(g, p0, packet, record=False)
+        self.assertEqual(p0['receipt_commission_policy']['mode'], 'ROOT_CURRENT_V1')
+        g['event'].assert_not_called()
 
     def test_expired_historical_fee_resumes_only_after_verified_timely_dynamic_receipt(self):
         g,p0,packet,received=self.timed_intake()

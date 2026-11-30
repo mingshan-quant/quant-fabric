@@ -82,6 +82,26 @@ class OriginalFeeBootstrap(unittest.TestCase):
             self.o.current_execution_commission(self.p)
         self.assertEqual(self.p['public'],{});self.assertFalse((self.f.root/'live_sources').exists())
 
+    def test_explicit_target_pairs_are_required_before_hold_and_before_cache_publish(self):
+        self.p['m']['required_execution_commission_pairs'] = ['ETH/USDT:USDT', 'SOL/USDT:USDT']
+        self.f.fail = {'SOLUSDT'}
+        with self.assertRaisesRegex(RuntimeError, 'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'):
+            self.o.current_execution_commission(self.p)
+        self.assertFalse((self.f.root/'live_sources').exists())
+        self.f.fail.clear()
+        self.o.current_execution_commission(self.p, refresh=True)
+        self.f.fail = {'SOLUSDT'}
+        with self.assertRaisesRegex(RuntimeError, 'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'):
+            self.o.current_execution_commission(self.p, publish=True, refresh=True)
+        self.assertFalse((self.f.root/'live_sources').exists())
+
+    def test_missing_superset_quote_does_not_block_the_declared_subset(self):
+        self.p['m']['required_execution_commission_pairs'] = ['ETH/USDT:USDT']
+        self.f.fail = {'SOLUSDT'}
+        observed = self.o.current_execution_commission(self.p, publish=True)
+        self.assertEqual(observed['obtained_pairs'], ['ETH/USDT:USDT'])
+        self.assertEqual(observed['missing_pairs'], ['SOL/USDT:USDT'])
+
     def test_changed_cache_after_preview_is_inspect_only_not_second_publication(self):
         self.o.current_execution_commission(self.p)
         self.f.now+=timedelta(seconds=30)

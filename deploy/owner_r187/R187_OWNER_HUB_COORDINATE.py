@@ -47,8 +47,19 @@ def current_predecessor_plan(g):
     keys={'schema','source_commit','receiver_source_commit','tag','release','standby',
         'manifest_sha256','profile_sha256','standby_profile_sha256','old_release',
         'old_manifest_sha256','old_financial_source_commit','old_policy_hash','commission_source'}
-    need(set(plan)==keys and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1',
+    pair_key = 'required_execution_commission_pairs'
+    need(keys <= set(plan) <= keys | {pair_key} and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1',
          'CURRENT_PREDECESSOR_PLAN_CONTRACT')
+    if pair_key in plan:
+        required_pairs = plan[pair_key]
+        policy = plan['commission_source']
+        coverage = policy.get('coverage') if type(policy) is dict else None
+        covered_pairs = coverage.get('pairs') if type(coverage) is dict else None
+        need(type(required_pairs) is list and required_pairs
+             and all(type(pair) is str for pair in required_pairs)
+             and len(set(required_pairs)) == len(required_pairs)
+             and type(covered_pairs) is list and all(type(pair) is str for pair in covered_pairs)
+             and set(required_pairs) <= set(covered_pairs), 'CURRENT_PLAN_REQUIRED_COMMISSION_PAIRS')
     for key in ('source_commit','receiver_source_commit','old_financial_source_commit'):
         need(type(plan[key])is str and re.fullmatch('[0-9a-f]{40}',plan[key]),'CURRENT_PLAN_SOURCE_REQUIRED')
     return plan
@@ -674,6 +685,9 @@ def exact_receipt(g,p0,packet,*,record=True):
         # separately require the existing fresh Root quote for each live entry.
         from executor.current_commission import read_policy
         pairs=json.loads(files['config_fragment.json'])['pairs']
+        required_pairs = p0['m'].get('required_execution_commission_pairs')
+        need(required_pairs is None or set(pairs) == set(required_pairs),
+             'CURRENT_RECEIPT_REQUIRED_COMMISSION_PAIRS_CHANGED')
         policy=read_policy(evidence.get('execution_commission_read'),
             producer=manifest['producer_id'],scope=fee['account_scope'],pairs=pairs)
         need(policy['reader_source_commit']==fee['reader_source_commit']==p0['m']['source_commit']

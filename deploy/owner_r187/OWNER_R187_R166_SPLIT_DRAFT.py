@@ -190,6 +190,9 @@ def current_execution_commission(p, *, publish=False, refresh=False):
     if refresh or captured is None or datetime.now(timezone.utc)>=datetime.fromisoformat(
             captured['packet']['valid_until'].replace('Z','+00:00')):
         captured=provider.capture(p['oldrec']);p['_current_fee_capture']=captured
+    required_pairs = p['m'].get('required_execution_commission_pairs')
+    need(required_pairs is None or set(required_pairs) <= set(captured['obtained_pairs']),
+         'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING')
     if publish:
         need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
     result={'state':'CURRENT_EXECUTION_FEE_PUBLISHED'if publish else'READONLY_CURRENT_EXECUTION_FEE_CAPTURED',
