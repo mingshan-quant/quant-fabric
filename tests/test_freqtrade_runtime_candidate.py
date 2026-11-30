@@ -128,10 +128,15 @@ class GuardTests(unittest.TestCase):
         self.assertFalse(self.guard.validate_order({"reduceOnly": False}, now=NOW)[0])
 
     def test_leverage_notional_and_nonfinite_final_gate(self):
-        good = dict(pair="BNB/USDT:USDT", amount="0.02", rate="700", leverage="3", reduceOnly=False)
-        self.assertTrue(self.guard.validate_order(good, now=NOW)[0])
-        for change in ({"leverage": "4"}, {"amount": "1"}, {"rate": "NaN"}):
-            self.assertFalse(self.guard.validate_order({**good, **change}, now=NOW)[0])
+        self.binding["mode"] = "DRYRUN"
+        # This legacy binding permits 1x and at most 50 USDT per order.
+        good = dict(pair="BNB/USDT:USDT", amount="0.1", rate="500", leverage="1", reduceOnly=False)
+        self.assertEqual(self.guard.validate_order(good, now=NOW), (True, "PASS"))
+        for field, value in (("leverage", "3"), ("amount", "0.10000000000000000001"),
+                             ("amount", "0"), ("rate", "NaN")):
+            with self.subTest(field=field, value=value):
+                order = {**good, field: value}
+                self.assertEqual(self.guard.validate_order(order, now=NOW), (False, "entry_order_limit"))
 
     def test_duplicate_signal_survives_guard_restart(self):
         args = ("BNB/USDT:USDT", "2026-10-22T23:59:00Z", "long")
