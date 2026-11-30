@@ -262,6 +262,25 @@ class Batch(unittest.TestCase):
         self.assertEqual(outs[1]["net_new_effective"], 0)
         self.assertEqual(len(rec.read_text().split()), outs[0]["net_new_effective"])
 
+    def test_cli_first_rank_draw_budget_is_opt_in(self):
+        import continuing_plan as C
+        argv = ["--root", str(self.root), "--runtime", str(self.root.parent),
+                "--start", "2025-01-02T00:00:00Z", "--end", "2025-01-03T12:00:00Z",
+                "--draws", "199", "--min-n", "3", "--warmup-hours", "24", "--summary-only"]
+        for i in range(10):
+            argv.extend(["--pool", "AAAUSDT", "BBBUSDT", f"NOPE{i}USDT"])
+        with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+                mock.patch.object(C, "research_reserved_windows", return_value={}):
+            for flags, expected in (([], 199), (["--draws-for-power"], 585)):
+                with self.subTest(flags=flags):
+                    buf = io.StringIO()
+                    with contextlib.redirect_stdout(buf):
+                        B.main(argv + flags)
+                    out = json.loads(buf.getvalue())
+                    self.assertEqual(out["draws"], expected)
+                    self.assertEqual(out["counts"]["families"], 10)
+                    self.assertEqual(out["counts"]["screened"], 0)  # Budget is set before data readiness.
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -304,14 +323,80 @@ class Counting(unittest.TestCase):
             self.assertEqual(B.commit_new(str(rec), [a, b]), [])
             self.assertEqual(rec.read_text(), a + "\n" + b + "\n")
 
-    def test_fdr_power_reports_whether_one_family_can_survive(self):
+    def test_fdr_power_retains_first_rank_draw_budget(self):
         low = B.fdr_power(8, 199, 0.05, "by")
-        self.assertFalse(low["any_can_survive"])          # 1/200 > 0.05/(8*H_8)
+        self.assertFalse(low["first_rank_can_survive"])   # 1/200 > 0.05/(8*H_8)
+        self.assertTrue(low["any_can_survive"])
         need = low["min_draws_for_one"]
-        self.assertTrue(B.fdr_power(8, need, 0.05, "by")["any_can_survive"])
-        self.assertFalse(B.fdr_power(8, need - 1, 0.05, "by")["any_can_survive"])
-        self.assertTrue(B.fdr_power(8, 199, 0.05, "bh")["any_can_survive"])
-        self.assertEqual(B.fdr_power(0, 199, 0.05)["m"], 0)
+        self.assertTrue(B.fdr_power(8, need, 0.05, "by")["first_rank_can_survive"])
+        self.assertFalse(B.fdr_power(8, need - 1, 0.05, "by")["first_rank_can_survive"])
+        self.assertTrue(B.fdr_power(8, 199, 0.05, "bh")["first_rank_can_survive"])
+        empty = B.fdr_power(0, 199, 0.05)
+        self.assertEqual(empty["m"], 0)
+        self.assertFalse(empty["any_can_survive"])
+        self.assertFalse(empty["first_rank_can_survive"])
+        self.assertIsNone(empty["min_draws_for_one"])
+
+    def test_three_families_can_survive_below_first_rank_resolution(self):
+        power = B.fdr_power(10, 199, 0.05, "by")
+        self.assertEqual(B.bh([0.005] * 3 + [1.0] * 7, 0.05, "by"), {0, 1, 2})
+        self.assertTrue(power["any_can_survive"])
+        self.assertFalse(power["first_rank_can_survive"])
+        self.assertEqual(power["min_draws_for_one"], 585)
+        self.assertEqual(B.bh([0.005] + [1.0] * 9, 0.05, "by"), set())
+
+    def test_fdr_resolution_boundary_matches_step_up(self):
+        for dependence, m, draws, any_rank, first_rank in (
+                ("by", 2, 28, False, False), ("by", 2, 29, True, False),
+                ("by", 2, 59, True, True), ("bh", 4, 19, True, False),
+                ("bh", 4, 79, True, True), ("by", 1, 19, True, True)):
+            with self.subTest(dependence=dependence, m=m, draws=draws):
+                power = B.fdr_power(m, draws, 0.05, dependence)
+                self.assertEqual(bool(B.bh([power["min_p"]] * m, 0.05, dependence)), any_rank)
+                self.assertEqual(power["any_can_survive"], any_rank)
+                self.assertEqual(power["first_rank_can_survive"], first_rank)
+
+    def test_alpha_factory_fallback_matches_batch_resolution(self):
+        import alpha_factory as A
+        for args in ((0, 199, 0.05, "by"), (10, 199, 0.05, "by"),
+                     (10, 585, 0.05, "by"), (2, 29, 0.05, "by"), (4, 19, 0.05, "bh")):
+            with self.subTest(args=args):
+                self.assertEqual(A._fdr_power_local(*args), B.fdr_power(*args))
+                self.assertEqual(A.fdr_power(*args), B.fdr_power(*args))
+
+    def test_fdr_resolution_matches_step_up_float_order(self):
+        import alpha_factory as A
+        for dependence, m, alpha, any_rank, first_rank in (
+                ("bh", 29, 0.01, False, False),
+                ("by", 3, 0.05499999999999999, True, True)):
+            for diagnostic, screen in ((B.fdr_power, B.bh), (A._fdr_power_local, A._bh_local)):
+                with self.subTest(dependence=dependence, m=m, diagnostic=diagnostic.__name__):
+                    power = diagnostic(m, 99, alpha, dependence)
+                    p = power["min_p"]
+                    self.assertEqual(bool(screen([p] * m, alpha, dependence)), any_rank)
+                    self.assertEqual(bool(screen([p] + [None] * (m - 1), alpha, dependence)), first_rank)
+                    self.assertEqual(power["any_can_survive"], any_rank)
+                    self.assertEqual(power["first_rank_can_survive"], first_rank)
+                    self.assertEqual(power, B.fdr_power(m, 99, alpha, dependence))
+
+    def test_first_rank_budget_is_minimal_at_float_boundaries(self):
+        import alpha_factory as A
+        import math
+        for dependence, m, alpha, expected in (
+                ("bh", 29, 0.01, 2899), ("by", 3, 0.05499999999999999, 99),
+                ("bh", 1, math.nextafter(0.05, 0.0), 20),
+                ("by", 1, math.nextafter(0.05, 0.0), 20),
+                ("bh", 1, 1.0 / 49, 48), ("by", 1, 1.0 / 49, 48),
+                ("bh", 1, 1e-30, None)):
+            for diagnostic, screen in ((B.fdr_power, B.bh), (A._fdr_power_local, A._bh_local)):
+                with self.subTest(dependence=dependence, m=m, alpha=alpha,
+                                  diagnostic=diagnostic.__name__):
+                    need = diagnostic(m, 0, alpha, dependence)["min_draws_for_one"]
+                    if expected is not None:
+                        self.assertEqual(need, expected)
+                    # None preserves the denominator and prevents a later rank from hiding a miss.
+                    self.assertEqual(screen([1.0 / (need + 1)] + [None] * (m - 1), alpha, dependence), {0})
+                    self.assertEqual(screen([1.0 / need] + [None] * (m - 1), alpha, dependence), set())
 
 
 class Clusters(unittest.TestCase):
