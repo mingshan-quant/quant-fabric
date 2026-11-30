@@ -821,13 +821,51 @@ class Runner(unittest.TestCase):
         self.assertEqual(result["fine_screen_source"]["first"]["first_listed"]["sha256"],
                          row["listed_prefix"]["sha256"])
         for changes in ({"listed_prefix": dict(row["listed_prefix"], sha256="0"*64)},
-                        {"by": dict(row["by"], m=2)}):
+                        {"by": dict(row["by"], m=2)}, {"by": dict(row["by"], m=True)}):
             with self.subTest(changes=changes):
                 location.write_bytes(P.canonical(dict(row, **changes)) + b"\n")
                 resumed = self.call("--max-blocks", "0", generators=("xs_grid",))
                 self.assertIsNone(resumed["fine_screen_source"]["first"]["first_listed"])
                 self.assertTrue(any(x["problem"] == "SURVIVOR_LISTED_PREFIX_MISMATCH"
                                     for x in R.verify(self.state)["problems"]))
+
+    def test_a_later_real_prefix_cannot_replace_the_first_by_acceptance(self):
+        self.collect()
+        with self.stub({"xs_grid": .017}):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        history = self.state / "survivors.jsonl"
+        first, = R.read_jsonl(history)
+
+        def waiting(root, spec, index, reserved, workers):
+            fingerprint = R.inputs_of(index, spec, reserved)[0]
+            return fingerprint, "WAIT", "WARMUP", None, dict(tool=dict(status="WAIT_WARMUP"))
+
+        with mock.patch.object(R, "run_block", waiting):
+            self.call("--max-blocks", "1", generators=("alpha:reversal",))
+        raw = (self.state / "blocks.jsonl").read_bytes()
+        current = R.current_handoff(self.state)
+        self.assertEqual(current["m"], first["by"]["m"])
+        self.assertEqual(current["current"][0]["receipt_sha256"], first["receipt_sha256"])
+        self.assertGreater(len(raw), first["listed_prefix"]["bytes"])
+        later = dict(first, listed_prefix=dict(bytes=len(raw), sha256=P.digest(raw)))
+        history.write_bytes(P.canonical(later) + b"\n")
+
+        restarted = self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertIsNone(restarted["fine_screen_source"]["first"]["first_listed"])
+        self.assertEqual(self.verify(code=1)["problems"][0]["problem"], "SURVIVOR_LISTED_PREFIX_MISMATCH")
+
+    def test_first_by_acceptance_can_be_caused_by_a_later_screened_family(self):
+        self.collect()
+        with self.stub({"alpha:reversal": .9, "xs_grid": .017, "alpha:funding": .001}):
+            self.call("--max-blocks", "1", generators=("alpha:reversal",))
+            old = self.call("--max-blocks", "1", generators=("xs_grid",))
+            self.assertEqual((old["fine_screen_source"]["m"], old["fine_screen_source"]["survivors"]), (2, 0))
+            accepted = self.call("--max-blocks", "1", generators=("alpha:funding",))
+        rows = R.read_jsonl(self.state / "survivors.jsonl")
+        self.assertEqual({row["family"] for row in rows}, {"xs_grid", "alpha:funding"})
+        self.assertEqual([row["listed_prefix"]["sha256"] for row in rows],
+                         [accepted["fine_screen_source"]["blocks_sha256"]]*2)
+        self.assertEqual(self.verify()["status"], "VERIFIED")
 
     def test_handoff_only_returns_the_snapshot_checked_against_the_same_log_bytes(self):
         self.collect()

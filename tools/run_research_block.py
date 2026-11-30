@@ -94,6 +94,8 @@ error budget and preserves the original scientific family and its first screened
 import argparse
 from functools import partial
 import fcntl
+import hashlib
+import io
 import json
 import os
 import re
@@ -444,16 +446,22 @@ def screened(line):
     return line["status"] == "DONE" or line["wait_reason"] == "VERDICT_UNKNOWN"
 
 
+def select_family_result(selected, line):
+    key = family_test_id(line["spec"])
+    previous = selected.get(key)
+    if previous is not None and screened(previous) and (
+        previous["status"] == "DONE" or previous["block_id"] != line["block_id"] or not screened(line)
+    ):
+        return False
+    selected[key] = line
+    return True
+
+
 def family_results(lines):
     """Keep the first screened plan, including its later evidence under the same attempt identity."""
     selected = {}
     for line in lines:
-        key = family_test_id(line["spec"])
-        previous = selected.get(key)
-        if previous is None or not screened(previous) or (
-            previous["status"] != "DONE" and previous["block_id"] == line["block_id"] and screened(line)
-        ):
-            selected[key] = line
+        select_family_result(selected, line)
     return selected
 
 
@@ -626,24 +634,47 @@ def current_handoff(state):
     return snapshot
 
 
-def bound_first_listing(state, row, raw=None):
-    """Rebuild the original BY state before exporting its historical receipt."""
-    prefix = row.get("listed_prefix")
-    if prefix is None and "listed_prefix" not in row:     # older rows did not pin their prefix
-        return None
-    if not isinstance(prefix, dict) or set(prefix) != {"bytes", "sha256"}:
-        raise ValueError("prefix_shape")
-    if raw is None:
-        raw = read_log_bytes(state / "blocks.jsonl")
-    size = prefix["bytes"]
-    if type(size) is not int or not 0 < size <= len(raw) or raw[size - 1:size] != b"\n":
-        raise ValueError("prefix_length")
-    snapshot = handoff_of(state, raw=raw[:size])
-    original = {k: v for k, v in row.items() if k not in {"listed_prefix", "listed_utc"}}
-    if snapshot["blocks_sha256"] != prefix["sha256"] or original not in snapshot["current"]:
-        raise ValueError("prefix_or_membership")
-    return dict(prefix, m=snapshot["m"])
+def first_by_listings(raw, wanted):
+    """Replay once for the claimed blocks, recording the earliest qualifying log prefix."""
+    if not wanted:
+        return {}
+    digest = hashlib.sha256()
+    size = 0
+    selected = {}
+    eligible = {}
+    first = {}
+    for segment in io.BytesIO(raw):
+        digest.update(segment)
+        size += len(segment)
+        line = json.loads(segment)
+        if not select_family_result(selected, line) or not screened(line):
+            continue
+        block = line["block_id"]
+        if block in wanted and line["status"] == "DONE" and line["p"] is not None:
+            eligible[block] = line
+        if not eligible:
+            continue
+        inside, count = by_survivors(selected)
+        accepted = inside.intersection(eligible)
+        if not accepted:
+            continue
+        prefix = dict(bytes=size, sha256=digest.hexdigest())
+        for block in accepted:
+            first[block] = survivor_row(eligible, block, count), prefix
+            del eligible[block]
+        if first.keys() == wanted:
+            break
+    return first
 
+
+def bound_first_listing(row, replayed):
+    if "listed_prefix" not in row:      # older rows did not pin their prefix
+        return None
+    original = {k: v for k, v in row.items() if k not in {"listed_prefix", "listed_utc"}}
+    listing = replayed.get(row["block_id"])
+    if listing is None or P.canonical(listing) != P.canonical((original, row["listed_prefix"])):
+        raise ValueError("prefix_or_first_membership")
+    return dict(listing[1], m=listing[0]["by"]["m"])
 
 def list_survivors(state):
     """History: append the blocks inside the current BY set not listed yet (never removed); then rewrite the
@@ -989,9 +1020,10 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop, 
             # Old listing rows never named the exact prefix. Do not backfill it
             # from current membership or the old ever-listed block counter.
             first["first_listed"] = None
-            if history is not None:
+            if history is not None and "listed_prefix" in history:
                 try:
-                    first["first_listed"] = bound_first_listing(state, history)
+                    replayed = first_by_listings(read_log_bytes(state / "blocks.jsonl"), {history["block_id"]})
+                    first["first_listed"] = bound_first_listing(history, replayed)
                 except ValueError:
                     pass     # coarse work remains valid; verify reports the bad historical row
         out["fine_screen_source"] = dict(blocks_sha256=snapshot["blocks_sha256"], handoff_sha256=P.digest(raw),
@@ -1099,11 +1131,13 @@ def verify(state):
     elif not any(p["problem"].startswith("RECEIPT_") for p in problems) and set(ids) - set(owner):
         # A pending attempt does not hide IDs written before its failed commit.
         problems.append(dict(problem="NET_NEW_UNCREDITED_IDS", count=len(set(ids) - set(owner))))
-    for row in read_jsonl(state / "survivors.jsonl"):
+    listed_rows = read_jsonl(state / "survivors.jsonl")
+    replayed = first_by_listings(log_raw, {row["block_id"] for row in listed_rows if "listed_prefix" in row})
+    for row in listed_rows:
         if latest.get(row["block_id"], {}).get("status") != "DONE":
             problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
         try:
-            bound_first_listing(state, row, log_raw)
+            bound_first_listing(row, replayed)
         except ValueError as error:
             problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_LISTED_PREFIX_MISMATCH",
                                  detail=str(error)))
