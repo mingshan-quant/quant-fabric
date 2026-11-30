@@ -18,8 +18,8 @@ Identity and denominators (Main 7255673645, GPT 7255744485 on #896):
 
 Counting (for the daily capacity climb):
 * every coordinate gets a question_id = sha256 of (family kind, grid cell, window, pool, fee,
-  capital, min_n); a coordinate counts as an *effective test* only when its family produced a
-  COMPLETE screen and a null verdict other than UNKNOWN;
+  capital, min_n); an *effective test* needs a COMPLETE row, a family null verdict other than
+  UNKNOWN and requested warmup covering that coordinate's signal and liquidity lookbacks;
 * windows are floored to whole hours before identity, as the reader loads them;
 * --seen FILE lists question_ids already counted; --record FILE is the counter itself: the check
   against its contents and the append are one locked step (commit_new), and the reported net-new is
@@ -353,7 +353,10 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
         for cell, row in zip(grid, f["rows"]):
             qid = question_id(f["kind"], cell, f["window"], f["pool"], fee_bps, capital, min_n)
             row["question_id"] = qid
-            if counted and row["status"] == "COMPLETE":
+            # A completed truncated path is still an attempt, not the declared question's full test.
+            # Check each cell: a long lookback must not suppress valid shorter cells in the family.
+            row["warmup_covers_coordinate"] = L.full_grid_geometry([cell], warmup)[0] == warmup
+            if counted and row["status"] == "COMPLETE" and row["warmup_covers_coordinate"]:
                 effective.append(qid)
                 by_cost[f["cost_coverage"]] = by_cost.get(f["cost_coverage"], 0) + 1
                 if qid not in seen:
@@ -371,7 +374,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
     for (_, w, _, _, _), f in zip(jobs, families):
         if f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN":
             for row in f["rows"]:
-                if row["status"] == "COMPLETE":
+                if row["status"] == "COMPLETE" and row["warmup_covers_coordinate"]:
                     by_window.setdefault(tuple(w), []).append(row)
                     seen_obs[tuple(w)] = seen_obs.get(tuple(w), True) and f.get("window_fully_observed") is True
     for w, rows_w in by_window.items():

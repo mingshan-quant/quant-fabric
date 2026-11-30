@@ -123,7 +123,48 @@ class Batch(unittest.TestCase):
         self.assertIs(short["families"][0]["window_fully_observed"], False)
         self.assertEqual(short["counts"]["cluster_week_axis"]["FULL_WINDOW_EMPTY_WEEKS_ZERO"], 0)
         self.assertEqual(ok["counts"]["cluster_week_axis"]["FULL_WINDOW_EMPTY_WEEKS_ZERO"], 1)
-        self.assertEqual(short["counts"]["cluster_week_axis"]["OBSERVATION_INCOMPLETE_UNDECIDABLE"], 1)
+        self.assertEqual(short["counts"]["batch_window_clusters"], 0)
+        self.assertEqual(short["counts"]["effective_tests"], 0)
+
+    def test_short_warmup_does_not_consume_effective_record_identity(self):
+        # Same frozen question: an incomplete read is still an attempt, but it must not occupy the
+        # effective counter before the first complete read. Exercise real PIT -> screen -> file commit.
+        grid = [("mom", 30, 0, 4, 1 / 3)]
+        record = self.root.parent / "effective.txt"
+        counts, committed, identities = [], [], []
+        for warmup in (30, 31, 31):
+            seen = record.read_text().split() if record.exists() else ()
+            out = B.batch(self.root, windows=[W2], pools=[POOL2], seen=seen,
+                          **dict(KW2, grid=grid, warmup=warmup))
+            fam = out["families"][0]
+            self.assertEqual(fam["status"], "SCREENED")
+            self.assertEqual(fam["rows"][0]["status"], "COMPLETE")
+            self.assertEqual(out["counts"]["coordinates"], 1)
+            self.assertLessEqual(out["counts"]["batch_window_clusters"], out["counts"]["effective_tests"])
+            identities.append(fam["rows"][0]["question_id"])
+            counts.append(out["counts"]["net_new_effective"])
+            committed.append(len(B.commit_new(str(record), out["net_new_ids"])))
+        self.assertEqual(len(set(identities)), 1)
+        self.assertEqual(counts, [0, 1, 0])
+        self.assertEqual(committed, [0, 1, 0])
+        self.assertEqual(record.read_text().split(), identities[:1])
+
+    def test_short_warmup_does_not_suppress_valid_cells_in_same_family(self):
+        grid = [("mom", 2, 0, 4, 1 / 3), ("mom", 30, 0, 4, 1 / 3)]
+        short = B.batch(self.root, windows=[W2], pools=[POOL2],
+                        **dict(KW2, grid=grid, warmup=30))
+        fam = short["families"][0]
+        self.assertFalse(fam["warmup_covers_grid"])
+        self.assertEqual([r["warmup_covers_coordinate"] for r in fam["rows"]], [True, False])
+        self.assertEqual(short["net_new_ids"], [fam["rows"][0]["question_id"]])
+        self.assertEqual(short["counts"]["effective_tests"], 1)
+        self.assertEqual(short["counts"]["batch_window_clusters"], 1)
+        self.assertNotIn("cluster", fam["rows"][1])
+        complete = B.batch(self.root, windows=[W2], pools=[POOL2], seen=short["net_new_ids"],
+                           **dict(KW2, grid=grid, warmup=31))
+        self.assertEqual(complete["counts"]["effective_tests"], 2)
+        self.assertEqual(complete["net_new_ids"], [fam["rows"][1]["question_id"]])
+        self.assertEqual(complete["counts"]["coordinates"], short["counts"]["coordinates"])
 
     def test_missing_pool_member_waits_and_is_not_counted(self):
         out = B.batch(self.root, windows=[W1], pools=[POOL + ["NOPEUSDT"]], **KW)
