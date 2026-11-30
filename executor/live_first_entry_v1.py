@@ -10,6 +10,7 @@ import json
 import re
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
+from producer.cost_quote_window_v2 import QuoteError, cost_probe_window
 
 
 _PAYLOADS = {'FROZEN_EXPORTS', 'COMMISSION_OBSERVATIONS', 'MODEL_VALID_UNTIL',
@@ -239,7 +240,60 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
     return decision
 
 
-def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None):
+def probe_plan(raw):
+    plan = strict_json(raw)
+    fields = {'schema', 'experiment_id', 'origin_trial_record_id', 'prereg_sha256', 'authorization_source',
+              'candidate_sha256', 'pairs', 'entry_sizing', 'purpose', 'start', 'end'}
+    _need(isinstance(plan, dict) and set(plan) == fields and plan['schema'] == 'qf.live.cost-probe-plan.v1'
+          and plan['purpose'] == PROBE and plan['entry_sizing'] == 'VENUE_MINIMUM'
+          and all(_digest(plan[k]) for k in ('candidate_sha256', 'prereg_sha256', 'origin_trial_record_id'))
+          and isinstance(plan['experiment_id'], str) and bool(plan['experiment_id'])
+          and isinstance(plan['authorization_source'], str) and bool(plan['authorization_source'].strip())
+          and isinstance(plan['pairs'], list) and bool(plan['pairs'])
+          and all(isinstance(pair, str) and pair for pair in plan['pairs'])
+          and len(set(plan['pairs'])) == len(plan['pairs']) and utc(plan['start']) < utc(plan['end']),
+          'live_probe_plan_binding')
+    return plan
+
+
+def verified_probe_candidate(files, plan, prereg, signed_at, registered_at):
+    from executor.intake_v1 import _json_data
+
+    evidence = _json_data(files['evidence.json'])
+    refs = evidence.get('forward_refs')
+    _need(isinstance(refs, dict) and isinstance(refs.get('prereg_ref'), dict), 'live_probe_prereg_reference')
+    reference = refs['prereg_ref']
+    row = _json_data(prereg)
+    _need(isinstance(row, dict) and isinstance(row.get('result'), dict)
+          and row['result'].get('classification') == 'FORWARD_PREREGISTRATION', 'live_probe_candidate_binding')
+    try:
+        start, end = cost_probe_window(row['result'], plan['authorization_source'])
+    except QuoteError as error:
+        raise ContractError(str(error)) from error
+    body = {k:v for k,v in row.items() if k != 'record_id'}
+    algorithm = reference.get('record_digest_algorithm')
+    _need(algorithm in ('CORE_CANONICAL_V1', 'FREQAI_DEFAULT_JSON_V1'), 'live_probe_prereg_algorithm')
+    wire = (json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+            if algorithm == 'CORE_CANONICAL_V1' else json.dumps(body, sort_keys=True, allow_nan=False))
+    pairs = strict_json(files['config_fragment.json'])['pairs']
+    registered_pairs = row['result'].get('pairs')
+    expected = {'source': plan['authorization_source'], 'purpose': PROBE, 'experiment_id': plan['experiment_id'],
+                'origin_trial_record_id': plan['origin_trial_record_id']}
+    _need(sha256(prereg) == reference.get('sha256') == plan['prereg_sha256']
+          and row.get('classification') == 'FREQAI_EXPERIMENT'
+          and sha256(wire.encode()) == row.get('record_id') == plan['origin_trial_record_id']
+          and row.get('experiment_id') == row['result'].get('experiment_id') == plan['experiment_id']
+          and evidence.get('execution_probe') == expected
+          and evidence.get('origin_trial_record_id') == expected['origin_trial_record_id']
+          and plan['candidate_sha256'] == holdout_candidate_sha256(files)
+          and isinstance(registered_pairs, list) and all(isinstance(pair, str) for pair in registered_pairs)
+          and set(pairs) <= set(plan['pairs']) <= set(registered_pairs)
+          and start <= utc(plan['start']) < utc(plan['end']) <= end
+          and registered_at <= signed_at, 'live_probe_candidate_binding')
+
+
+def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None,
+                          probe=None, signed_at=None):
     """Read one externally verified, exact Hub-owned first-entry receipt.
 
     Its protected publisher must already have checked the original holdout and
@@ -279,6 +333,13 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
               and evidence.get('formal_qualification') == 'NOT_GRANTED'
               and evidence.get('experiment_id') == decision['experiment_id'],
               'live_first_entry_probe_scope')
+        _need(probe is not None and signed_at is not None, 'live_probe_original_missing')
+        plan, prereg, binding = probe
+        _need(receipt['original_sha256'] == binding['plan_sha256'] and decision['experiment_id'] == plan['experiment_id']
+              and utc(receipt['valid_until']) <= utc(plan['end']), 'live_probe_receipt_scope')
+        verified_probe_candidate(files, plan, prereg, signed_at, utc(binding['registered_at']))
+        return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+                'original_sha256': receipt['original_sha256'], 'probe_binding': binding}
     elif kind == RENEWAL:
         _need(renewal is not None and decision == renewal
               and receipt['original_sha256'] == renewal_original_sha256, 'live_renewal_training_binding')

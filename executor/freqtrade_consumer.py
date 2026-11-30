@@ -22,7 +22,7 @@ from producer.contract_v1 import (ContractError, canonical, identity_hash, sha25
 from executor.intake_v1 import unpack, validate_contents, _json_data
 from executor.live_first_entry_v1 import (HISTORICAL_FREEZE, HOLDOUT, PROBE, RENEWAL,
                                           R1314_TRAINER_OBSERVATION, LiveEntryReceiptPending,
-                                          holdout_registration, is_forward_checkpoint, protected_first_entry,
+                                          holdout_registration, is_forward_checkpoint, probe_plan, protected_first_entry,
                                           rolling_checkpoint_identity, verified_holdout_decision,
                                           verify_holdout_registration)
 from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
@@ -281,6 +281,14 @@ class Consumer:
     def live_entry_receipt_path(self, digest):
         return self.directory / 'live_entry_receipts' / (digest + '.json')
 
+    def _receipt_directory(self, owner):
+        directory = self.directory / 'live_entry_receipts'
+        info = directory.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != owner
+                or info.st_mode & 0o022 or directory.resolve() != directory):
+            raise ContractError('live_entry_receipt_directory')
+        return directory
+
     def live_entry_authorized(self, record, now):
         """Observe the existing authority without changing the selected run."""
         from executor.execution_environment import entry_deadline
@@ -294,23 +302,113 @@ class Consumer:
                 return True  # The pre-existing, already-running release keeps its signed expiry.
             raw = protected(self.live_entry_receipt_path(record['package_sha256']),
                             owner=self.db.stat().st_uid, maximum=8192)
-            return sha256(raw) == proof['receipt_sha256']
+            if sha256(raw) != proof['receipt_sha256']:
+                return False
+            if proof['kind'] == PROBE:
+                _, _, binding = self._probe_originals(proof['original_sha256'], now)
+                return binding == proof.get('probe_binding')
+            return True
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return False
 
-    def _holdout_original(self, root, owner, pin, maximum):
+    def _custodied_original(self, root, owner, pin, maximum, kind, suffix='.json'):
         from executor.native_prepare_profile import protected
 
         if type(pin) is not str or not HEX.fullmatch(pin):
-            raise ContractError('live_holdout_original_binding')
+            raise ContractError(kind + '_original_binding')
         boundary = root.lstat()
         if (not stat.S_ISDIR(boundary.st_mode) or boundary.st_uid != owner
                 or boundary.st_mode & 0o022 or root.resolve() != root):
-            raise ContractError('live_holdout_original_directory')
-        raw = protected(root / (pin + '.json'), owner=owner, maximum=maximum)
+            raise ContractError(kind + '_original_directory')
+        raw = protected(root / (pin + suffix), owner=owner, maximum=maximum)
         if sha256(raw) != pin:
-            raise ContractError('live_holdout_original_changed')
+            raise ContractError(kind + '_original_changed')
         return raw
+
+    def _holdout_original(self, root, owner, pin, maximum):
+        return self._custodied_original(root, owner, pin, maximum, 'live_holdout')
+
+    def _probe_plan_sources(self, pin):
+        """Authority is a separately provisioned Root record; a package or receipt cannot create it."""
+        from executor.native_prepare_profile import protected
+
+        owner = self.db.stat().st_uid
+        root = self._receipt_directory(owner) / 'originals'
+        plan = probe_plan(self._custodied_original(root, owner, pin, 50000, 'live_probe'))
+        locator = plan['authorization_source']
+        authority = protected(root / (sha256(locator.encode()) + '.probe-authority.json'), owner=owner, maximum=8192)
+        scope = strict_json(authority)
+        if (not isinstance(scope, dict) or set(scope) != {'schema','source','source_sha256','purpose','entry_sizing'}
+                or scope['schema'] != 'qf.live.probe-authority.v1' or scope['source'] != locator
+                or scope['purpose'] != PROBE or scope['entry_sizing'] != 'VENUE_MINIMUM'):
+            raise ContractError('live_probe_authority_scope')
+        original = self._custodied_original(root, owner, scope['source_sha256'], 200000, 'live_probe', '.owner.txt')
+        if not original.strip():
+            raise ContractError('live_probe_authority_missing')
+        prereg = self._custodied_original(root, owner, plan['prereg_sha256'], 50000, 'live_probe')
+        return root, owner, plan, prereg, sha256(authority)
+
+    def _probe_originals(self, pin, now):
+        from executor.native_prepare_profile import protected
+
+        try:
+            root, owner, plan, prereg, authority_pin = self._probe_plan_sources(pin)
+            raw = protected(root / (pin + '.probe-registration.json'), owner=owner, maximum=8192)
+        except FileNotFoundError as exc:
+            raise ContractError('live_probe_original_missing') from exc
+        registration = strict_json(raw)
+        if (not isinstance(registration, dict) or set(registration) != {
+                'schema','plan_sha256','registered_at','publisher_source_commit','authority_sha256'}
+                or registration['schema'] != 'qf.live.cost-probe-registration.v1' or registration['plan_sha256'] != pin
+                or registration['authority_sha256'] != authority_pin
+                or not isinstance(registration['publisher_source_commit'], str)
+                or not re.fullmatch(r'[0-9a-f]{40}', registration['publisher_source_commit'])
+                or not utc(registration['registered_at']) <= utc(plan['start']) <= now < utc(plan['end'])):
+            raise ContractError('live_probe_registration_window')
+        binding = dict(plan_sha256=pin, authority_sha256=authority_pin, registration_sha256=sha256(raw),
+                       registered_at=registration['registered_at'])
+        return plan, prereg, binding
+
+    def _probe_package_time(self, manifest):
+        """A producer clock cannot move an already received package past registration."""
+        with self.intake.connect() as c:
+            row = c.execute("SELECT e.at FROM packages p JOIN events e ON e.receipt=p.receipt "
+                            "WHERE p.digest=? AND e.status='RECEIVED' ORDER BY e.id LIMIT 1",
+                            (identity_hash(manifest),)).fetchone()
+        if row is None:
+            raise ContractError('live_probe_original_intake_time')
+        received = datetime.fromisoformat(row[0])
+        if received.utcoffset() is None:
+            raise ContractError('live_probe_original_intake_time')
+        return min(utc(manifest['generated_at']), received)
+
+    def register_live_probe(self, plan_sha256, *, clock, source):
+        """Timestamp an independently frozen sampling plan before signing or starting its window."""
+        from executor.engineering_source_v1 import publish_nonce
+        from executor.native_prepare_profile import protected
+
+        root, owner, plan, _, authority = self._probe_plan_sources(plan_sha256)
+        if owner != os.geteuid() or not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
+            raise ContractError('live_probe_registration_owner')
+        now = clock()
+        path = root / (plan_sha256 + '.probe-registration.json')
+        try:
+            raw = protected(path, owner=owner, maximum=8192)
+        except FileNotFoundError:
+            if now > utc(plan['start']):
+                raise ContractError('live_probe_registration_late') from None
+            raw = canonical(dict(schema='qf.live.cost-probe-registration.v1', plan_sha256=plan_sha256,
+                registered_at=now.astimezone(timezone.utc).isoformat().replace('+00:00','Z'),
+                publisher_source_commit=source, authority_sha256=authority))
+            try:
+                publish_nonce(path, raw)
+            except FileExistsError:
+                pass
+            raw = protected(path, owner=owner, maximum=8192)
+        _, _, sealed = self._probe_originals(plan_sha256, utc(plan['start']))
+        if sealed['registration_sha256'] != sha256(raw) or utc(sealed['registered_at']) > now:
+            raise ContractError('live_probe_registration_changed')
+        return sha256(raw)
 
     def _holdout_model_original(self, root, owner, freeze):
         document = strict_json(freeze)
@@ -363,12 +461,7 @@ class Consumer:
         owner = self.db.stat().st_uid
         if owner != os.geteuid():
             raise ContractError('live_holdout_registration_owner')
-        directory = self.directory / 'live_entry_receipts'
-        boundary = directory.lstat()
-        if (not stat.S_ISDIR(boundary.st_mode) or boundary.st_uid != owner
-                or boundary.st_mode & 0o022 or directory.resolve() != directory):
-            raise ContractError('live_entry_receipt_directory')
-        root = directory / 'originals'
+        root = self._receipt_directory(owner) / 'originals'
         freeze = self._holdout_original(root, owner, freeze_pin, 50000)
         model = self._holdout_model_original(root, owner, freeze)
         path = root / (freeze_pin + '.registered.json')
@@ -391,9 +484,7 @@ class Consumer:
         path = self.live_entry_receipt_path(record['package_sha256'])
         owner = self.db.stat().st_uid
         try:
-            parent = path.parent.lstat()
-            if not stat.S_ISDIR(parent.st_mode) or parent.st_uid != owner or parent.st_mode & 0o022:
-                raise ContractError('live_entry_receipt_directory')
+            self._receipt_directory(owner)
             raw = protected(path, owner=owner, maximum=8192)
         except FileNotFoundError:
             return None
@@ -401,9 +492,14 @@ class Consumer:
         renewal = None
         training_sha = None
         holdout = None
+        probe = None
+        signed_at = None
         kind = document.get('kind') if isinstance(document, dict) else None
         if kind == HOLDOUT:
             holdout = self._holdout_originals(path, owner, document.get('original_sha256'))
+        elif kind == PROBE:
+            probe = self._probe_originals(document.get('original_sha256'), now)
+            signed_at = self._probe_package_time(manifest)
         elif kind == RENEWAL:
             if saved and saved.get('kind') != RENEWAL:
                 raise ContractError('live_first_entry_admission_required')
@@ -416,7 +512,8 @@ class Consumer:
             training_sha = original_training_sha256(self.directory, owner, originals,
                 observer_pin=renewal.get('trainer_observation_transition', {}).get('observer'))
         return protected_first_entry(raw, record, files, now, renewal=renewal,
-                                     renewal_original_sha256=training_sha, holdout=holdout)
+                                     renewal_original_sha256=training_sha, holdout=holdout, probe=probe,
+                                     signed_at=signed_at)
 
     def _current_rollover_predecessor(self, record):
         """Use local Root selection and switch, rather than an incoming lineage claim."""
@@ -560,6 +657,13 @@ class Consumer:
 
     def publish_live_holdout(self, digest, native_profile, *, now, evaluation_sha256):
         """Publish from the separately custodied evaluation under the selection lock."""
+        return self._publish_live_first(digest, native_profile, now, HOLDOUT, evaluation_sha256)
+
+    def publish_live_probe(self, digest, native_profile, *, now, plan_sha256):
+        """Publish only the prospective sampling plan matching these signed inputs."""
+        return self._publish_live_first(digest, native_profile, now, PROBE, plan_sha256)
+
+    def _publish_live_first(self, digest, native_profile, now, kind, original_pin):
         from executor.engineering_source_v1 import publish_nonce
         from executor.native_prepare_profile import execution_run_id, protected
 
@@ -576,32 +680,41 @@ class Consumer:
                       strategy_class=manifest['strategy_class'])
         target = self.live_entry_receipt_path(digest)
         owner = self.db.stat().st_uid
-        directory = target.parent
-        identity = directory.lstat()
-        if (owner != os.geteuid() or not stat.S_ISDIR(identity.st_mode) or identity.st_uid != owner
-                or identity.st_mode & 0o022 or directory.resolve() != directory):
+        if owner != os.geteuid():
             raise ContractError('live_entry_receipt_directory')
-        originals, exposure = self._holdout_originals(target, owner, evaluation_sha256)
-        raw = canonical(dict(schema_version=1, kind=HOLDOUT, package_sha256=digest,
+        self._receipt_directory(owner)
+        valid_until = manifest['expires_at']
+        if kind == PROBE:
+            probe = self._probe_originals(original_pin, now)
+            plan = probe[0]
+            decision = {'experiment_id': plan['experiment_id']}
+            if utc(plan['end']) < utc(valid_until):
+                valid_until = plan['end']
+            inputs = dict(probe=probe, signed_at=self._probe_package_time(manifest))
+        else:
+            originals, exposure = self._holdout_originals(target, owner, original_pin)
+            decision = verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'],
+                                                 exposure_raw=exposure)
+            inputs = dict(holdout=(originals, exposure))
+        raw = canonical(dict(schema_version=1, kind=kind, package_sha256=digest,
             profile_sha256=record['native_profile_sha256'], evidence_sha256=sha256(files['evidence.json']),
-            original_sha256=evaluation_sha256, valid_until=manifest['expires_at'],
-            decision=verified_holdout_decision(*originals, files, now, strategy=manifest['strategy_class'],
-                                               exposure_raw=exposure)))
-        proof = protected_first_entry(raw, record, files, now, holdout=(originals, exposure))
+            original_sha256=original_pin, valid_until=valid_until, decision=decision))
+        proof = protected_first_entry(raw, record, files, now, **inputs)
+        error_prefix = 'live_holdout' if kind == HOLDOUT else 'live_probe'
         if existing is not None and json.loads(existing[0]).get('live_entry_admission') != proof:
-            raise ContractError('live_holdout_receipt_existing_run')
+            raise ContractError(error_prefix + '_receipt_existing_run')
         try:
             saved = protected(target, owner=owner, maximum=8192)
         except FileNotFoundError:
             if existing is not None:
-                raise ContractError('live_holdout_receipt_existing_run') from None
+                raise ContractError(error_prefix + '_receipt_existing_run') from None
             try:
                 publish_nonce(target, raw)
             except FileExistsError:
                 pass
             saved = protected(target, owner=owner, maximum=8192)
         if saved != raw:
-            raise ContractError('live_holdout_protected_receipt_conflict')
+            raise ContractError(error_prefix + '_protected_receipt_conflict')
         return proof['receipt_sha256']
 
     def publish_live_renewal(self, digest, native_profile, *, now, expected_original_sha256, expected_predecessor,

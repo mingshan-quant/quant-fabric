@@ -56,10 +56,11 @@ class ForwardPrepare(unittest.TestCase):
             for side in('long','short'):row['60'][side].update(entry_fee_rate=.0008,exit_fee_rate=.0008)
         return path,costs
 
-    def test_independent_registration_freezes_and_resumes_without_legacy_probe(self):
+    def register_successor(self, experiment, baseline, sampling=None):
         f = self.f
-        experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
         original = dict(f.rows[0]['result'], experiment_id=experiment, at=stamp(-1))
+        if sampling is not None:
+            original['execution_cost_sampling'] = sampling
         risk_sha=P.S.digest(f.risk.read_bytes())
         original['promotion']=dict(original['promotion'],drawdown_policy_sha256=risk_sha)
         origin = f.row(experiment, original, core=True)['record_id']
@@ -70,15 +71,13 @@ class ForwardPrepare(unittest.TestCase):
         identity = dict(experiment_id=experiment, origin_trial_record_id=origin, baseline_experiment_id=baseline)
         ledger = f.root/'mixed_originals.jsonl'
         ledger.write_text(''.join(json.dumps(row)+'\n' for row in f.rows))
-        wrong_window = f.write('wrong_registration.json', dict(method=method, original_ledger_record=f.rows[2]))
-        inputs = dict(f.args, ledger_path=ledger, registration_identity=identity)
-        self.assertIn('registered_correction_missing',
-                      P.E.read_plan(**dict(inputs, registration_path=wrong_window))['missing'])
-        inputs['registration_path'] = f.write('next_registration.json',
+        registration = f.write('next_registration.json',
             dict(method=method, original_ledger_record=comparison, record_id=comparison['record_id']))
-        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['successor_registration_window'])
-        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
-        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['registration_capture_identity'])
+        inputs = dict(f.args, ledger_path=ledger, registration_identity=identity, registration_path=registration)
+        return inputs, method, control, comparison
+
+    def bind_successor_captures(self, comparison):
+        f = self.f
         f.write(f.start.name, f.snapshot(0))
         for path in (f.public, f.start, f.end):
             value = json.loads(path.read_bytes())
@@ -87,6 +86,20 @@ class ForwardPrepare(unittest.TestCase):
         for boundary in history['observations']:
             boundary['registration_record_id'] = comparison['record_id']
         f.write(f.history.name, history)
+
+    def test_independent_registration_freezes_and_resumes_without_legacy_probe(self):
+        f = self.f
+        experiment, baseline = 'NEW_RIDGE_WINDOW', 'NEW_SAME_INPUT_BASELINE'
+        inputs, method, control, comparison = self.register_successor(experiment, baseline)
+        identity = inputs['registration_identity']
+        origin, risk_sha = identity['origin_trial_record_id'], P.S.digest(f.risk.read_bytes())
+        wrong_window = f.write('wrong_registration.json', dict(method=method, original_ledger_record=f.rows[2]))
+        self.assertIn('registered_correction_missing',
+                      P.E.read_plan(**dict(inputs, registration_path=wrong_window))['missing'])
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['successor_registration_window'])
+        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        self.assertEqual(P.E.read_plan(**inputs)['missing'], ['registration_capture_identity'])
+        self.bind_successor_captures(comparison)
         stale_start = f.write('old_capture.json', dict(f.snapshot(1), registration_record_id=f.rows[2]['record_id']))
         self.assertEqual(P.E.read_plan(**dict(inputs, start_path=stale_start))['missing'],
                          ['registration_capture_identity'])
@@ -99,6 +112,10 @@ class ForwardPrepare(unittest.TestCase):
         self.assertEqual(P.E.read_plan(**inputs, execution_probe=probe)['missing'], refused['missing'])
 
         selection = dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin)
+        unsigned_probe = dict(probe, experiment_id=experiment, origin_trial_record_id=origin)
+        missing = self.prepare(eligibility_inputs=inputs, model_selection=selection, execution_probe=unsigned_probe)
+        self.assertIsNone(missing['publish_kwargs'], missing)
+        self.assertIn('analysis_reported:live_probe_trial_scope', missing['missing'])
         refused = self.prepare(eligibility_inputs=inputs, model_selection=selection)
         self.assertEqual(refused['missing'], ['prepare_origin'])
         original_evidence = P.E.read_plan(**inputs)
@@ -227,6 +244,74 @@ class ForwardPrepare(unittest.TestCase):
                                                              previous=previous)
                 self.assertEqual(refused['state'], 'WAIT_PRIOR_PAPER_REGISTRATION')
         self.assertEqual(stored.read_bytes(), before)
+
+    def test_registered_cost_probe_freezes_and_reaches_native_outbox(self):
+        from datetime import datetime
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        import pack_new
+        import refresh_hub_status as hub
+
+        experiment, baseline = 'TEST_COST_SAMPLING_NEW', 'TEST_COST_SAMPLING_CONTROL'
+        sampling = dict(purpose=P.E.PROBE_KIND, authorization_source='fixture:confirmed-sampling#1',
+                        entry_sizing='VENUE_MINIMUM', start=stamp(0).replace('+00:00', 'Z'),
+                        end=stamp(18).replace('+00:00', 'Z'))
+        inputs, _, _, comparison = self.register_successor(experiment, baseline, sampling)
+        self.enterContext(patch.object(P.E, 'R160_COMPARISON_END', P.E._time(stamp(-2))))
+        self.bind_successor_captures(comparison)
+        origin = inputs['registration_identity']['origin_trial_record_id']
+        probe = dict(purpose=P.E.PROBE_KIND, experiment_id=experiment, origin_trial_record_id=origin,
+                     source=sampling['authorization_source'])
+        args = dict(eligibility_inputs=inputs,
+                    model_selection=dict(self.selection, experiment_id=experiment, origin_trial_record_id=origin))
+        wrong_source = self.prepare(**args, execution_probe=dict(probe, source='fixture:other-source'))
+        self.assertIsNone(wrong_source['publish_kwargs'], wrong_source)
+        self.assertIn('analysis_reported:live_probe_trial_scope', wrong_source['missing'])
+        with patch.object(P.S, 'now', return_value=stamp(18)):
+            expired = self.prepare(**args, execution_probe=probe)
+        self.assertIsNone(expired['publish_kwargs'], expired)
+        self.assertIn('prepare_probe_window_expired', expired['missing'])
+        self.assertFalse((self.root / 'outbox').exists())
+
+        prepared = self.prepare(**args, execution_probe=probe)
+        self.assertEqual(prepared['state'], 'PREPARED_UNSIGNED', prepared['missing'])
+        kw = prepared['publish_kwargs']
+        self.assertEqual(P.E._time(kw['not_after']), P.E._time(sampling['end']))
+        meta = kw['outbox_metadata']
+        marker = (self.root / meta['deployment_ref']['path']).with_name('PREPARED.json')
+        selected = dict(package_id=kw['package_id'], checkpoint_id=meta['checkpoint_id'],
+                        prepared_sha256=P.S.file_hash(marker))
+        resume_args = dict(package_version=kw['package_version'], execution_probe=probe,
+                           registration_identity=inputs['registration_identity'])
+        resumed = P.resume_selected(self.root, selected, **resume_args)
+        self.assertTrue(resumed['reused'])
+        self.assertEqual(resumed['publish_kwargs'], kw)
+        with patch.object(P.S, 'now', return_value=stamp(18)):
+            expired_frozen = P.resume_selected(self.root, selected, **resume_args)
+        self.assertEqual(expired_frozen['state'], 'EXPIRED_UNSIGNED')
+        self.assertIsNone(expired_frozen['publish_kwargs'])
+        registration = json.loads((self.root / meta['prereg_ref']['path']).read_bytes())
+        self.assertEqual(registration['record_id'], origin)
+        self.assertEqual(registration['result']['execution_cost_sampling'], sampling)
+        validation = json.loads((self.root / meta['validation_ref']['path']).read_bytes())
+        self.assertEqual(validation['execution_probe'], probe)
+        self.assertIs(validation['counts_as_trial'], False)
+        evidence = json.loads(kw['files']['evidence.json'])
+        self.assertEqual(evidence['execution_probe'], probe)
+        self.assertEqual(evidence['formal_qualification'], 'NOT_GRANTED')
+
+        class FrozenClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return P.E._time(stamp(12))
+
+        signer = Ed25519PrivateKey.generate()
+        P.S.atomic(self.root/'handoff/HANDOFF.json',
+                   dict(producer_id='research-01', public_key=hub.C.public_key_hex(signer.public_key())))
+        with patch.object(pack_new, 'datetime', FrozenClock):
+            published = pack_new.publish_frozen(self.root, signer=signer, **kw)
+        rows = hub._native_package_rows(self.root)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][1]['manifest_sha256'], published['manifest_sha256'])
 
     def verify_isolated_intake(self, files):
         import io

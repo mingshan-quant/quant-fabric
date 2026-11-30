@@ -1,4 +1,4 @@
-"""Opt-in source-only as-of references for NEW native DRYRUN fills.
+"""Cost-sampling registration windows and source-only as-of references for native DRYRUN fills.
 
 No files, sockets, clocks, credentials, orders, database writes or schedules.
 The caller supplies one existing bookTicker response and actual request times;
@@ -55,6 +55,26 @@ def stamp(value, *, native=False):
         need(native, "cost_quote_explicit_timezone")
         result = result.replace(tzinfo=timezone.utc)
     return result.astimezone(timezone.utc)
+
+
+def cost_probe_window(result, source):
+    """Read the frozen trial's source, sizing and time bounds for an execution-cost sample."""
+    scope = result.get("execution_cost_sampling")
+    need(isinstance(scope, dict)
+         and set(scope) == {"purpose", "authorization_source", "entry_sizing", "start", "end"}
+         and scope["purpose"] == "OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC"
+         and scope["authorization_source"] == source and scope["entry_sizing"] == "VENUE_MINIMUM",
+         "live_probe_trial_scope")
+    bounds = (scope["start"], scope["end"])
+    for value in bounds:
+        need(type(value) is str and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z", value),
+             "utc_z_required")
+    try:
+        start, end = (stamp(value) for value in bounds)
+    except QuoteError as error:
+        raise QuoteError("invalid_utc") from error
+    need(start < end, "live_probe_trial_window")
+    return start, end
 
 
 def at(value, *, native=False):

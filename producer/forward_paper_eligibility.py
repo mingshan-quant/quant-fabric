@@ -44,10 +44,14 @@ def _registration(value):
 def probe_scope(value, *, registration_identity=None):
     """Deployment records Owner's authorization; this locator does not grant it."""
     if value is None:return None
-    _need(registration_identity is None, "execution_probe_identity")
+    experiment, origin, _ = _registration(registration_identity)
+    return trial_probe_scope(value, experiment, origin)
+
+
+def trial_probe_scope(value, experiment, origin):
     _need(type(value)is dict and set(value)=={'purpose','experiment_id','origin_trial_record_id','source'},'execution_probe_scope')
-    _need(value['purpose']==PROBE_KIND and value['experiment_id']==EXPERIMENT
-        and value['origin_trial_record_id']==ORIGIN,'execution_probe_identity')
+    _need(value['purpose']==PROBE_KIND and value['experiment_id']==experiment
+        and value['origin_trial_record_id']==origin,'execution_probe_identity')
     _need(type(value['source'])is str and 0<len(value['source'])<=2000
         and value['source']==value['source'].strip(),'execution_probe_source')
     return copy.deepcopy(value)
@@ -284,6 +288,13 @@ def read_plan(*, ledger_path, record_digest_algorithms, registration_path, start
         chains=_ledger(_rows(ledger_path,refs,scope),record_digest_algorithms,scope);original=chains[experiment][0]["result"]
         _need(original.get("classification") == "FORWARD_PREREGISTRATION"
               and original.get("experiment_id") == experiment, "original_experiment_binding")
+        if execution_probe is not None and registration_identity is not None:
+            from producer.cost_quote_window_v2 import QuoteError, cost_probe_window
+            try:
+                cost_probe_window(original, execution_probe['source'])
+            except QuoteError as error:
+                raise MissingOriginal(str(error)) from error
+            report['probe_end'] = original['execution_cost_sampling']['end']
         policy=original["promotion"];pairs=original["pairs"];checks["original_ledger"]=True
         risk_original_sha256 = registered_drawdown_policy_digest(policy, risk_original_sha256)
         registration=_read(registration_path,refs);row=registration["original_ledger_record"]

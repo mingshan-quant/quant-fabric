@@ -1288,6 +1288,8 @@ def _native_package_rows(root):
             deadlines=list(deployment['model_valid_until'].values())
             if execution_commission is not None and runtime_commission is None:
                 deadlines.extend(c['60']['valid_until']for c in execution_commission['observations'].values())
+            if validation.get('execution_probe') is not None and 'execution_cost_sampling' in prereg['result']:
+                deadlines.append(prereg['result']['execution_cost_sampling']['end'])
             if min(datetime.fromisoformat(t.replace('Z','+00:00'))for t in deadlines)!=datetime.fromisoformat(row['not_after'].replace('Z','+00:00')):
                 raise ValueError('native_forward_package_checkpoint_binding')
         algorithm=refs['prereg_ref'].get('record_digest_algorithm','FREQAI_DEFAULT_JSON_V1')
@@ -1303,8 +1305,12 @@ def _native_package_rows(root):
             raise ValueError('native_forward_package_original_trial')
         probe=validation.get('execution_probe')
         if probe is not None:
-            from producer.forward_paper_eligibility import probe_scope, PROBE_KIND, ORIGINAL_CHECKS, COMPARISON_CHECKS
-            probe_scope(probe)
+            from producer.forward_paper_eligibility import (trial_probe_scope, PROBE_KIND, ORIGINAL_CHECKS,
+                                                           COMPARISON_CHECKS, EXPERIMENT, ORIGIN)
+            trial_probe_scope(probe, experiment, origin)
+            if (experiment, origin) != (EXPERIMENT, ORIGIN):
+                from producer.cost_quote_window_v2 import cost_probe_window
+                cost_probe_window(prereg['result'], probe['source'])
             checks=validation.get('comparison_checks',{})
             if (type(checks)is not dict or set(checks)!=ORIGINAL_CHECKS|COMPARISON_CHECKS
                     or probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin

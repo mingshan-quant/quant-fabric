@@ -315,6 +315,11 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             and analysis.get('validation')is None and analysis.get('mutable')is True,'prepare_analysis_not_ready')
         E._need(analysis['experiment_id']==experiment and analysis['origin_trial_record_id']==origin
             and analysis.get('registration_identity')==registration_identity,'prepare_origin')
+        if execution_probe is not None and registration_identity is not None:
+            not_after = min(not_after, analysis['probe_end'], key=E._time)
+            E._need(E._time(S.now()) < E._time(not_after), 'prepare_probe_window_expired')
+            if successor_after is not None and E._time(not_after).replace(microsecond=0) <= E._time(successor_after):
+                return dict(result,state='WAIT_LATER_MODEL_WINDOW',missing=['later_successor_expiry'])
         E._need(type(model_selection)is dict,'explicit_model_selection_required')
         selection=copy.deepcopy(model_selection);commission_observations=copy.deepcopy(commission_observations);at=analysis['as_of']
         E._need(selection['experiment_id']==experiment and selection['origin_trial_record_id']==origin
@@ -397,6 +402,7 @@ def prepare(root, *, analysis_path, eligibility_inputs, model_selection=None,
             E._need(frozen['metrics']==analysis['metrics']and frozen['checks']==analysis['checks'],'prepare_active_frozen_differ')
             if 'risk_original_sha256' in frozen:
                 inputs['risk_original_sha256']=frozen['risk_original_sha256']
+            E._need(frozen.get('probe_end') == analysis.get('probe_end'), 'prepare_probe_window_changed')
             # A concurrent mutable input change invalidates the whole candidate.
             E._need(analysis_file.read_bytes()==analysis_raw,'prepare_analysis_changed')
             for path,raw in originals.items():E._need(_raw(path)[1]==raw,'prepare_original_changed')

@@ -192,6 +192,19 @@ class Controller:
             pin = consumer.register_live_holdout(freeze_sha256, source=source, clock=self.clock)
         return {'state': 'CUSTODIED_HOLDOUT_REGISTERED', 'freeze_sha256': freeze_sha256, 'registration_sha256': pin}
 
+    def cost_probe(self, source, plan_sha256, *, digest=None):
+        need(re.fullmatch('[0-9a-f]{40}', source) and re.fullmatch('[0-9a-f]{64}', plan_sha256)
+             and (digest is None or re.fullmatch('[0-9a-f]{64}', digest)), 'probe_custody_identity')
+        required = {'producer/contract_v1.py', 'producer/cost_quote_window_v2.py',
+                    'executor/intake_v1.py', 'executor/native_prepare_profile.py'}
+        with self._admission_publisher(source, 'probe', required) as (consumer, profile):
+            self.holdout_custody_ready(consumer.directory / 'live_entry_receipts')
+            if digest is None:
+                pin = consumer.register_live_probe(plan_sha256, clock=self.clock, source=source)
+                return {'state': 'CUSTODIED_PROBE_REGISTERED', 'plan_sha256': plan_sha256, 'registration_sha256': pin}
+            pin = consumer.publish_live_probe(digest, profile, now=self.clock(), plan_sha256=plan_sha256)
+        return {'state': 'CUSTODIED_PROBE_RECEIPT_PUBLISHED', 'package_sha256': digest, 'receipt_sha256': pin}
+
     def intake_ready(self,commit):
         row=self.run(['/usr/bin/systemctl','show','cloud-hub-api-tls.service','--property=MainPID','--value'])
         pid=row.stdout.decode().strip()
@@ -373,7 +386,10 @@ def main():
     renewal = len(args) == 7 and args[0] == 'renewal-receipt'
     holdout = len(args) == 4 and args[0] == 'holdout-receipt'
     registration = len(args) == 3 and args[0] == 'holdout-register'
-    need(args in (['on'], ['off'], ['status']) or renewal or holdout or registration, 'fixed_command_only')
+    probe_register = len(args) == 3 and args[0] == 'probe-register'
+    probe_receipt = len(args) == 4 and args[0] == 'probe-receipt'
+    need(args in (['on'], ['off'], ['status']) or renewal or holdout or registration or probe_register or probe_receipt,
+         'fixed_command_only')
     c=Controller()
     try:
         if renewal:
@@ -382,6 +398,10 @@ def main():
             result = c.register_holdout(*args[1:])
         elif holdout:
             result = c.holdout_receipt(*args[1:])
+        elif probe_register:
+            result = c.cost_probe(args[1], args[2])
+        elif probe_receipt:
+            result = c.cost_probe(args[1], args[3], digest=args[2])
         else:
             result = getattr(c, args[0])()
     except Exception as error:

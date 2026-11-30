@@ -201,6 +201,57 @@ def install_holdout_receipt(consumer, digest, profile, files, now, valid_until, 
     return receipt, body
 
 
+def install_probe_originals(consumer, files, now, *, changes=None, registered_sampling=True):
+    """Custody a synthetic cost-only experiment before its candidate is signed."""
+    root = consumer.directory / 'live_entry_receipts' / 'originals'
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def save(name, raw):
+        path = root / name
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        return path
+
+    def stamp(seconds):
+        return (now + timedelta(seconds=seconds)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    experiment = 'probe-original'
+    locator = 'SYNTHETIC_OWNER_COST_PROBE#1'
+    pairs = json.loads(files['config_fragment.json'])['pairs']
+    trial = dict(classification='FREQAI_EXPERIMENT', experiment_id=experiment,
+                 result=dict(classification='FORWARD_PREREGISTRATION', experiment_id=experiment,
+                             at=stamp(-120), pairs=pairs))
+    if registered_sampling:
+        trial['result']['execution_cost_sampling'] = dict(
+            purpose=PROBE, authorization_source=locator, entry_sizing=MINIMUM_ENTRY_SIZING,
+            start=stamp(-15), end=stamp(60))
+    trial['record_id'] = sha256(canonical(trial))
+    raw = canonical(trial)
+    prereg_pin = sha256(raw)
+    prereg = save(prereg_pin + '.json', raw)
+    text = b'Synthetic permission for venue-minimum execution-cost collection only.\n'
+    source_pin = sha256(text)
+    source = save(source_pin + '.owner.txt', text)
+    authority = save(sha256(locator.encode()) + '.probe-authority.json', canonical(dict(
+        schema='qf.live.probe-authority.v1', source=locator, source_sha256=source_pin,
+        purpose=PROBE, entry_sizing=MINIMUM_ENTRY_SIZING)))
+    plan = dict(schema='qf.live.cost-probe-plan.v1', experiment_id=experiment,
+                origin_trial_record_id=trial['record_id'], prereg_sha256=prereg_pin,
+                authorization_source=locator, candidate_sha256=holdout_candidate_sha256(files),
+                pairs=pairs, entry_sizing=MINIMUM_ENTRY_SIZING, purpose=PROBE, start=stamp(-5), end=stamp(45))
+    plan.update(changes or {})
+    pin = sha256(canonical(plan))
+    plan_path = save(pin + '.json', canonical(plan))
+    consumer.register_live_probe(pin, clock=lambda: now - timedelta(seconds=60), source='d' * 40)
+    registration = root / (pin + '.probe-registration.json')
+    scope = dict(purpose=PROBE, experiment_id=experiment, origin_trial_record_id=trial['record_id'], source=locator)
+    evidence = dict(qualification=PROBE, formal_qualification='NOT_GRANTED', experiment_id=experiment,
+                    origin_trial_record_id=trial['record_id'], execution_probe=scope,
+                    forward_refs=dict(prereg_ref=dict(sha256=prereg_pin, record_digest_algorithm='CORE_CANONICAL_V1')))
+    return SimpleNamespace(evidence=evidence, pin=pin, plan=plan_path, end=plan['end'], prereg=prereg,
+                           registration=registration, authority=authority, source=source)
+
+
 class LiveFirstPreparation(unittest.TestCase):
     def setUp(self):
         from test_live_execution import LivePreparation
@@ -220,8 +271,8 @@ class LiveFirstPreparation(unittest.TestCase):
         self.profile.write_bytes(canonical(settings))
         self.native_originals = {}
 
-    def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1, fit=None,
-                origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None):
+    def package(self, *, diagnostic=False, plan_changes=None, registered_sampling=True, qualified=True,
+                trained=None, threshold=1, fit=None, origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None):
         from test_freqtrade_consumer import IntakeFixture
 
         package = Path(tempfile.mkdtemp(dir=self.root))
@@ -233,8 +284,6 @@ class LiveFirstPreparation(unittest.TestCase):
         evidence['freqtrade_version'] = '2026.10'
         if qualified:
             evidence.update(lookahead='PASS', recursive='PASS')
-        if diagnostic:
-            evidence.update(qualification=PROBE, formal_qualification='NOT_GRANTED', experiment_id='probe-original')
         if trained is not None:
             originals = {}
             model = checkpoint(trained, threshold=threshold, fit=(trained % 1_000) / 100 if fit is None else fit,
@@ -245,8 +294,12 @@ class LiveFirstPreparation(unittest.TestCase):
                                               if not line.startswith(b'EXECUTION_COMMISSION_READ = '))
             fragment = dict(json.loads(files['config_fragment.json']), pairs=['ETH/USDT:USDT'])
             files['config_fragment.json'] = canonical(fragment)
-        files['evidence.json'] = json.dumps(evidence).encode()
         files['config_fragment.json'] = canonical(dict(json.loads(files['config_fragment.json']), leverage_max='EXCHANGE'))
+        if diagnostic:
+            self.probe = install_probe_originals(self.consumer, files, self.now, changes=plan_changes,
+                                                 registered_sampling=registered_sampling)
+            evidence.update(self.probe.evidence)
+        files['evidence.json'] = json.dumps(evidence).encode()
         for name, data in files.items():
             (source / name).write_bytes(data)
         meta = {k: v for k, v in manifest.items() if k not in ('signature', 'files')}
@@ -378,14 +431,213 @@ class LiveFirstPreparation(unittest.TestCase):
         digest, files = self.package(diagnostic=True)
         with self.assertRaisesRegex(ContractError, 'live_first_entry_admission_required'):
             self.prepare(digest)
-        path, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
+        path, holdout = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now, self.expiry)
         with self.assertRaisesRegex(ContractError, 'live_first_entry_holdout_unqualified'):
             self.prepare(digest)
-        body.update(kind=PROBE, decision={'experiment_id': 'probe-original'})
-        path.write_bytes(canonical(body))
+        with self.assertRaisesRegex(ContractError, 'live_probe_plan_binding'):
+            self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=holdout['original_sha256'])
+        self.assertEqual(path.read_bytes(), canonical(holdout))
+        path.unlink()
+        self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+        receipt = path.read_bytes()
+        registration = json.loads(self.probe.registration.read_bytes())
+        self.assertEqual(registration['authority_sha256'], sha256(self.probe.authority.read_bytes()))
+        self.assertEqual(registration['publisher_source_commit'], 'd' * 40)
         record = self.prepare(digest)
-        self.assertEqual(record['live_entry_admission']['kind'], PROBE)
-        self.consumer.check_live_selection(digest, now=self.now)
+        proof = record['live_entry_admission']
+        self.assertEqual((proof['kind'], proof['original_sha256'], proof['valid_until']),
+                         (PROBE, self.probe.pin, self.probe.end))
+        self.assertEqual(proof['receipt_sha256'], sha256(receipt))
+        self.assertEqual(json.loads(receipt)['decision'], {'experiment_id': 'probe-original'})
+        self.assertEqual(self.consumer.check_live_selection(digest, now=self.now), sha256(canonical(proof)))
+        self.assertTrue(self.consumer.live_entry_authorized(record, self.now))
+        self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+        self.assertEqual(path.read_bytes(), receipt)
+        end = datetime.fromisoformat(self.probe.end)
+        self.assertTrue(self.consumer.live_entry_authorized(record, end - timedelta(seconds=1)))
+        self.assertFalse(self.consumer.live_entry_authorized(record, end))
+        with self.assertRaises(ContractError):
+            self.consumer.check_live_selection(digest, now=end)
+
+    def test_probe_original_withdrawal_closes_new_entry_and_preserves_the_run(self):
+        digest, _ = self.package(diagnostic=True)
+        self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+        record = self.prepare(digest)
+        path = self.consumer.live_entry_receipt_path(digest)
+        receipt = path.read_bytes()
+        for original in (self.probe.source, self.probe.registration, self.probe.authority,
+                         self.probe.prereg, self.probe.plan):
+            with self.subTest(name=original.name):
+                saved = original.read_bytes()
+                original.unlink()
+                self.assertFalse(self.consumer.live_entry_authorized(record, self.now))
+                with self.assertRaises(ContractError):
+                    self.consumer.check_live_selection(digest, now=self.now)
+                recovered = self.consumer.prepare(digest, now=self.now, execution_mode='LIVE')
+                self.assertTrue(recovered['resumed'])
+                self.assertEqual(recovered['run_id'], record['run_id'])
+                self.assertFalse(recovered['new_entries_allowed'])
+                self.assertEqual(path.read_bytes(), receipt)
+                original.write_bytes(saved)
+                original.chmod(0o600)
+                self.assertTrue(self.consumer.live_entry_authorized(record, self.now))
+        replacement = b'Synthetic revised authorization at the same source.\n'
+        replacement_pin = sha256(replacement)
+        (self.probe.source.parent / (replacement_pin + '.owner.txt')).write_bytes(replacement)
+        authority = json.loads(self.probe.authority.read_bytes())
+        self.probe.authority.write_bytes(canonical(dict(authority, source_sha256=replacement_pin)))
+        self.assertFalse(self.consumer.live_entry_authorized(record, self.now))
+        with self.assertRaises(ContractError):
+            self.consumer.check_live_selection(digest, now=self.now)
+        self.assertEqual(path.read_bytes(), receipt)
+
+    def test_probe_requires_protected_receipt_directory_for_registration_and_new_entries(self):
+        digest, _ = self.package(diagnostic=True)
+        self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+        record = self.prepare(digest)
+        path = self.consumer.live_entry_receipt_path(digest)
+        original_receipt = path.read_bytes()
+        directory = path.parent
+        mode = directory.stat().st_mode & 0o777
+        directory.chmod(0o770)
+        try:
+            with self.assertRaisesRegex(ContractError, 'live_entry_receipt_directory'):
+                self.consumer.register_live_probe(self.probe.pin, clock=lambda: self.now, source='d' * 40)
+            self.assertFalse(self.consumer.live_entry_authorized(record, self.now))
+            recovery = self.consumer.prepare(digest, now=self.now, execution_mode='LIVE')
+            self.assertEqual(recovery['run_id'], record['run_id'])
+            self.assertFalse(recovery['new_entries_allowed'])
+        finally:
+            directory.chmod(mode)
+        self.assertEqual(path.read_bytes(), original_receipt)
+        self.assertTrue(self.consumer.live_entry_authorized(record, self.now))
+
+    def test_probe_publisher_leaves_ordinary_holdout_receipt_and_prepared_identity_intact(self):
+        self.package(diagnostic=True)
+        ordinary, files = self.package()
+        path, _ = install_holdout_receipt(self.consumer, ordinary, self.profile, files, self.now, self.expiry)
+        receipt = path.read_bytes()
+        record = self.prepare(ordinary)
+        with self.assertRaisesRegex(ContractError, 'live_first_entry_probe_scope'):
+            self.consumer.publish_live_probe(ordinary, self.profile, now=self.now, plan_sha256=self.probe.pin)
+        self.assertEqual(path.read_bytes(), receipt)
+        self.assertEqual(self.consumer.check_live_selection(ordinary, now=self.now),
+                         sha256(canonical(record['live_entry_admission'])))
+        self.assertTrue(self.consumer.live_entry_authorized(record, self.now))
+
+    def test_probe_rejects_out_of_scope_and_content_mismatched_originals_before_publication(self):
+        for change in ({'pairs': ['ETH/USDT:USDT']}, {'purpose': HOLDOUT},
+                       {'candidate_sha256': '0' * 64}, {'entry_sizing': 'FIXED_STAKE'},
+                       {'start': (self.now - timedelta(seconds=16)).strftime('%Y-%m-%dT%H:%M:%SZ')},
+                       {'end': (self.now + timedelta(seconds=61)).strftime('%Y-%m-%dT%H:%M:%SZ')}):
+            with self.subTest(change=change):
+                with self.assertRaises(ContractError):
+                    digest, _ = self.package(diagnostic=True, plan_changes=change)
+                    self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+                self.assertEqual(list((self.consumer.directory / 'live_entry_receipts').glob('*.json')), [])
+        digest, _ = self.package(diagnostic=True)
+        for original in (self.probe.plan, self.probe.prereg, self.probe.source):
+            with self.subTest(name=original.name):
+                saved = original.read_bytes()
+                original.write_bytes(saved + b' ')
+                with self.assertRaises(ContractError):
+                    self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+                self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+                original.write_bytes(saved)
+        self.probe.registration.unlink()
+        with self.assertRaises(ContractError):
+            self.consumer.register_live_probe(self.probe.pin, clock=lambda: self.now, source='d' * 40)
+        self.assertFalse(self.probe.registration.exists())
+        self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+
+    def test_paper_trial_without_prospective_sampling_cannot_authorize_probe(self):
+        with self.assertRaises(ContractError):
+            digest, _ = self.package(diagnostic=True, registered_sampling=False)
+            self.consumer.publish_live_probe(digest, self.profile, now=self.now, plan_sha256=self.probe.pin)
+        directory = self.consumer.directory / 'live_entry_receipts'
+        rows = [json.loads(path.read_bytes()) for path in (directory / 'originals').glob('*.json')]
+        trial, = [row for row in rows if row.get('classification') == 'FREQAI_EXPERIMENT']
+        self.assertNotIn('execution_cost_sampling', trial['result'])
+        self.assertEqual(trial['record_id'], sha256(canonical({k:v for k,v in trial.items() if k != 'record_id'})))
+        self.assertEqual(list(directory.glob('*.json')), [])
+
+    def test_probe_registration_before_start_cannot_cover_an_already_signed_candidate(self):
+        start = self.now + timedelta(seconds=10)
+        digest, _ = self.package(diagnostic=True, plan_changes={'start': start.strftime('%Y-%m-%dT%H:%M:%SZ')})
+        self.probe.registration.unlink()
+        registered = self.now + timedelta(seconds=1)
+        self.consumer.register_live_probe(self.probe.pin, clock=lambda: registered, source='d' * 40)
+        with self.assertRaisesRegex(ContractError, 'live_probe_candidate_binding'):
+            self.consumer.publish_live_probe(digest, self.profile, now=start, plan_sha256=self.probe.pin)
+        self.assertFalse(self.consumer.live_entry_receipt_path(digest).exists())
+
+    @unittest.skipUnless(os.geteuid() == 0, 'protected CLI requires root inside the isolated container')
+    def test_probe_cli_registers_and_publishes_through_the_fixed_release(self):
+        from contextlib import redirect_stdout
+        from executor import live_ctl
+
+        digest, _ = self.package(diagnostic=True)
+        self.probe.registration.unlink()
+        source = 'd' * 40
+        controller = live_ctl.Controller(root=self.root, clock=lambda: self.now - timedelta(seconds=60))
+        Consumer(self.store, self.root / '14_ledgers/research_consumer_v1')
+        release = self.root / '06_services/research-executor-v1/releases' / source
+        (release / 'executor').mkdir(parents=True)
+        (release / 'producer').mkdir()
+        repo = Path(live_ctl.__file__).resolve().parents[1]
+        pins = {}
+        dependencies = ('producer/contract_v1.py', 'producer/cost_quote_window_v2.py', 'executor/intake_v1.py', 'executor/native_prepare_profile.py')
+        for name in ('executor/live_ctl.py', 'executor/freqtrade_consumer.py', 'executor/live_first_entry_v1.py',
+                     'executor/engineering_source_v1.py', 'live-profile.json', *dependencies):
+            raw = self.profile.read_bytes() if name == 'live-profile.json' else (repo / name).read_bytes()
+            (release / name).write_bytes(raw)
+            pins[name] = sha256(raw)
+        manifest = release / 'SOURCE_MANIFEST.json'
+        manifest.write_bytes(canonical(dict(source_commit=source, files=pins)))
+        controller.cfg.mkdir(parents=True)
+        (controller.cfg / 'live_deployment.json').write_bytes(canonical(dict(schema_version=1, source_commit=source,
+            release_root=str(release), credentials_file='FIXTURE_UNUSED', credentials_identity={}, limits={})))
+
+        def command(*args, blocked=None):
+            stdout = io.StringIO()
+            with patch('sys.argv', ['qf-live', *args]), redirect_stdout(stdout):
+                if blocked:
+                    with self.assertRaises(SystemExit) as exit_status:
+                        live_ctl.main()
+                    self.assertEqual(exit_status.exception.code, 1)
+                else:
+                    live_ctl.main()
+            result = json.loads(stdout.getvalue())
+            if blocked:
+                self.assertEqual(result, {'state': 'UNKNOWN_OR_BLOCKED', 'error': blocked})
+            return result
+
+        with (patch.object(live_ctl, 'Controller', return_value=controller),
+              patch.object(live_ctl, '__file__', str(release / 'executor/live_ctl.py')),
+              patch.object(controller, 'holdout_custody_ready') as isolation):
+            command('probe-register', '0' * 40, self.probe.pin, blocked='qf_live_probe_publisher_release_changed')
+            for missing in dependencies:
+                with self.subTest(missing=missing):
+                    manifest.write_bytes(canonical(dict(source_commit=source,
+                        files={name: pin for name, pin in pins.items() if name != missing})))
+                    command('probe-register', source, self.probe.pin, blocked='qf_live_probe_publisher_release_scope')
+            manifest.write_bytes(canonical(dict(source_commit=source, files=pins)))
+            isolation.assert_not_called()
+            self.assertFalse(self.probe.registration.exists())
+            result = command('probe-register', source, self.probe.pin)
+            self.assertEqual(result, dict(state='CUSTODIED_PROBE_REGISTERED', plan_sha256=self.probe.pin,
+                                         registration_sha256=sha256(self.probe.registration.read_bytes())))
+            controller.clock = lambda: self.now
+            isolation.side_effect = ValueError('qf_live_holdout_intake_custody_visible')
+            command('probe-receipt', source, digest, self.probe.pin, blocked='qf_live_holdout_intake_custody_visible')
+            receipt = self.consumer.live_entry_receipt_path(digest)
+            self.assertFalse(receipt.exists())
+            isolation.side_effect = None
+            result = command('probe-receipt', source, digest, self.probe.pin)
+            isolation.assert_called_with(receipt.parent)
+            self.assertEqual(result, dict(state='CUSTODIED_PROBE_RECEIPT_PUBLISHED', package_sha256=digest,
+                                          receipt_sha256=sha256(receipt.read_bytes())))
+            self.assertEqual(self.prepare(digest)['live_entry_admission']['receipt_sha256'], result['receipt_sha256'])
 
     def test_first_holdout_recomputes_costs_and_requires_the_exact_independent_originals(self):
         digest, files = self.package()

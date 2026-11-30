@@ -52,6 +52,20 @@ class CostQuoteWindowV2(unittest.TestCase):
         with self.assertRaisesRegex(q.QuoteError, "^"+reason+"$"):
             call()
 
+    def test_registered_sampling_requires_source_and_strict_utc_bounds(self):
+        scope = dict(purpose="OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC", authorization_source="TEST",
+                     entry_sizing="VENUE_MINIMUM", start="2026-12-01T00:00:00Z", end="2026-12-01T00:01:00.5Z")
+        read = lambda **changes: q.cost_probe_window({"execution_cost_sampling": {**scope, **changes}}, "TEST")
+        start, end = read()
+        self.assertEqual((end - start).total_seconds(), 60.5)
+        for changes, reason in (({"authorization_source": "OTHER"}, "live_probe_trial_scope"),
+                                ({"start": "2026-12-01T00:00:00+00:00"}, "utc_z_required"),
+                                ({"end": "2026-12-01T00:01:00.0000001Z"}, "utc_z_required"),
+                                ({"end": "2026-11-31T00:00:00Z"}, "invalid_utc"),
+                                ({"end": scope["start"]}, "live_probe_trial_window")):
+            with self.subTest(changes=changes), self.assertRaisesRegex(q.QuoteError, "^" + reason + "$"):
+                read(**changes)
+
     def test_01_real_shape_synthetic_fill_deviation(self):
         got=self.bind()
         self.assertEqual(got["reference_price"], "101")
