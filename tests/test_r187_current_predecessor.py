@@ -71,12 +71,12 @@ class CurrentPredecessor(unittest.TestCase):
         pairs = ['ETH/USDT:USDT', 'SOL/USDT:USDT']
         self.plan['commission_source']['coverage'] = {'pairs': pairs}
         g = vars(self.o)
-        for value in ([pairs[0]], [pairs[0], pairs[0]], ['BTC/USDT:USDT']):
+        for value in (pairs, [pairs[0]], [pairs[0], pairs[0]], ['BTC/USDT:USDT', pairs[0]]):
             self.plan[key] = value
             raw = self.o.wire(self.plan)
             (self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json').write_bytes(raw)
             self.h.CURRENT_PREDECESSOR_PLAN_SHA256 = self.h.sha(raw)
-            if value == [pairs[0]]:
+            if value == pairs:
                 self.assertEqual(self.h.current_predecessor_plan(g)[key], value)
             else:
                 with self.assertRaisesRegex(RuntimeError, 'CURRENT_PLAN_REQUIRED_COMMISSION_PAIRS'):
@@ -680,8 +680,8 @@ class CurrentPredecessor(unittest.TestCase):
 
 
     def pre_ready_quote_case(self):
-        self.plan['commission_source']['coverage']={'pairs':['ETH/USDT:USDT']}
-        self.plan['required_execution_commission_pairs']=['ETH/USDT:USDT']
+        self.plan['commission_source']['coverage']={'pairs':['ETH/USDT:USDT','SOL/USDT:USDT']}
+        self.plan['required_execution_commission_pairs']=['ETH/USDT:USDT','SOL/USDT:USDT']
         original_plan=self.o.wire(self.plan)
         (self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json').write_bytes(original_plan)
         self.h.CURRENT_PREDECESSOR_PLAN_SHA256=self.h.sha(original_plan)

@@ -206,7 +206,7 @@ class OriginalFeeBootstrap(unittest.TestCase):
             m['commission_source'])
         helper=work/'R187_PREPARE_EXACT_CANDIDATE.py'
         raw=('EXPECTED='+repr(expected)+'\nRESULT='+repr(result)+'\n'
-            'def prepare_exact_unselected(digest,candidate_work,*,target,predecessor,commission_source):\n'
+            'def prepare_exact_unselected(digest,candidate_work,*,target,predecessor,commission_source,expected_archive_sha256):\n'
             '    if (digest,candidate_work,target,predecessor,commission_source)!=EXPECTED:\n'
             '        raise ValueError("EXACT_HELPER_ARGUMENT_BINDING")\n'
             '    return RESULT\n').encode()

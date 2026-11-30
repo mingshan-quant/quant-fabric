@@ -307,6 +307,122 @@ class ExactHelperIntegration(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'native_prepared_source_changed'):
                 self.consumer._authoritative(record)
 
+    def four_pair_package(self, version='four-pairs'):
+        from copy import deepcopy
+        from executor.intake_v1 import unpack
+        from producer.freqai_research import digest as model_digest
+
+        manifest, files = unpack(self.archive)
+        models = exports()
+        for pair in ('BTC/USDT:USDT', 'BNB/USDT:USDT'):
+            model = deepcopy(models['ETH/USDT:USDT'])
+            model.pop('export_sha256')
+            model['pair'] = pair
+            model['export_sha256'] = model_digest(model)
+            models[pair] = model
+        pairs = sorted(models)
+        config = json.loads(files['config_fragment.json'])
+        files['config_fragment.json'] = canonical(dict(config, pairs=pairs))
+        files['strategy.py'] = render(models, strategy_class=manifest['strategy_class']).encode()
+        manifest = dict(manifest, package_version=version, files={
+            name: dict(bytes=len(raw), sha256=sha256(raw)) for name, raw in files.items()})
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, 'w') as stream:
+            for name, raw in files.items():
+                stream.writestr(name, raw)
+            stream.writestr('manifest.json', canonical(manifest))
+        digest = identity_hash(manifest)
+        raw_archive = archive.getvalue()
+        with self.intake.connect() as c:
+            c.execute('INSERT INTO packages(digest,status,manifest,archive,receipt) VALUES(?,?,?,?,?)',
+                      (digest, 'VERIFIED', canonical(manifest), raw_archive, 'package-'+digest))
+        self.install_receipt(digest, self.release/'live-profile.json')
+        packet = dict(digest=digest, receipt_id='package-'+digest,
+                      archive_sha256=sha256(raw_archive), expires_at=manifest['expires_at'])
+        return pairs, packet
+
+    def prepare_via_coordinator(self, packet, declared, *, running):
+        import builtins
+
+        coordinator = load('R187_OWNER_HUB_COORDINATE', SOURCE/'deploy/owner_r187')
+        helper = self.work/'R187_PREPARE_EXACT_CANDIDATE.py'
+        # Mirror the operator's out-of-repo rendering without bypassing helper_source.
+        coordinator.HELPER_PINS = {helper.name: sha256(helper.read_bytes())}
+        m = dict(source_commit=self.commit, receiver_source_commit=self.receiver, tag='synthetic',
+            release=str(self.release), standby=str(self.standby),
+            manifest_sha256=sha256((self.release/'SOURCE_MANIFEST.json').read_bytes()),
+            profile_sha256=sha256((self.release/'live-profile.json').read_bytes()),
+            standby_profile_sha256=sha256((self.standby/'live-profile.json').read_bytes()),
+            old_package_sha256=self.old, old_run_id=self.oldrec['run_id'], old_record_sha256=sha256(self.oldraw),
+            commission_source=self.fee)
+        if declared is not None:
+            m['required_execution_commission_pairs'] = declared
+        if running:
+            with self.consumer.connect() as c:
+                c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (self.old,))
+        else:
+            m['uninitialized_predecessor'] = {'kind':'SYNTHETIC_FAILED_SELECTED'}
+
+        def fixture_exec(code, namespace):
+            builtins.exec(code, namespace)
+            namespace['Path'] = self.mapped_path
+
+        with self.isolated_host(), patch.object(coordinator,'WORK',self.work), \
+                patch.object(coordinator,'exec',side_effect=fixture_exec,create=True):
+            return coordinator.prepare_exact({'read':lambda p, **_:p.read_bytes()}, packet, p0={'m':m})
+
+    def assert_no_new_exact_preparation(self, packet, original_config):
+        self.assertEqual(self.cfgpath.read_bytes(), original_config)
+        self.assertFalse((self.consumer.directory/packet['digest']).exists())
+        self.assertFalse((self.work/'PREPARED_NATIVE_LIVE_RUNTIME.json').exists())
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                             ('RUNNING',self.oldraw))
+            self.assertIsNone(c.execute('SELECT status FROM runs WHERE digest=?',(packet['digest'],)).fetchone())
+
+    def test_running_exact_prepare_honors_four_declared_pairs(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        original_config = self.cfgpath.read_bytes()
+        result = self.prepare_via_coordinator(packet, list(reversed(pairs)), running=True)
+        self.assertEqual(result['record']['pairs'], pairs)
+        self.assertEqual(result['archive_sha256'], packet['archive_sha256'])
+        self.assertEqual(self.cfgpath.read_bytes(), original_config)
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(packet['digest'],)).fetchone(),
+                             ('PREPARED',))
+            self.assertEqual(c.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                             ('RUNNING',self.oldraw))
+        with self.assertRaisesRegex(AssertionError,'UNKNOWN_PREPARATION_INSPECT'):
+            self.prepare_via_coordinator(packet, pairs, running=True)
+
+    def test_running_exact_prepare_mismatched_or_undeclared_pairs_writes_nothing(self):
+        original_config = self.cfgpath.read_bytes()
+        for index, declaration in enumerate((None, ['ETH/USDT:USDT','SOL/USDT:USDT'])):
+            with self.subTest(declaration=declaration):
+                pairs, packet = self.four_pair_package(f'four-pairs-{index}')
+                self.fee['coverage']['pairs'] = pairs
+                with self.assertRaises(AssertionError) as caught:
+                    self.prepare_via_coordinator(packet, declaration, running=True)
+                self.assert_no_new_exact_preparation(packet, original_config)
+                self.assertEqual(str(caught.exception),'EXACT_PREPARE_PAIRS_CHANGED')
+
+    def test_running_exact_prepare_wrong_archive_hash_writes_nothing(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        original_config = self.cfgpath.read_bytes()
+        wrong = dict(packet, archive_sha256='0'*64)
+        with self.assertRaises(AssertionError) as caught:
+            self.prepare_via_coordinator(wrong, pairs, running=True)
+        self.assert_no_new_exact_preparation(packet, original_config)
+        self.assertEqual(str(caught.exception),'EXACT_PREPARE_ARCHIVE_CHANGED')
+
+    def test_uninitialized_exact_prepare_still_allows_four_pairs_without_new_scope(self):
+        pairs, packet = self.four_pair_package()
+        self.fee['coverage']['pairs'] = pairs
+        result = self.prepare_via_coordinator(packet, None, running=False)
+        self.assertEqual(result['record']['pairs'], pairs)
+
     def test_exact_renewal_does_not_fall_back_to_an_existing_holdout_receipt(self):
         from executor import live_selection_v1
 

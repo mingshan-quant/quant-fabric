@@ -218,6 +218,7 @@ class FailedSelectionCommit(unittest.TestCase):
         candidate=LiveFirstPreparation()
         self.addCleanup(candidate.doCleanups)
         candidate.setUp()
+        self.candidate=candidate
         digest,files=candidate.package()
         self.admission_receipt,_=install_holdout_receipt(candidate.consumer,digest,candidate.profile,
             files,candidate.now,candidate.expiry)
@@ -310,23 +311,99 @@ class FailedSelectionCommit(unittest.TestCase):
         self.assertEqual(dict(self.events)['SQL_COMMITTED']['authorized_changed_cells'],1)
         self.assertIn('SELECTION_COMMITTED',dict(self.events))
 
+    def test_running_predecessor_keeps_trade_attempt_and_risk_records(self):
+        from datetime import timedelta
+        from test_live_first_entry_v1 import install_holdout_receipt
+
+        candidate=self.candidate
+        candidate.now-=timedelta(seconds=1)
+        old_digest,files=candidate.package()
+        install_holdout_receipt(candidate.consumer,old_digest,candidate.profile,
+            files,candidate.now,candidate.expiry)
+        old=candidate.prepare(old_digest)
+        oldbase=self.o.ROOT/old_digest
+        old_binding=oldbase/'input/binding.json'
+        with self.consumer.connect()as c:
+            c.execute('DELETE FROM runs WHERE digest=?',(self.m['old_package_sha256'],))
+            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(old_digest,))
+            self.p['oldrow']=c.execute('SELECT run_id,status,prepared_at,record FROM runs WHERE digest=?',
+                (old_digest,)).fetchone()
+        self.p['previous'].pop(self.oldbase/'input/binding.json')
+        self.p['previous'][old_binding]=old_binding.read_bytes()
+        self.p['oldbase']=oldbase
+        self.m.pop('uninitialized_predecessor')
+        self.m.update(old_package_sha256=old_digest,old_run_id=old['run_id'],
+            old_record_sha256=self.o.sha(self.o.blob(self.p['oldrow'][3])))
+        self.p['selection']['live_entry_admission_sha256']=self.consumer.check_live_selection(
+            self.m['package_sha256'],predecessor=old_digest)
+        (oldbase/'state').mkdir(exist_ok=True)
+        snapshots=[]
+        for name in ('trades.live.sqlite','entry_attempts.sqlite3'):
+            path=oldbase/'state'/name
+            with contextlib.closing(sqlite3.connect(path)) as c, c:
+                c.execute('CREATE TABLE retained (value TEXT)')
+                c.execute('INSERT INTO retained VALUES (?)',(name+' closed fixture',))
+            snapshots.append((path,R._logical_database(path,os.getuid())))
+        before=self.state()
+        old_trades,old_attempts=(value for _,value in snapshots)
+        self.o.commit_selection(self.p,old_trades,old_attempts,{'state':'READONLY_FIXTURE'})
+        expected=[tuple('STOPPED'if i==2 and row[0]==old_digest else v
+                        for i,v in enumerate(row))for row in before['runs']]
+        self.assertEqual(self.state(),dict(before,runs=expected))
+        self.assertEqual([R._logical_database(path,os.getuid())for path,_ in snapshots],
+                         [value for _,value in snapshots])
+        self.assertEqual(dict(self.events)['SQL_COMMITTED']['authorized_changed_cells'],1)
+
+    def assert_deferred_commit_stays_inspect_only(self,before):
+        intent=self.o.SELECTION.read_bytes()
+        self.assertEqual(json.loads(intent)['phase'],'SELECTION_COMMIT_INTENT')
+        self.assertEqual(self.o.CONFIG.read_bytes(),self.p['previous'][self.o.CONFIG])
+        with self.assertRaisesRegex(RuntimeError,'PREIMAGE_CHANGED_INSPECT'):
+            self.commit()
+        self.assertEqual(self.o.SELECTION.read_bytes(),intent)
+        self.assertEqual(self.state(),before)
+        self.assertFalse(any(q.startswith('UPDATE ')for q in self.trace))
+        self.assertNotIn('SQL_COMMITTED',dict(self.events))
+
+    def finish_with_isolated_actuators(self):
+        self.p['held']={'transition_fd':-1}
+        self.p['newrec']={'expires_at':self.candidate.expiry}
+        self.p['oldrec']={'run_id':self.m['old_run_id']}
+        self.p['D']['selection_lock']=lambda _:contextlib.nullcontext()
+        with patch.object(self.o,'held_old_management'), \
+             patch.object(self.o,'old_flat'), \
+             patch.object(self.o,'venue_flat',return_value={'state':'READONLY_FIXTURE'}), \
+             patch.object(R,'_quiet'), \
+             patch.object(self.o,'existing_lock',return_value=contextlib.nullcontext()), \
+             patch.object(self.o,'command') as command:
+            try:
+                return self.o.finish_after_post(self.p,-1)
+            finally:
+                command.assert_called_once_with(
+                    ['/usr/bin/systemctl','stop','qf-native-'+self.m['old_run_id']+'.service'],120)
+
+    def assert_failed_post_stops_without_restart(self,before,error_type):
+        self.assert_deferred_commit_stays_inspect_only(before)
+        self.assertEqual(dict(self.events)['FAILED_POST_INSPECT_ONLY'],{
+            'error_type':error_type,'old_child_stop_requested':True,
+            'commit_requested':True,'start_fence_marker_present':True,'old_parent_auto_restart':False,
+        })
+
     def test_pending_order_intent_leaves_sql_and_original_records_untouched(self):
         from executor.account_gate_v1 import HELD
         with self.consumer.connect()as c:
             c.execute('INSERT INTO account_gate_intents VALUES(?,?)',('account',HELD[0]))
         before=self.state()
-        with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):self.commit()
-        self.assertEqual(self.state(),before);self.assertNotIn('SQL_COMMITTED',dict(self.events))
+        with self.assertRaisesRegex(RuntimeError,'HELD_INTENT_DEFER'):
+            self.finish_with_isolated_actuators()
+        self.assert_failed_post_stops_without_restart(before,'RuntimeError')
 
     def test_withdrawn_admission_aborts_before_retiring_the_old_run(self):
         self.admission_receipt.unlink()
         before=self.state()
         with self.assertRaisesRegex(ContractError,'live_first_entry_admission_required'):
-            self.commit()
-        self.assertEqual(self.state(),before)
-        self.assertEqual(self.o.CONFIG.read_bytes(),self.p['previous'][self.o.CONFIG])
-        self.assertEqual(json.loads(self.o.SELECTION.read_bytes())['phase'],'SELECTION_COMMIT_INTENT')
-        self.assertNotIn('SQL_COMMITTED',dict(self.events))
+            self.finish_with_isolated_actuators()
+        self.assert_failed_post_stops_without_restart(before,'LiveEntryReceiptPending')
 
     def test_crash_after_sql_requires_inspection_without_second_sql_or_order_write(self):
         original=self.o.publish

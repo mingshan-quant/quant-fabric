@@ -55,7 +55,7 @@ def current_predecessor_plan(g):
         policy = plan['commission_source']
         coverage = policy.get('coverage') if type(policy) is dict else None
         covered_pairs = coverage.get('pairs') if type(coverage) is dict else None
-        need(type(required_pairs) is list and required_pairs
+        need(type(required_pairs) is list and len(required_pairs)>=2
              and all(type(pair) is str for pair in required_pairs)
              and len(set(required_pairs)) == len(required_pairs)
              and type(covered_pairs) is list and all(type(pair) is str for pair in covered_pairs)
@@ -825,8 +825,11 @@ def prepare_exact(g,packet,*,p0=None):
                 ('manifest','manifest_sha256'),('profile','profile_sha256'))},
             ('predecessor'if p0['m'].get('uninitialized_predecessor')is not None else'current'):
                 {k:p0['m'][k]for k in ('old_package_sha256','old_run_id','old_record_sha256')}}
+        extra['expected_archive_sha256']=packet['archive_sha256']
     if p0 is not None and 'commission_source'in p0['m']:
         extra['commission_source']=p0['m']['commission_source']
+    if p0 is not None and 'required_execution_commission_pairs'in p0['m']:
+        extra['required_execution_commission_pairs']=p0['m']['required_execution_commission_pairs']
     result=namespace['prepare_exact_unselected'](packet['digest'],str(WORK),**extra)
     need(result['state']=='UNSELECTED_LIVE_RECORD_PREPARED_NOT_STARTED'and result['source_commit']==fixed['source_commit'],
         'EXACT_PREPARATION_NOT_PROVEN')

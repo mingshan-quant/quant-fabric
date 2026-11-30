@@ -4,7 +4,8 @@ import re
 FIXED={'release': '/opt/quant-fabric/06_services/research-executor-v1/releases/r55-frozen-checkpoint-renewal-20261112-r185', 'source': 'df6a8593828941eb58a8693c9ca04b83b562b893', 'manifest': 'd605213fcd490c8bda16886c0520d5cc8ab5a660ad163c8236df139134271803', 'profile': 'de3fb5e07eae5ba5243e74a21a3800e9aeeb36c46d598689cbddc5b1c5058b3b'}
 
 def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor=None, current=None,
-                             commission_source=None, expected_renewal_original_sha256=None):
+                             commission_source=None, expected_renewal_original_sha256=None,
+                             required_execution_commission_pairs=None, expected_archive_sha256=None):
     assert re.fullmatch('[0-9a-f]{64}',digest), 'EXACT_SIGNED_RECEIPT_REQUIRED'
     if target is None:
         assert predecessor is None and current is None and Path(candidate_work) == Path('/var/lib/quant-fabric-r51-engineering/candidates/r187-owner-coordinated-df6a8593'), 'FIXED_WORK_REQUIRED'
@@ -54,6 +55,8 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
         receipt = row[0]
         archive_sha = hashlib.sha256(row[2]).hexdigest()
         assert c.execute('SELECT count(*)FROM packages WHERE digest=?', (PINS['package'],)).fetchone()[0] == 1
+    assert receipt == 'package-'+digest, 'EXACT_PREPARE_RECEIPT_CHANGED'
+    assert expected_archive_sha256 is None or archive_sha == expected_archive_sha256, 'EXACT_PREPARE_ARCHIVE_CHANGED'
     consumer = Consumer.__new__(Consumer)
     consumer.directory = root
     consumer.db = root / 'consumer.sqlite3'
@@ -67,6 +70,19 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
             assert old[:2]==(expected['old_package_sha256'],expected['old_run_id'])and hashlib.sha256(original).hexdigest()==expected['old_record_sha256'],'EXACT_PREDECESSOR_CHANGED'
         existing=c.execute('SELECT status FROM runs WHERE digest=?', (PINS['package'],)).fetchone()
         assert existing is None or predecessor and existing==('PREPARED',), 'UNKNOWN_PREPARATION_INSPECT'
+    now = datetime.datetime.now(datetime.timezone.utc)
+    _, signed_files = consumer._verified_package(digest, now)
+    signed_pairs = json.loads(signed_files['config_fragment.json'])['pairs']
+    required = required_execution_commission_pairs
+    if required is not None:
+        assert target is not None and commission_source is not None and type(required) is list \
+            and all(type(pair) is str for pair in required) \
+            and len(required) >= (1 if predecessor is not None else 2) \
+            and len(required) == len(set(required)) \
+            and set(required) <= set(commission_source['coverage']['pairs']), 'EXACT_PREPARE_PAIR_SCOPE'
+        assert set(signed_pairs) == set(required), 'EXACT_PREPARE_PAIRS_CHANGED'
+    elif predecessor is None:
+        assert signed_pairs == ['ETH/USDT:USDT', 'SOL/USDT:USDT'], 'EXACT_PREPARE_PAIRS_CHANGED'
     renewal_receipt_sha256 = None
     if expected_renewal_original_sha256 is not None:
         # Only the fixed Main caller may supply the separately captured original
@@ -83,7 +99,7 @@ def prepare_exact_unselected(digest, candidate_work, *, target=None, predecessor
     else:
         record = consumer.prepare(PINS['package'], native_profile=profile, execution_mode='LIVE')
     assert record['mode'] == 'LIVE' and record['leverage_max'] == 'EXCHANGE'
-    assert record['pairs'] and (predecessor is not None or record['pairs'] == ['ETH/USDT:USDT', 'SOL/USDT:USDT'])
+    assert record['pairs'] == signed_pairs, 'EXACT_PREPARED_PAIRS_CHANGED'
     assert datetime.datetime.now(datetime.timezone.utc)<datetime.datetime.fromisoformat(record['expires_at'].replace('Z','+00:00')),'CANDIDATE_EXPIRED'
     limits = replace(N.NativeLimits(**cfg['limits']), release_root=PINS['release'], collector_source_sha256=hashlib.sha256((manifest.parent / 'executor/freqtrade_supervisor.py').read_bytes()).hexdigest())
     supervisor = N.NativeSupervisor(consumer, limits)
