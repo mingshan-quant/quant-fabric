@@ -155,6 +155,19 @@ print(json.dumps({'state':r['result']['state'],'same_module':True,'core_package_
         self.assertTrue(changed)
         self.assertEqual(notes[0]['reason'], 'offline_recipe_already_registered')
 
+    def test_unidentified_previous_decision_does_not_hide_independent_ready_work(self):
+        self.register('ready')
+        journal = self.root / 'records/qfthin_research.jsonl'
+        with journal.open('ab') as stream:
+            stream.write(S.canonical(dict(classification='FREQAI_EXPERIMENT_CORRECTION',
+                result=dict(kind=F.OFFLINE_BATCH_KIND, state='DECIDED'))) + b'\n')
+
+        notes = []
+        selected = F.next_registered_evaluation(self.root, observations=notes)
+        self.assertEqual(selected['experiment_id'], 'ready')
+        self.assertNotIn('parent_decision_record_id', selected)
+        self.assertIn(dict(experiment_id=None, state='INSPECT', reason='offline_parent_decision_identity'), notes)
+
     def test_selector_can_see_a_registration_appended_during_nested_validation(self):
         for i in range(8):
             self.register(f'future{i}', f'COIN{i}/USDT:USDT', ready_at='2099-01-01T00:00:00Z')
