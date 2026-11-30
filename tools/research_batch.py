@@ -374,7 +374,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=24 * 31, dra
     for (_, w, _, _, _), f in zip(jobs, families):
         if f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN":
             for row in f["rows"]:
-                if row["status"] == "COMPLETE":
+                if row["status"] == "COMPLETE" and row["warmup_covers_coordinate"]:
                     by_window.setdefault(tuple(w), []).append(row)
                     seen_obs[tuple(w)] = seen_obs.get(tuple(w), True) and f.get("window_fully_observed") is True
     for w, rows_w in by_window.items():
