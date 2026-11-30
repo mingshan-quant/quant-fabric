@@ -312,6 +312,67 @@ def published_resume_precheck():
     return answer
 
 
+CHECK_STOPPED_FORWARD_OUTBOX=r'''from pathlib import Path
+import json,re,sys
+expected=set(json.load(sys.stdin))
+for p in Path('/outbox').iterdir():
+    if not p.match('research-01-forward-*.queued'):
+        continue
+    if p.is_symlink() or not p.is_file():
+        raise ValueError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+    digest=json.loads(p.read_bytes())['manifest_sha256']
+    if not re.fullmatch('[0-9a-f]{64}',digest) or digest not in expected:
+        raise ValueError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT')
+print('ORIGINAL_FORWARD_OUTBOX_UNCHANGED')
+'''
+
+
+def check_stopped_forward_outbox(switch,profile,original_digests):
+    # Bind the read to the stopped writer, then verify both pinned configurations.
+    old,new,old_id,new_id,new_pin,_,old_pin=switch['_switch_bindings'](profile)
+
+    def pinned_config(path,expected):
+        raw=(path/'RESIDENT_FIXED.json').read_bytes()
+        if sha(raw)!=expected:
+            raise RuntimeError('CURRENT_PRE_READY_OUTBOX_CONFIG_CHANGED_INSPECT')
+        return json.loads(raw)
+
+    before,after=pinned_config(old,old_pin),pinned_config(new,new_pin)
+    stopped=switch['inspect'](old_id)
+    old_state=stopped['State']
+    if (old_state['Status']!='exited' or old_state['Running'] or old_state['ExitCode']!=0
+            or switch['inspect'](new_id)['State']['Status']!='created'):
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_WRITER_CHANGED_INSPECT')
+    target='/qf/runtime/outbox'
+    mounts=[m for m in stopped['HostConfig']['Mounts'] if m.get('Target')==target]
+    actual=[m for m in stopped['Mounts'] if m.get('Destination')==target]
+    if len(mounts)!=1 or len(actual)!=1:
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_MOUNT_CHANGED_INSPECT')
+    config=mounts[0]
+    name,subpath=config.get('Source'),config.get('VolumeOptions',{}).get('Subpath')
+    if (name!=switch['DATA_VOLUME'] or config.get('Type')!='volume'
+            or actual[0].get('Type')!='volume' or actual[0].get('Name')!=name
+            or actual[0].get('RW') is not True
+            or not isinstance(subpath,str) or not re.fullmatch('[a-zA-Z0-9._/-]+',subpath)
+            or subpath.startswith('/') or '..' in Path(subpath).parts
+            or any(cfg['mount_contract'].get(target)!=[name,True]
+                   or cfg['mount_subpaths'].get(target)!=subpath for cfg in (before,after))):
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_MOUNT_CHANGED_INSPECT')
+
+    docker=switch['DOCKER']
+    call=switch['call']
+    rows=json.loads(call(docker+['volume','inspect',name]))
+    if len(rows)!=1 or rows[0]['Name']!=name:
+        raise RuntimeError('CURRENT_PRE_READY_OUTBOX_VOLUME_MISSING_INSPECT')
+    mount='type=volume,src='+name+',dst=/outbox,volume-subpath='+subpath+',readonly'
+    argv=docker+['run','--rm','-i','--pull','never','--network','none','--read-only',
+        '--user','1000:1000','--cap-drop','ALL','--mount',mount,
+        '--entrypoint',switch['PYTHON'],switch['IMAGE'],'-I','-B','-c',CHECK_STOPPED_FORWARD_OUTBOX]
+    out=call(argv,switch['wire'](sorted(original_digests)),20)
+    if out.strip()!=b'ORIGINAL_FORWARD_OUTBOX_UNCHANGED':
+        raise RuntimeError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+
+
 def current_first_publication_precheck(intent,hub):
     """Recheck the original cold target and prove that Mini never saw READY."""
     for name in ('OWNER_R187_ORIGINAL_FORWARD_RECEIPT.json','OWNER_R187_COORDINATED_RESULT.json',
@@ -545,12 +606,16 @@ def adopt(*,continuation=False):
             elif refresh is not None:
                 confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_until-time.monotonic()))
                 switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
-                outbox_preimage={}
+                switch_report=emit
                 if pre_ready_resume:
-                    outbox_preimage['original_forward_digests']={row['digest']
-                        for row in check['forward_outbox_before']['rows']}
+                    before={row['digest'] for row in check['forward_outbox_before']['rows']}
+
+                    def switch_report(line):
+                        emit(line)
+                        if json.loads(line).get('phase')=='OLD_CORE_STOPPED':
+                            check_stopped_forward_outbox(switch,refresh['profile'],before)
                 result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
-                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit,**outbox_preimage)
+                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=switch_report)
             else:
                 result=(check['mini']if published else mini['repair'](check['mini'],emit=emit)if continuation else
                     mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))

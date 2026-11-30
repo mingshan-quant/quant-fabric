@@ -719,15 +719,62 @@ class CurrentPredecessor(unittest.TestCase):
         self.assertIn("'_EXPECTED_FIRST_PUBLICATION': True",command)
         self.assertIn(repr(pin),command)
 
+    def stopped_outbox_case(self):
+        switch=load('R187_MINI_OWNER_SWITCH_DRAFT')
+        coordinator=load('OWNER_R187_COORDINATED_ADOPT')
+        local=self.h.WORK
+        old,new=local/'old-cfg',local/'new-cfg'
+        old.mkdir();new.mkdir()
+        dest='/qf/runtime/outbox'
+        config={'mount_contract':{dest:[switch.DATA_VOLUME,True]},'mount_subpaths':{dest:'runtime/outbox'}}
+        raw=switch.wire(config)
+        for folder in (old,new):(folder/'RESIDENT_FIXED.json').write_bytes(raw)
+        pin=switch.sha(raw)
+        stopped={'State':{'Status':'exited','ExitCode':0,'Running':False},
+            'HostConfig':{'Mounts':[{'Target':dest,'Source':switch.DATA_VOLUME,'Type':'volume',
+                'VolumeOptions':{'Subpath':'runtime/outbox'}}]},
+            'Mounts':[{'Destination':dest,'Name':switch.DATA_VOLUME,'Type':'volume','RW':True}]}
+        bindings=(old,new,'old','new',pin,'policy',pin)
+        return switch,coordinator,bindings,stopped,dest
+
+    def test_stopped_outbox_reads_the_actual_pinned_volume_and_rejects_ambiguous_mounts(self):
+        switch,local,bindings,stopped,dest=self.stopped_outbox_case()
+        read=Mock(side_effect=[switch.wire([{'Name':switch.DATA_VOLUME}]),
+                              b'ORIGINAL_FORWARD_OUTBOX_UNCHANGED\n'])
+        with patch.object(switch,'_switch_bindings',return_value=bindings), \
+             patch.object(switch,'inspect',side_effect=lambda cid:stopped if cid=='old'else{'State':{'Status':'created'}}), \
+             patch.object(switch,'call',read):
+            local.check_stopped_forward_outbox(vars(switch),{}, {'f'*64})
+            first,second=read.call_args_list
+            self.assertEqual(first.args[0],switch.DOCKER+['volume','inspect',switch.DATA_VOLUME])
+            args,data,seconds=second.args
+            self.assertEqual(args[args.index('--network')+1],'none')
+            self.assertEqual(args[args.index('--pull')+1],'never')
+            self.assertEqual(args[args.index('--cap-drop')+1],'ALL')
+            self.assertIn('--read-only',args)
+            self.assertEqual(args[args.index('--mount')+1],
+                'type=volume,src='+switch.DATA_VOLUME+',dst=/outbox,volume-subpath=runtime/outbox,readonly')
+            self.assertEqual(json.loads(data),['f'*64])
+            self.assertEqual(seconds,20)
+            read.reset_mock()
+            declared=stopped['HostConfig']['Mounts'][0]
+            for changed in ('/absolute','runtime/../elsewhere','runtime/other',''):
+                with self.subTest(subpath=changed):
+                    declared['VolumeOptions']['Subpath']=changed
+                    with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_OUTBOX_MOUNT_CHANGED_INSPECT'):
+                        local.check_stopped_forward_outbox(vars(switch),{}, set())
+            declared['VolumeOptions']['Subpath']='runtime/outbox'
+            (bindings[1]/'RESIDENT_FIXED.json').write_text('{}')
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_OUTBOX_CONFIG_CHANGED_INSPECT'):
+                local.check_stopped_forward_outbox(vars(switch),{}, set())
+            read.assert_not_called()
+
     def test_mini_rejects_a_forward_row_written_during_old_core_exit_before_any_new_write(self):
         import base64
         import plistlib
         import sys
-        switch=load('R187_MINI_OWNER_SWITCH_DRAFT')
+        switch,coordinator,bind,stopped,_=self.stopped_outbox_case()
         local=self.h.WORK
-        source,target=local/'legacy',local/'candidate'
-        target.mkdir()
-        (target/'RESIDENT_FIXED.json').write_text('{}')
         switch.PLIST=local/'test.plist'
         switch.PLIST.write_bytes(plistlib.dumps({'ProgramArguments':['synthetic']}))
         original=switch.wire(dict(schema_version=1,pause_new=False,pause_upload=False))
@@ -738,37 +785,66 @@ class CurrentPredecessor(unittest.TestCase):
         outbox=local/'outbox'
         outbox.mkdir()
         operations=[]
-        def call(argv):
+        def call(argv,data=None,timeout=30):
             if 'bootout' in argv:
                 operations.append('old-detached')
             elif '--signal=TERM' in argv:
                 operations.append('late-old-write')
                 (outbox/'research-01-forward-late.queued').write_text(json.dumps({'manifest_sha256':'2'*64}))
+            elif argv[-3:-1]==['volume','inspect']:
+                return switch.wire([{'Name':switch.DATA_VOLUME}])
+            elif '--read-only' in argv:
+                operations.append('cold-outbox-checked')
+                code=argv[-1].replace("Path('/outbox')",f"Path({str(outbox)!r})")
+                result=subprocess.run([sys.executable,'-I','-B','-c',code],input=data,capture_output=True)
+                if result.returncode:
+                    raise RuntimeError(result.stderr.decode())
+                return result.stdout
             else:
                 self.fail(f'unexpected live action: {argv}')
-        def verify(cfg,expected):
-            operations.append('cold-outbox-checked')
-            code=switch.CHECK_STOPPED_FORWARD_OUTBOX.replace("Path('/outbox')",f"Path({str(outbox)!r})")
-            result=subprocess.run([sys.executable,'-I','-B','-c',code],
-                input=json.dumps(sorted(expected)).encode(),capture_output=True)
-            if result.returncode:
-                raise RuntimeError(result.stderr.decode())
         state={'control':base64.b64encode(paused).decode(),'action':'WAIT_PAUSE','active':[],
                'input_active':False,'reservation_intent':None,'research_children':[],'locks':{}}
         held=b'synthetic original root frame'
-        with patch.object(switch,'_switch_bindings',return_value=(source,target,'old','new','cfg','policy',None)), \
+        def guarded_emission(line):
+            if json.loads(line).get('phase')=='OLD_CORE_STOPPED':
+                coordinator.check_stopped_forward_outbox(vars(switch),{}, {'1'*64})
+        with patch.object(switch,'_switch_bindings',return_value=bind), \
              patch.object(switch,'mini_preflight',return_value=before), \
              patch.object(switch,'probe',return_value=state),patch.object(switch,'control'), \
              patch.object(switch,'call',side_effect=call), \
-             patch.object(switch,'inspect',side_effect=lambda cid:{'State':{
-                 'Status':'exited'if cid=='old'else'created','ExitCode':0,'Running':False}}), \
-             patch.object(switch,'check_stopped_forward_outbox',side_effect=verify), \
+             patch.object(switch,'inspect',side_effect=lambda cid:stopped if cid=='old'else{'State':{'Status':'created'}}), \
              patch.object(switch,'target_freeze')as freeze:
             with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT'):
                 switch.mini_switch(before,hub_paused_original=held,confirmed_hub_pause_sha256=switch.sha(held),
-                    emit=lambda _:None,original_forward_digests={'1'*64})
+                    emit=guarded_emission)
             freeze.assert_not_called()
         self.assertEqual(operations,['old-detached','late-old-write','cold-outbox-checked'])
+
+    def test_cache_write_success_after_time_reserve_expires_remains_unknown_without_ready(self):
+        g,pin,meta,p0=self.pre_ready_resume_context()
+        raw=b'original frozen capture'
+        baseline=datetime.now(timezone.utc)
+        class Clock(datetime):
+            now_at=baseline
+            @classmethod
+            def now(cls,tz=None):
+                return cls.now_at
+        fee=dict(sha256=self.h.sha(raw),valid_until=(baseline+timedelta(seconds=90)).isoformat())
+        p0['_current_fee_capture']={'raw':raw,'packet':{'valid_until':fee['valid_until']}}
+        def slow(captured):
+            self.assertIs(captured,p0['_current_fee_capture'])
+            Clock.now_at=baseline+timedelta(seconds=35)
+            return 'RECEIVED'
+        p0['_current_fee_provider']=Mock(publish=Mock(side_effect=slow))
+        g['current_execution_commission']=Mock(return_value=fee)
+        with patch.object(self.h,'datetime',Clock):
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY'):
+                self.h.publish_current_ready(g,p0)
+        p0['_current_fee_provider'].publish.assert_called_once()
+        self.assertTrue((self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT).exists())
+        self.assertFalse((self.h.WORK/self.h.CURRENT_PUBLICATION_READY).exists())
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_FIRST_PUBLICATION_RESULT_UNKNOWN_INSPECT'):
+            self.h.current_held_publication(g,meta,pin)
 
     def test_initial_local_call_passes_its_fresh_preview_hash_to_the_original_adopt(self):
         local=load('OWNER_R187_COORDINATED_ADOPT');local.OUT=self.h.WORK
