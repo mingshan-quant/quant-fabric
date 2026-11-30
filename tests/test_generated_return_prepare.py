@@ -59,13 +59,26 @@ class GeneratedReturnPrepare(unittest.TestCase):
         self.assert_rejected_before_signing('prepare_return_current_registration')
 
     def test_signed_recovery_preserves_receipt_and_refreshes_paper_fees_only_when_due(self):
+        self.check_recovery_fee('PREPARED_SIGNED_RECOVERY', [], 'FORWARD_PACKAGE_UNKNOWN')
+
+    def test_expired_unsigned_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
+        self.check_recovery_fee('EXPIRED_UNSIGNED', ['return_prepare_checkpoint_expired'], 'EXPIRED_UNSIGNED')
+
+    def test_delivery_inspect_keeps_original_state_and_refreshes_paper_fees_only_when_due(self):
+        self.check_recovery_fee('NEEDS_EVIDENCE', ['return_prepare_original_delivery_inspect'], 'NEEDS_EVIDENCE')
+
+    def check_recovery_fee(self, state, missing, expected_state):
         import base64
         pairs = ['ETH/USDT:USDT']
         scope = dict(account_scope=['LIVE','binance','fixture'], reader_source_commit='0'*40)
         S.atomic(self.root/'handoff/HANDOFF.json', {'producer_id':'research-01'})
         S.atomic(self.root/'config/forward_prepare.json', dict(self.inputs, execution_commission_read=scope))
-        recovered = dict(state='PREPARED_SIGNED_RECOVERY', missing=[], rule_inputs={'pairs':pairs},
-                         publish_kwargs={'package_id':'original'}, reused=True)
+        stamp = '2026-11-30T18:00:00Z'
+        end = '2026-11-30T18:30:00Z'
+        signed = state == 'PREPARED_SIGNED_RECOVERY'
+        recovered = dict(state=state, missing=missing, rule_inputs={
+            'pairs':pairs, 'sampling_window':{'start':stamp,'end':end}},
+            publish_kwargs={'package_id':'original'} if signed else None, reused=signed)
         calls = []
 
         def recover(*args, **kwargs):
@@ -73,33 +86,44 @@ class GeneratedReturnPrepare(unittest.TestCase):
             calls.append('recover')
             return dict(status='UNKNOWN', package_id='original')
 
-        stamp = '2026-11-30T18:00:00Z'
         raw = S.canonical(dict(symbol='ETHUSDT', makerCommissionRate='0.0002', takerCommissionRate='0.0005'))
         ref = dict(endpoint='/fapi/v1/commissionRate', received_at=stamp, bytes=len(raw),
                    sha256=S.digest(raw), body_base64=base64.b64encode(raw).decode())
         packet = S.canonical(dict(schema_version=1, producer_id='research-01', original_sources=[ref],
                                   valid_until='2026-11-30T18:10:00Z', **scope))
 
+        renewed = S.canonical(dict(json.loads(packet), valid_until='2026-11-30T18:20:00Z'))
+
+        def prepare(*args, **kwargs):
+            calls.append('classify')
+            return recovered
+
         def read(path, *, proof, **kw):
             self.assertEqual(path, '/api/research/status')
             calls.append('read')
-            if calls.count('read') > 1:
+            if calls.count('read') > 2:
                 raise OSError('fixture offline')
-            row = dict(state='AVAILABLE', bytes=len(packet), sha256=S.digest(packet),
-                       body_base64=base64.b64encode(packet).decode())
+            current = packet if calls.count('read') == 1 else renewed
+            row = dict(state='AVAILABLE', bytes=len(current), sha256=S.digest(current),
+                       body_base64=base64.b64encode(current).decode())
             wire = S.canonical(dict(producer_id='research-01', execution_commission=row))
             proof.update(http_content_encoding='identity', http_wire_body_base64=base64.b64encode(wire).decode())
             return wire
 
-        with patch('forward_paper_prepare.prepare', return_value=recovered), \
+        with patch('forward_paper_prepare.prepare', side_effect=prepare), \
                 patch('pack_new.publish_frozen', side_effect=recover), patch.object(H, 'native_signed_get', side_effect=read):
-            for now in [stamp, stamp, '2026-11-30T18:11:00Z', '2026-11-30T18:11:01Z']:
-                with patch.object(S, 'now', return_value=now):
+            for now, due, error in [
+                    ('2026-11-30T17:59:59Z', False, None), (stamp, True, None), (stamp, False, None),
+                    ('2026-11-30T18:11:00Z', True, None), ('2026-11-30T18:21:00Z', True, 'fixture offline'),
+                    ('2026-11-30T18:21:01Z', False, 'native_current_commission_backoff'), (end, False, None)]:
+                with self.subTest(now=now), patch.object(S, 'now', return_value=now):
+                    before = len(calls)
                     result = H.native_prepare_forward_paper(self.root, signer=object())
-                self.assertEqual(result['state'], 'FORWARD_PACKAGE_UNKNOWN')
-            self.assertEqual(calls, ['recover','read','recover','recover','read','recover'])
-            self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(), packet)
-            self.assertEqual(result['commission_refresh_error'], 'native_current_commission_backoff')
+                    self.assertEqual(result['state'], expected_state)
+                    self.assertEqual(result['missing'], missing)
+                    self.assertEqual(calls[before:], ['classify'] + (['recover'] if signed else []) + (['read'] if due else []))
+                    self.assertEqual(result.get('commission_refresh_error'), error)
+            self.assertEqual((self.root/'state/paper_execution_commission/CURRENT.json').read_bytes(), renewed)
 
     def test_pin_is_verified_before_reading_paper_or_contacting_fee_provider(self):
         self.inputs['generated_return_selection']['prereg_sha256'] = '0'*64

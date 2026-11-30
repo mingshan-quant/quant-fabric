@@ -1001,11 +1001,16 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
             prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None)
             if 'rule_inputs' in prepared:
                 report['rule_inputs']=prepared['rule_inputs']
-            recovered = publish(prepared)
-            if recovered is not None and prepared['state'] == 'PREPARED_SIGNED_RECOVERY':
-                # The journaled package has priority. Paper still needs current rates after recovery.
+            publish(prepared)
+            # Only a verified registration can refresh paper fees after an original delivery decision.
+            paper = prepared.get('rule_inputs')
+            if signer is not None and paper is not None and (
+                    prepared['state'] in ('PREPARED_SIGNED_RECOVERY', 'EXPIRED_UNSIGNED')
+                    or prepared['missing'] == ['return_prepare_original_delivery_inspect']):
                 try:
-                    refresh_quote(prepared['rule_inputs']['pairs'])
+                    window = paper['sampling_window']
+                    if P.E._time(window['start']) <= P.E._time(S.now()) < P.E._time(window['end']):
+                        refresh_quote(paper['pairs'])
                 except Exception as error:
                     report['commission_refresh_error'] = type(error).__name__
             return report

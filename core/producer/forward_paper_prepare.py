@@ -298,8 +298,15 @@ def prepare_generated_return_inputs(root, selection, *, ledger_path, execution_p
         from generated_return_package import prepare_package
         # The original receipt remains usable if a later fee quote is unavailable.
         # Recover-only never signs a second package or recreates missing evidence.
-        recovered = prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,
-                                    risk_settings,recover_only=True)
+        try:
+            recovered = prepare_package(root,raw,originals,inputs,probe,commission_scope,package_version,
+                                        risk_settings,recover_only=True)
+        except E.MissingOriginal as error:
+            if str(error) != 'return_prepare_original_delivery_inspect':
+                raise
+            # The unresolved delivery holds the package. The paper still owns its registered fee scope.
+            return dict(state='NEEDS_EVIDENCE', missing=[str(error)], packages=0, publish_kwargs=None,
+                        rule_inputs=inputs)
         if recovered is not None:
             return recovered
     if (commission_scope is not None and refresh_quote is not None
