@@ -415,6 +415,27 @@ class Load(unittest.TestCase):
         result = json.loads(out.getvalue())
         self.assertEqual(result["family_null"], {"state": "NOT_SCORED", "planned_draws": 199})
 
+    def test_runner_refuses_an_active_reservation_change_before_reading_history(self):
+        from unittest import mock
+        import continuing_plan as plans
+        import run_closed_day_panel as runner
+
+        cli = ["run_closed_day_panel", "--policy", str(self.root.parent / "PANEL.json"),
+               "--root", str(self.root), "--day", "2025-01-15", "--start", "2025-01-10",
+               "--bind-active-reservations", "--symbols", "AAAUSDT"]
+        active = mock.Mock(buffer=io.BytesIO(b'{}'))
+        out = io.StringIO()
+        with (mock.patch.object(sys, "argv", cli), mock.patch.object(sys, "stdin", active),
+              mock.patch.object(plans, "node_research", return_value={"value": "bound"}),
+              mock.patch.object(plans, "research_reserved_windows", side_effect=[{"old": (1, 2)}, {"new": (1, 3)}]),
+              mock.patch.object(L, "main") as reader, redirect_stdout(out)):
+            runner.main()
+        reader.assert_not_called()
+        self.assertEqual(json.loads(out.getvalue()), {
+            "status": "WAIT_RESEARCH_CONFIGURATION",
+            "reason": "ACTIVE_RESEARCH_RESERVATIONS_CHANGED",
+        })
+
     def test_cli_screens_the_root_and_reports_the_denominator(self):
         import contextlib, json
         self.collect_all()

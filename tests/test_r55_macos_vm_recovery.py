@@ -47,7 +47,7 @@ class ClosedDayReceipt(unittest.TestCase):
    root.mkdir(parents=True)
    panel=H.ClosedDayPanel.__new__(H.ClosedDayPanel)
    panel.identity='f'*64;panel.root=root;panel.bundle=base;panel.policy=base/'policy.json'
-   panel.permitted=lambda:True;panel.verify=lambda:None;panel.config_current=lambda:True
+   panel.permitted=lambda:True;panel.verify=lambda:None;panel.active_config=lambda:b'{}'
    reply=SimpleNamespace(returncode=0,stdout=H.wire(dict(status='WAIT_WARMUP',load={
     'source':'PUBLISHED_CLOSED_UTC_DAYS','qualification':'NOT_GRANTED','reserved_checked':True})))
    day={'day':'2026-11-28'};feed={'start_utc':'2026-11-28','symbols':['ETHUSDT']}
@@ -55,10 +55,30 @@ class ClosedDayReceipt(unittest.TestCase):
     first=panel.observe(day,feed)
     self.assertEqual(first,panel.observe(day,feed))
     child.assert_called_once()
+    self.assertEqual(child.call_args.kwargs['input'],b'{}')
    leaf=Path(first['receipt'])
    expected=H.sha(H.wire(dict(day=day['day'],scope_sha256=panel.identity,feed_sha256=H.sha(H.wire(feed)))))
    self.assertEqual(leaf.relative_to(root).parts,('closed-day-screens',expected+'.json'))
    self.assertEqual(H.sha(leaf.read_bytes()),first['receipt_sha256'])
+   self.assertEqual(json.loads(leaf.read_bytes())['active_research_config_sha256'],H.sha(b'{}'))
+
+ def test_active_config_follows_the_one_persistent_research_writer(self):
+  panel=H.ClosedDayPanel.__new__(H.ClosedDayPanel)
+  panel.volume='qf-r-original-ledger'
+  running=('a'*64+'\n').encode()
+  mounts=[{'Destination':'/qf/runtime/'+target,'Type':'volume','Name':panel.volume,'RW':True}
+          for target in ('state','records')]
+  mounts.append({'Destination':'/qf/runtime/config','Type':'volume','Name':'qf-r-next-profile','RW':False})
+
+  def run(ids, paths):
+   reply=lambda raw:SimpleNamespace(returncode=0,stdout=raw)
+   with patch.object(panel,'call',create=True,side_effect=[reply(ids),reply(H.wire(paths)),reply(b'{}')]) as call:
+    result=panel.active_config()
+    return result,call.call_count
+
+  self.assertEqual(run(running,mounts),(b'{}',3))
+  self.assertEqual(run(running+('b'*64+'\n').encode(),mounts),(None,1))
+  self.assertEqual(run(running,mounts[1:]),(None,2))
 
 
 class PublicArchive(unittest.TestCase):
