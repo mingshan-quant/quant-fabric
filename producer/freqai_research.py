@@ -1099,6 +1099,7 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
         journal_rows = _core_supply(root).journal_rows
     path = Path(root) / "records/qfthin_research.jsonl"
     records = {}
+    recorded_recipes = {}
     if not path.exists():
         raise ValueError("offline_experiment_not_registered")
     transitions = {"READY": {"RUNNING"}, "RUNNING": {"RESULT", "FAILED"}, "RESULT": {"DECIDED"}}
@@ -1118,9 +1119,10 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
                 raise ValueError("offline_registration_state")
             records[name] = dict(origin=row, latest=row, result=None)
         else:
+            recorded = recorded_recipes.setdefault(name, body.get("recipe_key"))
             if (body.get("state") not in transitions.get(previous["latest"]["result"]["state"], set())
                     or body.get("registration_record_id") != previous["origin"]["record_id"]
-                    or body.get("recipe_key") != _offline_spec_key(previous["origin"]["result"]["spec"])):
+                    or body.get("recipe_key") != recorded):
                 raise ValueError("offline_journal_transition")
             previous["latest"] = row
             if body["state"] == "RESULT":
@@ -1129,13 +1131,20 @@ def _offline_records(root, experiment_ids, *, journal_rows=None, duplicate_rows=
                 raise ValueError("offline_decision_result")
     if set(records) != set(experiment_ids):
         raise ValueError("offline_experiment_not_registered")
+    # Read the pinned recipe once for each requested chain, after all its
+    # transitions have agreed on the recorded identity.
+    keys = {}
+    for name, record in records.items():
+        key = _offline_spec_key(record["origin"]["result"]["spec"])
+        if name in recorded_recipes and key != recorded_recipes[name]:
+            raise ValueError("offline_journal_transition")
+        keys[key] = name
     isolated = dict(count=0, examples=[])
     if selection_only and all(v["latest"]["result"]["state"] in ("DECIDED", "FAILED") for v in records.values()):
         # The verified terminal chains offer no work to select. Active pages
         # and parent-decision checks still compare against the whole journal.
         return records, isolated
     # Scan all registrations, retaining only the at-most-eight requested keys.
-    keys = {_offline_spec_key(v["origin"]["result"]["spec"]):n for n,v in records.items()}
     if len(keys) != len(records):
         raise ValueError("offline_duplicate_recipe")
     seen_keys = set()

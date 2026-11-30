@@ -697,6 +697,28 @@ class OfflineBatch(unittest.TestCase):
             reason="offline_recipe_already_registered"), observations)
         self.assertEqual(self.rows(), before)
 
+    def test_terminal_chain_verifies_one_recipe_and_rejects_a_different_binding(self):
+        self.register("original")
+        F.run_registered_batch(self.root, ["original"])
+        with patch.object(F, "_offline_spec_key", wraps=F._offline_spec_key) as verify:
+            records, _ = F._offline_records(self.root, ["original"], selection_only=True)
+        self.assertEqual(records["original"]["latest"]["result"]["state"], "DECIDED")
+        verify.assert_called_once()
+
+        rows = self.rows()
+        previous = rows[0]["record_id"]
+        for row in rows[1:]:
+            row["correction_of"] = previous
+            row["result"]["recipe_key"] = "0" * 64
+            if row["result"]["state"] == "DECIDED":
+                row["result"]["result_record_id"] = previous
+            row["record_id"] = F.digest({key: value for key, value in row.items() if key != "record_id"})
+            previous = row["record_id"]
+        journal = self.root / "records/qfthin_research.jsonl"
+        journal.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        with self.assertRaisesRegex(ValueError, "offline_journal_transition"):
+            F._offline_records(self.root, ["original"], selection_only=True)
+
     def test_selector_retains_named_conflicts_in_large_mixed_journal(self):
         self.register("conflicted")
         blocked_spec = self.spec("BNB/USDT:USDT")
