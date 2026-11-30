@@ -147,7 +147,7 @@ def observe_backtests(path, binding):
         raise ValueError("observation_sdk_not_verified")
     names = ("backtest", "_get_ohlcv_as_lists", "time_pair_generator", "backtest_loop",
              "_enter_trade", "_collate_rejected", "check_order_cancel", "check_order_replace",
-             "cancel_open_orders", "handle_left_open")
+             "cancel_open_orders", "handle_left_open", "_time_pair_generator_det", "check_for_trade_entry")
     originals = {name: getattr(B.Backtesting, name) for name in names}
     pair_lock_descriptor = vars(B.PairLocks)["is_pair_locked"]
     is_pair_locked = B.PairLocks.is_pair_locked
@@ -168,6 +168,21 @@ def observe_backtests(path, binding):
             if not terminal:
                 digest.update(raw)
                 count += 1
+
+        def opportunity_point(at):
+            evidence = {}
+            if active["entry_evaluations"]:
+                evidence["entry_evaluations"] = active["entry_evaluations"]
+                active["entry_evaluations"] = []
+            if active.get("pool_at") == at:
+                membership = active["pool_membership"]
+                if membership != active.get("published_membership"):
+                    active["published_membership"] = membership
+                    active["pool_revision"] += 1
+                    evidence["entry_pool_members"] = list(membership[0])
+                    evidence["managed_outside_entry_pool"] = list(membership[1])
+                evidence["entry_pool_revision"] = active["pool_revision"]
+            return evidence
 
         def snapshot(engine, at, phase, balance=None, *, entry_terminations=()):
             closed = Decimal(_number(LocalTrade.bt_total_profit))
@@ -209,7 +224,7 @@ def observe_backtests(path, binding):
                         gaps.append("FINAL_BALANCE_DISAGREEMENT")
                 equity = Decimal(_number(balance))
             emit(dict(kind="POINT", at=_at(at), phase=phase, equity_usdt=UNKNOWN if gaps else str(equity),
-                closed_profit_usdt=str(closed), positions=positions, gaps=sorted(set(gaps)),
+                closed_profit_usdt=str(closed), positions=positions, gaps=sorted(set(gaps)), **opportunity_point(at),
                 **({"entry_order_terminations": entry_terminations} if entry_terminations else {})))
 
         def backtest(engine, processed, start_date, end_date):
@@ -224,7 +239,7 @@ def observe_backtests(path, binding):
                     or cfg.get("dry_run") is not True):
                 raise ValueError("observation_linear_isolated_test_required")
             active = dict(capital=Decimal(_number(capital)), data={}, cursors={},
-                          end_date=end_date, entry_terminations=[])
+                          end_date=end_date, entry_terminations=[], entry_evaluations=[], pool_revision=0)
             emit(dict(kind="HEADER", schema_version=1, engine=freqtrade.__version__, binding=binding,
                 start=_at(start_date), end=_at(end_date), step_seconds=int(engine.timeframe_td.total_seconds()),
                 capital_basis="ALL_COMMITTED_ACCOUNT_CAPITAL", initial_capital_usdt=_number(capital),
@@ -260,6 +275,38 @@ def observe_backtests(path, binding):
                             basis='SHIFTED_PREVIOUS_CLOSED_CANDLE'))
             return data
 
+        def detail_ticks(engine, current_time, pairs):
+            # The SDK has already refreshed the pair list here. Open trades can
+            # also be visited outside that list. Record both observed inputs.
+            if active is None:
+                yield from originals["_time_pair_generator_det"](engine, current_time, pairs)
+                return
+            frame = {}
+            pool = tuple(pairs)
+            outside = tuple(sorted({trade.pair for trade in LocalTrade.bt_trades_open}.difference(pool)))
+            active.update(pool_at=current_time, pool_membership=(pool, outside))
+            for tick in originals["_time_pair_generator_det"](engine, current_time, pairs):
+                at, is_first, _, _, pair = tick
+                active["evaluation_tick"] = (engine, current_time, pair) if is_first else None
+                active["frame_origins"] = frame
+                try:
+                    yield tick
+                finally:
+                    active["evaluation_tick"] = None
+
+        def evaluate_entry(engine, row):
+            direction = originals["check_for_trade_entry"](engine, row)
+            tick = active.get("evaluation_tick") if active is not None else None
+            if (tick is not None and tick[0] is engine
+                    and _getframe(1).f_code is originals["time_pair_generator"].__code__
+                    and (row[B.LONG_IDX] == 1 or row[B.SHORT_IDX] == 1)):
+                _, frame_at, pair = tick
+                origin = dict(pair=pair, parent_at=_at(row[B.DATE_IDX]), frame_at=_at(frame_at),
+                              direction=direction)
+                active["frame_origins"][pair] = origin
+                active["entry_evaluations"].append(origin)
+            return direction
+
         def generator(engine, *args, **kwargs):
             previous = None
             for value in originals["time_pair_generator"](engine, *args, **kwargs):
@@ -267,7 +314,12 @@ def observe_backtests(path, binding):
                 if at != previous:
                     snapshot(engine, at, "BEFORE_BAR")
                     previous = at
-                yield value
+                active["loop_tick"] = (engine, at, value[1], value[2],
+                                       active.get("frame_origins", {}).get(value[1]))
+                try:
+                    yield value
+                finally:
+                    active["loop_tick"] = None
 
         def entry_events(engine, pair, row):
             if (entry_context is not None and entry_context[0] is engine
@@ -371,7 +423,11 @@ def observe_backtests(path, binding):
             if trade_dir is not None or before != after or terminations:
                 lock_check = ("NOT_REACHED" if not checks else "LOCKED" if checks == [True]
                               else "CLEAR" if checks == [False] else UNKNOWN)
+                tick = active.get("loop_tick")
+                origin = (tick[4] if tick and tick[0] is engine and tick[1] == current_time
+                          and tick[2] == pair and tick[3] is row else None)
                 emit(dict(kind="OUTCOME", pair=pair, at=_at(current_time), direction=trade_dir,
+                    entry_decision_origin=origin or UNKNOWN,
                     entry_events=events, entry_gate={"pair_lock_check": lock_check, "position_stacking": stacking},
                     can_enter=can_enter, order_state_changed=before != after,
                     new_order_ids=[list(key) for key in after.keys()-before.keys()],
@@ -386,7 +442,7 @@ def observe_backtests(path, binding):
         try:
             for name, method in zip(names, (backtest, ohlcv, generator, loop, enter_trade, collate_rejected,
                                             check_order_cancel, check_order_replace, cancel_open_orders,
-                                            handle_left_open)):
+                                            handle_left_open, detail_ticks, evaluate_entry)):
                 setattr(B.Backtesting, name, method)
             B.PairLocks.is_pair_locked = staticmethod(observe_pair_lock)
             yield
