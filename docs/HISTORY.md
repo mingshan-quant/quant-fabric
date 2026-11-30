@@ -41,3 +41,4 @@
 - [11/29 原话与经验迁出后的 Drive 清退回执](https://github.com/aba415319ming/quant-fabric/issues/233#issuecomment-7254240582)
 - 11/30 [研究出题、组合与互督换卷的决定](https://github.com/aba415319ming/quant-fabric/pull/903) · [历史留出核查与前瞻验证](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7281375719)
 - [11月互督记录](https://github.com/aba415319ming/quant-fabric/issues/228) · [12月开卷时承接的未决项](https://github.com/aba415319ming/quant-fabric/issues/949)
+- [11月互督卷全文审读范围与回路纠错的原件索引](https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-7284885448)
