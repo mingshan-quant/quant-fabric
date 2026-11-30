@@ -140,6 +140,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(resumed.reserve_signal(*args, now=NOW), (False, "signal_already_attempted"))
 
     def test_native_order_id_and_signal_binding(self):
+        self.binding["mode"] = "DRYRUN"
         token = self.guard.context.set({"signal_at": "2026-10-22T23:59:00Z", "kind": "ENTRY"})
         self.guard.note_order({"pair": "BNB/USDT:USDT"}, {"id": "dry_run_buy_test"})
         self.guard.context.reset(token)
