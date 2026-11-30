@@ -29,6 +29,9 @@ State (receipts by temp file + fsync + rename, appends under an exclusive flock;
                      line. Read it only through current_handoff(), which recomputes and refuses a stale file, so a
                      block that a later, larger m pushed out is never handed on (Main 7270139360 #1).
 * survivors.jsonl    history: every block that was ever inside the set, append-only; not the hand-off.
+* pending_attempt.json binds the one started attempt to the locked log prefix before evaluation. Recovery
+                     records an uncommitted attempt as ERROR/INTERRUPTED, with no p or effective IDs and
+                     unknown CPU. An already committed attempt only needs cleanup; it is never counted twice.
 DONE is never rerun. It includes a run whose observed statistic is complete and whose incomplete null
 cannot pass even at its lower bound. These runs preserve UNKNOWN and contribute no effective IDs.
 Other UNKNOWN verdicts wait as VERDICT_UNKNOWN. Both kinds stay in the FDR denominator with no p.
@@ -74,12 +77,17 @@ the hand-off list: the BY set is nearly always empty, so by_survivor would leave
 The one addition to rank_pool is the
 exploration floor: a family holding fewer than --explore-floor * n of the first n blocks (default 0.15 /
 families) is served before the ranking continues. Inside a family, newest window first.
+An interrupted attempt has no recoverable process clock. Its arm remains on pilot while that cost gap is
+unresolved; a later successful retry cannot turn the missing cost into zero. The retry uses the existing
+error budget and preserves the original scientific family and its first screened plan.
 """
 
 import argparse
 import fcntl
 import json
 import os
+import re
+import stat
 import statistics
 import sys
 import time
@@ -107,6 +115,7 @@ CLUSTERS = dict(xs_grid="WEEKLY_PNL_CLUSTERS", alpha="ACCEPTED_EXPRESSIONS", add
 WAITS = {"WAIT_SYMBOLS": "SYMBOLS", "WAIT_WARMUP": "WARMUP", "WAIT_POOL_BELOW_MIN_N": "POOL_BELOW_MIN_N"}
 COUNTS = ("coordinates", "effective_tests", "net_new_effective", "independent_clusters", "survivors_fdr")
 EXACT_FUNDING_MARKS = "EXACT_SETTLEMENT_INDEX"
+PENDING_ATTEMPT = "pending_attempt.json"
 _clock = time.perf_counter
 
 
@@ -197,6 +206,83 @@ def append(path, rows):
         fh.write("".join(P.canonical(r).decode() + "\n" for r in rows))
         fh.flush()
         os.fsync(fh.fileno())
+
+
+def start_attempt(state, block, index, reserved):
+    """The caller holds the existing state lock; a missing terminal is never silent."""
+    path = state / PENDING_ATTEMPT
+    if path.exists():
+        raise ValueError("block_pending_requires_recovery")
+    raw = read_log_bytes(state / "blocks.jsonl")
+    decode_log(raw, state / "blocks.jsonl")
+    value = dict(schema=SCHEMA + "_ATTEMPT", **block, input_fingerprint=inputs_of(index, block["spec"], reserved)[0],
+                 started_utc=_utc(), pid=os.getpid(), log_prefix_bytes=len(raw), log_prefix_sha256=P.digest(raw))
+    value["attempt_id"] = _sha(value)
+    P.atomic(path, value)
+    return value
+
+
+def pending_attempt(state, raw):
+    """Validate the original key and prefix, including commit-before-cleanup recovery."""
+    path = state / PENDING_ATTEMPT
+    if not path.exists():
+        return None, []
+    try:
+        value = json.loads(path.read_bytes())
+        fields = {"schema", "block_id", "spec", "input_fingerprint", "started_utc", "pid",
+                  "log_prefix_bytes", "log_prefix_sha256", "attempt_id"}
+        if (type(value) is not dict or set(value) != fields or value["schema"] != SCHEMA + "_ATTEMPT"
+                or type(value["spec"]) is not dict or value["block_id"] != _sha(value["spec"])
+                or value["attempt_id"] != _sha({k: v for k, v in value.items() if k != "attempt_id"})
+                or type(value["pid"]) is not int or value["pid"] <= 0
+                or type(value["log_prefix_bytes"]) is not int or not 0 <= value["log_prefix_bytes"] <= len(raw)):
+            raise ValueError("identity")
+        start = datetime.fromisoformat(value["started_utc"].replace("Z", "+00:00"))
+        if start.tzinfo is None:
+            raise ValueError("clock")
+        prefix, tail = raw[:value["log_prefix_bytes"]], raw[value["log_prefix_bytes"]:]
+        if P.digest(prefix) != value["log_prefix_sha256"]:
+            raise ValueError("prefix")
+        prior = decode_log(prefix, path)
+        selected = family_results(prior).get(family_test_id(value["spec"]))
+        if selected is not None and selected["status"] == "DONE":
+            raise ValueError("completed_family")
+        rows = decode_log(tail, path)
+        meta = {k: v for k, v in value.items() if k != "spec"}
+        if rows and (len(rows) != 1 or rows[0].get("attempt_start") != meta
+                     or rows[0].get("block_id") != value["block_id"] or rows[0].get("spec") != value["spec"]):
+            raise ValueError("terminal")
+        if rows:
+            bound_receipt_bytes(state, rows[0])
+        return value, rows
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise ValueError("block_pending_invalid:" + str(error)) from error
+
+
+def finish_attempt(state, value):
+    pending, rows = pending_attempt(state, read_log_bytes(state / "blocks.jsonl"))
+    if pending != value or len(rows) != 1:
+        raise ValueError("block_pending_terminal_missing")
+    (state / PENDING_ATTEMPT).unlink()
+
+
+def recover_attempt(state, lines):
+    value, rows = pending_attempt(state, read_log_bytes(state / "blocks.jsonl"))
+    if value is None:
+        return lines
+    if not rows:
+        # Process clocks cannot be subtracted across processes. Do not invent a p,
+        # a scientific failure, elapsed CPU, or an end time for the interrupted work.
+        attempt = (value["input_fingerprint"], "ERROR", None, "INTERRUPTED",
+                   dict(tool=dict(status="INTERRUPTED", process_cpu_seconds="UNKNOWN")))
+        staged_hash = preserve_uncommitted_receipt(state, value)
+        line, _ = commit(state, {k: value[k] for k in ("block_id", "spec")}, attempt, None, lines,
+                         attempt_start=value, uncommitted_receipt_sha256=staged_hash)
+        lines = lines + [line]
+    else:
+        list_survivors(state, lines)         # finish both append-only history and current handoff
+    finish_attempt(state, value)
+    return lines
 
 
 def latest_of(lines):
@@ -403,14 +489,98 @@ def list_survivors(state, lines):
     return len(new)
 
 
+def receipt_name(row):
+    block_id = row["block_id"]
+    if row.get("attempt_outcome") == "INTERRUPTED":
+        return block_id + "." + row["attempt_start"]["attempt_id"] + ".interrupted.json"
+    return block_id + ".json"
+
+
+def uncommitted_receipt_path(state, block_id, attempt):
+    attempt_id = attempt["attempt_id"]
+    if not all(re.fullmatch(r"[0-9a-f]{64}", value) for value in (block_id, attempt_id)):
+        raise ValueError("RECEIPT_UNCOMMITTED_IDENTITY:" + block_id)
+    return state / "receipts" / f"{block_id}.{attempt_id}.uncommitted.json"
+
+
+def read_staged_receipt(path):
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("RECEIPT_UNCOMMITTED_FILE_TYPE:" + path.name)
+    raw = path.read_bytes()
+    value = json.loads(raw)
+    if type(value) is not dict:
+        raise ValueError("RECEIPT_UNCOMMITTED_SCHEMA:" + path.name)
+    return raw, value
+
+
+def check_staged_identity(value, block_id, spec, attempt):
+    if (value.get("schema") != SCHEMA + "_RECEIPT" or value.get("block_id") != block_id
+            or value.get("spec") != spec or value.get("attempt_start") != attempt
+            or value.get("error") == "INTERRUPTED"):
+        raise ValueError("RECEIPT_UNCOMMITTED_IDENTITY:" + block_id)
+
+
+def preserve_uncommitted_receipt(state, pending):
+    """Preserve a staged result before retry can replace the rolling receipt."""
+    block_id, spec = pending["block_id"], pending["spec"]
+    attempt = {k: v for k, v in pending.items() if k != "spec"}
+    saved = uncommitted_receipt_path(state, block_id, attempt)
+    rolling = state / "receipts" / f"{block_id}.json"
+    try:
+        raw, value = read_staged_receipt(rolling)
+    except FileNotFoundError:
+        raw, value = None, {}
+    staged_attempt = value.get("attempt_start")
+    if staged_attempt != attempt:
+        if isinstance(staged_attempt, dict) and staged_attempt.get("attempt_id") == attempt["attempt_id"]:
+            raise ValueError("RECEIPT_UNCOMMITTED_IDENTITY:" + block_id)
+        raw = None
+    try:
+        saved_raw, saved_value = read_staged_receipt(saved)
+    except FileNotFoundError:
+        if raw is None:
+            return None
+        check_staged_identity(value, block_id, spec, attempt)
+        if P.canonical(value) + b"\n" != raw:
+            raise ValueError("RECEIPT_UNCOMMITTED_NONCANONICAL:" + block_id)
+        P.atomic(saved, value)
+        return P.digest(raw)
+    check_staged_identity(saved_value, block_id, spec, attempt)
+    if raw != saved_raw:
+        raise ValueError("RECEIPT_UNCOMMITTED_CHANGED:" + block_id)
+    P.sync_directory(saved.parent)
+    return P.digest(saved_raw)
+
+
 def bound_receipt_bytes(state, row):
     block_id = row["block_id"]
     try:
-        raw = (state / "receipts" / (block_id + ".json")).read_bytes()
+        raw = (state / "receipts" / receipt_name(row)).read_bytes()
     except FileNotFoundError as error:
         raise ValueError("RECEIPT_MISSING:" + block_id) from error
     if P.digest(raw) != row["receipt_sha256"]:
         raise ValueError("RECEIPT_SHA256_MISMATCH:" + block_id)
+    if "attempt_start" in row:
+        value = json.loads(raw)
+        attempt = row["attempt_start"]
+        if value.get("attempt_start") != attempt:
+            raise ValueError("RECEIPT_ATTEMPT_MISMATCH:" + block_id)
+        staged_hash = row.get("uncommitted_receipt_sha256")
+        if value.get("uncommitted_receipt_sha256") != staged_hash:
+            raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id)
+        if staged_hash is not None:
+            if row.get("attempt_outcome") != "INTERRUPTED":
+                raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id)
+            path = uncommitted_receipt_path(state, block_id, attempt)
+            try:
+                staged_raw, staged = read_staged_receipt(path)
+            except FileNotFoundError as error:
+                raise ValueError("RECEIPT_UNCOMMITTED_MISSING:" + block_id) from error
+            except json.JSONDecodeError as error:
+                raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id) from error
+            if P.digest(staged_raw) != staged_hash:
+                raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id)
+            check_staged_identity(staged, block_id, row["spec"], attempt)
     return raw
 
 
@@ -424,7 +594,8 @@ def credited_ids(state, lines):
     return out
 
 
-def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=None):
+def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=None, attempt_start=None,
+           uncommitted_receipt_sha256=None):
     """ids -> receipt -> line -> survivors -> handoff, in that order; returns (line, survivors appended).
     credited ({id: block_id}, see credited_ids) is updated in place when given."""
     fp, status, reason, error, res = attempt
@@ -434,6 +605,8 @@ def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=Non
     receipt = dict(schema=SCHEMA + "_RECEIPT", **B.SCOPE, block_id=block["block_id"], spec=block["spec"],
                    status=status, wait_reason=reason, error=error, input_fingerprint=fp,
                    first_stage=A._clean(res.get("first_stage")), output=A._clean(res["tool"]))
+    if attempt_start is not None:
+        line["attempt_start"] = receipt["attempt_start"] = {k: v for k, v in attempt_start.items() if k != "spec"}
     if "decision_reason" in res:
         line["decision_reason"] = receipt["decision_reason"] = res["decision_reason"]
     if status == "DONE":
@@ -445,9 +618,17 @@ def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=Non
                       independent_clusters=res["clusters"])
         line.update(A._clean({k: res[k] for k in ("verdict", "p", "p_exact", "best")}),
                     confirmed=res.get("first_stage") is not None)
-    path = state / "receipts" / (block["block_id"] + ".json")
+    name = block["block_id"] + ".json"
+    if error == "INTERRUPTED":
+        # Keep the interruption receipt after the same block is retried, and
+        # preserve any result receipt written just before the original crash.
+        name = block["block_id"] + "." + attempt_start["attempt_id"] + ".interrupted.json"
+        line.update(cpu_seconds=None, attempt_outcome="INTERRUPTED", process_clock_coverage="UNKNOWN")
+        if uncommitted_receipt_sha256 is not None:
+            line["uncommitted_receipt_sha256"] = receipt["uncommitted_receipt_sha256"] = uncommitted_receipt_sha256
+    path = state / "receipts" / name
     P.atomic(path, receipt)
-    line.update(counts=counts, receipt_sha256=P.digest(path.read_bytes()), wall_seconds=round(wall, 3),
+    line.update(counts=counts, receipt_sha256=P.digest(path.read_bytes()), wall_seconds=None if wall is None else round(wall, 3),
                 finished_utc=_utc())
     if cpu_seconds is not None:
         line["cpu_seconds"] = cpu_seconds
@@ -489,19 +670,22 @@ def allocation_pool(lines, generators, seed=None, steer="by_survivor"):
     arms = []
     for g in sorted(generators):
         measured = [x for x in lines if x["spec"]["generator"] == g and x.get("cpu_seconds") is not None]
+        interrupted = sum(x["spec"]["generator"] == g and x.get("attempt_outcome") == "INTERRUPTED" for x in lines)
         spent = sum(x["cpu_seconds"] for x in measured)
         done = sum(x["status"] == "DONE" and x["p"] is not None and x["spec"]["generator"] == g
                    and x.get("cpu_seconds") is not None for x in results.values())
-        cost = spent / done if done and spent > 0 else None
+        cost = spent / done if done and spent > 0 and not interrupted else None
         arms.append(dict(arm_id=g, source_refs=[], cpu_seconds_per_unit=cost,
                          cost_evidence_ref=f"blocks.jsonl:cpu_seconds_measured_attempts={len(measured)}"
                                            f"/completed_family_tests={done}" if cost is not None else None))
+        if interrupted:
+            arms[-1].update(cost_status="UNKNOWN_INTERRUPTED", cpu_unknown_attempts=interrupted)
     state = {"DONE": "COMPLETE", "WAIT": "PENDING", "ERROR": "INFRA_FAILED"}
     obs = [dict(unit_id=key, arm_id=x["spec"]["generator"], criterion_id=CRITERION[steer],
                 state="PENDING" if x["verdict"] == "UNKNOWN" else state[x["status"]],
                 survived=x["block_id"] in won, completed_at=x["finished_utc"],
                 opportunity_count=x["counts"]["independent_clusters"],
-                evidence_ref="receipts/%s.json#sha256=%s" % (x["block_id"], x["receipt_sha256"]))
+                evidence_ref="receipts/%s#sha256=%s" % (receipt_name(x), x["receipt_sha256"]))
            for key, x in results.items() if x["spec"]["generator"] in generators]
     return dict(schema="research_allocation_pool/v1", criterion_id=CRITERION[steer], work_unit=WORK_UNIT,
                 policy="cost_thompson", seed=len(obs) if seed is None else seed, arms=arms, observations=obs,
@@ -592,8 +776,13 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
 
 def run_call(a, state, blocks, reserved, *, exact_settlements=None):
     t0 = _clock()
-    index = manifest_index(a.root)
     lines = read_jsonl(state / "blocks.jsonl")
+    if a.dry_run:
+        if pending_attempt(state, read_log_bytes(state / "blocks.jsonl"))[0] is not None:
+            raise ValueError("block_pending_requires_recovery")
+    else:
+        lines = recover_attempt(state, lines)
+    index = manifest_index(a.root)
     basis = EXACT_FUNDING_MARKS if exact_settlements is not None else None
     if any(line["spec"].get("funding_mark_source") != basis for line in lines):
         raise ValueError("block_state_funding_basis_changed")
@@ -615,11 +804,14 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None):
             stop = "BUDGET"                                  # a generator with no measured block is started once
             break
         started = _clock()
+        pending = start_attempt(state, block, index, reserved)
         # run_xs submits one batch job; it and run_alpha execute in this process.
         cpu_started = time.process_time()
         attempt = run_block(a.root, block["spec"], index, reserved, a.workers)
         cpu_seconds = time.process_time() - cpu_started
-        line, new = commit(state, block, attempt, _clock() - started, lines, credited, cpu_seconds=cpu_seconds)
+        line, new = commit(state, block, attempt, _clock() - started, lines, credited,
+                           cpu_seconds=cpu_seconds, attempt_start=pending)
+        finish_attempt(state, pending)
         lines.append(line)
         ran.append(line)
         listed += new
@@ -631,7 +823,19 @@ def verify(state):
     """Every block's last line must bind the receipt on disk; the counter and the survivor list must agree."""
     lines = read_jsonl(state / "blocks.jsonl")
     latest, problems = latest_of(lines), []
+    try:
+        pending, committed = pending_attempt(state, read_log_bytes(state / "blocks.jsonl"))
+        if pending is not None and not committed:
+            problems.append(dict(problem="PENDING_ATTEMPT_UNRECOVERED", attempt_id=pending["attempt_id"]))
+    except ValueError as error:
+        problems.append(dict(problem="PENDING_ATTEMPT_INVALID", detail=str(error)))
     owner = {}
+    for line in lines:
+        if line.get("attempt_outcome") == "INTERRUPTED" and line is not latest[line["block_id"]]:
+            try:
+                bound_receipt_bytes(state, line)       # these receipts survive later retries
+            except ValueError as error:
+                problems.append(dict(block_id=line["block_id"], problem=str(error).split(":", 1)[0]))
     for block_id, line in sorted(latest.items()):
         try:
             raw = bound_receipt_bytes(state, line)
@@ -645,7 +849,8 @@ def verify(state):
     credited = sum(x["counts"]["net_new_effective"] for x in lines)
     if credited > len(ids) or len(set(ids)) != len(ids) or not set(owner) <= set(ids):
         problems.append(dict(problem="NET_NEW_COUNTER_MISMATCH", credited=credited, ids_recorded=len(ids)))
-    elif not problems and set(ids) - set(owner):            # recorded, credited to no block: rerun it
+    elif not any(p["problem"].startswith("RECEIPT_") for p in problems) and set(ids) - set(owner):
+        # A pending attempt does not hide IDs written before its failed commit.
         problems.append(dict(problem="NET_NEW_UNCREDITED_IDS", count=len(set(ids) - set(owner))))
     for row in read_jsonl(state / "survivors.jsonl"):
         if latest.get(row["block_id"], {}).get("status") != "DONE":

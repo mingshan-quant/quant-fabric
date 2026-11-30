@@ -8,6 +8,8 @@ import io
 import itertools
 import json
 from pathlib import Path
+import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -406,8 +408,10 @@ class Runner(unittest.TestCase):
                     "--warmup-hours", "31", "--partial-quarters", "--pool", *P2, *argv])
         self.assertEqual(((self.state / "ids.txt").read_text().split().__len__(), self.lines()), (1, []))
         bad = self.verify(code=1)
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
         self.assertEqual((bad["status"], bad["problems"]),
-                         ("VERIFY_FAILED", [dict(problem="NET_NEW_UNCREDITED_IDS", count=1)]))
+                         ("VERIFY_FAILED", [dict(problem="PENDING_ATTEMPT_UNRECOVERED", attempt_id=pending["attempt_id"]),
+                                            dict(problem="NET_NEW_UNCREDITED_IDS", count=1)]))
         with self.stub({}):
             again = self.call(*argv, generators=("xs_grid",))
         self.assertEqual((again["run_this_call"], again["net_new_effective_this_call"]), (1, 1))
@@ -621,6 +625,198 @@ class Runner(unittest.TestCase):
         arm, = R.allocation_pool([old, measured, failed], ["xs_grid"])["arms"]
         self.assertEqual(arm["cpu_seconds_per_unit"], 11)
         self.assertIn("attempts=2/completed_family_tests=1", arm["cost_evidence_ref"])
+
+    def test_sigterm_during_real_evaluation_preserves_attempt_and_unknown_cost_on_retry(self):
+        self.collect()
+        blocks = R.enumerate_blocks(["xs_grid"], P.clock(START), P.clock(END), [P2],
+                                    **dict(KW, partial_quarters=True, confirm=9999))
+        args = dict(root=str(self.root), dry_run=False, max_blocks=1, budget_seconds=3000.0,
+                    max_error_retries=1, workers=1, steer_on="family_beats", explore_floor=None,
+                    start=START, end=END, partial_quarters=True, draws=9, confirm_draws=9999)
+        script = '''
+import fcntl,json,os,signal,sys
+from pathlib import Path
+from types import SimpleNamespace
+sys.path[:0] = json.loads(sys.argv[1])
+sys.path.insert(0, str(Path(sys.argv[5]).parent))
+import run_research_block as R
+assert Path(R.__file__).resolve() == Path(sys.argv[5]).resolve()
+a, blocks, state = SimpleNamespace(**json.loads(sys.argv[2])), json.loads(sys.argv[3]), Path(sys.argv[4])
+(state / "receipts").mkdir(parents=True, exist_ok=True)
+entered = 0
+def observe(frame, event, arg):
+    global entered
+    if event == "call" and frame.f_code is R.V.book.__code__:
+        entered += 1
+        if entered == 3:
+            os.kill(os.getpid(), signal.SIGTERM)
+with open(state / ".lock", "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    sys.setprofile(observe)
+    R.run_call(a, state, blocks, {})
+'''
+        child = subprocess.run([sys.executable, "-B", "-c", script, json.dumps(sys.path), json.dumps(args),
+                                json.dumps(blocks), str(self.state), R.__file__], capture_output=True, text=True, timeout=15)
+        self.assertEqual(child.returncode, -signal.SIGTERM, child.stderr)
+        self.assertEqual(self.lines(), [])
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
+        self.assertEqual(self.verify(code=1)["problems"],
+                         [dict(problem="PENDING_ATTEMPT_UNRECOVERED", attempt_id=pending["attempt_id"])])
+        recovered = self.call("--max-blocks", "1", generators=("xs_grid",))
+        failed, done = self.lines()
+        self.assertEqual((failed["status"], failed["error"], failed["attempt_outcome"]),
+                         ("ERROR", "INTERRUPTED", "INTERRUPTED"))
+        self.assertEqual((failed["cpu_seconds"], failed["wall_seconds"], failed["p"]), (None, None, None))
+        self.assertEqual(sum(failed["counts"].values()), 0)
+        self.assertEqual(failed["block_id"], done["block_id"])
+        self.assertEqual((done["status"], recovered["totals"]["attempts"]), ("DONE", 2))
+        self.assertEqual(R.by_survivors(R.family_results(self.lines()))[1], 1)
+        pool = R.allocation_pool(self.lines(), ["xs_grid"])
+        self.assertEqual((pool["arms"][0]["cpu_seconds_per_unit"], pool["arms"][0]["cost_status"]),
+                         (None, "UNKNOWN_INTERRUPTED"))
+        self.assertEqual(R.rank_families(self.lines(), ["xs_grid"])[2][0]["policy"], "pilot")
+        self.assertFalse((self.state / R.PENDING_ATTEMPT).exists())
+        before = (self.state / "blocks.jsonl").read_bytes()
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual((self.state / "blocks.jsonl").read_bytes(), before)
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+        # The interruption's original receipt remains verifiable after retry.
+        receipt = self.state / "receipts" / R.receipt_name(failed)
+        receipt.write_bytes(receipt.read_bytes() + b"\n")
+        self.assertIn("RECEIPT_SHA256_MISMATCH", [p["problem"] for p in self.verify(code=1)["problems"]])
+
+    def test_uncommitted_result_survives_recovery_interrupted_twice_and_retry(self):
+        self.collect()
+        append = R.append
+
+        def stop_before_terminal(path, rows):
+            if path.name == "blocks.jsonl":
+                raise OSError("before terminal")
+            return append(path, rows)
+
+        with self.stub({"xs_grid": 0.04}), mock.patch.object(R, "append", stop_before_terminal), \
+                self.assertRaisesRegex(OSError, "before terminal"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
+        block_id = pending["block_id"]
+        rolling = self.state / "receipts" / f"{block_id}.json"
+        original = rolling.read_bytes()
+        preserved = R.uncommitted_receipt_path(self.state, block_id, pending)
+        self.assertFalse(preserved.exists())
+        self.assertEqual((self.lines(), self.verify(code=1)["net_new_credited"]), ([], 0))
+
+        changed = json.loads(original)
+        changed["attempt_start"]["pid"] += 1
+        P.atomic(rolling, changed)
+        before = {p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "RECEIPT_UNCOMMITTED_IDENTITY"):
+            self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual({p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()}, before)
+        self.assertFalse(preserved.exists())
+        rolling.write_bytes(original)
+
+        with mock.patch.object(R, "append", stop_before_terminal), self.assertRaisesRegex(OSError, "before terminal"):
+            self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual(preserved.read_bytes(), original)
+        self.assertEqual(self.lines(), [])
+        preserved.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(ValueError, "RECEIPT_UNCOMMITTED_CHANGED"):
+            self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual(preserved.read_bytes(), original + b"\n")
+        preserved.write_bytes(original)
+
+        with self.stub({"xs_grid": 0.04}):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        interrupted, done = self.lines()
+        self.assertEqual((interrupted["attempt_outcome"], done["status"]), ("INTERRUPTED", "DONE"))
+        self.assertEqual(interrupted["uncommitted_receipt_sha256"], P.digest(original))
+        self.assertEqual(preserved.read_bytes(), original)
+        self.assertNotEqual(rolling.read_bytes(), original)
+        self.assertEqual(len(R.current_handoff(self.state)["current"]), 1)
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        verdict = self.verify()
+        self.assertEqual((verdict["status"], verdict["attempts"], verdict["net_new_credited"]), ("VERIFIED", 2, 1))
+        preserved.unlink()
+        self.assertIn("RECEIPT_UNCOMMITTED_MISSING", [p["problem"] for p in self.verify(code=1)["problems"]])
+
+    def test_earlier_attempt_receipt_is_not_attributed_to_next_interruption(self):
+        self.collect()
+        prior_attempt = ("f" * 64, "ERROR", None, "CONTROLLED_ERROR", dict(tool={}))
+        with mock.patch.object(R, "run_block", return_value=prior_attempt):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        first, = self.lines()
+        path = self.state / "receipts" / R.receipt_name(first)
+        previous = path.read_bytes()
+        with mock.patch.object(R, "run_block", side_effect=OSError("after next start")), \
+                self.assertRaisesRegex(OSError, "after next start"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
+        self.assertNotEqual(pending["attempt_id"], first["attempt_start"]["attempt_id"])
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        interrupted = self.lines()[-1]
+        self.assertEqual(interrupted["attempt_outcome"], "INTERRUPTED")
+        self.assertNotIn("uncommitted_receipt_sha256", interrupted)
+        self.assertEqual(path.read_bytes(), previous)
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    def test_commit_before_pending_cleanup_recovers_without_false_interruption_or_double_credit(self):
+        self.collect()
+        with self.stub({}), mock.patch.object(R, "finish_attempt", side_effect=OSError("cleanup")), \
+                self.assertRaisesRegex(OSError, "cleanup"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        lines = self.lines()
+        self.assertEqual(len(lines), 1)
+        self.assertTrue((self.state / R.PENDING_ATTEMPT).exists())
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+        before = (self.state / "blocks.jsonl").read_bytes()
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertFalse((self.state / R.PENDING_ATTEMPT).exists())
+        self.assertEqual((self.state / "blocks.jsonl").read_bytes(), before)
+        self.assertEqual((self.verify()["attempts"], self.verify()["net_new_credited"]), (1, 1))
+
+    def test_committed_log_before_survivor_publication_recovers_both_outputs_once(self):
+        self.collect()
+        with self.stub({"xs_grid": 0.04}), mock.patch.object(R, "list_survivors", side_effect=OSError("publish")), \
+                self.assertRaisesRegex(OSError, "publish"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        line, = self.lines()
+        before = (self.state / "blocks.jsonl").read_bytes()
+        self.assertEqual((line["status"], line["counts"]["survivors_fdr"]), ("DONE", 1))
+        self.assertEqual(R.read_jsonl(self.state / "survivors.jsonl"), [])
+        self.assertTrue((self.state / R.PENDING_ATTEMPT).exists())
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual((self.state / "blocks.jsonl").read_bytes(), before)
+        self.assertEqual(len(R.current_handoff(self.state)["current"]), 1)
+        self.assertEqual([row["block_id"] for row in R.read_jsonl(self.state / "survivors.jsonl")], [line["block_id"]])
+        self.call("--max-blocks", "0", generators=("xs_grid",))
+        self.assertEqual(len(R.read_jsonl(self.state / "survivors.jsonl")), 1)
+        self.assertEqual((self.verify()["status"], self.verify()["attempts"], self.verify()["net_new_credited"]),
+                         ("VERIFIED", 1, 1))
+
+    def test_bad_pending_refuses_writes_and_legacy_complete_state_remains_readable(self):
+        self.collect()
+        blocks = R.enumerate_blocks(["xs_grid"], P.clock(START), P.clock(END), [P2],
+                                    **dict(KW, partial_quarters=True, confirm=9999))
+        (self.state / "receipts").mkdir(parents=True)
+        index = R.manifest_index(self.root)
+        outcome = R.run_block(self.root, blocks[0]["spec"], index, {})
+        legacy, _ = R.commit(self.state, blocks[0], outcome, 1.0, [])
+        self.assertNotIn("attempt_start", legacy)
+        prefix = (self.state / "blocks.jsonl").read_bytes()
+        pending = R.start_attempt(self.state, blocks[1], index, {})
+        path = self.state / R.PENDING_ATTEMPT
+        bad = dict(pending, log_prefix_sha256="0" * 64)
+        bad["attempt_id"] = R._sha({k: v for k, v in bad.items() if k != "attempt_id"})
+        R.P.atomic(path, bad)
+        before = {p: p.read_bytes() for p in self.state.rglob("*") if p.is_file()}
+        with self.assertRaisesRegex(ValueError, "block_pending_invalid:prefix"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        self.assertEqual(self.verify(code=1)["problems"][0]["problem"], "PENDING_ATTEMPT_INVALID")
+        path.unlink()                         # isolate the legacy reader from the deliberately corrupt marker
+        self.call("--max-blocks", "1", generators=("xs_grid",))
+        self.assertTrue((self.state / "blocks.jsonl").read_bytes().startswith(prefix))
+        self.assertEqual((self.verify()["status"], len(self.lines())), ("VERIFIED", 2))
 
     # (g) ------------------------------------------------------------------------------------------
     def test_budget_stop_leaves_a_consistent_state(self):
