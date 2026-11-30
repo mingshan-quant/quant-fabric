@@ -238,6 +238,7 @@ class ExecutionRisk:
             self.short_liq[i] = doubled & ~self.long_bad[i]  # invalid funding set long_bad too
             if not intervals:
                 self.prefixes.append(None)
+                self.liq_prefixes.append(None)
                 continue
             clock = np.unique(np.concatenate([ts for _, ts, _ in intervals]))
             debits = np.zeros((len(clock), opn.shape[1]))
@@ -546,15 +547,16 @@ def family_verdict(rows, null, alpha=0.05):
     random hourly coin keys is an assumption of this diagnostic, not a proof that
     it holds on serially dependent, heterogeneous real markets.
     """
+    result = family_verdict_details(rows, null, alpha)
+    return result["verdict"], result["p"]
+
+
+def family_verdict_details(rows, null, alpha=0.05):
     best = _bounds(rows)
-    if any(r["net_usdt"] is None for r in rows) or any(m is None for m in null) or not null or best is None:
-        return "UNKNOWN", None
-    pairs = [m if isinstance(m, tuple) else (m, m) for m in null]
-    h_low, h_high, _, p_low, p_high = bounded_p(len(null), best, pairs)
-    if h_low == h_high:
-        return ("BEATS" if p_low <= alpha else "NOT"), p_low
-    # liquidation bounds: decided only where both ends agree (BEATS reports the upper bound of p)
-    return ("BEATS", p_high) if p_high <= alpha else ("NOT", None) if p_low > alpha else ("UNKNOWN", None)
+    if any(r["net_usdt"] is None for r in rows) or not null or best is None:
+        return dict(verdict="UNKNOWN", p=None, p_low=None, p_high=None, early=False, draws_used=len(null))
+    maxima = [m if m is None or isinstance(m, tuple) else (m, m) for m in null]
+    return bounded_verdict(len(null), best, maxima, alpha)
 
 
 def incomplete_null_evidence(draws, unknown_draws, known_exceedances, alpha, bounded_exceedances=None):

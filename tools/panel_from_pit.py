@@ -517,14 +517,18 @@ def main(argv=None):
         # a coordinate that never rebalanced is reported, never ranked (Main 7249909715 on #875)
         done = [r for r in rows if r["status"] == "COMPLETE"]
         out["best"] = max(done, key=lambda r: r["net_usdt"]) if done else None
-        if a.draws and a.null_early_not:
-            res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=a.draws, seed=1, **kw)
+        if a.draws:
+            if a.null_early_not:
+                res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=a.draws, seed=1, **kw)
+            else:
+                null = V.family_max_null(ms, opn, close, qvol, funding, grid, draws=a.draws, seed=1, **kw)
+                res = V.family_verdict_details(rows, null)
             out["verdict"], out["null_rank_p"], out["null_draws_used"] = res["verdict"], res["p"], res["draws_used"]
             out["null_rank_p_bounds"], out["null_early"] = [res["p_low"], res["p_high"]], res["early"]
-        elif a.draws:
-            null = V.family_max_null(ms, opn, close, qvol, funding, grid, draws=a.draws, seed=1, **kw)
-            out["verdict"], out["null_rank_p"] = V.family_verdict(rows, null)
-            out["null_draws_used"] = a.draws
+            out["null_rank_p_kind"] = ("UPPER_BOUND" if res.get("p_upper_bound") else
+                                       "EXACT" if res["p"] is not None else "UNKNOWN")
+            if "incomplete_null" in res:
+                out["incomplete_null"] = res["incomplete_null"]
         out["rows"] = rows
     print(json.dumps(out, default=lambda x: None if isinstance(x, float) and not math.isfinite(x) else float(x)))
     return 0

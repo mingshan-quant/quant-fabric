@@ -509,6 +509,27 @@ class Load(unittest.TestCase):
         self.assertEqual(res["coordinates"], len(V.default_grid()))
         self.assertIn(res["verdict"], ("BEATS", "NOT", "UNKNOWN"))
 
+    def test_cli_labels_bounded_p_for_both_null_paths(self):
+        from unittest import mock
+        self.collect_all()
+        rows = [dict(status="COMPLETE", net_usdt=10.)]
+        maxima = [0.] * 97 + [None, None]
+        fast_result = V.bounded_verdict(99, (10., 10.), [(0., 0.)] * 97 + [None, None], .05)
+        for mode in ([], ["--null-early-not"]):
+            with self.subTest(mode=mode):
+                out = io.StringIO()
+                with (mock.patch.object(V, "screen", return_value=rows),
+                      mock.patch.object(V, "family_max_null", return_value=maxima),
+                      mock.patch.object(V, "family_verdict_early_not", return_value=fast_result),
+                      redirect_stdout(out)):
+                    L.main(["--root", str(self.root), "--runtime", self.declared_runtime(),
+                            "--warmup-hours", "30", "--min-n", "3", "--draws", "99", *mode])
+                result = json.loads(out.getvalue())
+                self.assertEqual(result["verdict"], "BEATS")
+                self.assertEqual(result["null_rank_p"], .03)
+                self.assertEqual(result["null_rank_p_bounds"], [.01, .03])
+                self.assertEqual(result["null_rank_p_kind"], "UPPER_BOUND")
+
     def test_cli_zero_rebalance_has_no_best_and_an_unknown_family(self):
         # Main 7249909715 case 2: three coins, default min_n=30 -> nothing ever rebalances
         import contextlib, json

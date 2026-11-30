@@ -737,3 +737,47 @@ def test_cash_check_ignores_settlements_after_the_latest_possible_liquidation():
     for fund in (data[4], _liquidated_after(-0.01, 0.0)[4]):
         risk = v.ExecutionRisk(data[0], data[1], fund, range(30, 31), 50, 5.0)
         assert risk.short_liq[0, 0] and tuple(risk.liq_funding[0, 0]) == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("third", [False, True])
+def test_empty_settlement_period_preserves_next_cash_and_liquidation_rows(third):
+    count = 51 if third else 45
+    ms = np.arange(count, dtype=np.int64) * H
+    opn = np.full((count, 2), 100.)
+    close = opn.copy()
+    close[[31, 37], 1] = 110.
+    if third:
+        opn[40, 0] = 205.
+    volume = np.ones_like(close)
+    hours = list(range(0, count, 8))
+    trigger = hours.index(40)
+    rates = np.zeros(len(hours))
+    marks = np.full(len(hours), 100.)
+    rates[trigger] = -.02 if third else .02
+    marks[trigger] = 205. if third else 110.
+    if third:
+        rates[hours.index(48)] = .02
+        marks[hours.index(48)] = 105.
+    funding = [(ms[hours], rates, marks), (ms[hours], np.zeros(len(hours)), np.full(len(hours), 100.))]
+    args = ms, opn, close, volume, funding
+    grid = [("mom", 5, 0, 6, .5)]
+    kw = dict(start=32, end=count-1, capital=600., fee_bps=5., min_n=2)
+    scalar = v.screen(*args, grid, **kw)[0]
+    from alpha_factory import Book
+    book = Book(ms, opn, v.eligible(opn, volume), funding, None, R=6, q=.5, **kw)
+    score = v.signal("mom", 5, 0, ms, close, funding)
+    vector = book.run(score[book.rows])
+    assert scalar["status"] == ("INCOMPLETE" if third else "COMPLETE")
+    assert bool(vector["incomplete"][0]) is third
+    assert len(book.risk.prefixes) == len(book.risk.liq_prefixes) == len(book.rows)
+    if not third:
+        assert scalar["net_usdt"] == pytest.approx(5.283598680419914)
+        assert vector["net"][0] == pytest.approx(scalar["net_usdt"])
+
+
+def test_all_null_paths_use_the_same_upper_bound_when_evidence_is_missing(monkeypatch):
+    maxima = [(0., 0.)] * 97 + [None, None]
+    rows = [dict(net_usdt=10., status="COMPLETE")]
+    assert v.family_verdict(rows, maxima) == ("BEATS", .03)
+    result = _scripted(monkeypatch, [0.] * 97 + [None, None], provable=False)
+    assert (result["verdict"], result["p"], result["p_upper_bound"]) == ("BEATS", .03, True)
