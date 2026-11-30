@@ -36,15 +36,28 @@ downloads, and never grants eligibility or an economic result.
 * Reads a manifest written by atomic rename and verifies every original by
   size and SHA-256, so it takes no acquisition lock and never blocks a
   running collector.
+* `extras=True` (load, load_closed_days) appends one dict of (hours, symbols)
+  arrays to the returned tuple: the kline columns the panel does not use
+  (EXTRAS: high, low, the bar's own quote volume, number of trades, taker-buy
+  quote volume), on the row of the bar's open time exactly like close and
+  qvol; an hour with no candle stays NaN. load reads the three flow columns
+  from the same checksummed archive the selected rows were cut from. Without
+  the option nothing more is read and the returned tuple is what it was.
+  Both loaders refuse (panel_extras_contract:<rule>:<symbol>) a symbol whose
+  extras break extras_problem: taker-buy above the bar's quote volume, low
+  above high, a fractional trade count, a non-positive price. Never clipped.
 """
 
 import argparse
+import csv
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import io
 import json
 import math
 import sys
 from pathlib import Path
+import zipfile
 
 import numpy as np
 
@@ -53,10 +66,97 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "core" / "producer")]
 from producer import pit_history as P  # noqa: E402
 
 HOUR = 3_600_000
+EXTRAS = ("high", "low", "quote_volume", "count", "taker_quote")       # kline columns 2, 3, 7, 8, 10
+
+
+def extras_problem(high=None, low=None, quote_volume=None, count=None, taker_quote=None):
+    """The first rule of the kline extras contract that the given arrays break, or None.
+
+    NaN is a bar not known and passes; every known value is finite, prices are positive, low <= high,
+    the number of trades is a whole number >= 0, and taker-buy quote volume lies in [0, quote volume].
+    A value that breaks it is refused, never clipped into range.
+    """
+    given = dict(high=high, low=low, quote_volume=quote_volume, count=count, taker_quote=taker_quote)
+    arr = {k: np.asarray(v, float) for k, v in given.items() if v is not None}
+    for name, a in arr.items():
+        if np.isinf(a).any() or (a < 0).any():
+            return "negative_or_infinite:" + name
+    for name in ("high", "low"):
+        if name in arr and (arr[name] == 0).any():
+            return "nonpositive_price:" + name
+    if {"high", "low"} <= arr.keys() and (arr["low"] > arr["high"]).any():
+        return "low_above_high"
+    if "count" in arr:
+        n = arr["count"][np.isfinite(arr["count"])]
+        if (n != np.floor(n)).any():
+            return "count_not_integer"
+    if {"quote_volume", "taker_quote"} <= arr.keys() and (arr["taker_quote"] > arr["quote_volume"]).any():
+        return "taker_above_quote_volume"
+    if "count" in arr:                   # no trade, no volume: (4, 4, 0) would read as the strongest buying (GPT 6118869886)
+        none = arr["count"] == 0
+        for name in ("quote_volume", "taker_quote"):
+            if name in arr and (none & (arr[name] > 0)).any():
+                return "volume_without_trades"
+    return None
+
+
+def _contract(more, symbol, rows=slice(None), col=slice(None)):
+    problem = extras_problem(**{name: more[name][rows, col] for name in EXTRAS})
+    if problem:
+        raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
 
 
 def _rows(task):
     return P.archive_rows(task) if task["state"] == "ACQUIRED" else None
+
+
+def exact_extras(symbol, high, low, quote_volume, count, taker_quote):
+    """The five kline extras of one source row, checked on their original decimal text, then as floats.
+
+    The contract of extras_problem, applied before any rounding: 1.00000000000000001 trades or a taker-buy
+    volume one unit in the 17th digit above the bar's quote volume are refused, though float would make
+    them look whole or equal (Main 6118828762). An exact tie and a whole count pass.
+    """
+    try:
+        values = tuple(Decimal(str(v)) for v in (high, low, quote_volume, count, taker_quote))
+    except (InvalidOperation, TypeError, ValueError) as error:
+        raise ValueError("panel_extras_values:" + symbol) from error
+    if not all(v.is_finite() and v >= 0 for v in values):
+        raise ValueError("panel_extras_values:" + symbol)
+    h, l, quote, n, taker = values
+    problem = ("nonpositive_price:high" if h == 0 else "nonpositive_price:low" if l == 0 else
+               "low_above_high" if l > h else "count_not_integer" if n != n.to_integral_value() else
+               "taker_above_quote_volume" if taker > quote else
+               "volume_without_trades" if n == 0 and quote > 0 else None)
+    if problem:
+        raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
+    return tuple(float(v) for v in values)
+
+
+def _flow(symbol, tasks, lo, hi):
+    """Per open time in [lo, hi): (quote volume, trades, taker-buy quote volume), the columns the selected
+    rows drop, from the pinned archive each ACQUIRED task was decoded from, over the rows that task selects.
+
+    Only rows that enter the requested window are read for values (Main 6118828762: a bad row after the
+    window must not change the window's result); the archive itself is still pinned whole by its checksum.
+    """
+    out = {}
+    for task in tasks:
+        if task["state"] != "ACQUIRED":
+            continue
+        with zipfile.ZipFile(io.BytesIO(P.pinned(task["originals"]["archive"]))) as archive:
+            (member,) = archive.namelist()
+            body = archive.read(member).decode("utf-8-sig")
+        for columns in csv.reader(io.StringIO(body)):
+            if not columns or columns[0] == "open_time":
+                continue
+            stamp = int(columns[0])
+            if not (task["start_ms"] <= stamp < task["end_ms"] and lo <= stamp < hi):
+                continue
+            values = exact_extras(symbol, *(columns[i] for i in (2, 3, 7, 8, 10)))[2:]
+            if out.setdefault(stamp, values) != values:
+                raise ValueError("panel_overlap_conflict:" + symbol + ":klines")
+    return out
 
 
 def _span(task, lo, hi):
@@ -111,7 +211,7 @@ def _report(lo, hi, symbols, reserved):
                 scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
 
 
-def load_closed_days(root, *, start, end, symbols, reserved=None):
+def load_closed_days(root, *, start, end, symbols, reserved=None, extras=False):
     """Load the published half-open UTC window without contacting the exchange."""
     if not symbols or len(set(symbols)) != len(symbols):
         raise ValueError("panel_closed_day_cohort")
@@ -126,6 +226,7 @@ def load_closed_days(root, *, start, end, symbols, reserved=None):
     shape = (ms.size, len(universe))
     opn, close, qvol = (np.full(shape, np.nan) for _ in range(3))
     known = np.zeros(shape, dtype=bool)
+    more = {name: np.full(shape, np.nan) for name in EXTRAS} if extras else None
     report = _report(lo, hi, universe, reserved)
     report["source"] = "PUBLISHED_CLOSED_UTC_DAYS"
     report["closed_day_receipts"] = []
@@ -150,6 +251,12 @@ def load_closed_days(root, *, start, end, symbols, reserved=None):
                     or not np.isfinite(cost_values).all() or (cost_values[:, 1] <= 0).any()):
                 raise ValueError("panel_closed_day_numeric_values")
             opn[offset:offset + 24, col], close[offset:offset + 24, col], qvol[offset:offset + 24, col] = candles.T
+            if more is not None:
+                rest = np.asarray([exact_extras(sym, r[2], r[3], r[7], r[8], r[10]) for r in pages["klines"]],
+                                  dtype=float)
+                for name, column in zip(EXTRAS, rest.T):
+                    more[name][offset:offset + 24, col] = column
+                _contract(more, sym, slice(offset, offset + 24), col)
             known[offset:offset + 24, col] = True
             times.extend(r["fundingTime"] for r in events)
             rates.extend(cost_values[:, 0])
@@ -159,7 +266,8 @@ def load_closed_days(root, *, start, end, symbols, reserved=None):
             seen = True
         report["kept" if seen else "no_candles"].append(sym)
         funding.append((np.asarray(times, dtype=np.int64), np.asarray(rates), np.asarray(marks)))
-    return ms, opn, close, qvol, funding, known, report
+    out = ms, opn, close, qvol, funding, known, report
+    return out + (more,) if extras else out
 
 
 def _exact_marks(pages, symbol, lo, hi, archived_rates):
@@ -197,7 +305,7 @@ def _exact_marks(pages, symbol, lo, hi, archived_rates):
     return marks
 
 
-def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settlements=None):
+def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settlements=None, extras=False):
     state = P.load_manifest(root)
     cfg = state["config"]
     lo, hi = _window(start or cfg["start"], end or cfg["end"], reserved)
@@ -250,11 +358,20 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
     qvol = np.full((T, N), np.nan)
     funding = []
     cost_known = np.zeros((T, N), dtype=bool)
+    more = {name: np.full((T, N), np.nan) for name in EXTRAS} if extras else None
     for j, (sym, grid) in enumerate(cols):
-        for stamp, (o, _h, _l, c, vol) in grid["klines"].items():
+        flow = _flow(sym, by.get((sym, "klines"), []), lo, hi) if extras else None
+        for stamp, (o, high, low, c, vol) in grid["klines"].items():
             i = (stamp - lo) // HOUR
             if 0 <= i < T:
                 opn[i, j], close[i, j], qvol[i, j] = o, c, vol * c
+                if flow is not None:
+                    if stamp not in flow:
+                        raise ValueError("panel_extras_missing:" + sym)
+                    for name, value in zip(EXTRAS, (high, low) + flow[stamp]):
+                        more[name][i, j] = value
+        if flow is not None:
+            _contract(more, sym, col=j)
         ev, rate, mark = [], [], []
         events, clock = {}, {}
         acquired = [t for t in by.get((sym, "fundingRate"), []) if t["state"] == "ACQUIRED"]
@@ -290,7 +407,8 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
             ev.append(stamp), rate.append(float(events[stamp])), mark.append(price)
         funding.append((np.asarray(ev, dtype=np.int64), np.asarray(rate), np.asarray(mark)))
         report["kept"].append(sym)
-    return ms, opn, close, qvol, funding, cost_known, report
+    out = ms, opn, close, qvol, funding, cost_known, report
+    return out + (more,) if extras else out
 
 
 def load_price_feature_closes(root, *, start, end, symbols, reserved=None):

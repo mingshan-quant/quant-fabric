@@ -433,3 +433,218 @@ def test_a_shard_of_100_runs_through_the_factory_end_to_end():
     assert len({r["id"] for r in out["rows"]}) == 100 == out["counts"]["complete"]
     ids = out["effective_ids"]
     assert len(set(ids)) == len(ids) == 100 - out["counts"]["redundant"] > 20
+
+
+# ---------------------------------------------------------------- the extended field set (opt-in)
+
+EXT = dict(fields=G.EXTENDED_FIELDS)
+BEFORE = dict(fields=A.BASE_FIELDS + ("hl_range",))                          # every field before the kline extras
+
+
+def test_default_field_set_and_its_counts_do_not_move_with_the_extra_fields():
+    assert G.EXTENDED_FIELDS == tuple(A.FIELDS) == A.BASE_FIELDS + ("hl_range", "taker_imb", "trade_size", "trades")
+    assert {G.FIELD_THEME[f] for f in A.EXTRA_FIELDS} == {"risk", "flow", "activity"}
+    assert G.NONNEGATIVE == {"log_qvol", "rvol_24h", "hl_range", "trades"}   # taker_imb is signed, trade_size a log
+    g = G.grammar(3)
+    assert (g.fields, g.families) == (A.BASE_FIELDS, A.FAMILIES) and set(g.counts()) == set(A.FAMILIES)
+    assert g.counts() == G.grammar(3, fields=A.BASE_FIELDS).counts() and g.t["fs"].max() < 1 << 5
+    assert {f: G.count(f, 2) for f in A.FAMILIES} == dict(                   # origin/claude/alpha-grammar 5cbba7ba
+        momentum=13174, reversal=13182, volume_price=24524, volatility=30650, funding=57068, liquidity=17788)
+    assert {f: G.count(f) for f in A.FAMILIES} == dict(
+        momentum=229462, reversal=229470, volume_price=421580, volatility=529370, funding=983180, liquidity=308508)
+    assert (G.count(None, 2), G.count()) == (156386, 2701570)
+    for family in A.EXTRA_FAMILIES:                                          # no such field here: empty, not an error
+        assert G.count(family) == 0 and G.shard(family, 0) == [] and family not in g.counts()
+    assert not any(f in x.expr for x in G.shard("volatility", 3, 500) for f in A.EXTRA_FIELDS)
+
+
+def test_extended_field_set_enumerates_without_duplicate_and_assigns_families_as_documented():
+    for fields, plain in (({"taker_imb"}, "order_flow"), ({"taker_imb", "trades", "funding_rate_last"}, "order_flow"),
+                          ({"taker_imb", "ret_1h"}, "order_flow"), ({"trade_size"}, "activity"),
+                          ({"trades", "log_qvol", "ret_1h"}, "activity"),
+                          ({"trade_size", "funding_rate_last", "hl_range"}, "activity"),
+                          ({"hl_range", "funding_rate_last"}, "funding")):
+        assert G.family_of(fields) == G.family_of(fields, True) == plain     # the extra rows first, flow before activity
+    assert [row[1] for row in G.EXTRA_FAMILY_TABLE] == list(A.EXTRA_FAMILIES)
+    assert {f for row in G.EXTRA_FAMILY_TABLE + G.FAMILY_TABLE for f in row[1:]} == set(A.ALL_FAMILIES)
+    g = G.grammar(2, **EXT)
+    assert (g.fields, g.families) == (G.EXTENDED_FIELDS, A.ALL_FAMILIES) and set(g.counts()) == set(A.ALL_FAMILIES)
+    listed = list(G.expressions(2, **EXT))
+    assert len(listed) == g.count() == len({x.expr for x in listed}) == 502582      # no canonical duplicate
+    assert {f: G.count(f, 2, **EXT) for f in A.EXTRA_FAMILIES} == dict(order_flow=107408, activity=172491)
+    for x in listed:                                                         # by the fields read, whatever else is read
+        flow, activity = "taker_imb" in x.expr, "trade_size" in x.expr or "trades" in x.expr
+        assert x.family == ("order_flow" if flow else "activity" if activity else x.family) in A.ALL_FAMILIES
+        assert (x.family in A.FAMILIES) == (not flow and not activity)
+    depths = [int(x.template[-1]) for x in listed]
+    assert depths == sorted(depths) and set(depths) == {0, 1, 2}             # breadth-first, as the default
+    sample = listed[::173]
+    assert {x.family for x in sample} == set(A.ALL_FAMILIES)
+    for x in sample:
+        node = A.parse(x.expr)
+        assert G.text(A.canonical(x.expr)) == x.expr and G.prefilter(x.expr) is None and A.lookback(node) <= 744
+        assert x.family == G.family_of(A.fields_of(node), node[0] == "neg") and A.depth(node) <= 2
+    signed = lambda field: sum("sign(%s)" % field in x.expr for x in listed)
+    assert signed("trades") == signed("hl_range") == 0 < signed("taker_imb") == signed("trade_size")
+    assert G.prefilter("ts_mean(sign(trades),24)") == "sign_of_nonnegative"
+    assert G.prefilter("ts_mean(sign(taker_imb),24)") is None and G.prefilter("ts_mean(sign(trade_size),24)") is None
+    # no template, old or new; with them the difference is exactly their normal forms
+    templates = {a.expr for a in A.enumerate_expressions(fields=G.EXTENDED_FIELDS)}
+    kept = {G.text(G.normalize(e)) for e in templates}
+    assert len(kept) == len(templates) == 144 == g.templates_skipped and not (templates | kept) & {x.expr for x in listed}
+    assert {x.expr for x in G.expressions(2, include_templates=True, **EXT)} - {x.expr for x in listed} == kept
+
+
+def test_extra_fields_move_no_expression_of_the_six_families():
+    wide, before = G.grammar(3, **EXT), G.grammar(3, **BEFORE)
+    assert before.families == A.FAMILIES and wide.count() == 8659414
+    assert wide.t["fs"].max() == (1 << 8 | 1 << 7) > 255                     # the ninth field: past eight bits
+    assert {f: wide.count(f, 3) for f in A.EXTRA_FAMILIES} == dict(order_flow=1847600, activity=2968587)
+    for family in A.FAMILIES:
+        assert [wide.count(family, k) for k in range(4)] == [before.count(family, k) for k in range(4)]
+        for index in (0, 7, wide.count(family, 2) // 50 + 300):              # the same sequence, position by position
+            assert G.shard(family, index, 50, **EXT) == G.shard(family, index, 50, **BEFORE) != []
+    assert wide.count(None, 3) - before.count(None, 3) == sum(wide.count(f, 3) for f in A.EXTRA_FAMILIES)
+    deep = [x for f in A.EXTRA_FAMILIES for x in G.shard(f, G.count(f, 2, **EXT) // 100 + 40, **EXT)]
+    assert len({x.expr for x in deep}) == len(deep) == 200
+    for x in deep:
+        node = A.parse(x.expr)
+        assert G.text(A.canonical(x.expr)) == x.expr and A.depth(node) == 3 and G.prefilter(x.expr) is None
+        assert x.family == G.family_of(A.fields_of(node), node[0] == "neg")
+
+
+def test_cli_extended_fields_counts_and_shards_the_extra_families():
+    def run(argv):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            assert G.main(argv) == 0
+        return json.loads(buf.getvalue())
+    out = run(["--count", "--max-depth", "2", "--extended-fields"])
+    assert out["fields"] == list(G.EXTENDED_FIELDS) and list(out["families"]) == list(A.ALL_FAMILIES)
+    assert out["total"] == 502582 and out["templates_skipped"] == 144
+    shard = run(["--shard", "order_flow", "3", "--size", "25", "--max-depth", "2", "--extended-fields"])
+    assert shard["count"] == 107408 and len(shard["expressions"]) == 25
+    assert shard["expressions"] == [x.expr for x in G.shard("order_flow", 3, 25, 2, **EXT)]
+    assert all("taker_imb" in e for e in shard["expressions"])
+    assert run(["--count", "--max-depth", "2"])["fields"] == list(A.BASE_FIELDS)
+    with pytest.raises(SystemExit):                                          # the default grammar has no such family
+        G.main(["--shard", "order_flow", "0"])
+
+
+def test_a_shard_of_each_extra_family_runs_through_the_factory_with_extras():
+    data = V.synthetic(T=1400, N=24, seed=2, gaps=False)
+    rng = np.random.default_rng(8)
+    quote = (data[3] + 1.0) * rng.uniform(0.97, 1.03, data[3].shape)
+    extras = dict(quote_volume=quote, taker_quote=quote * rng.beta(5, 5, quote.shape),
+                  count=np.floor(rng.lognormal(5, 1, quote.shape)) + 1,
+                  high=data[2] * (1 + np.abs(rng.normal(0, 0.004, quote.shape))),
+                  low=data[2] * (1 - np.abs(rng.normal(0, 0.004, quote.shape))))
+    alphas = G.shard("order_flow", 2, 40, 2, **EXT) + G.shard("activity", 2, 40, 2, **EXT)
+    assert A.warmup_split(alphas, 700) == (alphas, [])
+    settings = dict(start=700, end=1399, rebalances=(24,), min_n=6, draws=19, seed=1)
+    out = A.factory(*data, alphas, extras=extras, **settings)
+    assert [(f["family"], f["status"], f["expressions"]) for f in out["families"]] == [
+        ("order_flow", "SCREENED", 40), ("activity", "SCREENED", 40)]
+    assert all(f["verdict"] in ("BEATS", "NOT") for f in out["families"]) and out["counts"]["complete"] == 80
+    assert [r["expr"] for r in out["rows"]] == [a.expr for a in alphas] and len({r["id"] for r in out["rows"]}) == 80
+    bare = A.factory(*data, alphas, **settings)                              # the same shards, no extras: they wait
+    assert [(f["family"], f["status"], f["wait_fields"]) for f in bare["families"]] == [
+        ("order_flow", "WAIT_FIELDS", 40), ("activity", "WAIT_FIELDS", 40)] and bare["rows"] == []
+
+
+# ---------------------------------------------------------------- the extra fields tie exactly: RULES and no more
+
+FLOW_KEY = (("taker_imb", "trades"), (6, 24), 2)                             # one signed field, one non-negative
+FLOW_TWO_QUESTIONS = (
+    # the forms the three dropped rules folded, over the extra fields; True: their books differ on the tie panel
+    ("delta(delta(trades,24),6)", "delta(delta(trades,6),24)", True),
+    ("delta(ts_mean(taker_imb,6),6)", "ts_mean(delta(taker_imb,6),6)", True),
+    ("ts_mean(ts_mean(trades,24),6)", "ts_mean(ts_mean(trades,6),24)", False),
+    ("rank_div(taker_imb,trades)", "neg(rank_div(trades,taker_imb))", False),
+    ("ts_mean(cs_rank(neg(trades)),6)", "neg(ts_mean(cs_rank(trades),6))", False),
+    ("delta(cs_rank(neg(taker_imb)),6)", "neg(delta(cs_rank(taker_imb),6))", True),
+    ("delta(ts_rank(neg(trades),6),6)", "neg(delta(ts_rank(trades,6),6))", True),
+    ("ts_std(ts_rank(neg(taker_imb),24),6)", "ts_std(ts_rank(taker_imb,24),6)", False),
+    ("ts_mean(ts_rank(neg(trade_size),24),24)", "neg(ts_mean(ts_rank(trade_size,24),24))", False),
+    ("ts_rank(delta(ts_rank(neg(trades),6),6),6)", "neg(ts_rank(delta(ts_rank(trades,6),6),6))", True),
+)
+
+
+def _flow_ties(zero_hours=False, T=400, N=6):
+    """_discrete with kline extras that tie exactly, as whole trade counts and volumes do: trades takes six
+    values, taker_imb five (a fifth of the cells exactly 0) and trade_size sixteen, of either sign and 0."""
+    panel, ok, start = _discrete(T, N)
+    rng = np.random.default_rng(3)
+    count = rng.integers(0 if zero_hours else 1, 7, (T, N)).astype(float)
+    quote = np.where(count > 0, rng.integers(1, 5, (T, N)), 0).astype(float)
+    extras = dict(count=count, quote_volume=quote, taker_quote=quote * rng.integers(0, 5, (T, N)) / 4)
+    return A.Panel(panel.ms, panel.opn, panel.close, panel.qvol, panel.funding, extras=extras), ok, start
+
+
+@pytest.fixture(scope="module")
+def flow_ties():
+    return _flow_ties()
+
+
+def test_extra_fields_that_tie_exactly_fold_by_the_three_rules_only(flow_ties):
+    values = {f: flow_ties[0].eval(f) for f in ("taker_imb", "trade_size", "trades")}
+    values = {f: v[np.isfinite(v)] for f, v in values.items()}
+    assert [len(np.unique(v)) for v in values.values()] == [5, 16, 6]        # whole counts and volumes: few values
+    assert (values["taker_imb"] == 0).mean() > 0.15 and (values["trade_size"] == 0).mean() > 0.1
+    assert set(G.RULES) == {"rank_of_rank", "rank_div_self", "ts_rank_neg"} and set(G.TYPING) == {"sign_of_nonnegative"}
+    # over these fields the enumeration is exactly the normal forms of every raw typed tree, folded by the three
+    fields, windows, depth = FLOW_KEY
+    forms, folded = _reference(*FLOW_KEY)
+    got = {x.expr: int(x.template[-1]) for x in G.expressions(depth, fields=fields, windows=windows,
+                                                              include_templates=True)}
+    assert got == forms and len(got) > 2500 and {rule for _, rule in folded} == set(G.RULES)
+    assert not {expr for expr, _ in folded} & set(got)
+    # and what they fold is the same bits on a panel where almost every value ties with another
+    for rule in G.RULES:
+        exprs = [expr for expr, hit in folded if hit == rule]
+        assert len(exprs) >= 60, rule
+        for expr in exprs[::len(exprs) // 20][:20]:
+            kept = G.text(G.normalize(expr))
+            assert kept != expr and G.prefilter(kept) is None
+            assert _identical(flow_ties, expr, kept), (rule, expr, kept)     # every row, no tie set aside
+    for kept in ("neg(ts_rank(trades,6))", "rank_mul(taker_imb,trades)", "ts_std(cs_rank(taker_imb),24)"):
+        booked = [b for b in _books(flow_ties, kept) if b is not None]
+        assert len(booked) >= 200 and len({str(b) for b in booked}) > 10      # a real, varying book
+
+
+def test_forms_of_the_extra_fields_equal_only_in_real_arithmetic_stay_two_questions(flow_ties):
+    g = G.grammar(3, fields=("taker_imb", "trade_size", "trades"), windows=(6, 24), include_templates=True)
+    for one, two, differs in FLOW_TWO_QUESTIONS:
+        for expr in (one, two):
+            assert G.prefilter(expr) is None and G.text(G.normalize(expr)) == expr and g.holds(expr), expr
+        assert one != two and (not differs or _books(flow_ties, one) != _books(flow_ties, two)), (one, two)
+    assert sum(differs for *_, differs in FLOW_TWO_QUESTIONS) == 5           # integer inputs: the last bit decides
+    for absent, why in (("ts_rank(neg(trades),6)", "ts_rank_neg"), ("rank_div(taker_imb,neg(taker_imb))", "rank_div_self"),
+                        ("rank_mul(trades,cs_rank(taker_imb))", "rank_of_rank"),
+                        ("ts_mean(sign(trades),6)", "sign_of_nonnegative")):
+        assert not g.holds(absent) and G.prefilter(absent) == why, absent
+
+
+def test_sign_typing_of_the_extra_fields_follows_the_convention(flow_ties):
+    panel, zeros = flow_ties[0], _flow_ties(zero_hours=True)[0]
+    assert G.NONNEGATIVE & set(A.EXTRA_FIELDS) == {"hl_range", "trades"}
+    for operand in ("trades", "ts_mean(trades,24)", "ts_std(taker_imb,24)", "cs_rank(taker_imb)", "ts_rank(trade_size,24)",
+                    "rank_mul(taker_imb,trades)"):
+        expr = "ts_mean(sign(%s),24)" % operand
+        assert G.prefilter(expr) == "sign_of_nonnegative"
+        with pytest.raises(G.Untyped):
+            G.normalize(expr)
+        for p in (panel, zeros):                                             # 1, or 0 on an exact zero: no direction
+            values = p.eval("sign(%s)" % operand)
+            assert set(np.unique(values[np.isfinite(values)])) <= {0.0, 1.0}
+    assert set(np.unique(zeros.eval("sign(trades)")[1:])) == {0.0, 1.0}      # 0 marks an hour without a trade
+    for operand in ("taker_imb", "trade_size", "delta(trades,24)", "ts_mean(taker_imb,24)", "ts_corr(taker_imb,trades,24)"):
+        assert G.prefilter("ts_mean(sign(%s),24)" % operand) is None         # signed: not typed out
+        values = panel.eval("sign(%s)" % operand)
+        assert {-1.0, 1.0} <= set(np.unique(values[np.isfinite(values)]))
+    for field in ("taker_imb", "trade_size"):                                # an exact 0 is a third value of a direction
+        values = panel.eval("sign(%s)" % field)
+        assert (values[np.isfinite(values)] == 0).mean() > 0.1
+    listed = {x.expr for x in G.expressions(2, fields=FLOW_KEY[0], windows=(6,))}
+    assert {"ts_mean(sign(taker_imb),6)", "neg(ts_mean(sign(taker_imb),6))", "ts_mean(trades,6)"} <= listed
+    assert not any("sign(trades)" in e for e in listed)

@@ -33,6 +33,15 @@ of linear operators, commutative arguments sorted, x op x rejected, and at the r
 cs_rank is dropped (the book reads only the cross-sectional order); a root sign() is rejected (an
 all-tie score would be ordered by column index). Depth counts operators other than neg.
 
+Inputs: the five BASE_FIELDS need only what panel_from_pit.load returns. EXTRA_FIELDS read its opt-in
+extras (EXTRAS: high/low, number of trades, taker-buy quote volume, the bar's own quote volume), each from
+the last closed hour only, and feed the hl_range templates and two more families, EXTRA_FAMILIES
+(order_flow, activity). They are enumerated only on request (fields=, CLI --extended-fields): FAMILIES, the
+default enumeration and every id minted from it are unchanged. Panel.eval raises
+alpha_field_unavailable:<name> for a field whose input the panel lacks; factory does not evaluate such an
+expression: it is listed in `wait_fields`, and a family with no evaluable expression has status WAIT_FIELDS
+(not tested, not in the FDR count).
+
 Diversity (BRAIN-style self-correlation): pooled Pearson correlation of cross-sectional percentile
 ranks over eligible rebalance cells defined for both signals. A candidate whose correlation with any
 accepted alpha exceeds rho_max is REDUNDANT: reported, but excluded from its family statistic and from
@@ -83,6 +92,8 @@ HOUR = V.HOUR
 WINDOWS = (6, 24, 72, 168)
 SCOPE = dict(scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
 FAMILIES = ("momentum", "reversal", "volume_price", "volatility", "funding", "liquidity")
+EXTRA_FAMILIES = ("order_flow", "activity")        # read panel extras; never in the default enumeration
+ALL_FAMILIES = FAMILIES + EXTRA_FAMILIES
 TOL = 1e-10                            # relative variance below which a rolling window is flat
 
 
@@ -270,6 +281,29 @@ def _f_hl(p):
         return np.log(_prev(p.high, np.nan) / _prev(p.low, np.nan))
 
 
+def _bar_quote(p):
+    """Quote volume of the last closed hour: the bar's own figure when the loader gives it, else qvol."""
+    return _prev(p.qvol if p.quote_volume is None else p.quote_volume, np.nan)
+
+
+def _f_taker_imb(p):
+    v, buy = _prev(p.quote_volume, np.nan), _prev(p.taker_quote, np.nan)     # the bar's own figure only
+    ok = np.isfinite(v) & np.isfinite(buy) & (v > 0) & (buy >= 0)
+    return np.where(ok, 2 * np.where(ok, buy, 0.0) / np.where(ok, v, 1.0) - 1, np.nan)
+
+
+def _f_trade_size(p):
+    v, n = _bar_quote(p), _prev(p.count, np.nan)
+    ok = np.isfinite(v) & np.isfinite(n) & (v > 0) & (n > 0)
+    return np.where(ok, np.log(np.where(ok, v, 1.0) / np.where(ok, n, 1.0)), np.nan)
+
+
+def _f_trades(p):
+    n = _prev(p.count, np.nan)
+    ok = np.isfinite(n) & (n >= 0)
+    return np.where(ok, np.log1p(np.where(ok, n, 0.0)), np.nan)
+
+
 Field = namedtuple("Field", "fn lookback needs doc")
 FIELDS = {
     "ret_1h": Field(lambda p: _lag_ret(p.close, 1), 2, "close", "last closed hour's return"),
@@ -279,7 +313,18 @@ FIELDS = {
                                "latest settled funding rate before the decision: long crowding pays it"),
     "rvol_24h": Field(_f_rvol, 25, "close", "std of hourly log returns over the last 24 closed hours: risk"),
     "hl_range": Field(_f_hl, 1, "high_low", "log(high / low) of the last closed hour: intrabar range volatility"),
+    "taker_imb": Field(_f_taker_imb, 1, "taker_quote",
+                       "2 * taker-buy quote volume / quote volume - 1 of the last closed hour: signed order flow "
+                       "in [-1, 1]; NaN without quote volume"),
+    "trade_size": Field(_f_trade_size, 1, "count",
+                        "log(quote volume / number of trades) of the last closed hour: average trade size; NaN "
+                        "without a trade"),
+    "trades": Field(_f_trades, 1, "count", "log(1 + number of trades) of the last closed hour: activity"),
 }
+EXTRAS = ("high", "low", "quote_volume", "count", "taker_quote")       # Panel inputs beyond the load tuple
+INPUTS = {"high_low": ("high", "low"), "taker_quote": ("taker_quote", "quote_volume"), "count": ("count",)}   # Field.needs
+BASE_FIELDS = ("ret_1h", "ret_24h", "log_qvol", "funding_rate_last", "rvol_24h")       # no extras needed
+EXTRA_FIELDS = tuple(f for f in FIELDS if f not in BASE_FIELDS)
 
 
 # ---------------------------------------------------------------- expressions
@@ -469,6 +514,35 @@ TEMPLATES = (
      "Amihud-style price impact: volatility per unit of volume"),
     ("liquidity", "rank_div(ts_std(ret_1h,{d}),ts_mean(log_qvol,{d}))", dict(d=(72, 168)),
      "Amihud-style price impact, matched windows"),
+    # EXTRA_FAMILIES: appended, so the six lists above and their expressions, order and ids do not move
+    ("order_flow", "ts_mean(taker_imb,{d})", dict(d=(6, 24, 72)),
+     "persistent net taker buying continues: order flow is autocorrelated (Chordia-Subrahmanyam)"),
+    ("order_flow", "ts_mean(cs_rank(taker_imb),{d})", dict(d=(24, 72)), "flow persistence, outlier-robust rank"),
+    ("order_flow", "neg(taker_imb)", {},
+     "the last hour's taker pressure is transitory price impact and reverts (Chordia-Roll-Subrahmanyam)"),
+    ("order_flow", "neg(ts_rank(taker_imb,{d}))", dict(d=(24, 72)),
+     "one-sided flow at an extreme of its own history is exhausted and reverts"),
+    ("order_flow", "neg(rank_mul(ret_1h,taker_imb))", {},
+     "a one-hour move pushed by taker flow is price pressure and reverts (Hendershott-Menkveld)"),
+    ("order_flow", "rank_mul(ret_24h,ts_mean(taker_imb,{d}))", dict(d=(24, 72)),
+     "a move confirmed by sustained taker buying is informed and continues"),
+    ("order_flow", "ts_corr(ret_1h,taker_imb,{d})", dict(d=D_ALL[1:]),
+     "returns explained by taker flow: flow toxicity is a priced risk (Easley-Hvidkjaer-O'Hara)"),
+    ("activity", "ts_mean(trade_size,{d})", dict(d=(24, 72, 168)),
+     "small average trades mark retail-dominated coins, which are overpriced (Barber-Odean; Kumar)"),
+    ("activity", "delta(trade_size,{d})", dict(d=(24, 72)),
+     "rising trade size: larger participants arriving (stealth trading, Barclay-Warner)"),
+    ("activity", "rank_mul(ret_24h,delta(trade_size,{d}))", dict(d=(24, 72)),
+     "a move on growing trade size is institutional and continues; on shrinking size it is retail"),
+    ("activity", "delta(trades,{d})", dict(d=(24, 72)),
+     "attention: a surge in the number of trades precedes inflows (Barber-Odean)"),
+    ("activity", "ts_rank(trades,{d})", dict(d=(72, 168)),
+     "abnormal trade count against its own history: trades, not size, carry the volume premium "
+     "(Jones-Kaul-Lipson)"),
+    ("activity", "neg(ts_mean(trades,{d}))", dict(d=(72, 168)),
+     "neglected coins are paid for low investor recognition (Merton)"),
+    ("activity", "neg(rank_mul(ret_24h,ts_rank(trades,{d})))", dict(d=(72, 168)),
+     "a rally on abnormal trade count is attention-driven and reverts (Da-Engelberg-Gao)"),
 )
 
 Alpha = namedtuple("Alpha", "expr family template")
@@ -479,9 +553,10 @@ def enumerate_expressions(max_count=None, seed=0, fields=None, both_signs=False)
 
     Each family's expressions are shuffled by `seed` and the families are interleaved round-robin, so a
     truncated list keeps every family and the list for a smaller max_count is a prefix of a larger one.
-    `fields` restricts to the fields available (default: those panel_from_pit.load provides).
+    `fields` restricts to the fields available (default BASE_FIELDS: those panel_from_pit.load provides
+    without extras; the EXTRA_FAMILIES, appended after FAMILIES, then stay empty and change nothing).
     """
-    have = set(fields) if fields is not None else set(FIELDS) - {"hl_range"}
+    have = set(fields) if fields is not None else set(BASE_FIELDS)
     seen, fam = set(), OrderedDict((f, []) for f in FAMILIES)
     for family, tpl, slots, _doc in TEMPLATES:
         names = sorted(slots)
@@ -503,17 +578,44 @@ def enumerate_expressions(max_count=None, seed=0, fields=None, both_signs=False)
 
 # ---------------------------------------------------------------- evaluation
 
+def _extras(extras, high=None, low=None):
+    """The extra inputs actually given, by EXTRAS name (None entries dropped)."""
+    given = dict(extras or {}, **{k: v for k, v in (("high", high), ("low", low)) if v is not None})
+    given = {k: v for k, v in given.items() if v is not None}
+    if set(given) - set(EXTRAS):
+        raise ValueError("alpha_extras_unknown:" + ",".join(sorted(set(given) - set(EXTRAS))))
+    return given
+
+
 class Panel:
-    """Panel arrays plus an LRU cache of evaluated sub-expressions (read-only arrays)."""
+    """Panel arrays plus an LRU cache of evaluated sub-expressions (read-only arrays).
+
+    `extras`: any of EXTRAS as (T, N) arrays aligned like close (the dict panel_from_pit.load(extras=True)
+    returns); high/low given by keyword win. A field whose input is absent is unavailable. Arrays that break
+    panel_from_pit.extras_problem (e.g. taker-buy above quote volume) are refused, not clipped.
+    """
 
     def __init__(self, ms, opn, close, qvol, funding, cost_known=None, high=None, low=None,
-                 cache_bytes=1 << 30):
+                 cache_bytes=1 << 30, extras=None):
         self.ms, self.opn, self.close, self.qvol, self.funding = ms, opn, close, qvol, funding
-        self.cost_known, self.high, self.low = cost_known, high, low
+        self.cost_known = cost_known
+        given = _extras(extras, high, low)
+        for name in EXTRAS:
+            value = given.get(name)
+            if value is not None:
+                value = np.asarray(value, float)
+                if value.shape != np.shape(close):
+                    raise ValueError("alpha_extras_shape:" + name)
+            setattr(self, name, value)
+        if given:                              # the loaders' contract, also for arrays handed in directly
+            from panel_from_pit import extras_problem
+            problem = extras_problem(**{name: getattr(self, name) for name in EXTRAS})
+            if problem:
+                raise ValueError("alpha_extras_contract:" + problem)
         self.cache, self.cache_bytes, self._bytes = OrderedDict(), cache_bytes, 0
 
     def available(self):
-        return {n for n, f in FIELDS.items() if f.needs != "high_low" or (self.high is not None and self.low is not None)}
+        return {n for n, f in FIELDS.items() if all(getattr(self, k) is not None for k in INPUTS.get(f.needs, ()))}
 
     def eval(self, expr):
         return self._eval(parse(expr) if isinstance(expr, str) else expr)
@@ -996,7 +1098,7 @@ def warmup_split(alphas, warmup_hours):
 def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=None, high=None, low=None,
             rebalances=(24, 168), q=0.2, min_n=6, capital=600.0, fee_bps=15.0, draws=0, seed=1, rho_max=0.7,
             alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16,
-            attempt=None, fees=V.FULL_ROTATION):
+            attempt=None, fees=V.FULL_ROTATION, extras=None):
     rho_max = valid_rho_max(rho_max)
     fees = V.fee_model(fees)
     t0 = time.perf_counter()
@@ -1013,12 +1115,16 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
                   alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells)
     if fees != V.FULL_ROTATION:
         policy["fee_model"] = fees
+    given = _extras(extras, high, low)
     attempt = _batch_attempt(
         attempt, dict(clock=ms, open=opn, close=close, quote_volume=qvol, cost_known=cost_known,
-                      high=high, low=low), funding, policy, compiled, ordered_symbols,
+                      high=given.get("high"), low=given.get("low"),
+                      **{"extra_" + k: given[k] for k in EXTRAS[2:] if k in given}),   # none: the evidence of before
+        funding, policy, compiled, ordered_symbols,
     )
     evidence_sha256 = _json_digest(attempt)
-    panel = Panel(ms, opn, close, qvol, funding, cost_known=cost_known, high=high, low=low)
+    panel = Panel(ms, opn, close, qvol, funding, cost_known=cost_known, extras=given)
+    have = panel.available()
     ok = V.eligible(opn, qvol)
     ckbad = None if cost_known is None else _csum((~np.asarray(cost_known, bool)).astype(np.int64))
     books = {R: Book(ms, opn, ok, funding, ckbad, R=R, q=q, start=start, end=end, min_n=min_n, capital=capital,
@@ -1031,18 +1137,22 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     window = list(window) if window is not None else [_iso(ms[start]), _iso(ms[end])]
     pool = sorted(ordered_symbols) if pool is not None else ordered_symbols
     div = Diversity(rho_max)
-    rows, coords, order = [], OrderedDict(), []
+    rows, coords, order, waits = [], OrderedDict(), [], []
     for node, family in compiled:
         text = _text(node)
+        if family not in coords:
+            coords[family] = []
+            order.append(family)
+        lacking = sorted(fields_of(node) - have)
+        if lacking:                                            # an input the panel does not carry: not a test
+            waits.append(dict(expr=text, family=family, missing=lacking))
+            continue
         sU = panel.eval(node)[U]
         x, m = div.prepare(sU[dpos], ok[D])
         rho, of = div.check(x, m)
         new = rho is None or rho <= rho_max
         if new:
             div.add(x, m, text)
-        if family not in coords:
-            coords[family] = []
-            order.append(family)
         for R in rebalances:
             b = books[R]
             res = b.run(sU[pos[R]])
@@ -1064,8 +1174,12 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
         cs = coords[fam]
         base = dict(family=fam, expressions=sum(r["family"] == fam for r in rows) // len(rebalances),
                     accepted_coordinates=len(cs))
+        lacks = [w for w in waits if w["family"] == fam]
+        if lacks:
+            base.update(wait_fields=len(lacks), missing=sorted({f for w in lacks for f in w["missing"]}))
         if not cs:
-            families.append(dict(base, status="ALL_REDUNDANT", verdict="UNKNOWN", p=None))
+            families.append(dict(base, status="ALL_REDUNDANT" if base["expressions"] else "WAIT_FIELDS",
+                                 verdict="UNKNOWN", p=None))
             continue
         frows = [c["row"] for c in cs]
         res = _family_verdict(cs, frows, keys, draws=draws, alpha=alpha, early_not=early_not, keep_null=keep_null)
@@ -1086,6 +1200,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
                  and verdict[r["family"]] != "UNKNOWN"]
     t2 = time.perf_counter()
     n_expr = len(rows) // max(1, len(rebalances))
+    held = dict(wait_fields=len(waits)) if waits else {}       # keys that exist only when something waits
     return dict(schema="QF_ALPHA_FACTORY_V1", **SCOPE, window=window, pool=pool, rebalances=list(rebalances),
                 execution_model=V.EXECUTION_MODEL, fee_model=fees,
                 quantile=q, min_n=min_n, fee_bps=fee_bps, capital=capital, draws=draws, rho_max=rho_max, alpha=alpha,
@@ -1096,10 +1211,10 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
                             incomplete=sum(r["status"] == "INCOMPLETE" for r in rows),
                             no_rebalance=sum(r["status"] == "NO_REBALANCE" for r in rows),
                             families=len(families), screened=len(tested), survivors_fdr=len(survivors),
-                            effective_tests=len(effective)),
+                            effective_tests=len(effective), **held),
                 timing=dict(screen_seconds=round(t1 - t0, 4), null_seconds=round(t2 - t1, 4),
                             expressions_per_second=round(n_expr / max(t1 - t0, 1e-9), 2)),
-                effective_ids=effective, attempt=attempt)
+                effective_ids=effective, attempt=attempt, **(dict(wait_fields=waits) if waits else {}))
 
 
 def _clean(x):
@@ -1163,6 +1278,9 @@ def main(argv=None):
     p.add_argument("--max-expr", type=int)
     p.add_argument("--seed", type=int, default=0, help="enumeration order seed")
     p.add_argument("--both-signs", action="store_true", help="also enumerate each template's mirror book")
+    p.add_argument("--extended-fields", action="store_true",
+                   help="also load the kline extras (high/low, trades, taker-buy quote volume) and enumerate the "
+                        "templates that read them: hl_range and the order_flow and activity families")
     p.add_argument("--rebalance", type=int, nargs="+", default=[24, 168])
     p.add_argument("--quantile", type=float, default=0.2)
     p.add_argument("--fee-bps", type=float, default=15.0)
@@ -1195,10 +1313,13 @@ def main(argv=None):
     if hi <= lo:
         raise SystemExit("alpha_window_empty")
     opts = {"exact_settlements": a.exact_settlements} if a.exact_settlements is not None else {}
-    ms, opn, close, qvol, funding, cost_known, report = L.load(
+    if a.extended_fields:
+        opts["extras"] = True
+    ms, opn, close, qvol, funding, cost_known, report, *more = L.load(
         a.root, start=_iso(lo - a.warmup_hours * HOUR), end=_iso(hi), symbols=a.symbols,
         reserved=research_reserved_windows(a.runtime), **opts)
-    planned = enumerate_expressions(a.max_expr, a.seed, both_signs=a.both_signs)
+    planned = enumerate_expressions(a.max_expr, a.seed, both_signs=a.both_signs,
+                                    fields=tuple(FIELDS) if a.extended_fields else None)
     alphas, waiting = warmup_split(planned, a.warmup_hours)
     draws = _planned_draws(a, alphas)
     longest = max((lookback(parse(x.expr)) for x in planned), default=0)
@@ -1211,6 +1332,8 @@ def main(argv=None):
                 expressions_planned=len(planned), expressions_wait_warmup=len(waiting), wait_warmup=waiting,
                 max_lookback_hours=longest, attempt=attempt,
                 warmup_covers_lookback=not waiting)          # lookback + the 24h eligibility window, per expression
+    if a.extended_fields:
+        base["extended_fields"] = True
     missing = sorted(set(a.symbols or ()) - set(report["kept"]))
     if missing:
         out = dict(base, status="WAIT_SYMBOLS", missing=missing)
@@ -1221,7 +1344,7 @@ def main(argv=None):
                       cost_known=cost_known, rebalances=tuple(a.rebalance), q=a.quantile, min_n=a.min_n,
                       capital=a.capital, fee_bps=a.fee_bps, draws=draws, seed=1, rho_max=a.rho_max,
                       alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"], attempt=attempt,
-                      fees=a.fees)
+                      fees=a.fees, extras=more[0] if more else None)
         out = dict(base, status="SCREENED", **res)
         ids = res["effective_ids"]
         if a.record:
