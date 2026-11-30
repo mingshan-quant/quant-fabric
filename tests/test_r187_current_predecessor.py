@@ -359,7 +359,7 @@ class CurrentPredecessor(unittest.TestCase):
         g['finish_after_post'].assert_called_once_with('prepared','transition')
         publish.assert_not_called()
 
-    def timed_intake(self, *, timely=True, dynamic=True):
+    def timed_intake(self, *, timely=True, dynamic=True, protected_fee=False, recent=False):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
         from executor import intake_v1
@@ -370,11 +370,21 @@ class CurrentPredecessor(unittest.TestCase):
         meta,_=self.o.before_post_meta()
         now=datetime.now(timezone.utc)
         finish=now+timedelta(hours=2)
-        captured=now-timedelta(minutes=15)
+        captured=now-timedelta(minutes=3 if recent else 15)
         expiry=captured+timedelta(minutes=10)
         stamp=lambda value:value.isoformat().replace('+00:00','Z')
         pairs=['ETH/USDT:USDT','SOL/USDT:USDT']
         carrier=b'synthetic captured commission original'
+        if protected_fee:
+            from test_current_commission_provider import CurrentCommission
+            fixture=CurrentCommission()
+            self.addCleanup(fixture.doCleanups)
+            fixture.setUp()
+            fixture.now=captured
+            fixture.provider.policy.update(account_scope=self.plan['commission_source']['account_scope'],
+                reader_source_commit=meta['source_commit'],max_age_seconds=600)
+            fixture.record['account_gate_scope']['account_id']=fixture.provider.policy['account_scope'][2]
+            carrier=fixture.provider.capture(fixture.record)['raw']
         fee=dict(sha256=self.h.sha(carrier),observed_at=stamp(captured),valid_until=stamp(expiry),
             reader_source_commit=meta['source_commit'],account_scope=self.plan['commission_source']['account_scope'],
             obtained_pairs=pairs)
@@ -402,7 +412,8 @@ class CurrentPredecessor(unittest.TestCase):
         api=intake_v1.Intake(directory)
         api.register('research-01',key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex(),
             manifest,trusted_receipt_sha256='f'*64,receiver='Main')
-        original_time=expiry-timedelta(seconds=1) if timely else expiry
+        original_time=(now-timedelta(seconds=1) if recent else
+                       expiry-timedelta(seconds=1) if timely else expiry)
         with patch.object(intake_v1,'datetime',Mock(now=Mock(return_value=original_time))):
             accepted=api.package(archive)
         self.assertEqual(accepted['status'],'VERIFIED')
@@ -426,7 +437,126 @@ class CurrentPredecessor(unittest.TestCase):
                 db.execute('BEGIN')
                 yield db
         g['sql']=readonly
+        if protected_fee:
+            p0['m']['commission_source']=fixture.provider.policy
+            fixture.now=now-timedelta(seconds=1)
+            g['test_current_carrier']=fixture.provider.capture(fixture.record)['raw']
         return g,p0,packet,original_time
+
+    def test_failed_selected_historical_receipt_requires_its_original_fee(self):
+        g,p0,packet,received=self.timed_intake(protected_fee=True)
+        prior=g['read'](Path('COMMISSION_CURRENT.json'))
+        basis=self.h.sha(prior)
+        for key in ('original_fee_publication','publication_until','publication_ready_at'):
+            del p0[key]
+        cutoff=received+timedelta(seconds=1)
+        published=g['test_current_carrier']
+        p0['recovery_commission']=(cutoff,published,{})
+        with self.assertRaisesRegex(RuntimeError,'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT'):
+            self.h.exact_receipt(g,p0,packet)
+        g['event'].assert_not_called()
+        p0['recovery_commission']=(cutoff,published,{basis:prior})
+        self.h.exact_receipt(g,p0,packet)
+        self.assertEqual(g['event'].call_args.args[2]['recovery_commission'],'HISTORICAL')
+        self.assertEqual(g['event'].call_args.args[2]['execution_fee_basis'],basis)
+        self.assertEqual(p0['receipt_commission_policy']['mode'],'ROOT_CURRENT_V1')
+
+    def test_failed_selected_new_receipt_cannot_fall_back_to_retained_fee(self):
+        g,p0,packet,received=self.timed_intake(protected_fee=True,recent=True)
+        prior=g['read'](Path('COMMISSION_CURRENT.json'))
+        basis=self.h.sha(prior)
+        for key in ('original_fee_publication','publication_until','publication_ready_at'):
+            del p0[key]
+        p0['recovery_commission']=(received,g['test_current_carrier'],{basis:prior})
+        with self.assertRaisesRegex(RuntimeError,'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT'):
+            self.h.exact_receipt(g,p0,packet)
+        g['event'].assert_not_called()
+        p0['recovery_commission']=(received,prior,{})
+        self.h.exact_receipt(g,p0,packet)
+        self.assertEqual(g['event'].call_args.args[2]['recovery_commission'],'PUBLISHED')
+        # A fast upload can arrive after the cache write but before publish returns.
+        p0['recovery_commission']=(received+timedelta(microseconds=1),prior,{})
+        self.h.exact_receipt(g,p0,packet)
+        self.assertEqual(g['event'].call_args.args[2]['recovery_commission'],'PUBLISHED')
+
+    def test_failed_selected_quote_expired_at_verified_event_cannot_recover(self):
+        g,p0,packet,received=self.timed_intake(timely=False,protected_fee=True)
+        prior=g['read'](Path('COMMISSION_CURRENT.json'))
+        for key in ('original_fee_publication','publication_until','publication_ready_at'):
+            del p0[key]
+        p0['recovery_commission']=(received+timedelta(seconds=1),g['test_current_carrier'],{self.h.sha(prior):prior})
+        with self.assertRaisesRegex(ValueError,'prepare_current_commission_expired'):
+            self.h.exact_receipt(g,p0,packet)
+        g['event'].assert_not_called()
+
+    def test_failed_selected_resume_custodies_both_quotes_before_preparing(self):
+        g,p0,packet,received=self.timed_intake(protected_fee=True)
+        retained=g['read'](Path('COMMISSION_CURRENT.json'))
+        fresh=g['test_current_carrier']
+        g['ROOT']=self.o.ROOT
+        meta=p0['m']
+        meta['uninitialized_predecessor']={'kind':'SYNTHETIC_FAILED_SELECTED'}
+        g['before_post_meta']=Mock(return_value=(meta,p0['before_post_meta_sha256']))
+        p0['D']['Controller']=Mock(return_value=Mock())
+        p0['transition_fd']='transferred'
+        for key in ('original_fee_publication','publication_until','publication_ready_at'):
+            del p0[key]
+        g['hold_before_post']=Mock(return_value=nullcontext(p0))
+        read=g['read']
+        actions=[]
+
+        def original(path,**options):
+            if path.name=='COMMISSION_PREVIOUS.json':
+                actions.append('read_prior')
+                return retained
+            if path.name=='COMMISSION_CURRENT.json':
+                actions.append('read_current')
+                return b'other retained quote'
+            return read(path,**options)
+
+        def publish(context,*,publish):
+            self.assertTrue(publish)
+            actions.append('publish_current')
+            context['_current_fee_capture']={'raw':fresh}
+            return {'sha256':self.h.sha(fresh),'cache_published':True}
+
+        g['read']=original
+        g['current_execution_commission']=Mock(side_effect=publish)
+        with patch.object(self.h,'failed_selected_hold_exists',return_value=False), \
+             patch.object(self.h,'prepare_checked',return_value=p0), \
+             patch.object(self.h,'ready_frame',return_value={}),patch('builtins.print'), \
+             patch.object(self.h,'read_publication',return_value=packet), \
+             patch.object(self.h,'prepare_exact',return_value={}) as prepare, \
+             patch.object(self.h,'bind_dynamic_meta'):
+            self.assertEqual(self.h.resume(g)['loaded'],'loaded')
+        self.assertEqual(actions,['read_current','read_prior','publish_current'])
+        self.assertEqual(p0['recovery_commission'][1],fresh)
+        prepare.assert_called_once_with(g,packet,p0=p0)
+        proof=g['event'].call_args.args[2]
+        self.assertEqual((proof['verified_at'],proof['recovery_commission']),
+                         (received.isoformat(),'HISTORICAL'))
+
+    def test_failed_selected_accepts_old_receipt_during_fee_publication(self):
+        g,p0,packet,received=self.timed_intake(protected_fee=True)
+        retained=g['read'](Path('COMMISSION_CURRENT.json'))
+        fresh=g['test_current_carrier']
+        g['ROOT']=self.o.ROOT
+        clock=Mock()
+        clock.now.return_value=received-timedelta(microseconds=1)
+        g['read']=Mock(side_effect=[retained,FileNotFoundError()])
+
+        def publish(context,*,publish):
+            clock.now.return_value=received+timedelta(microseconds=1)
+            context['_current_fee_capture']={'raw':fresh}
+            return {'sha256':self.h.sha(fresh),'cache_published':True}
+
+        g['current_execution_commission']=Mock(side_effect=publish)
+        for key in ('original_fee_publication','publication_until','publication_ready_at'):
+            del p0[key]
+        with patch.object(self.h,'datetime',clock):
+            self.h.publish_failed_selected_commission(g,p0)
+        self.h.exact_receipt(g,p0,packet)
+        self.assertEqual(g['event'].call_args.args[2]['recovery_commission'],'HISTORICAL')
 
     def test_frozen_required_commission_pairs_bind_the_actual_signed_receipt(self):
         g, p0, packet, _ = self.timed_intake()

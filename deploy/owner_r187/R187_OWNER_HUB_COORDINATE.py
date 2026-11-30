@@ -497,6 +497,20 @@ def require_original_fee_current(g,p0):
     expiry=datetime.fromisoformat(fee['valid_until'].replace('Z','+00:00'))
     need(datetime.now(timezone.utc)<expiry,'CURRENT_HELD_FEE_EXPIRED_INSPECT_NO_REPLAY')
 
+def publish_failed_selected_commission(g,p0):
+    """Keep the bounded protected originals before the provider rotates its cache."""
+    originals={}
+    for name in ('COMMISSION_CURRENT.json','COMMISSION_PREVIOUS.json'):
+        try:raw=g['read'](g['ROOT']/'live_sources'/name,maximum=50000)
+        except FileNotFoundError:continue
+        originals[sha(raw)]=raw
+    fee=g['current_execution_commission'](p0,publish=True)
+    cutoff=datetime.now(timezone.utc)
+    published=p0['_current_fee_capture']['raw']
+    need(sha(published)==fee['sha256'] and fee['cache_published'],
+         'FAILED_SELECTED_FEE_PUBLICATION_CHANGED_INSPECT')
+    p0['recovery_commission']=(cutoff,published,originals)
+
 
 def resume_precheck(g):
     applied=WORK/'APPLIED.json'
@@ -561,7 +575,7 @@ def resume(g):
                 held=p0
             # The existing Mini is already publishing. No API/Host/sign replay.
             if 'commission_source'in m:
-                g['current_execution_commission'](p0,publish=True)
+                publish_failed_selected_commission(g,p0)
             p0['post_possible']=True
             print(json.dumps(ready_frame(g,p0,None),sort_keys=True),flush=True)
             packet=read_publication(sys.stdin.fileno())
@@ -717,9 +731,10 @@ def read_publication(fd,timeout=INPUT_TIMEOUT_SECONDS):
 
 def exact_receipt(g,p0,packet,*,record=True):
     timed='publication_until'in p0
+    recovery=p0.get('recovery_commission')
     with g['sql'](g['HOME']/'14_ledgers/research_intake_v1/intake.sqlite3')as c:
         rows=c.execute('SELECT receipt,status,manifest,archive FROM packages WHERE digest=?',(packet['digest'],)).fetchall()
-        if timed:
+        if timed or recovery is not None:
             stamps=c.execute('SELECT at FROM events WHERE receipt=? AND status=? ORDER BY id LIMIT 2',
                              (packet['receipt_id'],'VERIFIED')).fetchall()
             key=c.execute('SELECT pubkey FROM producers WHERE producer=?',('research-01',)).fetchone()
@@ -732,13 +747,44 @@ def exact_receipt(g,p0,packet,*,record=True):
         and manifest['producer_id']=='research-01','EXACT_SIGNED_MANIFEST_CHANGED')
     p0['D']['validate_manifest'](manifest)
     fee=p0.get('original_fee_publication')
-    if fee is not None:
+    if fee is not None or recovery is not None:
         signed,files=p0['D']['unpack'](archive)
         p0['D']['validate_contents'](manifest,files)
         evidence=json.loads(files['evidence.json'])
-        need(signed==manifest and evidence.get('execution_fee_basis')==fee['sha256'],
+        need(signed==manifest and (fee is None or evidence.get('execution_fee_basis')==fee['sha256']),
              'ORIGINAL_PUBLICATION_FEE_CHANGED_INSPECT')
     proof={}
+    if recovery is not None:
+        from executor.current_commission import quotes,read_policy
+        need(len(stamps)==1 and key is not None,'CURRENT_ORIGINAL_VERIFIED_EVENT_REQUIRED')
+        p0['D']['verify'](manifest,key[0])
+        received=datetime.fromisoformat(stamps[0][0].replace('Z','+00:00'))
+        generated,expires=(datetime.fromisoformat(manifest[k].replace('Z','+00:00'))
+                           for k in ('generated_at','expires_at'))
+        now=datetime.now(timezone.utc)
+        need(received.tzinfo is not None and generated<=received<=now<expires,
+             'FAILED_SELECTED_RECEIPT_TIME_INSPECT')
+        cutoff,published,retained=recovery
+        basis=evidence.get('execution_fee_basis')
+        need(isinstance(basis,str),'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT')
+        historical=basis!=sha(published)
+        source=retained.get(basis) if historical else published
+        need(source is not None and (not historical or received<cutoff),
+             'FAILED_SELECTED_FEE_ORIGINAL_MISSING_INSPECT')
+        pairs=json.loads(files['config_fragment.json'])['pairs']
+        required=p0['m'].get('required_execution_commission_pairs')
+        need(required is None or set(pairs)==set(required),'CURRENT_RECEIPT_REQUIRED_COMMISSION_PAIRS_CHANGED')
+        policy=read_policy(evidence.get('execution_commission_read'),
+            producer=manifest['producer_id'],scope=p0['m']['commission_source']['account_scope'],pairs=pairs)
+        need(policy['reader_source_commit']==p0['m']['source_commit']
+             and set(quotes(source,policy,at=received.isoformat()))==set(pairs),
+             'CURRENT_RECEIPT_RUNTIME_QUOTE_BINDING')
+        need(set(quotes(published,policy,at=now.isoformat()))==set(pairs),
+             'FAILED_SELECTED_CURRENT_FEE_COVERAGE_INSPECT')
+        p0['receipt_commission_policy']=policy
+        proof.update(verified_at=received.isoformat(),execution_fee_basis=basis,
+                     recovery_commission='HISTORICAL' if historical else 'PUBLISHED',
+                     runtime_commission=policy['mode'])
     if timed:
         need(fee is not None and len(stamps)==1 and key is not None,'CURRENT_ORIGINAL_VERIFIED_EVENT_REQUIRED')
         received=datetime.fromisoformat(stamps[0][0].replace('Z','+00:00'))
