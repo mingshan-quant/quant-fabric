@@ -299,6 +299,16 @@ def _state(path):
     since=value.get("revision_since")
     if since is not None and (not isinstance(since,str)or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z",since)):
         raise ValueError("comment_revision_since_shape")
+    volumes=value.get("old_volumes",[])
+    if not isinstance(volumes,list):raise ValueError("old_volume_state_shape")
+    for row in volumes:
+        if (not isinstance(row,dict) or type(row.get("issue_number")) is not int or row["issue_number"]<=0
+                or type(row.get("read_comment_id")) is not int or row["read_comment_id"]<0
+                or type(row.get("indexed",False)) is not bool
+                or ("through_id" in row or row.get("indexed")) and
+                   (type(row.get("through_id")) is not int or row["through_id"]<0 or not isinstance(row.get("revision_until"),str)
+                    or type(row.get("closed_at_scan")) is not bool)):
+            raise ValueError("old_volume_state_shape")
     return value
 
 
@@ -313,7 +323,101 @@ def _input(receipt):
     return (json.dumps(value,ensure_ascii=False)+"\n").encode()
 
 
-def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_limit=MATERIAL_LIMIT):
+def collect_old_volume(origin):
+    """Index new and edited originals through the first observed old tail; never POST."""
+    issue=origin["issue_number"]
+    if "through_id" not in origin:
+        query=('query($number:Int!){repository(owner:"aba415319ming",name:"quant-fabric"){'
+               'issue(number:$number){url state comments(last:1){nodes{url}}}}}')
+        value,cutoff=_json_command([GH,"api","graphql","-f","query="+query,"-F","number="+str(issue)],server_start=True)
+        result=value["data"]["repository"]["issue"]
+        if result["url"]!=f"https://github.com/{REPOSITORY}/issues/{issue}":raise ValueError("old_volume_issue_binding")
+        tail=result["comments"]["nodes"]
+        if not isinstance(tail,list) or len(tail)>1 or result.get("state") not in ("OPEN","CLOSED"):raise ValueError("old_volume_tail_shape")
+        origin["closed_at_scan"]=result["state"]=="CLOSED"
+        origin.update(through_id=_number(tail[0]["url"],issue) if tail else 0,revision_until=cutoff)
+    limit=origin["through_id"]
+    if not limit:return {}
+    read_id=origin["read_comment_id"];since=origin.get("revision_since")
+    revision_start=datetime.fromisoformat(since.replace("Z","+00:00")) if since else None
+    endpoint=f"repos/{REPOSITORY}/issues/{issue}/comments?per_page=100"
+    if read_id>=limit and since:
+        endpoint+="&since="+(revision_start-timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    elif read_id and since and origin.get("read_created_at"):
+        lower=min(datetime.fromisoformat(origin["read_created_at"].replace("Z","+00:00")),revision_start)
+        endpoint+="&since="+(lower-timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    elif read_id and since:
+        # An old unread comment can predate the last edit scan. Use the earlier boundary.
+        try:
+            raw=_json_command([GH,"api",f"repos/{REPOSITORY}/issues/comments/{read_id}"])
+        except ReadFailure as exc:
+            # A deleted cursor only removes this optimization; use the whole issue.
+            if "HTTP 404" not in exc.receipt.get("stderr",""):raise
+        else:
+            last=_rest_node(raw,issue)
+            if last["comment_id"]!=read_id:raise ValueError("old_volume_cursor_binding")
+            lower=min(datetime.fromisoformat(last["createdAt"].replace("Z","+00:00")),revision_start)
+            endpoint+="&since="+(lower-timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pending={};last_id=0;page=1
+    while True:
+        rows=_json_command([GH,"api",endpoint+"&page="+str(page)],list)
+        for raw in rows:
+            node=_rest_node(raw,issue);number=node["comment_id"]
+            if number<=last_id:raise ValueError("old_volume_comment_order")
+            last_id=number
+            if number==limit:origin["through_created_at"]=node["createdAt"]
+            if number>limit:break
+            if number>read_id or revision_start is None or datetime.fromisoformat(node["updatedAt"].replace("Z","+00:00"))>=revision_start:
+                pending[str(number)]={**_fingerprint(node),"revision_review":True,"edit_checked":True}
+        if last_id>=limit or len(rows)<100:break
+        page+=1
+    if limit>read_id and str(limit) not in pending:raise ValueError("old_volume_upper_missing")
+    return pending
+
+
+def field_comments(previous, *, issue, fixed_prompt_bytes=0, material_limit=MATERIAL_LIMIT):
+    """Feed old originals through the same bounded pending reader as known findings."""
+    options=dict(issue=issue,fixed_prompt_bytes=fixed_prompt_bytes,material_limit=material_limit)
+    if not previous or previous["issue_number"]==issue and not previous.get("old_volumes"):
+        return latest_comments(previous,**options)
+    old=[dict(row) for row in previous.get("old_volumes",[])]
+    if previous["issue_number"]!=issue:
+        old.append({key:previous.get(key) for key in ("issue_number","read_comment_id","cursor","revision_since")})
+    active=previous
+    for origin in old[:]:
+        if origin["issue_number"]==issue:
+            active={**previous,**origin,"baseline":{"kind":"ACKNOWLEDGED_CURSOR"}}
+            old.remove(origin)
+    pending=dict(previous["pending"]);errors={}
+    for origin in old:
+        indexed=origin.get("indexed",False)
+        if indexed and origin["closed_at_scan"]:continue
+        # Discovery may advance while an older original remains unavailable. Its
+        # receipt stays pending and the acknowledged origin stays unchanged.
+        scan=(dict(issue_number=origin["issue_number"],read_comment_id=origin["through_id"],
+                   read_created_at=origin.get("through_created_at"),revision_since=origin["revision_until"])
+              if indexed else dict(origin))
+        try:
+            pending.update(collect_old_volume(scan))
+            origin.update(through_id=scan["through_id"],through_created_at=scan.get("through_created_at"),
+                          revision_until=scan["revision_until"],closed_at_scan=scan["closed_at_scan"],indexed=True)
+        except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
+            errors[str(origin["issue_number"])]=str(exc)
+    # The old frontier stays on disk until originals have actually been acknowledged.
+    # The public summary never contains bodies or opaque pagination cursors.
+    summary=[dict(issue_number=row["issue_number"],after_id=row["read_comment_id"],
+                  through_id=row.get("through_id"),revision_until=row.get("revision_until"),closed_at_scan=row.get("closed_at_scan"),
+                  status="UNKNOWN" if str(row["issue_number"]) in errors else "AWAITING_READ",
+                  **({"error":errors[str(row["issue_number"])]} if str(row["issue_number"]) in errors else {}))
+             for row in old]
+    receipt=latest_comments({**active,"pending":pending},**options,old_summary=summary)
+    if receipt["status"]=="READ":
+        receipt["_old_volumes"]=old
+        if errors:receipt["has_more"]=True
+    return receipt
+
+
+def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_limit=MATERIAL_LIMIT, old_summary=None):
     """Read complete bounded batches; no state explicitly starts at BEGINNING.
 
     The fixed Claude command (including prompt/settings/context) consumes budget
@@ -407,6 +511,7 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
             has_more=False,pending_deferred_count=len(pending),gap=None,
             _metadata={},_retained_pending=dict(pending),_pending_review_after=review_after,
             _pending_first_next=pending_first,_revision_since=window_start)
+        if old_summary:receipt["old_volumes"]=old_summary
         def fits(value):return fixed_prompt_bytes+len(_input(value))<=material_limit
         if not fits(receipt):raise ValueError("fixed_prompt_and_batch_context_exceed_material_budget")
         def add(node, edge_cursor=None):
@@ -439,8 +544,16 @@ def latest_comments(state=None, *, issue=None, fixed_prompt_bytes=0, material_li
             keys=[key for key in keys if int(key)>review_after]+[key for key in keys if int(key)<=review_after]
             for key in keys:
                 number=int(key);previous=pending[key];origin=previous["issue_number"]
-                node=cached.get(number) or _rest_node(fetch([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"]),origin)
-                if node["comment_id"]!=number:raise ValueError("pending_comment_binding")
+                try:
+                    node=cached.get(number) or _rest_node(fetch([GH,"api",f"repos/{REPOSITORY}/issues/comments/{number}"]),origin)
+                    if node["comment_id"]!=number:raise ValueError("pending_comment_binding")
+                except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
+                    if origin==issue:raise
+                    if receipt["gap"] is None:
+                        gap=dict(reason="OLD_COMMENT_UNAVAILABLE",issue_number=origin,comment_id=number,error=str(exc)[:160])
+                        if fits(receipt|{"gap":gap}):receipt["gap"]=gap
+                    receipt["_pending_review_after"]=number
+                    continue
                 fingerprint=_fingerprint(node);revision=previous.get("revision_review",False)
                 node.update(pending_review=True,revision_review=revision,
                     pending_update=revision or fingerprint!={key:previous[key]for key in fingerprint})
@@ -511,6 +624,20 @@ def commit_read(path, previous, receipt, returncode, capture):
         if state["pending"]:
             state["pending_review_after"]=receipt.get("_pending_review_after",0)
             state["pending_first"]=receipt.get("_pending_first_next",False)
+        if previous and "last_old_coverage" in previous:state["last_old_coverage"]=previous["last_old_coverage"]
+        completed=[]
+        for origin in receipt.get("_old_volumes",[]):
+            waiting=any(row["issue_number"]==origin["issue_number"] and row.get("revision_review")
+                        for row in state["pending"].values())
+            if origin.get("indexed") and not waiting:
+                completed.append({key:origin[key] for key in ("issue_number","through_id","revision_until","closed_at_scan")})
+                if not origin["closed_at_scan"]:
+                    # Main can still have old-target sends in flight. Recheck the delta
+                    # at this same natural trigger until a closed snapshot is also read.
+                    state.setdefault("old_volumes",[]).append(dict(issue_number=origin["issue_number"],
+                        read_comment_id=origin["through_id"],revision_since=origin["revision_until"],cursor=None))
+            else:state.setdefault("old_volumes",[]).append(origin)
+        if completed:state["last_old_coverage"]=completed
         if receipt.get("gap"):state["blocked"]=receipt["gap"]
         if state==previous:return False
         if _state(path)!=previous:raise ValueError("comment_cursor_changed_inspect_only")
@@ -693,7 +820,7 @@ def main():
             command=field_command(args.claude,args.project,args.settings,read_directories,issue=issue,
                 publication_marker=publication_marker)
             fixed_bytes=len(json.dumps(command,ensure_ascii=False).encode())
-            receipt=latest_comments(previous,issue=issue,fixed_prompt_bytes=fixed_bytes+operational_bytes)
+            receipt=field_comments(previous,issue=issue,fixed_prompt_bytes=fixed_bytes+operational_bytes)
         except (OSError,ValueError,TypeError) as exc:
             previous=None;receipt={"status":"UNKNOWN","error":str(exc)}
             command=field_command(args.claude,args.project,args.settings,read_directories,issue=issue,

@@ -1690,6 +1690,37 @@ class Backups(unittest.TestCase):
    self.assertEqual(saved[key],first[key])
   self.assertEqual(saved['alarm_delivery'],'UNKNOWN')
 
+ def test_new_failure_or_stale_reference_preserves_the_displaced_unknown_in_its_source(self):
+  directory=B.private_dir(self.root/'backups');B.private_dir(directory/'hub');sent=[];original_bodies=[]
+  def timeout(argv,**kw):
+   sent.append(argv[-3]);original_bodies.append(B.decode(kw['input'])['body']);raise subprocess.TimeoutExpired(argv,kw['timeout'])
+  def delivered(argv,**kw):
+   sent.append(argv[-3]);return subprocess.CompletedProcess(argv,0,B.wire(dict(id=7,
+    html_url='https://github.com/aba415319ming/quant-fabric/issues/949#issuecomment-7')),b'')
+  for hub in (False,True):
+   source=directory/'hub' if hub else directory
+   for kind in ('LAST_FAILURE','WAIT_BUSY_ALERT'):
+    path=source/(kind+'.json')
+    def event(index,channel):
+     if kind=='LAST_FAILURE':
+      B.record_failure(directory,('DATA_BOUND','CAPTURE_FAILED')[index],hub=hub)
+      B.notify_failure(directory,Path('/existing/gh'),channel,hub=hub)
+     else:
+      row=dict(source_at_epoch=1000+index) if hub else dict(schema=B.SCHEMA,history=[dict(at_epoch=1000+index)])
+      (source/'LATEST_VERIFIED.json').write_bytes(B.wire(row))
+      with patch.object(B.time,'time',return_value=30000):
+       B.notify_stale_busy(directory,Path('/existing/gh'),10800,hub=hub,runner=channel)
+    event(0,channel_runner(timeout,228));prior=B.decode(path.read_bytes())
+    self.assertEqual(prior['alarm_delivery'],'UNKNOWN')
+    event(1,channel_runner(delivered,949));event(1,channel_runner(delivered,949))
+    self.assertEqual(B.decode(path.read_bytes())['alarm_target']['issue_number'],949)
+    records=list(source.glob(kind+'.unknown-*.json'));self.assertEqual(len(records),1)
+    kept=B.decode(records[0].read_bytes())
+    self.assertEqual(kept['alarm_body_sha256'],B.sha(original_bodies[-1].encode()))
+    for key in ('alarm_delivery','alarm_target','alarm_attempt_at_epoch','alarm_body_sha256','reason'):
+     self.assertEqual(kept[key],prior[key])
+  self.assertEqual(len(sent),8);self.assertEqual(sum('/228/' in route for route in sent),4)
+
  def test_alert_queue_failure_keeps_pending_then_uses_new_current_issue(self):
   directory=B.private_dir(self.root/'backups');B.record_failure(directory,'DATA_BOUND');path=directory/'LAST_FAILURE.json'
   original=B.decode(path.read_bytes());queries=[];posts=[]
