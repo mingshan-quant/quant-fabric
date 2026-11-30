@@ -439,7 +439,8 @@ class NativeGeneratedSupply(unittest.TestCase):
             templates={symbol: self.pin(self.root / (metal + "-template.json"), plan)})
         return profile
 
-    def complete_automatic_block(self, root, origin, base, ready, *, verdict="ADVANCE", **kwargs):
+    def complete_automatic_block(self, root, origin, base, ready, *, verdict="ADVANCE", decision_clock=False,
+                                 completed_at="2026-11-28T12:00:00Z", **kwargs):
         """Deterministic evaluator fixture; real READY/result/decision writes."""
         self.assertIsNone(kwargs.get("reserved_interval"))
         binding = dict(kind=supply.COARSE_KIND, registration_record_id=origin["record_id"])
@@ -456,10 +457,10 @@ class NativeGeneratedSupply(unittest.TestCase):
         output = supply._coarse_seal(root, base / "RESULT.json", dict(members=members, rejected=ready["rejected"],
             advance=[item["trial"] for item in members if item["state"] == "ADVANCE"], ranking_eligible=False))
         result = research.append_trial(root, origin["experiment_id"], dict(
-            binding, state="RESULT", output=output, completed_at="2026-11-28T12:00:00Z"),
+            binding, state="RESULT", output=output, completed_at=completed_at),
             correction_of=running["record_id"])
         return research.append_trial(root, origin["experiment_id"], dict(binding, state="DECIDED", result=result["record_id"]),
-                                     correction_of=result["record_id"])
+                                     correction_of=result["record_id"], stamp_decided_at=decision_clock)
 
     def allocated_fixture(self):
         space = self.automatic_fixture(starts=("01",))
@@ -568,7 +569,7 @@ class NativeGeneratedSupply(unittest.TestCase):
             self.assertEqual(supply.core.state_locked(self.root)["nr_evaluation"]["state"], "FROZEN_ALLOCATION_BUDGET_USED")
             self.assertEqual(list(supply._coarse_scan(self.root)), chain)
 
-    def measured_source(self, *, with_cost, observations=1):
+    def measured_source(self, *, with_cost, observations=1, decision_clock=False):
         space = self.automatic_fixture(starts=("01","02"))
         original = supply._automatic_request(self.root, space, 0)
         historical = supply._automatic_request(self.root, space, 1)
@@ -580,7 +581,7 @@ class NativeGeneratedSupply(unittest.TestCase):
         old_scope = "1" * 64
         origin = supply._coarse_next(self.root, historical, old_scope, old_scope, {}, old_campaign, universe)
         base, ready = supply._coarse_plan(self.root, origin)
-        self.complete_automatic_block(self.root, origin, base, ready, verdict="REJECT")
+        self.complete_automatic_block(self.root, origin, base, ready, verdict="REJECT", decision_clock=decision_clock)
         self.assertEqual(len(origin["result"]["members"]), 2)
         refs = [dict(arm_id="B", block=origin["experiment_id"], trial=trial)
                 for trial in origin["result"]["members"][:observations]]
@@ -598,6 +599,108 @@ class NativeGeneratedSupply(unittest.TestCase):
             evidence=evidence, total_scan_budget=2))
         self.pin(self.root / supply.REQUEST, {"allocation_source": source})
         return evidence, campaign, supply._read(self.root, original["universe"])
+
+    def test_pilot_consumes_predecessor_with_unknown_complete_cost(self):
+        self.check_predecessor_feedback(measured=False)
+
+    def test_measured_consumes_predecessor_at_page_clock(self):
+        self.check_predecessor_feedback(measured=True)
+
+    def test_failed_predecessor_spends_no_economic_observation_or_invented_cpu(self):
+        from producer import runtime_context_v1
+        self.measured_source(with_cost=True)
+        request = json.loads((self.root / supply.REQUEST).read_bytes())
+        source = supply._read(self.root, request["allocation_source"])
+        source["feedback_clock"] = "prior_native_decisions/v1"
+        pin = self.pin(self.root / "feedback-source.json", source)
+        self.pin(self.root / supply.REQUEST, {"allocation_source": pin})
+        original_result = supply._coarse_result
+
+        def reserved(root, origin, base, ready):
+            return original_result(root, origin, base, ready, reserved_interval="fixture")
+
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=reserved):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            first = json.loads((self.root / supply.REQUEST).read_bytes())
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+        failed = list(supply._coarse_scan(self.root))[-1]
+        self.assertEqual(failed["result"]["state"], "FAILED")
+        receipt, observations = supply._prior_page_feedback(self.root, source, pin, first["allocation"]["page"])
+        self.assertEqual((receipt["terminal"], receipt["failed_blocks"], receipt["work_unit_cost_status"]),
+                         (failed["record_id"], 1, "UNKNOWN"))
+        self.assertEqual(observations, [])
+
+    def check_predecessor_feedback(self, *, measured):
+        from copy import deepcopy
+        from producer import runtime_context_v1
+        self.measured_source(with_cost=True, decision_clock=True)
+        initial = json.loads((self.root / supply.REQUEST).read_bytes())
+        source = supply._read(self.root, initial["allocation_source"])
+        source["feedback_clock"] = "prior_native_decisions/v1"
+        if not measured:
+            del source["evidence"]
+            source["schema"] = "native_pilot_pool/v1"
+            source["pilot_budget"] = source.pop("page_budget")
+        source_pin = self.pin(self.root / "settled-source.json", source)
+        self.pin(self.root / supply.REQUEST, dict(allocation_source=source_pin))
+
+        def run(*args):
+            return self.complete_automatic_block(*args, verdict="REJECT", decision_clock=True,
+                                                 completed_at="2026-11-29T12:00:00Z")
+        with patch.object(research, "_joint_once_loopback"), patch.object(
+                runtime_context_v1, "execution_guard", return_value={"ok": True}), patch.object(
+                supply, "_coarse_result", side_effect=run):
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            first = json.loads((self.root / supply.REQUEST).read_bytes())
+            original = supply._read(self.root, first["allocation"]["page"])["allocation"]
+            self.assertIsNone(original["feedback_scope"]["terminal"])
+            self.assertEqual(supply._prior_page_feedback(self.root, source, source_pin,
+                             first["allocation"]["page"]), (None, []))
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            journal = list(supply._coarse_scan(self.root))
+            self.assertEqual(journal[-1]["result"]["state"], "DECIDED")
+            (self.root / supply.SCAN_STATE).unlink()
+            for _ in range(5):
+                self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+                if json.loads((self.root / supply.REQUEST).read_bytes()) != first:
+                    break
+            self.assertEqual(list(supply._coarse_scan(self.root)), journal)
+            second = json.loads((self.root / supply.REQUEST).read_bytes())
+            page = supply._read(self.root, second["allocation"]["page"])
+            decision = page["allocation"]
+            self.assertEqual(decision["feedback_scope"]["terminal"], journal[-1]["record_id"])
+            self.assertEqual(decision["feedback_scope"]["through_page"], first["allocation"]["page"]["sha256"])
+            self.assertEqual(decision["feedback_scope"]["work_unit_cost_status"], "UNKNOWN")
+            arm = original["selected_arm_id"]
+            self.assertEqual(decision["feedback_scope"]["decided_members"], {arm: 1})
+            before = next(row for row in original["rankings"] if row["arm_id"] == arm)
+            after = next(row for row in decision["rankings"] if row["arm_id"] == arm)
+            self.assertEqual(after["failures"], before["failures"] + 1)
+            if measured:
+                # An externally supplied unit finished before source.as_of but
+                # decided later. The newer native clock cannot make it eligible.
+                self.assertEqual(before["excluded_observations"], {"NOT_MATURE_AT_CUTOFF": 1})
+                self.assertEqual(after["excluded_observations"], before["excluded_observations"])
+            self.assertEqual(after["cpu_seconds_per_unit"], 1.25 if measured else None)
+            self.assertEqual(decision["as_of"], source["as_of"])
+            self.assertEqual(decision["feedback_scope"]["decided_as_of"], journal[-1]["result"]["decided_at"])
+            # Consuming / replaying this same page after another result must
+            # still read only its sealed predecessor, not the newest row.
+            self.assertEqual(supply.refill(self.root), supply.SCAN_ADVANCED)
+            args = (self.root, source, source_pin, second["allocation"]["previous"])
+            receipt, rows = supply._prior_page_feedback(*args)
+            self.assertEqual(receipt, decision["feedback_scope"])
+            self.assertEqual([r["unit_id"] for r in rows], journal[-4]["result"]["members"])
+            self.assertEqual(supply._prior_page_feedback(*args), (receipt, rows))
+            bad = deepcopy(page)
+            bad["allocation"]["feedback_scope"]["terminal"] = "0"*64
+            binding = dict(second["allocation"], page=self.pin(self.root / "bad-terminal.json", bad))
+            with self.assertRaisesRegex(ValueError, "coarse_allocation_feedback_binding"):
+                supply._allocated_coarse_page(self.root, binding,
+                    supply._read(self.root, second["campaign"]), supply._read(self.root, second["universe"]),
+                    [], 2, request=second)
 
     def test_measured_page_ranks_frozen_observations_and_enters_existing_lifecycle(self):
         from copy import deepcopy

@@ -881,21 +881,36 @@ def _allocated_coarse_page(root, allocation, campaign, universe, rows, block_siz
     measured = source is not None and source["schema"] == "native_measured_pool/v1"
     if measured != (receipt["policy"] == "cost_thompson"):
         raise ValueError("coarse_allocation_evidence_binding")
-    if measured:
-        if (receipt.get("measured_evidence_sha256") != source["evidence"]["sha256"]
-                or receipt.get("page_budget") != source["page_budget"]):
+    feedback_enabled = source is not None and "feedback_clock" in source
+    if feedback_enabled != ("feedback_scope" in receipt):
+        raise ValueError("coarse_allocation_feedback_binding")
+    if measured or feedback_enabled:
+        eligible = receipt["eligible_arms"]
+        if (type(eligible) is not list or eligible != sorted(set(eligible))
+                or arm not in eligible or not set(eligible) <= set(source["arms"])):
             raise ValueError("coarse_allocation_evidence_binding")
         original = _read(root, source["arms"][arm])
         if any(request[key] != original[key] for key in ("campaign", "universe", "templates", "coarse")):
             raise ValueError("coarse_allocation_arm_binding")
-        evidence = _allocation_evidence(root, source)
-        if evidence is None:
-            raise ValueError("coarse_allocation_evidence_binding")
-        eligible = receipt["eligible_arms"]
-        if type(eligible) is not list or eligible != sorted(set(eligible)) or not set(eligible) <= set(source["arms"]):
-            raise ValueError("coarse_allocation_evidence_binding")
-        frozen = _measured_pool(source, evidence, [dict(arm_id=name) for name in eligible])
-        checked_ranking = allocation_rules.rank_pool(frozen)
+        arms = [dict(arm_id=name) for name in eligible]
+        if measured:
+            if (receipt.get("measured_evidence_sha256") != source["evidence"]["sha256"]
+                    or receipt.get("page_budget") != source["page_budget"]):
+                raise ValueError("coarse_allocation_evidence_binding")
+            evidence = _allocation_evidence(root, source)
+            if evidence is None:
+                raise ValueError("coarse_allocation_evidence_binding")
+            frozen = _measured_pool(source, evidence, arms)
+        else:
+            if receipt.get("pilot_budget") != source["pilot_budget"]:
+                raise ValueError("coarse_allocation_evidence_binding")
+            frozen = _pilot_pool(source, arms)
+        feedback = None
+        if feedback_enabled:
+            feedback = _bind_prior_page_feedback(root, source, source_pin, allocation["previous"], frozen)
+            if feedback is None or receipt.get("feedback_scope") != feedback["scope"]:
+                raise ValueError("coarse_allocation_feedback_binding")
+        checked_ranking = allocation_rules.rank_pool(frozen, prior_page=feedback)
         fields = ("as_of", "criterion_id", "work_unit", "seed", "rankings", "blocked_arms")
         if (arm not in {row["arm_id"] for row in checked_ranking["rankings"]}
                 or any(receipt.get(key) != checked_ranking[key] for key in fields)):
@@ -1088,6 +1103,8 @@ def _coarse_next(root, request, scope, request_sha, current, campaign, universe)
             binding = ({"automatic_space": request["automatic_space"], "range_index": request["range_index"],
                         "node_source_manifest_sha256": os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")}
                        if "automatic_space" in request else {})
+            if allocation is not None and "allocation_source" in request and "feedback_scope" in page["allocation"]:
+                binding["allocation_source_sha256"] = request["allocation_source"]["sha256"]
             origin = research.append_trial(root, block, dict(kind=COARSE_KIND, state="READY",
                 scope=scope, scanned=scanned, ready=pin, members=list(specs), registered_at=core.now(),
                 coarse_evaluator_sha256=core.file_hash(__file__), **binding))
@@ -2582,11 +2599,33 @@ def _allocation_source(root, pin):
     fields = {"native_pilot_pool/v1": {"pilot_budget"},
               "native_measured_pool/v1": {"page_budget", "evidence"}}
     if (type(source) is not dict or type(source.get("schema")) is not str or source["schema"] not in fields
-            or set(source) != common | fields[source["schema"]]
+            or set(source) - {"feedback_clock"} != common | fields[source["schema"]]
+            or ("feedback_clock" in source and (source["feedback_clock"] != "prior_native_decisions/v1"
+                or source["work_unit"] != "one_done_native_member"
+                or type(source["criterion_id"]) is not str
+                or not re.fullmatch(r"native_coarse_double_cost_minimum_[1-9][0-9]*", source["criterion_id"])))
             or type(source["total_scan_budget"]) is not int or source["total_scan_budget"] < 1
             or type(source["arms"]) is not dict or not source["arms"]):
         raise ValueError("coarse_allocation_source")
     return source
+
+
+def _allocation_member(root, source, campaign, arm, origin, base, ready, member, completed_at):
+    _coarse_member_evidence(base, origin, member)
+    trial = member["trial"]
+    plan = _read(root, ready["members"][trial]["inputs"]["plan"])
+    candidate = _read(root, plan["generated_candidate"])
+    minimum = ready["minimum_trades"]
+    if (source["criterion_id"] != "native_coarse_double_cost_minimum_" + str(minimum)
+            or minimum != campaign["selection"]["minimum_trades"]
+            or candidate["frozen_context"]["costs"] != campaign["costs"]
+            or not any(family["family_id"] == candidate["family_id"] for family in campaign["families"])
+            or member["state"] not in {"ADVANCE", "REJECT", "INSUFFICIENT"}):
+        raise ValueError("coarse_allocation_observation_criterion")
+    # Keep the original verdict. Its exact sum can differ from the rounded report.
+    return dict(unit_id=trial, arm_id=arm, criterion_id=source["criterion_id"],
+                state="COMPLETE", completed_at=completed_at, opportunity_count=member["trades"],
+                survived=member["state"] == "ADVANCE", evidence_ref=member["sha256"])
 
 
 def _allocation_observations(root, source, references):
@@ -2637,26 +2676,16 @@ def _allocation_observations(root, source, references):
             if trial not in members or trial not in ready["members"]:
                 raise ValueError("coarse_allocation_observation_member")
             member = members[trial]
-            _coarse_member_evidence(base, origin, member)
-            spec = ready["members"][trial]
-            plan = _read(root, spec["inputs"]["plan"])
-            candidate = _read(root, plan["generated_candidate"])
             if arm not in campaigns:
                 request = _read(root, source["arms"][arm])
                 campaigns[arm] = _read(root, request["campaign"])
-            campaign = campaigns[arm]
-            minimum = ready["minimum_trades"]
-            if (source["criterion_id"] != "native_coarse_double_cost_minimum_" + str(minimum)
-                    or minimum != campaign["selection"]["minimum_trades"]
-                    or candidate["frozen_context"]["costs"] != campaign["costs"]
-                    or not any(family["family_id"] == candidate["family_id"] for family in campaign["families"])
-                    or member["state"] not in {"ADVANCE", "REJECT", "INSUFFICIENT"}):
-                raise ValueError("coarse_allocation_observation_criterion")
-            # The original verdict uses an exact trade sum. Do not reclassify
-            # an exact zero using the rounded report total.
-            observations.append(dict(unit_id=trial, arm_id=arm, criterion_id=source["criterion_id"],
-                state="COMPLETE", completed_at=body["completed_at"], opportunity_count=member["trades"],
-                survived=member["state"] == "ADVANCE", evidence_ref=member["sha256"]))
+            available_at = body["completed_at"]
+            if "feedback_clock" in source:
+                available_at = chains[block][1]["result"].get("decided_at")
+                if available_at and allocation_rules._time(available_at) < allocation_rules._time(body["completed_at"]):
+                    raise ValueError("coarse_feedback_decision_clock")
+            observations.append(_allocation_member(root, source, campaigns[arm], arm, origin, base,
+                                                   ready, member, available_at))
     return observations
 
 
@@ -2695,6 +2724,88 @@ def _measured_pool(source, evidence, arms):
     return dict(pool, schema="research_allocation_pool/v1", policy="cost_thompson",
                 arms=[dict(arm, **evidence["arms"].get(arm["arm_id"], {})) for arm in arms],
                 observations=[row for row in evidence["observations"] if row["arm_id"] in eligible])
+
+
+def _pilot_pool(source, arms):
+    pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
+    return dict(pool, schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])
+
+
+def _prior_page_feedback(root, source, pin, previous):
+    """Read the append-only prefix ending at the predecessor's real terminal."""
+    scope = dict(source_sha256=pin["sha256"], through_page=None, terminal=None,
+                 decided_as_of=None, failed_blocks=0, screened_members=0, decided_members={},
+                 work_unit_cost_status="UNKNOWN")
+    if previous is None:
+        return scope, []
+    prior = _read(root, previous)["allocation"]
+    if prior["feedback_scope"]["source_sha256"] != pin["sha256"]:
+        raise ValueError("coarse_feedback_predecessor_source")
+    target = previous["sha256"] if prior["selected_arm_id"] else prior["feedback_scope"]["through_page"]
+    if target is None:
+        return scope, []
+    active, observations = {}, []
+    for row in _coarse_scan(root):
+        body = row.get("result", {})
+        if not isinstance(body, dict) or body.get("kind") != COARSE_KIND:
+            continue
+        state, block = body["state"], row["experiment_id"]
+        if state == "READY" and body.get("allocation_source_sha256") == pin["sha256"]:
+            if block in active or not research._offline_record_digest_valid(row):
+                raise ValueError("coarse_feedback_origin")
+            active[block] = (row, row, None)
+            continue
+        if block not in active:
+            continue
+        origin, last, result = active[block]
+        _coarse_link(origin, last, row)
+        if state not in {"DECIDED", "FAILED"}:
+            active[block] = (origin, row, row if state == "RESULT" else result)
+            continue
+        del active[block]
+        base, ready = _coarse_plan(root, origin)
+        page_pin = ready["cursor"]["allocation_page"]
+        page = _read(root, page_pin)["allocation"]
+        arm = page["selected_arm_id"]
+        if arm not in source["arms"] or page["feedback_scope"]["source_sha256"] != pin["sha256"]:
+            raise ValueError("coarse_feedback_page_binding")
+        if state == "FAILED":
+            scope["failed_blocks"] += 1
+        else:
+            completed = result["result"]["completed_at"]
+            decided = body["decided_at"]
+            stamp = allocation_rules._time(decided)
+            if not allocation_rules._time(completed) <= stamp <= datetime.now(timezone.utc):
+                raise ValueError("coarse_feedback_decision_clock")
+            if scope["decided_as_of"] is None or stamp > allocation_rules._time(scope["decided_as_of"]):
+                scope["decided_as_of"] = decided
+            summary = _read(root, result["result"]["output"])
+            members = summary["members"]
+            screened = [item["trial"] for item in summary.get("screened", [])]
+            ids = [member["trial"] for member in members] + screened
+            if len(ids) != len(set(ids)) or set(ids) != set(ready["members"]):
+                raise ValueError("coarse_feedback_membership")
+            scope["screened_members"] += len(screened)
+            scope["decided_members"][arm] = scope["decided_members"].get(arm, 0) + len(members)
+            request = _read(root, source["arms"][arm])
+            campaign = _read(root, request["campaign"])
+            for member in members:
+                observations.append(_allocation_member(root, source, campaign, arm, origin, base, ready,
+                                                       member, decided))
+        if page_pin["sha256"] == target:
+            if active:
+                raise ValueError("coarse_feedback_unsettled_prefix")
+            scope.update(through_page=target, terminal=row["record_id"])
+            return scope, observations
+    return None, []
+
+
+def _bind_prior_page_feedback(root, source, pin, previous, pool):
+    feedback, outcomes = _prior_page_feedback(root, source, pin, previous)
+    if feedback is None:
+        return None
+    eligible = {arm["arm_id"] for arm in pool["arms"]}
+    return dict(scope=feedback, observations=[row for row in outcomes if row["arm_id"] in eligible])
 
 
 def _continue_exhausted_allocation(root, pin, request_sha, *, previous_scope):
@@ -2788,15 +2899,21 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
                          reason="ORIGINAL_WORK_UNIT_NOT_DECIDED")
             return COARSE_WAIT
         pool = _measured_pool(source, evidence, arms)
-        ranking = allocation_rules.rank_pool(pool)
+    else:
+        pool = _pilot_pool(source, arms)
+    previous_pin = progress["previous"]
+    feedback = None
+    if "feedback_clock" in source:
+        feedback = _bind_prior_page_feedback(root, source, source_pin, previous_pin, pool)
+        if feedback is None:
+            _coarse_wait(root, "WAIT_ALLOCATED_PREVIOUS_DECISION", source_sha256=source_pin["sha256"])
+            return COARSE_WAIT
+    if measured:
+        ranking = allocation_rules.rank_pool(pool, prior_page=feedback)
         if ranking["status"] == "WAIT_EVIDENCE":
             _coarse_wait(root, "WAIT_ALLOCATED_MEASURED_EVIDENCE", source_sha256=source_pin["sha256"],
                          arms=ranking["blocked_arms"])
             return COARSE_WAIT
-    else:
-        pool = {key: source[key] for key in ("as_of", "criterion_id", "work_unit", "seed", "pilot_budget")}
-        pool.update(schema="research_allocation_pool/v1", policy="pilot", arms=arms, observations=[])
-    previous_pin = progress["previous"]
     previous = _read(root, previous_pin) if previous_pin is not None else None
 
     def history_rows():
@@ -2804,8 +2921,10 @@ def _publish_next_allocation(root, request, request_sha, *, previous_scope):
 
     page = allocation_rules.allocate_page(pool, history_rows,
         limit=min(item["coarse"]["block_size"] for item in requests.values()),
-        scan_limit=remaining, previous=previous)
+        scan_limit=remaining, previous=previous, prior_page=feedback)
     decision = page["allocation"]
+    if feedback is not None:
+        decision.update(feedback_scope=feedback["scope"], eligible_arms=sorted(requests))
     if measured:
         decision.update(measured_evidence_sha256=source["evidence"]["sha256"],
                         eligible_arms=sorted(requests))

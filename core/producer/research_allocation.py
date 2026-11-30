@@ -30,6 +30,7 @@ ThompsonSampling; project-specific evidence and generator adaptation stay here.
 """
 
 from collections import Counter
+from itertools import chain
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -67,7 +68,7 @@ def _canonical(value):
                       allow_nan=False)
 
 
-def rank_pool(pool):
+def rank_pool(pool, *, prior_page=None):
     """Return a reproducible ranking and exclusions without changing input/state."""
     if not isinstance(pool, dict) or pool.get("schema") != "research_allocation_pool/v1":
         raise ValueError("unsupported allocation pool schema")
@@ -103,7 +104,13 @@ def rank_pool(pool):
     excluded = {arm_id: Counter() for arm_id in arms}
     seen = {}
     duplicates = 0
-    for row in pool.get("observations", []):
+    # External evidence keeps its original as_of. Only receipts from earlier
+    # pages of this exact source may use the separate native decision clock.
+    native = prior_page["observations"] if prior_page is not None else ()
+    native_cutoff = _time(prior_page["scope"]["decided_as_of"]) if native else cutoff
+    samples = chain(((row, native_cutoff) for row in native),
+                    ((row, cutoff) for row in pool.get("observations", [])))
+    for row, sample_cutoff in samples:
         unit_id = _text(row["unit_id"], "unit_id")
         encoded = _canonical(row)
         if unit_id in seen:
@@ -126,7 +133,7 @@ def rank_pool(pool):
         if row.get("completed_at") is None:
             excluded[arm_id]["MISSING_COMPLETION_TIME"] += 1
             continue
-        if _time(row["completed_at"]) > cutoff:
+        if _time(row["completed_at"]) > sample_cutoff:
             excluded[arm_id]["NOT_MATURE_AT_CUTOFF"] += 1
             continue
         opportunities = row.get("opportunity_count")
@@ -186,7 +193,7 @@ def rank_pool(pool):
     rankings.sort(key=lambda row: (-row["score"], row["arm_id"]))
     result = {"schema": "research_allocation_decision/v1",
             "status": "RANKED" if rankings else "WAIT_EVIDENCE",
-            "pool_sha256": hashlib.sha256(_canonical(pool).encode()).hexdigest(),
+            "pool_sha256": hashlib.sha256(_canonical(pool if prior_page is None else [pool, prior_page]).encode()).hexdigest(),
             "as_of": pool["as_of"], "criterion_id": criterion, "work_unit": work_unit,
             "policy": policy, "seed": seed, "rankings": rankings, "blocked_arms": blocked,
             "duplicate_observations_ignored": duplicates,
@@ -219,8 +226,8 @@ def _allocation_order(receipt, previous):
     return [by_id[arm_id] for arm_id in debt] + [row for row in ranked if row["arm_id"] not in debt], debt
 
 
-def allocate_page(pool, history_rows, *, limit, scan_limit, previous=None):
-    receipt = rank_pool(pool)
+def allocate_page(pool, history_rows, *, limit, scan_limit, previous=None, prior_page=None):
+    receipt = rank_pool(pool, prior_page=prior_page)
     order, debt = _allocation_order(receipt, previous)
     receipt["attempt_order"] = [row["arm_id"] for row in order]
     receipt["carried_unattempted_arms"] = debt
