@@ -82,6 +82,41 @@ class CurrentPredecessor(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'CURRENT_PLAN_REQUIRED_COMMISSION_PAIRS'):
                     self.h.current_predecessor_plan(g)
 
+    def test_optional_role_pin_is_bound_to_the_frozen_plan_and_recovery(self):
+        key='standby_manifest_sha256'
+        path=self.h.WORK/'CURRENT_PREDECESSOR_PLAN.json'
+
+        def plan(value):
+            self.plan[key]=value
+            raw=self.o.wire(self.plan)
+            path.write_bytes(raw)
+            self.h.CURRENT_PREDECESSOR_PLAN_SHA256=self.h.sha(raw)
+
+        plan(None)
+        with self.assertRaisesRegex(RuntimeError,'STANDBY_MANIFEST_PIN_REQUIRED'):
+            self.h.current_predecessor_plan(vars(self.o))
+        plan('b'*64)
+        with patch.object(self.o,'verify_standby_release',None,create=True):
+            with self.assertRaisesRegex(RuntimeError,'STANDBY_ROLE_OPERATOR_REQUIRED'):
+                self.h.bind_current_predecessor(vars(self.o))
+        self.o.verify_standby_release=Mock(return_value=({'tag':'target'},{}))
+        g,pin=self.freeze_predecessor()
+        self.o.verify_standby_release.assert_called_once_with(self.plan,{'tag':'target'},None)
+        meta,_=self.o.before_post_meta()
+        self.assertEqual(meta[key],'b'*64)
+        self.assertEqual(self.h.target({'m':meta})[key],'b'*64)
+        self.h._EXPECTED_BEFORE_POST_META_SHA256=pin
+        self.assertEqual(self.h.bind_current_recovery(g)[key],'b'*64)
+        plan('c'*64)
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_RESUME_PLAN_CHANGED'):
+            self.h.bind_current_recovery(g)
+        del self.plan[key]
+        raw=self.o.wire(self.plan)
+        path.write_bytes(raw)
+        self.h.CURRENT_PREDECESSOR_PLAN_SHA256=self.h.sha(raw)
+        with self.assertRaisesRegex(RuntimeError,'CURRENT_RESUME_PLAN_CHANGED'):
+            self.h.bind_current_recovery(g)
+
     def test_preview_does_not_freeze_previous_run_and_same_invocation_can_freeze_fresh_one(self):
         g=vars(self.o);self.h.bind_current_predecessor(g)
         oldpin=g['_PINNED_BEFORE_POST_META_SHA256']

@@ -106,6 +106,7 @@ def meta():
                 'manifest_sha256','old_manifest_sha256','profile_sha256','new_runtime_sha256',
                 'old_policy_hash','new_policy_hash','archive_sha256','standby_profile_sha256'):
         need(type(m[key]) is str and re.fullmatch('[0-9a-f]{40}' if key=='source_commit' else '[0-9a-f]{64}',m[key]),'META_HASH_REQUIRED_'+key)
+    standby_manifest_pin(m)
     for key in ('old_run_id','run_id'):need(re.fullmatch('live-[0-9a-f]{32}',m[key]),'META_LIVE_RUN_REQUIRED')
     need(m['run_id']!=m['old_run_id'] and m['package_sha256']!=m['old_package_sha256'],'DISTINCT_SUCCESSOR_REQUIRED')
     need(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,150}',m['tag']),'FIXED_TAG_REQUIRED')
@@ -141,6 +142,32 @@ def verify_release(path, expected, source=None, profile_pin=None):
         need({str(p.relative_to(path))for p in path.rglob('*.py')}==allowed and not list(path.rglob('__pycache__')),'SOURCE_EXACT_PYTHON_SET')
         return manifest,profile
     return manifest,None
+
+
+def standby_manifest_pin(m):
+    pin=m.get('standby_manifest_sha256',m['manifest_sha256'])
+    need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin),'STANDBY_MANIFEST_PIN_REQUIRED')
+    return pin
+
+
+def verify_standby_release(m,manifest,profile):
+    if 'standby_manifest_sha256'in m:
+        need(m['standby']==m['release']+'-standby','STANDBY_ROLE_PATH_CHANGED')
+    standby,standby_profile=verify_release(m['standby'],standby_manifest_pin(m),
+        m['source_commit'],m['standby_profile_sha256'])
+    if 'standby_manifest_sha256'in m:
+        name='live-profile.json'
+        need(manifest['files'].get(name)==m['profile_sha256']
+             and standby['files'].get(name)==m['standby_profile_sha256'],'STANDBY_PROFILE_MANIFEST_BINDING')
+        expected=dict(manifest,files={**manifest['files'],name:m['standby_profile_sha256']})
+        if 'live_prepare_profile_sha256'in expected:
+            need(expected['live_prepare_profile_sha256']==m['profile_sha256'],'STANDBY_PROFILE_MANIFEST_BINDING')
+            expected['live_prepare_profile_sha256']=m['standby_profile_sha256']
+        need(standby==expected,'STANDBY_SOURCE_CHANGED')
+    need(standby['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
+         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    return standby,standby_profile
 
 
 def modules(m):
@@ -430,6 +457,7 @@ def before_post_meta():
          'FIXED_CANDIDATE_DIRECTORY')
     for key in('source_commit','manifest_sha256','profile_sha256','old_package_sha256','old_record_sha256','old_manifest_sha256','old_policy_hash'):
         need(type(m[key])is str and re.fullmatch('[0-9a-f]{40}'if key=='source_commit'else'[0-9a-f]{64}',m[key]),'BEFORE_POST_HASH_REQUIRED')
+    standby_manifest_pin(m)
     need(re.fullmatch('live-[0-9a-f]{32}',m['old_run_id']),'OLD_LIVE_RUN_REQUIRED')
     return m,pin
 
@@ -442,10 +470,7 @@ def prepare_before_post(*,allow_exposure=False):
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
     need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
     if m['source_commit']!=SOURCE_BASE:
-        standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
-        need(standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
-        need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
-             {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+        verify_standby_release(m,manifest,profile)
     old_manifest,old_profile=verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     if m['source_commit']!=SOURCE_BASE:
@@ -594,13 +619,14 @@ def prepare(*,held=None):
         for key in('work','source_commit','release','manifest_sha256','old_release','old_manifest_sha256',
                    'old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash'):
             need(m[key]==held['m'][key],'HELD_OLD_RECIPE_CHANGED')
+        if 'standby_manifest_sha256'in m or 'standby_manifest_sha256'in held['m']:
+            for key in ('standby','standby_manifest_sha256','profile_sha256','standby_profile_sha256'):
+                need(m.get(key)==held['m'].get(key),'HELD_STANDBY_RECIPE_CHANGED')
         need(receiver_source_commit(m)==receiver_source_commit(held['m']),'HELD_RECEIVER_SOURCE_CHANGED')
         held_old_management(held)
     manifest,profile=verify_release(m['release'],m['manifest_sha256'],m['source_commit'],m['profile_sha256'])
-    standby_manifest,standby_profile=verify_release(m['standby'],m['manifest_sha256'],m['source_commit'],m['standby_profile_sha256'])
-    need(manifest['tag']==standby_manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
-    need({k:v for k,v in standby_profile.items()if k!='support_directory'}==
-         {k:v for k,v in profile.items()if k!='support_directory'},'STANDBY_COMPATIBILITY_CHANGED')
+    need(manifest['tag']==m['tag'],'STAGED_TAG_CHANGED')
+    verify_standby_release(m,manifest,profile)
     verify_release(m['old_release'],m['old_manifest_sha256'])
     D=modules(m);consumer=D['ReadOnlyConsumer']();N,R=D['N'],D['R']
     oldbase,newbase=[ROOT/m[k]for k in ('old_package_sha256','package_sha256')]

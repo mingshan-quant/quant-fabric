@@ -48,8 +48,11 @@ def current_predecessor_plan(g):
         'manifest_sha256','profile_sha256','standby_profile_sha256','old_release',
         'old_manifest_sha256','old_financial_source_commit','old_policy_hash','commission_source'}
     pair_key = 'required_execution_commission_pairs'
-    need(keys <= set(plan) <= keys | {pair_key} and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1',
-         'CURRENT_PREDECESSOR_PLAN_CONTRACT')
+    need(keys <= set(plan) <= keys | {pair_key,'standby_manifest_sha256'}
+         and plan['schema']=='R187_CURRENT_PREDECESSOR_PLAN_V1','CURRENT_PREDECESSOR_PLAN_CONTRACT')
+    if 'standby_manifest_sha256'in plan:
+        pin=plan['standby_manifest_sha256']
+        need(type(pin)is str and re.fullmatch('[0-9a-f]{64}',pin),'STANDBY_MANIFEST_PIN_REQUIRED')
     if pair_key in plan:
         required_pairs = plan[pair_key]
         policy = plan['commission_source']
@@ -65,16 +68,25 @@ def current_predecessor_plan(g):
     return plan
 
 
+def verify_standby(g,m,manifest,profile):
+    if 'standby_manifest_sha256'in m:
+        verify=g.get('verify_standby_release')
+        need(callable(verify),'STANDBY_ROLE_OPERATOR_REQUIRED')
+        return verify(m,manifest,profile)
+    # Frozen operators without a per-role pin still use their original shared manifest.
+    return g['verify_release'](m['standby'],m['manifest_sha256'],
+        m['source_commit'],m['standby_profile_sha256'])
+
+
 def bind_current_predecessor(g):
     """Preview the current predecessor; only the target/identity plan is frozen early."""
     names=(g['BEFORE_POST_META_NAME'],g['META_NAME'],'ADOPTION_INTENT.json',
         'CUTOVER_IN_PROGRESS','APPLIED.json','R187_HUB_COORDINATION_FAILED_INSPECT_ONLY.json')
     need(not any(os.path.lexists(WORK/n)for n in names),'CURRENT_ATTEMPT_EXISTS_INSPECT')
     plan=current_predecessor_plan(g)
-    manifest,_=g['verify_release'](plan['release'],plan['manifest_sha256'],
+    manifest,profile=g['verify_release'](plan['release'],plan['manifest_sha256'],
         plan['source_commit'],plan['profile_sha256'])
-    g['verify_release'](plan['standby'],plan['manifest_sha256'],plan['source_commit'],
-        plan['standby_profile_sha256'])
+    verify_standby(g,plan,manifest,profile)
     need(manifest['tag']==plan['tag'],'CURRENT_PLAN_TAG_CHANGED')
     g['verify_release'](plan['old_release'],plan['old_manifest_sha256'])
     before=g['read'](g['CONFIG']);cfg=json.loads(before);digest=cfg['selected_package_sha256']
@@ -115,8 +127,9 @@ def bind_current_recovery(g):
     plan=current_predecessor_plan(g)
     g['_PINNED_BEFORE_POST_META_SHA256']=expected
     m,pin=g['before_post_meta']()
-    need(pin==expected and all(m.get(k)==value for k,value in plan.items()
-        if k not in ('schema','old_financial_source_commit')),'CURRENT_RESUME_PLAN_CHANGED')
+    need(pin==expected and m.get('standby_manifest_sha256')==plan.get('standby_manifest_sha256')
+         and all(m.get(k)==value for k,value in plan.items()
+             if k not in ('schema','old_financial_source_commit')),'CURRENT_RESUME_PLAN_CHANGED')
     return plan
 
 
@@ -149,6 +162,7 @@ def target(p0):
     m=p0['m'];keys=('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')
     need(all(k in m for k in keys),'FAILED_SUCCESSOR_TARGET_REQUIRED')
     need(m['standby']==m['release']+'-standby','FAILED_SUCCESSOR_STANDBY_REQUIRED')
+    if 'standby_manifest_sha256'in m:keys+=('standby_manifest_sha256',)
     return {k:m[k]for k in keys}
 
 
@@ -170,8 +184,7 @@ def check_target(g,p0):
     need(policy==(old if p0['m'].get('uninitialized_predecessor')or 'receiver_source_commit'in p0['m']else FIXED['policy'])
          and p0['profile']['source_commit']==fixed['source_commit'],
          'FIXED_FINANCIAL_POLICY_OR_SOURCE_CHANGED')
-    standby_manifest,standby=g['verify_release'](fixed['standby'],fixed['manifest_sha256'],
-        fixed['source_commit'],fixed['standby_profile_sha256'])
+    standby_manifest,standby=verify_standby(g,fixed,p0['manifest'],p0['profile'])
     need(p0['D']['validate_policy'](p0['D']['policy_for'](standby))==policy,
          'PARKED_FINANCIAL_POLICY_CHANGED')
     need(standby_manifest['tag']==p0['manifest']['tag']==fixed['tag'],'STAGED_TAG_CHANGED')
@@ -853,7 +866,9 @@ def bind_dynamic_meta(g,p0,packet,result):
     keys=('old_release','old_manifest_sha256','old_package_sha256','old_run_id','old_record_sha256','account_scope','old_policy_hash')
     m={k:p0['m'][k]for k in keys}
     m['receiver_source_commit']=receiver_source(p0)
-    m.update({k:fixed[k]for k in('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    m.update({k:fixed[k]for k in ('source_commit','tag','release','standby','manifest_sha256','profile_sha256','standby_profile_sha256')})
+    if 'standby_manifest_sha256'in fixed:
+        m['standby_manifest_sha256']=fixed['standby_manifest_sha256']
     if p0['m'].get('uninitialized_predecessor')is not None:
         m['uninitialized_predecessor']=p0['m']['uninitialized_predecessor']
     if 'commission_source'in p0['m']:m['commission_source']=p0['m']['commission_source']
