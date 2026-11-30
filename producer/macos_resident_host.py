@@ -373,6 +373,24 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
         and all(type(value.get(key))is int and value[key]>=0 for key in
                 ('run_this_call','net_new_effective_this_call','remaining'))
         and value['run_this_call']<=1,'coarse_result_counters')
+   if 'fine_screen_source' in value:
+    # Earlier children have no prefix observation. Their absence is unknown.
+    source=value['fine_screen_source']
+    fields={'blocks_sha256','handoff_sha256','m','survivors','first'}
+    def pin(v):return type(v)is str and re.fullmatch('[0-9a-f]{64}',v)is not None
+    first=source.get('first') if type(source)is dict else None
+    totals=value.get('totals',{})
+    origin=first.get('first_listed') if type(first)is dict else None
+    valid_origin=(origin is None or type(origin)is dict and set(origin)=={'sha256','bytes','m'}
+                  and pin(origin['sha256'])and type(origin['bytes'])is int and origin['bytes']>0
+                  and type(origin['m'])is int and origin['m']>0)
+    valid=(type(source)is dict and set(source)==fields and pin(source['blocks_sha256'])and pin(source['handoff_sha256'])
+           and type(source['m'])is int and type(source['survivors'])is int and 0<=source['survivors']<=source['m']
+           and type(totals)is dict and (source['m'],source['survivors'])==(totals.get('blocks_screened'),totals.get('survivors_current_level'))
+           and (first is None if not source['survivors'] else type(first)is dict and valid_origin
+                and set(first)=={'question_id','block_id','receipt_sha256','first_listed'}
+                and all(pin(first[k])for k in ('question_id','block_id','receipt_sha256'))))
+    finished['fine_screen_source']=source if valid else {'status':'UNKNOWN','reason':'coarse_handoff_source'}
    supply=value.get('grammar_supply',{})
    need(type(supply)is dict and all(type(supply[k])is bool for k in
         ('unopened_pages_remain','frontier_advanced') if k in supply),'coarse_supply_counters')
