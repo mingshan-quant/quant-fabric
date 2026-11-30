@@ -7,9 +7,8 @@ from unittest.mock import patch
 
 HERE=Path(__file__).resolve().parent
 W=HERE.parent
-C=W
-for name in ('producer','executor'):
-    module=types.ModuleType(name);module.__path__=[str(C/name),str(W/name)];sys.modules[name]=module
+if __name__ == '__main__':
+    sys.path.insert(0, str(W))
 Q=importlib.import_module('producer.cost_quote_window_v2')
 U=importlib.import_module('producer.cost_quote_units_v2')
 R=importlib.import_module('executor.cost_quote_runtime_v2')
