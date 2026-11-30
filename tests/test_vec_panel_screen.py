@@ -304,6 +304,15 @@ def test_early_not_never_hides_a_later_unknown_draw(monkeypatch):
     assert (r["verdict"], r["draws_used"], r["early"]) == ("UNKNOWN", 199, False)
     full = v.family_verdict([dict(net_usdt=10.0, status="COMPLETE")], seq)
     assert full == ("UNKNOWN", None)
+    assert r["incomplete_null"] == dict(draws=199, unknown_draws=1, known_exceedances=10,
+        p_lower=11 / 200, p_upper=12 / 200, alpha=0.05, excludes_promotion=True)
+
+
+def test_unknown_null_at_the_cutoff_does_not_exclude_promotion(monkeypatch):
+    r = _scripted(monkeypatch, [11.0] + [None] * 19 + [0.0] * 19, provable=False)
+    assert (r["verdict"], r["p"], r["p_low"]) == ("UNKNOWN", None, None)
+    assert r["incomplete_null"] == dict(draws=39, unknown_draws=19, known_exceedances=1,
+        p_lower=0.05, p_upper=0.525, alpha=0.05, excludes_promotion=False)
 
 
 @pytest.mark.parametrize("gaps", [False, True])
