@@ -86,7 +86,7 @@ def _parent(plan_path, trial_id, mechanism):
     return identity, settings, costs, config, reference, plan_raw, candidate_raw
 
 
-def _adapter(portfolio):
+def _adapter(portfolio, observe_entries=False):
     adapter = Path(__file__).with_name("frozen_return_paper_strategy.py").read_bytes()
     if portfolio:
         # Keep the original single-market bytes and identity. This derivative
@@ -98,6 +98,14 @@ def _adapter(portfolio):
             if adapter.count(old) != 1:
                 raise ValueError("generated_return_forward_portfolio_adapter_changed")
             adapter = adapter.replace(old, new)
+    if observe_entries:
+        base = b"class QFFrozenReturnPaper(QFHistoricalReturn):"
+        imported = b"from producer.frozen_return_paper_strategy import QFFrozenReturnPaper as _FrozenReturnBase\n"
+        observation = Path(__file__).with_name("observed_return_paper_strategy.py").read_bytes()
+        if adapter.count(base) != 1 or observation.count(imported) != 1:
+            raise ValueError("generated_return_forward_observation_source")
+        adapter = adapter.replace(base, b"class _FrozenReturnBase(QFHistoricalReturn):")
+        adapter += b"\n" + observation.replace(imported, b"")
     return adapter
 
 
@@ -110,7 +118,7 @@ def _portfolio_execution(config):
 
 
 def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *, now=None,
-            additional=()):
+            additional=(), observe_entries=False):
     """Freeze one parent or a shared-wallet set of homogeneous parent plans."""
     additional = tuple(additional)
     now = now or datetime.now(timezone.utc)
@@ -144,7 +152,7 @@ def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *,
         run_parent = dict(parent_trial_ids={market: parents[market]["parent_trial_id"] for market in pairs})
         plan_raw, candidate_raw = _raw(plans), _raw(candidates)
 
-    adapter_raw = _adapter(bool(additional))
+    adapter_raw = _adapter(bool(additional), observe_entries)
     imported = b"from producer.historical_return_strategy import QFHistoricalReturn\n"
     if adapter_raw.count(imported) != 1:
         raise ValueError("generated_return_forward_adapter_import")
@@ -173,6 +181,11 @@ def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *,
                   pending_entry_policy="CANCEL_AT_COMPLETE_HOLD_CUTOFF_ON_NEXT_SDK_CHECK",
                   late_fill_policy="RETAIN_ACTUAL_FILL_AND_NATURAL_EXIT_OUTSIDE_COMPLETE_WINDOW",
                   economic_qualification="NOT_GRANTED", counts_as_new_hypothesis=False)
+    if observe_entries:
+        frozen["entry_observations"] = dict(
+            source="freqtrade dry-run KeyValueStore qfop1:", identity="freeze/pair/side/hour/stage/value",
+            stages=["RAW_CLOSED_BAR", "STRATEGY_CONFIRMATION"],
+            coverage="first observed result per identity; absent confirmation and unmatched orders are UNKNOWN")
     # Provenance paths must not create a second book for the same trial/window.
     run = "return1h-" + _hash(_raw(dict(run_parent, **{key: frozen[key] for key in (
         "settings", "forward_start", "observation_end", "strategy_sha256", "execution")})))
@@ -205,11 +218,13 @@ def main():
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True, help="Observation endpoint; only full holds ending before it may enter.")
     parser.add_argument("--out", required=True)
+    parser.add_argument("--observe-entries", action="store_true",
+                        help="freeze a new dry-run with first-seen closed-bar and strategy confirmation evidence")
     args = parser.parse_args()
     if len(args.plan) != len(args.trial_id):
         parser.error("each --plan requires its matching --trial-id")
     print(json.dumps(prepare(args.plan[0], args.trial_id[0], args.start, args.end, args.out,
-                             additional=list(zip(args.plan[1:], args.trial_id[1:]))), sort_keys=True))
+                             observe_entries=args.observe_entries, additional=list(zip(args.plan[1:], args.trial_id[1:]))), sort_keys=True))
 
 
 if __name__ == "__main__":
