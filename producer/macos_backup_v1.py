@@ -1039,7 +1039,10 @@ def restore_tree(data,dest,limits=None,modules=None):
  need(dest.is_dir()and not list(dest.iterdir()),"EMPTY_ISOLATED_RESTORE")
  data=io.BytesIO(data)if isinstance(data,bytes)else data;data.seek(0)
  with tarfile.open(fileobj=data,mode="r:gz")as tf:
-  for m in tf.getmembers()[:-1]:
+  # The preceding validation already checked the complete member list and tail.
+  # Extract in archive order so gzip does not scan and rewind before writing.
+  for m in tf:
+   if m.name==MANIFEST:break
    p=dest/m.name
    if m.isdir():p.mkdir(parents=True,exist_ok=True);continue
    # Flush each file with its final mode once. The loop below flushes every
