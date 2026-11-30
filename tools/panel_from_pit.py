@@ -105,10 +105,34 @@ def _rows(task):
     return P.archive_rows(task) if task["state"] == "ACQUIRED" else None
 
 
-def _flow(symbol, tasks):
-    """Per open time (quote volume, trades, taker-buy quote volume): the columns the selected rows drop.
+def exact_extras(symbol, high, low, quote_volume, count, taker_quote):
+    """The five kline extras of one source row, checked on their original decimal text, then as floats.
 
-    Read from the pinned archive each ACQUIRED task was decoded from, over the rows that task selects.
+    The contract of extras_problem, applied before any rounding: 1.00000000000000001 trades or a taker-buy
+    volume one unit in the 17th digit above the bar's quote volume are refused, though float would make
+    them look whole or equal (Main 6118828762). An exact tie and a whole count pass.
+    """
+    try:
+        values = tuple(Decimal(str(v)) for v in (high, low, quote_volume, count, taker_quote))
+    except (InvalidOperation, TypeError, ValueError) as error:
+        raise ValueError("panel_extras_values:" + symbol) from error
+    if not all(v.is_finite() and v >= 0 for v in values):
+        raise ValueError("panel_extras_values:" + symbol)
+    h, l, quote, n, taker = values
+    problem = ("nonpositive_price:high" if h == 0 else "nonpositive_price:low" if l == 0 else
+               "low_above_high" if l > h else "count_not_integer" if n != n.to_integral_value() else
+               "taker_above_quote_volume" if taker > quote else None)
+    if problem:
+        raise ValueError("panel_extras_contract:" + problem + ":" + symbol)
+    return tuple(float(v) for v in values)
+
+
+def _flow(symbol, tasks, lo, hi):
+    """Per open time in [lo, hi): (quote volume, trades, taker-buy quote volume), the columns the selected
+    rows drop, from the pinned archive each ACQUIRED task was decoded from, over the rows that task selects.
+
+    Only rows that enter the requested window are read for values (Main 6118828762: a bad row after the
+    window must not change the window's result); the archive itself is still pinned whole by its checksum.
     """
     out = {}
     for task in tasks:
@@ -121,11 +145,9 @@ def _flow(symbol, tasks):
             if not columns or columns[0] == "open_time":
                 continue
             stamp = int(columns[0])
-            if not task["start_ms"] <= stamp < task["end_ms"]:
+            if not (task["start_ms"] <= stamp < task["end_ms"] and lo <= stamp < hi):
                 continue
-            values = tuple(float(columns[i]) for i in (7, 8, 10))
-            if not all(math.isfinite(v) and v >= 0 for v in values):
-                raise ValueError("panel_extras_values:" + symbol)
+            values = exact_extras(symbol, *(columns[i] for i in (2, 3, 7, 8, 10)))[2:]
             if out.setdefault(stamp, values) != values:
                 raise ValueError("panel_overlap_conflict:" + symbol + ":klines")
     return out
@@ -224,9 +246,8 @@ def load_closed_days(root, *, start, end, symbols, reserved=None, extras=False):
                 raise ValueError("panel_closed_day_numeric_values")
             opn[offset:offset + 24, col], close[offset:offset + 24, col], qvol[offset:offset + 24, col] = candles.T
             if more is not None:
-                rest = np.asarray([(r[2], r[3], r[7], r[8], r[10]) for r in pages["klines"]], dtype=float)
-                if not np.isfinite(rest).all() or (rest < 0).any():
-                    raise ValueError("panel_extras_values:" + sym)
+                rest = np.asarray([exact_extras(sym, r[2], r[3], r[7], r[8], r[10]) for r in pages["klines"]],
+                                  dtype=float)
                 for name, column in zip(EXTRAS, rest.T):
                     more[name][offset:offset + 24, col] = column
                 _contract(more, sym, slice(offset, offset + 24), col)
@@ -333,7 +354,7 @@ def load(root, *, start=None, end=None, symbols=None, reserved=None, exact_settl
     cost_known = np.zeros((T, N), dtype=bool)
     more = {name: np.full((T, N), np.nan) for name in EXTRAS} if extras else None
     for j, (sym, grid) in enumerate(cols):
-        flow = _flow(sym, by.get((sym, "klines"), [])) if extras else None
+        flow = _flow(sym, by.get((sym, "klines"), []), lo, hi) if extras else None
         for stamp, (o, high, low, c, vol) in grid["klines"].items():
             i = (stamp - lo) // HOUR
             if 0 <= i < T:

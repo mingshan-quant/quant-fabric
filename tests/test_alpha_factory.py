@@ -1023,17 +1023,17 @@ def test_extra_fields_in_closed_form_from_the_last_closed_hour_only():
         [nan, nan, nan], [log(25.0), nan, nan], [log(4.0), nan, nan], [log(40.0), log(5.0), log(2.0)],
         [log(0.5), log(4.0), log(8.0)], [0.0, log(2.0), log(4.0)]])
     assert pan.eval("trade_size")[4, 0] < 0
-    # log(1 + trades): an hour without a trade is 0, a missing bar is NaN
-    np.testing.assert_array_equal(pan.eval("trades"), [
-        [nan, nan, nan], [log(5.0), 0.0, 0.0], [log(51.0), log(8.0), nan], [log(2.0), log(3.0), log(6.0)],
-        [log(17.0), log(3.0), log(2.0)], [log(2.0), log(2.0), log(2.0)]])
+    # log(1 + trades), as the field computes it (np.log1p; log(n + 1) may differ by 1 ulp, Main 6118828762):
+    # an hour without a trade is 0, a missing bar is NaN
+    np.testing.assert_array_equal(pan.eval("trades"), np.log1p(np.vstack([[nan] * 3, extras["count"][:-1]])))
+    assert pan.eval("trades")[1].tolist() == [np.log1p(4.0), 0.0, 0.0] and np.isnan(pan.eval("trades")[2, 2])
     imb = pan.eval("taker_imb")
     assert np.nanmin(imb) == -1.0 and np.nanmax(imb) == 1.0
     # without the bar's own quote volume: trade_size divides the panel's qvol (500 everywhere); taker_imb is
     # unavailable, since taker-buy volume is bounded only by the bar's own quote volume (GPT 6116213906)
     fallback = A.Panel(**base, extras=dict(taker_quote=extras["taker_quote"], count=extras["count"]))
     assert "taker_imb" not in fallback.available()
-    assert fallback.eval("trade_size")[1, 0] == log(500.0 / 4.0) and fallback.eval("trades")[1, 0] == log(5.0)
+    assert fallback.eval("trade_size")[1, 0] == log(500.0 / 4.0) and fallback.eval("trades")[1, 0] == np.log1p(4.0)
     # point in time: bar t (and later) does not reach row t; bar t-1 does
     for name in A.EXTRA_FIELDS[1:]:
         for r in (2, 4):

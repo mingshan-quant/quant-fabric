@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from decimal import Decimal
 from urllib.parse import parse_qs, unquote, urlsplit
 from xml.sax.saxutils import escape
 import zipfile
@@ -84,9 +85,9 @@ def flow(symbol, stamp):
 class FlowFixture(Fixture):
     """Fixture whose kline columns 7, 8 and 10 move with the hour and the symbol (`taker` overrides column 10)."""
 
-    def __init__(self, taker=None):
+    def __init__(self, taker=None, edit=None):
         super().__init__()
-        self.taker = taker
+        self.taker, self.edit = taker, edit          # edit(symbol, open_ms, columns): rewrite one row's text
 
     def archive(self, key):
         raw, parts = super().archive(key), key.split("/")
@@ -99,6 +100,8 @@ class FlowFixture(Fixture):
             c = line.split(",")
             quote, count, taker = flow(parts[5], int(c[0]))
             c[7], c[8], c[10] = repr(quote), str(int(count)), self.taker or repr(taker)
+            if self.edit:
+                self.edit(parts[5], int(c[0]), c)
             lines[i] = ",".join(c)
         s = io.BytesIO()
         with zipfile.ZipFile(s, "w", zipfile.ZIP_DEFLATED) as z:
@@ -592,6 +595,48 @@ class Load(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^panel_extras_contract:taker_above_quote_volume:AAAUSDT$"):
             L.load(root, extras=True)
 
+    def test_a_bad_row_after_the_requested_window_does_not_change_the_window(self):
+        # Main 6118828762: rows after 12:00 of a day archive set to NaN turned the morning's extras into an error
+        cut = P.clock("2025-01-02T12:00:00Z")
+
+        def after(sym, stamp, c):
+            if sym == "AAAUSDT" and stamp >= cut and stamp < cut + 12 * 3_600_000:
+                c[7] = c[8] = c[10] = "NaN"
+        clean, bent = flow_root(self), flow_root(self, edit=after)
+        args = dict(start="2025-01-02T00:00:00Z", end="2025-01-02T12:00:00Z", extras=True)
+        *same, more = L.load(clean, **args)
+        *same_bent, more_bent = L.load(bent, **args)
+        self.assertEqual(panel_digest(same_bent), panel_digest(same))
+        for name in L.EXTRAS:
+            np.testing.assert_array_equal(more_bent[name], more[name])
+        with self.assertRaisesRegex(ValueError, "^panel_extras_values:AAAUSDT$"):   # the window that reads it
+            L.load(bent, start="2025-01-02T00:00:00Z", end="2025-01-02T13:00:00Z", extras=True)
+
+    def test_the_contract_is_checked_on_the_original_text_before_float(self):
+        # Main 6118828762: float reads 1.00000000000000001 trades as 1 and a taker-buy volume above its bar's
+        # quote volume in the 17th digit as equal to it
+        hour = P.clock("2025-01-02T05:00:00Z")
+
+        def row(quote, count, taker):
+            def edit(sym, stamp, c):
+                if sym == "AAAUSDT" and stamp == hour:
+                    c[7], c[8], c[10] = quote, count, taker
+            return edit
+        for text, rule in ((("1000000000.00000000", "3", "1000000000.00000001"), "taker_above_quote_volume"),
+                           (("1000.5", "1.00000000000000001", "10"), "count_not_integer")):
+            root = flow_root(self, edit=row(*text))
+            with self.assertRaisesRegex(ValueError, "^panel_extras_contract:%s:AAAUSDT$" % rule):
+                L.load(root, extras=True)
+        root = flow_root(self, edit=row("1000000000.00000001", "3.000", "1000000000.00000001"))   # a true tie
+        *_, rep, more = L.load(root, extras=True)
+        i, j = (hour - P.clock("2025-01-01T00:00:00Z")) // 3_600_000, rep["kept"].index("AAAUSDT")
+        self.assertEqual((more["count"][i, j], more["taker_quote"][i, j]), (3.0, 1e9))
+        for args, rule in ((("2", "1", "5", "1.00000000000000001", "0"), "count_not_integer"),
+                           (("2", "1", "5.0000000000000000", "1", "5.00000000000000001"), "taker_above_quote_volume")):
+            with self.assertRaisesRegex(ValueError, "^panel_extras_contract:%s:X$" % rule):
+                L.exact_extras("X", *args)
+        self.assertEqual(L.exact_extras("X", "2", "1", "5", 3, "5"), (2.0, 1.0, 5.0, 3.0, 5.0))
+
     def test_the_extras_contract_rules(self):
         ok = dict(high=[[2.0, np.nan]], low=[[1.0, np.nan]], quote_volume=[[5.0, 0.0]], count=[[3.0, 0.0]],
                   taker_quote=[[5.0, 0.0]])
@@ -614,13 +659,17 @@ class Load(unittest.TestCase):
                 return got
             pages, sha = got
             rows = [list(r) for r in pages["klines"]]
-            rows[3][10] = str(float(rows[3][7]) * 2)           # taker-buy twice the bar's quote volume
+            rows[3][10] = self.taker_text(rows[3][7])
             return dict(pages, klines=rows), sha
         P.read_closed_day = bent
         self.addCleanup(setattr, P, "read_closed_day", real)
-        self.assertEqual(len(L.load_closed_days(self.root, **args)), 7)
-        with self.assertRaisesRegex(ValueError, "^panel_extras_contract:taker_above_quote_volume:AAAUSDT$"):
-            L.load_closed_days(self.root, **args, extras=True)
+        for self.taker_text in (lambda q: str(float(q) * 2),                           # twice the quote volume
+                                lambda q: str(Decimal(str(q)) + Decimal("1e-17"))):    # above it past float
+            self.assertEqual(len(L.load_closed_days(self.root, **args)), 7)
+            with self.assertRaisesRegex(ValueError, "^panel_extras_contract:taker_above_quote_volume:AAAUSDT$"):
+                L.load_closed_days(self.root, **args, extras=True)
+        self.taker_text = str                                                        # an exact tie passes
+        self.assertEqual(L.load_closed_days(self.root, **args, extras=True)[7]["taker_quote"][3, 0], 71.0)
 
     def test_closed_day_extras_carry_the_page_columns_and_an_unpublished_day_stays_nan(self):
         self.publish_day("2025-01-01", ["AAAUSDT"])
