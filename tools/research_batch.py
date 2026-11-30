@@ -18,7 +18,8 @@ Identity and denominators (Main 7255673645, GPT 7255744485 on #896):
 
 Counting (for the daily capacity climb):
 * every coordinate gets a question_id = sha256 of (family kind, grid cell, window, pool, fee,
-  capital, min_n); an *effective test* needs a COMPLETE row, a family null verdict other than
+  capital, min_n), plus the fee model (--fees, vec_panel_screen "Fee models") when it is not the
+  default; an *effective test* needs a COMPLETE row, a family null verdict other than
   UNKNOWN and requested warmup covering that coordinate's signal and liquidity lookbacks;
 * by default the warmup covers the longest grid lookback, with a floor of 31 days;
   an explicit shorter warmup still runs its diagnostic and leaves incomplete IDs uncounted;
@@ -75,10 +76,12 @@ def quarters(start, end):
     return out
 
 
-def question_id(kind, cell, window, pool, fee_bps, capital, min_n):
-    body = json.dumps(dict(kind=kind, cell=list(cell), window=list(window), pool=sorted(pool),
-                           fee_bps=fee_bps, capital=capital, min_n=min_n), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(body.encode()).hexdigest()
+def question_id(kind, cell, window, pool, fee_bps, capital, min_n, fees=V.FULL_ROTATION):
+    body = dict(kind=kind, cell=list(cell), window=list(window), pool=sorted(pool),
+                fee_bps=fee_bps, capital=capital, min_n=min_n)
+    if V.fee_model(fees) != V.FULL_ROTATION:                  # the default keeps every id minted before the option
+        body["fee_model"] = fees
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def bh(pvalues, alpha, dependence="by"):
@@ -289,7 +292,7 @@ def cost_coverage(report):
 
 
 def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_bps, capital, min_n, alpha,
-               exact_settlements=None):
+               exact_settlements=None, fees=V.FULL_ROTATION):
     lo, hi = window
     base = dict(kind="xs_panel", window=[_iso(lo), _iso(hi)], pool=sorted(pool), coordinates=len(grid))
     if len(pool) < max(min_n, 2):
@@ -316,7 +319,7 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
     fam["window_fully_observed"] = fam["warmup_covers_grid"] and window_fully_observed(
         ms, opn, close, qvol, lo - warmup * HOUR, hi, cost_known=cost_known)
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
-              cost_known=cost_known)
+              cost_known=cost_known, fees=fees)               # one fee model for the observed run and the null
     risks = {}
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, _risk_cache=risks, **kw)
     tested_grid, tested_rows = [], []
@@ -363,15 +366,16 @@ def _one(args):
 
 def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=199, seed=1,
           fee_bps=5.0, capital=600.0, min_n=30, alpha=0.05, seen=(), workers=1, fdr="by",
-          exact_settlements=None, cluster_rho=0.7):
+          exact_settlements=None, cluster_rho=0.7, fees=V.FULL_ROTATION):
     cluster_rho_value = valid_cluster_rho(cluster_rho)  # refuse before any data is read
+    fees = V.fee_model(fees)
     grid = grid or V.default_grid()
     if warmup is None:
         warmup, _ = L.full_grid_geometry(grid, 24 * 31)
     seen = set(seen)
     t0, c0 = time.perf_counter(), time.process_time()
     kw = dict(warmup=warmup, reserved=reserved, draws=draws, seed=seed, fee_bps=fee_bps, capital=capital,
-              min_n=min_n, alpha=alpha, exact_settlements=exact_settlements)
+              min_n=min_n, alpha=alpha, exact_settlements=exact_settlements, fees=fees)
     windows, pools, merged = canonical_jobs(windows, pools, min_n)
     jobs = [(root, w, list(pool), grid, kw) for w in windows for pool in pools]
     active_workers = min(max(workers, 1), len(jobs))
@@ -392,7 +396,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
         f["survives_fdr"] = i in survivors
         counted = f["status"] == "SCREENED" and f["verdict"] != "UNKNOWN"
         for cell, row in zip(grid, f["rows"]):
-            qid = question_id(f["kind"], cell, f["window"], f["pool"], fee_bps, capital, min_n)
+            qid = question_id(f["kind"], cell, f["window"], f["pool"], fee_bps, capital, min_n, fees)
             row["question_id"] = qid
             if counted and row["status"] == "COMPLETE" and row["warmup_covers_coordinate"]:
                 effective.append(qid)
@@ -428,7 +432,7 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
         for row in f["rows"]:
             row.pop("trace", None)
     return dict(schema="QF_RESEARCH_BATCH_V2", **SCOPE, alpha=alpha, fdr=fdr, draws=draws, fee_bps=fee_bps,
-                execution_model=V.EXECUTION_MODEL,
+                execution_model=V.EXECUTION_MODEL, fee_model=fees,
                 families=families,
                 counts=dict(families=len(families), merged_duplicates=merged,
                             pool_below_min_n=sum(f["status"] == "WAIT_POOL_BELOW_MIN_N" for f in families),
@@ -467,6 +471,8 @@ def main(argv=None):
                    help="a declared coin pool; repeat for several pools")
     p.add_argument("--draws", type=int, default=199)
     p.add_argument("--fee-bps", type=float, default=5.0)
+    p.add_argument("--fees", choices=V.FEE_MODELS, default=V.FULL_ROTATION,
+                   help="full_rotation: every leg pays both sides every period; turnover: only traded quantity")
     p.add_argument("--capital", type=float, default=600.0)
     p.add_argument("--min-n", type=int, default=30)
     p.add_argument("--warmup-hours", type=int,
@@ -500,7 +506,7 @@ def main(argv=None):
     out = batch(a.root, windows=windows, pools=a.pool, reserved=research_reserved_windows(a.runtime),
                 warmup=a.warmup_hours, draws=draws, fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n,
                 alpha=a.alpha, seen=seen, workers=a.workers, fdr=a.fdr, cluster_rho=a.cluster_rho,
-                exact_settlements=a.exact_settlements)
+                exact_settlements=a.exact_settlements, fees=a.fees)
     if a.record:
         fresh = commit_new(a.record, out["net_new_ids"])
         out["counts"].update(net_new_effective=len(fresh), recorded=True)

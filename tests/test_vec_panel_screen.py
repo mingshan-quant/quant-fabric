@@ -350,3 +350,240 @@ def test_unpriced_exit_of_an_unbooked_eligible_coin_blocks_early_stop():
     full = v.family_verdict(rows, v.family_max_null(ms, opn, close, qvol, funding, grid, draws=39, seed=1, **kw))
     r = v.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=39, seed=1, **kw)
     assert not r["early"] and (r["verdict"], r["p"]) == full
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Fee model: "full_rotation" (default, must not move) and "turnover" (fees on traded quantity only).
+
+# Both pinned on origin/main e5bc694f, before the option existed.
+GOLDEN_EXECUTION_MODEL = ('{"version": "isolated_1x_cash_reserve_v1", "cash_reserve_fraction": 0.02, '
+                          '"risk_prices": "TRADE_OPENS_AND_SETTLEMENT_MARKS", '
+                          '"funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND"}')
+GOLDEN_NULL = [52.85866240635835, 36.79370411761681, -70.40434752481804, 5.866534655268879, -65.51929515171003]
+CELLS = [("mom", 24, 0, 24, 0.2), ("rev", 72, 0, 24, 1 / 3), ("mom", 168, 24, 168, 0.2), ("carry", 72, 0, 24, 0.2),
+         ("rev", 24, 0, 48, 0.2)]
+
+
+def test_default_fee_model_is_full_rotation_and_did_not_move():
+    import json
+    assert json.dumps(v.EXECUTION_MODEL) == GOLDEN_EXECUTION_MODEL      # other code hashes it
+    grid = [("mom", 24, 0, 24, 0.2), ("mom", 168, 24, 168, 1 / 3)]
+    kw = dict(start=400, end=1399, capital=600.0, fee_bps=15.0)
+    for gaps in (True, False):
+        data = v.synthetic(T=1400, N=22, seed=5, gaps=gaps)
+        plain = v.screen(*data, CELLS, trace=True, **kw)
+        assert plain == v.screen(*data, CELLS, trace=True, fees="full_rotation", **kw)       # bit for bit
+        assert plain != v.screen(*data, CELLS, trace=True, fees="turnover", **kw)
+    null = v.family_max_null(*data, grid, draws=5, seed=3, **kw)
+    assert null == v.family_max_null(*data, grid, draws=5, seed=3, fees="full_rotation", **kw)
+    assert len(null) == len(GOLDEN_NULL) and all(math.isclose(a, b, rel_tol=1e-9) for a, b in zip(null, GOLDEN_NULL))
+    for call in (v.screen, v.null_draws_cannot_be_unknown):
+        with pytest.raises(ValueError, match="panel_fee_model_unknown:rotation"):
+            call(*data, grid, fees="rotation", **kw)
+
+
+def _books(data, cell, start, end, min_n=6):
+    ms, opn, close, qvol, funding = data
+    kind, L, skip, R, q = cell
+    sig, ok = v.signal(kind, L, skip, ms, close, funding), v.eligible(opn, qvol)
+    rows = range(start, end - R + 1, R)
+    return rows, [v.book(sig[r], ok[r], q, min_n) for r in rows]
+
+
+def _continued(books):
+    """Entry legs that the period before held on the same side."""
+    return sum(len(set(a[0]) & set(b[0])) + len(set(a[1]) & set(b[1]))
+               for a, b in zip(books, books[1:]) if a is not None and b is not None)
+
+
+def _ledger(ms, opn, funding, books, rows, R, capital, fee_bps):
+    """Independent oracle for fees="turnover": a position ledger with no notion of a period's fee.
+
+    It holds one signed quantity per coin. At each rebalance open it closes what the new book does not keep on
+    the same side, sizes every leg on the equity left after those closes (same 2% reserve and opening-fee
+    allowance as the screen), trades only target - held, and pays the fee on the traded notional; between
+    opens the held quantities earn the price move and pay funding. Everything is closed after the last
+    period. Returns (net, fees paid).
+    """
+    fee = fee_bps / 1e4
+    equity, held, fees, x = float(capital), {}, 0.0, None
+
+    def trade(j, target, price):
+        nonlocal equity, fees
+        cost = fee * price * abs(target - held.get(j, 0.0))
+        equity -= cost
+        fees += cost
+        if target:
+            held[j] = target
+        else:
+            held.pop(j, None)
+
+    for r, b in zip(rows, books):
+        want = {} if b is None else {**{int(j): 1.0 for j in b[0]}, **{int(j): -1.0 for j in b[1]}}
+        for j in list(held):
+            if want.get(j) != math.copysign(1.0, held[j]):
+                trade(j, 0.0, opn[r, j])
+        if b is None:
+            continue
+        notional = equity * .98 / (1 + fee) / 2 / len(b[0])
+        for j, side in want.items():
+            trade(j, side * notional / opn[r, j], opn[r, j])
+        x = r + R
+        for j, qty in held.items():
+            ev, rate, mark = funding[j]
+            paid = sum(rt * mk for t, rt, mk in zip(ev, rate, mark) if ms[r] < t <= ms[x])
+            equity += qty * (opn[x, j] - opn[r, j]) - qty * paid
+    for j in list(held):
+        trade(j, 0.0, opn[x, j])
+    return equity - capital, fees
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2, 3])
+def test_turnover_equals_an_independent_position_ledger(seed):
+    T = 1400
+    data = v.synthetic(T=T, N=14 + 3 * seed, seed=seed, gaps=False)
+    ms, opn, _, _, funding = data
+    for fee_bps in (5.0, 35.0):
+        kw = dict(start=400, end=T - 1, capital=600.0, fee_bps=fee_bps)
+        for cell, row in zip(CELLS, v.screen(*data, CELLS, fees="turnover", **kw)):
+            rows, books = _books(data, cell, 400, T - 1)
+            want, fees = _ledger(ms, opn, funding, books, rows, cell[3], 600.0, fee_bps)
+            assert row["status"] == "COMPLETE" and not row["ruined"] and _continued(books) > 0, (cell, row)
+            assert math.isclose(row["net_usdt"], want, rel_tol=1e-9), (cell, fee_bps, row["net_usdt"], want)
+            stats = {}
+            net = v.run(*data, **dict(zip(("kind", "L", "skip", "R", "q"), cell)), fees="turnover", stats=stats, **kw)
+            assert net[0] == row["net_usdt"] and net[2] == row["legs"]
+            assert math.isclose(stats["fees_usdt"], fees, rel_tol=1e-9) and stats["continued_legs"] == _continued(books)
+
+
+def test_turnover_equals_full_rotation_when_no_leg_continues():
+    ms, opn, close, _, funding = v.synthetic(T=900, N=12, seed=4, gaps=False)
+    qvol = np.ones_like(opn)                                   # every coin eligible: all twelve are booked
+    rows = range(400, 899 - 24 + 1, 24)
+    sig = np.zeros(opn.shape)
+    for i, r in enumerate(rows):
+        sig[r] = np.arange(12.0) * (-1) ** i                   # every coin changes side at every rebalance
+    kw = dict(kind=None, L=None, skip=None, R=24, q=.5, start=400, end=899, capital=600.0, fee_bps=35.0, sig=sig)
+    paid, stats = {}, {}
+    full = v.run(ms, opn, close, qvol, funding, stats=paid, **kw)
+    turn = v.run(ms, opn, close, qvol, funding, fees="turnover", stats=stats, **kw)
+    assert stats["continued_legs"] == 0 and turn[2:] == full[2:] == (12 * len(rows), len(rows), 0, False)
+    assert math.isclose(turn[0], full[0], rel_tol=1e-12) and math.isclose(stats["fees_usdt"], paid["fees_usdt"])
+    want, fees = _ledger(ms, opn, funding, [v.book(sig[r], np.ones(12, bool), .5, 6) for r in rows], rows, 24,
+                         600.0, 35.0)
+    assert math.isclose(turn[0], want, rel_tol=1e-9) and math.isclose(stats["fees_usdt"], fees, rel_tol=1e-9)
+
+
+def test_turnover_beats_full_rotation_on_ordinary_panels_and_ties_only_without_continuation():
+    grid = [c for c in v.default_grid() if c[1] <= 168]
+    compared = 0
+    for seed in (0, 1, 2):
+        data = v.synthetic(T=1400, N=16, seed=seed, gaps=False)
+        for fee_bps in (5.0, 35.0):
+            kw = dict(start=400, end=1399, capital=600.0, fee_bps=fee_bps)
+            pairs = zip(grid, v.screen(*data, grid, **kw), v.screen(*data, grid, fees="turnover", **kw))
+            for cell, full, turn in pairs:
+                assert full["status"] == "COMPLETE", cell
+                if turn["status"] != "COMPLETE":               # a carried short met its spell check
+                    continue
+                compared += 1
+                assert (turn["legs"], turn["periods"]) == (full["legs"], full["periods"])
+                if _continued(_books(data, cell, 400, 1399)[1]):
+                    assert turn["net_usdt"] > full["net_usdt"], (seed, cell, fee_bps)
+                else:
+                    assert math.isclose(turn["net_usdt"], full["net_usdt"], rel_tol=1e-12), (seed, cell)
+    assert compared > 300
+
+
+def test_turnover_net_is_not_a_bound_when_a_carried_leg_shrinks_before_a_crash():
+    # The ordering above holds on ordinary panels; it is not an invariant of the model, so nothing may assert
+    # it. The resize fee is sized on equity that full rotation had already reduced by the exit fee: coin 0 is
+    # carried long through a tenfold rise (its quantity falls to a quarter), then the whole new book loses 90%.
+    T, N = 51, 12
+    ms = np.arange(T, dtype=np.int64) * H
+    opn, qvol, sig = np.full((T, N), 100.0), np.ones((T, N)), np.zeros((T, N))
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    sig[30, [0, 1, 2]], sig[30, [3, 4, 5]] = 1.0, -1.0
+    sig[40, [0, 6, 7]], sig[40, [8, 9, 10]] = 1.0, -1.0       # only coin 0 continues
+    opn[40:, 0] = 1000.0
+    opn[50, [0, 6, 7]], opn[50, [8, 9, 10]] = [100.0, 10.0, 10.0], 190.0
+    kw = dict(kind=None, L=None, skip=None, R=10, q=.25, start=30, end=50, capital=600.0, fee_bps=35.0, min_n=12,
+              sig=sig)
+    paid, stats = {}, {}
+    full = v.run(ms, opn, opn, qvol, [empty] * N, stats=paid, **kw)
+    turn = v.run(ms, opn, opn, qvol, [empty] * N, fees="turnover", stats=stats, **kw)
+    assert full[2:] == turn[2:] == (12, 2, 0, False) and stats["continued_legs"] == 1
+    assert stats["fees_usdt"] < paid["fees_usdt"]              # fewer fees are paid,
+    assert -2.0 < turn[0] - full[0] < -1.0                     # yet the account ends lower
+    books = [v.book(sig[r], np.ones(N, bool), .25, 12) for r in (30, 40)]
+    assert math.isclose(turn[0], _ledger(ms, opn, [empty] * N, books, (30, 40), 10, 600.0, 35.0)[0], rel_tol=1e-9)
+
+
+def test_short_carried_across_periods_answers_to_the_first_open_of_its_spell():
+    ms, opn, close, qvol, fund = _two_coins(T=60)
+    close[29, 1] = close[39, 1] = 110.0                        # coin 1 is the winner twice: long 1, short 0
+    opn[40:, 0], opn[50:, 0] = 150.0, 225.0                   # the short rises x1.5 per period, never x2 in one
+    grid = [("mom", 5, 0, 10, .5)]
+    kw = dict(start=30, end=50, capital=600.0, fee_bps=5.0, min_n=2)
+    full = v.screen(ms, opn, close, qvol, fund, grid, **kw)[0]
+    turn = v.screen(ms, opn, close, qvol, fund, grid, fees="turnover", **kw)[0]
+    assert (full["status"], full["periods"], full["unknown_legs"]) == ("COMPLETE", 2, 0)
+    assert (turn["status"], turn["periods"], turn["unknown_legs"]) == ("INCOMPLETE", 2, 1)   # 225 >= 2 * 100
+    assert turn["net_usdt"] is None and turn["legs"] == 3
+    assert v.null_draws_cannot_be_unknown(ms, opn, close, qvol, fund, grid, **kw)
+    assert not v.null_draws_cannot_be_unknown(ms, opn, close, qvol, fund, grid, fees="turnover", **kw)
+    # a settlement mark counts toward the peak just as a held open does
+    opn[50:, 0] = 180.0
+    fund[0] = (np.array([ms[45]]), np.array([0.0]), np.array([201.0]))
+    assert v.screen(ms, opn, close, qvol, fund, grid, **kw)[0]["status"] == "COMPLETE"       # 201 < 2 * 150
+    assert v.screen(ms, opn, close, qvol, fund, grid, fees="turnover", **kw)[0]["unknown_legs"] == 1
+    # a spell that starts at the second period is measured from that period's open, as full rotation does
+    run = dict(kind=None, L=None, skip=None, R=10, q=.5, sig=np.tile([0.0, 1.0], (60, 1)), fees="turnover", **kw)
+    assert v.run(ms, opn, close, qvol, fund, **run)[0] is None
+    run["sig"][30] = [1.0, 0.0]                                # long first, short only from row 40
+    net, _, legs, periods, unknown, _ = v.run(ms, opn, close, qvol, fund, **run)
+    assert net is not None and (legs, periods, unknown) == (4, 2, 0)
+    # and a period without a book ends the spell
+    ms, opn, close, qvol, fund = _two_coins(T=70)
+    opn[50:, 0], opn[60:, 0] = 150.0, 201.0
+    run = dict(run, sig=np.tile([0.0, 1.0], (70, 1)), end=60)
+    assert v.run(ms, opn, close, qvol, fund, **run)[2:5] == (5, 3, 1)      # short since row 30: 201 >= 2 * 100
+    assert v.run(ms, opn, close, qvol, fund, **dict(run, fees="full_rotation"))[2:5] == (6, 3, 0)
+    run["sig"][40] = 0.0                                       # every score ties at row 40: no book there
+    assert v.run(ms, opn, close, qvol, fund, **run)[2:5] == (4, 2, 0)      # short again from 150: 201 < 300
+
+
+def test_null_draws_use_the_fee_model_of_the_observed_run(monkeypatch):
+    data = v.synthetic(T=1500, N=16, seed=3, gaps=False)
+    grid = [("rev", 72, 0, 24, 1 / 3), ("mom", 24, 0, 24, 0.2)]
+    kw = dict(start=400, end=1499, capital=600.0, fee_bps=35.0)
+    plain = v.family_max_null(*data, grid, draws=5, seed=2, **kw)
+    real, seen = v.run, []
+
+    def spy(*a, **k):
+        seen.append((k.get("fees"), k["keys"] is not None))
+        return real(*a, **k)
+    monkeypatch.setattr(v, "run", spy)
+    rows = v.screen(*data, grid, fees="turnover", **kw)
+    null = v.family_max_null(*data, grid, draws=5, seed=2, fees="turnover", **kw)
+    early = v.family_verdict_early_not(*data, grid, rows, draws=19, seed=2, fees="turnover", **kw)
+    assert {model for model, _ in seen} == {"turnover"}
+    assert sum(drawn for _, drawn in seen) == len(grid) * (5 + early["draws_used"]) > 0
+    # the same relabelled books under the other fee model: the null distribution itself moves
+    assert all(a > b for a, b in zip(null, plain))
+
+
+@pytest.mark.parametrize("gaps", [False, True])
+@pytest.mark.parametrize("drift", [0.0, 0.002])
+def test_turnover_early_not_matches_full_null_on_synthetic_panels(gaps, drift):
+    grid = [("mom", L, 0, 24, 0.2) for L in (24, 72)]
+    data = v.synthetic(T=2500, N=24, drift_signal=drift, gaps=gaps)
+    kw = dict(start=400, end=data[1].shape[0] - 1, capital=600, fee_bps=15, fees="turnover")
+    rows = v.screen(*data, grid, **kw)
+    full = v.family_verdict(rows, v.family_max_null(*data, grid, draws=39, seed=1, **kw))
+    r = v.family_verdict_early_not(*data, grid, rows, draws=39, seed=1, **kw)
+    assert r["verdict"] == full[0]
+    if not r["early"]:
+        assert r["p"] == full[1]
+    else:
+        assert r["p_low"] <= full[1] <= r["p_high"]

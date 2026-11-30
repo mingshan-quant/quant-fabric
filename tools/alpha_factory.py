@@ -23,7 +23,9 @@ Trading engine: `Book` is a vectorized, faithful equivalent of vec_panel_screen.
 eligibility, quantile, tie rule, disjoint sides, equity path, ruin and INCOMPLETE semantics; tested equal
 to 1e-9). The null relabels coins exactly as run(keys=...) does, with the same rng key sequence as
 family_max_null, vectorized over draws; early NOT follows family_verdict_early_not (fixed B; stop only
-when no draw can be UNKNOWN; BEATS never early).
+when no draw can be UNKNOWN; BEATS never early). `fees` selects vec_panel_screen's fee model for the
+observed run and every null draw alike: "full_rotation" (default) or "turnover" (fees on traded quantity
+only, tested equal to run(fees="turnover") the same way).
 
 Grammar: fields FIELDS, operators OPS, windows WINDOWS. Canonical form: neg(neg(x)) -> x, neg pulled out
 of linear operators, commutative arguments sorted, x op x rejected, and at the root an outermost
@@ -35,7 +37,8 @@ ranks over eligible rebalance cells defined for both signals. A candidate whose 
 accepted alpha exceeds rho_max is REDUNDANT: reported, but excluded from its family statistic and from
 net-new counting. The correlation is signed: neg(x) is the mirror book (as mom/rev in default_grid).
 
-Identity: id = sha256 of (canonical expression, R, q, window, pool, fee, capital, min_n). An effective
+Identity: id = sha256 of (canonical expression, R, q, window, pool, fee, capital, min_n), plus the fee
+model when it is not the default (ids minted before the option are unchanged). An effective
 test is a NEW, COMPLETE coordinate in a family whose verdict is not UNKNOWN; net-new counting uses
 research_batch.commit_new when that module is present, else the same locked append below.
 
@@ -620,10 +623,11 @@ def _account(g, nunk, nlegs, booked_idx, P, capital):
 
 
 class Book:
-    """Faithful vectorized equivalent of vec_panel_screen.run for one rebalance period R."""
+    """Faithful vectorized equivalent of vec_panel_screen.run for one rebalance period R, in either fee model."""
 
-    def __init__(self, ms, opn, ok, funding, ckbad, *, R, q, start, end, min_n, capital, fee_bps):
-        self.R, self.q, self.min_n, self.capital = R, q, min_n, capital
+    def __init__(self, ms, opn, ok, funding, ckbad, *, R, q, start, end, min_n, capital, fee_bps,
+                 fees=V.FULL_ROTATION):
+        self.R, self.q, self.min_n, self.capital, self.fees = R, q, min_n, capital, V.fee_model(fees)
         self.rows = np.arange(start, end - R + 1, R)
         self.risk = V.ExecutionRisk(ms, opn, funding, self.rows, R, fee_bps)
         x = self.rows + R
@@ -639,12 +643,79 @@ class Book:
         with np.errstate(invalid="ignore", divide="ignore"):
             self.uL = np.where(self.known_long, ((p1 - p0) - fee * (p0 + p1) - f) / p0, 0.0)
             self.uS = np.where(self.known_short, (-(p1 - p0) - fee * (p0 + p1) + f) / p0, 0.0)
+            if self.fees == V.TURNOVER:                       # per unit of entry notional, fees apart
+                self.fee, self.p0, self.rel = fee, p0, p1 / p0
+                self.gL = np.where(self.known_long, ((p1 - p0) - f) / p0, 0.0)
+                self.gS = np.where(self.known_short, (-(p1 - p0) + f) / p0, 0.0)
+
+    def _turnover(self, valid, longs, shorts, booked, k):
+        """vec_panel_screen._run_turnover over D draws: books first, then one equity loop over periods."""
+        D, P, _ = longs.shape
+        risk = self.risk
+        stay_long, stay_short = np.zeros_like(longs), np.zeros_like(shorts)      # carried in from period p-1
+        stay_long[:, 1:], stay_short[:, 1:] = longs[:, 1:] & longs[:, :-1], shorts[:, 1:] & shorts[:, :-1]
+        known_long, known_short = longs & self.known_long, shorts & self.known_short
+        exposure = V.spell_exposure(valid & booked[:, None], self.p0, risk.peak)  # draw independent
+        booked_idx = np.flatnonzero(booked).tolist()
+        if exposure.any():                                    # the first open of each draw's short spells
+            first = np.full(longs[:, 0].shape, np.inf)
+            for p in booked_idx:
+                first = np.where(stay_short[:, p], first, self.p0[p])
+                known_short[:, p] &= ~(stay_short[:, p] & (risk.peak[p] >= 2 * first))
+        funding_checks = booked & (valid & risk.high_funding).any(-1)
+        for i in np.flatnonzero(funding_checks):
+            failed = risk.cash_exceeded(i, longs[:, i], shorts[:, i])
+            known_long[failed, i] = known_short[failed, i] = False
+        known = known_long | known_short
+        carried = (stay_long | stay_short) & known
+        leaving = known.copy()                                # the exit at x trades unless p+1 keeps the side
+        leaving[:, :-1] &= ~(stay_long[:, 1:] | stay_short[:, 1:])
+        with np.errstate(invalid="ignore"):
+            flat = (np.where(known_long, self.gL, 0.0).sum(-1) + np.where(known_short, self.gS, 0.0).sum(-1)
+                    - self.fee * ((known & ~carried).sum(-1) + np.where(leaving, self.rel, 0.0).sum(-1)))
+        nunk, nlegs = ((longs | shorts) & ~known).sum(-1), known.sum(-1)
+        share = risk.allocation / (2 * k)                     # entry notional per leg, per unit of equity
+        eq, total, before = np.full(D, float(self.capital)), np.zeros(D), np.zeros(D)
+        legs, periods, unk = (np.zeros(D, np.int64) for _ in range(3))
+        ruined, inc, live = np.zeros(D, bool), np.zeros(D, bool), np.ones(D, bool)
+        for p in booked_idx:
+            z = live & (eq <= 0)
+            ruined |= z
+            live &= ~z
+            if not live.any():
+                break
+            w = eq * share[p]
+            net = w * flat[:, p]
+            if carried[:, p].any():                           # resize: |qty - previous qty| at this open
+                with np.errstate(invalid="ignore"):
+                    moved = np.abs(w[:, None] - before[:, None] * self.rel[p - 1])
+                net = net - self.fee * np.where(carried[:, p], moved, 0.0).sum(-1)
+            total = np.where(live, total + net, total)
+            periods += live
+            legs += np.where(live, nlegs[:, p], 0)
+            u = np.where(live, nunk[:, p], 0)
+            unk += u
+            stop = u > 0
+            inc |= stop
+            live &= ~stop
+            eq = np.where(live, eq + net, eq)
+            before = w
+        else:
+            if booked_idx and booked_idx[-1] < P - 1:
+                ruined |= live & (eq <= 0)
+        res = dict(net=np.where(inc, np.nan, eq - self.capital), known=total, legs=legs, periods=periods,
+                   unknown=unk, ruined=ruined, incomplete=inc)
+        uncertain = valid & (~self.known_long | ~self.known_short | exposure)
+        res["can_stop"] = not funding_checks.any() and not (booked & uncertain.any(-1)).any()
+        return res
 
     def run(self, S, kr=None):
         """S: (P, N) scores at self.rows; kr: (D, P, N) key ranks for D relabelled draws, or None."""
         valid = self.ok & np.isfinite(S)
         Z = S[None] if kr is None else _relabel(S, valid, kr)
         longs, shorts, booked, k = _books(Z, valid, self.q, self.min_n)
+        if self.fees == V.TURNOVER:
+            return self._turnover(valid, longs, shorts, booked[0], k)
         total = np.where(longs, self.uL, 0.0).sum(-1) + np.where(shorts, self.uS, 0.0).sum(-1)
         g = total * self.risk.allocation / (2 * k)
         legs = longs | shorts
@@ -849,11 +920,13 @@ def _iso(ms):
     return datetime.fromtimestamp(int(ms) / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def alpha_id(expr, rebalance, quantile, window, pool, fee_bps, capital, min_n):
-    body = json.dumps(dict(kind="alpha_factory", expr=expr, rebalance=int(rebalance), quantile=float(quantile),
-                           window=list(window), pool=sorted(pool), fee_bps=float(fee_bps), capital=float(capital),
-                           min_n=int(min_n)), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(body.encode()).hexdigest()
+def alpha_id(expr, rebalance, quantile, window, pool, fee_bps, capital, min_n, fees=V.FULL_ROTATION):
+    body = dict(kind="alpha_factory", expr=expr, rebalance=int(rebalance), quantile=float(quantile),
+                window=list(window), pool=sorted(pool), fee_bps=float(fee_bps), capital=float(capital),
+                min_n=int(min_n))
+    if V.fee_model(fees) != V.FULL_ROTATION:                  # the default keeps every id minted before the option
+        body["fee_model"] = fees
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def _json_digest(value):
@@ -919,8 +992,9 @@ def warmup_split(alphas, warmup_hours):
 def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=None, high=None, low=None,
             rebalances=(24, 168), q=0.2, min_n=6, capital=600.0, fee_bps=15.0, draws=0, seed=1, rho_max=0.7,
             alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16,
-            attempt=None):
+            attempt=None, fees=V.FULL_ROTATION):
     rho_max = valid_rho_max(rho_max)
+    fees = V.fee_model(fees)
     t0 = time.perf_counter()
     T, N = opn.shape
     rebalances = tuple(rebalances)
@@ -929,21 +1003,22 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
         expr, family = (member.expr, member.family) if isinstance(member, Alpha) else (member[0], member[1])
         compiled.append((canonical(expr), family))
     ordered_symbols = list(pool) if pool is not None else ["C%d" % j for j in range(N)]
+    policy = dict(start=start, end=end, rebalances=list(rebalances), quantile=q, min_n=min_n,
+                  capital=capital, fee_bps=fee_bps, execution_model=V.EXECUTION_MODEL,
+                  draws=draws, seed=seed, rho_max=rho_max,
+                  alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells)
+    if fees != V.FULL_ROTATION:
+        policy["fee_model"] = fees
     attempt = _batch_attempt(
         attempt, dict(clock=ms, open=opn, close=close, quote_volume=qvol, cost_known=cost_known,
-                      high=high, low=low), funding,
-        dict(start=start, end=end, rebalances=list(rebalances), quantile=q, min_n=min_n,
-             capital=capital, fee_bps=fee_bps, execution_model=V.EXECUTION_MODEL,
-             draws=draws, seed=seed, rho_max=rho_max,
-             alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells),
-        compiled, ordered_symbols,
+                      high=high, low=low), funding, policy, compiled, ordered_symbols,
     )
     evidence_sha256 = _json_digest(attempt)
     panel = Panel(ms, opn, close, qvol, funding, cost_known=cost_known, high=high, low=low)
     ok = V.eligible(opn, qvol)
     ckbad = None if cost_known is None else _csum((~np.asarray(cost_known, bool)).astype(np.int64))
     books = {R: Book(ms, opn, ok, funding, ckbad, R=R, q=q, start=start, end=end, min_n=min_n, capital=capital,
-                     fee_bps=fee_bps) for R in rebalances}
+                     fee_bps=fee_bps, fees=fees) for R in rebalances}
     U = np.unique(np.concatenate([b.rows for b in books.values()] + [np.zeros(0, np.int64)])).astype(np.int64)
     pos = {R: np.searchsorted(U, b.rows) for R, b in books.items()}
     keep = max(1, div_cells // max(1, N))
@@ -968,7 +1043,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
             b = books[R]
             res = b.run(sU[pos[R]])
             st = _status(res)
-            qid = alpha_id(text, R, q, window, pool, fee_bps, capital, min_n)
+            qid = alpha_id(text, R, q, window, pool, fee_bps, capital, min_n, fees)
             rows.append(dict(id=qid, attempt_id=_attempt_from_digest(qid, evidence_sha256), expr=text, family=family,
                              rebalance=R, quantile=q, status=st,
                              net_usdt=None if st == "INCOMPLETE" else float(res["net"][0]),
@@ -1008,7 +1083,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     t2 = time.perf_counter()
     n_expr = len(rows) // max(1, len(rebalances))
     return dict(schema="QF_ALPHA_FACTORY_V1", **SCOPE, window=window, pool=pool, rebalances=list(rebalances),
-                execution_model=V.EXECUTION_MODEL,
+                execution_model=V.EXECUTION_MODEL, fee_model=fees,
                 quantile=q, min_n=min_n, fee_bps=fee_bps, capital=capital, draws=draws, rho_max=rho_max, alpha=alpha,
                 fdr=fdr, rows=rows, families=families, fdr_power=fdr_power(len(tested), draws, alpha, fdr),
                 counts=dict(expressions=n_expr, coordinates=len(rows),
@@ -1058,8 +1133,9 @@ def _bench(a):
     a.draws = _planned_draws(a, alphas)
     out = factory(*data, alphas, start=800, end=data[1].shape[0] - 1, rebalances=tuple(a.rebalance),
                   q=a.quantile, min_n=6, capital=a.capital, fee_bps=a.fee_bps, draws=a.draws, seed=1,
-                  rho_max=a.rho_max, alpha=a.alpha, fdr=a.fdr, window=None, pool=None)
-    line = dict(bench="synthetic T=6000 N=30 planted drift 0.002", enumerable=len(enumerate_expressions()),
+                  rho_max=a.rho_max, alpha=a.alpha, fdr=a.fdr, window=None, pool=None, fees=a.fees)
+    line = dict(bench="synthetic T=6000 N=30 planted drift 0.002", fee_model=out["fee_model"],
+                enumerable=len(enumerate_expressions()),
                 **out["counts"], **out["timing"], draws=a.draws,
                 null_coordinate_draws_per_second=round(
                     sum(f.get("draws_computed", 0) * f["accepted_coordinates"] for f in out["families"])
@@ -1086,6 +1162,8 @@ def main(argv=None):
     p.add_argument("--rebalance", type=int, nargs="+", default=[24, 168])
     p.add_argument("--quantile", type=float, default=0.2)
     p.add_argument("--fee-bps", type=float, default=15.0)
+    p.add_argument("--fees", choices=V.FEE_MODELS, default=V.FULL_ROTATION,
+                   help="full_rotation: every leg pays both sides every period; turnover: only traded quantity")
     p.add_argument("--capital", type=float, default=600.0)
     p.add_argument("--min-n", type=int, default=30)
     p.add_argument("--warmup-hours", type=int, default=24 * 31)
@@ -1125,7 +1203,7 @@ def main(argv=None):
                    load_sha256=hashlib.sha256(json.dumps(_clean(report), sort_keys=True,
                                                          separators=(",", ":")).encode()).hexdigest(),
                    exact_settlement_index_sha256=report.get("exact_settlement_index_sha256"))
-    base = dict(schema="QF_ALPHA_FACTORY_V1", **SCOPE, load=report, window=[_iso(lo), _iso(hi)],
+    base = dict(schema="QF_ALPHA_FACTORY_V1", **SCOPE, load=report, window=[_iso(lo), _iso(hi)], fee_model=a.fees,
                 expressions_planned=len(planned), expressions_wait_warmup=len(waiting), wait_warmup=waiting,
                 max_lookback_hours=longest, attempt=attempt,
                 warmup_covers_lookback=not waiting)          # lookback + the 24h eligibility window, per expression
@@ -1138,7 +1216,8 @@ def main(argv=None):
         res = factory(ms, opn, close, qvol, funding, alphas, start=a.warmup_hours, end=opn.shape[0] - 1,
                       cost_known=cost_known, rebalances=tuple(a.rebalance), q=a.quantile, min_n=a.min_n,
                       capital=a.capital, fee_bps=a.fee_bps, draws=draws, seed=1, rho_max=a.rho_max,
-                      alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"], attempt=attempt)
+                      alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"], attempt=attempt,
+                      fees=a.fees)
         out = dict(base, status="SCREENED", **res)
         ids = res["effective_ids"]
         if a.record:

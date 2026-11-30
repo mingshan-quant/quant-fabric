@@ -323,6 +323,80 @@ class Batch(unittest.TestCase):
                     self.assertEqual(out["counts"]["families"], 10)
                     self.assertEqual(out["counts"]["screened"], 0)  # Budget is set before data readiness.
 
+    def test_question_id_folds_in_only_a_non_default_fee_model(self):
+        args = ("xs_panel", ("mom", 24, 0, 24, 0.2), ["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"],
+                ["BBBUSDT", "AAAUSDT", "CCCUSDT"], 5.0, 600.0, 30)
+        golden = "0156904b437fd1cdbaa38f3bf3c3aae1a10fdbdd0b2d9dea02f2d65a39aaf1d3"   # origin/main e5bc694f
+        self.assertEqual(B.question_id(*args), golden)
+        self.assertEqual(B.question_id(*args, fees="full_rotation"), golden)
+        self.assertNotEqual(B.question_id(*args, fees="turnover"), golden)
+        with self.assertRaisesRegex(ValueError, "panel_fee_model_unknown"):
+            B.question_id(*args, fees="rotation")
+        with mock.patch.object(B.L, "load", side_effect=AssertionError("must not load")), \
+                self.assertRaisesRegex(ValueError, "panel_fee_model_unknown"):
+            B.batch(self.root, windows=[W1], pools=[POOL], fees="rotation", **KW)
+
+    def test_fee_model_reaches_output_ids_observed_run_and_every_null_draw(self):
+        plain = B.batch(self.root, windows=[W2], pools=[POOL2], **KW2)
+        named = B.batch(self.root, windows=[W2], pools=[POOL2], fees="full_rotation", **KW2)
+        real, seen = B.V.run, []
+
+        def spy(*a, **k):
+            seen.append((k.get("fees"), k["keys"] is not None))
+            return real(*a, **k)
+
+        with mock.patch.object(B.V, "run", spy):
+            turn = B.batch(self.root, windows=[W2], pools=[POOL2], fees="turnover", **KW2)
+        self.assertEqual((plain["fee_model"], turn["fee_model"]), ("full_rotation", "turnover"))
+        self.assertEqual(plain["execution_model"], turn["execution_model"])
+        for result in (plain, named):
+            del result["cost"]
+        self.assertEqual(plain, named)                                   # the default, named or not
+        # one fee model for the observed coordinates (no keys) and for the relabelled draws (keys)
+        self.assertEqual({model for model, _ in seen}, {"turnover"})
+        drawn = sum(null for _, null in seen)
+        self.assertEqual(len(seen) - drawn, len(GRID))
+        self.assertEqual(drawn, len(GRID) * turn["families"][0]["draws_used"])
+        self.assertGreater(drawn, 0)
+        old, new = plain["families"][0], turn["families"][0]
+        self.assertEqual((old["status"], new["status"]), ("SCREENED", "SCREENED"))
+        for cell, before, after in zip(GRID, old["rows"], new["rows"]):
+            args = ("xs_panel", cell, old["window"], POOL2, 5.0, 600.0, 2)
+            self.assertEqual(before["question_id"], B.question_id(*args))
+            self.assertEqual(after["question_id"], B.question_id(*args, fees="turnover"))
+            self.assertNotEqual(before["question_id"], after["question_id"])
+            self.assertEqual((before["periods"], before["legs"]), (after["periods"], after["legs"]))
+        self.assertTrue(plain["net_new_ids"])
+        self.assertTrue(set(plain["net_new_ids"]).isdisjoint(turn["net_new_ids"]))
+        # a question answered under one fee model is not "seen" under the other
+        again = B.batch(self.root, windows=[W2], pools=[POOL2], fees="turnover", seen=plain["net_new_ids"], **KW2)
+        self.assertEqual(again["net_new_ids"], turn["net_new_ids"])
+
+    def test_cli_fees_option_reports_the_model_and_records_other_ids(self):
+        import continuing_plan as C
+        argv = ["--root", str(self.root), "--runtime", str(self.root.parent), "--start", "2025-01-02T00:00:00Z",
+                "--end", "2025-01-03T12:00:00Z", "--pool", *POOL, "--draws", "9", "--min-n", "3",
+                "--warmup-hours", "24", "--summary-only"]
+        outs, records = [], []
+        with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+                mock.patch.object(C, "research_reserved_windows", return_value={}), \
+                mock.patch.object(B.V, "default_grid", return_value=GRID):
+            for name, flags in (("plain", []), ("turnover", ["--fees", "turnover"])):
+                record = self.root.parent / (name + ".txt")
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    B.main(argv + ["--record", str(record)] + flags)
+                outs.append(json.loads(buf.getvalue()))
+                records.append(set(record.read_text().split()))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as stopped:
+                B.main(argv + ["--fees", "rotation"])
+        self.assertEqual([o["fee_model"] for o in outs], ["full_rotation", "turnover"])
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertIn("--fees", err.getvalue())
+        self.assertTrue(records[0] and records[1])
+        self.assertTrue(records[0].isdisjoint(records[1]))
+
 
 if __name__ == "__main__":
     unittest.main()

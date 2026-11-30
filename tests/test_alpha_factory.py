@@ -641,3 +641,194 @@ def test_cli_passes_exact_settlements_and_refuses_missing_pages(tmp_path):
     assert plain["attempt"]["exact_settlement_index_sha256"] is None
     same = {r["id"]: r["attempt_id"] for r in plain["rows"]}
     assert same and all(r["id"] in same and same[r["id"]] != r["attempt_id"] for r in out["rows"])
+
+
+# (h) fee model: "full_rotation" (default) and "turnover" ------------------------------------------------
+
+GOLDEN_ALPHA_ID = "8047fa3b36742470b77661b345eca8aa117d6d21d65dec12776bbb77c6e68118"   # origin/main e5bc694f
+
+
+def _turnover_cases():
+    yield from _engine_cases()
+    # no gaps and no cost holes, but every fourth coin drifts up e^3 over the panel: a short carried on one of
+    # them meets twice the first open of its spell without ever doubling inside a single period
+    ms, opn, close, qvol, funding = V.synthetic(T=1500, N=18, seed=12, gaps=False)
+    climb = np.linspace(0, 3.0, 1500)
+    opn, close = opn.copy(), close.copy()
+    opn[:, ::4] *= np.exp(climb)[:, None]
+    close[:, ::4] *= np.exp(climb)[:, None]
+    funding = [(ev, rate, mark * np.exp(np.interp(ev, ms, climb)) if j % 4 == 0 else mark)
+               for j, (ev, rate, mark) in enumerate(funding)]
+    yield ms, opn, close, qvol, funding, np.ones(opn.shape, bool)
+
+
+def test_turnover_engine_equals_run_for_arbitrary_signals_relabelled_draws_and_cost_coverage():
+    kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0)
+    exprs = ["ts_corr(log_qvol,ret_1h,24)", "neg(ts_rank(funding_rate_last,72))", "rank_div(rvol_24h,ts_mean(log_qvol,24))",
+             "ts_mean(sign(ret_1h),24)"]
+    statuses, moved, spell_only = set(), 0, 0
+    for ms, opn, close, qvol, funding, cost_known in _turnover_cases():
+        common = dict(cost_known=cost_known, rebalances=(24, 168), min_n=5, q=1 / 3, **kw)
+        alphas = [(e, "x%d" % i) for i, e in enumerate(exprs)]
+        out = A.factory(ms, opn, close, qvol, funding, alphas, fees="turnover", **common)
+        plain = A.factory(ms, opn, close, qvol, funding, alphas, **common)
+        pan = A.Panel(ms, opn, close, qvol, funding, cost_known=cost_known)
+        ok = V.eligible(opn, qvol)
+        rng = np.random.default_rng(5)
+        keys = [rng.random(opn.shape) for _ in range(3)]
+        for row, old in zip(out["rows"], plain["rows"]):
+            sig = np.array(pan.eval(row["expr"]))
+
+            def scalar(**extra):
+                return V.run(ms, opn, close, qvol, funding, kind=None, L=None, skip=None, R=row["rebalance"],
+                             q=1 / 3, min_n=5, sig=sig, cost_known=cost_known, **kw, **extra)
+            net, known, legs, periods, unknown, ruined = scalar(fees="turnover")
+            _same(row, dict(status="INCOMPLETE" if net is None else "NO_REBALANCE" if periods == 0 else "COMPLETE",
+                            net_usdt=net, known_net_usdt=known, legs=legs, periods=periods, unknown_legs=unknown,
+                            ruined=ruined))
+            statuses.add(row["status"])
+            moved += row["status"] == old["status"] == "COMPLETE" and row["net_usdt"] > old["net_usdt"]
+            spell_only += row["status"] == "INCOMPLETE" and old["status"] == "COMPLETE"
+            book = A.Book(ms, opn, ok, funding, A._csum((~cost_known).astype(np.int64)), R=row["rebalance"],
+                          q=1 / 3, start=kw["start"], end=kw["end"], min_n=5, capital=600.0, fee_bps=10.0,
+                          fees="turnover")
+            kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)
+            res = book.run(sig[book.rows], kr)
+            for b, k in enumerate(keys):
+                net, known, legs, periods, unknown, ruined = scalar(fees="turnover", keys=k)
+                assert bool(res["incomplete"][b]) == (net is None)
+                assert (res["legs"][b], res["periods"][b], res["unknown"][b], bool(res["ruined"][b])) == \
+                    (legs, periods, unknown, ruined)
+                assert math.isclose(res["known"][b], known, rel_tol=1e-9, abs_tol=1e-9)
+                if net is not None:
+                    assert math.isclose(res["net"][b], net, rel_tol=1e-9, abs_tol=1e-9)
+                spell_only += net is None and scalar(keys=k)[0] is not None
+    assert statuses >= {"COMPLETE", "INCOMPLETE"}, statuses
+    assert moved > 10 and spell_only > 5, (moved, spell_only)     # fees did change, the spell check did fire
+
+
+def test_turnover_family_null_equals_vec_panel_screen_and_moves_with_the_fee_model():
+    data = V.synthetic(T=1600, N=20, seed=8, gaps=False)
+    kw = dict(start=400, end=1599, capital=600.0, fee_bps=15.0)
+    grid = [("mom", 24, 0, R, 0.2) for R in (24, 168)]
+    out = A.factory(*data, [("ret_24h", "momentum")], draws=7, seed=4, early_not=False, keep_null=True,
+                    fees="turnover", **kw)
+    null = out["families"][0]["null"]
+    ref = V.family_max_null(*data, grid, draws=7, seed=4, fees="turnover", **kw)
+    assert len(null) == 7 and all(math.isclose(m, r, rel_tol=1e-9, abs_tol=1e-9) for m, r in zip(null, ref))
+    # the same relabelled books priced by full rotation are a different distribution: the factory's null
+    # is drawn under the fee model of its observed run
+    assert all(m > r for m, r in zip(null, V.family_max_null(*data, grid, draws=7, seed=4, **kw)))
+    rows = V.screen(*data, grid, fees="turnover", **kw)
+    assert (out["families"][0]["verdict"], out["families"][0]["p"]) == V.family_verdict(rows, ref)
+    for mine, r in zip(out["rows"], rows):
+        _same(mine, r)
+    for drift in (0.0, 0.003):
+        data = V.synthetic(T=2500, N=24, seed=1, drift_signal=drift, gaps=False)
+        kw["end"] = 2499
+        rows = V.screen(*data, grid, fees="turnover", **kw)
+        want = V.family_verdict_early_not(*data, grid, rows, draws=39, seed=1, fees="turnover", **kw)
+        got = A.factory(*data, [("ret_24h", "momentum")], draws=39, seed=1, fees="turnover", **kw)["families"][0]
+        assert [got[k] for k in ("verdict", "draws_used", "early")] == [want[k] for k in ("verdict", "draws_used", "early")]
+        for k in ("p", "p_low", "p_high"):
+            assert (got[k] is None and want[k] is None) or math.isclose(got[k], want[k]), (drift, k)
+
+
+def test_turnover_book_checks_a_carried_short_against_the_first_open_of_its_spell():
+    ms = np.arange(55, dtype=np.int64) * V.HOUR
+    opn = np.full((55, 3), 100.)
+    opn[40:, 2], opn[50:, 2] = 150., 225.                         # x1.5 per period, never x2 inside one
+    ok = np.ones_like(opn, dtype=bool)
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    kw = dict(R=10, q=.25, start=30, end=50, min_n=3, capital=600., fee_bps=35.)
+    scores = np.array([[1., 0., -1.]] * 2)                        # long coin 0, short coin 2, twice
+    full = A.Book(ms, opn, ok, [empty] * 3, None, **kw).run(scores)
+    book = A.Book(ms, opn, ok, [empty] * 3, None, fees="turnover", **kw)
+    turn = book.run(scores)
+    assert not full["incomplete"][0] and full["can_stop"]
+    assert turn["incomplete"][0] and (turn["periods"][0], turn["legs"][0], turn["unknown"][0]) == (2, 3, 1)
+    assert not turn["can_stop"]                                   # a relabelled draw could carry that short too
+    # a draw that turns the book over at the second period carries nothing: complete, and every fee is paid
+    swapped = np.array([[[0, 1, 2], [2, 1, 0]]], dtype=np.int16)
+    drawn = book.run(scores, swapped)
+    again = A.Book(ms, opn, ok, [empty] * 3, None, **kw).run(scores, swapped)
+    assert not drawn["incomplete"][0] and math.isclose(drawn["net"][0], again["net"][0], rel_tol=1e-12)
+    with pytest.raises(ValueError, match="panel_fee_model_unknown"):
+        A.Book(ms, opn, ok, [empty] * 3, None, fees="rotation", **kw)
+
+
+def test_turnover_book_and_run_agree_on_ruin():
+    T, N = 75, 4
+    ms = np.arange(T, dtype=np.int64) * V.HOUR
+    empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
+    kw = dict(R=10, q=.25, start=30, end=70, capital=600.0, fee_bps=500.0, min_n=4)
+    seen = set()
+    for crash_at in (40, 50, 60):
+        for last_booked in (True, False):
+            opn, qvol = np.full((T, N), 100.0), np.ones((T, N))
+            sig = np.tile([3.0, 2.0, 1.0, 0.0], (T, 1))               # long coin 0, short coin 3, carried throughout
+            opn[crash_at:, 0], opn[crash_at:, 3] = 1.0, 199.0         # both legs lose 99% in one period
+            if not last_booked:
+                sig[60] = 0.0                                         # no book in the last period
+            for fees in V.FEE_MODELS:
+                ref = V.run(ms, opn, opn, qvol, [empty] * N, kind=None, L=None, skip=None, sig=sig, fees=fees, **kw)
+                book = A.Book(ms, opn, V.eligible(opn, qvol), [empty] * N, None, fees=fees, **kw)
+                res = book.run(sig[book.rows])
+                assert not res["incomplete"][0] and math.isclose(res["net"][0], ref[0], rel_tol=1e-9)
+                assert (res["legs"][0], res["periods"][0], res["unknown"][0], bool(res["ruined"][0])) == ref[2:]
+                seen.add((fees, ref[5]))
+    assert seen == {("full_rotation", True), ("turnover", True), ("turnover", False)}
+
+
+def test_fee_model_enters_ids_only_when_it_is_not_the_default():
+    args = ("neg(ret_24h)", 24, 0.2, ["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"],
+            ["BBBUSDT", "AAAUSDT", "CCCUSDT"], 5.0, 600.0, 30)
+    assert A.alpha_id(*args) == A.alpha_id(*args, fees="full_rotation") == GOLDEN_ALPHA_ID
+    assert A.alpha_id(*args, fees="turnover") != GOLDEN_ALPHA_ID
+    with pytest.raises(ValueError, match="panel_fee_model_unknown"):
+        A.alpha_id(*args, fees="rotation")
+    data = V.synthetic(T=480, N=8, seed=22, gaps=False)
+    alphas = [("ret_24h", "momentum"), ("neg(ret_24h)", "reversal")]
+    settings = dict(start=72, end=479, min_n=6, rebalances=(24,), draws=3)
+    base = A.factory(*data, alphas, **settings)
+    explicit = A.factory(*data, alphas, fees="full_rotation", **settings)
+    turn = A.factory(*data, alphas, fees="turnover", **settings)
+    assert (base["fee_model"], turn["fee_model"]) == ("full_rotation", "turnover")
+    assert base["execution_model"] == turn["execution_model"] == V.EXECUTION_MODEL
+    for field in ("rows", "families", "counts", "effective_ids", "attempt"):
+        assert base[field] == explicit[field], field             # the default, named or not, bit for bit
+    assert "fee_model" not in base["attempt"]["actual_evaluation"]["policy"]
+    assert turn["attempt"]["actual_evaluation"]["policy"]["fee_model"] == "turnover"
+    identity = lambda out: (out["quantile"], out["window"], out["pool"], out["fee_bps"], out["capital"], out["min_n"])
+    for old, new in zip(base["rows"], turn["rows"]):
+        assert old["expr"] == new["expr"] and old["attempt_id"] != new["attempt_id"]
+        assert old["id"] == A.alpha_id(old["expr"], 24, *identity(base))
+        assert new["id"] == A.alpha_id(new["expr"], 24, *identity(turn), fees="turnover") != old["id"]
+        assert new["attempt_id"] == A.attempt_id(new["id"], turn["attempt"])
+    assert base["effective_ids"] and set(base["effective_ids"]).isdisjoint(turn["effective_ids"])
+    with mock.patch.object(A, "Panel", wraps=A.Panel) as panel:
+        with pytest.raises(ValueError, match="panel_fee_model_unknown"):
+            A.factory(*data, alphas, fees="rotation", **settings)
+    panel.assert_not_called()
+
+
+def test_cli_fees_option_is_reported_and_mints_other_ids(tmp_path, capsys):
+    import continuing_plan as C
+    root = _cli_root(tmp_path)
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T07:00:00Z",
+            "--end", "2025-01-04T00:00:00Z", "--warmup-hours", "31", "--min-n", "2", "--draws", "3",
+            "--max-expr", "40"]
+    with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+            mock.patch.object(C, "research_reserved_windows", return_value={}):
+        plain = _run(args)
+        named = _run(args + ["--fees", "full_rotation"])
+        turn = _run(args + ["--fees", "turnover"])
+        waiting = _run(args + ["--fees", "turnover", "--symbols", "AAAUSDT", "NOPEUSDT"])
+    assert (plain["fee_model"], named["fee_model"], turn["fee_model"]) == ("full_rotation",) * 2 + ("turnover",)
+    assert (waiting["status"], waiting["fee_model"]) == ("WAIT_SYMBOLS", "turnover")
+    assert [r["id"] for r in plain["rows"]] == [r["id"] for r in named["rows"]]
+    assert plain["rows"] and {r["id"] for r in plain["rows"]}.isdisjoint(r["id"] for r in turn["rows"])
+    assert [r["expr"] for r in plain["rows"]] == [r["expr"] for r in turn["rows"]]
+    with pytest.raises(SystemExit) as stopped:
+        A.main(args + ["--fees", "rotation"])
+    assert stopped.value.code == 2 and "--fees" in capsys.readouterr().err
