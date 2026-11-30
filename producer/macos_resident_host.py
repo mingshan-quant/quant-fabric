@@ -440,7 +440,7 @@ class PublicPIT:
  """Bound public archive work inside the existing Host lifetime."""
 
  def __init__(self,policy,state,persist,permitted,call=None):
-  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
+  need(type(policy)is dict and set(policy)-{'closed_day_feed','closed_day_screen','closed_day_screen_feed','coarse_blocks','weekly_replay_inputs','weekly_venue_sha256'}=={'root','source_sha256','files','workers','batches','interval_seconds'},
        'pit_host_policy')
   need(all(type(policy[k])is int and policy[k]>0 for k in ('files','workers','batches','interval_seconds'))
        and policy['batches']>=2,'pit_host_bounded_batches')
@@ -493,6 +493,18 @@ class PublicPIT:
     if self.weekly_errors:self.save(weekly_replay_inputs=self.weekly_errors)
    except (KeyError,ValueError,OSError,TypeError) as error:
     self.save(weekly_replay_error=str(error)[:180])
+  self.venue_child=None
+  self.venue_after=0
+  self.venue_pin=policy.get('weekly_venue_sha256')
+  self.venue_targets=[]
+  if self.venue_pin is not None:
+   if not self.weekly or type(self.venue_pin)is not str or not re.fullmatch('[a-f0-9]{64}',self.venue_pin):
+    self.save(weekly_venue=dict(status='CONFIGURATION_ERROR',reason='weekly_inputs_and_observer_pin_required'))
+   else:
+    # Earliest entry/roll, the frozen one-hour delayed entry, and terminal
+    # management share one public observation when the two cohorts coincide.
+    self.venue_targets=sorted({(plan.start+timedelta(weeks=i,hours=delay)).timestamp()
+      for plan in self.weekly.values() for i in range(8) for delay in ((0,1) if i<7 else (0,))})
   if 'closed_day_screen' in policy:
    need(self.daily is not None and call is not None,'pit_panel_needs_daily_feed')
    try:
@@ -690,6 +702,45 @@ class PublicPIT:
             next_at=now+max(self.policy['interval_seconds'],venue_wait) if failed else prior['next_at'],
             blocked_on=postimage if drained else None,unobserved_child=False,**advance)
 
+ def venue_step(self,prior,now):
+  if self.venue_child is not None:
+   code=self.venue_child.poll()
+   if code is None:return True
+   out,err=self.venue_child.communicate();self.venue_child=None
+   if code==75:
+    self.venue_after=now+min(5,self.policy['interval_seconds'])
+   else:
+    # An unknown child result does not get restamped or retried past its boundary.
+    self.venue_after=now+self.policy['interval_seconds']
+    reply=strict_json(out) if code==0 and 0<len(out)<=4096 else dict(status='OBSERVATION_FAILED',exit_code=code)
+    need(type(reply)is dict and type(reply.get('status'))is str,'weekly_venue_child_receipt')
+    backoff={}
+    if reply.get('http_status') in (418,429):
+     delay=reply.get('retry_after_seconds',0)
+     need(type(delay)is int and delay>=0,'weekly_venue_throttle')
+     until=now+max(self.policy['interval_seconds'],delay)
+     backoff=dict(next_at=max(prior.get('next_at',0),until),venue_not_before=until)
+    self.save(weekly_venue=reply,**backoff)
+   return False
+  if not self.venue_targets or now<max(self.venue_after,prior.get('venue_not_before',0)):return False
+  if prior.get('phase')=='WAIT_NEXT_AFTER_ERROR' and now<prior.get('next_at',0):return False
+  interval=self.policy['interval_seconds']
+  for epoch in self.venue_targets:
+   if 0<epoch-now<=interval:
+    target=datetime.fromtimestamp(epoch,timezone.utc)
+    path=self.root/'exchange-info-observations'/(target.strftime('%Y%m%dT%H%M%SZ')+'.json')
+    if path.exists():continue
+    self.venue_after=now+min(5,interval)
+    if not self.permitted():return False
+    program=HERE/'weekly_venue_observation.py'
+    need(program.resolve()==program and 0<program.stat().st_size<=32768,'weekly_venue_observer_path')
+    raw=program.read_bytes();need(sha(raw)==self.venue_pin,'weekly_venue_observer_pin')
+    self.venue_child=subprocess.Popen([sys.executable,'-I','-B','-c',raw.decode(),str(self.root),
+         str(self.source),self.pin,target.isoformat(),str(interval)],cwd=self.root,
+         env={'PATH':os.defpath},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    return True
+  return False
+
  def tick(self):
   prior=self.state.get('pit_archive',{})
   now=time.time()
@@ -740,6 +791,13 @@ class PublicPIT:
    if receipt is not None:self.finish(prior,receipt,now)
    elif prior['phase']=='STARTING':self.save(phase='UNKNOWN_ORPHANED',unobserved_child=True)
    return
+  if self.venue_targets:
+   try:
+    if self.venue_step(prior,now):return
+   except (OSError,ValueError,TypeError,KeyError,subprocess.TimeoutExpired) as error:
+    self.venue_after=now+self.policy['interval_seconds']
+    self.save(weekly_venue=dict(status='OBSERVATION_UNAVAILABLE',reason=str(error)[:180]))
+   prior=self.state.get('pit_archive',{})
   self.screen_completed_day(prior,now)
   if now<prior.get('next_at',0):return
   closed_day=self.next_closed_day(prior,now)
