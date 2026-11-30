@@ -256,6 +256,8 @@ def terminate(signum,frame):
     raise SystemExit(128+signum)
 signal.signal(signal.SIGTERM,terminate)
 identity,fd,program,*args=sys.argv[1:]
+if os.read(0,1)!=b'1':
+    raise SystemExit(76)
 with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     with os.fdopen(int(fd),'rb') as original, (Path(snapshot)/'manifest.json').open('xb') as copy:
         shutil.copyfileobj(original,copy)
@@ -263,7 +265,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
     runpy.run_path(program,run_name='__main__')
 """
 
- def __init__(self,policy,root,call,permitted,interval):
+ def __init__(self,policy,root,call,permitted,interval,record_started):
   need(type(policy)is dict and set(policy)=={'research_volume','files'},'coarse_host_policy')
   self.volume=policy['research_volume']
   need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
@@ -276,6 +278,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   self.root,self.call,self.permitted,self.interval=root,call,permitted,interval
   self.child=None
   self.observe_after=0
+  self.record_started=record_started
 
  def arguments(self):
   for name,pin in self.pins.items():
@@ -344,6 +347,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    finally:
     self.output.close();self.errors.close()
    finished=dict(self.started,next_at=now+self.interval,over_budget=prior.get('over_budget',False))
+   if code==76:return dict(finished,status='START_NOT_RELEASED')
    if code not in (0,75):
     return dict(finished,status='FAILED',exit_code=code,reason=error.decode(errors='replace').strip())
    need(0<len(raw)<=262144,'coarse_result_bound')
@@ -402,7 +406,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
    self.errors=tempfile.TemporaryFile()
    try:
     command=[sys.executable,'-I','-B','-c',self.evaluate,identity,str(archive_fd),*args]
-    self.child=subprocess.Popen(command,cwd=self.bundle,stdin=subprocess.DEVNULL,stdout=self.output,
+    self.child=subprocess.Popen(command,cwd=self.bundle,stdin=subprocess.PIPE,stdout=self.output,
        stderr=self.errors,pass_fds=(archive_fd,),
        env={'PATH':os.defpath,'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1'})
    except OSError:
@@ -415,7 +419,12 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   self.budget_seconds=budget
   self.started=dict(scope,status='RUNNING',pid=self.child.pid,child_identity=identity,budget_until=now+budget,
                     active_research_config_sha256=sha(active),journal=str(self.state_root/'blocks.jsonl'))
-  return self.started
+  # A death before the existing state write closes the pipe without a byte.
+  # A death after release leaves the original child identity on disk.
+  with self.child.stdin as release:
+   self.record_started(self.started)
+   try:os.write(release.fileno(),b'1')
+   except BrokenPipeError:pass
 
 
 class PublicPIT:
@@ -457,7 +466,8 @@ class PublicPIT:
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(closed_day_screen={'status':'CONFIGURATION_ERROR','reason':type(error).__name__})
   if 'coarse_blocks' in policy:
-   try:self.coarse=CoarseBlocks(policy['coarse_blocks'],self.root,call,permitted,policy['interval_seconds'])
+   try:self.coarse=CoarseBlocks(policy['coarse_blocks'],self.root,call,permitted,policy['interval_seconds'],
+                                lambda started:self.save(coarse_blocks=started))
    except (ValueError,KeyError,TypeError,OSError) as error:
     self.save(coarse_blocks={'status':'CONFIGURATION_ERROR','reason':str(error)[:160]})
 
@@ -595,7 +605,8 @@ class PublicPIT:
    except (ValueError,KeyError,TypeError,OSError,subprocess.TimeoutExpired) as error:
     coarse=dict(scope_sha256=self.coarse.identity,status='COARSE_UNAVAILABLE',
                 reason=str(error)[:160],next_at=now+self.policy['interval_seconds'])
-   if coarse is not None:self.save(coarse_blocks=coarse);prior=self.state['pit_archive']
+   if coarse is not None:self.save(coarse_blocks=coarse)
+   prior=self.state.get('pit_archive',{})
   if self.child is not None:
    code=self.child.poll()
    if code is None:return

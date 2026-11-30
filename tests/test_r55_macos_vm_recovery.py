@@ -137,9 +137,18 @@ with (state/'.lock').open('a') as lock:
   self.active=active.start();self.addCleanup(active.stop)
   self.addCleanup(lambda:(self.bundle/'finish').touch())
 
- def monitor(self):
+ def monitor(self,record_started=None):
+  if record_started is None:
+   record_started=lambda started:H.atomic(self.home/'HOST.json',started)
   with patch.object(H,'HERE',self.home):
-   return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120)
+   return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120,record_started)
+
+ def start(self,monitor,prior,now):
+  self.assertIsNone(monitor.tick(prior,now))
+  started=json.loads((self.home/'HOST.json').read_bytes())
+  self.assertEqual(started,monitor.started)
+  self.assertEqual(started['status'],'RUNNING')
+  return started
 
  def finish(self,monitor,now):
   monitor.child.wait(timeout=5)
@@ -148,8 +157,7 @@ with (state/'.lock').open('a') as lock:
  def test_child_uses_opened_manifest_and_restart_observes_original_identity(self):
   coarse=self.monitor()
   with patch.dict(os.environ,QF_PRIVATE_TEST_VALUE='test-sentinel'):
-   started=coarse.tick({},1000)
-  self.assertEqual(started['status'],'RUNNING')
+   started=self.start(coarse,{},1000)
   def ensure_finished():
    (self.bundle/'finish').touch()
    if coarse.child is not None:self.finish(coarse,1401)
@@ -175,7 +183,7 @@ with (state/'.lock').open('a') as lock:
   journal=Path(result['journal'])
   self.assertEqual(journal.read_text(),'{"input": 1}\n')
   next_runner=self.monitor()
-  self.assertEqual(next_runner.tick(result,1244)['status'],'RUNNING')
+  self.start(next_runner,result,1244)
   result=self.finish(next_runner,1245)
   self.assertEqual(journal.read_text(),'{"input": 1}\n{"input": 2}\n')
   self.assertIsNone(self.monitor().tick(result,1400))
@@ -183,8 +191,7 @@ with (state/'.lock').open('a') as lock:
  def test_pause_between_ready_blocks_leaves_the_next_unclaimed(self):
   self.manifest.write_bytes(b'{"input":1,"remaining":1}')
   coarse=self.monitor()
-  started=coarse.tick({},1000)
-  self.assertEqual(started['status'],'RUNNING')
+  self.start(coarse,{},1000)
   self.permitted=False
   (self.bundle/'finish').touch()
   first=self.finish(coarse,1001)
@@ -196,9 +203,21 @@ with (state/'.lock').open('a') as lock:
   self.assertEqual(len(journal.read_text().splitlines()),1)
   self.permitted=True
   self.manifest.write_bytes(b'{"input":2}')
-  self.assertEqual(coarse.tick(paused,1123)['status'],'RUNNING')
+  self.start(coarse,paused,1123)
   self.assertTrue(self.finish(coarse,1124)['exhausted'])
   self.assertEqual(len(journal.read_text().splitlines()),2)
+
+ def test_failed_state_write_releases_no_research_work(self):
+  def fail_record(started):
+   self.assertEqual(H.CoarseBlocks.observe_child(started),'PRESENT')
+   raise OSError('state write failed')
+  coarse=self.monitor(fail_record)
+  with self.assertRaisesRegex(OSError,'state write failed'):
+   coarse.tick({},1000)
+  self.assertEqual(self.finish(coarse,1001)['status'],'START_NOT_RELEASED')
+  self.assertFalse((self.bundle/'ready').exists())
+  self.assertFalse(coarse.state_root.exists())
+  self.assertFalse((self.home/'HOST.json').exists())
 
  def test_pause_during_docker_reads_is_checked_again_before_spawn(self):
   coarse=self.monitor()
