@@ -8,10 +8,12 @@ from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
 ap=argparse.ArgumentParser();ap.add_argument('--repo',type=Path,default=HERE.parent);ap.add_argument('--overlay',type=Path)
 args=ap.parse_args() if __name__=='__main__' else ap.parse_args([]);sys.dont_write_bytecode=True  # imported by a runner: its argv is not ours
-sys.argv=[sys.argv[0],'--repo',str(args.repo)]
-if args.overlay:sys.argv+=['--overlay',str(args.overlay)]
-spec=importlib.util.spec_from_file_location('frozen_r3_fixture',HERE/'test_r41_cost_application_chain.py')
-Fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(Fixture)
+caller_argv=sys.argv  # the fixture parses and rewrites sys.argv at import; the caller gets its own list back
+try:
+    sys.argv=[caller_argv[0],'--repo',str(args.repo)]+(['--overlay',str(args.overlay)] if args.overlay else [])
+    spec=importlib.util.spec_from_file_location('frozen_r3_fixture',HERE/'test_r41_cost_application_chain.py')
+    Fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(Fixture)
+finally:sys.argv=caller_argv
 Loop=Fixture.Loop
 C,S=Fixture.C,Fixture.S
 class Packaging(Fixture.Chain):
