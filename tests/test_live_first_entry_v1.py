@@ -27,7 +27,7 @@ from producer.package_v1 import build
 
 def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='registered',
                account='account-a', extra='', fit=None, lifetime=60, signed_files=False, native_originals=None,
-               origin='b'*64, trainer='a'*64, observer='b'*64):
+               origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None):
     pair = 'ETH/USDT:USDT'
     deadline = datetime.fromtimestamp(stamp+lifetime, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     scaler = dict(scale=[1], min=[0], clip=False, inverse_clips=False, feature_range=[-1, 1])
@@ -41,7 +41,7 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
                  coefficients=[stamp / 100 if fit is None else fit], intercept=[0],
                  feature_scaler=scaler, label_scaler=scaler)
     if native_originals is not None:
-        _native_fit_fixture(model, native_originals, trainer, observer)
+        _native_fit_fixture(model, native_originals, trainer, observer, recipe_sources)
     fee = dict(mode='ROOT_CURRENT_V1', account_scope=['LIVE', 'binance', account],
                reader_source_commit='a' * 40, model_valid_until={pair: deadline})
     source = (f'FROZEN_EXPORTS = { {pair: model}!r}\n'
@@ -63,14 +63,15 @@ def checkpoint(stamp=100, *, configuration='1' * 64, threshold=1, experiment='re
     return rolling_checkpoint_identity(manifest, files, record)
 
 
-def _native_fit_fixture(model, originals, trainer, observer):
+def _native_fit_fixture(model, originals, trainer, observer, recipe_sources):
     """Build one fixture's original bytes before serializing its signed export."""
     stamp = model['trained_timestamp']
     clock = lambda seconds: datetime.fromtimestamp(stamp - seconds, timezone.utc).isoformat()
     weights = [[(float(model['coefficients'][0]) + i + j)/100.0 for j in range(7)] for i in range(4)]
     model.update(features=list(AFFINE_FEATURES), targets=list(AFFINE_LABELS),
                  coefficients=weights, intercept=[0.0]*4,
-                 sources={'freqai/QFMultiTargetRegressor.py': trainer})
+                 sources={'freqai_research.py': '1'*64, 'freqai_multi_target_strategy.py': '2'*64,
+                          **(recipe_sources or {}), 'freqai/QFMultiTargetRegressor.py': trainer})
     proof = dict(schema_version=1, pair=model['pair'], trained_cutoff=stamp,
                  training_source_sha256=trainer, observer_source_sha256=observer,
                  first_candle_open=clock(15_000), last_candle_open=clock(14_700),
@@ -209,7 +210,7 @@ class LiveFirstPreparation(unittest.TestCase):
         self.native_originals = {}
 
     def package(self, *, diagnostic=False, qualified=True, trained=None, threshold=1, fit=None,
-                origin='b'*64, trainer='a'*64, observer='b'*64):
+                origin='b'*64, trainer='a'*64, observer='b'*64, recipe_sources=None):
         from test_freqtrade_consumer import IntakeFixture
 
         package = Path(tempfile.mkdtemp(dir=self.root))
@@ -227,7 +228,7 @@ class LiveFirstPreparation(unittest.TestCase):
             originals = {}
             model = checkpoint(trained, threshold=threshold, fit=(trained % 1_000) / 100 if fit is None else fit,
                                signed_files=True, native_originals=originals, origin=origin, trainer=trainer,
-                               observer=observer)
+                               observer=observer, recipe_sources=recipe_sources)
             evidence.update(json.loads(model['evidence.json']))
             files['strategy.py'] = b'\n'.join(line for line in model['strategy.py'].splitlines()
                                               if not line.startswith(b'EXECUTION_COMMISSION_READ = '))
@@ -665,6 +666,11 @@ class LiveFirstPreparation(unittest.TestCase):
         with self._live_predecessor(old, incumbent):
             with self.consumer.connect() as c:
                 c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (old,))
+            for name in ('freqai_research.py', 'freqai_multi_target_strategy.py'):
+                changed, _ = self.package(trained=stamp-6, origin=origin, trainer=transition['after'],
+                                          observer=observer, recipe_sources={name: '9'*64})
+                with self.subTest(changed_source=name), self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
+                    self.consumer.plan_live_renewal(changed, self.profile, now=self.now)
             for wrong in (wrong_source, wrong_recipe, wrong_origin):
                 with self.subTest(wrong=wrong), self.assertRaisesRegex(ContractError, 'live_renewal_training_binding'):
                     self.consumer.plan_live_renewal(wrong, self.profile, now=self.now)
