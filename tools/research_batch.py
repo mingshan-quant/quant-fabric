@@ -26,9 +26,9 @@ Counting (for the daily capacity climb):
 * --seen FILE lists question_ids already counted; --record FILE is the counter itself: the check
   against its contents and the append are one locked step (commit_new), and the reported net-new is
   what was actually appended. Without --record the count is reported as *_unrecorded;
-* the FDR denominator m is the families actually screened; `fdr_power` reports whether even the
-  smallest Monte-Carlo p 1/(draws+1) can pass the first BY rank, and --draws-for-power raises the
-  draws to the minimum that can, from the m planned before any data is read;
+* the FDR denominator m is the families actually screened; `fdr_power` distinguishes whether the
+  smallest Monte-Carlo p 1/(draws+1) can pass any rank from the stricter first-rank condition.
+  --draws-for-power retains the first-rank draw budget, from m planned before any data is read;
 * wall seconds and worker count are reported beside the counts (worker CPU is not summed here;
   read it from the host's cgroup as PIPELINE asks).
 """
@@ -101,13 +101,34 @@ def bh(pvalues, alpha, dependence="by"):
 
 
 def fdr_power(m, draws, alpha, dependence="by"):
-    """Can even the best family survive? The smallest Monte-Carlo p is 1/(draws+1)."""
+    """Monte-Carlo p-value resolution, not empirical statistical power.
+
+    Step-up rejection may occur at a later rank even when the first rank cannot pass.
+    min_draws_for_one retains the first-rank budget used by --draws-for-power.
+    """
     if not m:
-        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False, min_draws_for_one=None)
+        return dict(m=0, first_rank_level=None, min_p=None, any_can_survive=False,
+                    first_rank_can_survive=False, min_draws_for_one=None)
     c = sum(1.0 / i for i in range(1, m + 1)) if dependence == "by" else 1.0
-    level = alpha / (m * c)
-    return dict(m=m, first_rank_level=level, min_p=1.0 / (draws + 1), any_can_survive=1.0 / (draws + 1) <= level,
-                min_draws_for_one=math.ceil(1.0 / level) - 1)
+    family_level = alpha / c
+    # Match bh's operation order, including floating-point rounding at each rank.
+    level = family_level * 1 / m
+    last_level = family_level * m / m
+    min_p = 1.0 / (draws + 1)
+    need = math.ceil(1.0 / level) - 1
+    # Find the actual minimum; reciprocal rounding and large-integer plateaus can shift it.
+    if 1.0 / (need + 1) > level:
+        need = math.ceil(math.nextafter(1.0 / level, math.inf)) - 1
+    lower = -1
+    while need - lower > 1:
+        mid = (lower + need) // 2
+        if 1.0 / (mid + 1) <= level:
+            need = mid
+        else:
+            lower = mid
+    return dict(m=m, first_rank_level=level, min_p=min_p, any_can_survive=min_p <= last_level,
+                first_rank_can_survive=min_p <= level,
+                min_draws_for_one=need)
 
 
 def commit_new(record, ids):
@@ -287,7 +308,7 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         return dict(fam, status="WAIT_WARMUP", verdict="UNKNOWN", p=None, rows=[])
     # the requested warmup must cover the longest feature lookback of this grid (Main 6105779941 on #917:
     # default 744 h vs the 745 h mom/720/24 needs; finite arrays cannot show an hour never requested).
-    # Diagnostic only: the screen start, coordinates and ids are not changed.
+    # Keep every planned row for diagnosis, even when its lookback is too short.
     needed, _ = L.full_grid_geometry(grid, warmup)
     fam["warmup_covers_grid"] = needed == warmup
     fam["window_fully_observed"] = fam["warmup_covers_grid"] and window_fully_observed(
@@ -296,13 +317,23 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
               cost_known=cost_known)
     risks = {}
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, _risk_cache=risks, **kw)
-    res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=draws, seed=seed,
-                                     alpha=alpha, _risk_cache=risks, **kw) if draws else dict(verdict="UNKNOWN", p=None,
-                                                                         p_low=None, draws_used=0)
+    tested_grid, tested_rows = [], []
+    for cell, row in zip(grid, rows):
+        covered = L.full_grid_geometry([cell], warmup)[0] == warmup
+        row["warmup_covers_coordinate"] = covered
+        if covered:
+            tested_grid.append(cell)
+            tested_rows.append(row)
+    # The observed winner and every null draw must use the same covered cells.
+    res = dict(verdict="UNKNOWN", p=None, p_low=None, draws_used=0)
+    if draws and tested_grid:
+        res = V.family_verdict_early_not(ms, opn, close, qvol, funding, tested_grid, tested_rows,
+                                         draws=draws, seed=seed, alpha=alpha, _risk_cache=risks, **kw)
     p = res["p"] if res["p"] is not None else res.get("p_low")
-    done = [r for r in rows if r["status"] == "COMPLETE"]
+    done = [r for r in tested_rows if r["status"] == "COMPLETE"]
     return dict(fam, status="SCREENED", verdict=res["verdict"], p=p, p_exact=res["p"] is not None,
-                draws_used=res["draws_used"], complete=len(done),
+                draws_used=res["draws_used"], null_coordinates=len(tested_grid),
+                complete=sum(r["status"] == "COMPLETE" for r in rows),
                 incomplete=sum(r["net_usdt"] is None for r in rows),
                 best=max(done, key=lambda r: r["net_usdt"]) if done else None, rows=rows)
 
@@ -358,9 +389,6 @@ def batch(root, *, windows, pools, reserved=None, grid=None, warmup=None, draws=
         for cell, row in zip(grid, f["rows"]):
             qid = question_id(f["kind"], cell, f["window"], f["pool"], fee_bps, capital, min_n)
             row["question_id"] = qid
-            # A completed truncated path is still an attempt, not the declared question's full test.
-            # Check each cell: a long lookback must not suppress valid shorter cells in the family.
-            row["warmup_covers_coordinate"] = L.full_grid_geometry([cell], warmup)[0] == warmup
             if counted and row["status"] == "COMPLETE" and row["warmup_covers_coordinate"]:
                 effective.append(qid)
                 by_cost[f["cost_coverage"]] = by_cost.get(f["cost_coverage"], 0) + 1
@@ -447,7 +475,7 @@ def main(argv=None):
     p.add_argument("--exact-settlements",
                    help="JSON mapping symbols to pinned public funding pages, as panel_from_pit --exact-settlements")
     p.add_argument("--draws-for-power", action="store_true",
-                   help="raise --draws so that one family can survive the FDR level at the planned m")
+                   help="raise --draws so the minimum p can pass the first FDR rank at the planned m")
     p.add_argument("--seen")
     p.add_argument("--record")
     p.add_argument("--summary-only", action="store_true")

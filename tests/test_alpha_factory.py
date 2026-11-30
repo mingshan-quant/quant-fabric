@@ -471,7 +471,7 @@ def test_bench_reports_throughput():
     from types import SimpleNamespace
     a = SimpleNamespace(draws=39, draws_for_power=True, alpha=0.05, fdr="by")
     assert A._planned_draws(a, A.enumerate_expressions()) == 293        # 6 families under BY
-    assert A.fdr_power(6, 293, 0.05, "by")["any_can_survive"] and not A.fdr_power(6, 292, 0.05, "by")["any_can_survive"]
+    assert A.fdr_power(6, 293, 0.05, "by")["first_rank_can_survive"] and not A.fdr_power(6, 292, 0.05, "by")["first_rank_can_survive"]
 
 
 def test_commit_new_appends_each_id_once(tmp_path):
@@ -480,6 +480,78 @@ def test_commit_new_appends_each_id_once(tmp_path):
     assert A.commit_new(rec, [a, b, a]) == [a, b]
     assert A.commit_new(rec, [b, c]) == [c]
     assert A.bh([0.001, 0.5, None], 0.05, "by") == {0} and A.bh([0.04, 0.5], 0.05, "by") == set()
+
+
+@pytest.mark.parametrize("rho", [-2.0, 1.1, float("nan"), float("inf"), -float("inf")])
+def test_factory_rejects_invalid_correlation_before_evaluation(rho):
+    data = V.synthetic(T=600, N=10, seed=7, drift_signal=0.002, gaps=False)
+    alphas = [("ret_24h", "momentum"), ("neg(ret_24h)", "reversal"),
+              ("ret_1h", "momentum"), ("log_qvol", "liquidity")]
+    with mock.patch.object(A, "Panel", wraps=A.Panel) as panel:
+        with pytest.raises(ValueError, match="alpha_rho_max_outside_minus1_1"):
+            A.factory(*data, alphas, start=180, end=599, rebalances=(24,), min_n=6,
+                      rho_max=rho, draws=9)
+    panel.assert_not_called()
+
+
+def test_factory_keeps_signed_cutoff_and_default_results():
+    data = V.synthetic(T=1200, N=20, seed=3, gaps=False)
+    alphas = [("ret_24h", "momentum"), ("ts_mean(ret_1h,24)", "momentum"),
+              ("neg(ret_24h)", "reversal")]
+    settings = dict(start=300, end=1199, rebalances=(24,), draws=3)
+    default = A.factory(*data, alphas, **settings)
+    explicit = A.factory(*data, alphas, rho_max=0.7, **settings)
+    for field in ("rows", "families", "counts", "effective_ids"):
+        assert default[field] == explicit[field]
+    negative = A.factory(*data, alphas, rho_max=-0.4, **settings)
+    rows = {r["expr"]: r for r in negative["rows"]}
+    assert negative["rho_max"] == -0.4
+    assert rows["neg(ret_24h)"]["redundancy"] == "NEW"
+    assert rows["ts_mean(ret_1h,24)"]["redundancy"] == "REDUNDANT"
+
+
+@pytest.mark.parametrize("rho", ["-2", "1.1", "nan", "inf", "-inf"])
+def test_cli_invalid_correlation_preserves_counter_before_reading_pit(tmp_path, capsys, rho):
+    import continuing_plan as C
+    import panel_from_pit as L
+    root = _cli_root(tmp_path)
+    record = tmp_path / "seen.txt"
+    original = "a" * 64 + "\n"
+    record.write_text(original)
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T07:00:00Z",
+            "--end", "2025-01-04T00:00:00Z", "--warmup-hours", "31", "--min-n", "2", "--draws", "3",
+            "--max-expr", "40", "--record", str(record), "--rho-max=" + rho]
+    with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+            mock.patch.object(C, "research_reserved_windows", return_value={}), \
+            mock.patch.object(L, "load", wraps=L.load) as load, \
+            mock.patch.object(A, "commit_new", wraps=A.commit_new) as commit:
+        with pytest.raises(SystemExit) as stopped:
+            A.main(args)
+    assert stopped.value.code == 2
+    output = capsys.readouterr()
+    assert output.out == "" and "--rho-max" in output.err
+    load.assert_not_called()
+    commit.assert_not_called()
+    assert record.read_text() == original
+
+
+@pytest.mark.parametrize("rho", [-1.0, -0.4, 0.7, 1.0])
+def test_signed_correlation_boundaries_keep_real_cli_and_counter_working(tmp_path, rho):
+    import continuing_plan as C
+    root = _cli_root(tmp_path)
+    record = tmp_path / "seen.txt"
+    args = ["--root", str(root), "--runtime", str(tmp_path), "--start", "2025-01-02T07:00:00Z",
+            "--end", "2025-01-04T00:00:00Z", "--warmup-hours", "31", "--min-n", "2", "--draws", "3",
+            "--max-expr", "40", "--record", str(record), "--rho-max=" + str(rho)]
+    with mock.patch.object(C, "node_research", return_value={"declared": "fixture"}), \
+            mock.patch.object(C, "research_reserved_windows", return_value={}):
+        first = _run(args)
+        again = _run(args)
+    assert first["status"] == "SCREENED" and first["rho_max"] == rho
+    assert first["counts"]["net_new_effective"] > 0
+    assert record.read_text().split() == first["effective_ids"]
+    assert again["counts"]["net_new_effective"] == 0
+    assert again["counts"]["effective_tests"] == first["counts"]["effective_tests"]
 
 
 def test_short_warmup_expressions_wait_and_never_count(tmp_path):
