@@ -292,6 +292,70 @@ def verified_probe_candidate(files, plan, prereg, signed_at, registered_at):
           and registered_at <= signed_at, 'live_probe_candidate_binding')
 
 
+def signed_return_contract(source, strategy_class):
+    """Read the pinned renderer output without importing or executing its code."""
+    names = {'signal_kind', 'timeframe', 'lookback_hours', 'hold_hours', 'threshold',
+             'stoploss', 'can_short', 'startup_candle_count'}
+    try:
+        body = ast.parse(source).body
+        cls, = [node for node in body if isinstance(node, ast.ClassDef) and node.name == strategy_class]
+        def constants(nodes, wanted):
+            values = {}
+            for node in nodes:
+                if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                    name = node.targets[0].id
+                    if name in wanted:
+                        if name in values:
+                            raise ValueError('duplicate declaration')
+                        values[name] = ast.literal_eval(node.value)
+            if set(values) != wanted:
+                raise ValueError('missing declaration')
+            return values
+        return constants(body, {'FROZEN_RULE_BINDING'})['FROZEN_RULE_BINDING'], constants(cls.body, names)
+    except (KeyError, TypeError, ValueError, SyntaxError) as exc:
+        raise ContractError('native_rule_probe_strategy_mismatch') from exc
+
+
+def _registered_return_rule(files, strategy_class, plan, prereg):
+    frozen, settings = signed_return_contract(files['strategy.py'], strategy_class)
+    try:
+        trial = strict_json(prereg)['result']
+        rule, paper, scope = trial['rule'], trial['parent_paper'], trial['execution_cost_sampling']
+        signed = strict_json(files['config_fragment.json'])
+        fees = json.loads(files['evidence.json'])['execution_commission_read']
+        _need(fees['plan_valid_until'] == plan['end'], 'live_registered_rule_commission_deadline')
+        parents = {p: dict(trial=v['parent_trial_id'], candidate=v['candidate_id'],
+                           plan_sha256=v['parent_plan']['sha256'], candidate_sha256=v['parent_candidate']['sha256'])
+                   for p, v in paper['parent_plans'].items()}
+        _need(trial['family'] == 'GENERATED_PAST_RETURN_1H' and settings['signal_kind'] == 'past_return'
+              and signed['timeframe'] == settings['timeframe'] == rule['timeframe'] == '1h'
+              and signed['pairs'] == plan['pairs'] == trial['pairs'] == sorted(parents)
+              and frozen['parents'] == parents and frozen['paper_freeze_sha256'] == paper['freeze_sha256']
+              and frozen['paper_strategy_sha256'] == paper['strategy_sha256']
+              and frozen['prereg_sha256'] == plan['prereg_sha256']
+              and frozen['experiment_id'] == plan['experiment_id']
+              and frozen['origin_trial_record_id'] == plan['origin_trial_record_id']
+              and frozen['start'] == scope['start'] and frozen['sample_end'] == scope['end']
+              and utc(frozen['sample_end']) <= utc(frozen['paper_end'])
+              and settings['can_short'] is False and rule['direction'] == 'long'
+              and type(rule['decision_delay_hours']) is int and rule['decision_delay_hours'] > 0
+              and all(type(item[key]) is int for item in (settings, rule) for key in ('hold_hours', 'lookback_hours'))
+              and type(settings['startup_candle_count']) is int
+              and 0 < rule['hold_hours'] == settings['hold_hours'] < rule['lookback_hours'] == settings['lookback_hours']
+              and settings['startup_candle_count'] == rule['lookback_hours'] + rule['decision_delay_hours'] + 1
+              and Decimal(str(settings['threshold'])) == Decimal(rule['threshold_strict_gt'])
+              and -1 < Decimal(str(settings['stoploss'])) < 0, 'live_registered_return_rule_binding')
+    except ContractError:
+        raise
+    except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:
+        raise ContractError('live_registered_return_rule_binding') from exc
+    # Native binding documents use the contract's decimal-string representation.
+    settings.update(threshold=str(settings['threshold']), stoploss=str(settings['stoploss']))
+    return dict(settings=settings, delay_hours=rule['decision_delay_hours'], pairs=plan['pairs'],
+                start=plan['start'], end=plan['end'], source_start=frozen['start'],
+                sample_end=frozen['sample_end'], paper_end=frozen['paper_end'])
+
+
 def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None,
                           probe=None, signed_at=None):
     """Read one externally verified, exact Hub-owned first-entry receipt.
@@ -315,6 +379,12 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
           'live_first_entry_receipt_binding')
     evidence = json.loads(files['evidence.json'])
     kind = receipt['kind']
+    policy = record['account_gate_scope'].get('account_policy', {})
+    from executor.position_policy import RULE_PROBE
+    if policy.get('algorithm') == RULE_PROBE:
+        pins = policy['rule_probe']
+        _need(kind == PROBE and receipt['original_sha256'] == pins['plan_sha256']
+              and sha256(files['strategy.py']) == pins['strategy_sha256'], 'live_rule_probe_plan_binding')
     decision = receipt['decision']
     if kind == HOLDOUT:
         _need(evidence.get('qualification') != PROBE
@@ -338,8 +408,11 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
         _need(receipt['original_sha256'] == binding['plan_sha256'] and decision['experiment_id'] == plan['experiment_id']
               and utc(receipt['valid_until']) <= utc(plan['end']), 'live_probe_receipt_scope')
         verified_probe_candidate(files, plan, prereg, signed_at, utc(binding['registered_at']))
-        return {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
-                'original_sha256': receipt['original_sha256'], 'probe_binding': binding}
+        proof = {'kind': kind, 'receipt_sha256': sha256(raw), 'valid_until': receipt['valid_until'],
+                 'original_sha256': receipt['original_sha256'], 'probe_binding': binding}
+        if policy.get('algorithm') == RULE_PROBE:
+            proof['registered_rule'] = _registered_return_rule(files, record['strategy_class'], plan, prereg)
+        return proof
     elif kind == RENEWAL:
         _need(renewal is not None and decision == renewal
               and receipt['original_sha256'] == renewal_original_sha256, 'live_renewal_training_binding')

@@ -8,12 +8,14 @@ from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 import hashlib
 import json
 import math
+import re
 import time
 from copy import deepcopy
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 
 MINIMUM_ENTRY_SIZING = 'VENUE_MINIMUM'
+RULE_PROBE = 'REGISTERED_RETURN_RULE_MINIMUM_V1'
 
 
 LEGACY_POLICY = {'schema_version': 1, 'capital_usdt': '500', 'max_total_margin': '500',
@@ -23,7 +25,7 @@ LEGACY_POLICY = {'schema_version': 1, 'capital_usdt': '500', 'max_total_margin':
 
 
 def dynamic_policy(drawdown_fraction=LEGACY_POLICY['drawdown_fraction'], *,
-                   algorithm='VOL_STOP_SIGNAL_V1', horizon_minutes=None):
+                   algorithm='VOL_STOP_SIGNAL_V1', horizon_minutes=None, rule_probe=None):
     """The existing threshold is inherited; there is no money or leverage cap."""
     policy = {'schema_version': 2, 'algorithm': algorithm,
         'capital_source': 'ACCOUNT_EQUITY_AND_AVAILABLE_BALANCE',
@@ -33,7 +35,16 @@ def dynamic_policy(drawdown_fraction=LEGACY_POLICY['drawdown_fraction'], *,
         # Official configuration schema minimum. This is never an order amount:
         # the installed callback returns the frozen allocation or zero.
         'engine_stake_seed': '0.0001'}
-    if algorithm == 'FORECAST_HORIZON_EXPOSURE_V1':
+    if algorithm == RULE_PROBE:
+        if (horizon_minutes is not None or not isinstance(rule_probe, dict)
+                or set(rule_probe) != {'strategy_sha256', 'plan_sha256'}
+                or any(not isinstance(value, str) or not re.fullmatch('[0-9a-f]{64}', value)
+                       for value in rule_probe.values())):
+            raise ValueError('dynamic_rule_probe_policy')
+        policy['rule_probe'] = dict(rule_probe)
+    elif rule_probe is not None:
+        raise ValueError('dynamic_rule_probe_policy')
+    elif algorithm == 'FORECAST_HORIZON_EXPOSURE_V1':
         if type(horizon_minutes) is not int or horizon_minutes <= 0:
             raise ValueError('dynamic_policy_horizon')
         policy.update(horizon_minutes=horizon_minutes,
@@ -66,7 +77,7 @@ def decimal(value):
 
 def validate_policy(policy):
     expected = dynamic_policy(policy.get('drawdown_fraction'), algorithm=policy.get('algorithm'),
-                              horizon_minutes=policy.get('horizon_minutes'))
+                              horizon_minutes=policy.get('horizon_minutes'), rule_probe=policy.get('rule_probe'))
     expected['signal_ttl_seconds'] = policy.get('signal_ttl_seconds')
     if (policy != expected or not 0 < decimal(policy['drawdown_fraction']) < 1
             or type(policy['signal_ttl_seconds']) is not int or not 1 <= policy['signal_ttl_seconds'] <= 120):
@@ -259,6 +270,92 @@ def _nr_peer_input(row, strategy, binding, pair, opened):
                 quote_body=dict(commission_quote=quote, fee_rate=quote['fee_rate'], signal_at=slot))
 
 
+def _rule_probe_close(strategy, binding, policy, pair, side, now):
+    """Return the decision hour of the authorized signed rule, using the worker clock."""
+    authority = binding.get('live_entry_admission')
+    pin = policy['rule_probe']
+    if (not isinstance(authority, dict) or not isinstance(authority.get('probe_binding'), dict)
+            or not isinstance(authority.get('registered_rule'), dict)):
+        raise ValueError('dynamic_rule_probe_binding')
+    seal, rule = authority['probe_binding'], authority['registered_rule']
+    settings = rule['settings']
+    actual = {name: getattr(strategy, name, None) for name in settings}
+    actual.update(threshold=str(strategy.threshold), stoploss=str(strategy.stoploss))
+    if any(not isinstance(item, str) or not re.fullmatch('[0-9a-f]{64}', item)
+           for item in (authority.get('receipt_sha256'), seal.get('registration_sha256'), seal.get('authority_sha256'))):
+        raise ValueError('dynamic_rule_probe_binding')
+    if (binding.get('mode') != 'LIVE' or binding['account_gate_scope'].get('environment') != 'LIVE'
+            or binding['account_gate_scope'].get('entry_sizing') != MINIMUM_ENTRY_SIZING
+            or authority.get('kind') != 'OWNER_EXECUTION_COST_PROBE_NOT_ECONOMIC'
+            or authority.get('original_sha256') != pin['plan_sha256']
+            or seal.get('plan_sha256') != pin['plan_sha256']
+            or binding.get('strategy_sha256') != pin['strategy_sha256']
+            or type(strategy).__name__ != binding['strategy_class'] or side != 'long'
+            or binding['pairs'] != rule['pairs'] or strategy._pairs != frozenset(rule['pairs']) or pair not in strategy._pairs
+            or actual != settings
+            or strategy._start != datetime.fromisoformat(rule['source_start'].replace('Z', '+00:00'))
+            or strategy._sample_end != datetime.fromisoformat(rule['sample_end'].replace('Z', '+00:00'))
+            or strategy.end != datetime.fromisoformat(rule['paper_end'].replace('Z', '+00:00'))):
+        raise ValueError('dynamic_rule_probe_binding')
+    decision = now.replace(minute=0, second=0, microsecond=0)
+    registration = datetime.fromisoformat(seal['registered_at'].replace('Z', '+00:00'))
+    start = datetime.fromisoformat(rule['start'].replace('Z', '+00:00'))
+    end = datetime.fromisoformat(rule['end'].replace('Z', '+00:00'))
+    deadline = min(datetime.fromisoformat(binding['expires_at'].replace('Z', '+00:00')),
+                   datetime.fromisoformat(authority['valid_until'].replace('Z', '+00:00')), end, strategy._sample_end)
+    if (registration > start or not max(start, strategy._start) <= decision <= now < deadline
+            or (now-decision).total_seconds() >= policy['signal_ttl_seconds']
+            or now + timedelta(hours=strategy.hold_hours) >= strategy.end):
+        raise ValueError('dynamic_rule_probe_window')
+    return decision, rule
+
+
+def _rule_probe_signal(frame, rule, decision):
+    """Measure holding-period returns on precisely the closes available to the delayed signal."""
+    import pandas as pd
+
+    settings, delay = rule['settings'], rule['delay_hours']
+    required = settings['startup_candle_count']
+    if frame is None or frame.empty:
+        raise ValueError('dynamic_rule_history_incomplete')
+    if 'date' not in frame:
+        raise ValueError('dynamic_rule_history_clock')
+    frame = frame.tail(required)
+    dates = pd.DatetimeIndex(frame['date'])
+    if dates.tz is not None and (dates + pd.Timedelta(hours=1) > decision).any():
+        raise ValueError('dynamic_rule_future_candle')
+    if len(frame) < required:
+        raise ValueError('dynamic_rule_history_incomplete')
+    if (dates.tz is None or dates[-1] + pd.Timedelta(hours=1) != decision
+            or not (dates[1:] - dates[:-1] == pd.Timedelta(hours=1)).all()):
+        raise ValueError('dynamic_rule_history_clock')
+    if 'close' not in frame:
+        raise ValueError('dynamic_rule_history_incomplete')
+    closes = pd.to_numeric(frame['close'].iloc[:-delay], errors='coerce').astype(float)
+    if not closes.map(lambda price: math.isfinite(price) and price > 0).all():
+        raise ValueError('dynamic_rule_history_price')
+    # The signed expression observes closes through the registered decision delay.
+    observed = float(closes.iloc[-1] / closes.iloc[0] - 1)
+    row = frame.iloc[-1]
+    if row.get('qf_commission_quote_status'):
+        raise ValueError('dynamic_rule_pair_commission_unavailable')
+    active = observed > float(settings['threshold'])
+    if (not math.isfinite(observed) or float(row['closed_return']) != observed
+            or row['enter_long'] != int(active) or row.get('enter_short', 0) != 0):
+        raise ValueError('dynamic_rule_signal_changed')
+    if not active:
+        return None
+    hold = settings['hold_hours']
+    returns = closes.pct_change(periods=hold, fill_method=None).iloc[hold:]
+    risk = float(returns.std())
+    if not math.isfinite(risk) or risk <= 0:
+        raise ValueError('dynamic_rule_holding_risk_unknown')
+    return dict(strength=str(observed), allocation_risk_distance=str(risk), holding_hours=hold,
+                sample_count=len(returns), risk_distance_kind='REALIZED_HOLDING_RETURN_VOLATILITY',
+                strength_basis='DELAYED_CLOSED_RETURN', from_candle=dates[0].isoformat(),
+                through_candle=dates[-delay-1].isoformat(), decision_at=decision.isoformat())
+
+
 def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=None):
     """Read-only planning against the same native wallet, markets and strategy.
 
@@ -278,6 +375,13 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     # The protected policy explicitly selects this allocation algorithm. A
     # strategy attribute alone must never migrate an existing account policy.
     horizon = policy.get('horizon_minutes') if policy['algorithm'] == 'FORECAST_HORIZON_EXPOSURE_V1' else None
+    rule_probe = policy['algorithm'] == RULE_PROBE
+    if rule_probe:
+        rule_now = datetime.now(timezone.utc)
+        decision, rule = _rule_probe_close(bot.strategy, binding, policy, pair, side, rule_now)
+        from executor.current_commission import REGISTERED_RULE_FEES, check_quote
+        if fee_rate is None or (binding.get('execution_commission_read') or {}).get('mode') != REGISTERED_RULE_FEES:
+            raise ValueError('dynamic_rule_commission_quote_required')
     selected_frame, cutoff = None, None
     if horizon is not None:
         import pandas as pd
@@ -292,6 +396,36 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     for name in binding['pairs']:
         frame, _ = ((selected_frame, None) if name == pair and selected_frame is not None else
                     bot.dataprovider.get_analyzed_dataframe(name, bot.strategy.timeframe))
+        if rule_probe:
+            try:
+                observation = _rule_probe_signal(frame, rule, decision)
+            except ValueError as error:
+                missing = ('dynamic_rule_history_incomplete', 'dynamic_rule_history_clock',
+                           'dynamic_rule_history_price', 'dynamic_rule_pair_commission_unavailable')
+                if name == pair or str(error) not in missing:
+                    raise
+                excluded_signals[name] = dict(reason=str(error))
+                continue
+            if observation is None:
+                if name == pair:
+                    raise ValueError('dynamic_rule_signal_absent')
+                excluded_signals[name] = dict(reason='RULE_SIGNAL_ABSENT')
+                continue
+            try:
+                marker = json.loads(frame.iloc[-1]['qf_commission_quote_json'])
+                check_quote(binding, marker, name, decision.isoformat().replace('+00:00', 'Z'),
+                            now=rule_now, fee_rate=fee_rate if name == pair else None)
+            except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+                if name == pair:
+                    raise ValueError('dynamic_rule_pair_commission_unavailable') from exc
+                excluded_signals[name] = dict(reason='dynamic_rule_pair_commission_unavailable')
+                continue
+            signal_inputs[name] = observation
+            risk = decimal(observation['allocation_risk_distance'])
+            weights[name] = decimal(observation['strength']) / risk
+            if name == pair:
+                selected_vol = risk
+            continue
         if frame is not None and not frame.empty and cutoff is not None and name != pair:
             last_at = pd.Timestamp(frame.iloc[-1]['date'])
             if last_at != cutoff:
@@ -385,12 +519,13 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     minimum_price = (_minimum_price(bot.exchange, pair, ordertype, rate, policy['signal_ttl_seconds'])
                      if minimum_only else None)
     maximum = decimal(bot.exchange.get_max_leverage(pair, float(available)))
+    notional_first = horizon is not None or rule_probe
     plan = allocation(equity=account['equity'], available=available,
         unreflected_reservations=account['unreflected_reservations'], weights=weights,
         pair=pair, volatility=selected_vol, stop_distance=stop,
-        exchange_max_leverage=maximum, fee_rate=fee, notional_first=horizon is not None,
+        exchange_max_leverage=maximum, fee_rate=fee, notional_first=notional_first,
         minimum_only=minimum_only)
-    if horizon is not None:
+    if notional_first:
         plan.update(algorithm=policy['algorithm'], signal_inputs=signal_inputs, excluded_signals=excluded_signals,
                     allocation_risk_distance=signal_inputs[pair]['allocation_risk_distance'])
         if peer_input is not None:
@@ -402,7 +537,7 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
     while True:
         attempt={'leverage':str(leverage)}
         try:
-            if horizon is not None:
+            if notional_first:
                 target = decimal(plan['target_notional'])
                 margin = target / leverage
                 if not minimum_only and (leverage > decimal(bot.exchange.get_max_leverage(pair, float(margin)))
@@ -476,13 +611,13 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
             reason=str(error)
             attempt.update(state='REJECTED',reason=reason)
             attempts.append(attempt)
-            if (horizon is None or leverage<=1 or reason not in (
+            if (not notional_first or leverage<=1 or reason not in (
                     'dynamic_native_target_exceeds_tier','dynamic_native_minimum_or_available_balance',
                     'dynamic_liquidation_not_outside_stop')):
                 raise
             # Same fixed target/quantity; cheaper financing never creates exposure.
             leverage=max(Decimal(1),leverage.to_integral_value(rounding=ROUND_FLOOR)-1)
-    if horizon is not None:plan['leverage_attempts']=attempts
+    if notional_first:plan['leverage_attempts']=attempts
     if minimum_only:
         plan.update(entry_sizing=MINIMUM_ENTRY_SIZING, minimum_filter_price=str(minimum_price),
                     original_allocation_notional=str(target))

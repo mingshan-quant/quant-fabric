@@ -48,13 +48,29 @@ def _json(value):
                       separators=(",", ":"), allow_nan=False).encode()
 
 
-def _policy_strategy(source, strategy_class, scope):
-    """Reject a known incompatible forecast contract without importing signed code.
-
-    This checks the declared holding horizon, not prediction quality or signals;
-    the existing native planner still checks the actual analyzed frame.
-    """
+def _policy_strategy(source, strategy_class, scope, *, fragment=None, evidence=None):
+    """Verify the declared contract of the selected policy before native strategy loading."""
     policy = scope.get('account_policy', {})
+    from executor.position_policy import MINIMUM_ENTRY_SIZING, RULE_PROBE
+    if policy.get('algorithm') == RULE_PROBE:
+        from executor.live_first_entry_v1 import signed_return_contract
+        if (scope.get('environment') != 'LIVE' or scope.get('entry_sizing') != MINIMUM_ENTRY_SIZING
+                or sha256(source) != policy['rule_probe']['strategy_sha256']
+                or not isinstance(fragment, dict) or fragment.get('leverage_max') != 'EXCHANGE'
+                or not isinstance(evidence, dict) or evidence.get('qualification') != PROBE
+                or evidence.get('formal_qualification') != 'NOT_GRANTED'):
+            raise ContractError('native_rule_probe_strategy_mismatch')
+        frozen, settings = signed_return_contract(source, strategy_class)
+        try:
+            signed = evidence['execution_probe']
+            if (fragment['pairs'] != sorted(frozen['parents']) or fragment['timeframe'] != settings['timeframe']
+                    or frozen['prereg_sha256'] != evidence['forward_refs']['prereg_ref']['sha256']
+                    or frozen['origin_trial_record_id'] != signed['origin_trial_record_id']
+                    or frozen['experiment_id'] != signed['experiment_id']):
+                raise ValueError('rule scope')
+        except (KeyError, TypeError, ValueError) as error:
+            raise ContractError('native_rule_probe_strategy_mismatch') from error
+        return
     if policy.get('algorithm') != 'FORECAST_HORIZON_EXPOSURE_V1':
         return
     try:
@@ -82,19 +98,27 @@ def _policy_strategy(source, strategy_class, scope):
         raise ContractError('native_forecast_policy_strategy_mismatch')
 
 
-def _current_commission_policy(manifest, files, scope):
+def _current_commission_policy(manifest, files, scope, *, existing=False):
     """Signed opt-in, not an expiry extension or a trust of worker input."""
     value = _json_data(files['evidence.json']).get('execution_commission_read')
+    from executor.position_policy import RULE_PROBE, is_dynamic
+    registered = scope.get('account_policy', {}).get('algorithm') == RULE_PROBE
     if value is None:
+        if registered and not existing:
+            raise ContractError('native_rule_commission_read_required')
         return None
-    from executor.position_policy import is_dynamic
     if not is_dynamic(scope):
         raise ContractError('native_current_commission_dynamic_required')
-    from executor.current_commission import read_policy
+    from executor.current_commission import REGISTERED_RULE_FEES, read_policy
     try:
         value = read_policy(value, producer=manifest['producer_id'],
             scope=[scope[k] for k in ('environment', 'exchange', 'account_id')],
             pairs=_json_data(files['config_fragment.json'])['pairs'])
+        if registered or value['mode'] == REGISTERED_RULE_FEES:
+            if (not registered or value['mode'] != REGISTERED_RULE_FEES or scope.get('entry_sizing') != 'VENUE_MINIMUM'
+                    or value['plan_sha256'] != scope['account_policy']['rule_probe']['plan_sha256']):
+                raise ValueError('unbound rule fee policy')
+            return value
         constants = {}
         for node in ast.parse(files['strategy.py']).body:
             if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -295,7 +319,10 @@ class Consumer:
         from executor.native_prepare_profile import protected
 
         try:
-            if now >= entry_deadline(record):
+            from executor.position_policy import RULE_PROBE
+            policy = record.get('account_gate_scope', {}).get('account_policy', {})
+            if (now >= entry_deadline(record)
+                    or (policy.get('algorithm') == RULE_PROBE and record.get('execution_commission_read') is None)):
                 return False
             proof = record.get('live_entry_admission')
             if proof is None:
@@ -602,13 +629,15 @@ class Consumer:
         from executor.native_prepare_profile import prepare_profile
 
         fragment = strict_json(files['config_fragment.json'])
-        current_request = _json_data(files['evidence.json']).get('execution_commission_read')
+        evidence = _json_data(files['evidence.json'])
+        current_request = evidence.get('execution_commission_read')
         profile, artifacts = prepare_profile(path, owner=self.db.stat().st_uid, record={
             'run_id': run_id, 'package_sha256': digest, 'mode': mode, 'freqtrade_version_required': version,
             'expires_at': manifest['expires_at'], 'pairs': fragment['pairs'],
             **({'execution_commission_read': current_request} if current_request is not None else {})},
             manifest=manifest, now=now, expected_sha256=profile_pin)
-        _policy_strategy(files['strategy.py'], manifest['strategy_class'], profile['account_gate_scope'])
+        _policy_strategy(files['strategy.py'], manifest['strategy_class'], profile['account_gate_scope'],
+                         fragment=fragment, evidence=evidence)
         return profile, artifacts
 
     def _live_renewal_inputs(self, digest, native_profile, now):
@@ -844,13 +873,18 @@ class Consumer:
                         raise ContractError('native_profile_preparation_pin')
                 self._check_prepared(record)
                 if record.get('execution_commission_read') != _current_commission_policy(
-                        manifest, files, record.get('account_gate_scope', {})):
+                        manifest, files, record.get('account_gate_scope', {}), existing=True):
                     raise ContractError('existing_run_commission_policy_immutable')
                 if old[2] == 'PREPARED':
                     _policy_strategy(files['strategy.py'], manifest['strategy_class'],
-                                     record.get('account_gate_scope', {}))
+                                     record.get('account_gate_scope', {}),
+                                     fragment=_json_data(files['config_fragment.json']),
+                                     evidence=_json_data(files['evidence.json']))
                     if execution_mode == 'LIVE':
-                        if native_profile is None:
+                        from executor.position_policy import RULE_PROBE
+                        managed_only = (record['account_gate_scope'].get('account_policy', {}).get('algorithm') == RULE_PROBE
+                                        and record.get('execution_commission_read') is None)
+                        if native_profile is None or managed_only:
                             # The supervisor is reopening the durable selection.
                             # An elapsed deadline still closes its ordinary entry gate.
                             self._recorded_live_admission(record)

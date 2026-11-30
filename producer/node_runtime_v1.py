@@ -18,6 +18,13 @@ SOURCE_FILES=SOURCE_FILES+('producer/freqai_historical_run.py','producer/paired_
  'producer/historical_panel_strategy.py', 'producer/historical_return_strategy.py',
  'producer/generated_history_supply.py','core/producer/research_generator.py')
 
+SOURCE_FILES += (
+    'core/producer/generated_return_package.py',
+    'core/producer/generated_return_replay.py',
+    'core/producer/generated_return_risk.py',
+    'producer/generated_return_probe.py',
+)
+
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
 def container_resources(node):

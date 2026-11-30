@@ -452,7 +452,7 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
 
 
 
-def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None):
+def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory, diagnostics=None, rule_pairs=None):
     """Due-only original read inside the existing cycle; never rewrite pinned config."""
     import base64,re
     import forward_paper_prepare as P
@@ -465,11 +465,16 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
             or not all(type(x)is str and x for x in scope['account_scope'])
             or not re.fullmatch('[0-9a-f]{40}',scope['reader_source_commit'])):
         raise ValueError('native_current_commission_read_scope')
-    root=Path(root);template=inputs['commission_observations'];at=S.now()
+    root=Path(root);template=inputs['commission_observations'] if rule_pairs is None else {'registered_rule_pairs':rule_pairs};at=S.now()
     actor=S.load(root/'handoff/HANDOFF.json')['producer_id']
     key=S.digest({'scope':scope,'producer_id':actor,'template':template})
     state_path=root/'state/native_execution_commission.json';prior=S.load(state_path,{})
     def projected(raw):
+        if rule_pairs is not None:
+            import generated_return_replay as replay
+            _,gaps=replay.checked_quote(raw,scope,actor,rule_pairs,replay._utc(at))
+            if gaps:raise ValueError('native_return_fee_packet_incomplete')
+            return None
         return P.execution_commission_projection(raw,template,producer=actor,at=at,**scope)
     # The resident runtime root is read-only. Paper readers mount only this state subdirectory.
     public_path = root / 'state' / 'paper_execution_commission' / 'CURRENT.json'
@@ -488,7 +493,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
     def reuse_current(path, raw, costs):
         S.sync_file(path,raw)
         public(raw)
-        return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+        return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
+                dict(inputs,execution_commission_path=str(path),commission_observations=costs))
 
     if prior.get('scope_sha256')==key and prior.get('original_ref'):
         try:
@@ -535,7 +541,8 @@ def _native_execution_commission_inputs(root, inputs, *, signer, opener_factory,
                 'original_ref':{'bytes':len(raw),'sha256':S.digest(raw)},'transport_ref':{
                     'path':str(wire_path.relative_to(root)),'bytes':len(wire),'sha256':S.digest(wire),'proof':proof}})
             public(raw,locked=True)
-        return dict(inputs,execution_commission_path=str(path),commission_observations=costs)
+        return (dict(inputs,execution_commission_read=scope) if rule_pairs is not None else
+                dict(inputs,execution_commission_path=str(path),commission_observations=costs))
     except Exception as error:
         if isinstance(error,S.LockBusy):raise
         code=str(error)if isinstance(error,ValueError)and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',str(error))else type(error).__name__
@@ -780,6 +787,11 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         if not path.exists():return report
         import forward_paper_prepare as P
         inputs=S.load(path)
+        generated_return = 'generated_return_selection' in inputs
+        if generated_return:
+            if ('paper_shadow' in inputs or 'paper_shadow_rollover' in inputs
+                    or inputs['generated_return_selection'] is None):
+                return dict(report, state='NEEDS_EVIDENCE', missing=['native_return_mixed_selection'])
         rollover = inputs.pop('paper_shadow_rollover',False)
         if 'paper_shadow' in inputs:
             selection = inputs.pop('paper_shadow')
@@ -797,9 +809,10 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
         automatic_paper_selection = selection is not None and set(selection) == {'selection_id'}
         if type(rollover) is not bool or rollover and not automatic_paper_selection:
             raise ValueError('native_paper_rollover_selection')
-        inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
+        if not generated_return:
+            inputs=_native_execution_commission_inputs(root,inputs,signer=signer,opener_factory=opener_factory,diagnostics=report)
         registration_identity = (inputs.get('eligibility_inputs') or {}).get('registration_identity')
-        if inputs.get('execution_probe')is not None:
+        if inputs.get('execution_probe')is not None and not generated_return:
             P.E.probe_scope(inputs['execution_probe'],registration_identity=registration_identity)
             report['purpose']=P.E.PROBE_KIND
 
@@ -935,6 +948,18 @@ def native_prepare_forward_paper(root, *, signer=None, opener_factory=None, shad
                 publish(prepared)
             return report
 
+        if generated_return:
+            def refresh_quote(pairs):
+                try:
+                    _native_execution_commission_inputs(root,dict(inputs),signer=signer,opener_factory=opener_factory,
+                        diagnostics=report,rule_pairs=pairs)
+                except (ValueError,OSError,S.LockBusy) as exc:
+                    report['commission_refresh_error']=str(exc)[:160]
+            prepared=P.prepare(root,**inputs,_return_fee_refresh=refresh_quote if signer is not None else None)
+            if 'rule_inputs' in prepared:
+                report['rule_inputs']=prepared['rule_inputs']
+            publish(prepared)
+            return report
         prepared = P.prepare(root, **inputs)
         kw = prepared.get('publish_kwargs') or {}
         if signer is not None and selection is not None and kw.get('package_id') == selection['package_id']:
@@ -1263,7 +1288,17 @@ def _native_package_rows(root):
             return json.loads(raw,object_pairs_hook=P._unique_pairs)if document else raw
         refs={name:row.get(name)for name in('prereg_ref','validation_ref','deployment_ref','source_refs')}
         prereg,validation,deployment=[original(refs[name],document=True)for name in('prereg_ref','validation_ref','deployment_ref')]
-        if checkpoint is not None and (type(row.get('not_after'))is not str
+        typed_return = row['strategy_class']=='QFFrozenReturnCostProbe'
+        if typed_return:
+            from generated_return_package import verify_financial_evidence
+            from generated_return_replay import _utc
+            if (prereg.get('result',{}).get('family')!='GENERATED_PAST_RETURN_1H' or not checkpoint
+                    or checkpoint!=deployment.get('checkpoint_id') or row.get('not_after')!=deployment.get('not_after')
+                    or deployment.get('producer_id')!=producer or validation.get('execution_probe') is None
+                    or 'model_valid_until' in deployment):
+                raise ValueError('return_prepare_reader_binding')
+            verify_financial_evidence(root,deployment,validation,original,at=_utc(deployment['prepared_at']))
+        if checkpoint is not None and not typed_return and (type(row.get('not_after'))is not str
                 or deployment.get('checkpoint_id')!=checkpoint
                 or deployment.get('not_after')!=row.get('not_after')
                 or type(deployment.get('model_valid_until'))is not dict
@@ -1272,7 +1307,7 @@ def _native_package_rows(root):
             raise ValueError('native_forward_package_checkpoint_binding')
         execution_commission=deployment.get('execution_commission')
         runtime_commission=deployment.get('execution_commission_read')
-        if runtime_commission is not None and execution_commission is None:
+        if runtime_commission is not None and execution_commission is None and not typed_return:
             raise ValueError('native_runtime_commission_original_required')
         if execution_commission is not None:
             from forward_paper_prepare import _execution_commission,runtime_commission_policy
@@ -1284,7 +1319,7 @@ def _native_package_rows(root):
             if runtime_commission is not None and runtime_commission!=runtime_commission_policy(
                     fee_raw,deployment['model_valid_until'],producer):
                 raise ValueError('native_runtime_commission_policy_binding')
-        if checkpoint is not None:
+        if checkpoint is not None and not typed_return:
             deadlines=list(deployment['model_valid_until'].values())
             if execution_commission is not None and runtime_commission is None:
                 deadlines.extend(c['60']['valid_until']for c in execution_commission['observations'].values())
@@ -1316,9 +1351,9 @@ def _native_package_rows(root):
                     or probe['experiment_id']!=experiment or probe['origin_trial_record_id']!=origin
                     or validation.get('economic_qualification')!='NOT_GRANTED' or validation.get('counts_as_trial')is not False
                     or any(checks[k]is not True for k in ORIGINAL_CHECKS)
-                    or any(type(checks[k])is not bool for k in COMPARISON_CHECKS)
-                    or validation.get('net_after_cost_positive')is not checks['net_positive']
-                    or validation.get('beats_same_input_rule_baseline')is not checks['beats_baseline']):
+                    or (not typed_return and any(type(checks[k])is not bool for k in COMPARISON_CHECKS))
+                    or S.canonical(validation.get('net_after_cost_positive'))!=S.canonical(checks['net_positive'])
+                    or S.canonical(validation.get('beats_same_input_rule_baseline'))!=S.canonical(checks['beats_baseline'])):
                 raise ValueError('native_forward_package_probe_evidence')
             qualification=PROBE_KIND
         if (validation.get('kind')!=qualification or validation.get('decision')!='TEST'
@@ -1336,6 +1371,14 @@ def _native_package_rows(root):
         evidence=json.loads(files['evidence.json'],object_pairs_hook=P._unique_pairs)
         if evidence.get('execution_commission_read')!=runtime_commission:
             raise ValueError('native_runtime_commission_evidence_binding')
+        if typed_return:
+            import consume_feedback as feedback
+            import generated_return_replay as replay
+            rule=feedback._bar_replay_rule(root,row['manifest_sha256'])
+            if (rule is None or rule.get('generated_return_replay_ref')!=deployment['generated_return_replay_ref']
+                    or evidence.get('execution_fee_basis')!=deployment['execution_fee_quote']['sha256']):
+                raise ValueError('return_prepare_reader_replay_binding')
+            replay.verify_rule(root,rule)
         if execution_commission is not None and (evidence.get('execution_fee_basis')!=fee_ref['sha256']
                 or set(config.get('pairs',[]))!=set(execution_commission['observations'])):
             raise ValueError('native_forward_package_execution_commission')
@@ -1380,6 +1423,11 @@ def _native_package_rows(root):
                         datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00'))):
                 raise ValueError('native_forward_package_manifest_schema')
             unsigned={k:v for k,v in manifest.items()if k!='signature'}
+            if typed_return:
+                from generated_return_package import checkpoint_id
+                if checkpoint != checkpoint_id(manifest['package_version'], refs['prereg_ref']['sha256'],
+                        S.digest(files['strategy.py']), runtime_commission, deployment['risk_policy_ref']['sha256']):
+                    raise ValueError('return_prepare_reader_checkpoint')
             # contract_v1 emits manifest timestamps at whole-second precision.
             if execution_commission is not None and datetime.fromisoformat(execution_commission['prepared_at'].replace('Z','+00:00')).replace(microsecond=0)>datetime.fromisoformat(manifest['generated_at'].replace('Z','+00:00')):
                 raise ValueError('native_forward_package_execution_commission')

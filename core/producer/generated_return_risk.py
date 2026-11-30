@@ -1,0 +1,113 @@
+"""Reconcile the retained native paper lifecycle before using its high/low risk bound."""
+from collections import Counter
+from datetime import timedelta
+import json
+from pathlib import Path
+import re
+
+from producer import forward_paper_eligibility as E
+from producer.node_runtime_v1 import LOCAL_IMAGE
+from producer.paper_account_snapshot import drawdown_bound, native_profit
+import generated_return_replay as R
+import supply_core as S
+
+
+def retained_book_bound(raws, *, config, freeze, trades, orders, prepared_at):
+    """Accept three original lifecycle readbacks plus the raw timestamped Docker log.
+
+    A complete native book can contain trades. Unmatched initial/replacement
+    attempts, missing marks/settlements or unavailable lifecycle evidence stay unknown.
+    """
+    start_read, initial, observation = (json.loads(raws[k]) for k in ('start','initial','observation'))
+    c = observation['container']
+    log = raws['log']
+    base = Path(config['db_url'].removeprefix('sqlite:///')).parent
+    start, prepared, cutoff = map(R._utc,(freeze['forward_start'],prepared_at,observation['checked_until']))
+    E._need(start_read.get('returncode')==0 and start_read['container']==c['id']
+            and re.fullmatch('[0-9a-f]{64}',c['id'])
+            and start_read['image']==c['image']==LOCAL_IMAGE.split('@')[1]
+            and start_read['config']==str(base/'config.json') and start_read['freeze_sha256']==config['qf_return_paper']['freeze_sha256']
+            and initial['frozen_id']==start_read['freeze_sha256'] and initial['cfg_sha256']==start_read['config_sha256']
+            and initial['backup_ref']==base.name and initial['valid_from']==start_read['start']==freeze['forward_start']
+            and initial['dry_run'] is True and initial['pid1_is_freqtrade'] is True
+            and initial['sqlite_owner_matches'] is True and initial['pairs']==config['exchange']['pair_whitelist']
+            and all(type(initial[k]) is int and initial[k]==0 for k in ('orders','all_trades','open_trades')),
+            'return_prepare_lifecycle_start_binding')
+    E._need(config['dry_run'] is True and config['force_entry_enable'] is False and not config.get('api_server')
+            and not config.get('telegram') and config['position_adjustment_enable'] is False
+            and c['running'] is True and c['restarts']==0 and c['log']['Type']=='json-file'
+            and c['log']['Config'].get('mode','blocking')=='blocking'
+            and R._utc(c['started'])<=R._utc(initial['observed'])<=start<=cutoff<=prepared, 'return_prepare_lifecycle_coverage')
+    E._need(observation['raw_size']==len(log) and S.digest(log)==observation['sha256']
+            and start_read['config_sha256']==S.digest(raws['paper_config']), 'return_prepare_lifecycle_original_changed')
+    text=log.decode().splitlines()
+    E._need(bool(text) and len(text)==observation['line_count'], 'return_prepare_lifecycle_log_size')
+    timed=[]
+    for line in text:
+        stamp,separator,body=line.partition(' ')
+        E._need(separator and stamp.endswith('Z'),'return_prepare_lifecycle_clock')
+        timed.append((R._utc(stamp),body))
+    E._need(timed[0][0]==R._utc(observation['first']) and timed[-1][0]==R._utc(observation['last'])
+            and R._utc(c['started'])<=timed[0][0]<=R._utc(initial['observed']) and timed[-1][0]<=cutoff
+            and 'freqtrade 2026.10' in timed[0][1]
+            and all(t<=cutoff for t,_ in timed) and c['created']<=c['started'],
+            'return_prepare_lifecycle_log_coverage')
+    beats=[t for t,line in timed if 'freqtrade.worker - INFO - Bot heartbeat' in line and 'RUNNING' in line]
+    # An entire heartbeat period can be consumed by ordinary work; an
+    # unobserved second period is not corroboration of uninterrupted coverage.
+    interval=config.get('internals',{}).get('heartbeat_interval',60)
+    E._need(type(interval) is int and interval>0 and beats and beats[0]<=start and beats[-1]<=cutoff
+            and all(timedelta(0)<=b-a<=timedelta(seconds=2*interval) for a,b in zip(beats,beats[1:]+[cutoff])),
+            'return_prepare_lifecycle_heartbeat_gap')
+    E._need(not any(any(x in line.lower() for x in ('logging error','dropping log','truncated log','missed log','runtime log level'))
+                    for _,line in timed),'return_prepare_lifecycle_log_loss')
+    # Unsupported logger or operational failures leave this proof unresolved.
+    for index,(when,body) in enumerate(timed):
+        if ' - CRITICAL - ' in body:
+            raise E.MissingOriginal('return_prepare_lifecycle_unclassified_error')
+        if ' - ERROR - ' in body:
+            E._need(body.endswith('freqtrade.exchange.exchange - ERROR - Could not load markets.'),
+                    'return_prepare_lifecycle_unclassified_error')
+            stack=[]
+            for ts,line in timed[index+1:]:
+                if ' - INFO - ' in line or ' - WARNING - ' in line or ' - ERROR - ' in line:break
+                stack.append(line)
+            E._need(any('load_markets' in line for line in stack) and any('RequestTimeout' in line for line in stack)
+                    and not any('create_order' in line for line in stack),'return_prepare_lifecycle_unclassified_error')
+    attempts=Counter(); recorded=Counter()
+    pairs=set(config['exchange']['pair_whitelist'])
+    for at,line in timed:
+        if at<R._utc(initial['observed']):continue
+        if 'freqtrade.freqtradebot - INFO - ' in line:
+            message=line.split('freqtrade.freqtradebot - INFO - ',1)[1]
+            if message.startswith(('Position adjust: about to create a new order','Replacing buy order:','Replacing sell order:')):
+                raise E.MissingOriginal('return_prepare_lifecycle_unattributed_adjustment')
+            if 'signal found: about create a new trade for ' in message:
+                trade_pair=message.split('signal found: about create a new trade for ',1)[1].split(' ',1)[0]
+                E._need(trade_pair in pairs,'return_prepare_lifecycle_pair')
+                attempts[trade_pair]+=1
+        if 'Sending rpc message:' in line and re.search(r"['\"]type['\"]:\s*(?:['\"]entry['\"]|entry)[,}]",line):
+            identity=re.search(r"['\"]trade_id['\"]:\s*(\d+)",line)
+            pair=re.search(r"['\"]pair['\"]:\s*['\"]([^'\"]+)['\"]",line)
+            E._need(identity and pair and pair[1] in pairs,'return_prepare_lifecycle_order_identity')
+            recorded[(int(identity[1]),pair[1])]+=1
+    E._need(attempts==Counter(t['pair'] for t in trades)
+            and recorded==Counter((t['id'],t['pair']) for t in trades),
+            'return_prepare_lifecycle_unattributed_entry')
+    prices,funding={},{}
+    if trades or orders:
+        E._need('prices' in raws and 'funding' in raws,'return_prepare_per_pair_price_and_funding_required')
+        p=json.loads(raws['prices'])
+        f=json.loads(raws['funding'])
+        E._need(p['status']=='COMPLETE' and p['registration_record_id']==raws['registration_id']
+                and R._utc(p['capture_asof'])==timed[-1][0] and set(p['pairs'])==pairs,
+                'return_prepare_lifecycle_market_identity')
+        for t in trades:
+            E._need(all(E._number(c['volume'])>0 for c in p['pairs'][t['pair']]),
+                    'return_prepare_lifecycle_market_volume')
+        prices,funding=p['pairs'],f
+    result=drawdown_bound(trades,orders,prices,funding,wallet=config['dry_run_wallet'],
+                          start=freeze['forward_start'],end=observation['last'],profit_for=native_profit)
+    E._need(result['status']=='KNOWN','return_prepare_conservative_bound:'+result.get('reason','UNKNOWN'))
+    return dict(scope=result['scope'],first=result['start'],last=result['end'],trade_count=result['trade_count'],
+                native_orders=len(orders),drawing_basis='CONSERVATIVE_UPPER_BOUND',drawdown_fraction=result['drawdown_upper_bound'])

@@ -1,0 +1,355 @@
+"""Prepare the existing five-file ZIP for a registered four-pair cost probe."""
+from contextlib import closing
+from datetime import timedelta
+import gzip
+import io
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sqlite3
+import tempfile
+
+import continuing_plan as C
+import generated_return_replay as R
+import supply_core as S
+from producer import forward_paper_eligibility as E, generated_return_probe as G
+
+
+def original_status_read(root, packet, scope, pairs):
+    """For new proposals only: bind the public quote to the resident's authenticated read."""
+    from refresh_hub_status import MAX_RESPONSE, _decode_gzip, _native_json
+    import base64
+
+    actor = S.load(root/'handoff/HANDOFF.json')['producer_id']
+    pin = S.digest(packet)
+    receipt = S.load(root/'state/native_execution_commission.json', {})
+    scope_key = S.digest(dict(scope=scope, producer_id=actor, template=dict(registered_rule_pairs=pairs)))
+    source = root/'inbox/execution_commission'/(pin+'.json')
+    E._need(receipt.get('scope_sha256')==scope_key and receipt.get('original_ref')==dict(bytes=len(packet),sha256=pin)
+            and source.resolve()==source and source.is_file() and source.stat().st_size==len(packet)
+            and source.read_bytes()==packet, 'generated_return_authenticated_fee_original_missing')
+    wire = receipt.get('transport_ref') or {}
+    proof = wire.get('proof') or {}
+    encoding, wire_pin = proof.get('http_content_encoding'),wire.get('sha256')
+    E._need(encoding in ('gzip','identity') and type(wire_pin)is str and re.fullmatch('[0-9a-f]{64}',wire_pin)
+            and proof.get('http_wire_sha256')==wire_pin and proof.get('path')=='/api/research/status'
+            and type(proof.get('request_sha256'))is str and re.fullmatch('[0-9a-f]{64}',proof['request_sha256']),
+            'generated_return_authenticated_fee_transport_missing')
+    suffix = '.http.gz' if encoding=='gzip' else '.http.json'
+    path = root/'inbox/execution_commission'/(wire_pin+suffix)
+    E._need(wire.get('path')==str(path.relative_to(root)) and path.resolve()==path and path.is_file()
+            and 0<path.stat().st_size==wire.get('bytes')==proof.get('http_wire_bytes')<=MAX_RESPONSE,
+            'generated_return_authenticated_fee_transport_missing')
+    raw = path.read_bytes()
+    E._need(S.digest(raw)==wire_pin, 'generated_return_authenticated_fee_transport_changed')
+    doc = _native_json(_decode_gzip(raw) if encoding=='gzip' else raw)
+    offer = doc.get('execution_commission') or {}
+    E._need(doc.get('producer_id')==actor and offer.get('state')=='AVAILABLE' and offer.get('sha256')==pin
+            and offer.get('bytes')==len(packet) and offer.get('body_base64')==base64.b64encode(packet).decode(),
+            'generated_return_authenticated_fee_transport_changed')
+
+
+def _check_owner(db, owner):
+    db.execute('PRAGMA trusted_schema=OFF')
+    db.execute('PRAGMA query_only=ON')
+    tables = dict(db.execute("SELECT name,type FROM sqlite_master WHERE name IN ('KeyValueStore','trades','orders')"))
+    E._need(tables=={k:'table' for k in ('KeyValueStore','trades','orders')}, 'return_prepare_native_tables')
+    value=db.execute("SELECT string_value FROM KeyValueStore WHERE key='qf_generated_return_owner'").fetchall()
+    E._need([x[0] for x in value]==[owner], 'return_prepare_native_owner')
+
+
+def _capture_book(config, inputs):
+    path=Path(config['db_url'].removeprefix('sqlite:///'))
+    E._need(re.fullmatch(r'/papers/return1h-[0-9a-f]{64}/trades\.dryrun\.sqlite',str(path))
+            and path==path.resolve() and path.is_file() and os.statvfs(path).f_flag & os.ST_RDONLY
+            and path.stat().st_nlink==1,'return_prepare_original_paper_book_unavailable')
+    owner=inputs['paper_originals']['strategies/FORWARD.json']
+    E._need(S.file_hash(path.parent/'config.json')==inputs['paper_originals']['config.json']
+            and S.file_hash(path.parent/'strategies/FORWARD.json')==owner, 'return_prepare_paper_config_changed')
+    with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.2)) as db:
+        ver=db.execute('PRAGMA data_version').fetchone()
+        db.execute('BEGIN')
+        _check_owner(db,owner)
+        E._need(0 < db.execute('PRAGMA page_count').fetchone()[0]*db.execute('PRAGMA page_size').fetchone()[0]
+                <=1_000_000,'return_prepare_original_snapshot_bound')
+        snapshot=db.serialize()
+        db.rollback()
+        E._need(db.execute('PRAGMA data_version').fetchone()==ver, 'return_prepare_book_changed')
+    return snapshot
+
+
+def native_rows(snapshot, *, config, freeze, prepared_at):
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/'retained.sqlite'
+        path.write_bytes(snapshot)
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)) as db:
+            _check_owner(db,config['qf_return_paper']['freeze_sha256'])
+            db.row_factory=sqlite3.Row
+            trades,orders=E._table_rows(db)
+    ids={}
+    start=R._utc(freeze['forward_start'])
+    end=R._utc(prepared_at)
+    for t in trades:
+        E._need(type(t['id']) is int and t['id']>0 and t['id'] not in ids and
+                t['strategy']==config['strategy'] and t['timeframe']==60 and t['is_short']==0 and
+                t['pair'] in config['exchange']['pair_whitelist'] and t['stake_currency']=='USDT'
+                and t['is_open'] in (0,1) and start<=R._utc(t['open_date'],native=True)<=end,
+                'return_prepare_native_trade_binding')
+        if not t['is_open']:
+            E._need(R._utc(t['open_date'],native=True)<=R._utc(t['close_date'],native=True)<=end,
+                    'return_prepare_native_trade_time')
+            E._number(t['close_profit_abs'])
+            E._number(t['fee_close_cost'])
+        E._number(t['fee_open_cost'])
+        E._number(t['funding_fees'])
+        ids[t['id']]=t
+    for o in orders:
+        E._need(o['ft_trade_id'] in ids and o['ft_pair']==ids[o['ft_trade_id']]['pair']
+                and o['ft_is_open'] in (0,1) and E._number(o['filled']) >= 0,
+                'return_prepare_native_order_binding')
+    return trades,orders
+
+
+def window_drawdown(history, *, config, freeze, prepared_at, trades):
+    """Read the original paper capture schema and calculate equity on every covered mark."""
+    from producer.paper_forward_comparison import _boundary, _equity
+    data = json.loads(history)
+    observations = data.get('observations')
+    start = R._utc(freeze['forward_start'])
+    end = R._utc(prepared_at)
+    last_closed = end.replace(second=0,microsecond=0) - timedelta(minutes=1)
+    E._need(type(observations) is list and bool(observations) and start<=last_closed,
+            'return_prepare_full_paper_equity_window_missing')
+    db = Path(config['db_url'].removeprefix('sqlite:///'))
+    arm = db.parent.name
+    previous = None
+    peak, worst = float(config['dry_run_wallet']), 0.
+    for snap in observations:
+        boundary = _boundary(snap)
+        mark = R._utc(boundary['price_at'])
+        as_of = R._utc(boundary['as_of'])
+        E._need(start <= mark <= end and mark == mark.replace(second=0,microsecond=0)
+                and mark <= as_of < mark+timedelta(minutes=2) and as_of<=end
+                and mark == (start if previous is None else previous+timedelta(minutes=1)),
+                'return_prepare_full_paper_equity_window_missing')
+        E._need(set(snap['prices'])==set(config['exchange']['pair_whitelist']) and arm in snap['arms'],
+                'return_prepare_equity_paper_identity')
+        equity = _equity(snap,arm)
+        E._need(equity['source_ref']==str(db) and equity['initial_wallet']==config['dry_run_wallet'],
+                'return_prepare_equity_paper_identity')
+        active = {t['id'] for t in trades if R._utc(t['open_date'],native=True)<=as_of
+                  and (t['is_open'] or R._utc(t['close_date'],native=True)>as_of)}
+        closed = (E._number(t['close_profit_abs']) for t in trades if not t['is_open']
+                  and R._utc(t['close_date'],native=True)<=as_of)
+        E._need({p['trade_id'] for p in equity['open_positions']}==active
+                and equity['closed_profit_abs']==math.fsum(closed),
+                'return_prepare_native_book_history_conflict')
+        net = equity['net_equity']
+        E._need(net>0,'return_prepare_paper_equity_nonpositive')
+        peak = max(peak,net)
+        worst = max(worst,1-net/peak)
+        previous = mark
+    E._need(previous >= last_closed, 'return_prepare_full_paper_equity_window_missing')
+    return dict(scope='OWNED_NATIVE_PAPER_1M_MARKS',first=observations[0]['price_at'],
+                last=observations[-1]['price_at'],marks=len(observations),drawdown_fraction=worst)
+
+
+def _equity_bytes(ref, saved):
+    with gzip.GzipFile(fileobj=io.BytesIO(saved)) as stream:
+        raw=stream.read(E.MAX_PRICE_SOURCE_BYTES+1)
+    E._need(0<len(raw)==ref.get('logical_bytes')<=E.MAX_PRICE_SOURCE_BYTES
+            and S.digest(raw)==ref.get('logical_sha256'),'return_prepare_equity_original_changed')
+    return raw
+
+
+def _risk_source(name, ref):
+    source = Path(ref['path']).absolute()
+    E._need(source == source.resolve() and source.is_file()
+            and 0 < source.stat().st_size <= E.MAX_PRICE_SOURCE_BYTES, 'return_prepare_risk_source')
+    blob = source.read_bytes()
+    E._need(S.digest(blob) == ref['sha256'], 'return_prepare_equity_original_changed')
+    if name == 'log' and blob.startswith(b'\x1f\x8b'):
+        with gzip.GzipFile(fileobj=io.BytesIO(blob)) as stream:
+            blob = stream.read(E.MAX_PRICE_SOURCE_BYTES + 1)
+        E._need(0 < len(blob) <= E.MAX_PRICE_SOURCE_BYTES, 'return_prepare_risk_source')
+    return blob
+
+
+def _check_sampling_coverage(observation, sampling, prepared):
+    # The native mark contract expects at least the last closed minute.
+    # A process log certifies exposure only through its actual last record.
+    end = R._utc(prepared)
+    observed = R._utc(observation['last'])
+    E._need(R._utc(sampling['start']) <= observed <= end < R._utc(sampling['end'])
+            and observed >= end.replace(second=0, microsecond=0) - timedelta(minutes=1),
+            'return_prepare_current_paper_observation_missing')
+
+
+def risk_window(raws, *, config, freeze, prepared_at, trades, orders, config_raw, registration_id):
+    if set(raws)=={'equity'}:
+        return window_drawdown(raws['equity'],config=config,freeze=freeze,prepared_at=prepared_at,trades=trades)
+    from generated_return_risk import retained_book_bound
+    E._need(set(raws) in ({'start','initial','observation','log'},{'start','initial','observation','log','prices','funding'}),
+            'return_prepare_bound_originals_missing')
+    return retained_book_bound(dict(raws,paper_config=config_raw,registration_id=registration_id),
+                               config=config,freeze=freeze,prepared_at=prepared_at,trades=trades,orders=orders)
+
+
+def verify_financial_evidence(root, deployment, validation, original, *, at):
+    """Recompute the registered paper risk scope; an empty snapshot alone cannot establish window risk."""
+    row, originals, _ = R.originals_for(root,deployment['generated_return_replay_ref'])
+    cfg=json.loads(originals['config.json'])
+    fee=deployment['execution_fee_quote']
+    ref=dict(path=fee['source_ref'],sha256=fee['sha256'])
+    fee_document,gaps=R.checked_quote(original(ref),deployment['execution_commission_read'],deployment['producer_id'],
+                                      row['result']['pairs'],at)
+    E._need(not gaps and fee_document['valid_until']==fee['valid_until'], 'return_prepare_quote_no_longer_valid')
+    risk_raw = original(deployment['risk_policy_ref'])
+    risk=json.loads(risk_raw)
+    limit=E._number(risk.get('policy',risk)['drawdown_fraction'])
+    E._need(0<limit<1 and cfg['dry_run'] is True and cfg['stake_amount']>0
+            and cfg['dry_run_wallet']==cfg['available_capital']>0, 'return_prepare_original_paper_budget')
+    freeze=json.loads(originals['strategies/FORWARD.json'])
+    snapshot=original(deployment['paper_book_ref'])
+    trades,orders=native_rows(snapshot,config=cfg,freeze=freeze,prepared_at=deployment['prepared_at'])
+    closed=sum(not t['is_open'] for t in trades)
+    raws={k:_equity_bytes(ref,original(ref['source_ref'])) for k,ref in deployment['paper_risk_sources'].items()}
+    observed=risk_window(raws,config=cfg,freeze=freeze,prepared_at=deployment['prepared_at'],
+                         trades=trades,orders=orders,config_raw=originals['config.json'],registration_id=row['record_id'])
+    _check_sampling_coverage(observed, row['result']['execution_cost_sampling'], deployment['prepared_at'])
+    E._need(validation.get('paper_risk_window')==observed and observed['drawdown_fraction']<limit,
+            'return_prepare_drawdown_or_window_changed')
+    checks={'original_ledger':True,'raw_costs_and_risk_budget':True,'drawdown_within_original_limit':True,
+            'sample_sufficient':False if closed==0 else 'UNKNOWN','net_positive':'UNKNOWN','beats_baseline':'UNKNOWN'}
+    E._need(validation.get('comparison_checks')==checks and validation.get('paper_drawdown_fraction')==observed['drawdown_fraction']
+            and validation.get('paper_drawdown_limit')==limit and validation.get('completed_paper_rounds')==closed,
+            'return_prepare_validation_evidence')
+    end = min(row['result']['execution_cost_sampling']['end'],fee['valid_until'],key=R._utc)
+    E._need(R._utc(deployment['not_after'])==R._utc(end), 'return_prepare_original_expiry')
+
+
+def checkpoint_id(version, registration_sha, rendered_sha, commission_scope, risk_sha):
+    return S.digest([G.STRATEGY_CLASS, version, registration_sha, rendered_sha, commission_scope, risk_sha])
+
+
+def prepare_package(root, registration, originals, inputs, probe, commission_scope, version, risk_settings,
+                    *, recover_only=False):
+    E._need(type(version)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,179}',version),'return_prepare_version')
+    producer=S.load(root/'handoff/HANDOFF.json')['producer_id']
+    E._need(type(producer)is str and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,100}',producer),'return_prepare_producer')
+    pin = E.registered_drawdown_policy_digest(json.loads(registration)['result']['promotion'],
+                                               risk_settings['risk_original_sha256'])
+    checkpoint=checkpoint_id(version,inputs['prereg_sha256'],inputs['rendered_sha256'], commission_scope,pin)
+    package=producer+'-forward-'+checkpoint[:32]
+    relative='freeze/forward/return-'+checkpoint+'/'
+    directory=C._safe(root,relative)
+    marker=directory/'PREPARED.json'
+    def original(ref):
+        path=C._safe(root,ref['path'])
+        E._need(path.stat().st_size<=1_000_000,'return_prepare_original_bound')
+        raw=path.read_bytes()
+        E._need(S.digest(raw)==ref['sha256'] and len(raw)==ref.get('bytes',len(raw)),'return_prepare_source_changed')
+        return raw
+    with S.lock(root/'state/.core-pack.lock',wait=False):
+        native_manifest=root/'packages'/package/'manifest.json'
+        if recover_only and not native_manifest.exists():
+            return None
+        if not marker.exists():
+            E._need(not native_manifest.exists() and not (root/'outbox'/(package+'.queued')).exists(),
+                    'return_prepare_frozen_marker_missing')
+            risk_path=Path(risk_settings['risk_path']).absolute()
+            E._need(risk_path.resolve()==risk_path and risk_path.is_file() and 0<risk_path.stat().st_size<=50000,
+                    'return_prepare_risk_original')
+            risk=risk_path.read_bytes()
+            E.verify_drawdown_policy_digest(risk_settings['risk_original_sha256'],S.digest(risk))
+            if 'equity_history_path' in risk_settings:
+                references={'equity':dict(path=risk_settings['equity_history_path'],
+                                          sha256=risk_settings['equity_history_original_sha256'])}
+            else:
+                references=risk_settings.get('paper_bound_originals')
+            E._need(type(references) is dict and bool(references),'return_prepare_full_paper_equity_window_missing')
+            config=json.loads(originals['config.json'])
+            snapshot=_capture_book(config,inputs)
+            now=S.now()
+            originals_risk={}
+            compressed={}
+            for name,ref in references.items():
+                E._need(name in ('equity','start','initial','observation','log','prices','funding')
+                        and set(ref)=={'path','sha256'},'return_prepare_risk_source')
+                original_risk = _risk_source(name, ref)
+                originals_risk[name]=original_risk
+                compressed[name]=gzip.compress(original_risk,mtime=0)
+                E._need(len(compressed[name])<=1_000_000,'return_prepare_equity_archive_size')
+            freeze=json.loads(originals['strategies/FORWARD.json'])
+            trades,orders=native_rows(snapshot,config=config,freeze=freeze,prepared_at=now)
+            closed=sum(not t['is_open'] for t in trades)
+            window=risk_window(originals_risk,config=config,freeze=freeze,prepared_at=now,trades=trades,orders=orders,
+                               config_raw=originals['config.json'],registration_id=inputs['origin_trial_record_id'])
+            _check_sampling_coverage(window, inputs['sampling_window'], now)
+            with tempfile.TemporaryDirectory(dir=directory.parent) as temp:
+                stage=Path(temp)
+                def staged(name,raw):
+                    S.exclusive(stage/name,raw)
+                    return dict(path=relative+name,bytes=len(raw),sha256=S.digest(raw))
+                def document(name,value):return staged(name,S.canonical(value))
+                row=json.loads(registration)
+                trial=row['result'];fee=inputs['execution_fee_quote']
+                policy=json.loads(risk)
+                limit=E._number(policy.get('policy',policy)['drawdown_fraction'])
+                E._need(0<limit<1 and window['drawdown_fraction']<limit, 'return_prepare_original_drawdown_limit')
+                end=min(inputs['sampling_window']['end'],fee['valid_until'],key=R._utc)
+                prereg=staged('prereg.json',registration)
+                prereg['record_digest_algorithm']='FREQAI_DEFAULT_JSON_V1'
+                _,_,source=R.originals_for(root,inputs['generated_return_replay_ref'])
+                files={'strategy.py':source,'params.json':b'{}\n','config_fragment.json':S.canonical(
+                    dict(pairs=trial['pairs'],timeframe='1h',trading_mode='futures',margin_mode='isolated',leverage_max='EXCHANGE'))}
+                payload={k:staged(k,v) for k,v in files.items()}
+                identity=dict(experiment_id=row['experiment_id'],origin_trial_record_id=row['record_id'])
+                checks=dict(original_ledger=True,raw_costs_and_risk_budget=True,drawdown_within_original_limit=True,
+                            sample_sufficient=False if closed==0 else 'UNKNOWN',net_positive='UNKNOWN',beats_baseline='UNKNOWN')
+                validation=dict(identity,kind=E.PROBE_KIND,decision='TEST',economic_qualification='NOT_GRANTED',counts_as_trial=False,
+                                execution_probe=probe,comparison_checks=checks,net_after_cost_positive='UNKNOWN',
+                                beats_same_input_rule_baseline='UNKNOWN',completed_paper_rounds=closed,paper_drawdown_fraction=window['drawdown_fraction'],paper_risk_window=window,
+                                paper_drawdown_limit=limit)
+                valid_ref=document('validation.json',validation)
+                deployment=dict(identity,producer_id=producer,checkpoint_id=checkpoint,not_after=end,
+                    strategy_class=G.STRATEGY_CLASS,timeframe='1h',freqtrade_version='2026.10',source_refs=payload,
+                    generated_return_replay_ref=inputs['generated_return_replay_ref'],execution_commission_read=commission_scope,
+                    execution_fee_quote=fee,risk_policy_ref=staged('risk.json',risk),
+                    paper_book_ref=staged('paper.sqlite',snapshot),prepared_at=now,
+                    paper_risk_sources={k:dict(source_ref=staged(k+'.gz',packed),logical_sha256=S.digest(originals_risk[k]),
+                                               logical_bytes=len(originals_risk[k])) for k,packed in compressed.items()})
+                dep_ref=document('deployment.json',deployment)
+                refs=dict(prereg_ref=prereg,validation_ref=valid_ref,deployment_ref=dep_ref)
+                files['evidence.json']=S.canonical(dict(identity,decision='TEST',qualification=E.PROBE_KIND,formal_qualification='NOT_GRANTED',
+                    freqtrade_version='2026.10',timeframe='1h',trade_count=closed,profit='UNKNOWN',max_drawdown='UNKNOWN',
+                    double_cost='UNKNOWN',walk_forward='UNKNOWN',lookahead='UNKNOWN',recursive='UNKNOWN',
+                    fee_basis=fee['sha256'],funding_basis='UNKNOWN',data_interval='NO_FILLED_SAMPLE' if closed==0 else 'PAPER_ORIGINALS_ONLY',
+                    data_sha256=inputs['paper_originals']['strategies/FORWARD.json'],generated_at=now,
+                    execution_probe=probe,comparison_checks=checks,forward_refs=dict(refs,source_refs=payload),
+                    execution_fee_basis=fee['sha256'],execution_commission_read=commission_scope,
+                    generated_return_replay_ref=inputs['generated_return_replay_ref']))
+                refs['source_refs']=dict(payload,**{'evidence.json':staged('evidence.json',files['evidence.json'])})
+                kwargs=dict(package_id=package,producer_id=producer,package_version=version,strategy_class=G.STRATEGY_CLASS,
+                    not_after=end,outbox_metadata=dict(identity,kind='NATIVE_FORWARD_PAPER_TEST_PACKAGE',
+                        producer_id=producer,checkpoint_id=checkpoint,not_after=end,timeframe='1h',strategy_class=G.STRATEGY_CLASS,**refs))
+                body=dict(schema_version=1,publish_kwargs=kwargs)
+                document('PREPARED.json',dict(body,body_sha256=S.digest(body)))
+                os.rename(stage,directory)
+                S.sync_directory(directory.parent)
+        rec=S.load(marker);kwargs=rec['publish_kwargs'];meta=kwargs['outbox_metadata']
+        E._need(S.digest({k:v for k,v in rec.items() if k!='body_sha256'})==rec['body_sha256']
+                and kwargs['package_id']==package and kwargs['producer_id']==producer,'return_prepare_checkpoint_conflict')
+        deployment=json.loads(original(meta['deployment_ref']))
+        E._need(deployment['checkpoint_id']==checkpoint and deployment['generated_return_replay_ref']==inputs['generated_return_replay_ref']
+                and deployment['risk_policy_ref']['sha256']==risk_settings['risk_original_sha256'],'return_prepare_checkpoint_conflict')
+        files={k:original(ref) for k,ref in meta['source_refs'].items()}
+        signed=native_manifest.is_file()
+        at=R._utc(deployment['prepared_at'] if signed else S.now())
+        verify_financial_evidence(root,deployment,json.loads(original(meta['validation_ref'])),original,at=at)
+        E._need(signed or at<R._utc(deployment['not_after']),'return_prepare_checkpoint_expired')
+        return dict(state='PREPARED_SIGNED_RECOVERY' if signed else 'PREPARED_UNSIGNED',missing=[],packages=1,
+                    publish_kwargs=dict(kwargs,files=files),rule_inputs=dict(inputs,execution_fee_quote=deployment['execution_fee_quote']),
+                    reused=signed)
