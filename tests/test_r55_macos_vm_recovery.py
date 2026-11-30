@@ -72,13 +72,122 @@ class ClosedDayReceipt(unittest.TestCase):
 
   def run(ids, paths):
    reply=lambda raw:SimpleNamespace(returncode=0,stdout=raw)
-   with patch.object(panel,'call',create=True,side_effect=[reply(ids),reply(H.wire(paths)),reply(b'{}')]) as call:
+   wire=b''.join(H.wire(links) for links in paths)
+   with patch.object(panel,'call',create=True,side_effect=[reply(ids),reply(wire),reply(b'{}')]) as call:
     result=panel.active_config()
+    if result is not None:self.assertEqual(call.call_args.args[0][1],'a'*64)
     return result,call.call_count
 
-  self.assertEqual(run(running,mounts),(b'{}',3))
-  self.assertEqual(run(running+('b'*64+'\n').encode(),mounts),(None,1))
-  self.assertEqual(run(running,mounts[1:]),(None,2))
+  self.assertEqual(run(running,[mounts]),(b'{}',3))
+  both=running+('b'*64+'\n').encode()
+  readonly=[dict(Destination='/fee-shared',Type='volume',Name=panel.volume,RW=False)]
+  self.assertEqual(run(both,[mounts,readonly]),(b'{}',3))
+  self.assertEqual(run(both,[mounts,mounts]),(None,2))
+  self.assertEqual(run(both,[mounts,[dict(readonly[0],RW=True)]]),(None,2))
+  self.assertEqual(run(running,[mounts[1:]]),(None,2))
+
+
+class CoarseBlocks(unittest.TestCase):
+ def setUp(self):
+  tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+  self.home=Path(tmp.name).resolve()
+  self.archive=self.home/'PIT';self.archive.mkdir()
+  self.manifest=self.archive/'manifest.json';self.manifest.write_bytes(b'{"input":1}')
+  self.bundle=self.home/'pit-coarse'
+  self.config=b'{"training_interval":"20260101-20260201"}'
+  spec=dict(start='2026-01-01',end='2026-04-01',pools=[['ETHUSDT','SOLUSDT']],
+            generators=['xs_grid'],capital=600,fee_bps=35,min_n=2,draws=19,confirm_draws=99,
+            warmup_hours=168,budget_seconds=5,max_blocks=1,workers=1)
+  worker="""
+import fcntl,json,os,sys,time
+from pathlib import Path
+assert 'QF_PRIVATE_TEST_VALUE' not in os.environ
+assert sys.argv[sys.argv.index('--pool')+1:sys.argv.index('--pool')+3] == ['ETHUSDT','SOLUSDT']
+field=lambda name:Path(sys.argv[sys.argv.index(name)+1])
+root,state,runtime=(field(name) for name in ('--root','--state','--runtime'))
+state.mkdir(exist_ok=True)
+with (state/'.lock').open('a') as lock:
+    try: fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
+                              qualification='NOT_GRANTED',status='BUSY')))
+        sys.exit(75)
+    (runtime/'ready').touch()
+    until=time.monotonic()+5
+    while not (runtime/'finish').exists():
+        if time.monotonic()>until:sys.exit(2)
+        time.sleep(.02)
+    original=json.loads((root/'manifest.json').read_bytes())
+    with (state/'blocks.jsonl').open('a') as journal:
+        journal.write(json.dumps(original)+'\\n')
+    print(json.dumps(dict(schema='QF_RESEARCH_BLOCK_RUN_V1',scope='COARSE_RESEARCH_ONLY',
+              qualification='NOT_GRANTED',status='RAN',run_this_call=1,
+              net_new_effective_this_call=0,remaining=0,exhausted=True,wait={},stop='QUEUE_EMPTY')))
+"""
+  files={'COARSE.json':H.wire(spec),'config/node_research.json':self.config,
+         'tools/run_research_block.py':worker.encode()}
+  for name in H.CoarseBlocks.files:
+   path=self.bundle/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(files.get(name,b''))
+  self.policy=dict(research_volume='qf-r-native-original',
+       files={name:H.sha((self.bundle/name).read_bytes()) for name in H.CoarseBlocks.files})
+  self.permitted=True
+  active=patch.object(H,'active_research_config',return_value=self.config)
+  self.active=active.start();self.addCleanup(active.stop)
+  self.addCleanup(lambda:(self.bundle/'finish').touch())
+
+ def monitor(self):
+  with patch.object(H,'HERE',self.home):
+   return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120)
+
+ def finish(self,monitor,now):
+  monitor.child.wait(timeout=5)
+  return monitor.tick(monitor.started,now)
+
+ def test_child_uses_opened_manifest_across_publish_and_restart_checks_original_lock(self):
+  coarse=self.monitor()
+  with patch.dict(os.environ,QF_PRIVATE_TEST_VALUE='test-sentinel'):
+   started=coarse.tick({},1000)
+  self.assertEqual(started['status'],'RUNNING')
+  def ensure_finished():
+   (self.bundle/'finish').touch()
+   if coarse.child is not None:self.finish(coarse,1401)
+  self.addCleanup(ensure_finished)
+  until=H.time.monotonic()+5
+  while not (self.bundle/'ready').exists():
+   if coarse.child.poll() is not None:self.fail(coarse.tick(started,1001))
+   self.assertLess(H.time.monotonic(),until);H.time.sleep(.02)
+  self.assertIsNone(coarse.tick(started,1005))
+  # Publish a new acquisition manifest after the child is running.
+  changed=self.archive/'fresh';changed.write_bytes(b'{"input":2}');os.replace(changed,self.manifest)
+  reattached=self.monitor()
+  self.assertEqual(reattached.tick(started,1121)['status'],'RUNNING')
+  self.assertEqual(self.finish(reattached,1122)['status'],'WAIT_RUNNING')
+  self.assertIsNone(coarse.tick(started,1122))
+  (self.bundle/'finish').touch()
+  result=self.finish(coarse,1123)
+  self.assertTrue(result['exhausted'])
+  journal=Path(result['journal'])
+  self.assertEqual(journal.read_text(),'{"input": 1}\n')
+  next_runner=self.monitor()
+  self.assertEqual(next_runner.tick(result,1244)['status'],'RUNNING')
+  result=self.finish(next_runner,1245)
+  self.assertEqual(journal.read_text(),'{"input": 1}\n{"input": 2}\n')
+  self.assertIsNone(self.monitor().tick(result,1400))
+
+ def test_pause_and_config_mismatch_do_not_start_child(self):
+  coarse=self.monitor()
+  self.permitted=False
+  self.assertEqual(coarse.tick({},1000)['status'],'WAIT_CONTROL')
+  self.active.assert_not_called()
+  self.permitted=True
+  self.active.return_value=b'{"training_interval":"20260101-20260601"}'
+  self.assertEqual(coarse.tick({},1001)['status'],'WAIT_RESEARCH_CONFIGURATION')
+  self.assertIsNone(coarse.child)
+  self.active.return_value=self.config
+  (self.bundle/'COARSE.json').write_bytes(b'{}')
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed'):
+   coarse.tick({},1002)
+  self.assertIsNone(coarse.child)
 
 
 class PublicArchive(unittest.TestCase):
