@@ -480,7 +480,10 @@ def prepare_package(root, registration, originals, inputs, probe, commission_sco
             reason = _unsigned_expiry_reason(deployment['not_after'], validation['paper_risk_window']['last'], at)
             if reason is None:
                 return None  # The original account observation or quote can still be refreshed.
-            E._need(kwargs['not_after'] == meta['not_after'] == deployment['not_after']
+            E._need(rec.get('schema_version') == 1 and kwargs.get('package_version') == version
+                    and kwargs.get('strategy_class') == meta.get('strategy_class') == G.STRATEGY_CLASS
+                    and meta.get('checkpoint_id') == checkpoint and meta.get('prereg_ref') == deployment['prereg_ref']
+                    and kwargs['not_after'] == meta['not_after'] == deployment['not_after']
                     and set(files) == {'strategy.py', 'params.json', 'config_fragment.json', 'evidence.json'}
                     and all(deployment['source_refs'][k] == meta['source_refs'][k] for k in files if k != 'evidence.json'),
                     'return_prepare_checkpoint_conflict')
