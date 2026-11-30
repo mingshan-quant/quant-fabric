@@ -120,6 +120,8 @@ def _portfolio_execution(config):
 def prepare(plan_path, trial_id, forward_start, observation_end, output_root, *, now=None,
             additional=(), observe_entries=False):
     """Freeze one parent or a shared-wallet set of homogeneous parent plans."""
+    if type(observe_entries) is not bool:
+        raise ValueError("generated_return_forward_observe_entries_boolean")
     additional = tuple(additional)
     now = now or datetime.now(timezone.utc)
     start, end = _time(forward_start), _time(observation_end)

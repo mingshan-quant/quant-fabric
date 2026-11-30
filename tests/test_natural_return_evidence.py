@@ -148,6 +148,12 @@ class NaturalReturnEvidence(unittest.TestCase):
         self.assertEqual([x["value"] for _, x in self.rows()], [1, 0])
         self.assertTrue(all(x["stage"] == "RAW_CLOSED_BAR" for _, x in self.rows()))
 
+    def test_non_boolean_opt_in_cannot_create_a_new_paper_identity(self):
+        for value in ("false", 1, None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "generated_return_forward_observe_entries_boolean"):
+                    self.case.prepare(observe_entries=value)
+
     def test_opt_in_freezes_new_identity_and_cannot_backfill_started_window(self):
         old = self.case.prepare()
         with self.assertRaisesRegex(ValueError, "preregister_before_start"):
