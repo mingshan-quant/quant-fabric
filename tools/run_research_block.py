@@ -5,7 +5,12 @@ every hour; each call leaves hash-bound receipts and machine counts in --state a
 
 Block = (generator, window, pool). Generators: "xs_grid" (research_batch.batch on vec_panel_screen.default_grid)
 and "alpha:<family>" (one template family), or an explicitly requested "grammar:<family>:<shard>"
-(one frozen slice of up to 100 expressions in the same alpha factory). Windows are the whole calendar
+(one frozen slice of up to 100 expressions in the same alpha factory). A finite inclusive range such as
+"grammar:volume_price:0..2999" opens one page per declaration at a time through the same block journal.
+The optional, bounded grammar_pages.json checkpoint can be discarded. Its checked ledger prefix,
+research settings, grammar source and PIT fingerprints protect resume. Range summaries count observed
+scientific identities across recorded coordinate versions, while remaining counts materialized work.
+Shared input prerequisites park a range until evidence changes. Windows are the whole calendar
 quarters of research_batch.quarters inside the hour-floored [--start, --end); pools are declared lists. A
 clipped quarter is left out unless --partial-quarters: its id moves with --end, so a resident caller with a
 sliding end would screen the same quarter again every hour and count it as new. block_id = sha256 of the
@@ -76,14 +81,18 @@ rank_pool's pilot order; both decision receipts are printed. The default success
 own family null (--steer-on family_beats: BEATS, uncorrected across blocks), for ordering alone, never for
 the hand-off list: the BY set is nearly always empty, so by_survivor would leave the order to cost alone.
 The one addition to rank_pool is the
-exploration floor: a family holding fewer than --explore-floor * n of the first n blocks (default 0.15 /
-families) is served before the ranking continues. Inside a family, newest window first.
+exploration floor: across calls, a runnable family owed its share of actual attempts (default 0.15 /
+families) is served before the ranking continues. Counts are rebuilt from blocks.jsonl for currently
+runnable scientific settings, ignoring page/coordinate versions and draw-only variants. WAIT and ERROR
+consume an attempt, never successful-research credit; planned, budget-skipped and dry-run blocks do not.
+The greatest deficit is served first, tied by the original ranking. Inside a family, newest window first.
 An interrupted attempt has no recoverable process clock. Its arm remains on pilot while that cost gap is
 unresolved; a later successful retry cannot turn the missing cost into zero. The retry uses the existing
 error budget and preserves the original scientific family and its first screened plan.
 """
 
 import argparse
+from functools import partial
 import fcntl
 import json
 import os
@@ -158,6 +167,125 @@ def expressions(generator):
     if generator not in all_generators():
         raise ValueError("block_generator_unknown:" + generator)
     return [a for a in A.enumerate_expressions() if "alpha:" + a.family == generator]
+
+
+def grammar_ranges(generators):
+    """Keep finite range declarations compact; single pages retain their original identity."""
+    explicit, ranges = [], {}
+    number = r"(0|[1-9][0-9]*)"
+    for g in dict.fromkeys(generators):
+        if ".." not in g:
+            explicit.append(g)
+            continue
+        match = re.fullmatch(r"grammar:([a-z_]+):" + number + r"\.\." + number, g)
+        if not match or match[1] not in A.FAMILIES:
+            raise ValueError("block_generator_unknown:" + g)
+        import alpha_grammar as grammar
+        family, first, last = match.groups()
+        total = grammar.count(family)
+        limit = str((total - 1) // GRAMMAR_SHARD_SIZE)
+        if not total or (len(first), first) > (len(last), last) or (len(last), last) > (len(limit), limit):
+            raise ValueError("block_grammar_range_invalid:" + g)
+        ranges[g] = (family, int(first), int(last))
+    return explicit, ranges
+
+
+def grammar_context(spec):
+    """Match recorded scientific settings across page numbers and coordinate versions."""
+    context = {k: v for k, v in spec.items() if k not in ("generator", "params", "draws")}
+    context["params"] = {k: v for k, v in spec["params"].items() if k != "coordinates_sha256"}
+    return _sha(context)
+
+
+def range_pages(state, ranges, build, lines, index, reserved, retries):
+    """The sidecar caches a checked prefix. Loss or changed evidence replays the original ledger."""
+    import alpha_grammar as grammar
+    path = state / "grammar_pages.json"
+    try:
+        saved = json.loads(path.read_bytes())
+        old = saved["pages"]
+        n = saved["rows"]
+        anchor = _sha(lines[n - 1]) if type(n) is int and 0 < n <= len(lines) else None
+        if (type(n) is not int or not 0 < n <= len(lines) or anchor != saved["anchor"]
+                or _sha(old) != saved["pages_sha256"] or type(old) is not dict):
+            old = {}
+    except (FileNotFoundError, ValueError, TypeError, KeyError):
+        old = {}
+    # A page number may represent different expressions after a grammar release.
+    source = [P.digest(Path(m.__file__).read_bytes()) for m in (grammar, A)]
+    pages, materialized, observed = {}, {}, set()
+    decoded = {}
+    def build_page(name):
+        if name not in decoded:
+            decoded[name] = build([name])
+        return decoded[name]
+
+    history = {}
+    for test_id, row in family_results(lines).items():
+        name = row["spec"]["generator"]
+        if name.startswith("grammar:"):
+            arm, number = name.rsplit(":", 1)
+            history.setdefault(arm, []).append((int(number), grammar_context(row["spec"]), test_id, row))
+    for declaration, (family, first, last) in ranges.items():
+        arm = "grammar:" + family
+        seed = build_page(arm + ":" + str(first))
+        checks = {grammar_context(b["spec"]): inputs_of(index, b["spec"], reserved) for b in seed}
+        records = [(n, ctx, test_id, row) for n, ctx, test_id, row in history.get(arm, ())
+                   if first <= n <= last and ctx in checks]
+        observed.update(test_id for _, _, test_id, _ in records)
+        key = _sha([declaration, source, retries, [b["block_id"] for b in seed]])
+        inputs = _sha({ctx: check[0] for ctx, check in checks.items()})
+        preblocked = all(reason in {"UNCOVERED", "SYMBOLS", "POOL_BELOW_MIN_N"} for _, reason, _ in checks.values())
+        cached = old.get(key, {})
+        cursor = cached.get("next") if isinstance(cached, dict) else None
+        if type(cursor) is not int or not first <= cursor <= last + 1:
+            cursor = first
+        elif cached.get("inputs") != inputs:
+            # A changed PIT snapshot only reopens observed WAITs. A completed fixed
+            # window does not restart its range for unrelated acquisition revisions.
+            for n, ctx, _, row in records:
+                if n < cursor and row["status"] == "WAIT":
+                    fp = checks[ctx][0]
+                    if row["wait_reason"] == "VERDICT_UNKNOWN":
+                        fp = _null_result_fingerprint(fp)
+                    if fp != row["input_fingerprint"]:
+                        cursor = n
+        group = [] if cursor > last else build_page(arm + ":" + str(cursor))
+        pages[key] = dict(inputs=inputs, next=cursor, last=last, group=group, preblocked=preblocked)
+        materialized.update((b["block_id"], b) for b in group)
+    return pages, list(materialized.values()), observed, old
+
+
+def finish_ranges(state, pages, old, remaining, lines, dry_run):
+    untried = {family_test_id(b["spec"]) for b in remaining}
+    progress, more, available, parked = False, False, False, 0
+    # Retain the active declarations and at most one inactive slot per known grammar
+    # family. The look-aside cache is disposable; it never contributes an attempt.
+    recent = sorted((k for k in old if k not in pages and isinstance(old[k], dict)
+                     and type(old[k].get("used")) is int), key=lambda k: old[k]["used"], reverse=True)
+    cache = {k: old[k] for k in recent[:len(A.FAMILIES)]}
+    used = 1 + max((v["used"] for v in cache.values()), default=0)
+    for key, page in pages.items():
+        pos = page["next"]
+        finished = page["group"] and all(family_test_id(b["spec"]) not in untried for b in page["group"])
+        blocked = bool(finished and page["preblocked"])
+        if blocked:
+            # inputs_of is checked before any expression runs. Every later page has
+            # the exact same prerequisite, so keep the witnessed block until it changes.
+            parked += 1
+        elif finished:
+            pos += 1
+            progress = True
+        unopened = bool(page["group"]) and page["next"] < page["last"]
+        more |= unopened
+        available |= unopened and not blocked
+        cache[key] = dict(next=pos, inputs=page["inputs"], used=used)
+    if lines and not dry_run:
+        P.atomic(state / "grammar_pages.json", dict(pages=cache, pages_sha256=_sha(cache),
+                                                   rows=len(lines), anchor=_sha(lines[-1])))
+    return dict(unopened_pages_remain=more, continuation_available=available, parked_ranges=parked,
+                frontier_advanced=progress,
+                materialized_pages=len({p["group"][0]["spec"]["generator"] for p in pages.values() if p["group"]}))
 
 
 def whole_quarter(lo, hi):
@@ -732,45 +860,73 @@ def rank_families(lines, generators, seed=None, steer="by_survivor"):
     return order, posterior, decisions
 
 
-def interleave(queues, ranking, share):
-    """Ranking order with the exploration floor: a family holding fewer than share * n of the first n blocks
-    is owed one and is served before the ranking continues."""
+def interleave(queues, ranking, share, given=None, defer=None):
+    """Project an order from actual prior attempts; unexecuted queue entries never persist as grants."""
     queues = {f: list(q) for f, q in queues.items() if q}
-    out, given = [], Counter()
+    given = Counter({f: (given or {}).get(f, 0) for f in queues})
+    total, out = sum(given.values()), []
     while queues:
         live = [f for f in ranking if f in queues]
-        owed = [f for f in live if given[f] < share * (len(out) + 1)]
-        f = (owed or live)[0]
+        if not out and defer in live and len(live) > 1:
+            live = [f for f in live if f != defer]
+        owed = [f for f in live if given[f] < share * (total + 1)]
+        f = max(owed, key=lambda f: share * (total + 1) - given[f]) if owed else live[0]
         out.append(queues[f].pop(0))
         given[f] += 1
+        total += 1
         if not queues[f]:
             del queues[f]
     return out
 
 
-def plan(blocks, lines, index, reserved, a):
+def attempted_families(lines, blocks):
+    """Exploration opportunities, not wins; recover solely from actual original journal attempts."""
+    contexts = {(allocation_arm(b["spec"]["generator"]), grammar_context(b["spec"])) for b in blocks}
+    return Counter(arm for row in lines
+                   if (arm := allocation_arm(row["spec"]["generator"]), grammar_context(row["spec"])) in contexts)
+
+
+def plan(blocks, lines, index, reserved, a, *, generators=None, defer_wait=False):
     """(blocks to attempt, in order; the steering record for the summary), as of the start of the call."""
-    generators = list(dict.fromkeys(allocation_arm(b["spec"]["generator"]) for b in blocks))
+    if generators is None:
+        generators = list(dict.fromkeys(allocation_arm(b["spec"]["generator"]) for b in blocks))
     order, posterior, decisions = rank_families(lines, generators, steer=a.steer_on)
     share = a.explore_floor if a.explore_floor is not None else 0.15 / len(generators)
     todo = runnable(blocks, lines, index, reserved, a.max_error_retries)
-    queue = interleave({g: [b for b in todo if allocation_arm(b["spec"]["generator"]) == g] for g in generators}, order, share)
+    deferred = None
+    if defer_wait and lines and lines[-1]["status"] == "WAIT":
+        held = allocation_arm(lines[-1]["spec"]["generator"])
+        same_scope = any(allocation_arm(b["spec"]["generator"]) == held
+                         and grammar_context(b["spec"]) == grammar_context(lines[-1]["spec"]) for b in todo)
+        if same_scope and held in order and any(allocation_arm(b["spec"]["generator"]) != held for b in todo):
+            order = [g for g in order if g != held] + [held]
+            deferred = held
+    given = attempted_families(lines, todo)
+    queue = interleave({g: [b for b in todo if allocation_arm(b["spec"]["generator"]) == g] for g in generators},
+                       order, share, given, deferred)
     return queue, dict(family_order=order, family_posteriors=posterior, explore_floor_share_per_family=share,
+                       exploration_actual_attempts=dict(given),
+                       exploration_basis="ORIGINAL_ATTEMPTS_FOR_CURRENT_RUNNABLE_SCIENTIFIC_SETTINGS",
+                       **({"one_turn_wait_deferral": deferred} if deferred else {}),
                        steer_on=a.steer_on,
                        allocation=dict(module="core/producer/research_allocation.py", decisions=decisions))
 
 
-def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
+def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop, *, observed=None):
     results = family_results(lines)
     requested = {family_test_id(b["spec"]) for b in blocks}
+    requested.update(observed or ())
     mine = [row for key, row in results.items() if key in requested]
     inside, m = by_survivors(results)
     total = lambda rows, key: sum(x["counts"][key] for x in rows)
     recent = [x for x in lines if P.clock(x["finished_utc"]) >= time.time() * 1000 - DAY]
     windows = {tuple(b["spec"]["window"]) for b in blocks}
+    if observed is not None:
+        windows.update(tuple(b["spec"]["window"]) for b in mine)
     ids = state / "ids.txt"
     return dict(
-        schema=SCHEMA, **B.SCOPE, status="DRY_RUN" if a.dry_run else "RAN", stop=stop, blocks_total=len(blocks),
+        schema=SCHEMA, **B.SCOPE, status="DRY_RUN" if a.dry_run else "RAN", stop=stop,
+        blocks_total=len(requested) if observed is not None else len(blocks),
         # a window that is not a whole calendar quarter moves with --end: a sliding --end mints new blocks
         windows=dict(total=len(windows), whole_quarters=sum(whole_quarter(P.clock(lo), P.clock(hi))
                                                             for lo, hi in windows),
@@ -795,7 +951,7 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
         order_planned=len(queue), wall_seconds=round(_clock() - t0, 3), **steer)
 
 
-def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=None):
+def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=None, ranges=None, build=None):
     t0 = _clock() if started_at is None else started_at
     lines = read_jsonl(state / "blocks.jsonl")
     if a.dry_run:
@@ -809,7 +965,12 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
         raise ValueError("block_state_funding_basis_changed")
     if exact_settlements is not None:
         index.update(exact_settlements=exact_settlements, exact_settlement_index_sha256=P.digest(exact_settlements))
-    queue, steer = plan(blocks, lines, index, reserved, a)
+    observed = None
+    if ranges:
+        pages, frontier, observed, old = range_pages(state, ranges, build, lines, index, reserved, a.max_error_retries)
+        blocks = list({b["block_id"]: b for b in blocks + frontier}.values())
+    arms = list(dict.fromkeys(allocation_arm(g) for g in a.generators)) if ranges else None
+    queue, steer = plan(blocks, lines, index, reserved, a, generators=arms, defer_wait=bool(ranges))
     ran, listed, stop = [], 0, "DRY_RUN" if a.dry_run else "QUEUE_EMPTY"
     credited = credited_ids(state, lines)
     if not a.dry_run:
@@ -845,8 +1006,14 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=N
         lines.append(line)
         ran.append(line)
         listed += new
-    left = len(runnable(blocks, lines, index, reserved, a.max_error_retries))
-    return summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop)
+    remaining = runnable(blocks, lines, index, reserved, a.max_error_retries)
+    out = summary(a, state, blocks, lines, ran, listed, queue, steer, len(remaining), t0, stop, observed=observed)
+    if ranges:
+        supply = out["grammar_supply"] = finish_ranges(state, pages, old, remaining, lines, a.dry_run)
+        supply["observed_scope"] = "REQUESTED_WINDOWS_POOLS_AND_SCIENTIFIC_SETTINGS_ALL_RECORDED_COORDINATE_VERSIONS"
+        if supply["continuation_available"]:
+            out.update(exhausted=False, supply_exhausted_at_utc=None)
+    return out
 
 
 def verify(state):
@@ -903,7 +1070,7 @@ def main(argv=None):
     p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
     p.add_argument("--exact-settlements", help="pinned exact funding mark index, as in panel_from_pit")
-    p.add_argument("--generators", nargs="+", help="also accepts grammar:<family>:<zero-based shard>; default: " + " ".join(all_generators()))
+    p.add_argument("--generators", nargs="+", help="also accepts grammar:<family>:<page> or <first>..<last> (inclusive); default: " + " ".join(all_generators()))
     for name, kind, default in (("--fee-bps", float, 5.0), ("--capital", float, 600.0), ("--min-n", int, 30),
                                 ("--draws", int, 199), ("--confirm-draws", int, 9999),
                                 ("--budget-seconds", float, 3000.0), ("--max-blocks", int, None),
@@ -911,7 +1078,7 @@ def main(argv=None):
         p.add_argument(name, type=kind, default=default)
     p.add_argument("--warmup-hours", type=int, help="default: the full grid lookback (xs_grid), 744 (alpha)")
     p.add_argument("--workers", type=int, default=1, help="passed to research_batch.batch (one family per block)")
-    p.add_argument("--explore-floor", type=float, help="share of a call owed to each family (default 0.15 / families)")
+    p.add_argument("--explore-floor", type=float, help="cumulative actual-attempt share owed to each runnable family (default 0.15 / families)")
     p.add_argument("--steer-on", choices=sorted(CRITERION), default="family_beats",
                    help="success when ranking families (ordering only; the hand-off list always uses BY)")
     p.add_argument("--partial-quarters", action="store_true",
@@ -933,14 +1100,17 @@ def main(argv=None):
     exact = Path(a.exact_settlements).read_bytes() if a.exact_settlements else None
     started_at = _clock()  # Coordinate enumeration, including building the grammar table, spends this call's budget.
     try:
-        blocks = enumerate_blocks(a.generators or all_generators(), P.clock(a.start), P.clock(a.end), pools,
+        explicit, ranges = grammar_ranges(a.generators or all_generators())
+        build = partial(enumerate_blocks, start_ms=P.clock(a.start), end_ms=P.clock(a.end), pools=pools,
                                   fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
                                   confirm=a.confirm_draws, warmup=a.warmup_hours,
                                   partial_quarters=a.partial_quarters, require_exact_marks=exact is not None)
+        blocks = build(explicit)
     except ValueError as e:                                  # a declared input the runner cannot enumerate
         raise SystemExit(str(e))
     if a.dry_run:
-        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact, started_at=started_at)))
+        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact, started_at=started_at,
+                                  ranges=ranges, build=build)))
         return 0
     (state / "receipts").mkdir(parents=True, exist_ok=True)
     with open(state / ".lock", "a") as lock:
@@ -949,7 +1119,8 @@ def main(argv=None):
         except BlockingIOError:
             print(json.dumps(dict(schema=SCHEMA, **B.SCOPE, status="BUSY", run_this_call=0)))
             return BUSY
-        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact, started_at=started_at)))
+        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact, started_at=started_at,
+                                  ranges=ranges, build=build)))
     return 0
 
 
