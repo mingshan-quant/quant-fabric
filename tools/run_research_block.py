@@ -4,10 +4,13 @@ Research only, coarse tier; no qualification, never touches live or the native l
 every hour; each call leaves hash-bound receipts and machine counts in --state and prints one summary.
 
 Block = (generator, window, pool). Generators: "xs_grid" (research_batch.batch on vec_panel_screen.default_grid)
-and "alpha:<family>" (alpha_factory.factory on that template family alone). Windows are research_batch.quarters
-over the hour-floored [--start, --end); pools are declared lists. block_id = sha256 of the canonical spec
-(generator, window, sorted pool, fee, capital, min_n, warmup, draws policy, sha256 of the generator's
-coordinate list, tool schemas): a changed grid, template list, warmup or draw count is a different block.
+and "alpha:<family>" (alpha_factory.factory on that template family alone). Windows are the whole calendar
+quarters of research_batch.quarters inside the hour-floored [--start, --end); pools are declared lists. A
+clipped quarter is left out unless --partial-quarters: its id moves with --end, so a resident caller with a
+sliding end would screen the same quarter again every hour and count it as new. block_id = sha256 of the
+canonical spec (generator, window, sorted pool, fee, capital, min_n, warmup, draws policy, execution model,
+sha256 of the generator's coordinate list, tool schemas): a changed grid, template list, warmup, draw count
+or vec_panel_screen.EXECUTION_MODEL is a different block.
 
 State (receipts by temp file + fsync + rename, appends under an exclusive flock; one runner at a time through
 .lock, a second invocation prints status BUSY and exits 75):
@@ -28,12 +31,18 @@ start of the call. A task that is neither ACQUIRED nor MISSING makes the block w
 loading; MISSING is final and left to the tools (those hours stay unknown).
 
 Multiple testing: each block is one family null of its tool (fixed draws; early NOT only when no draw can be
-UNKNOWN, reported by its lower bound, which is above alpha). Across blocks: Benjamini-Yekutieli
+UNKNOWN, reported by its lower bound, which is above alpha). Two stages: --draws decides cheaply; a BEATS is
+drawn again with --confirm-draws and another seed, and that second p and verdict stand (first stage kept in
+the receipt). The reported p stays a valid p-value: P(p <= t) is at most P(second p <= t) below alpha and
+at most P(first p <= t) from alpha up. Without the second stage the smallest p, 1/(draws+1), cannot pass the
+first rank once a handful of blocks exist (199 draws: five), and the hand-off list would stay empty whatever
+the data say. Across blocks: Benjamini-Yekutieli
 (research_batch.bh) over every screened block of the state, recomputed whenever a block finishes. A block
 inside the set and not yet listed is appended to survivors.jsonl; a later, stricter level never deletes a
 line, so the summary gives survivors_listed beside survivors_current_level, and counts.survivors_fdr on a
-line is the block's standing when it finished. fdr.power tells whether the smallest Monte-Carlo p,
-1/(draws+1), can still pass rank 1 at the current m; without that power zero survivors is no negative result.
+line is the block's standing when it finished. fdr.power tells whether the smallest confirmed p,
+1/(confirm draws+1), can still pass rank 1 at the current m (9,999 draws: up to 97 screened blocks); without
+that power zero survivors is no negative result, and min_draws_for_one is the count that restores it.
 
 independent_clusters: xs_grid takes research_batch's batch_window_clusters (realized weekly PnL); an alpha
 block counts the accepted expressions (alpha_factory's rank-correlation filter) among its effective
@@ -44,9 +53,10 @@ Arms = generators, cpu_seconds_per_unit = wall seconds of all attempts / DONE bl
 block's last line (DONE -> COMPLETE with survived = inside the current BY set and opportunity_count =
 independent_clusters, WAIT -> PENDING, ERROR -> INFRA_FAILED); seed = lines in blocks.jsonl; as_of = the
 latest finished_utc. cost_thompson ranks the measured arms; arms it blocks for an unknown cost go first, in
-rank_pool's pilot order; both decision receipts are printed. --steer-on family_beats changes only the success
-criterion to the block's own family null (BEATS, uncorrected): for ordering alone, never for the hand-off
-list; it keeps responding where the BY level has no power left. The one addition to rank_pool is the
+rank_pool's pilot order; both decision receipts are printed. The default success for ordering is the block's
+own family null (--steer-on family_beats: BEATS, uncorrected across blocks), for ordering alone, never for
+the hand-off list: the BY set is nearly always empty, so by_survivor would leave the order to cost alone.
+The one addition to rank_pool is the
 exploration floor: a family holding fewer than --explore-floor * n of the first n blocks (default 0.15 /
 families) is served before the ranking continues. Inside a family, newest window first.
 """
@@ -78,6 +88,7 @@ FACTORY = dict(rebalances=[24, 168], quantile=0.2, rho_max=0.7)
 CRITERION = dict(by_survivor="block_inside_global_by_set_alpha_0.05",
                  family_beats="block_family_null_beats_alpha_0.05")
 WORK_UNIT = "block=(generator,window,pool)"
+CLUSTERS = dict(xs_grid="WEEKLY_PNL_CLUSTERS", alpha="ACCEPTED_EXPRESSIONS", additive_across_blocks=False)
 WAITS = {"WAIT_SYMBOLS": "SYMBOLS", "WAIT_WARMUP": "WARMUP", "WAIT_POOL_BELOW_MIN_N": "POOL_BELOW_MIN_N"}
 COUNTS = ("coordinates", "effective_tests", "net_new_effective", "independent_clusters", "survivors_fdr")
 _clock = time.perf_counter
@@ -99,12 +110,25 @@ def expressions(generator):
     return [a for a in A.enumerate_expressions() if "alpha:" + a.family == generator]
 
 
-def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, min_n, draws, warmup=None):
-    """Deterministic block list: generators as given, newest window first, pools sorted."""
+def whole_quarter(lo, hi):
+    return len(B.quarters(lo - 1, hi + 1)) == 3
+
+
+def block_windows(start_ms, end_ms, partial_quarters=False):
+    """(windows to screen, clipped quarters left out) inside the hour-floored range."""
     lo, hi = int(start_ms) // HOUR * HOUR, int(end_ms) // HOUR * HOUR     # identity uses the hours the reader loads
-    windows, pools, _ = B.canonical_jobs(B.quarters(lo, hi), pools, min_n)
+    every = B.quarters(lo, hi)
+    kept = [w for w in every if partial_quarters or whole_quarter(*w)]
+    return kept, len(every) - len(kept)
+
+
+def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, min_n, draws, warmup=None,
+                     confirm=0, partial_quarters=False):
+    """Deterministic block list: generators as given, newest window first, pools sorted."""
+    windows, left_out = block_windows(start_ms, end_ms, partial_quarters)
     if not windows:
-        raise ValueError("block_window_empty_after_hour_floor")
+        raise ValueError("block_no_whole_quarter_in_range" if left_out else "block_window_empty_after_hour_floor")
+    windows, pools, _ = B.canonical_jobs(windows, pools, min_n)
     blocks = []
     for g in dict.fromkeys(generators):
         if g not in all_generators():
@@ -116,8 +140,9 @@ def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, m
             for pool in sorted(pools):
                 spec = dict(generator=g, window=[B._iso(w[0]), B._iso(w[1])], pool=list(pool), fee_bps=float(fee_bps),
                             capital=float(capital), min_n=int(min_n), warmup_hours=int(hours),
-                            draws=dict(draws=int(draws), seed=SEED, alpha=ALPHA,
+                            draws=dict(draws=int(draws), confirm=int(confirm or 0), seed=SEED, alpha=ALPHA,
                                        early_not="ONLY_WHEN_NO_DRAW_CAN_BE_UNKNOWN"),
+                            execution_model=V.EXECUTION_MODEL,
                             params=dict({} if xs else FACTORY, coordinates_sha256=_sha(cells)),
                             schemas=dict(runner=SCHEMA, tool=TOOL_SCHEMA["xs_grid" if xs else "alpha"]))
                 blocks.append(dict(block_id=_sha(spec), spec=spec))
@@ -175,13 +200,27 @@ def inputs_of(index, spec, reserved):
             dict(missing=absent, tasks_not_final=open_tasks))
 
 
-def run_xs(root, spec, reserved, workers):
-    out = B.batch(root, windows=[tuple(P.clock(x) for x in spec["window"])], pools=[spec["pool"]],
-                  reserved=reserved, warmup=spec["warmup_hours"], draws=spec["draws"]["draws"], seed=SEED,
-                  fee_bps=spec["fee_bps"], capital=spec["capital"], min_n=spec["min_n"], alpha=ALPHA, workers=workers)
+def two_stage(spec, once):
+    """once(draws, seed) -> tool output. A first-stage BEATS is drawn again with the confirm count and a fresh
+    seed; the second output stands. Returns (output, its family, the first stage or None)."""
+    d = spec["draws"]
+    out = once(d["draws"], SEED)
     fam = out["families"][0]
+    if not (fam["status"] == "SCREENED" and fam.get("verdict") == "BEATS" and d["confirm"] > d["draws"]):
+        return out, fam, None
+    first = dict(draws=d["draws"], seed=SEED, verdict="BEATS", p=fam["p"])
+    out = once(d["confirm"], SEED + 1)
+    return out, out["families"][0], first
+
+
+def run_xs(root, spec, reserved, workers):
+    out, fam, first = two_stage(spec, lambda draws, seed: B.batch(
+        root, windows=[tuple(P.clock(x) for x in spec["window"])], pools=[spec["pool"]], reserved=reserved,
+        warmup=spec["warmup_hours"], draws=draws, seed=seed, fee_bps=spec["fee_bps"], capital=spec["capital"],
+        min_n=spec["min_n"], alpha=ALPHA, workers=workers))
     best = fam.get("best")
-    return dict(tool=out, tool_status=fam["status"], verdict=fam["verdict"], p=fam["p"], p_exact=fam.get("p_exact"),
+    return dict(tool=out, first_stage=first, tool_status=fam["status"], verdict=fam["verdict"], p=fam["p"],
+                p_exact=fam.get("p_exact"),
                 coordinates=out["counts"]["coordinates"], effective_ids=out["net_new_ids"],   # seen=(): all effective
                 clusters=out["counts"]["batch_window_clusters"],
                 best=best and dict(cell=[best[k] for k in ("kind", "lookback", "skip", "rebalance", "quantile")],
@@ -202,14 +241,14 @@ def run_alpha(root, spec, reserved):
     if missing or opn.shape[0] < warmup + 2 or not ready:
         status = "WAIT_SYMBOLS" if missing else "WAIT_WARMUP"
         return dict(tool=dict(base, status=status, missing=missing), tool_status=status)
-    out = A.factory(ms, opn, close, qvol, funding, ready, start=warmup, end=opn.shape[0] - 1, cost_known=cost_known,
-                    rebalances=tuple(FACTORY["rebalances"]), q=FACTORY["quantile"], rho_max=FACTORY["rho_max"],
-                    min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"],
-                    draws=spec["draws"]["draws"], seed=SEED, alpha=ALPHA, window=spec["window"], pool=report["kept"],
-                    attempt=dict(warmup_hours=warmup, load_sha256=_sha(load)))
-    fam, ids = out["families"][0], out["effective_ids"]
+    out, fam, first = two_stage(spec, lambda draws, seed: A.factory(
+        ms, opn, close, qvol, funding, ready, start=warmup, end=opn.shape[0] - 1, cost_known=cost_known,
+        rebalances=tuple(FACTORY["rebalances"]), q=FACTORY["quantile"], rho_max=FACTORY["rho_max"],
+        min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"], draws=draws, seed=seed, alpha=ALPHA,
+        window=spec["window"], pool=report["kept"], attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
+    ids = out["effective_ids"]
     best = fam.get("best")
-    return dict(tool=dict(base, **out), tool_status=fam["status"], verdict=fam["verdict"],
+    return dict(tool=dict(base, **out), first_stage=first, tool_status=fam["status"], verdict=fam["verdict"],
                 p=fam["p"] if fam["p"] is not None else fam.get("p_low"), p_exact=fam["p"] is not None,
                 coordinates=out["counts"]["coordinates"], effective_ids=ids,
                 clusters=len({r["expr"] for r in out["rows"] if r["id"] in set(ids)}),
@@ -265,13 +304,15 @@ def commit(state, block, attempt, wall, lines):
     line = dict(block, status=status, wait_reason=reason, error=error, input_fingerprint=fp, p=None, p_exact=None,
                 best=None, verdict="UNKNOWN" if reason == "VERDICT_UNKNOWN" else None)
     receipt = dict(schema=SCHEMA + "_RECEIPT", **B.SCOPE, block_id=block["block_id"], spec=block["spec"],
-                   status=status, wait_reason=reason, error=error, input_fingerprint=fp, output=A._clean(res["tool"]))
+                   status=status, wait_reason=reason, error=error, input_fingerprint=fp,
+                   first_stage=A._clean(res.get("first_stage")), output=A._clean(res["tool"]))
     if status == "DONE":
         ids = receipt["effective_ids"] = list(res["effective_ids"])
         fresh = B.commit_new(str(state / "ids.txt"), ids)
         counts.update(coordinates=res["coordinates"], effective_tests=len(ids), net_new_effective=len(fresh),
                       independent_clusters=res["clusters"])
-        line.update(A._clean({k: res[k] for k in ("verdict", "p", "p_exact", "best")}))
+        line.update(A._clean({k: res[k] for k in ("verdict", "p", "p_exact", "best")}),
+                    confirmed=res.get("first_stage") is not None)
     path = state / "receipts" / (block["block_id"] + ".json")
     P.atomic(path, receipt)
     line.update(counts=counts, receipt_sha256=P.digest(path.read_bytes()), wall_seconds=round(wall, 3),
@@ -375,18 +416,21 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
     return dict(
         schema=SCHEMA, **B.SCOPE, status="DRY_RUN" if a.dry_run else "RAN", stop=stop, blocks_total=len(blocks),
         # a window that is not a whole calendar quarter moves with --end: a sliding --end mints new blocks
-        windows=dict(total=len(windows), whole_quarters=sum(
-            len(B.quarters(P.clock(lo) - 1, P.clock(hi) + 1)) == 3 for lo, hi in windows)),
+        windows=dict(total=len(windows), whole_quarters=sum(whole_quarter(P.clock(lo), P.clock(hi))
+                                                            for lo, hi in windows),
+                     clipped_left_out=block_windows(P.clock(a.start), P.clock(a.end), a.partial_quarters)[1]),
         done=sum(x["status"] == "DONE" for x in mine), error=sum(x["status"] == "ERROR" for x in mine),
         wait=dict(Counter(x["wait_reason"] for x in mine if x["status"] == "WAIT")),
         run_this_call=len(ran), net_new_effective_this_call=total(ran, "net_new_effective"),
         independent_clusters_this_call=total(ran, "independent_clusters"), survivors_this_call=listed,
+        confirmed_this_call=sum(bool(x.get("confirmed")) for x in ran), independent_clusters_basis=CLUSTERS,
         totals=dict({k: total(lines, k) for k in COUNTS[:4]}, attempts=len(lines), blocks_screened=m,
                     survivors_listed=len(read_jsonl(state / "survivors.jsonl")), survivors_current_level=len(inside),
                     ids_recorded=len(ids.read_text().split()) if ids.exists() else 0),
         remaining=left, exhausted=left == 0,
         supply_exhausted_at_utc=lines[-1]["finished_utc"] if left == 0 and lines else None,
-        fdr=dict(method="benjamini_yekutieli", alpha=ALPHA, m=m, power=B.fdr_power(m, a.draws, ALPHA, "by")),
+        fdr=dict(method="benjamini_yekutieli", alpha=ALPHA, m=m,
+                 power=B.fdr_power(m, max(a.draws, a.confirm_draws), ALPHA, "by")),
         rolling_24h=dict(attempts=len(recent), net_new_effective=total(recent, "net_new_effective"),
                          independent_clusters=total(recent, "independent_clusters"),
                          survivors=total(recent, "survivors_fdr")),
@@ -452,13 +496,17 @@ def main(argv=None):
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
     p.add_argument("--generators", nargs="+", help="default: " + " ".join(all_generators()))
     for name, kind, default in (("--fee-bps", float, 5.0), ("--capital", float, 600.0), ("--min-n", int, 30),
-                                ("--draws", int, 199), ("--budget-seconds", float, 3000.0), ("--max-blocks", int, None),
+                                ("--draws", int, 199), ("--confirm-draws", int, 9999),
+                                ("--budget-seconds", float, 3000.0), ("--max-blocks", int, None),
                                 ("--max-error-retries", int, 1)):
         p.add_argument(name, type=kind, default=default)
     p.add_argument("--warmup-hours", type=int, help="default: the full grid lookback (xs_grid), 744 (alpha)")
     p.add_argument("--workers", type=int, default=1, help="passed to research_batch.batch (one family per block)")
     p.add_argument("--explore-floor", type=float, help="share of a call owed to each family (default 0.15 / families)")
-    p.add_argument("--steer-on", choices=sorted(CRITERION), default="by_survivor", help="success when ranking families")
+    p.add_argument("--steer-on", choices=sorted(CRITERION), default="family_beats",
+                   help="success when ranking families (ordering only; the hand-off list always uses BY)")
+    p.add_argument("--partial-quarters", action="store_true",
+                   help="also run clipped quarters (their ids move with --end; off for resident use)")
     p.add_argument("--dry-run", action="store_true", help="print the order without running or writing")
     a = p.parse_args(argv)
     state = Path(a.state)
@@ -473,9 +521,13 @@ def main(argv=None):
     if not Path(a.runtime).is_dir() or node_research(a.runtime) is None:     # the panel_from_pit runtime check
         raise SystemExit("panel_runtime_without_research_configuration")
     reserved = research_reserved_windows(a.runtime)
-    blocks = enumerate_blocks(a.generators or all_generators(), P.clock(a.start), P.clock(a.end), pools,
-                              fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
-                              warmup=a.warmup_hours)
+    try:
+        blocks = enumerate_blocks(a.generators or all_generators(), P.clock(a.start), P.clock(a.end), pools,
+                                  fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
+                                  confirm=a.confirm_draws, warmup=a.warmup_hours,
+                                  partial_quarters=a.partial_quarters)
+    except ValueError as e:                                  # a declared input the runner cannot enumerate
+        raise SystemExit(str(e))
     if a.dry_run:
         print(json.dumps(run_call(a, state, blocks, reserved)))
         return 0

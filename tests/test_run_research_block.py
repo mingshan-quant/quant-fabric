@@ -38,27 +38,12 @@ def synthetic(generator, i, p, status="DONE", clusters=3, wall=2.0, reason=None)
                             survivors_fdr=0), wall_seconds=wall, finished_utc="2026-01-01T00:00:%02dZ" % i)
 
 
-class Source(Fixture):
-    """The shared PIT fixture with every archive built once. It builds the checksum and the body separately,
-    and a zip member carries a two-second clock: a tick in between is a pit_checksum_mismatch, the task turns
-    RETRYABLE_ERROR and its block would wait as UNCOVERED (measured: 2 of 26,501 builds)."""
-
-    def __init__(self):
-        super().__init__()
-        self.built = {}
-
-    def archive(self, key):
-        if key not in self.built:
-            self.built[key] = super().archive(key)
-        return self.built[key]
-
-
 class Runner(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
         self.tmp = Path(t.name).resolve()
-        self.root, self.state, self.src, self.reserved = self.tmp / "inputs", self.tmp / "state", Source(), {}
+        self.root, self.state, self.src, self.reserved = self.tmp / "inputs", self.tmp / "state", Fixture(), {}
         P.initialize(self.root, "2024-12-29T00:00:00Z", "2025-01-04T00:00:00Z", candle_archive="daily")
         P.discover(self.root, requests=100, read=self.src.read)
         for target, name, kw in ((C, "node_research", dict(return_value={"declared": "fixture"})),
@@ -71,10 +56,10 @@ class Runner(unittest.TestCase):
     def collect(self, **kw):
         P.collect(self.root, files=1000, read=self.src.read, **kw)
 
-    def call(self, *extra, pools=(P2,), generators=("xs_grid", "alpha:reversal"), code=0):
+    def call(self, *extra, pools=(P2,), generators=("xs_grid", "alpha:reversal"), code=0, whole=False):
         argv = ["--root", str(self.root), "--runtime", str(self.tmp), "--state", str(self.state), "--start", START,
                 "--end", END, "--generators", *generators, "--draws", "9", "--min-n", "2", "--warmup-hours", "31",
-                *extra]
+                *(() if whole else ("--partial-quarters",)), *extra]      # the fixture is five days long
         for pool in pools:
             argv += ["--pool", *pool]
         return self.main(argv, code)
@@ -106,6 +91,7 @@ class Runner(unittest.TestCase):
     def test_enumeration_is_deterministic_and_identity_ignores_pool_order_and_second_offsets(self):
         gens = R.all_generators()
         s, e = P.clock("2024-10-15T00:00:00Z"), P.clock("2025-04-01T00:00:00Z")
+        KW = dict(globals()["KW"], partial_quarters=True)
         one = R.enumerate_blocks(gens, s, e, [P3, P2], **KW)
         # research_batch.canonical_jobs refuses the one-second sliver after a quarter edge; the runner floors first
         two = R.enumerate_blocks(gens, s + 1000, e + 1000, [P2[::-1], P3[::-1], P2], **KW)
@@ -118,9 +104,13 @@ class Runner(unittest.TestCase):
                           ("xs_grid", "2024-10-15T00:00:00Z", P2), ("xs_grid", "2024-10-15T00:00:00Z", P3),
                           ("alpha:momentum", "2025-01-01T00:00:00Z", P2)])
         self.assertEqual(one[0]["block_id"], R._sha(one[0]["spec"]))
-        for change in (dict(fee_bps=7.0), dict(capital=500.0), dict(min_n=3), dict(draws=19), dict(warmup=48)):
+        for change in (dict(fee_bps=7.0), dict(capital=500.0), dict(min_n=3), dict(draws=19), dict(warmup=48),
+                       dict(confirm=99)):
             other = R.enumerate_blocks(gens, s, e, [P3, P2], **dict(KW, **change))
             self.assertFalse(set(ids) & {b["block_id"] for b in other}, change)
+        with mock.patch.object(R.V, "EXECUTION_MODEL", dict(R.V.EXECUTION_MODEL, version="another")):
+            remodel = R.enumerate_blocks(gens, s, e, [P3, P2], **KW)      # another fill model, another answer
+        self.assertFalse(set(ids) & {b["block_id"] for b in remodel})
         with mock.patch.object(R.V, "default_grid", return_value=GRID[:1]):       # another grid is another block
             regrid = R.enumerate_blocks(gens, s, e, [P3, P2], **KW)
         self.assertEqual([a["block_id"] == b["block_id"] for a, b in zip(one, regrid)], [False] * 4 + [True] * 24)
@@ -130,6 +120,26 @@ class Runner(unittest.TestCase):
             R.enumerate_blocks(gens, s, e, [P2 + P2[:1]], **KW)
         with self.assertRaisesRegex(ValueError, "block_window_empty_after_hour_floor"):
             R.enumerate_blocks(gens, s, s + 1000, [P2], **KW)
+
+    def test_only_whole_quarters_by_default_so_a_sliding_end_mints_no_block(self):
+        gens, kw = ["xs_grid"], globals()["KW"]
+        s, day = P.clock("2024-10-15T00:00:00Z"), 86_400_000
+        ends = [P.clock("2025-04-01T00:00:00Z") + k * day for k in (0, 1, 45, 90)]     # an hourly caller, later on
+        runs = [R.enumerate_blocks(gens, s, e, [P2], **kw) for e in ends]
+        self.assertEqual([[b["spec"]["window"] for b in run] for run in runs],
+                         [[["2025-01-01T00:00:00Z", "2025-04-01T00:00:00Z"]]] * 4)
+        self.assertEqual(len({b["block_id"] for run in runs for b in run}), 1)
+        closed = R.enumerate_blocks(gens, s, P.clock("2025-07-01T00:00:00Z"), [P2], **kw)   # the quarter closes
+        self.assertEqual([b["spec"]["window"][0] for b in closed], ["2025-04-01T00:00:00Z", "2025-01-01T00:00:00Z"])
+        self.assertEqual(closed[1], runs[0][0])
+        clipped = [R.enumerate_blocks(gens, s, e, [P2], partial_quarters=True, **kw) for e in ends[1:3]]
+        self.assertEqual([len(run) for run in clipped], [3, 3])
+        self.assertEqual(len({b["block_id"] for run in clipped for b in run}), 4)       # the moving one, twice
+        self.assertEqual([R.block_windows(s, e)[1] for e in ends], [1, 2, 2, 2])
+        with self.assertRaisesRegex(ValueError, "block_no_whole_quarter_in_range"):
+            R.enumerate_blocks(gens, s, P.clock("2024-12-31T00:00:00Z"), [P2], **kw)
+        with self.assertRaisesRegex(SystemExit, "block_no_whole_quarter_in_range"):
+            self.call(whole=True)                                # the five-day fixture holds no whole quarter
 
     # (b) ------------------------------------------------------------------------------------------
     def test_second_call_runs_only_the_rest_and_net_new_is_counted_once(self):
@@ -310,7 +320,11 @@ class Runner(unittest.TestCase):
         self.assertEqual((first["run_this_call"], first["survivors_this_call"], first["fdr"]["m"]), (6, 2, 6))
         self.assertEqual((first["totals"]["survivors_listed"], first["totals"]["survivors_current_level"]), (2, 2))
         self.assertEqual(first["rolling_24h"]["survivors"], 2)
-        self.assertFalse(first["fdr"]["power"]["any_can_survive"])       # 9 draws: min p 0.1, said out loud
+        self.assertTrue(first["fdr"]["power"]["any_can_survive"])        # the confirm stage: 1 / 10,000
+        with self.stub({}):
+            bare = self.call("--dry-run", "--confirm-draws", "0", generators=gens)
+        self.assertEqual((bare["fdr"]["m"], bare["fdr"]["power"]["any_can_survive"], bare["done"]),
+                         (6, False, 0))                                  # 9 draws alone: min p 0.1, said out loud
         listed = R.read_jsonl(self.state / "survivors.jsonl")
         done = {x["block_id"]: x for x in self.lines()}
         self.assertEqual({x["block_id"] for x in listed},
@@ -321,8 +335,10 @@ class Runner(unittest.TestCase):
                              ("xs_grid", 0.004, 12.5, ["mom", 2, 0, 4, 0.2], line["best"]["question_id"]))
             self.assertEqual((row["window"], row["pool"]), (line["spec"]["window"], P2))
             self.assertEqual(line["counts"]["survivors_fdr"], 1)
+        self.assertEqual((first["steer_on"], first["allocation"]["decisions"][-1]["criterion_id"]),
+                         ("family_beats", R.CRITERION["family_beats"]))      # the default, for ordering only
         with self.stub({}):
-            plan = self.call("--dry-run", pools=(P2, P3), generators=gens)
+            plan = self.call("--dry-run", "--steer-on", "by_survivor", pools=(P2, P3), generators=gens)
             post = plan["family_posteriors"]
             self.assertEqual([(post[g]["successes"], post[g]["failures"]) for g in gens], [(2, 0), (0, 2), (0, 2)])
             ranked = plan["allocation"]["decisions"][-1]
@@ -332,19 +348,55 @@ class Runner(unittest.TestCase):
             self.assertEqual([o["generator"] for o in plan["order"][:3]], plan["family_order"])
             self.assertEqual((plan["status"], plan["run_this_call"], len(plan["order"])), ("DRY_RUN", 0, 6))
             self.assertEqual(len(self.lines()), 6)                        # a dry run writes nothing
-            second = self.call(pools=(P2, P3), generators=gens)           # six more blocks, none below 0.9
+            second = self.call("--steer-on", "by_survivor", pools=(P2, P3), generators=gens)   # six more, p 0.9
         self.assertEqual([o["block_id"] for o in second["order"]], [o["block_id"] for o in plan["order"]])
         self.assertEqual((second["run_this_call"], second["survivors_this_call"], second["fdr"]["m"]), (6, 0, 12))
         self.assertEqual((second["totals"]["survivors_listed"], second["totals"]["survivors_current_level"]), (2, 0))
         self.assertEqual(R.read_jsonl(self.state / "survivors.jsonl"), listed)   # a stricter level deletes nothing
-        # the stricter level also took every success away from the default criterion; the block's own family
-        # null still tells families apart (ordering only: the hand-off list is the same file)
+        # the stricter level also took every success away from the BY criterion; the block's own family null,
+        # the default, still tells families apart (ordering only: the hand-off list is the same file)
         after = [self.call("--dry-run", "--steer-on", how, pools=(P2, P3), generators=gens)
                  for how in ("by_survivor", "family_beats")]
         self.assertEqual([[x["family_posteriors"][g]["successes"] for g in gens] for x in after],
                          [[0, 0, 0], [4, 4, 4]])                          # the stub decides BEATS everywhere
         self.assertEqual([x["allocation"]["decisions"][-1]["criterion_id"] for x in after],
                          [R.CRITERION["by_survivor"], R.CRITERION["family_beats"]])
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    def test_a_first_stage_beats_is_drawn_again_and_only_the_second_p_stands(self):
+        self.collect()
+        seen = []
+
+        def batch(root, *, windows, draws, seed, **kw):
+            seen.append((draws, seed))
+            new = P.clock("2025-01-01T00:00:00Z") == windows[0][0]
+            p = 0.04 if draws == 9 else 0.01 if new else 0.5      # both pass the first stage, one the second
+            fam = dict(status="SCREENED", verdict="BEATS" if p <= R.ALPHA else "NOT", p=p, p_exact=True,
+                       best=dict(kind="mom", lookback=2, skip=0, rebalance=4, quantile=1 / 3,
+                                 question_id="%064d" % new, net_usdt=3.0))
+            return dict(schema="QF_RESEARCH_BATCH_V2", families=[fam], net_new_ids=["%064d" % new],
+                        counts=dict(coordinates=2, batch_window_clusters=1))
+        with mock.patch.object(R.B, "batch", batch):
+            out = self.call("--confirm-draws", "99", generators=("xs_grid",))
+            self.assertEqual(seen, [(9, R.SEED), (99, R.SEED + 1)] * 2)
+            cheap = self.call("--confirm-draws", "0", generators=("xs_grid",))       # no second stage declared
+        self.assertEqual(seen[4:], [(9, R.SEED)] * 2)
+        self.assertEqual((out["run_this_call"], out["confirmed_this_call"], out["survivors_this_call"]), (2, 2, 1))
+        self.assertTrue(out["fdr"]["power"]["any_can_survive"])   # 1/100 against 0.05 / (2 * 1.5)
+        self.assertEqual((cheap["confirmed_this_call"], cheap["survivors_this_call"]), (0, 0))
+        self.assertFalse(cheap["fdr"]["power"]["any_can_survive"])
+        new, old = self.lines()[:2]
+        self.assertEqual([(x["verdict"], x["p"], x["confirmed"], x["counts"]["survivors_fdr"]) for x in (new, old)],
+                         [("BEATS", 0.01, True, 1), ("NOT", 0.5, True, 0)])
+        self.assertEqual([x["verdict"] for x in self.lines()[2:]], ["BEATS", "BEATS"])   # unconfirmed: p 0.04
+        self.assertEqual([x["confirmed"] for x in self.lines()[2:]], [False, False])
+        receipt = json.loads((self.state / "receipts" / (new["block_id"] + ".json")).read_bytes())
+        self.assertEqual(receipt["first_stage"], dict(draws=9, seed=R.SEED, verdict="BEATS", p=0.04))
+        self.assertEqual(receipt["spec"]["draws"]["confirm"], 99)
+        self.assertEqual([row["p"] for row in R.read_jsonl(self.state / "survivors.jsonl")], [0.01])
+        once = lambda verdict: lambda draws, seed: dict(families=[dict(status="SCREENED", verdict=verdict, p=0.5)])
+        for spec, verdict in ((dict(draws=9, confirm=99), "NOT"), (dict(draws=9, confirm=9), "BEATS")):
+            self.assertIsNone(R.two_stage(dict(draws=spec), once(verdict))[2])
         self.assertEqual(self.verify()["status"], "VERIFIED")
 
     # (f) ------------------------------------------------------------------------------------------
@@ -402,7 +454,8 @@ class Runner(unittest.TestCase):
         self.assertEqual((first["blocks_total"], first["done"], first["wait"], first["error"]),
                          (8, 6, {"SYMBOLS": 2}, 0))
         self.assertEqual((first["remaining"], first["exhausted"], first["stop"]), (0, True, "QUEUE_EMPTY"))
-        self.assertEqual(first["windows"], dict(total=2, whole_quarters=0))
+        self.assertEqual(first["windows"], dict(total=2, whole_quarters=0, clipped_left_out=0))
+        self.assertEqual(first["independent_clusters_basis"]["additive_across_blocks"], False)
         waits = [x for x in self.lines() if x["status"] == "WAIT"]
         self.assertEqual({(x["spec"]["generator"], x["spec"]["window"][0], tuple(x["spec"]["pool"])) for x in waits},
                          {(g, "2024-12-30T07:00:00Z", tuple(P3)) for g in ("xs_grid", "alpha:reversal")})

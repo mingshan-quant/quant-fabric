@@ -66,7 +66,10 @@ class Fixture:
                 "taker_buy_volume,taker_buy_quote_volume,ignore")
         s = io.BytesIO()
         with zipfile.ZipFile(s, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr(Path(key).name.removesuffix(".zip") + ".csv", head + "\n" + "\n".join(rows) + ("\n" if rows else ""))
+            # a fixed member time: the reader fetches the checksum and the body separately, and the zip clock
+            # ticks every two seconds, so "now" made the two builds differ in 2 of 26,501 (pit_checksum_mismatch)
+            member = zipfile.ZipInfo(Path(key).name.removesuffix(".zip") + ".csv", date_time=(2025, 1, 1, 0, 0, 0))
+            z.writestr(member, head + "\n" + "\n".join(rows) + ("\n" if rows else ""), zipfile.ZIP_DEFLATED)
         return s.getvalue()
 
 
