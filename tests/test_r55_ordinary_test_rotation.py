@@ -631,8 +631,15 @@ class AutomaticTurnover(unittest.TestCase):
         supervisor,record,following,observed,before,command,feedback=values
         record.update(mode='LIVE',expires_at='2026-11-05T00:00:00Z')
         following.update(mode='LIVE',pairs=['ETH/USDT:USDT','SOL/USDT:USDT'])
+        scope=dict(environment='LIVE',exchange='binance',account_id='fixture',
+                   credentials_file='UNOPENED',credentials_identity={},live_switch_file='fixture-switch',
+                   source_commit='d'*40,signal_ttl_seconds=60)
+        for run in (record,following):run['account_gate_scope'].update(scope)
         observed['native_snapshot'].update(completed_rounds=0,snapshot_sha256='a'*64)
         self.live_deployment()
+        switch=self.root/'09_configs/research_executor_v1/live_switch.json'
+        switch.write_bytes(canonical(dict(schema_version=1,enabled=True,manage_existing=True,phase='ON',
+            source_commit=scope['source_commit'],package_sha256=record['package_sha256'],run_id=record['run_id'])))
         with self.c.connect()as c:c.execute('CREATE TABLE account_gate_intents(scope TEXT,state TEXT)')
         root=NS(gate=NS(scope='fixture',tx=self.c.connect))
         def venue_update(snapshot,control,*args,**kwargs):
@@ -657,6 +664,24 @@ class AutomaticTurnover(unittest.TestCase):
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+
+    def test_live_cutover_requires_same_financial_authority_before_stop(self):
+        from executor.position_policy import dynamic_policy
+
+        values,root,sync=self.live_rotation_fixture()
+        supervisor,record,following,observed,before,command,feedback=values
+        switch=self.root/'09_configs/research_executor_v1/live_switch.json'
+        prior=json.loads(switch.read_bytes())
+        switch.write_bytes(canonical(dict(prior,source_commit='f'*40)))
+        self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        path=self.T.transition_path(self.root)
+        self.assertIn('live_rotation_source',json.loads(path.read_bytes())['rejected'][following['package_sha256']])
+        switch.write_bytes(canonical(prior))
+        following['account_gate_scope']['account_policy']=dynamic_policy()
+        self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        self.assertIn('live_account_policy_changed',json.loads(path.read_bytes())['rejected'][following['package_sha256']])
+        self.assertEqual(self.cfg.read_bytes(),before)
+        command.assert_not_called();root.update.assert_not_called();feedback.assert_not_called();sync.assert_not_called()
 
 
     def market_network_fixture(self, supervisor, record, current):

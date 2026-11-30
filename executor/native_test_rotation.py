@@ -294,6 +294,13 @@ def transition_path(directory):
     return Path(directory)/'native_test_rotation.json'
 
 
+def _live_selection_switch(controller, record):
+    switch = controller.state()
+    need(switch['manage_existing'] and switch.get('source_commit') == record['account_gate_scope']['source_commit'],
+         'live_rotation_source')
+    return switch
+
+
 def sync_live_selection(consumer,digest):
     from executor import freqtrade_native_supervisor as N
     if N.EXECUTION_ENVIRONMENT!='LIVE':return
@@ -304,8 +311,7 @@ def sync_live_selection(consumer,digest):
         with consumer.connect()as c:
             row=c.execute('SELECT record FROM runs WHERE digest=?',(digest,)).fetchone()
         need(row is not None,'live_selected_record_missing')
-        following=json.loads(row[0]);switch=controller.state()
-        need(switch['manage_existing']and switch.get('source_commit')==following['account_gate_scope']['source_commit'],'live_rotation_source')
+        following=json.loads(row[0]);switch=_live_selection_switch(controller,following)
         switch.update(package_sha256=digest,run_id=following['run_id'])
         update(controller.switch,switch);controller.worker_switch(switch)
 
@@ -754,13 +760,25 @@ def consider(supervisor, record, observed, *, now=None):
         if not live:need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
         else:
             from executor.live_account_v1 import LiveAccountRoot
+            from executor.live_ctl import Controller
+            from executor.position_policy import policy_for
             account=LiveAccountRoot(supervisor.consumer,record,worker_uid=supervisor.limits.uid)
             with account.gate.tx()as c:
                 need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
             # Leave the predecessor running if the verified successor cannot
             # stay eligible through the existing stop and reconciliation budget.
-            commit_by = datetime.now(timezone.utc) + timedelta(seconds=stop_timeout + 30)
             try:
+                old_scope, next_scope = (item['account_gate_scope'] for item in (record, following))
+                scope_fields = ('environment', 'exchange', 'account_id', 'credentials_file',
+                                'credentials_identity', 'live_switch_file', 'source_commit')
+                need(all(old_scope[key] == next_scope[key] for key in scope_fields),
+                     'live_account_scope_changed')
+                need(policy_for(old_scope) == policy_for(next_scope), 'live_account_policy_changed')
+                switch = _live_selection_switch(Controller(root=N.ROOT), following)
+                need(switch.get('run_id') == record['run_id'] and
+                     switch.get('package_sha256') == record['package_sha256'],
+                     'live_rotation_switch_predecessor_changed')
+                commit_by = datetime.now(timezone.utc) + timedelta(seconds=stop_timeout + 30)
                 supervisor.consumer.check_live_selection(following['package_sha256'], now=commit_by,
                                                           predecessor=record['package_sha256'])
             except ContractError as error:
