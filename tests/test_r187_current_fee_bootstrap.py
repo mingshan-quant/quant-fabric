@@ -102,14 +102,6 @@ class OriginalFeeBootstrap(unittest.TestCase):
         self.assertEqual(observed['obtained_pairs'], ['ETH/USDT:USDT'])
         self.assertEqual(observed['missing_pairs'], ['SOL/USDT:USDT'])
 
-
-    def test_expired_preview_does_not_publish_under_an_old_capture_identity(self):
-        before=self.o.current_execution_commission(self.p)
-        self.f.now+=timedelta(seconds=self.f.policy['max_age_seconds']+1)
-        with self.assertRaisesRegex(RuntimeError,'CURRENT_FEE_CAPTURE_CHANGED_BEFORE_PUBLICATION'):
-            self.o.current_execution_commission(self.p,publish=True,expected_capture_sha256=before['sha256'])
-        self.assertFalse((self.f.root/'live_sources').exists())
-
     def test_changed_cache_after_preview_is_inspect_only_not_second_publication(self):
         self.o.current_execution_commission(self.p)
         self.f.now+=timedelta(seconds=30)

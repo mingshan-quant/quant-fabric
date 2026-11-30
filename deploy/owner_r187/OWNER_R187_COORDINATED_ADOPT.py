@@ -545,8 +545,12 @@ def adopt(*,continuation=False):
             elif refresh is not None:
                 confirmed_refresh_fee(refresh,hold,budget_seconds=max(0,publication_until-time.monotonic()))
                 switch=original('R187_MINI_OWNER_SWITCH_DRAFT.py')
+                outbox_preimage={}
+                if pre_ready_resume:
+                    outbox_preimage['original_forward_digests']={row['digest']
+                        for row in check['forward_outbox_before']['rows']}
                 result=switch['mini_switch'](refresh['preflight'],refresh=refresh['profile'],
-                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit)
+                    hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit,**outbox_preimage)
             else:
                 result=(check['mini']if published else mini['repair'](check['mini'],emit=emit)if continuation else
                     mini['mini_switch'](check['mini'],hub_paused_original=raw,confirmed_hub_pause_sha256=sha(raw),emit=emit))

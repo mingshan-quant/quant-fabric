@@ -300,7 +300,39 @@ def mini_preflight(*, refresh=None):
         public=public,current=current,old_container_id=OLD_ID,new_container_id=NEW_ID,new_config_sha256=NEW_CONFIG_SHA,
         target_model_sha256=sha(model),target_policy_sha256=sha(policy))
 
-def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=print,refresh=None):
+CHECK_STOPPED_FORWARD_OUTBOX=r'''from pathlib import Path
+import json,re,sys
+expected=set(json.load(sys.stdin))
+for p in Path('/outbox').iterdir():
+    if not p.match('research-01-forward-*.queued'):
+        continue
+    if p.is_symlink() or not p.is_file():
+        raise ValueError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+    digest=json.loads(p.read_bytes())['manifest_sha256']
+    if not re.fullmatch('[0-9a-f]{64}',digest) or digest not in expected:
+        raise ValueError('CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT')
+print('ORIGINAL_FORWARD_OUTBOX_UNCHANGED')
+'''
+
+
+def check_stopped_forward_outbox(cfg,original_digests):
+    target='/qf/runtime/outbox'
+    subpath=cfg['mount_subpaths'][target]
+    need(cfg['mount_contract'][target]==[DATA_VOLUME,True]
+         and re.fullmatch('[a-zA-Z0-9._/-]+',subpath) and not subpath.startswith('/')
+         and '..' not in Path(subpath).parts,'FORWARD_OUTBOX_VOLUME_IDENTITY_CHANGED')
+    rows=json.loads(call(DOCKER+['volume','inspect',DATA_VOLUME]))
+    need(len(rows)==1 and rows[0]['Name']==DATA_VOLUME,'named_volume_missing_no_auto_create')
+    mount='type=volume,src='+DATA_VOLUME+',dst=/outbox,volume-subpath='+subpath+',readonly'
+    argv=DOCKER+['run','--rm','-i','--pull','never','--network','none','--read-only',
+        '--user','1000:1000','--cap-drop','ALL','--mount',mount,
+        '--entrypoint',PYTHON,IMAGE,'-I','-B','-c',CHECK_STOPPED_FORWARD_OUTBOX]
+    out=call(argv,wire(sorted(original_digests)),20)
+    need(out.strip()==b'ORIGINAL_FORWARD_OUTBOX_UNCHANGED','CURRENT_PRE_READY_ORIGINAL_OUTBOX_UNREADABLE')
+
+
+def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=print,refresh=None,
+                original_forward_digests=None):
     """Call ONLY after coordinator validates Hub's exact paused-selection output.
 
     confirmed_hub_pause_sha256 is a Main-fixed binding to that verified output,
@@ -341,6 +373,8 @@ def mini_switch(preflight,*,hub_paused_original,confirmed_hub_pause_sha256,emit=
         stopped=inspect(OLD_ID)['State'];need(stopped['Status']=='exited'and stopped['ExitCode']==0,'old_Core_exit_not_clean_inspect')
         need(inspect(NEW_ID)['State']['Status']=='created','new_Core_started_outside_coordinator')
         phase='OLD_CORE_STOPPED';report(phase,old_state=stopped)
+        if original_forward_digests is not None:
+            check_stopped_forward_outbox(cfg,original_forward_digests)
         model,policy=target_freeze(cfg)if refresh is None else target_freeze(cfg,refresh=refresh)
         need(sha(model)==preflight['target_model_sha256'],'target_model_changed_after_precheck')
         need(sha(policy)==preflight['target_policy_sha256'],'target_policy_changed_after_precheck')

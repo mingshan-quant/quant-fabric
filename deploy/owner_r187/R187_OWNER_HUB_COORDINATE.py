@@ -844,9 +844,18 @@ def publish_current_ready(g,p0):
         g['event'](WORK,Path(CURRENT_FIRST_PUBLICATION_INTENT).stem,intent)
         intent_raw=g['read'](WORK/CURRENT_FIRST_PUBLICATION_INTENT,maximum=100000)
         ready.update(pre_ready_failure_hashes=hashes,first_publication_intent_sha256=sha(intent_raw))
-        fee=g['current_execution_commission'](p0,publish=True,expected_capture_sha256=intent['fee_sha256'])
-        need(fee['sha256']==intent['fee_sha256'] and datetime.now(timezone.utc)<until-reserve,
+        # Publish the exact complete capture made by the original frozen operator.
+        # Its public publish mode may recapture silently if that quote has expired.
+        captured=p0['_current_fee_capture']
+        need(sha(captured['raw'])==intent['fee_sha256']
+             and captured['packet']['valid_until']==fee['valid_until']
+             and datetime.now(timezone.utc)<until-reserve,
              'CURRENT_FIRST_PUBLICATION_WINDOW_OR_CAPTURE_CHANGED')
+        provider=p0['_current_fee_provider']
+        need(provider.publish(captured)=='RECEIVED','CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')
+        need(datetime.now(timezone.utc)<until-reserve,'CURRENT_PUBLICATION_WINDOW_EXHAUSTED_BEFORE_READY')
+        fee=dict(fee,state='CURRENT_EXECUTION_FEE_PUBLISHED',cache_published=True)
+        p0['public']['current_execution_commission']=fee
     ready['commission']=fee
     g['event'](WORK,Path(CURRENT_PUBLICATION_READY).stem,ready)
     ready=json.loads(g['read'](WORK/CURRENT_PUBLICATION_READY,maximum=100000))

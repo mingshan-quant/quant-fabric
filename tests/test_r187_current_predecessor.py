@@ -579,20 +579,25 @@ class CurrentPredecessor(unittest.TestCase):
     def test_first_publication_resumes_without_repeating_hold_and_later_recovers_the_same_ready(self):
         g,pin,meta,p0=self.pre_ready_resume_context()
         events=[]
-        expected='f'*64
+        raw=b'exact original fixture capture'
+        expected=self.h.sha(raw)
         now=datetime.now(timezone.utc)
         fee=dict(sha256=expected,valid_until=(now+timedelta(minutes=8)).isoformat(),
                  observed_at=now.isoformat(),reader_source_commit=meta['source_commit'])
-        def observe(p,**kwargs):
-            if kwargs.get('publish'):
-                self.assertEqual(kwargs,{'publish':True,'expected_capture_sha256':expected})
-                self.assertTrue((self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT).is_file())
-                self.assertFalse((self.h.WORK/self.h.CURRENT_PUBLICATION_READY).exists())
-                events.append('published')
-                return dict(fee,state='CURRENT_EXECUTION_FEE_PUBLISHED',cache_published=True)
-            self.assertEqual(kwargs,{'refresh':True})
+        captured={'raw':raw,'packet':{'valid_until':fee['valid_until']}}
+        def publish(value):
+            self.assertIs(value,captured)
+            self.assertTrue((self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT).is_file())
+            self.assertFalse((self.h.WORK/self.h.CURRENT_PUBLICATION_READY).exists())
+            events.append('published')
+            return 'RECEIVED'
+        def observe(p,*,publish=False,refresh=False):
+            self.assertFalse(publish)
+            self.assertTrue(refresh)
             events.append('captured')
+            p['_current_fee_capture']=captured
             return fee
+        p0['_current_fee_provider']=Mock(publish=Mock(side_effect=publish))
         g['current_execution_commission']=observe
         with patch.object(self.h,'recover_held',return_value=p0), \
              patch.object(self.h,'api_adopt')as api, \
@@ -622,9 +627,12 @@ class CurrentPredecessor(unittest.TestCase):
         g,pin,meta,p0=self.pre_ready_resume_context()
         intent=self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT
         ready=self.h.WORK/self.h.CURRENT_PUBLICATION_READY
-        full=dict(sha256='e'*64,valid_until=(datetime.now(timezone.utc)+timedelta(minutes=8)).isoformat())
+        raw=b'original fee capture before a possible failure'
+        full=dict(sha256=self.h.sha(raw),valid_until=(datetime.now(timezone.utc)+timedelta(minutes=8)).isoformat())
         quote=Mock(side_effect=RuntimeError('CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'))
         g['current_execution_commission']=quote
+        p0['_current_fee_provider']=Mock(publish=Mock(return_value='WAIT_CURRENT_SOURCE_CHANGED'))
+        p0['_current_fee_capture']={'raw':raw,'packet':{'valid_until':full['valid_until']}}
         with patch.object(self.h,'recover_held',return_value=p0):
             with self.assertRaisesRegex(RuntimeError,'CURRENT_REQUIRED_COMMISSION_PAIRS_MISSING'):
                 self.h.resume(g)
@@ -637,13 +645,39 @@ class CurrentPredecessor(unittest.TestCase):
                 self.h.resume(g)
             self.assertFalse(intent.exists())
             self.assertFalse(ready.exists())
-            quote.side_effect=[full,RuntimeError('CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT')]
+            quote.return_value=full
             with self.assertRaisesRegex(RuntimeError,'CURRENT_FEE_PUBLICATION_UNKNOWN_INSPECT'):
                 self.h.resume(g)
         self.assertTrue(intent.exists())
         self.assertFalse(ready.exists())
         with self.assertRaisesRegex(RuntimeError,'CURRENT_FIRST_PUBLICATION_RESULT_UNKNOWN_INSPECT'):
             self.h.current_held_publication(g,meta,pin)
+
+    def test_first_publication_checks_the_same_capture_and_time_after_fsync_before_cache_write(self):
+        g,_,_,p0=self.pre_ready_resume_context()
+        raw=b'original frozen capture'
+        baseline=datetime.now(timezone.utc)
+        class Clock(datetime):
+            now_at=baseline
+            @classmethod
+            def now(cls,tz=None):
+                return cls.now_at
+        fee=dict(sha256=self.h.sha(raw),valid_until=(baseline+timedelta(seconds=90)).isoformat())
+        p0['_current_fee_capture']={'raw':raw,'packet':{'valid_until':fee['valid_until']}}
+        provider=Mock()
+        p0['_current_fee_provider']=provider
+        g['current_execution_commission']=Mock(return_value=fee)
+        original_event=g['event']
+        def slow_event(*args):
+            original_event(*args)
+            Clock.now_at=baseline+timedelta(seconds=35)
+        g['event']=slow_event
+        with patch.object(self.h,'datetime',Clock):
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_FIRST_PUBLICATION_WINDOW_OR_CAPTURE_CHANGED'):
+                self.h.publish_current_ready(g,p0)
+        provider.publish.assert_not_called()
+        self.assertTrue((self.h.WORK/self.h.CURRENT_FIRST_PUBLICATION_INTENT).exists())
+        self.assertFalse((self.h.WORK/self.h.CURRENT_PUBLICATION_READY).exists())
 
     def test_mini_first_publication_rechecks_original_cold_source_local_phases_and_every_outbox_row(self):
         local=load('OWNER_R187_COORDINATED_ADOPT')
@@ -684,6 +718,57 @@ class CurrentPredecessor(unittest.TestCase):
         command=shlex.split(argv[-1])[-1]
         self.assertIn("'_EXPECTED_FIRST_PUBLICATION': True",command)
         self.assertIn(repr(pin),command)
+
+    def test_mini_rejects_a_forward_row_written_during_old_core_exit_before_any_new_write(self):
+        import base64
+        import plistlib
+        import sys
+        switch=load('R187_MINI_OWNER_SWITCH_DRAFT')
+        local=self.h.WORK
+        source,target=local/'legacy',local/'candidate'
+        target.mkdir()
+        (target/'RESIDENT_FIXED.json').write_text('{}')
+        switch.PLIST=local/'test.plist'
+        switch.PLIST.write_bytes(plistlib.dumps({'ProgramArguments':['synthetic']}))
+        original=switch.wire(dict(schema_version=1,pause_new=False,pause_upload=False))
+        paused=switch.wire(dict(schema_version=1,pause_new=True,pause_upload=False))
+        before={'state':'READONLY_MINI_PREFLIGHT_PASSED_NOT_SWITCHED',
+            'plist_sha256':switch.sha(switch.PLIST.read_bytes()),'old_started_at':'synthetic',
+            'public':{},'current':{'control':base64.b64encode(original).decode()}}
+        outbox=local/'outbox'
+        outbox.mkdir()
+        operations=[]
+        def call(argv):
+            if 'bootout' in argv:
+                operations.append('old-detached')
+            elif '--signal=TERM' in argv:
+                operations.append('late-old-write')
+                (outbox/'research-01-forward-late.queued').write_text(json.dumps({'manifest_sha256':'2'*64}))
+            else:
+                self.fail(f'unexpected live action: {argv}')
+        def verify(cfg,expected):
+            operations.append('cold-outbox-checked')
+            code=switch.CHECK_STOPPED_FORWARD_OUTBOX.replace("Path('/outbox')",f"Path({str(outbox)!r})")
+            result=subprocess.run([sys.executable,'-I','-B','-c',code],
+                input=json.dumps(sorted(expected)).encode(),capture_output=True)
+            if result.returncode:
+                raise RuntimeError(result.stderr.decode())
+        state={'control':base64.b64encode(paused).decode(),'action':'WAIT_PAUSE','active':[],
+               'input_active':False,'reservation_intent':None,'research_children':[],'locks':{}}
+        held=b'synthetic original root frame'
+        with patch.object(switch,'_switch_bindings',return_value=(source,target,'old','new','cfg','policy',None)), \
+             patch.object(switch,'mini_preflight',return_value=before), \
+             patch.object(switch,'probe',return_value=state),patch.object(switch,'control'), \
+             patch.object(switch,'call',side_effect=call), \
+             patch.object(switch,'inspect',side_effect=lambda cid:{'State':{
+                 'Status':'exited'if cid=='old'else'created','ExitCode':0,'Running':False}}), \
+             patch.object(switch,'check_stopped_forward_outbox',side_effect=verify), \
+             patch.object(switch,'target_freeze')as freeze:
+            with self.assertRaisesRegex(RuntimeError,'CURRENT_PRE_READY_ORIGINAL_OUTBOX_CHANGED_INSPECT'):
+                switch.mini_switch(before,hub_paused_original=held,confirmed_hub_pause_sha256=switch.sha(held),
+                    emit=lambda _:None,original_forward_digests={'1'*64})
+            freeze.assert_not_called()
+        self.assertEqual(operations,['old-detached','late-old-write','cold-outbox-checked'])
 
     def test_initial_local_call_passes_its_fresh_preview_hash_to_the_original_adopt(self):
         local=load('OWNER_R187_COORDINATED_ADOPT');local.OUT=self.h.WORK
