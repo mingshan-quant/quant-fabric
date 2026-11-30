@@ -86,6 +86,8 @@ import argparse
 import fcntl
 import json
 import os
+import re
+import stat
 import statistics
 import sys
 import time
@@ -273,8 +275,9 @@ def recover_attempt(state, lines):
         # a scientific failure, elapsed CPU, or an end time for the interrupted work.
         attempt = (value["input_fingerprint"], "ERROR", None, "INTERRUPTED",
                    dict(tool=dict(status="INTERRUPTED", process_cpu_seconds="UNKNOWN")))
+        staged_hash = preserve_uncommitted_receipt(state, value)
         line, _ = commit(state, {k: value[k] for k in ("block_id", "spec")}, attempt, None, lines,
-                         attempt_start=value)
+                         attempt_start=value, uncommitted_receipt_sha256=staged_hash)
         lines = lines + [line]
     else:
         list_survivors(state, lines)         # finish both append-only history and current handoff
@@ -493,6 +496,59 @@ def receipt_name(row):
     return block_id + ".json"
 
 
+def uncommitted_receipt_path(state, block_id, attempt):
+    attempt_id = attempt["attempt_id"]
+    if not all(re.fullmatch(r"[0-9a-f]{64}", value) for value in (block_id, attempt_id)):
+        raise ValueError("RECEIPT_UNCOMMITTED_IDENTITY:" + block_id)
+    return state / "receipts" / f"{block_id}.{attempt_id}.uncommitted.json"
+
+
+def read_staged_receipt(path):
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("RECEIPT_UNCOMMITTED_FILE_TYPE:" + path.name)
+    raw = path.read_bytes()
+    value = json.loads(raw)
+    if type(value) is not dict:
+        raise ValueError("RECEIPT_UNCOMMITTED_SCHEMA:" + path.name)
+    return raw, value
+
+
+def check_staged_identity(value, block_id, spec, attempt):
+    if (value.get("schema") != SCHEMA + "_RECEIPT" or value.get("block_id") != block_id
+            or value.get("spec") != spec or value.get("attempt_start") != attempt
+            or value.get("error") == "INTERRUPTED"):
+        raise ValueError("RECEIPT_UNCOMMITTED_IDENTITY:" + block_id)
+
+
+def preserve_uncommitted_receipt(state, pending):
+    """Preserve a staged result before retry can replace the rolling receipt."""
+    block_id, spec = pending["block_id"], pending["spec"]
+    attempt = {k: v for k, v in pending.items() if k != "spec"}
+    saved = uncommitted_receipt_path(state, block_id, attempt)
+    rolling = state / "receipts" / f"{block_id}.json"
+    try:
+        raw, value = read_staged_receipt(rolling)
+    except FileNotFoundError:
+        raw, value = None, {}
+    if value.get("attempt_start") != attempt:
+        raw = None
+    try:
+        saved_raw, saved_value = read_staged_receipt(saved)
+    except FileNotFoundError:
+        if raw is None:
+            return None
+        check_staged_identity(value, block_id, spec, attempt)
+        if P.canonical(value) + b"\n" != raw:
+            raise ValueError("RECEIPT_UNCOMMITTED_NONCANONICAL:" + block_id)
+        P.atomic(saved, value)
+        return P.digest(raw)
+    check_staged_identity(saved_value, block_id, spec, attempt)
+    if raw != saved_raw:
+        raise ValueError("RECEIPT_UNCOMMITTED_CHANGED:" + block_id)
+    P.sync_directory(saved.parent)
+    return P.digest(saved_raw)
+
+
 def bound_receipt_bytes(state, row):
     block_id = row["block_id"]
     try:
@@ -501,8 +557,27 @@ def bound_receipt_bytes(state, row):
         raise ValueError("RECEIPT_MISSING:" + block_id) from error
     if P.digest(raw) != row["receipt_sha256"]:
         raise ValueError("RECEIPT_SHA256_MISMATCH:" + block_id)
-    if "attempt_start" in row and json.loads(raw).get("attempt_start") != row["attempt_start"]:
-        raise ValueError("RECEIPT_ATTEMPT_MISMATCH:" + block_id)
+    if "attempt_start" in row:
+        value = json.loads(raw)
+        attempt = row["attempt_start"]
+        if value.get("attempt_start") != attempt:
+            raise ValueError("RECEIPT_ATTEMPT_MISMATCH:" + block_id)
+        staged_hash = row.get("uncommitted_receipt_sha256")
+        if value.get("uncommitted_receipt_sha256") != staged_hash:
+            raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id)
+        if staged_hash is not None:
+            if row.get("attempt_outcome") != "INTERRUPTED":
+                raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id)
+            path = uncommitted_receipt_path(state, block_id, attempt)
+            try:
+                staged_raw, staged = read_staged_receipt(path)
+            except FileNotFoundError as error:
+                raise ValueError("RECEIPT_UNCOMMITTED_MISSING:" + block_id) from error
+            except json.JSONDecodeError as error:
+                raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id) from error
+            if P.digest(staged_raw) != staged_hash:
+                raise ValueError("RECEIPT_UNCOMMITTED_BINDING:" + block_id)
+            check_staged_identity(staged, block_id, row["spec"], attempt)
     return raw
 
 
@@ -516,7 +591,8 @@ def credited_ids(state, lines):
     return out
 
 
-def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=None, attempt_start=None):
+def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=None, attempt_start=None,
+           uncommitted_receipt_sha256=None):
     """ids -> receipt -> line -> survivors -> handoff, in that order; returns (line, survivors appended).
     credited ({id: block_id}, see credited_ids) is updated in place when given."""
     fp, status, reason, error, res = attempt
@@ -545,6 +621,8 @@ def commit(state, block, attempt, wall, lines, credited=None, *, cpu_seconds=Non
         # preserve any result receipt written just before the original crash.
         name = block["block_id"] + "." + attempt_start["attempt_id"] + ".interrupted.json"
         line.update(cpu_seconds=None, attempt_outcome="INTERRUPTED", process_clock_coverage="UNKNOWN")
+        if uncommitted_receipt_sha256 is not None:
+            line["uncommitted_receipt_sha256"] = receipt["uncommitted_receipt_sha256"] = uncommitted_receipt_sha256
     path = state / "receipts" / name
     P.atomic(path, receipt)
     line.update(counts=counts, receipt_sha256=P.digest(path.read_bytes()), wall_seconds=None if wall is None else round(wall, 3),
