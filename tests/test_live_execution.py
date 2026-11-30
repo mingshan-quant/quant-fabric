@@ -197,7 +197,9 @@ class ActualVendorContract(unittest.TestCase):
         from freqtrade.configuration.load_config import load_from_files
         from executor import freqtrade_bootstrap as B
         from executor.freqtrade_consumer import config_for
-        public=config_for({'timeframe':'1h','pairs':[PAIR]},'LIVE')
+        fragment = {'timeframe': '1h', 'pairs': [PAIR], 'trading_mode': 'futures',
+                    'margin_mode': 'isolated', 'leverage_max': 1}
+        public = config_for(fragment, 'LIVE')
         credentials={'key':'SYNTHETIC_KEY','secret':'SYNTHETIC_SECRET'}
         with tempfile.TemporaryDirectory()as directory:
             source=Path(directory)/'config.json';source.write_text(json.dumps(public));before=source.read_bytes()
