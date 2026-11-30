@@ -699,7 +699,7 @@ class LiveFirstPreparation(unittest.TestCase):
             verified_holdout_decision(freeze, evaluation, native, registration, model, diagnostics, files, self.now,
                                       strategy='Frozen')
 
-    def test_historical_holdout_uses_custodied_first_exposure_for_publish_and_prepare(self):
+    def test_historical_first_exposure_declaration_cannot_publish_or_prepare_live(self):
         digest, files = self.package()
         receipt, body = install_holdout_receipt(self.consumer, digest, self.profile, files, self.now,
                                                 self.expiry, historical=True)
@@ -712,15 +712,18 @@ class LiveFirstPreparation(unittest.TestCase):
                                                evaluation_sha256=body['original_sha256'])
         self.assertFalse(receipt.exists())
         original.write_bytes(exposure)
-        proof = self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
-                                                  evaluation_sha256=body['original_sha256'])
-        self.assertEqual(proof, sha256(receipt.read_bytes()))
-        original.write_bytes(exposure + b' ')
-        with self.assertRaisesRegex(ContractError, 'live_holdout_original_changed'):
+        with self.assertRaisesRegex(ContractError, 'live_holdout_first_exposure_needs_independent_evidence'):
+            self.consumer.publish_live_holdout(digest, self.profile, now=self.now,
+                                              evaluation_sha256=body['original_sha256'])
+        self.assertFalse(receipt.exists())
+        receipt.write_bytes(canonical(body))  # A retained receipt from the preceding version.
+        with self.assertRaisesRegex(ContractError, 'live_holdout_first_exposure_needs_independent_evidence'):
             self.prepare(digest)
+        self.assertEqual(original.read_bytes(), exposure)
+        self.assertEqual(receipt.read_bytes(), canonical(body))
         self.assertFalse((self.consumer.directory / digest).exists())
-        original.write_bytes(exposure)
-        self.assertEqual(self.prepare(digest)['live_entry_admission']['receipt_sha256'], proof)
+        with self.consumer.connect() as c:
+            self.assertEqual(c.execute('SELECT count(*) FROM runs').fetchone(), (0,))
 
     def test_historical_holdout_refuses_exposure_before_registration_and_other_data(self):
         from executor.live_first_entry_v1 import holdout_registration
@@ -1040,7 +1043,7 @@ class LiveFirstPreparation(unittest.TestCase):
         (custody / 'source_pins.json').write_bytes(originals['source_pins.json'])
         export = next(raw for name, raw in originals.items() if name.endswith('.export.json'))
         metadata = next(raw for name, raw in originals.items() if name.endswith('.metadata.json'))
-        retain_trainer_originals(self.consumer.directory, os.geteuid(), {'ETH/USDT:USDT': (export, metadata)})
+        training_pin = retain_trainer_originals(self.consumer.directory, os.geteuid(), {'ETH/USDT:USDT': (export, metadata)})
         with self._live_predecessor(old, incumbent), self.consumer.connect() as c:
             original = json.loads(c.execute('SELECT record FROM runs WHERE digest=?', (old,)).fetchone()[0])
             binding = self.consumer.directory / old / 'input/binding.json'
@@ -1056,6 +1059,38 @@ class LiveFirstPreparation(unittest.TestCase):
                     c.commit()
                     with self.assertRaisesRegex(ContractError, 'live_renewal_predecessor_admission'):
                         self.consumer.plan_live_renewal(successor, self.profile, now=self.now)
+                    self.assertFalse(self.consumer.live_entry_receipt_path(successor).exists())
+
+            # Recreate receipts already issued by the previous release. Their exact bindings
+            # must still recover the incumbent but must not sponsor a new paper qualification.
+            ancestor, ancestor_files = self.package(trained=trained-35)
+            root_path, _ = install_holdout_receipt(self.consumer, ancestor, self.profile, ancestor_files,
+                                                   self.now, self.expiry, historical=True)
+            anchor = dict(package_sha256=ancestor, receipt_sha256=sha256(root_path.read_bytes()))
+            path, history = install_holdout_receipt(self.consumer, old, self.profile, files, self.now,
+                                                    self.expiry, historical=True)
+            for previous, extra in ((history, {}), (dict(history, kind=RENEWAL,
+                    decision=dict(root_holdout=anchor)), {'root_holdout': anchor})):
+                with self.subTest(historical_predecessor=previous['kind']):
+                    path.write_bytes(canonical(previous))
+                    admission = dict(original['live_entry_admission'], kind=previous['kind'],
+                                     receipt_sha256=sha256(path.read_bytes()),
+                                     original_sha256=previous['original_sha256'], **extra)
+                    record = dict(original, live_entry_admission=admission)
+                    binding.write_bytes(canonical(record))
+                    c.execute("UPDATE runs SET record=?,status='RUNNING' WHERE digest=?", (canonical(record), old))
+                    c.commit()
+                    with self.assertRaisesRegex(ContractError, 'live_holdout_first_exposure_needs_independent_evidence'):
+                        self.consumer.plan_live_renewal(successor, self.profile, now=self.now)
+                    predecessor = (old, record['run_id'], sha256(canonical(record)))
+                    with self.assertRaisesRegex(ContractError, 'live_holdout_first_exposure_needs_independent_evidence'):
+                        self.consumer.publish_live_renewal(successor, self.profile, now=self.now,
+                            expected_original_sha256=training_pin, expected_predecessor=predecessor)
+                    recovered = self.consumer.prepare(old, now=self.now + timedelta(hours=2), execution_mode='LIVE')
+                    self.assertTrue(recovered['resumed'])
+                    self.assertFalse(recovered['new_entries_allowed'])
+                    self.assertEqual(recovered['run_id'], incumbent['run_id'])
+                    self.assertEqual(path.read_bytes(), canonical(previous))
                     self.assertFalse(self.consumer.live_entry_receipt_path(successor).exists())
 
     def test_signed_rollover_uses_local_running_predecessor_and_preserves_its_identity(self):

@@ -127,7 +127,7 @@ def verify_holdout_registration(freeze_raw, registration_raw, now, *, model_raw)
 
 
 def _historical_exposure(freeze_raw, freeze, registration_raw, registered, evaluated, exposure_raw):
-    """Check independently custodied first-use evidence for this exact input."""
+    """Check the retained historical declaration and its claimed read time."""
     _need(exposure_raw is not None, 'live_holdout_exposure_missing')
     proof = strict_json(exposure_raw)
     fields = {'schema', 'freeze_sha256', 'registration_sha256', 'history_sha256', 'first_exposure_at'}
@@ -205,8 +205,9 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
         _historical_exposure(freeze_raw, freeze, registration_raw, registered, evaluated, exposure_raw)
         _need(evaluation['exposure_sha256'] == sha256(exposure_raw)
               and native['history_sha256'] == freeze['history_sha256'], 'live_holdout_exposure_binding')
-    else:
-        _need(exposure_raw is None, 'live_holdout_exposure_binding')
+        # The v1 declaration binds these bytes, but cannot attest their first read.
+        raise ContractError('live_holdout_first_exposure_needs_independent_evidence')
+    _need(exposure_raw is None, 'live_holdout_exposure_binding')
     # Known native frozen fits carry their training cutoff in the candidate.
     # Other strategies still require an independently frozen input assertion.
     try:
@@ -235,8 +236,6 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
     _need(net > 0, 'live_holdout_net_not_positive')
     decision = {**{name: freeze[name] for name in ('preregistered_at', 'start', 'end')},
                 'registration_sha256': sha256(registration_raw), 'net_usdt': format(net, 'f'), 'costs': _COSTS}
-    if historical:
-        decision['exposure_sha256'] = evaluation['exposure_sha256']
     return decision
 
 

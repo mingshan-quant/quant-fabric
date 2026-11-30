@@ -643,7 +643,15 @@ class Consumer:
             raw = protected(self.live_entry_receipt_path(digest), owner=self.db.stat().st_uid, maximum=8192)
             if sha256(raw) != expected_sha:
                 raise ContractError('live_renewal_predecessor_receipt_changed')
-            return strict_json(raw)
+            receipt = strict_json(raw)
+            if receipt.get('kind') == HOLDOUT:
+                decision = receipt.get('decision')
+                if not isinstance(decision, dict):
+                    raise ContractError('live_renewal_predecessor_admission')
+                # Prior versions bound this field only for self-declared historical exposure.
+                if 'exposure_sha256' in decision:
+                    raise ContractError('live_holdout_first_exposure_needs_independent_evidence')
+            return receipt
 
         prior = before.get('live_entry_admission')
         if not isinstance(prior, dict) or prior.get('kind') not in (HOLDOUT, RENEWAL):
