@@ -283,8 +283,13 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         return dict(fam, status="WAIT_SYMBOLS", verdict="UNKNOWN", p=None, rows=[])
     if opn.shape[0] < warmup + 2:
         return dict(fam, status="WAIT_WARMUP", verdict="UNKNOWN", p=None, rows=[])
-    fam["window_fully_observed"] = window_fully_observed(ms, opn, close, qvol, lo - warmup * HOUR, hi,
-                                                         cost_known=cost_known)
+    # the requested warmup must cover the longest feature lookback of this grid (Main 6105779941 on #917:
+    # default 744 h vs the 745 h mom/720/24 needs; finite arrays cannot show an hour never requested).
+    # Diagnostic only: the screen start, coordinates and ids are not changed.
+    needed, _ = L.full_grid_geometry(grid, warmup)
+    fam["warmup_covers_grid"] = needed == warmup
+    fam["window_fully_observed"] = fam["warmup_covers_grid"] and window_fully_observed(
+        ms, opn, close, qvol, lo - warmup * HOUR, hi, cost_known=cost_known)
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
               cost_known=cost_known)
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, **kw)

@@ -112,6 +112,19 @@ class Batch(unittest.TestCase):
                          [r["question_id"] for r in full["families"][0]["rows"]])
         self.assertEqual(out["counts"]["coordinates"], full["counts"]["coordinates"])
 
+    def test_real_batch_warmup_shorter_than_grid_lookback_is_not_full(self):
+        # Main 6105779941 on #917: default 744 h warmup vs 745 h for mom/720/24; arrays are all finite.
+        self.assertEqual(B.L.full_grid_geometry(B.V.default_grid(), 744)[0], 745)
+        grid = [("mom", 30, 0, 4, 1 / 3)]                      # needs 31 h of lookback
+        ok = B.batch(self.root, windows=[W2], pools=[POOL2], **dict(KW2, grid=grid, warmup=31))
+        short = B.batch(self.root, windows=[W2], pools=[POOL2], **dict(KW2, grid=grid, warmup=30))
+        self.assertEqual((ok["families"][0]["warmup_covers_grid"], short["families"][0]["warmup_covers_grid"]),
+                         (True, False))
+        self.assertIs(short["families"][0]["window_fully_observed"], False)
+        self.assertEqual(short["counts"]["cluster_week_axis"]["FULL_WINDOW_EMPTY_WEEKS_ZERO"], 0)
+        self.assertEqual(ok["counts"]["cluster_week_axis"]["FULL_WINDOW_EMPTY_WEEKS_ZERO"], 1)
+        self.assertEqual(short["counts"]["cluster_week_axis"]["OBSERVATION_INCOMPLETE_UNDECIDABLE"], 1)
+
     def test_missing_pool_member_waits_and_is_not_counted(self):
         out = B.batch(self.root, windows=[W1], pools=[POOL + ["NOPEUSDT"]], **KW)
         fam = out["families"][0]
