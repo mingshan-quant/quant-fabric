@@ -172,6 +172,46 @@ class Papers(unittest.TestCase):
         exec(compile(definition, 'return-original-restore-helper', 'exec'), namespace)
         self.assertEqual(namespace['validate_archive'](raw)['files'], meta['files'])
 
+    def test_shared_wallet_return_freeze_survives_the_existing_backup_helper(self):
+        from tests.test_generated_return_paper import GeneratedReturnPaper, START, END, NOW
+        from producer.generated_return_paper import prepare
+        members = []
+        for base in ('SOL', 'ETH', 'BTC', 'BNB'):
+            fixture = GeneratedReturnPaper()
+            fixture.base_currency = base
+            fixture.setUp()
+            self.addCleanup(fixture.doCleanups)
+            if base == 'BNB':
+                fixture.plan['base_config']['exchange']['pair_whitelist'] = ['BTC/USDT:USDT']
+                fixture.plan_path.write_bytes(B.wire(fixture.plan))
+            members.append((fixture.plan_path, fixture.trial))
+        result = prepare(*members[0], START, END, self.papers, now=NOW, additional=members[1:])
+        self.assertEqual(result, prepare(*members[-1], START, END, self.papers, now=NOW,
+                                         additional=members[-2::-1]))
+        with self.assertRaisesRegex(ValueError, 'portfolio_parent_mismatch'):
+            prepare(*members[0], START, END, self.papers, now=NOW, additional=members[:1])
+        group = Path(result['config_path']).parent
+        expected_pairs = [f'{base}/USDT:USDT' for base in ('BNB', 'BTC', 'ETH', 'SOL')]
+        config, strategy = fixture.load(result)
+        self.addCleanup(strategy._book_writer.close)
+        self.assertEqual(config['exchange']['pair_whitelist'], expected_pairs)
+        self.assertEqual((config['dry_run_wallet'], config['max_open_trades']), (2500, 4))
+        self.assertEqual(strategy._pairs, set(expected_pairs))
+        raw, meta = self.capture()
+        namespace = {}
+        definition = B.helper_source('restore').rsplit('\ntry:\n', 1)[0]
+        exec(compile(definition, 'shared-wallet-return-restore-helper', 'exec'), namespace)
+        self.assertEqual(namespace['validate_archive'](raw)['files'], meta['files'])
+        originals = {n: (group/n).read_bytes() for n in B.RETURN_PAPER_ORIGINALS}
+        tampered = json.loads(originals['SOURCE_PLAN.json'])
+        tampered[expected_pairs[0]] = tampered[expected_pairs[1]]
+        with self.assertRaisesRegex(B.Refusal, 'PAPER_RETURN_PIN'):
+            B.return_paper_bundle(group.name, dict(originals, **{'SOURCE_PLAN.json': B.wire(tampered)}))
+        restored = self.root/'shared-wallet-return-restored'; restored.mkdir()
+        B.restore_tree(raw, restored, modules=(existing.S, existing.F))
+        for name, expected in originals.items():
+            self.assertEqual((restored/'papers'/group.name/name).read_bytes(), expected)
+
     def test_generated_return_unpublished_partial_does_not_block_other_backups(self):
         group, _ = self.generated_bundle()
         (group/'config.json').unlink()

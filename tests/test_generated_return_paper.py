@@ -37,17 +37,19 @@ class GeneratedReturnPaper(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        base = getattr(self, "base_currency", "BTC")
+        pair = f"{base}/USDT:USDT"
         pricing = dict(order_book_top=1, price_side="same", use_order_book=True)
         config = dict(dry_run=True, trading_mode="futures", margin_mode="isolated", timeframe="1h",
                       stake_currency="USDT", max_open_trades=1, dry_run_wallet=2500, available_capital=2500,
                       stake_amount=100, fee=.0015, tradable_balance_ratio=.99, datadir=str(self.root),
-                      exchange=dict(name="binance", pair_whitelist=["BTC/USDT:USDT"], skip_pair_validation=True),
+                      exchange=dict(name="binance", pair_whitelist=[pair], skip_pair_validation=True),
                       entry_pricing=pricing, exit_pricing=pricing, pairlists=[dict(method="StaticPairList")],
                       unfilledtimeout=dict(entry=10, exit=10))
         mechanism = Path(original.__file__).read_bytes()
         sources = {"producer/historical_return_strategy.py": dict(bytes=len(mechanism), sha256=paper._hash(mechanism))}
         data = {"SYNTHETIC-parent-price.json": "a" * 64}
-        identity = dict(strategy="QFHistoricalReturn", pair="BTC/USDT:USDT", timeframe="1h",
+        identity = dict(strategy="QFHistoricalReturn", pair=pair, timeframe="1h",
                         timerange="20261001-20261015", capital=2500, stake_amount=100, fee_per_side=.0015,
                         data_sha256=data, public_metadata_sha256="b" * 64)
         funding = dict(path="SYNTHETIC-parent-funding.json", bytes=1, sha256="c" * 64)
@@ -60,7 +62,7 @@ class GeneratedReturnPaper(unittest.TestCase):
             sources=sources, capital=2500, stake_amount=100, public_metadata_sha256="b" * 64,
             raw_funding_manifest=funding["sha256"], fill_assumption="FREQTRADE_NATIVE_BAR_OPEN_WITH_PER_NOTIONAL_COST"))
         universe = dict(schema="pit_universe/v1", source_kind="historical_events", coverage="complete",
-                        events=[dict(symbol="BTCUSDT", exchange="binance_usdm", market="perpetual", quote="USDT",
+                        events=[dict(symbol=f"{base}USDT", exchange="binance_usdm", market="perpetual", quote="USDT",
                                      effective_at="2026-09-01T00:00:00Z", known_at="2026-09-01T00:00:00Z", eligible=True)])
         self.campaign, self.universe = spec, universe
         candidate = generator.generate_page(spec, universe, [], limit=1)["candidates"][0]
