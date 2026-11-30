@@ -460,8 +460,9 @@ def closed_day_receipt(root, day, symbol, *, now=None):
     except FileNotFoundError:
         return None
     receipt = json.loads(wire)
-    if receipt.get('identity') != expected or set(receipt.get('originals', {})) != set(KINDS):
-        raise ValueError('pit_day_receipt_identity')
+    if (not isinstance(receipt, dict) or receipt.get('identity') != expected
+            or not isinstance(receipt.get('originals'), dict) or set(receipt['originals']) != set(KINDS)):
+        raise ValueError(f'pit_day_receipt_identity:{day}:{symbol}')
     for kind, pin in receipt['originals'].items():
         if (Path(pin['path']) != folder / 'objects' / (pin['sha256'] + '.json')
                 or not re.fullmatch(r'[0-9a-f]{64}', pin['sha256'])

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from producer import macos_resident_host as H
 from producer import pit_history as P
@@ -170,3 +170,31 @@ class FrozenWeeks(unittest.TestCase):
         b=self.tick(self.host(),'2026-12-17')
         self.assertEqual(b[self.nine]['stage'],'WARMUP')
         self.assertEqual(b[self.four]['status'],'CONFIGURATION_ERROR')
+
+    def test_malformed_day_receipt_only_blocks_its_own_freeze(self):
+        bad = self.root/'closed-days/2026-11-24/SOLUSDT.json'
+        original = bad.read_bytes()
+        header = json.loads(original)
+        for damaged in ([], dict(header, originals=list(header['originals']))):
+            with self.subTest(receipt=damaged):
+                bad.write_bytes(P.canonical(damaged))
+                host = self.host()
+                host.coarse = Mock()
+                host.coarse.tick.return_value = None
+                seen = self.tick(host, '2026-12-17')
+                self.assertEqual(seen[self.nine], dict(status='INPUT_INDEX_UNAVAILABLE',
+                                                       reason='pit_day_receipt_identity:2026-11-24:SOLUSDT'))
+                self.assertEqual(seen[self.four]['status'], 'INPUTS_INDEXED')
+                self.assertTrue((self.root/'weekly-replay-inputs'/self.four/'WARMUP.json').is_file())
+                host.coarse.tick.assert_called_once()
+                self.assertFalse((self.root/'weekly-replay-inputs'/self.nine).exists())
+                reader = self.reader(self.nine)
+                with self.assertRaisesRegex(ValueError, 'terminal_not_mature'):
+                    next(reader.terminal_inputs(self.root, instant('2026-12-17')))
+                with self.assertRaisesRegex(ValueError, 'stage_not_indexed:WARMUP'):
+                    next(reader.terminal_inputs(self.root, instant('2027-01-28')))
+        restored = self.root/'weekly-replay-inputs'/self.four/'WARMUP.json'
+        prior = restored.stat().st_mtime_ns, restored.read_bytes()
+        bad.write_bytes(original)
+        self.assertEqual(self.tick(self.host(), '2026-12-17')[self.nine]['stage'], 'WARMUP')
+        self.assertEqual((restored.stat().st_mtime_ns, restored.read_bytes()), prior)
