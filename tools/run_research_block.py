@@ -4,7 +4,8 @@ Research only, coarse tier; no qualification, never touches live or the native l
 every hour; each call leaves hash-bound receipts and machine counts in --state and prints one summary.
 
 Block = (generator, window, pool). Generators: "xs_grid" (research_batch.batch on vec_panel_screen.default_grid)
-and "alpha:<family>" (alpha_factory.factory on that template family alone). Windows are the whole calendar
+and "alpha:<family>" (one template family), or an explicitly requested "grammar:<family>:<shard>"
+(one frozen slice of up to 100 expressions in the same alpha factory). Windows are the whole calendar
 quarters of research_batch.quarters inside the hour-floored [--start, --end); pools are declared lists. A
 clipped quarter is left out unless --partial-quarters: its id moves with --end, so a resident caller with a
 sliding end would screen the same quarter again every hour and count it as new. block_id = sha256 of the
@@ -66,7 +67,7 @@ block counts the accepted expressions (alpha_factory's rank-correlation filter) 
 coordinates. Both describe redundancy inside one block, not additive scientific independence.
 
 Ordering (results steer supply) is core/producer/research_allocation.rank_pool; no second rule lives here.
-Arms = generators. CPU seconds measure the single-process block, including its library threads and
+Arms are generators; grammar pages share the arm and time budget of their family. CPU seconds measure the single-process block, including its library threads and
 failed attempts. The denominator is completed family tests with CPU measurements. Old wall-only receipts are
 preserved; they supply wall budgets but no CPU estimate. Observations use the selected result per family
 test, with incomplete outcomes pending. The seed uses the number of selected observations. cost_thompson
@@ -107,6 +108,7 @@ HOUR, DAY = B.HOUR, 24 * B.HOUR
 SCHEMA = "QF_RESEARCH_BLOCK_RUN_V1"
 TOOL_SCHEMA = {"xs_grid": "QF_RESEARCH_BATCH_V2", "alpha": "QF_ALPHA_FACTORY_V1"}
 ALPHA, SEED, BUSY = 0.05, 1, 75
+GRAMMAR_SHARD_SIZE = 100
 FACTORY = dict(rebalances=[24, 168], quantile=0.2, rho_max=0.7)
 CRITERION = dict(by_survivor="block_inside_global_by_set_alpha_0.05",
                  family_beats="block_family_null_beats_alpha_0.05")
@@ -135,7 +137,26 @@ def all_generators():
     return ["xs_grid"] + ["alpha:" + f for f in A.FAMILIES]
 
 
+def allocation_arm(generator):
+    """A new page adds a block, not a new family with an unmeasured budget."""
+    return generator.rsplit(":", 1)[0] if generator.startswith("grammar:") else generator
+
+
 def expressions(generator):
+    if generator.startswith("grammar:"):
+        match = re.fullmatch(r"grammar:([a-z_]+):(0|[1-9][0-9]*)", generator)
+        if not match or match[1] not in A.FAMILIES:
+            raise ValueError("block_generator_unknown:" + generator)
+        # Old installed bundles can still run the template families without this optional module.
+        import alpha_grammar as grammar
+        family, page = match.groups()
+        total = grammar.count(family)
+        last = str((total - 1) // GRAMMAR_SHARD_SIZE)
+        if not total or (len(page), page) > (len(last), last):
+            raise ValueError("block_grammar_shard_exhausted:" + generator)
+        return grammar.shard(family, int(page), size=GRAMMAR_SHARD_SIZE)
+    if generator not in all_generators():
+        raise ValueError("block_generator_unknown:" + generator)
     return [a for a in A.enumerate_expressions() if "alpha:" + a.family == generator]
 
 
@@ -160,8 +181,6 @@ def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, m
     windows, pools, _ = B.canonical_jobs(windows, pools, min_n)
     blocks = []
     for g in dict.fromkeys(generators):
-        if g not in all_generators():
-            raise ValueError("block_generator_unknown:" + g)
         xs = g == "xs_grid"
         cells = [list(c) for c in V.default_grid()] if xs else [a.expr for a in expressions(g)]
         hours = warmup if warmup is not None else L.full_grid_geometry(V.default_grid(), 744)[0] if xs else 744
@@ -368,8 +387,10 @@ def run_xs(root, spec, reserved, workers, *, exact_settlements=None):
 
 
 def run_alpha(root, spec, reserved, *, exact_settlements=None):
-    """alpha_factory.main's load -> warmup_split -> factory path, for one template family."""
+    """Load and evaluate one template family or one pinned grammar page using the same factory."""
     warmup, planned = spec["warmup_hours"], expressions(spec["generator"])
+    if spec["generator"].startswith("grammar:") and _sha([a.expr for a in planned]) != spec["params"]["coordinates_sha256"]:
+        raise ValueError("block_grammar_shard_coordinates_changed")
     ready, waiting = A.warmup_split(planned, warmup)
     ms, opn, close, qvol, funding, cost_known, report = L.load(
         root, start=B._iso(P.clock(spec["window"][0]) - warmup * HOUR), end=spec["window"][1], symbols=spec["pool"],
@@ -669,10 +690,10 @@ def allocation_pool(lines, generators, seed=None, steer="by_survivor"):
         x["block_id"] for x in results.values() if x["verdict"] == "BEATS"}
     arms = []
     for g in sorted(generators):
-        measured = [x for x in lines if x["spec"]["generator"] == g and x.get("cpu_seconds") is not None]
-        interrupted = sum(x["spec"]["generator"] == g and x.get("attempt_outcome") == "INTERRUPTED" for x in lines)
+        measured = [x for x in lines if allocation_arm(x["spec"]["generator"]) == g and x.get("cpu_seconds") is not None]
+        interrupted = sum(allocation_arm(x["spec"]["generator"]) == g and x.get("attempt_outcome") == "INTERRUPTED" for x in lines)
         spent = sum(x["cpu_seconds"] for x in measured)
-        done = sum(x["status"] == "DONE" and x["p"] is not None and x["spec"]["generator"] == g
+        done = sum(x["status"] == "DONE" and x["p"] is not None and allocation_arm(x["spec"]["generator"]) == g
                    and x.get("cpu_seconds") is not None for x in results.values())
         cost = spent / done if done and spent > 0 and not interrupted else None
         arms.append(dict(arm_id=g, source_refs=[], cpu_seconds_per_unit=cost,
@@ -681,12 +702,12 @@ def allocation_pool(lines, generators, seed=None, steer="by_survivor"):
         if interrupted:
             arms[-1].update(cost_status="UNKNOWN_INTERRUPTED", cpu_unknown_attempts=interrupted)
     state = {"DONE": "COMPLETE", "WAIT": "PENDING", "ERROR": "INFRA_FAILED"}
-    obs = [dict(unit_id=key, arm_id=x["spec"]["generator"], criterion_id=CRITERION[steer],
+    obs = [dict(unit_id=key, arm_id=allocation_arm(x["spec"]["generator"]), criterion_id=CRITERION[steer],
                 state="PENDING" if x["verdict"] == "UNKNOWN" else state[x["status"]],
                 survived=x["block_id"] in won, completed_at=x["finished_utc"],
                 opportunity_count=x["counts"]["independent_clusters"],
                 evidence_ref="receipts/%s#sha256=%s" % (receipt_name(x), x["receipt_sha256"]))
-           for key, x in results.items() if x["spec"]["generator"] in generators]
+           for key, x in results.items() if allocation_arm(x["spec"]["generator"]) in generators]
     return dict(schema="research_allocation_pool/v1", criterion_id=CRITERION[steer], work_unit=WORK_UNIT,
                 policy="cost_thompson", seed=len(obs) if seed is None else seed, arms=arms, observations=obs,
                 as_of=max((x["finished_utc"] for x in lines), default="1970-01-01T00:00:00Z"))
@@ -729,11 +750,11 @@ def interleave(queues, ranking, share):
 
 def plan(blocks, lines, index, reserved, a):
     """(blocks to attempt, in order; the steering record for the summary), as of the start of the call."""
-    generators = list(dict.fromkeys(b["spec"]["generator"] for b in blocks))
+    generators = list(dict.fromkeys(allocation_arm(b["spec"]["generator"]) for b in blocks))
     order, posterior, decisions = rank_families(lines, generators, steer=a.steer_on)
     share = a.explore_floor if a.explore_floor is not None else 0.15 / len(generators)
     todo = runnable(blocks, lines, index, reserved, a.max_error_retries)
-    queue = interleave({g: [b for b in todo if b["spec"]["generator"] == g] for g in generators}, order, share)
+    queue = interleave({g: [b for b in todo if allocation_arm(b["spec"]["generator"]) == g] for g in generators}, order, share)
     return queue, dict(family_order=order, family_posteriors=posterior, explore_floor_share_per_family=share,
                        steer_on=a.steer_on,
                        allocation=dict(module="core/producer/research_allocation.py", decisions=decisions))
@@ -774,8 +795,8 @@ def summary(a, state, blocks, lines, ran, listed, queue, steer, left, t0, stop):
         order_planned=len(queue), wall_seconds=round(_clock() - t0, 3), **steer)
 
 
-def run_call(a, state, blocks, reserved, *, exact_settlements=None):
-    t0 = _clock()
+def run_call(a, state, blocks, reserved, *, exact_settlements=None, started_at=None):
+    t0 = _clock() if started_at is None else started_at
     lines = read_jsonl(state / "blocks.jsonl")
     if a.dry_run:
         if pending_attempt(state, read_log_bytes(state / "blocks.jsonl"))[0] is not None:
@@ -798,10 +819,10 @@ def run_call(a, state, blocks, reserved, *, exact_settlements=None):
         if a.max_blocks is not None and len(ran) >= a.max_blocks:
             stop = "MAX_BLOCKS"
             break
-        generator = block["spec"]["generator"]
+        generator = allocation_arm(block["spec"]["generator"])
         if generator in deferred_generators:
             continue
-        past = [x["wall_seconds"] for x in lines if x["status"] == "DONE" and x["spec"]["generator"] == generator]
+        past = [x["wall_seconds"] for x in lines if x["status"] == "DONE" and allocation_arm(x["spec"]["generator"]) == generator]
         estimate = statistics.median(past) if past else None
         spent = _clock() - t0
         if spent >= a.budget_seconds:
@@ -882,7 +903,7 @@ def main(argv=None):
     p.add_argument("--pool", action="append", nargs="+", default=[], help="a declared coin pool; repeat for several")
     p.add_argument("--pools-file", help="JSON list of pools (lists of symbols)")
     p.add_argument("--exact-settlements", help="pinned exact funding mark index, as in panel_from_pit")
-    p.add_argument("--generators", nargs="+", help="default: " + " ".join(all_generators()))
+    p.add_argument("--generators", nargs="+", help="also accepts grammar:<family>:<zero-based shard>; default: " + " ".join(all_generators()))
     for name, kind, default in (("--fee-bps", float, 5.0), ("--capital", float, 600.0), ("--min-n", int, 30),
                                 ("--draws", int, 199), ("--confirm-draws", int, 9999),
                                 ("--budget-seconds", float, 3000.0), ("--max-blocks", int, None),
@@ -910,6 +931,7 @@ def main(argv=None):
         raise SystemExit("panel_runtime_without_research_configuration")
     reserved = research_reserved_windows(a.runtime)
     exact = Path(a.exact_settlements).read_bytes() if a.exact_settlements else None
+    started_at = _clock()  # Coordinate enumeration, including building the grammar table, spends this call's budget.
     try:
         blocks = enumerate_blocks(a.generators or all_generators(), P.clock(a.start), P.clock(a.end), pools,
                                   fee_bps=a.fee_bps, capital=a.capital, min_n=a.min_n, draws=a.draws,
@@ -918,7 +940,7 @@ def main(argv=None):
     except ValueError as e:                                  # a declared input the runner cannot enumerate
         raise SystemExit(str(e))
     if a.dry_run:
-        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact)))
+        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact, started_at=started_at)))
         return 0
     (state / "receipts").mkdir(parents=True, exist_ok=True)
     with open(state / ".lock", "a") as lock:
@@ -927,7 +949,7 @@ def main(argv=None):
         except BlockingIOError:
             print(json.dumps(dict(schema=SCHEMA, **B.SCOPE, status="BUSY", run_this_call=0)))
             return BUSY
-        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact)))
+        print(json.dumps(run_call(a, state, blocks, reserved, exact_settlements=exact, started_at=started_at)))
     return 0
 
 

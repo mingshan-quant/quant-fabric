@@ -143,6 +143,24 @@ with (state/'.lock').open('a') as lock:
   with patch.object(H,'HERE',self.home):
    return H.CoarseBlocks(self.policy,self.archive,None,lambda:self.permitted,120,record_started)
 
+ def test_grammar_requires_the_pinned_module_and_forwards_one_explicit_page(self):
+  config=self.bundle/'COARSE.json'
+  spec=json.loads(config.read_bytes())
+  spec['generators']=['grammar:volume_price:0']
+  config.write_bytes(H.wire(spec))
+  self.policy['files']['COARSE.json']=H.sha(config.read_bytes())
+  with self.assertRaisesRegex(ValueError,'coarse_grammar_source_unpinned'):
+   self.monitor().arguments()
+  source=self.bundle/'tools/alpha_grammar.py'
+  source.write_bytes(b'# fixed grammar source')
+  self.policy['files']['tools/alpha_grammar.py']=H.sha(source.read_bytes())
+  args,_=self.monitor().arguments()
+  self.assertEqual(args[args.index('--generators')+1:args.index('--pool')],spec['generators'])
+  self.assertEqual(args[args.index('--max-blocks')+1],'1')
+  source.write_bytes(b'# replaced')
+  with self.assertRaisesRegex(ValueError,'coarse_bundle_changed'):
+   self.monitor().arguments()
+
  def start(self,monitor,prior,now):
   self.assertIsNone(monitor.tick(prior,now))
   started=json.loads((self.home/'HOST.json').read_bytes())

@@ -270,7 +270,7 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
   self.volume=policy['research_volume']
   need(type(self.volume)is str and re.fullmatch(r'qf-r[a-z0-9-]{1,100}',self.volume),'coarse_research_volume')
   self.pins=policy['files']
-  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json'}==self.files and all(
+  need(type(self.pins)is dict and set(self.pins)-{'FUNDING.json','tools/alpha_grammar.py'}==self.files and all(
       type(pin)is str and re.fullmatch('[a-f0-9]{64}',pin) for pin in self.pins.values()),'coarse_frozen_files')
   self.bundle=HERE/'pit-coarse'
   self.state_root=root/'coarse-blocks'
@@ -305,8 +305,10 @@ with tempfile.TemporaryDirectory(prefix='qf-coarse-input-') as snapshot:
        type(symbol)is str and re.fullmatch(r'[^\x00-\x20/\\.]{1,128}',symbol) and not symbol.startswith('-')
        for symbol in pool) for pool in pools),'coarse_run_pools')
   gen=spec['generators']
-  need(type(gen)is list and gen and all(type(g)is str and re.fullmatch(r'xs_grid|alpha:[a-z_]+',g)
+  need(type(gen)is list and gen and all(type(g)is str and re.fullmatch(r'xs_grid|alpha:[a-z_]+|grammar:[a-z_]+:(?:0|[1-9][0-9]*)',g)
        for g in gen),'coarse_run_generators')
+  if any(g.startswith('grammar:') for g in gen):
+   need('tools/alpha_grammar.py' in self.pins,'coarse_grammar_source_unpinned')
   need(self.state_root.resolve()==self.state_root,'coarse_state_boundary')
   args=[str(self.bundle/'tools/run_research_block.py'),
         '--runtime',str(self.bundle),'--state',str(self.state_root),
