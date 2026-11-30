@@ -163,7 +163,7 @@ class NativeCollectorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=HERE)
         self.path = Path(self.tmp.name).resolve()
-        self.binding = {"package_sha256": "1" * 64, "run_id": "one", "strategy_class": "DiagnosticStrategy",
+        self.binding = {"package_sha256": "1" * 64, "run_id": "one", "mode": "DRYRUN", "strategy_class": "DiagnosticStrategy",
                         "expires_at": "2026-10-23T01:00:00Z", "leverage_max": 3, "pairs": ["BNB/USDT:USDT"]}
         self.db = self.path / "trades.dryrun.sqlite"
         c = sqlite3.connect(self.db)
@@ -174,10 +174,10 @@ class NativeCollectorTests(unittest.TestCase):
                         open_rate REAL,is_short INT,leverage REAL,fee_open REAL,fee_close REAL,
                         funding_fees REAL,realized_profit REAL,close_profit_abs REAL);
                     CREATE TABLE orders(ft_trade_id INTEGER,ft_pair TEXT,order_id TEXT,status TEXT,
-                        filled REAL,order_date TEXT,ft_order_side TEXT);
+                        filled REAL,order_date TEXT,ft_order_side TEXT,ft_is_open INTEGER,amount REAL);
                 ''')
                 c.execute("INSERT INTO trades VALUES(1,'DiagnosticStrategy','BNB/USDT:USDT',1,0.01,700,0,3,0.001,0.001,-0.02,0,0)")
-                c.execute("INSERT INTO orders VALUES(1,'BNB/USDT:USDT','dry_run_buy_test','closed',0.01,'2026-10-23 00:00:01','buy')")
+                c.execute("INSERT INTO orders VALUES(1,'BNB/USDT:USDT','dry_run_buy_test','closed',0.01,'2026-10-23 00:00:01','buy',0,0.01)")
         finally:
             c.close()
 
