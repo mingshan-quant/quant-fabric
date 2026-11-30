@@ -63,7 +63,7 @@ def plan(bot, binding, control, side="long"):
 
 
 class AllocationContract(unittest.TestCase):
-    def test_protected_minimum_respects_market_mark_grid_and_original_budget(self):
+    def test_protected_minimum_respects_market_mark_grid_and_available_cash(self):
         bot, binding, control = native_fixture()
         scope = binding['account_gate_scope']
         scope['entry_sizing'] = P.MINIMUM_ENTRY_SIZING
@@ -86,8 +86,15 @@ class AllocationContract(unittest.TestCase):
         limit, _ = P.native_plan(bot, binding, control, PAIR, '100', 'long', 'limit')
         self.assertEqual(Decimal(limit['amount']), Decimal('.06'))
         bot.exchange.fetch_funding_rate.assert_called_once_with(PAIR)
-        control['account_gate'].update(equity='1', available_balance='1', unreflected_reservations='0')
-        with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_exceeds_original_allocation'):
+        frame, _ = bot.dataprovider.get_analyzed_dataframe.return_value
+        frame['close'] = [100.0, 101.0, 102.01, 103.0301, 104.060401]
+        control['account_gate'].update(equity='10', available_balance='10', unreflected_reservations='0')
+        order, position = plan(bot, binding, control)
+        self.assertEqual(Decimal(order['amount']), Decimal('.07'))
+        self.assertLess(Decimal(position['original_allocation_notional']), Decimal(order['notional']))
+        self.assertEqual(position['leverage'], '1')
+        control['account_gate']['unreflected_reservations'] = '3'
+        with self.assertRaisesRegex(ValueError, 'dynamic_native_minimum_or_available_balance'):
             plan(bot, binding, control)
         quote['timestamp'] -= 120000
         with self.assertRaisesRegex(ValueError, 'dynamic_minimum_entry_mark_stale_or_unknown'):

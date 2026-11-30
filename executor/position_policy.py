@@ -403,8 +403,6 @@ def native_plan(bot, binding, control, pair, rate, side, ordertype, *, fee_rate=
                     raise ValueError('dynamic_minimum_entry_engine_floor_missing')
                 quantity = minimum_entry_quantity(market['info']['filters'], ordertype, minimum_price,
                                                   decimal(minimum) * leverage / rate)
-                if quantity * rate > target:
-                    raise ValueError('dynamic_minimum_entry_exceeds_original_allocation')
             amount = decimal(bot.exchange.amount_to_precision(pair, float(quantity)))
             if minimum_only and quantity != amount:
                 raise ValueError('dynamic_minimum_entry_engine_precision_changed')
