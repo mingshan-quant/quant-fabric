@@ -124,6 +124,90 @@ class Runner(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "block_window_empty_after_hour_floor"):
             R.enumerate_blocks(gens, s, s + 1000, [P2], **KW)
 
+    def test_grammar_shards_are_bounded_and_bound_to_actual_expressions(self):
+        import alpha_grammar as grammar
+        count = grammar.count("volume_price")
+        last = (count - 1) // R.GRAMMAR_SHARD_SIZE
+        page = "grammar:volume_price:0"
+        exprs = R.expressions(page)
+        self.assertEqual(len(exprs), 100)
+        self.assertEqual(len(R.expressions(f"grammar:volume_price:{last}")), (count - 1) % 100 + 1)
+        for bad in ("grammar:nope:0", "grammar:volume_price:00", "grammar:volume_price:-1",
+                    f"grammar:volume_price:{last + 1}", "grammar:volume_price:" + "9" * 5000):
+            with self.subTest(generator=bad[:45]), self.assertRaisesRegex(ValueError, "block_(generator_unknown|grammar_shard_exhausted)"):
+                R.expressions(bad)
+        options = dict(KW, partial_quarters=True)
+        enum = lambda gs: R.enumerate_blocks(gs, P.clock(START), P.clock(END), [P2], **options)
+        old = enum(R.all_generators())
+        mixed = enum([*R.all_generators(), page])
+        self.assertEqual(mixed[:len(old)], old)
+        frozen = mixed[len(old)]["spec"]
+        self.assertEqual(frozen["params"]["coordinates_sha256"], R._sha([a.expr for a in exprs]))
+        with mock.patch.object(grammar, "shard", return_value=exprs[::-1]):
+            self.assertNotEqual(enum([page])[0]["block_id"], mixed[len(old)]["block_id"])
+            with self.assertRaisesRegex(ValueError, "block_grammar_shard_coordinates_changed"):
+                R.run_alpha(self.root, frozen, self.reserved)
+
+    def test_grammar_pages_use_original_journal_and_one_family_budget(self):
+        self.collect()
+        names = ("grammar:volume_price:0", "grammar:volume_price:1")
+        # Two distinct pages of the same window. Only measured time is controlled.
+        elapsed = [0.0]
+        evaluate = R.run_block
+
+        def measured(*args, **kw):
+            result = evaluate(*args, **kw)
+            elapsed[0] += 4
+            return result
+
+        with mock.patch.object(R, "_clock", lambda: elapsed[0]), mock.patch.object(R, "run_block", measured):
+            first = self.call("--end", "2025-01-01T00:00:00Z", "--max-blocks", "1", generators=names)
+            self.assertEqual((first["run_this_call"], first["remaining"], first["family_order"]),
+                             (1, 1, ["grammar:volume_price"]))
+            actual = self.lines()[0]
+            self.assertEqual(actual["status"], "DONE", actual)
+            receipt = json.loads((self.state / "receipts" / (actual["block_id"] + ".json")).read_text())
+            self.assertEqual((receipt["output"]["expressions_planned"], actual["counts"]["net_new_effective"]),
+                             (100, len(set(receipt["net_new_ids"]))))
+            self.assertGreater(actual["counts"]["effective_tests"], 0)
+            self.assertLessEqual(actual["counts"]["net_new_effective"], actual["counts"]["coordinates"])
+            self.assertEqual(self.call("--end", "2025-01-01T00:00:00Z", "--budget-seconds", "2", generators=names)["run_this_call"], 0)
+            second = self.call("--end", "2025-01-01T00:00:00Z", "--budget-seconds", "8", generators=names)
+            self.assertEqual((second["run_this_call"], second["remaining"]), (1, 0))
+            self.assertNotEqual(first["order"][0]["block_id"], second["order"][0]["block_id"])
+            retry = self.call("--end", "2025-01-01T00:00:00Z", generators=names)
+        self.assertEqual((retry["run_this_call"], retry["net_new_effective_this_call"]), (0, 0))
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
+    def test_grammar_planning_counts_against_budget_and_committed_page_survives_restart(self):
+        self.collect()
+        page = ("grammar:volume_price:0",)
+        args = ("--end", "2025-01-01T00:00:00Z")
+        elapsed = [0.0]
+        enumerate_original = R.enumerate_blocks
+
+        def plan(*a, **kw):
+            result = enumerate_original(*a, **kw)
+            elapsed[0] += 3
+            return result
+
+        with mock.patch.object(R, "_clock", lambda: elapsed[0]), mock.patch.object(R, "enumerate_blocks", plan):
+            run = self.call(*args, "--budget-seconds", "2", generators=page)
+        self.assertEqual((run["stop"], run["run_this_call"], run["remaining"]), ("BUDGET", 0, 1))
+        with mock.patch.object(R, "finish_attempt", side_effect=OSError("after append")), self.assertRaisesRegex(OSError, "after append"):
+            self.call(*args, generators=page)
+        line, = self.lines()
+        pending = json.loads((self.state / R.PENDING_ATTEMPT).read_bytes())
+        self.assertEqual((line["block_id"], line["spec"]["generator"], line["status"]), (pending["block_id"], page[0], "DONE"))
+        before = (self.state / "blocks.jsonl").read_bytes()
+        result = self.call(*args, generators=page)
+        self.assertEqual((result["run_this_call"], result["net_new_effective_this_call"]), (0, 0))
+        self.assertFalse((self.state / R.PENDING_ATTEMPT).exists())
+        self.assertEqual(before, (self.state / "blocks.jsonl").read_bytes())
+        verified = self.verify()
+        self.assertEqual((verified["status"], verified["attempts"], verified["net_new_credited"]),
+                         ("VERIFIED", 1, line["counts"]["net_new_effective"]))
+
     def test_only_whole_quarters_by_default_so_a_sliding_end_mints_no_block(self):
         gens, kw = ["xs_grid"], globals()["KW"]
         s, day = P.clock("2024-10-15T00:00:00Z"), 86_400_000
