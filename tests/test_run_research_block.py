@@ -363,6 +363,62 @@ class Runner(unittest.TestCase):
                          [R.CRITERION["by_survivor"], R.CRITERION["family_beats"]])
         self.assertEqual(self.verify()["status"], "VERIFIED")
 
+    def test_handoff_is_the_current_by_set_and_a_pushed_out_block_is_not_handed_on(self):
+        # Main 7270139360 #1: A p=0.04 at m=1 is handed on; B p=0.9 makes m=2 and the BY set empty
+        self.collect()
+        with self.stub({"xs_grid": 0.04}):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        a = self.lines()[0]["block_id"]
+        first = R.current_handoff(self.state)
+        self.assertEqual(([x["block_id"] for x in first["current"]], first["m"]), ([a], 1))
+        with self.stub({"alpha:reversal": 0.9}):
+            self.call("--max-blocks", "1", generators=("alpha:reversal",))
+        now = R.current_handoff(self.state)
+        self.assertEqual((now["current"], now["m"]), ([], 2))
+        self.assertEqual([x["block_id"] for x in R.read_jsonl(self.state / "survivors.jsonl")], [a])   # history
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+        with self.stub({}):                                   # restart and reread: still not handed on
+            self.call("--dry-run", generators=("alpha:reversal",))
+        self.assertEqual(R.current_handoff(self.state)["current"], [])
+        R.P.atomic(self.state / "handoff.json", first)        # a stale file left by a crash, or a replay
+        with self.assertRaisesRegex(ValueError, "block_handoff_stale"):
+            R.current_handoff(self.state)
+        self.assertEqual([x["problem"] for x in self.verify(code=1)["problems"]], ["HANDOFF_STALE"])
+        with self.stub({"alpha:reversal": 0.9}):              # the next call rewrites it before any block
+            self.call("--max-blocks", "0", generators=("alpha:reversal",))
+        self.assertEqual(R.current_handoff(self.state)["current"], [])
+
+    def test_a_crash_between_the_id_record_and_the_receipt_is_credited_once_on_the_rerun(self):
+        # Main 7270139360 #2: ids.txt written, receipt write fails once
+        self.collect()
+        real, fail = R.P.atomic, [True]
+
+        def atomic(path, value):
+            if fail and Path(path).parent.name == "receipts":
+                fail.pop()
+                raise OSError("disk")
+            return real(path, value)
+        argv = ["--max-blocks", "1"]
+        with self.stub({}), mock.patch.object(R.P, "atomic", atomic), self.assertRaises(OSError):
+            R.main(["--root", str(self.root), "--runtime", str(self.tmp), "--state", str(self.state), "--start",
+                    START, "--end", END, "--generators", "xs_grid", "--draws", "9", "--min-n", "2",
+                    "--warmup-hours", "31", "--partial-quarters", "--pool", *P2, *argv])
+        self.assertEqual(((self.state / "ids.txt").read_text().split().__len__(), self.lines()), (1, []))
+        bad = self.verify(code=1)
+        self.assertEqual((bad["status"], bad["problems"]),
+                         ("VERIFY_FAILED", [dict(problem="NET_NEW_UNCREDITED_IDS", count=1)]))
+        with self.stub({}):
+            again = self.call(*argv, generators=("xs_grid",))
+        self.assertEqual((again["run_this_call"], again["net_new_effective_this_call"]), (1, 1))
+        ok = self.verify()
+        self.assertEqual((ok["status"], ok["net_new_credited"], ok["ids_recorded"]), ("VERIFIED", 1, 1))
+        with self.stub({}):                                   # the rest: each id credited exactly once
+            self.call(generators=("xs_grid",))
+        ids = (self.state / "ids.txt").read_text().split()
+        self.assertEqual((len(ids), len(set(ids)), sum(x["counts"]["net_new_effective"] for x in self.lines())),
+                         (2, 2, 2))
+        self.assertEqual(self.verify()["status"], "VERIFIED")
+
     def test_a_first_stage_beats_is_drawn_again_and_only_the_second_p_stands(self):
         self.collect()
         seen = []

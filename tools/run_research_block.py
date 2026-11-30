@@ -16,9 +16,15 @@ State (receipts by temp file + fsync + rename, appends under an exclusive flock;
 .lock, a second invocation prints status BUSY and exits 75):
 * blocks.jsonl       one line per finished attempt, never rewritten; a block's last line is its state.
 * receipts/<id>.json the tool output of the latest attempt, written before the line that binds its sha256.
-* ids.txt            the net-new counter (research_batch.commit_new), committed before the line: a crash in
-                     between leaves ids recorded but credited to no line, never counted twice.
-* survivors.jsonl    the hand-off list for fine screening, append-only.
+* ids.txt            every effective id ever recorded (research_batch.commit_new), written before the receipt.
+                     Credit is not "new to ids.txt" but "not in the net_new_ids of any DONE block's receipt": a
+                     crash after ids.txt and before the line leaves those ids uncredited (verify reports
+                     NET_NEW_UNCREDITED_IDS), and the rerun of the same block credits them once (Main 7270139360 #2).
+* handoff.json       the CURRENT hand-off for fine screening: the blocks inside the BY set over every screened
+                     block, bound to the sha256 of blocks.jsonl it was computed from and rewritten after every
+                     line. Read it only through current_handoff(), which recomputes and refuses a stale file, so a
+                     block that a later, larger m pushed out is never handed on (Main 7270139360 #1).
+* survivors.jsonl    history: every block that was ever inside the set, append-only; not the hand-off.
 DONE (a decided family null, BEATS or NOT) is never rerun. WAIT is retried only when its input_fingerprint
 changes; ERROR at most --max-error-retries more times, keeping its text. A screened family whose verdict is
 UNKNOWN (an unpriced exit or unproven cost hour, typically the edge of the acquired funding clock) waits as
@@ -39,7 +45,8 @@ first rank once a handful of blocks exist (199 draws: five), and the hand-off li
 the data say. Across blocks: Benjamini-Yekutieli
 (research_batch.bh) over every screened block of the state, recomputed whenever a block finishes. A block
 inside the set and not yet listed is appended to survivors.jsonl; a later, stricter level never deletes a
-line, so the summary gives survivors_listed beside survivors_current_level, and counts.survivors_fdr on a
+line there but drops the block from handoff.json, so the summary gives survivors_listed beside
+survivors_current_level, and counts.survivors_fdr on a
 line is the block's standing when it finished. fdr.power tells whether the smallest confirmed p,
 1/(confirm draws+1), can still pass rank 1 at the current m (9,999 draws: up to 97 screened blocks); without
 that power zero survivors is no negative result, and min_draws_for_one is the count that restores it.
@@ -285,20 +292,65 @@ def by_survivors(latest):
     return {tested[i]["block_id"] for i in B.bh([x["p"] for x in tested], ALPHA, "by")}, len(tested)
 
 
+def survivor_row(latest, b, m):
+    x = latest[b]
+    return dict(x["best"], block_id=b, family=x["spec"]["generator"], p=x["p"], window=x["spec"]["window"],
+                pool=x["spec"]["pool"], receipt_sha256=x["receipt_sha256"], by=dict(alpha=ALPHA, m=m))
+
+
+def handoff_of(state):
+    """The current hand-off recomputed from blocks.jsonl as it is on disk."""
+    path = state / "blocks.jsonl"
+    raw = path.read_bytes() if path.exists() else b""
+    latest = latest_of(read_jsonl(path))
+    inside, m = by_survivors(latest)
+    return dict(schema=SCHEMA + "_HANDOFF", **B.SCOPE, blocks_sha256=P.digest(raw), m=m, alpha=ALPHA,
+                method="benjamini_yekutieli", current=[survivor_row(latest, b, m) for b in sorted(inside)])
+
+
+def write_handoff(state):
+    out = handoff_of(state)
+    P.atomic(state / "handoff.json", out)
+    return out
+
+
+def current_handoff(state):
+    """What fine screening may take: handoff.json only if it equals the recomputation from blocks.jsonl."""
+    path = Path(state) / "handoff.json"
+    if not path.is_file():
+        raise ValueError("block_handoff_missing")
+    if json.loads(path.read_text()) != handoff_of(Path(state)):
+        raise ValueError("block_handoff_stale")
+    return json.loads(path.read_text())
+
+
 def list_survivors(state, latest):
-    """Append the blocks inside the current BY set that are not listed yet; nothing is ever removed."""
+    """History: append the blocks inside the current BY set not listed yet (never removed); then rewrite the
+    current hand-off. Returns the number appended."""
     inside, m = by_survivors(latest)
     listed = {row["block_id"] for row in read_jsonl(state / "survivors.jsonl")}
-    new = [dict(latest[b]["best"], block_id=b, family=latest[b]["spec"]["generator"], p=latest[b]["p"],
-                window=latest[b]["spec"]["window"], pool=latest[b]["spec"]["pool"], listed_utc=_utc(),
-                by=dict(alpha=ALPHA, m=m)) for b in sorted(inside - listed)]
+    new = [dict(survivor_row(latest, b, m), listed_utc=_utc()) for b in sorted(inside - listed)]
     if new:
         append(state / "survivors.jsonl", new)
+    write_handoff(state)
     return len(new)
 
 
-def commit(state, block, attempt, wall, lines):
-    """ids -> receipt -> line -> survivors, in that order; returns (line, survivors appended)."""
+def credited_ids(state, lines):
+    """{id: block_id} for every id credited as net-new: the net_new_ids of each DONE block's receipt (a DONE
+    block is never rerun, so its receipt is final). Missing receipts are skipped; verify reports them."""
+    out = {}
+    for b, x in latest_of(lines).items():
+        path = state / "receipts" / (b + ".json")
+        if x["status"] == "DONE" and path.is_file():
+            for q in json.loads(path.read_text()).get("net_new_ids", ()):
+                out.setdefault(q, b)
+    return out
+
+
+def commit(state, block, attempt, wall, lines, credited=None):
+    """ids -> receipt -> line -> survivors -> handoff, in that order; returns (line, survivors appended).
+    credited ({id: block_id}, see credited_ids) is updated in place when given."""
     fp, status, reason, error, res = attempt
     counts = dict.fromkeys(COUNTS, 0)
     line = dict(block, status=status, wait_reason=reason, error=error, input_fingerprint=fp, p=None, p_exact=None,
@@ -308,7 +360,9 @@ def commit(state, block, attempt, wall, lines):
                    first_stage=A._clean(res.get("first_stage")), output=A._clean(res["tool"]))
     if status == "DONE":
         ids = receipt["effective_ids"] = list(res["effective_ids"])
-        fresh = B.commit_new(str(state / "ids.txt"), ids)
+        credited = credited_ids(state, lines) if credited is None else credited
+        B.commit_new(str(state / "ids.txt"), ids)                 # the record; credit is decided below
+        fresh = receipt["net_new_ids"] = [q for q in dict.fromkeys(ids) if q not in credited]
         counts.update(coordinates=res["coordinates"], effective_tests=len(ids), net_new_effective=len(fresh),
                       independent_clusters=res["clusters"])
         line.update(A._clean({k: res[k] for k in ("verdict", "p", "p_exact", "best")}),
@@ -320,6 +374,8 @@ def commit(state, block, attempt, wall, lines):
     latest = latest_of(lines + [line])
     counts["survivors_fdr"] = int(block["block_id"] in by_survivors(latest)[0])
     append(state / "blocks.jsonl", [line])
+    if status == "DONE":
+        credited.update(dict.fromkeys(fresh, block["block_id"]))
     return line, list_survivors(state, latest)
 
 
@@ -445,6 +501,9 @@ def run_call(a, state, blocks, reserved):
     lines = read_jsonl(state / "blocks.jsonl")
     queue, steer = plan(blocks, lines, index, reserved, a)
     ran, listed, stop = [], 0, "DRY_RUN" if a.dry_run else "QUEUE_EMPTY"
+    credited = credited_ids(state, lines)
+    if not a.dry_run:
+        write_handoff(state)                                 # a crash after the last line left it stale
     for block in () if a.dry_run else queue:
         if a.max_blocks is not None and len(ran) >= a.max_blocks:
             stop = "MAX_BLOCKS"
@@ -457,7 +516,7 @@ def run_call(a, state, blocks, reserved):
             break
         started = _clock()
         attempt = run_block(a.root, block["spec"], index, reserved, a.workers)
-        line, new = commit(state, block, attempt, _clock() - started, lines)
+        line, new = commit(state, block, attempt, _clock() - started, lines, credited)
         lines.append(line)
         ran.append(line)
         listed += new
@@ -477,11 +536,19 @@ def verify(state):
             problems.append(dict(block_id=block_id, problem="RECEIPT_SHA256_MISMATCH"))
     ids = (state / "ids.txt").read_text().split() if (state / "ids.txt").exists() else []
     credited = sum(x["counts"]["net_new_effective"] for x in lines)
-    if credited > len(ids) or len(set(ids)) != len(ids):
+    owner = credited_ids(state, lines)
+    if credited > len(ids) or len(set(ids)) != len(ids) or not set(owner) <= set(ids):
         problems.append(dict(problem="NET_NEW_COUNTER_MISMATCH", credited=credited, ids_recorded=len(ids)))
+    elif not problems and set(ids) - set(owner):            # recorded, credited to no block: rerun it
+        problems.append(dict(problem="NET_NEW_UNCREDITED_IDS", count=len(set(ids) - set(owner))))
     for row in read_jsonl(state / "survivors.jsonl"):
         if latest.get(row["block_id"], {}).get("status") != "DONE":
             problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
+    if lines:
+        try:
+            current_handoff(state)
+        except ValueError as e:
+            problems.append(dict(problem="HANDOFF_" + str(e).rsplit("_", 1)[-1].upper()))
     return dict(schema=SCHEMA, **B.SCOPE, status="VERIFY_FAILED" if problems else "VERIFIED", blocks=len(latest),
                 attempts=len(lines), net_new_credited=credited, ids_recorded=len(ids), problems=problems)
 
