@@ -29,10 +29,10 @@ State (receipts by temp file + fsync + rename, appends under an exclusive flock;
                      line. Read it only through current_handoff(), which recomputes and refuses a stale file, so a
                      block that a later, larger m pushed out is never handed on (Main 7270139360 #1).
 * survivors.jsonl    history: every block that was ever inside the set, append-only; not the hand-off.
-DONE (a decided family null, BEATS or NOT) is never rerun. WAIT is retried only when its input_fingerprint
-changes; ERROR at most --max-error-retries more times, keeping its text. A screened family whose verdict is
-UNKNOWN (an unpriced exit or unproven cost hour, typically the edge of the acquired funding clock) waits as
-VERDICT_UNKNOWN instead of being spent; it stays in the FDR denominator with no p, as research_batch counts it.
+DONE is never rerun. It includes a run whose observed statistic is complete and whose incomplete null
+cannot pass even at its lower bound. These runs preserve UNKNOWN and contribute no effective IDs.
+Other UNKNOWN verdicts wait as VERDICT_UNKNOWN. Both kinds stay in the FDR denominator with no p.
+WAIT retries when its input fingerprint changes; ERROR retries at most --max-error-retries more times.
 
 input_fingerprint = sha256 of (task key, state, selected sha256) of the manifest tasks the block reads (pool
 symbols; klines, mark, funding; window plus warmup; funding padded two days as panel_from_pit.load does), the
@@ -108,6 +108,10 @@ _clock = time.perf_counter
 
 def _sha(value):
     return P.digest(P.canonical(value))
+
+
+def _null_result_fingerprint(inputs):
+    return _sha(dict(inputs=inputs, method="incomplete_null_bounds_v1"))
 
 
 def _utc():
@@ -245,7 +249,7 @@ def run_xs(root, spec, reserved, workers, *, exact_settlements=None):
         min_n=spec["min_n"], alpha=ALPHA, workers=workers, exact_settlements=exact_settlements))
     best = fam.get("best")
     return dict(tool=out, first_stage=first, tool_status=fam["status"], verdict=fam["verdict"], p=fam["p"],
-                p_exact=fam.get("p_exact"),
+                p_exact=fam.get("p_exact"), incomplete_null=fam.get("incomplete_null"),
                 coordinates=out["counts"]["coordinates"], effective_ids=out["net_new_ids"],   # seen=(): all effective
                 clusters=out["counts"]["batch_window_clusters"],
                 best=best and dict(cell=[best[k] for k in ("kind", "lookback", "skip", "rebalance", "quantile")],
@@ -275,6 +279,7 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
     best = fam.get("best")
     return dict(tool=dict(base, **out), first_stage=first, tool_status=fam["status"], verdict=fam["verdict"],
                 p=fam["p"] if fam["p"] is not None else fam.get("p_low"), p_exact=fam["p"] is not None,
+                incomplete_null=fam.get("incomplete_null"),
                 coordinates=out["counts"]["coordinates"], effective_ids=ids,
                 clusters=len({r["expr"] for r in out["rows"] if r["id"] in set(ids)}),
                 best=best and dict(expr=best["expr"], rebalance=best["rebalance"], quantile=FACTORY["quantile"],
@@ -297,8 +302,14 @@ def run_block(root, spec, index, reserved, workers=1):
             return fp, "WAIT", WAITS[res["tool_status"]], None, res
         if res["tool_status"] != "SCREENED" or res["tool"].get("schema") != spec["schemas"]["tool"]:
             raise ValueError("block_tool_contract:%s:%s" % (res["tool_status"], res["tool"].get("schema")))
-        if res["verdict"] == "UNKNOWN":                      # screened, but an unknown price or cost hid the test
-            return fp, "WAIT", "VERDICT_UNKNOWN", None, res
+        if res["verdict"] == "UNKNOWN":
+            fp = _null_result_fingerprint(fp)
+            bound = res.get("incomplete_null")
+            if not bound or bound["alpha"] != ALPHA or not bound["excludes_promotion"]:
+                return fp, "WAIT", "VERDICT_UNKNOWN", None, res
+            if res["effective_ids"] or res["p"] is not None:
+                raise ValueError("block_incomplete_null_conflicts_with_effective_test")
+            res["decision_reason"] = "NULL_LOWER_BOUND_EXCLUDES_PROMOTION"
         return fp, "DONE", None, None, res
     except Exception as e:                                   # the attempt is recorded and the runner goes on
         text = (type(e).__name__ + ":" + str(e))[:2000]
@@ -396,6 +407,8 @@ def commit(state, block, attempt, wall, lines, credited=None):
     receipt = dict(schema=SCHEMA + "_RECEIPT", **B.SCOPE, block_id=block["block_id"], spec=block["spec"],
                    status=status, wait_reason=reason, error=error, input_fingerprint=fp,
                    first_stage=A._clean(res.get("first_stage")), output=A._clean(res["tool"]))
+    if "decision_reason" in res:
+        line["decision_reason"] = receipt["decision_reason"] = res["decision_reason"]
     if status == "DONE":
         ids = receipt["effective_ids"] = list(res["effective_ids"])
         credited = credited_ids(state, lines) if credited is None else credited
@@ -422,10 +435,14 @@ def runnable(blocks, lines, index, reserved, max_error_retries):
     out = []
     for b in blocks:
         last = latest.get(b["block_id"])
-        if (last is None or (last["status"] == "ERROR" and errors[b["block_id"]] <= max_error_retries)
-                or (last["status"] == "WAIT"
-                    and last["input_fingerprint"] != inputs_of(index, b["spec"], reserved)[0])):
+        if last is None or (last["status"] == "ERROR" and errors[b["block_id"]] <= max_error_retries):
             out.append(b)
+        elif last["status"] == "WAIT":
+            fp = inputs_of(index, b["spec"], reserved)[0]
+            if last["wait_reason"] == "VERDICT_UNKNOWN":
+                fp = _null_result_fingerprint(fp)
+            if last["input_fingerprint"] != fp:
+                out.append(b)
     return out
 
 
@@ -437,7 +454,8 @@ def allocation_pool(lines, generators, seed=None, steer="by_survivor"):
     arms = []
     for g in sorted(generators):
         spent = sum(x["wall_seconds"] for x in lines if x["spec"]["generator"] == g)
-        done = sum(x["status"] == "DONE" and x["spec"]["generator"] == g for x in latest.values())
+        done = sum(x["status"] == "DONE" and "decision_reason" not in x and x["spec"]["generator"] == g
+                   for x in latest.values())
         arms.append(dict(arm_id=g, source_refs=[], cpu_seconds_per_unit=max(spent / done, 1e-3) if done else None,
                          cost_evidence_ref="blocks.jsonl:wall_seconds_all_attempts/DONE_blocks=%d" % done
                          if done else None))

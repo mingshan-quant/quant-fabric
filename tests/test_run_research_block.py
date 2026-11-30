@@ -501,6 +501,33 @@ class Runner(unittest.TestCase):
         self.assertEqual(self.lines(), rows)
         self.assertEqual(self.verify()["status"], "VERIFIED")
 
+    def test_incomplete_null_exclusion_ends_block_without_a_p_value_or_trial_credit(self):
+        self.collect()
+
+        def batch(_root, **_kw):
+            evidence = R.V.incomplete_null_evidence(39, 19, exceedances, R.ALPHA)
+            family = dict(status="SCREENED", verdict="UNKNOWN", p=None, p_exact=False, incomplete_null=evidence)
+            return dict(schema=R.TOOL_SCHEMA["xs_grid"], families=[family], net_new_ids=[],
+                        counts=dict(coordinates=14, batch_window_clusters=0))
+
+        for exceedances, status in ((1, "WAIT"), (11, "DONE")):
+            with self.subTest(exceedances=exceedances), mock.patch.object(R.B, "batch", batch):
+                self.state = self.tmp / f"state-{exceedances}"
+                self.call("--max-blocks", "1", generators=("xs_grid",))
+                line = self.lines()[0]
+                self.assertEqual((line["status"], line["verdict"], line["p"]), (status, "UNKNOWN", None))
+                self.assertEqual(line["counts"]["net_new_effective"], 0)
+                self.assertEqual(R.current_handoff(self.state)["current"], [])
+                self.assertEqual(R.by_survivors(R.latest_of(self.lines())), (set(), 1))
+                self.assertEqual(self.verify()["status"], "VERIFIED")
+                if status == "WAIT":
+                    self.assertEqual(line["wait_reason"], "VERDICT_UNKNOWN")
+                    self.assertNotIn("decision_reason", line)
+                else:
+                    self.assertEqual(line["decision_reason"], "NULL_LOWER_BOUND_EXCLUDES_PROMOTION")
+                    arm = R.allocation_pool(self.lines(), ["xs_grid"])["arms"][0]
+                    self.assertIsNone(arm["cpu_seconds_per_unit"])
+
     def test_a_first_stage_beats_is_drawn_again_and_only_the_second_p_stands(self):
         self.collect()
         seen = []
