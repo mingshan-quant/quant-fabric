@@ -319,7 +319,7 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
     fam["window_fully_observed"] = fam["warmup_covers_grid"] and window_fully_observed(
         ms, opn, close, qvol, lo - warmup * HOUR, hi, cost_known=cost_known)
     kw = dict(start=warmup, end=opn.shape[0] - 1, capital=capital, fee_bps=fee_bps, min_n=min_n,
-              cost_known=cost_known, fees=fees)               # one fee model for the observed run and the null
+              cost_known=cost_known, fees=fees, verified_settlement_marks=L.settlement_marks_verified(report))
     risks = {}
     rows = V.screen(ms, opn, close, qvol, funding, grid, trace=True, _risk_cache=risks, **kw)
     tested_grid, tested_rows = [], []
@@ -338,7 +338,10 @@ def run_family(root, window, pool, grid, *, warmup, reserved, draws, seed, fee_b
         fam["incomplete_null"] = res["incomplete_null"]
     p = res["p"] if res["p"] is not None else res.get("p_low")
     done = [r for r in tested_rows if r["status"] == "COMPLETE"]
-    return dict(fam, status="SCREENED", verdict=res["verdict"], p=p, p_exact=res["p"] is not None,
+    if res.get("p_upper_bound"):                               # BEATS by the upper end of its liquidation bounds
+        fam["p_upper_bound"] = True
+    return dict(fam, status="SCREENED", verdict=res["verdict"], p=p,
+                p_exact=res["p"] is not None and not res.get("p_upper_bound"),
                 draws_used=res["draws_used"], null_coordinates=len(tested_grid),
                 complete=sum(r["status"] == "COMPLETE" for r in rows),
                 incomplete=sum(r["net_usdt"] is None for r in rows),

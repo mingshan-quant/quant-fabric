@@ -211,6 +211,26 @@ def _report(lo, hi, symbols, reserved):
                 scope="COARSE_RESEARCH_ONLY", qualification="NOT_GRANTED")
 
 
+def settlement_marks_verified(report):
+    """Only marks of events actually returned by this successful load are covered.
+
+    The index and daily receipts are checked by the loaders. This report must
+    accompany their same returned arrays. Uncovered cells still use cost_known.
+    """
+    def sha256_pin(value):
+        return type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+    counts = report.get("settlement_mark")
+    if (not isinstance(counts, dict) or type(counts.get("exact")) is not int or counts["exact"] <= 0
+            or any(counts.get(key) != 0 for key in ("mark_candle", "contract_candle", "missing_cost_unknown"))):
+        return False
+    if report.get("source") == "PUBLISHED_CLOSED_UTC_DAYS":
+        receipts = report.get("closed_day_receipts")
+        return isinstance(receipts, list) and bool(receipts) and all(
+            isinstance(row, dict) and sha256_pin(row.get("sha256")) for row in receipts)
+    return sha256_pin(report.get("exact_settlement_index_sha256"))
+
+
 def load_closed_days(root, *, start, end, symbols, reserved=None, extras=False):
     """Load the published half-open UTC window without contacting the exchange."""
     if not symbols or len(set(symbols)) != len(symbols):
@@ -509,7 +529,7 @@ def main(argv=None):
         out.update(best=None, status=reason)
     elif opn.shape[1] and opn.shape[0] >= required:
         kw = dict(start=warmup, end=opn.shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps,
-                  min_n=a.min_n, cost_known=cost_known)
+                  min_n=a.min_n, cost_known=cost_known, verified_settlement_marks=settlement_marks_verified(report))
         rows = V.screen(ms, opn, close, qvol, funding, grid, **kw)
         out["coordinates"] = len(rows)
         out["incomplete"] = sum(r["net_usdt"] is None for r in rows)
@@ -517,14 +537,18 @@ def main(argv=None):
         # a coordinate that never rebalanced is reported, never ranked (Main 7249909715 on #875)
         done = [r for r in rows if r["status"] == "COMPLETE"]
         out["best"] = max(done, key=lambda r: r["net_usdt"]) if done else None
-        if a.draws and a.null_early_not:
-            res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=a.draws, seed=1, **kw)
+        if a.draws:
+            if a.null_early_not:
+                res = V.family_verdict_early_not(ms, opn, close, qvol, funding, grid, rows, draws=a.draws, seed=1, **kw)
+            else:
+                null = V.family_max_null(ms, opn, close, qvol, funding, grid, draws=a.draws, seed=1, **kw)
+                res = V.family_verdict_details(rows, null)
             out["verdict"], out["null_rank_p"], out["null_draws_used"] = res["verdict"], res["p"], res["draws_used"]
             out["null_rank_p_bounds"], out["null_early"] = [res["p_low"], res["p_high"]], res["early"]
-        elif a.draws:
-            null = V.family_max_null(ms, opn, close, qvol, funding, grid, draws=a.draws, seed=1, **kw)
-            out["verdict"], out["null_rank_p"] = V.family_verdict(rows, null)
-            out["null_draws_used"] = a.draws
+            out["null_rank_p_kind"] = ("UPPER_BOUND" if res.get("p_upper_bound") else
+                                       "EXACT" if res["p"] is not None else "UNKNOWN")
+            if "incomplete_null" in res:
+                out["incomplete_null"] = res["incomplete_null"]
         out["rows"] = rows
     print(json.dumps(out, default=lambda x: None if isinstance(x, float) and not math.isfinite(x) else float(x)))
     return 0

@@ -308,12 +308,14 @@ def test_book_relabel_can_expose_mark_risk_not_seen_in_observed_book():
     empty = (np.array([], dtype=np.int64), np.array([]), np.array([]))
     funding = [empty, (np.array([ms[31] + 3]), np.array([0.]), np.array([203.])), empty]
     book = A.Book(ms, opn, ok, funding, None,
-                  R=10, q=.25, start=30, end=40, min_n=3, capital=600., fee_bps=35.)
+                  R=10, q=.25, start=30, end=40, min_n=3, capital=600., fee_bps=35., verified_settlement_marks=True)
     scores = np.array([[1., 0., -1.]])
     result = book.run(scores)
     assert not result["can_stop"] and not result["incomplete"][0]
     preview = book.run(scores, np.array([[[0, 2, 1]]], dtype=np.int16))
-    assert preview["incomplete"][0] and preview["unknown"][0] == 1
+    # the relabelled short's mark reached 2x its entry: liquidated and priced, not unknown; still no early stop
+    assert not preview["incomplete"][0] and preview["unknown"][0] == 0 and preview["liquidated"][0] == 1
+    assert preview["net"][0] == preview["net_high"][0]          # funding 0: both ends of the bound agree
 
 
 def _engine_case(ms, opn, close, qvol, funding, cost_known):
@@ -1233,3 +1235,93 @@ def test_impossible_extras_are_refused_at_the_panel_not_clipped():
     with pytest.raises(ValueError, match="^alpha_extras_contract:taker_above_quote_volume$"):
         A.factory(*(base[k] for k in ("ms", "opn", "close", "qvol", "funding")), [A.Alpha("taker_imb", "order_flow", "")],
                   start=1, end=5, rebalances=(24,), extras=over)
+
+
+def _pumped(data, j=7, at=2500, hours=60, factor=2.6):
+    """Coin j rises `factor`x over `hours` inside one weekly period, then gives part back."""
+    ms, opn, close, qvol, funding = data[:5]
+    opn, close = opn.copy(), close.copy()
+    path = np.r_[np.linspace(0, np.log(factor), hours),
+                 np.full(opn.shape[0] - at - hours, np.log(factor) - np.log(1.5))]
+    close[at:, j] *= np.exp(path)
+    opn[at + 1:, j] *= np.exp(path[:-1])
+    return ms, opn, close, qvol, funding
+
+
+@pytest.mark.parametrize("seed", [12, 13])
+def test_unverified_doubling_in_a_week_remains_unknown(seed):
+    # The pump changes the contract series alone. It supplies no original settlement mark evidence.
+    kw = dict(start=800, rebalances=(168,), q=0.2, min_n=6, capital=600.0, fee_bps=5.0, draws=39, seed=2)
+    clean = V.synthetic(T=4000, N=30, seed=seed, drift_signal=0.004, gaps=False)
+    out = {name: A.factory(*data, MOMENTUM + NOISE, end=3999, early_not=False, **kw)
+           for name, data in (("clean", clean), ("pumped", _pumped(clean)))}
+    fam = {name: {f["family"]: f for f in o["families"]} for name, o in out.items()}
+    assert fam["clean"]["momentum"]["verdict"] == "BEATS"
+    assert fam["pumped"]["momentum"]["verdict"] == "UNKNOWN"
+    assert any(r["status"] == "INCOMPLETE" for r in out["pumped"]["rows"])
+    assert not any(r.get("liquidated_legs") for r in out["pumped"]["rows"])
+    assert len(out["pumped"]["effective_ids"]) < len(out["clean"]["effective_ids"]) == 5
+    # the turnover model still has no average entry for a carried short: it keeps the old UNKNOWN
+    turn = A.factory(*_pumped(clean), MOMENTUM + NOISE, end=3999, early_not=False, fees="turnover", **kw)
+    assert any(r["status"] == "INCOMPLETE" for r in turn["rows"])
+
+
+def test_engine_equals_run_when_shorts_liquidate_in_observed_and_relabelled_books():
+    data = _pumped(V.synthetic(T=1500, N=18, seed=12, gaps=False), j=4, at=700, hours=30, factor=2.4)
+    ms, opn, close, qvol, funding = data
+    # Add one synthetic point with verified settlement provenance.
+    ts, rates, marks = funding[4]
+    funding[4] = (np.r_[ts, ms[705] + 1], np.r_[rates, 0.], np.r_[marks, 3 * opn[636, 4]])
+    kw = dict(start=300, end=1499, capital=600.0, fee_bps=10.0, verified_settlement_marks=True)
+    pan = A.Panel(ms, opn, close, qvol, funding)
+    ok = V.eligible(opn, qvol)
+    rng = np.random.default_rng(5)
+    keys = [rng.random(opn.shape) for _ in range(12)]
+    seen = 0
+    for expr in ("ret_24h", "neg(ret_24h)", "ts_mean(ret_1h,72)", "neg(ts_rank(log_qvol,24))"):
+        sig = np.array(pan.eval(expr))
+        for R in (24, 168):
+            book = A.Book(ms, opn, ok, funding, None, R=R, q=1 / 3, start=kw["start"], end=kw["end"], min_n=5,
+                          capital=600.0, fee_bps=10.0, verified_settlement_marks=True)
+            kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)
+            res = book.run(sig[book.rows], kr)
+            for b, k in enumerate(keys):
+                bounds = {}
+                net = V.run(ms, opn, close, qvol, funding, kind=None, L=None, skip=None, R=R, q=1 / 3, min_n=5,
+                            sig=sig, keys=k, bounds=bounds, **kw)
+                assert bool(res["incomplete"][b]) == (net[0] is None)
+                assert res["periods"][b] == net[3] and res["unknown"][b] == net[4] and res["legs"][b] == net[2]
+                assert res["liquidated"][b] == bounds["liquidated_legs"]
+                if net[0] is not None:
+                    assert math.isclose(res["net"][b], net[0], rel_tol=1e-9, abs_tol=1e-9)
+                    assert math.isclose(res["net_high"][b], bounds["net_high"], rel_tol=1e-9, abs_tol=1e-9)
+                    assert res["net"][b] <= res["net_high"][b]
+                seen += bounds["liquidated_legs"] > 0
+    assert seen                                                # the case exercised a liquidation at least once
+
+
+def test_engine_equals_run_on_the_cash_after_liquidation_counterexample():
+    # Main 6118761280 on #959, both directions, observed book and every relabelling of the two coins
+    from test_vec_panel_screen import _liquidated_after
+    for rates, want in (((0.01, 0.01), "INCOMPLETE"), ((-0.01, 0.0), "COMPLETE")):
+        ms, opn, close, qvol, fund = _liquidated_after(*rates)
+        sig = np.tile([0.0, 1.0], (opn.shape[0], 1))             # long coin 1, short coin 0
+        kw = dict(start=30, end=80, capital=600.0, fee_bps=5.0, verified_settlement_marks=True)
+        book = A.Book(ms, opn, V.eligible(opn, qvol), fund, None, R=50, q=.5, min_n=2, **kw)
+        keys = [np.tile(k, (opn.shape[0], 1)) for k in ([0.1, 0.9], [0.9, 0.1])]
+        kr = np.stack([np.argsort(np.argsort(k[book.rows], 1), 1) for k in keys]).astype(np.int16)
+        res = book.run(sig[book.rows], kr)
+        obs = book.run(sig[book.rows])
+        assert _status(obs) == want
+        for b, k in enumerate(keys):
+            bounds = {}
+            net = V.run(ms, opn, close, qvol, fund, kind=None, L=None, skip=None, R=50, q=.5, min_n=2, sig=sig,
+                        keys=k, bounds=bounds, **kw)
+            assert bool(res["incomplete"][b]) == (net[0] is None)
+            assert res["unknown"][b] == net[4] and res["liquidated"][b] == bounds["liquidated_legs"]
+            if net[0] is not None:
+                assert math.isclose(res["net"][b], net[0], rel_tol=1e-12)
+
+
+def _status(res):
+    return A._status(res)

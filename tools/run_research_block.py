@@ -542,11 +542,12 @@ def run_alpha(root, spec, reserved, *, exact_settlements=None):
         ms, opn, close, qvol, funding, ready, start=warmup, end=opn.shape[0] - 1, cost_known=cost_known,
         rebalances=tuple(FACTORY["rebalances"]), q=FACTORY["quantile"], rho_max=FACTORY["rho_max"],
         min_n=spec["min_n"], capital=spec["capital"], fee_bps=spec["fee_bps"], draws=draws, seed=seed, alpha=ALPHA,
-        window=spec["window"], pool=report["kept"], attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
+        verified_settlement_marks=L.settlement_marks_verified(report), window=spec["window"], pool=report["kept"], attempt=dict(warmup_hours=warmup, load_sha256=_sha(load))))
     ids = out["effective_ids"]
     best = fam.get("best")
     return dict(tool=dict(base, **out), first_stage=first, tool_status=fam["status"], verdict=fam["verdict"],
-                p=fam["p"] if fam["p"] is not None else fam.get("p_low"), p_exact=fam["p"] is not None,
+                p=fam["p"] if fam["p"] is not None else fam.get("p_low"),
+                p_exact=fam["p"] is not None and not fam.get("p_upper_bound"),
                 incomplete_null=fam.get("incomplete_null"),
                 coordinates=out["counts"]["coordinates"], effective_ids=ids,
                 clusters=len({r["expr"] for r in out["rows"] if r["id"] in set(ids)}),

@@ -496,6 +496,58 @@ class Load(unittest.TestCase):
             "reason": "ACTIVE_RESEARCH_RESERVATIONS_CHANGED",
         })
 
+    def test_settlement_marker_rejects_placeholder_pins(self):
+        counts = dict(exact=1, mark_candle=0, contract_candle=0, missing_cost_unknown=0)
+        self.assertFalse(L.settlement_marks_verified(dict(settlement_mark=counts, exact_settlement_index_sha256="UNKNOWN")))
+        self.assertFalse(L.settlement_marks_verified(dict(settlement_mark=counts, source="PUBLISHED_CLOSED_UTC_DAYS",
+                                                        closed_day_receipts=[dict(sha256="UNKNOWN")])))
+        self.assertFalse(L.settlement_marks_verified(dict(settlement_mark=None, exact_settlement_index_sha256="a" * 64)))
+
+    def test_same_mark_numbers_only_allow_bounds_when_original_settlement_page_is_verified(self):
+        chosen_hour = P.clock("2025-01-01T08:00:00Z")
+
+        class SpikedHour(Fixture):
+            def archive(self, key):
+                raw = super().archive(key)
+                if "/AAAUSDT/" not in key or "/markPriceKlines/" not in key:
+                    return raw
+                with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                    member = archive.infolist()[0]
+                    rows = archive.read(member).decode().splitlines()
+                for i, line in enumerate(rows):
+                    row = line.split(",")
+                    if row[0] == str(chosen_hour):
+                        row[1:5] = ["25"] * 4
+                        rows[i] = ",".join(row)
+                buffer = io.BytesIO()
+                with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr(member, "\n".join(rows) + "\n")
+                return buffer.getvalue()
+
+        self.src = SpikedHour()
+        self.collect_all()
+        kwargs = dict(end="2025-01-03T12:00:00Z", symbols=["AAAUSDT"])
+        approximate = L.load(self.root, **kwargs)
+        ts, rates, marks = approximate[4][0]
+        original_fixture = [{"symbol": "AAAUSDT", "fundingTime": int(t), "fundingRate": str(r), "markPrice": str(m)}
+                            for t, r, m in zip(ts, rates, marks)]
+        raw = json.dumps(original_fixture, sort_keys=True).encode()
+        page = self.root / "exact.json"
+        page.write_bytes(raw)
+        index = json.dumps({"AAAUSDT": [{"path": str(page), "bytes": len(raw), "sha256": P.digest(raw)}]}).encode()
+        verified = L.load(self.root, exact_settlements=index, **kwargs)
+        cache = {}
+        for data, proven in ((approximate, False), (verified, True)):
+            for a, b in zip(data[4][0], approximate[4][0]):
+                np.testing.assert_array_equal(a, b)
+            trustworthy = L.settlement_marks_verified(data[-1])
+            self.assertEqual(trustworthy, proven)
+            risk = V._execution_risk(cache, data[0], data[1], data[4], 2, 7, 9, 7., trustworthy)
+            self.assertTrue(risk.short_bad[0, 0])
+            self.assertEqual(bool(risk.short_liq[0, 0]), proven)
+            if proven:
+                self.assertEqual(risk.liq_until[0, 0], chosen_hour + 1)
+
     def test_cli_screens_the_root_and_reports_the_denominator(self):
         import contextlib, json
         self.collect_all()
@@ -508,6 +560,27 @@ class Load(unittest.TestCase):
         self.assertTrue(res["load"]["reserved_checked"])
         self.assertEqual(res["coordinates"], len(V.default_grid()))
         self.assertIn(res["verdict"], ("BEATS", "NOT", "UNKNOWN"))
+
+    def test_cli_labels_bounded_p_for_both_null_paths(self):
+        from unittest import mock
+        self.collect_all()
+        rows = [dict(status="COMPLETE", net_usdt=10.)]
+        maxima = [0.] * 97 + [None, None]
+        fast_result = V.bounded_verdict(99, (10., 10.), [(0., 0.)] * 97 + [None, None], .05)
+        for mode in ([], ["--null-early-not"]):
+            with self.subTest(mode=mode):
+                out = io.StringIO()
+                with (mock.patch.object(V, "screen", return_value=rows),
+                      mock.patch.object(V, "family_max_null", return_value=maxima),
+                      mock.patch.object(V, "family_verdict_early_not", return_value=fast_result),
+                      redirect_stdout(out)):
+                    L.main(["--root", str(self.root), "--runtime", self.declared_runtime(),
+                            "--warmup-hours", "30", "--min-n", "3", "--draws", "99", *mode])
+                result = json.loads(out.getvalue())
+                self.assertEqual(result["verdict"], "BEATS")
+                self.assertEqual(result["null_rank_p"], .03)
+                self.assertEqual(result["null_rank_p_bounds"], [.01, .03])
+                self.assertEqual(result["null_rank_p_kind"], "UPPER_BOUND")
 
     def test_cli_zero_rebalance_has_no_best_and_an_unknown_family(self):
         # Main 7249909715 case 2: three coins, default min_n=30 -> nothing ever rebalances

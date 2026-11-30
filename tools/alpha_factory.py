@@ -16,8 +16,11 @@ Point-in-time rules (same as vec_panel_screen):
   given, when the previous hour's funding is unproven (a missed settlement could be the latest one);
 * entry at opn[r], exit at opn[r+R], fee_bps per side, funding from cumulative per-unit sums over
   (ms[r], ms[r+R]]; an unpriced exit or an unproven held cost hour is UNKNOWN: the account path stops,
-  the coordinate is INCOMPLETE (net None), and any INCOMPLETE coordinate, observed or in a null draw,
-  makes its family UNKNOWN. Never filled at an earlier price.
+  the coordinate is INCOMPLETE (net None). Never filled at an earlier price. A short whose sampled price
+  reached twice its entry is liquidated (vec_panel_screen, "Liquidation"; full rotation): it loses its
+  isolated margin, and its unsampled timing leaves net in [net_usdt, net_usdt_high]. An INCOMPLETE observed
+  coordinate makes its family UNKNOWN; otherwise the family p is bounded by vec_panel_screen.bounded_verdict
+  over unknown and bounded draws, and decided only where both ends agree (BEATS reports the upper p).
 
 Trading engine: `Book` is a vectorized, faithful equivalent of vec_panel_screen.run/book (same
 eligibility, quantile, tie rule, disjoint sides, equity path, ruin and INCOMPLETE semantics; tested equal
@@ -673,12 +676,19 @@ def _relabel(S, valid, kr):
     return np.where(valid, out, np.nan)
 
 
-def _account(g, nunk, nlegs, booked_idx, P, capital):
-    """The run() equity loop over booked periods; ruin is checked at every later rebalance row."""
+def _account(g, nunk, nlegs, booked_idx, P, capital, nliq=None, g_high=None):
+    """The run() equity loop over booked periods; ruin is checked at every later rebalance row.
+
+    nliq (D, P): liquidated legs per period, g_high their upper-bound book return (vec_panel_screen, "Liquidation"):
+    adds liquidated (legs on periods the path reached) and net_high; a path that liquidated and ends ruined is
+    incomplete, its liquidated legs counted as unknown, exactly as run() does."""
     D = g.shape[0]
+    nq = np.zeros_like(nunk) if nliq is None else nliq
+    gh = g if g_high is None else g_high
     if D == 1:
         eq, known, legs, periods, unk, ruined, inc = float(capital), 0.0, 0, 0, 0, False, False
-        gl, nu, nl = g[0].tolist(), nunk[0].tolist(), nlegs[0].tolist()
+        growth, liq, spread = 1.0, 0, False
+        gl, nu, nl, ql, hl = g[0].tolist(), nunk[0].tolist(), nlegs[0].tolist(), nq[0].tolist(), gh[0].tolist()
         for p in booked_idx.tolist():
             if eq <= 0:
                 ruined = True
@@ -688,19 +698,25 @@ def _account(g, nunk, nlegs, booked_idx, P, capital):
             periods += 1
             legs += nl[p]
             unk += nu[p]
+            liq += ql[p]
             if nu[p]:
                 inc = True
                 break
+            growth *= 1 + hl[p]
+            spread = spread or hl[p] != gl[p]
             eq += net
         else:
             if booked_idx.size and booked_idx[-1] < P - 1 and eq <= 0:
                 ruined = True
+        if liq and not inc and (ruined or eq <= 0):
+            inc, unk = True, liq
         a = lambda v, t=float: np.array([v], dtype=t)
+        high = max(eq - capital, capital * growth - capital) if spread else eq - capital
         return dict(net=a(np.nan if inc else eq - capital), known=a(known), legs=a(legs, np.int64),
                     periods=a(periods, np.int64), unknown=a(unk, np.int64), ruined=a(ruined, bool),
-                    incomplete=a(inc, bool))
-    eq, known = np.full(D, float(capital)), np.zeros(D)
-    legs, periods, unk = (np.zeros(D, np.int64) for _ in range(3))
+                    incomplete=a(inc, bool), liquidated=a(liq, np.int64), net_high=a(np.nan if inc else high))
+    eq, known, growth, spread = np.full(D, float(capital)), np.zeros(D), np.ones(D), np.zeros(D, bool)
+    legs, periods, unk, liq = (np.zeros(D, np.int64) for _ in range(4))
     ruined, inc, live = np.zeros(D, bool), np.zeros(D, bool), np.ones(D, bool)
     for p in booked_idx.tolist():
         z = live & (eq <= 0)
@@ -712,27 +728,35 @@ def _account(g, nunk, nlegs, booked_idx, P, capital):
         known = np.where(live, known + net, known)
         periods += live
         legs += np.where(live, nlegs[:, p], 0)
+        liq += np.where(live, nq[:, p], 0)
         u = np.where(live, nunk[:, p], 0)
         unk += u
         stop = u > 0
         inc |= stop
         live &= ~stop
+        growth = np.where(live, growth * (1 + gh[:, p]), growth)
+        spread |= live & (gh[:, p] != g[:, p])
         eq = np.where(live, eq + net, eq)
     else:
         if booked_idx.size and booked_idx[-1] < P - 1:
             ruined |= live & (eq <= 0)
+    through = (liq > 0) & ~inc & (ruined | (eq <= 0))
+    unk = np.where(through, liq, unk)
+    inc = inc | through
+    high = np.where(spread, np.maximum(eq - capital, capital * growth - capital), eq - capital)
     return dict(net=np.where(inc, np.nan, eq - capital), known=known, legs=legs, periods=periods,
-                unknown=unk, ruined=ruined, incomplete=inc)
+                unknown=unk, ruined=ruined, incomplete=inc, liquidated=liq, net_high=np.where(inc, np.nan, high))
 
 
 class Book:
     """Faithful vectorized equivalent of vec_panel_screen.run for one rebalance period R, in either fee model."""
 
     def __init__(self, ms, opn, ok, funding, ckbad, *, R, q, start, end, min_n, capital, fee_bps,
-                 fees=V.FULL_ROTATION):
+                 fees=V.FULL_ROTATION, verified_settlement_marks=False):
         self.R, self.q, self.min_n, self.capital, self.fees = R, q, min_n, capital, V.fee_model(fees)
         self.rows = np.arange(start, end - R + 1, R)
-        self.risk = V.ExecutionRisk(ms, opn, funding, self.rows, R, fee_bps)
+        self.risk = V.ExecutionRisk(ms, opn, funding, self.rows, R, fee_bps,
+                                    verified_settlement_marks=verified_settlement_marks)
         x = self.rows + R
         self.ok = ok[self.rows]
         p0, p1 = opn[self.rows], opn[x]
@@ -743,9 +767,14 @@ class Book:
         fee = fee_bps / 1e4
         self.known_long = known & ~self.risk.long_bad
         self.known_short = known & ~self.risk.short_bad
+        # full rotation prices a doubled short as liquidated, within bounds; turnover leaves it UNKNOWN
+        self.liq = known & self.risk.short_liq if self.fees == V.FULL_ROTATION else np.zeros_like(known)
         with np.errstate(invalid="ignore", divide="ignore"):
             self.uL = np.where(self.known_long, ((p1 - p0) - fee * (p0 + p1) - f) / p0, 0.0)
             self.uS = np.where(self.known_short, (-(p1 - p0) - fee * (p0 + p1) + f) / p0, 0.0)
+            low, high = self.risk.liq_funding[..., 0], self.risk.liq_funding[..., 1]
+            self.uQ = np.where(self.liq, (-p0 - fee * p0 + low) / p0, 0.0)       # lower bound, per unit notional
+            self.uQ_spread = np.where(self.liq, (high - low) / p0, 0.0)
             if self.fees == V.TURNOVER:                       # per unit of entry notional, fees apart
                 self.fee, self.rel, self.fell = fee, p1 / p0, p1 <= p0
                 self.gL = np.where(self.known_long, ((p1 - p0) - f) / p0, 0.0)
@@ -810,7 +839,8 @@ class Book:
             before = w
         ruined |= live & (eq <= 0)                            # includes the last charged exit
         res = dict(net=np.where(inc, np.nan, eq - self.capital), known=total, legs=legs, periods=periods,
-                   unknown=unk, ruined=ruined, incomplete=inc)
+                   unknown=unk, ruined=ruined, incomplete=inc, liquidated=np.zeros(D, np.int64))
+        res["net_high"] = res["net"]                          # turnover prices no liquidation
         uncertain = valid & (~self.known_long | ~self.known_short)          # as full rotation: no new unknown
         res["can_stop"] = not funding_checks.any() and not (booked & uncertain.any(-1)).any()
         return res
@@ -822,17 +852,23 @@ class Book:
         longs, shorts, booked, k = _books(Z, valid, self.q, self.min_n)
         if self.fees == V.TURNOVER:
             return self._turnover(valid, longs, shorts, booked[0], k)
-        total = np.where(longs, self.uL, 0.0).sum(-1) + np.where(shorts, self.uS, 0.0).sum(-1)
-        g = total * self.risk.allocation / (2 * k)
+        liq = shorts & self.liq
+        total = (np.where(longs, self.uL, 0.0).sum(-1) + np.where(shorts, self.uS, 0.0).sum(-1)
+                 + np.where(liq, self.uQ, 0.0).sum(-1))
+        share = self.risk.allocation / (2 * k)
+        g = total * share
+        g_high = g + np.where(liq, self.uQ_spread, 0.0).sum(-1) * share
         legs = longs | shorts
-        known = (longs & self.known_long) | (shorts & self.known_short)
+        known = (longs & self.known_long) | (shorts & self.known_short) | liq
         funding_checks = booked[0] & (valid & self.risk.high_funding).any(-1)
         for i in np.flatnonzero(funding_checks):
             failed = self.risk.cash_exceeded(i, longs[:, i], shorts[:, i])
             known[failed, i] = False
+            liq[failed, i] = False
             g[failed, i] = 0.0
+            g_high[failed, i] = 0.0
         res = _account(g, (legs & ~known).sum(-1), known.sum(-1), np.flatnonzero(booked[0]),
-                       self.rows.size, self.capital)
+                       self.rows.size, self.capital, nliq=liq.sum(-1), g_high=g_high)
         # The scalar engine uses the same worst-side check for early stopping.
         uncertain = valid & (~self.known_long | ~self.known_short)
         res["can_stop"] = not funding_checks.any() and not (booked[0] & uncertain.any(-1)).any()
@@ -913,45 +949,48 @@ class _Keys:
 
 
 def _family_verdict(coords, rows, keys, *, draws, alpha, early_not, keep_null):
-    """vec_panel_screen.family_verdict_early_not (or the full null) over this family's coordinates."""
+    """vec_panel_screen.family_verdict_early_not (or the full null) over this family's coordinates.
+
+    With liquidation bounds (rows net_usdt_high) each draw's maximum is a (low, high) pair and the verdict is
+    vec_panel_screen.bounded_verdict; `null` then lists the pairs of bounded draws (floats otherwise)."""
     full = dict(early=False, p_low=None, p_high=None)
-    traded = [r["net_usdt"] for r in rows if r["status"] == "COMPLETE"]
-    if any(r["net_usdt"] is None for r in rows) or not traded or draws < 1:
+    best = V._bounds(rows)
+    if any(r["net_usdt"] is None for r in rows) or best is None or draws < 1:
         return dict(full, verdict="UNKNOWN", p=None, draws_used=0, draws_computed=0)
-    can_stop = early_not and all(c["can_stop"] for c in coords)
-    best, h, unknown, maxima, b0, step = max(traded), 0, 0, [], 0, 4
+    can_stop = early_not and all(c["can_stop"] for c in coords)          # False once a short can liquidate
+    h, pairs, b0, step = 0, [], 0, 4
     while b0 < draws:
         b1 = min(draws, b0 + step)
         kr = keys.get(b0, b1)
         fam_max = np.full(b1 - b0, -np.inf)
+        fam_high = np.full(b1 - b0, -np.inf)
         fam_unknown = np.zeros(b1 - b0, bool)
         for c in coords:
             res = c["book"].run(c["S"], kr[:, c["pos"]])
             done = ~res["incomplete"] & (res["periods"] > 0)
             fam_unknown |= res["incomplete"]
             fam_max = np.where(done, np.maximum(fam_max, np.where(done, res["net"], -np.inf)), fam_max)
+            high = res.get("net_high", res["net"])
+            fam_high = np.where(done, np.maximum(fam_high, np.where(done, high, -np.inf)), fam_high)
         fam_unknown |= ~np.isfinite(fam_max)
         for i in range(b1 - b0):
             n = b0 + i + 1
             if fam_unknown[i]:
-                unknown += 1
-                maxima.append(None)
+                pairs.append(None)
                 continue
-            maxima.append(float(fam_max[i]))
-            h += fam_max[i] >= best
-            if can_stop and not unknown and (1 + h) / (draws + 1) > alpha and n < draws:
+            pairs.append((float(fam_max[i]), float(fam_high[i])))
+            h += fam_max[i] >= best[1]
+            if can_stop and None not in pairs and (1 + h) / (draws + 1) > alpha and n < draws:
                 out = dict(verdict="NOT", p=None, p_low=(1 + h) / (draws + 1),
                            p_high=(1 + h + draws - n) / (draws + 1), draws_used=n, early=True, draws_computed=b1)
-                return dict(out, null=maxima[:n]) if keep_null else out
+                return dict(out, null=_null(pairs)) if keep_null else out
         b0, step = b1, min(64, 2 * step)
-    if unknown:
-        out = dict(full, verdict="UNKNOWN", p=None, draws_used=draws, draws_computed=draws,
-                   incomplete_null=V.incomplete_null_evidence(draws, unknown, h, alpha))
-    else:
-        p = (1 + h) / (draws + 1)
-        out = dict(full, verdict="BEATS" if p <= alpha else "NOT", p=p, p_low=p, p_high=p,
-                   draws_used=draws, draws_computed=draws)
-    return dict(out, null=maxima) if keep_null else out
+    out = dict(V.bounded_verdict(draws, best, pairs, alpha), draws_computed=draws)
+    return dict(out, null=_null(pairs)) if keep_null else out
+
+
+def _null(pairs):
+    return [None if m is None else m[0] if m[0] == m[1] else list(m) for m in pairs]
 
 
 # ---------------------------------------------------------------- FDR and counting (research_batch)
@@ -1098,7 +1137,7 @@ def warmup_split(alphas, warmup_hours):
 def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=None, high=None, low=None,
             rebalances=(24, 168), q=0.2, min_n=6, capital=600.0, fee_bps=15.0, draws=0, seed=1, rho_max=0.7,
             alpha=0.05, fdr="by", early_not=True, window=None, pool=None, keep_null=False, div_cells=1 << 16,
-            attempt=None, fees=V.FULL_ROTATION, extras=None):
+            attempt=None, fees=V.FULL_ROTATION, extras=None, verified_settlement_marks=False):
     rho_max = valid_rho_max(rho_max)
     fees = V.fee_model(fees)
     t0 = time.perf_counter()
@@ -1111,7 +1150,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     ordered_symbols = list(pool) if pool is not None else ["C%d" % j for j in range(N)]
     policy = dict(start=start, end=end, rebalances=list(rebalances), quantile=q, min_n=min_n,
                   capital=capital, fee_bps=fee_bps, execution_model=V.EXECUTION_MODEL,
-                  draws=draws, seed=seed, rho_max=rho_max,
+                  verified_settlement_marks=verified_settlement_marks, draws=draws, seed=seed, rho_max=rho_max,
                   alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells)
     if fees != V.FULL_ROTATION:
         policy["fee_model"] = fees
@@ -1128,7 +1167,8 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     ok = V.eligible(opn, qvol)
     ckbad = None if cost_known is None else _csum((~np.asarray(cost_known, bool)).astype(np.int64))
     books = {R: Book(ms, opn, ok, funding, ckbad, R=R, q=q, start=start, end=end, min_n=min_n, capital=capital,
-                     fee_bps=fee_bps, fees=fees) for R in rebalances}
+                     fee_bps=fee_bps, fees=fees,
+                     verified_settlement_marks=verified_settlement_marks) for R in rebalances}
     U = np.unique(np.concatenate([b.rows for b in books.values()] + [np.zeros(0, np.int64)])).astype(np.int64)
     pos = {R: np.searchsorted(U, b.rows) for R, b in books.items()}
     keep = max(1, div_cells // max(1, N))
@@ -1165,6 +1205,8 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
                              periods=int(res["periods"][0]), unknown_legs=int(res["unknown"][0]),
                              ruined=bool(res["ruined"][0]), redundancy="NEW" if new else "REDUNDANT",
                              rho_max_accepted=rho, redundant_of=None if new else of))
+            if res["liquidated"][0] and st != "INCOMPLETE":     # keys exist only when a leg was liquidated
+                rows[-1].update(liquidated_legs=int(res["liquidated"][0]), net_usdt_high=float(res["net_high"][0]))
             if new:
                 coords[family].append(dict(book=b, S=sU[pos[R]], pos=pos[R], can_stop=res["can_stop"], row=rows[-1]))
     t1 = time.perf_counter()
@@ -1344,7 +1386,8 @@ def main(argv=None):
                       cost_known=cost_known, rebalances=tuple(a.rebalance), q=a.quantile, min_n=a.min_n,
                       capital=a.capital, fee_bps=a.fee_bps, draws=draws, seed=1, rho_max=a.rho_max,
                       alpha=a.alpha, fdr=a.fdr, window=base["window"], pool=report["kept"], attempt=attempt,
-                      fees=a.fees, extras=more[0] if more else None)
+                      fees=a.fees, extras=more[0] if more else None,
+                      verified_settlement_marks=L.settlement_marks_verified(report))
         out = dict(base, status="SCREENED", **res)
         ids = res["effective_ids"]
         if a.record:
