@@ -24,6 +24,37 @@ maintenance margin, liquidation fills, or unsampled intrabar prices.
 Costs: fee_bps per side on every open and close notional. Funding: for a leg
 held over (ms[e], ms[x]] each settlement charges side * qty * rate * mark.
 
+Fee models (`fees`): "full_rotation" (default) is the text above, every leg
+pays fee * qty * (p0 + p1) in every period. "turnover" pays the fee only on
+traded quantity. Books are formed first for every period i (rows r_i,
+x_i = r_i + R = r_{i+1}). At the boundary the account pays for every
+quantity change. Each leg targets equal entry notional, reduced if necessary
+so that total 1x margin plus the actual trading fees fit the equity remaining
+after the 2% cash reserve. If no positive size fits, carried positions close
+at that open; no next-period price move is earned on unfinanced positions.
+* entry at r_i: a leg that period i-1 booked on the same side pays
+  fee * p0 * |qty_{i,j} - qty_{i-1,j}| (the resize); any other leg fee * p0 * qty;
+* exit at x_i: nothing when the leg is carried into period i+1, otherwise
+  fee * p1 * qty. A long is carried when period i+1 is in range, booked, and
+  holds the coin long (the signal at x_i, which the next book reads anyway).
+  An unbooked period or a change of side closes the position;
+* a short is carried across a boundary only if, besides that, the boundary
+  open is <= the lowest boundary open of its unbroken same-side spell so far.
+  Otherwise it is re-margined: closed and reopened at that boundary, paying
+  the exit fee on the old quantity and the entry fee on the new one as full
+  rotation does, and its spell restarts there. Quantity added at lower prices
+  lowers a short's average entry, and the isolated-1x liquidation level is
+  twice the average entry, never below twice the spell's lowest open.
+  Carrying only at spell lows makes that reference the current period's own
+  open (so the spell low is always the previous boundary open), and the
+  per-period check (peak >= 2 * period open -> UNKNOWN) stays exactly as
+  conservative as under full rotation. A re-margined short pays fees the
+  engine may not pay: that error is on the safe side.
+Price and funding coverage checks apply to periods the account actually enters.
+Closing costs that exhaust the account stop it at the boundary. With no carried
+leg the two models size and charge the same round trip. Fee savings and feasible
+position sizes affect subsequent returns; compare realized paths directly.
+
 Cost coverage: an optional (T, N) bool `cost_known` marks hours whose funding
 is proven. A leg held across an unproven hour is UNKNOWN exactly like a
 missing exit price, and a carry signal whose lookback touches one is NaN, so
@@ -49,6 +80,15 @@ HOUR = 3_600_000
 EXECUTION_MODEL = {"version": "isolated_1x_cash_reserve_v1", "cash_reserve_fraction": 0.02,
                    "risk_prices": "TRADE_OPENS_AND_SETTLEMENT_MARKS",
                    "funding_cash": "NET_AT_RAW_SETTLEMENT_MILLISECOND"}
+FEE_MODELS = ("full_rotation", "turnover")     # kept out of EXECUTION_MODEL: ids fold in a non-default model only
+FULL_ROTATION, TURNOVER = FEE_MODELS
+
+
+def fee_model(value):
+    """The one check of the `fees` option."""
+    if value not in FEE_MODELS:
+        raise ValueError("panel_fee_model_unknown:" + str(value))
+    return value
 
 
 def _cum(funding, value):
@@ -180,11 +220,135 @@ def _execution_risk(cache, ms, opn, funding, R, start, end, fee_bps):
     return cache[R]
 
 
+def turnover_notional(equity, marked, legs, allocation, fee):
+    """Equal entry notional after reserving cash, 1x margin, and fees on actual trades.
+
+    One row per account. marked contains boundary notionals of positions carried
+    on the same side; everything else is already closed. All legs share one budget.
+    """
+    target = np.maximum(equity, 0.0) * allocation / legs
+    if not fee:
+        return target
+    # The normal target already reserves fees for a complete new book. A resize
+    # needs a smaller target only if the actual traded notional exceeds that book.
+    extra = np.where(marked > 0, np.abs(marked - target[:, None]) - target[:, None], 0.0).sum(axis=1)
+    for i in np.flatnonzero((target > 0) & (extra > 0)):
+        old = marked[i, marked[i] > 0]
+        budget = equity[i] * (1 - EXECUTION_MODEL["cash_reserve_fraction"])
+        # Margin + fee * sum(abs(w - old)) is piecewise linear. Find its
+        # rightmost affordable size up to the target, including partial reductions.
+        knots = np.unique(np.r_[0.0, old[old < target[i]], target[i]])
+        # Between consecutive knots each held leg above this size is reduced;
+        # every other leg is increased. Walk the fee slopes without an N-by-N array.
+        reducing = old.size - np.searchsorted(np.sort(old), knots[:-1], side="right")
+        slope = legs + fee * (legs - 2 * reducing)
+        used = fee * old.sum() + np.r_[0.0, np.cumsum(slope * np.diff(knots))]
+        feasible = np.flatnonzero(used <= budget)
+        if not feasible.size:
+            target[i] = 0.0
+        elif feasible[-1] < len(knots) - 1:
+            lo = feasible[-1]
+            fraction = (budget - used[lo]) / (used[lo + 1] - used[lo])
+            target[i] = knots[lo] + fraction * (knots[lo + 1] - knots[lo])
+    return target
+
+
+def _run_turnover(ms, opn, sig, ok, risk, *, R, q, start, end, capital, fee_bps, min_n, keys, cost_known,
+                  trace, stats):
+    """run() with fees on traded quantity only (module docstring, "Fee models")."""
+    rows = range(start, end - R + 1, R)
+    books = []
+    for r in rows:                                             # a book never depends on equity
+        s = sig[r]
+        if keys is not None:                                   # shared placebo relabelling
+            idx = np.flatnonzero(ok[r] & np.isfinite(s))
+            s = s.copy()
+            s[idx] = s[idx[np.argsort(keys[r, idx])]]
+        books.append(book(s, ok[r], q, min_n))
+    sides = [{} if b is None else {**dict.fromkeys(b[0].tolist(), 1.0), **dict.fromkeys(b[1].tolist(), -1.0)}
+             for b in books]
+    fee = fee_bps / 1e4
+    equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
+    known, held = 0.0, {}                                      # held: coin -> (side, qty, lowest open of its spell)
+    for i, r in enumerate(rows):
+        x = r + R
+        b = books[i]
+        if b is None:
+            if equity <= 0:
+                ruined = True
+                break
+            held = {}                                          # the period before paid every exit
+            continue
+        retained = {j: qty * opn[r, j] for j, (side, qty, low) in held.items()
+                    if sides[i].get(j) == side and (side > 0 or opn[r, j] <= low)}
+        notional = max(equity, 0.0) * risk.allocation / (2 * len(b[0]))
+        if retained:
+            marked = np.array([list(retained.values())])
+            notional = turnover_notional(np.array([equity]), marked, 2 * len(b[0]), risk.allocation, fee)[0]
+        if notional == 0:
+            closing_fee = fee * sum(retained.values())
+            equity -= closing_fee
+            known -= closing_fee
+            if stats is not None:
+                stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + closing_fee
+            if closing_fee and trace is not None:
+                timestamp, previous = trace[-1]               # the previous period ended at this open
+                trace[-1] = (timestamp, previous - closing_fee)
+            held = {}
+            if equity <= 0:
+                ruined = True
+                break
+            continue
+        if risk.high_funding[i, np.r_[b[0], b[1]]].any():
+            longs, shorts = np.zeros((2, opn.shape[1]), dtype=bool)
+            longs[b[0]], shorts[b[1]] = True, True
+            if risk.cash_exceeded(i, longs, shorts):
+                return None, known, legs, periods + 1, b[0].size + b[1].size, ruined
+        after = sides[i + 1] if i + 1 < len(sides) else {}
+        net, now = 0.0, {}
+        for group, side, bad in ((b[0], 1.0, risk.long_bad[i]), (b[1], -1.0, risk.short_bad[i])):
+            for j in group.tolist():
+                p0, p1 = opn[r, j], opn[x, j]
+                if bad[j] or (cost_known is not None and not cost_known[r:x + 1, j].all()):
+                    unknown += 1
+                    continue                                   # rest of the book still counted as known
+                before = held.get(j)                           # a short is carried only at a new low of its spell
+                stays = j in retained
+                low = min(before[2], p0) if stays else p0
+                qty = notional / p0
+                bought = abs(qty - before[1]) if stays else qty          # traded at r: the resize, or the entry
+                sold = 0.0 if after.get(j) == side and (side > 0 or p1 <= low) else qty   # at x: nothing if carried
+                cost = fee * (p0 * bought + p1 * sold)
+                f = risk.funding_per_unit[i, j]
+                net += side * qty * (p1 - p0) - cost - side * qty * f
+                legs += 1
+                now[j] = (side, qty, low)
+                if stats is not None:
+                    stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + cost
+                    stats["continued_legs"] = stats.get("continued_legs", 0) + stays
+        known += net
+        periods += 1
+        if trace is not None:                                  # per-period net, for redundancy clustering only
+            trace.append((int(ms[x]), float(net)))
+        if unknown:                                            # capital of the unpriced leg is unknown
+            return None, known, legs, periods, unknown, ruined
+        equity += net
+        held = now
+    return equity - capital, known, legs, periods, unknown, bool(ruined or equity <= 0)
+
+
 def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capital, fee_bps,
-        min_n=6, keys=None, sig=None, ok=None, cost_known=None, trace=None, risk=None):
+        min_n=6, keys=None, sig=None, ok=None, cost_known=None, trace=None, risk=None, fees=FULL_ROTATION,
+        stats=None):
+    """One coordinate. `stats`, when a dict, receives fees_usdt (and continued_legs under turnover) summed
+    over the known legs: a diagnostic, never part of the result."""
     sig = signal(kind, L, skip, ms, close, funding, cost_known) if sig is None else sig
     ok = eligible(opn, qvol) if ok is None else ok
     risk = risk if risk is not None else _execution_risk({}, ms, opn, funding, R, start, end, fee_bps)
+    if fee_model(fees) == TURNOVER:
+        return _run_turnover(ms, opn, sig, ok, risk, R=R, q=q, start=start, end=end, capital=capital,
+                             fee_bps=fee_bps, min_n=min_n, keys=keys, cost_known=cost_known, trace=trace,
+                             stats=stats)
     fee = fee_bps / 1e4
     equity, legs, periods, unknown, ruined = float(capital), 0, 0, 0, False
     known = 0.0
@@ -217,6 +381,8 @@ def run(ms, opn, close, qvol, funding, *, kind, L, skip, R, q, start, end, capit
                 f = risk.funding_per_unit[i, j]
                 net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
                 legs += 1
+                if stats is not None:
+                    stats["fees_usdt"] = stats.get("fees_usdt", 0.0) + fee * qty * (p0 + p1)
         known += net
         periods += 1
         if trace is not None:                                  # per-period net, for redundancy clustering only
@@ -297,6 +463,7 @@ def null_draws_cannot_be_unknown(ms, opn, close, qvol, funding, grid, *, start, 
     whether a book exists at r is the same in every draw. Every eligible coin
     must have valid sampled prices and covered costs on either side. If one
     coin's cumulative debit alone could exceed the reserve, use the full null.
+    The fee model (`fees`) does not enter: it never adds an unknown leg.
     """
     ok, cache = eligible(opn, qvol), {}
     risks = {} if _risk_cache is None else _risk_cache
@@ -403,18 +570,20 @@ def main(argv=None):
     p.add_argument("--draws", type=int, default=0)
     p.add_argument("--fee-bps", type=float, default=15.0)
     p.add_argument("--capital", type=float, default=600.0)
+    p.add_argument("--fees", choices=FEE_MODELS, default=FULL_ROTATION,
+                   help="full_rotation: every leg pays both sides every period; turnover: only traded quantity")
     a = p.parse_args(argv)
     if a.bench:
         for drift in (0.0, 0.002):
             data = synthetic(drift_signal=drift, gaps=False)
             grid = default_grid()
-            kw = dict(start=800, end=data[1].shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps)
+            kw = dict(start=800, end=data[1].shape[0] - 1, capital=a.capital, fee_bps=a.fee_bps, fees=a.fees)
             t0 = time.perf_counter()
             res = screen(*data, grid, **kw)
             dt = time.perf_counter() - t0
             best = max((r for r in res if r["status"] == "COMPLETE"), key=lambda r: r["net_usdt"], default=None)
             line = dict(planted_drift=drift, coords=len(res), seconds=round(dt, 2), best=best,
-                        execution_model=EXECUTION_MODEL)
+                        execution_model=EXECUTION_MODEL, fee_model=a.fees)
             if a.draws:
                 null = family_max_null(*data, grid, draws=a.draws, seed=1, **kw)
                 line["verdict"], line["null_rank_p"] = family_verdict(res, null)
