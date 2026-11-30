@@ -536,14 +536,6 @@ class Panel:
         return val
 
 
-def _fpu_matrix(ms, funding):
-    """F[t, j]: cumulative rate * mark of coin j's settlements with time <= ms[t] (run's fpu lookup)."""
-    out = np.zeros((ms.size, len(funding)))
-    for j, (ev, cs) in enumerate(V._cum(funding, "fpu")):
-        out[:, j] = cs[np.searchsorted(ev, ms, "right")]
-    return out
-
-
 def _books(S, valid, q, min_n):
     """vec_panel_screen.book over (..., P, N) scores at once: long/short masks, booked (..., P), k (P,)."""
     N = S.shape[-1]
@@ -629,34 +621,43 @@ def _account(g, nunk, nlegs, booked_idx, P, capital):
 class Book:
     """Faithful vectorized equivalent of vec_panel_screen.run for one rebalance period R."""
 
-    def __init__(self, opn, ok, fcum, ckbad, *, R, q, start, end, min_n, capital, fee_bps):
+    def __init__(self, ms, opn, ok, funding, ckbad, *, R, q, start, end, min_n, capital, fee_bps):
         self.R, self.q, self.min_n, self.capital = R, q, min_n, capital
         self.rows = np.arange(start, end - R + 1, R)
+        self.risk = V.ExecutionRisk(ms, opn, funding, self.rows, R, fee_bps)
         x = self.rows + R
         self.ok = ok[self.rows]
         p0, p1 = opn[self.rows], opn[x]
-        f = fcum[x] - fcum[self.rows]
-        known = np.isfinite(p1)
+        f = self.risk.funding_per_unit
+        known = np.ones_like(p1, dtype=bool)
         if ckbad is not None:
             known &= (ckbad[x + 1] - ckbad[self.rows]) == 0
         fee = fee_bps / 1e4
+        self.known_long = known & ~self.risk.long_bad
+        self.known_short = known & ~self.risk.short_bad
         with np.errstate(invalid="ignore", divide="ignore"):
-            self.uL = np.where(known, ((p1 - p0) - fee * (p0 + p1) - f) / p0, 0.0)
-            self.uS = np.where(known, (-(p1 - p0) - fee * (p0 + p1) + f) / p0, 0.0)
-        self.known = known
+            self.uL = np.where(self.known_long, ((p1 - p0) - fee * (p0 + p1) - f) / p0, 0.0)
+            self.uS = np.where(self.known_short, (-(p1 - p0) - fee * (p0 + p1) + f) / p0, 0.0)
 
     def run(self, S, kr=None):
         """S: (P, N) scores at self.rows; kr: (D, P, N) key ranks for D relabelled draws, or None."""
         valid = self.ok & np.isfinite(S)
         Z = S[None] if kr is None else _relabel(S, valid, kr)
         longs, shorts, booked, k = _books(Z, valid, self.q, self.min_n)
-        g = (np.where(longs, self.uL, 0.0).sum(-1) + np.where(shorts, self.uS, 0.0).sum(-1)) / (2 * k)
+        total = np.where(longs, self.uL, 0.0).sum(-1) + np.where(shorts, self.uS, 0.0).sum(-1)
+        g = total * self.risk.allocation / (2 * k)
         legs = longs | shorts
-        res = _account(g, (legs & ~self.known).sum(-1), (legs & self.known).sum(-1),
-                       np.flatnonzero(booked[0]), self.rows.size, self.capital)
-        # a relabelled draw can be UNKNOWN only through an eligible coin of a booked bar (permutation
-        # invariant), exactly vec_panel_screen.null_draws_cannot_be_unknown
-        res["can_stop"] = not (booked[0][:, None] & valid & ~self.known).any()
+        known = (longs & self.known_long) | (shorts & self.known_short)
+        funding_checks = booked[0] & (valid & self.risk.high_funding).any(-1)
+        for i in np.flatnonzero(funding_checks):
+            failed = self.risk.cash_exceeded(i, longs[:, i], shorts[:, i])
+            known[failed, i] = False
+            g[failed, i] = 0.0
+        res = _account(g, (legs & ~known).sum(-1), known.sum(-1), np.flatnonzero(booked[0]),
+                       self.rows.size, self.capital)
+        # The scalar engine uses the same worst-side check for early stopping.
+        uncertain = valid & (~self.known_long | ~self.known_short)
+        res["can_stop"] = not funding_checks.any() and not (booked[0] & uncertain.any(-1)).any()
         return res
 
 
@@ -900,16 +901,16 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
         attempt, dict(clock=ms, open=opn, close=close, quote_volume=qvol, cost_known=cost_known,
                       high=high, low=low), funding,
         dict(start=start, end=end, rebalances=list(rebalances), quantile=q, min_n=min_n,
-             capital=capital, fee_bps=fee_bps, draws=draws, seed=seed, rho_max=rho_max,
+             capital=capital, fee_bps=fee_bps, execution_model=V.EXECUTION_MODEL,
+             draws=draws, seed=seed, rho_max=rho_max,
              alpha=alpha, fdr=fdr, early_not=early_not, keep_null=keep_null, div_cells=div_cells),
         compiled, ordered_symbols,
     )
     evidence_sha256 = _json_digest(attempt)
     panel = Panel(ms, opn, close, qvol, funding, cost_known=cost_known, high=high, low=low)
     ok = V.eligible(opn, qvol)
-    fcum = _fpu_matrix(ms, funding)
     ckbad = None if cost_known is None else _csum((~np.asarray(cost_known, bool)).astype(np.int64))
-    books = {R: Book(opn, ok, fcum, ckbad, R=R, q=q, start=start, end=end, min_n=min_n, capital=capital,
+    books = {R: Book(ms, opn, ok, funding, ckbad, R=R, q=q, start=start, end=end, min_n=min_n, capital=capital,
                      fee_bps=fee_bps) for R in rebalances}
     U = np.unique(np.concatenate([b.rows for b in books.values()] + [np.zeros(0, np.int64)])).astype(np.int64)
     pos = {R: np.searchsorted(U, b.rows) for R, b in books.items()}
@@ -975,6 +976,7 @@ def factory(ms, opn, close, qvol, funding, alphas, *, start, end, cost_known=Non
     t2 = time.perf_counter()
     n_expr = len(rows) // max(1, len(rebalances))
     return dict(schema="QF_ALPHA_FACTORY_V1", **SCOPE, window=window, pool=pool, rebalances=list(rebalances),
+                execution_model=V.EXECUTION_MODEL,
                 quantile=q, min_n=min_n, fee_bps=fee_bps, capital=capital, draws=draws, rho_max=rho_max, alpha=alpha,
                 fdr=fdr, rows=rows, families=families, fdr_power=fdr_power(len(tested), draws, alpha, fdr),
                 counts=dict(expressions=n_expr, coordinates=len(rows),

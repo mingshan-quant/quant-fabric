@@ -55,7 +55,7 @@ def literal(ms, opn, close, qvol, funding, kind, L, skip, R, q, start, end, capi
                 if not math.isfinite(p1):
                     unknown += 1
                     continue
-                qty = equity / 2 / len(group) / p0
+                qty = equity * .98 / (1 + fee) / 2 / len(group) / p0
                 ev, rate, mark = funding[j]
                 f = sum(rt * mk for t, rt, mk in zip(ev, rate, mark) if ms[r] < t <= ms[x])
                 net += side * qty * (p1 - p0) - fee * qty * (p0 + p1) - side * qty * f
@@ -104,8 +104,8 @@ def test_equity_is_not_refilled_after_loss():
     opn[50:, 1] = 20.0                                # period 2: long doubles
     res = v.screen(ms, opn, close, qvol, fund, [("mom", 5, 0, 10, 0.5)], start=30, end=79,
                    capital=600.0, fee_bps=0.0, min_n=2)[0]
-    # with 60 left the long gets 30 (+30); a refilled 600 would give +300
-    assert math.isclose(res["net_usdt"], -510.0), res
+    # The second long can use only its share of 70.8 after the first loss.
+    assert math.isclose(res["net_usdt"], -494.508), res
     assert res["periods"] == 2 and not res["ruined"]      # periods 3-4 tie on every score -> no book
 
 
@@ -124,13 +124,45 @@ def test_carry_signal_ignores_settlement_after_decision_open():
     r = 40
     early = np.array([ms[r] - 8 * H]), np.array([0.0010]), np.array([100.0])
     # coin 0's settlement lands 8 ms after the decision open: unknowable at ms[r]
-    late = np.array([ms[r] - 8 * H, ms[r] + 8]), np.array([0.0001, 0.0500]), np.array([100.0, 145.93])
+    late = np.array([ms[r] - 8 * H, ms[r] + 8]), np.array([0.0001, 0.0200]), np.array([100.0, 145.93])
     s = v.signal("carry", 24, 0, ms, close, [late, early])
     assert s[r, 0] > s[r, 1]                          # coin 0 still the lower trailing funding
     # and the late event is charged at its own mark to a leg held over it
     res = v.screen(ms, opn, close, qvol, [late, early], [("carry", 24, 0, 8, 0.5)], start=r, end=48,
                    capital=600.0, fee_bps=0.0, min_n=2)[0]
-    assert math.isclose(res["net_usdt"], -(300 / 100.0) * 0.05 * 145.93)
+    assert math.isclose(res["net_usdt"], -(294 / 100.0) * 0.02 * 145.93)
+
+
+def test_cash_reserves_opening_fee_and_checks_ordered_funding():
+    ms, opn, close, qvol, _ = _two_coins()
+    close[29, 1] = 110.0
+    r = 30
+    # The long pays and the short receives at the same sampled instant.
+    when = ms[r] + 123
+    same_clock = [(np.array([when]), np.array([.06]), np.array([100.0])) for _ in (0, 1)]
+    kw = dict(start=r, end=40, capital=600.0, fee_bps=35, min_n=2)
+    grid = [("mom", 5, 0, 10, .5)]
+    row = v.screen(ms, opn, close, qvol, same_clock, grid, **kw)[0]
+    gross = 600 * .98 / 1.0035
+    assert math.isclose(gross * 1.0035 + 12, 600)
+    assert row["status"] == "COMPLETE" and math.isclose(row["net_usdt"], -gross * .0035 * 2)
+    # One millisecond later, the short's credit cannot pay a prior debit.
+    late_credit = [(np.array([when + 1]), *same_clock[0][1:]), same_clock[1]]
+    row = v.screen(ms, opn, close, qvol, late_credit, grid, **kw)[0]
+    assert row["status"] == "INCOMPLETE" and row["unknown_legs"] == 2
+    assert not v.null_draws_cannot_be_unknown(ms, opn, close, qvol, late_credit, grid, **kw)
+
+
+def test_short_collateral_mark_crossing_survives_recovered_exit():
+    ms, opn, close, qvol, fund = _two_coins()
+    close[29, 1] = 110.0
+    fund[0] = (np.array([ms[31] + 3]), np.array([0.0]), np.array([202.15]))
+    args = (ms, opn, close, qvol, fund, [("mom", 5, 0, 10, .5)])
+    kw = dict(start=30, end=40, capital=600.0, fee_bps=35, min_n=2)
+    assert v.screen(*args, **kw)[0]["status"] == "INCOMPLETE"
+    assert not v.null_draws_cannot_be_unknown(*args, **kw)
+    fund[0] = (np.array([ms[30]]), *fund[0][1:])  # Settlement precedes the new entry.
+    assert v.screen(*args, **kw)[0]["status"] == "COMPLETE"
 
 
 def test_duplicate_hypothesis_leaves_null_unchanged():
@@ -142,10 +174,10 @@ def test_duplicate_hypothesis_leaves_null_unchanged():
     assert x == y
 
 
-def test_planted_momentum_beats_null_and_pure_noise_does_not():
+def test_planted_momentum_too_extreme_for_collateral_stays_unknown():
     grid = [("mom", L, 0, 168, 0.2) for L in (168, 336)] + [("rev", 168, 0, 168, 0.2)]
     kw = dict(start=800, capital=600.0, fee_bps=5.0)
-    for drift, expect in ((0.004, "BEATS"), (0.0, "NOT")):
+    for drift, expect in ((0.004, "UNKNOWN"), (0.002, "BEATS"), (0.0, "NOT")):
         data = v.synthetic(T=5000, N=40, seed=11, drift_signal=drift, gaps=False)
         rows = v.screen(*data, grid, end=4999, **kw)
         null = v.family_max_null(*data, grid, draws=40, seed=2, end=4999, **kw)
@@ -166,7 +198,7 @@ def test_unknown_leg_stops_account_path_and_family_verdict():
     rows = v.screen(ms, opn, close, qvol, [empty, empty], grid, start=30, end=61,
                     capital=600.0, fee_bps=0.0, min_n=2)
     assert rows[0]["status"] == "INCOMPLETE" and rows[0]["net_usdt"] is None
-    assert math.isclose(rows[0]["known_net_usdt"], 60.0) and rows[0]["periods"] == 1
+    assert math.isclose(rows[0]["known_net_usdt"], 58.8) and rows[0]["periods"] == 1
     assert v.family_verdict(rows, [0.0] * 20)[0] == "UNKNOWN"
 
 

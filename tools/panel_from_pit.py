@@ -379,7 +379,7 @@ def main(argv=None):
     grid = V.default_grid()
     warmup = a.warmup_hours
     required = warmup + 2
-    out = dict(load=report)
+    out = dict(load=report, execution_model=V.EXECUTION_MODEL)
     if a.full_grid:
         warmup, required = full_grid_geometry(grid, warmup)
         out["evaluation_window"] = {"warmup_hours": warmup, "required_hours": required,
