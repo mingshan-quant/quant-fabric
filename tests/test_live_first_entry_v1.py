@@ -638,6 +638,22 @@ class LiveFirstPreparation(unittest.TestCase):
             self.assertEqual(result, dict(state='CUSTODIED_PROBE_RECEIPT_PUBLISHED', package_sha256=digest,
                                           receipt_sha256=sha256(receipt.read_bytes())))
             self.assertEqual(self.prepare(digest)['live_entry_admission']['receipt_sha256'], result['receipt_sha256'])
+            deployment = controller.deployment()
+            financial_source = json.loads(self.profile.read_bytes())['source_commit']
+            deployment['source_commit'] = financial_source
+            (controller.cfg / 'live_deployment.json').write_bytes(canonical(deployment))
+            composite = dict(source_commit=financial_source, files=pins, runtime_financial_profile_separate=True,
+                             component_sources={'executor/live_ctl.py': source})
+            manifest.write_bytes(canonical(composite))
+            with controller._admission_publisher(source, 'probe', set()) as (_, profile):
+                self.assertEqual(profile.read_bytes(), self.profile.read_bytes())
+            with self.assertRaisesRegex(ValueError, 'probe_publisher_release_changed'):
+                with controller._admission_publisher(financial_source, 'probe', set()):
+                    self.fail('financial source accepted as publisher provenance')
+            manifest.write_bytes(canonical(dict(composite, component_sources={})))
+            with self.assertRaisesRegex(ValueError, 'probe_publisher_component_sources'):
+                with controller._admission_publisher(source, 'probe', set()):
+                    self.fail('missing publisher provenance accepted')
 
     def test_first_holdout_recomputes_costs_and_requires_the_exact_independent_originals(self):
         digest, files = self.package()

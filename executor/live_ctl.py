@@ -130,13 +130,24 @@ class Controller:
         with selection_lock(self.root):
             deployment = self.deployment()
             release = Path(deployment['release_root'])
-            need(source == deployment['source_commit'] and Path(__file__).resolve().parents[1] == release,
-                 kind + '_publisher_release_changed')
             manifest = read_fixed(release / 'SOURCE_MANIFEST.json', 0, 50000)
             members = manifest.get('files', manifest.get('file_sha256'))
             need(required | {'executor/live_ctl.py', 'executor/freqtrade_consumer.py', 'executor/live_first_entry_v1.py',
                   'executor/engineering_source_v1.py', 'live-profile.json'} <= members.keys(),
                  kind + '_publisher_release_scope')
+            profile = release / 'live-profile.json'
+            publisher_source = deployment['source_commit']
+            if manifest.get('runtime_financial_profile_separate') is True:
+                components = manifest.get('component_sources')
+                need(type(components) is dict and set(components) <= members.keys(),
+                     kind + '_publisher_component_sources')
+                publisher_source = components.get('executor/live_ctl.py')
+                need(type(publisher_source) is str and re.fullmatch('[0-9a-f]{40}', publisher_source),
+                     kind + '_publisher_component_sources')
+                need(read_fixed(profile, 0, 16384).get('source_commit') == deployment['source_commit'],
+                     kind + '_publisher_financial_profile')
+            need(source == publisher_source and Path(__file__).resolve().parents[1] == release,
+                 kind + '_publisher_release_changed')
             ledgers = self.root / '14_ledgers'
             intake = ledgers / 'research_intake_v1/intake.sqlite3'
             consumer = ReadOnlyConsumer.__new__(ReadOnlyConsumer)
@@ -147,7 +158,7 @@ class Controller:
                 need(path.resolve() == path and stat.S_ISREG(info.st_mode) and info.st_uid == 0
                      and info.st_nlink == 1 and not info.st_mode & 0o022, kind + '_publisher_ledger_boundary')
             consumer.intake = ReadOnlyIntake(intake)
-            yield consumer, release / 'live-profile.json'
+            yield consumer, profile
 
     def renewal_receipt(self, source, digest, original_sha256, previous, captures):
         """Hold the existing selection lock while accepting a separate captured original."""
