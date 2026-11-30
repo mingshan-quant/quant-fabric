@@ -419,6 +419,46 @@ class Runner(unittest.TestCase):
                          (2, 2, 2))
         self.assertEqual(self.verify()["status"], "VERIFIED")
 
+    def test_handoff_only_returns_the_snapshot_checked_against_the_same_log_bytes(self):
+        self.collect()
+        with self.stub({"xs_grid": 0.04}):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        published = R.current_handoff(self.state)
+        handoff = self.state / "handoff.json"
+        log = self.state / "blocks.jsonl"
+        opened = []
+        real_open = Path.open
+
+        def open_replacement(path, *args, **kwargs):
+            if path in (handoff, log):
+                opened.append(path)
+                if path == handoff and opened.count(handoff) == 2:
+                    R.P.atomic(handoff, dict(published, blocks_sha256="0" * 64, current=[]))
+            return real_open(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", open_replacement):
+            actual = R.current_handoff(self.state)
+        self.assertEqual(actual, published)
+        self.assertEqual(opened, [handoff, log])
+
+    def test_tampered_done_receipt_can_neither_be_handed_on_nor_recredited(self):
+        self.collect()
+        with self.stub({"xs_grid": 0.04}):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        line = self.lines()[0]
+        path = self.state / "receipts" / (line["block_id"] + ".json")
+        raw = path.read_bytes()
+        before_ids = (self.state / "ids.txt").read_bytes()
+        path.write_bytes(raw + b"\n")
+        with self.assertRaisesRegex(ValueError, "RECEIPT_SHA256_MISMATCH"):
+            R.current_handoff(self.state)
+        with self.stub({}), self.assertRaisesRegex(ValueError, "RECEIPT_SHA256_MISMATCH"):
+            self.call("--max-blocks", "1", generators=("xs_grid",))
+        self.assertEqual(self.lines(), [line])
+        self.assertEqual((self.state / "ids.txt").read_bytes(), before_ids)
+        path.write_bytes(raw)
+        self.assertEqual(R.current_handoff(self.state)["current"][0]["block_id"], line["block_id"])
+
     def test_a_first_stage_beats_is_drawn_again_and_only_the_second_p_stands(self):
         self.collect()
         seen = []

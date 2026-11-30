@@ -156,15 +156,23 @@ def enumerate_blocks(generators, start_ms, end_ms, pools, *, fee_bps, capital, m
     return blocks
 
 
-def read_jsonl(path):
-    if not Path(path).exists():
-        return []
-    with open(path) as fh:
-        fcntl.flock(fh, fcntl.LOCK_SH)
-        text = fh.read()
-    if text and not text.endswith("\n"):
+def read_log_bytes(path):
+    try:
+        with Path(path).open("rb") as fh:
+            fcntl.flock(fh, fcntl.LOCK_SH)
+            return fh.read()
+    except FileNotFoundError:
+        return b""
+
+
+def decode_log(raw, path):
+    if raw and not raw.endswith(b"\n"):
         raise ValueError("block_state_torn_line:" + Path(path).name)
-    return [json.loads(line) for line in text.splitlines()]
+    return [json.loads(line) for line in raw.splitlines()]
+
+
+def read_jsonl(path):
+    return decode_log(read_log_bytes(path), path)
 
 
 def append(path, rows):
@@ -301,8 +309,8 @@ def survivor_row(latest, b, m):
 def handoff_of(state):
     """The current hand-off recomputed from blocks.jsonl as it is on disk."""
     path = state / "blocks.jsonl"
-    raw = path.read_bytes() if path.exists() else b""
-    latest = latest_of(read_jsonl(path))
+    raw = read_log_bytes(path)
+    latest = latest_of(decode_log(raw, path))
     inside, m = by_survivors(latest)
     return dict(schema=SCHEMA + "_HANDOFF", **B.SCOPE, blocks_sha256=P.digest(raw), m=m, alpha=ALPHA,
                 method="benjamini_yekutieli", current=[survivor_row(latest, b, m) for b in sorted(inside)])
@@ -315,13 +323,20 @@ def write_handoff(state):
 
 
 def current_handoff(state):
-    """What fine screening may take: handoff.json only if it equals the recomputation from blocks.jsonl."""
-    path = Path(state) / "handoff.json"
-    if not path.is_file():
-        raise ValueError("block_handoff_missing")
-    if json.loads(path.read_text()) != handoff_of(Path(state)):
+    """Fine screening receives the same verified bytes and their bound receipts."""
+    state = Path(state)
+    try:
+        snapshot = json.loads((state / "handoff.json").read_bytes())
+    except FileNotFoundError as error:
+        raise ValueError("block_handoff_missing") from error
+    if snapshot != handoff_of(state):
         raise ValueError("block_handoff_stale")
-    return json.loads(path.read_text())
+    for row in snapshot["current"]:
+        receipt = json.loads(bound_receipt_bytes(state, row))
+        if (receipt["block_id"] != row["block_id"] or receipt["status"] != "DONE"
+                or row["question_id"] not in receipt["effective_ids"]):
+            raise ValueError("block_handoff_receipt_binding")
+    return snapshot
 
 
 def list_survivors(state, latest):
@@ -336,14 +351,23 @@ def list_survivors(state, latest):
     return len(new)
 
 
+def bound_receipt_bytes(state, row):
+    block_id = row["block_id"]
+    try:
+        raw = (state / "receipts" / (block_id + ".json")).read_bytes()
+    except FileNotFoundError as error:
+        raise ValueError("RECEIPT_MISSING:" + block_id) from error
+    if P.digest(raw) != row["receipt_sha256"]:
+        raise ValueError("RECEIPT_SHA256_MISMATCH:" + block_id)
+    return raw
+
+
 def credited_ids(state, lines):
-    """{id: block_id} for every id credited as net-new: the net_new_ids of each DONE block's receipt (a DONE
-    block is never rerun, so its receipt is final). Missing receipts are skipped; verify reports them."""
+    """Read net-new owners from bound DONE receipts before allowing another credit."""
     out = {}
     for b, x in latest_of(lines).items():
-        path = state / "receipts" / (b + ".json")
-        if x["status"] == "DONE" and path.is_file():
-            for q in json.loads(path.read_text()).get("net_new_ids", ()):
+        if x["status"] == "DONE":
+            for q in json.loads(bound_receipt_bytes(state, x))["net_new_ids"]:
                 out.setdefault(q, b)
     return out
 
@@ -528,15 +552,18 @@ def verify(state):
     """Every block's last line must bind the receipt on disk; the counter and the survivor list must agree."""
     lines = read_jsonl(state / "blocks.jsonl")
     latest, problems = latest_of(lines), []
+    owner = {}
     for block_id, line in sorted(latest.items()):
-        path = state / "receipts" / (block_id + ".json")
-        if not path.is_file():
-            problems.append(dict(block_id=block_id, problem="RECEIPT_MISSING"))
-        elif P.digest(path.read_bytes()) != line["receipt_sha256"]:
-            problems.append(dict(block_id=block_id, problem="RECEIPT_SHA256_MISMATCH"))
+        try:
+            raw = bound_receipt_bytes(state, line)
+        except ValueError as error:
+            problems.append(dict(block_id=block_id, problem=str(error).split(":", 1)[0]))
+            continue
+        if line["status"] == "DONE":
+            for q in json.loads(raw)["net_new_ids"]:
+                owner.setdefault(q, block_id)
     ids = (state / "ids.txt").read_text().split() if (state / "ids.txt").exists() else []
     credited = sum(x["counts"]["net_new_effective"] for x in lines)
-    owner = credited_ids(state, lines)
     if credited > len(ids) or len(set(ids)) != len(ids) or not set(owner) <= set(ids):
         problems.append(dict(problem="NET_NEW_COUNTER_MISMATCH", credited=credited, ids_recorded=len(ids)))
     elif not problems and set(ids) - set(owner):            # recorded, credited to no block: rerun it
@@ -544,7 +571,7 @@ def verify(state):
     for row in read_jsonl(state / "survivors.jsonl"):
         if latest.get(row["block_id"], {}).get("status") != "DONE":
             problems.append(dict(block_id=row["block_id"], problem="SURVIVOR_WITHOUT_DONE_BLOCK"))
-    if lines:
+    if lines and not any(problem["problem"].startswith("RECEIPT_") for problem in problems):
         try:
             current_handoff(state)
         except ValueError as e:
